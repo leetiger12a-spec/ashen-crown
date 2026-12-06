@@ -23,11 +23,18 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 6
     cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
     cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[1].position = .65
-    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
-    nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # 고전 스프라이트풍: 아주 고운 2차 노이즈로 때·긁힘 같은 잔결(색 얼룩 + 요철)
+    f = nt.nodes.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = scale * 5; f.inputs['Detail'].default_value = 4
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .55; mr.inputs['To Max'].default_value = 1.25
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
+    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(f.outputs['Fac'], mr.inputs['Value'])
+    nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = .5
+    nt.links.new(f.outputs['Fac'], ad.inputs[0]); nt.links.new(n.outputs['Fac'], ad.inputs[2])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, bump * 1.5)
+    nt.links.new(ad.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
-BONE = mat('bone', (.52, .47, .36), (.86, .82, .70), .55, scale=14, bump=.25)
+BONE = mat('bone', (.4, .36, .28), (.78, .73, .62), .55, scale=14, bump=.25)
 RUST = mat('rust', (.22, .11, .05), (.55, .30, .14), .5, .7, scale=10, bump=.5)
 IRON = mat('iron', (.30, .28, .26), (.55, .52, .48), .35, .9, scale=20, bump=.15)
 CLOTH = mat('cloth', (.10, .07, .09), (.30, .20, .22), .95, scale=6, bump=.4)
@@ -169,11 +176,11 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('sun', (45, 0, 140), 5.0, (1, .95, .85)); light('rim', (65, 0, 200), 1.2, (.7, .8, 1))   # 낮 햇빛: 나무·건물과 같은 방향
-sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .45
+light('sun', (45, 0, 140), 6.0, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 낮 햇빛: 나무·건물과 같은 방향
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .2
 sc.view_settings.view_transform = 'Standard'
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
-sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.render.image_settings.file_format = 'PNG'
+sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2; sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update()
 o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y}, open(f'{OUT}/meta.json', 'w'))
