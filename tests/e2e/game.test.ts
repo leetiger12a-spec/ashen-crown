@@ -191,7 +191,7 @@ test('자동 사냥: 벽 칸에 끼어도 빠져나와 사냥한다', async () =
 
 test('06 해골 8방향 시트: 불러오기·점검 모드 20마리·저장 안 함', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12 }), false, '?bench');
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => (window as any).__game.scene.sheets.skel, null, { timeout: 30000 });   // 보일 때 불러옴
   const r = await page.evaluate(() => {
     const { S, scene } = (window as any).__game, sh = scene.sheets.skel;
     for (let i = 0; i < 60; i++) { S.update(.05); scene.update(.05); }
