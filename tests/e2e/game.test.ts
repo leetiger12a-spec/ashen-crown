@@ -1,0 +1,123 @@
+// 브라우저 회귀 테스트 (07-test-automation.md 2장)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Browser } from 'playwright';
+import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
+import { calcStats } from '../../src/data/stats.ts';
+import { need } from '../../src/data/balance.ts';
+
+let b: Browser;
+before(async () => { await startServer(); b = await launch(); });
+after(async () => { await b?.close(); stopServer(); });
+
+test('새 게임: 오류 없이 시작하고 몇 초 진행해도 오류 0', async () => {
+  const { page, errs } = await open(b, null);
+  await page.evaluate(() => { const { S } = (window as any).__game; for (let i = 0; i < 200; i++) S.update(.05); });
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('02 이전 저장본(bv 1, 장신구 없음): 레벨·장비·컬렉션 유지, 경험치는 비율 변환', async () => {
+  const lv = 20, oldNeed = Math.floor(22 * lv ** 1.85 * (1 + 9.9 * Math.min(1, (lv - 1) / 27)));
+  const s = saveOf({ bv: 1, lv, xp: Math.floor(oldNeed / 2), wep: { id: 'great', e: 5, g: 1 }, arm: { id: 'chain', e: 3, g: 1 }, col: ['0:0', '0:1', '1:0', '1:1', '3:0'] });
+  const { page, errs } = await open(b, s);
+  const r = await page.evaluate(() => { const { S } = (window as any).__game, P = S.P; return { lv: P.lv, xp: P.xp, wep: P.wep, arm: P.arm, ring: P.ring, neck: P.neck, col: P.col, bv: P.bv }; });
+  assert.equal(r.lv, lv);
+  assert.deepEqual([r.wep.id, r.wep.e, r.arm.id, r.arm.e], ['great', 5, 'chain', 3]);
+  assert.equal(r.ring, null); assert.equal(r.neck, null);
+  assert.deepEqual(r.col, ['0:0', '0:1', '1:0', '1:1', '3:0']);
+  assert.equal(r.bv, 2);
+  assert.ok(Math.abs(r.xp / need(lv) - .5) < .001, `진행 비율 ${r.xp / need(lv)}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('게임 능력치 = calcStats (직업·장비·컬렉션 40개 조합)', async () => {
+  const { page, errs } = await open(b, saveOf({}));
+  const cases = [];
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const W = ['dagger', 'sword', 'great', 'ember'], A = ['leather', 'chain', 'plate', 'ashen'], R = ['ring1', 'ring2', 'ring3'], N = ['neck1', 'neck2', 'neck3'];
+  const p = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
+  for (let i = 0; i < 40; i++) cases.push({ lv: 1 + Math.floor(rnd() * 30), cls: p(['knight', 'archer', 'mage']), wep: { id: p(W), e: Math.floor(rnd() * 8), g: Math.floor(rnd() * 5) }, arm: { id: p(A), e: Math.floor(rnd() * 6), g: Math.floor(rnd() * 5) }, ring: rnd() < .3 ? null : { id: p(R), e: 0, g: Math.floor(rnd() * 5) }, neck: rnd() < .3 ? null : { id: p(N), e: 0, g: Math.floor(rnd() * 5) }, col: ['0:0', '0:1', '2:0', '2:1', '9:0', '9:1'].filter(() => rnd() < .6) });
+  const game = await page.evaluate(cs => { const { S } = (window as any).__game, P = S.P; return cs.map((c: any) => { Object.assign(P, c); return [S.atk(), S.def(), S.maxHp()]; }); }, cases);
+  cases.forEach((c, i) => { const s = calcStats(c.lv, c.cls as any, c, c.col); assert.deepEqual(game[i], [s.atk, s.def, s.hp], `조합 ${i}`); });
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('장비 교체·최고 장비 장착: 이전 장비가 가방으로 돌아오고 아이템 수가 유지된다', async () => {
+  const s = saveOf({ lv: 20, wep: { id: 'sword', e: 1, g: 1 }, arm: { id: 'chain', e: 2, g: 1 }, ring: { id: 'ring1', e: 0, g: 0 }, neck: { id: 'neck1', e: 0, g: 1 },
+    gear: [{ id: 'ring2', e: 0, g: 2 }, { id: 'neck2', e: 0, g: 3 }, { id: 'great', e: 0, g: 1 }, { id: 'ashen', e: 0, g: 2 }, { id: 'ring3', e: 0, g: 1 }, { id: 'neck3', e: 0, g: 0 }, { id: 'dagger', e: 0, g: 0 }] });
+  const { page, errs } = await open(b, s);
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    const all = () => [...P.gear, P.wep, P.arm, P.ring, P.neck].filter(Boolean).map((x: any) => `${x.id}:${x.g}:${x.e}`).sort().join(',');
+    const before = all(), idx = (id: string) => P.gear.findIndex((x: any) => x.id === id), steps: any[] = [];
+    for (const id of ['ring2', 'neck2', 'great', 'ashen']) { S.equip(idx(id)); steps.push([P.ring?.id, P.neck?.id, P.wep?.id, P.arm?.id, all() === before]); }
+    S.equipBest();
+    return { steps, best: [P.wep.id, P.arm.id, P.ring.id, P.neck.id], same: all() === before };
+  });
+  assert.deepEqual(r.steps.map((x: any) => x[4]), [true, true, true, true], '교체마다 아이템 구성 유지');
+  assert.deepEqual(r.steps[3].slice(0, 4), ['ring2', 'neck2', 'great', 'ashen'], '각 장비가 자기 칸에 들어감');
+  assert.deepEqual(r.best, ['great', 'ashen', 'ring3', 'neck3']);
+  assert.ok(r.same);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('장신구는 강화되지 않는다 (주문서는 무기·방어구만)', async () => {
+  const { page } = await open(b, saveOf({ ring: { id: 'ring2', e: 0, g: 0 }, neck: { id: 'neck2', e: 0, g: 0 }, inv: { sw: 1, sa: 1 } }));
+  const r = await page.evaluate(() => { const { S } = (window as any).__game, P = S.P; S.useItem('sw'); S.useItem('sa'); return [P.ring.e, P.neck.e, P.wep.e, P.arm.e]; });
+  assert.deepEqual(r, [0, 0, 1, 1]);
+  await page.context().close();
+});
+
+test('휴대폰 가로 화면: 가방의 장비 4칸·세트 줄이 화면 안에 보인다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 20, wep: { id: 'great', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 }, ring: { id: 'ring2', e: 0, g: 0 }, neck: { id: 'neck1', e: 0, g: 0 } }), true);
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.tap('button[data-v="inv"]');
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => {
+    const pn = document.getElementById('panel')!.getBoundingClientRect();
+    const box = (el: Element) => { const q = el.getBoundingClientRect(); return { top: q.top, bottom: q.bottom, w: q.width, h: q.height }; };
+    return { pn: { top: pn.top, bottom: pn.bottom }, cells: [...document.querySelectorAll('.eq > *')].map(box), set: document.querySelector('.setl') ? box(document.querySelector('.setl')!) : null, vh: innerHeight };
+  });
+  const cells = r.cells.filter(c => c.h > 0);
+  assert.ok(cells.length >= 4, `장비 칸 ${cells.length}개`);
+  for (const c of cells) assert.ok(c.top >= r.pn.top && c.bottom <= Math.min(r.pn.bottom, r.vh), `칸이 화면 밖: ${JSON.stringify(c)}`);
+  assert.ok(r.set && r.set.bottom <= Math.min(r.pn.bottom, r.vh), '세트 줄이 스크롤 없이 보여야 함');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('보스(모르반): 30초 전투에서 장판·소환이 나오고 소환수는 3마리를 넘지 않는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 28, wep: { id: 'great', e: 7, g: 2 }, arm: { id: 'plate', e: 4, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, boss = S.mons.find((m: any) => m.key === 'lich');
+    P.x = boss.x - 3; P.y = boss.y + 3; P.hp = S.maxHp(); P.auto = true; P.tgt = boss;
+    let hz = 0, maxMin = 0;
+    for (let t = 0; t < 30; t += .05) {
+      S.update(.05); P.hp = S.maxHp();
+      hz = Math.max(hz, S.hazards.length);
+      maxMin = Math.max(maxMin, S.mons.filter((m: any) => m.tmp && !m.dead).length);
+    }
+    return { hz, maxMin, hit: boss.hp < boss.mhp };
+  });
+  assert.ok(r.hit, '보스에게 피해가 들어가야 함');
+  assert.ok(r.hz > 0, '장판 패턴');
+  assert.ok(r.maxMin <= 3, `소환수 ${r.maxMin}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지 않는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12 }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game;
+    S.setSlot(1); S.P.lv = 3; S.P.cls = 'mage'; S.save();
+    return { s0: S.slotInfo(0), s1: S.slotInfo(1) };
+  });
+  assert.equal(r.s0.lv, 12); assert.equal(r.s1.lv, 3); assert.equal(r.s1.cls, 'mage');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

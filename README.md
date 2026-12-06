@@ -16,9 +16,14 @@ npm install
 npm run dev      # 개발 서버
 npm run build    # dist/ 에 배포용 빌드
 npm run balance  # 밸런스 기준표 계산 (src/data/balance.ts 기준)
+npm test         # 단위 테스트 + 빌드 + 브라우저 테스트
+npm run sim      # 사냥 시뮬레이션 24조합 → SIM_FACTOR 후보 (약 10분, 밸런스 변경 시)
+npm run metrics  # 용량·로딩 시간 측정 → docs/metrics.md
 ```
 
-`main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 GitHub Pages로 자동 배포합니다.
+테스트는 `tests/`에 있습니다(`unit/` 능력치·밸런스, `e2e/` 브라우저 회귀, `sim/`, `metrics/`). 브라우저 테스트는 Playwright를 쓰며, 처음이면 `npx playwright install chromium`이 필요합니다.
+
+`main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 **단위·브라우저 테스트를 통과한 경우에만** GitHub Pages로 배포합니다. PR에서는 검사만 하고 배포하지 않습니다.
 (저장소 Settings → Pages → Source를 **GitHub Actions**로 한 번 설정해야 합니다.)
 
 ## 직업
