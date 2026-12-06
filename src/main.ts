@@ -369,5 +369,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, scene };
+  (window as unknown as { __game: unknown }).__game = { S, G, scene, M: { map, W, Tl } };
 })();
