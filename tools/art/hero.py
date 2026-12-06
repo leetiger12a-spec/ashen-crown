@@ -20,7 +20,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 6
     cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
     ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .08   # 틈·겹친 곳을 어둡게 → 판금 이음새가 또렷
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .45
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .2
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
     nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(ao.outputs['AO'], mr.inputs['Value'])
     nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
@@ -71,6 +71,8 @@ if knight:
     plate((0, -.03, 1.31), (.22, .15, .21), chest, rot=(R(-4), 0, 0))                    # 가슴판
     plate((0, -.17, 1.33), (.02, .02, .17), chest, lv=1)                                  # 가운데 능선
     part('cylinder', (0, 0, .86), (.22, .17, .14), MAIL, hip, 'body', vertices=24)        # 사슬 치마
+    part('cube', (0, -.2, .74), (.1, .012, .2), CLOTH, hip, 'body', rot=(R(4), 0, 0))       # 앞 휘장(망토 색, 고정)
+    part('cube', (0, -.205, .9), (.03, .013, .03), GOLD, hip, 'body')                      # 휘장 장식
     for a in (-55, -18, 18, 55):                                                          # 허리 판(태싯)
         r_ = R(a); plate((math.sin(r_) * .2, -math.cos(r_) * .16, .9), (.08, .025, .1), hip, rot=(R(12), 0, -r_), lv=1)
     for x in (-1, 1):
@@ -80,8 +82,11 @@ if knight:
 # 머리
 part('uv_sphere', (0, -.01, 1.66), (.12, .13, .14), SKIN, head, 'body')
 if knight:
-    part('cylinder', (0, 0, 1.66), (.14, .15, .12), ARM, head, 'armor', vertices=28); part('uv_sphere', (0, 0, 1.76), (.14, .15, .1), ARM, head, 'armor')   # 통투구
-    part('cube', (0, -.15, 1.69), (.1, .012, .012), mat('slit', (.02, .02, .02), (.05, .05, .05)), head, 'body'); plate((0, -.15, 1.68), (.012, .01, .12), head, lv=1)
+    part('uv_sphere', (0, .01, 1.73), (.145, .155, .12), ARM, head, 'armor', segments=28, ring_count=14)   # 얼굴이 보이는 반구 투구(작은 화면에서 사람으로 읽힘)
+    part('torus', (0, .01, 1.72), (.145, .155, .3), ARM, head, 'armor', major_radius=1, minor_radius=.1)
+    plate((0, -.15, 1.68), (.014, .012, .07), head, lv=1)                                  # 코가리개
+    for x in (-1, 1): plate((x * .11, -.06, 1.62), (.03, .07, .07), head, rot=(0, 0, R(x * 20)), lv=1)   # 볼가리개
+    part('uv_sphere', (0, .1, 1.62), (.12, .06, .07), MAIL, head, 'body')                  # 목 사슬
     part('cone', (0, .02, 1.88), (1, 1, 1), CLOTH, head, 'body', radius1=.03, radius2=.06, depth=.12, rot=(R(-20), 0, 0))   # 투구 깃
 elif archer:
     part('uv_sphere', (0, .03, 1.72), (.15, .16, .15), ARM, head, 'armor'); part('cone', (0, .12, 1.65), (1, 1, 1), ARM, head, 'armor', radius1=.1, radius2=.01, depth=.3, rot=(R(-60), 0, 0))
@@ -95,13 +100,13 @@ J = {}
 for s, x in (('l', 1), ('r', -1)):
     part('uv_sphere', (x * .26, 0, 1.46), (.14, .13, .1) if knight else (.1, .09, .08), ARM, chest, 'armor')
     sh = pivot('sh_' + s, (x * .25, 0, 1.43), chest); J['sh_' + s] = sh
-    seg((x * .25, 0, 1.43), (x * .27, 0, 1.12), .075, .068, ARM, sh, 'armor')
+    seg((x * .25, 0, 1.43), (x * .27, 0, 1.12), .075, .068, MAIL if knight else ARM, sh, 'body' if knight else 'armor')   # 기사: 위팔은 사슬(색 고정) → 판금만 색이 바뀜
     el = pivot('el_' + s, (x * .27, 0, 1.12), sh); J['el_' + s] = el
     if knight: part('torus', (x * .28, -.01, .92), (.075, .075, .1), ARM, el, 'armor', major_radius=1, minor_radius=.3)   # 건틀릿 손목 테
     seg((x * .27, 0, 1.12), (x * .28, -.02, .86), .068, .06, ARM if knight else SKIN, el, 'armor' if knight else 'body')
     part('uv_sphere', (x * .28, -.03, .82), (.045, .05, .05), BOOT if knight else SKIN, el, 'body')
     hp = pivot('hp_' + s, (x * .1, 0, .9), hip); J['hp_' + s] = hp
-    seg((x * .1, 0, .9), (x * .1, 0, .5), .095, .085, ARM, hp, 'armor')
+    seg((x * .1, 0, .9), (x * .1, 0, .5), .095, .085, MAIL if knight else ARM, hp, 'body' if knight else 'armor')
     kn = pivot('kn_' + s, (x * .1, 0, .5), hp); J['kn_' + s] = kn
     if knight: part('uv_sphere', (x * .1, -.07, .5), (.065, .055, .07), ARM, kn, 'armor'); part('torus', (x * .1, 0, .2), (.09, .08, .12), ARM, kn, 'armor', major_radius=1, minor_radius=.25)   # 무릎판·정강이 테
     seg((x * .1, 0, .5), (x * .1, .01, .12), .08, .07, ARM, kn, 'armor')
@@ -133,7 +138,8 @@ def pose(an, t):
     J['sh_l'].rotation_euler.x = -.25; J['el_l'].rotation_euler.x = -.6 if knight else -.3
     if knight and an != 'atk': wp.rotation_euler.x = 1.1   # 칼끝을 앞 아래로
     if an == 'idle':
-        chest.rotation_euler.x = s * .02; hip.location.z = .95 - abs(s) * .008; J['sh_r'].rotation_euler.x = -.2 + s * .03
+        chest.rotation_euler.x = .05 + s * .02; hip.location.z = .93 - abs(s) * .008; J['sh_r'].rotation_euler.x = -.35 + s * .03; J['el_r'].rotation_euler.x = -.35
+        for s_, k in (('l', -1), ('r', 1)): J['hp_' + s_].rotation_euler.y = k * .09; J['hp_' + s_].rotation_euler.x = -.08; J['kn_' + s_].rotation_euler.x = .16   # 다리 벌리고 무릎 살짝
     elif an == 'walk':
         J['hp_l'].rotation_euler.x = -s * .5; J['hp_r'].rotation_euler.x = s * .5
         J['kn_l'].rotation_euler.x = max(0, s) * .8; J['kn_r'].rotation_euler.x = max(0, -s) * .8
@@ -155,11 +161,11 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('sun', (45, 0, 140), 5.0, (1, .95, .85)); light('rim', (65, 0, 200), 1.2, (.7, .8, 1))
+light('key', (45, 0, -65), 4.5, (1, .93, .8)); light('sun', (45, 0, 140), 1.2, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 몬스터와 같은 고전풍 조명(06-graphics 17장)
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
-bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .45
+bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .15
 sc.view_settings.view_transform = 'Standard'
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2;   # 2배로 렌더 → 묶을 때 선명하게 줄임
 sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
