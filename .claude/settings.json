@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(git *)",
+      "Bash(tools/gh.sh *)",
+      "Bash(python3 *)",
+      "Bash(convert *)",
+      "Bash(montage *)",
+      "Bash(identify *)",
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "SendUserFile",
+      "mcp__hugging__*"
+    ]
+  }
+}
