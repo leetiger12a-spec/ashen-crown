@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#07060a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>잿빛 왕관</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
@@ -12,38 +15,65 @@
   <div id="game">
     <div id="loading"><h1>잿빛 왕관</h1><p id="ldMsg">불러오는 중</p><div class="ld"><i id="ldBar"></i></div></div>
 
-    <div class="hud tl">
+    <!-- 왼쪽 위: 캐릭터 상태 -->
+    <div class="hud stat">
       <div class="crest"><b id="hLv">1</b></div>
-      <div class="who"><strong>기사</strong><span id="hGold">0 골드</span><span id="hStat"></span></div>
+      <div class="sbox">
+        <div class="srow"><strong>기사</strong><span class="pw">전투력 <b id="hPow">0</b></span></div>
+        <div class="bar hp"><i id="bHp"></i><span id="tHp"></span></div>
+        <div class="bar mp"><i id="bMp"></i><span id="tMp"></span></div>
+      </div>
     </div>
 
+    <!-- 왼쪽: 퀘스트 추적 · 알림 -->
+    <div class="hud qtrack">
+      <button class="qcard" data-a="qauto" id="qCard"><small>메인 퀘스트 <u>자동 진행</u></small><b id="qN"></b><span id="qD"></span><em id="qP"></em></button>
+      <div class="log" id="log"></div>
+    </div>
+
+    <!-- 가운데 위: 지역 이름 · 대상 -->
     <div class="hud tc"><div class="zone" id="zone"><i></i><span id="zoneT"></span><i></i></div>
       <div class="tgt" id="tgt"><span id="tgN"></span><div class="tbar"><i id="tgB"></i></div></div></div>
 
+    <!-- 오른쪽 위: 메뉴 · 미니맵 -->
     <div class="hud tr">
-      <div class="mmwrap"><canvas id="mm" width="320" height="170"></canvas><span id="clock"></span></div>
-      <div class="zoom"><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button><button data-a="full" aria-label="전체화면">⛶</button></div>
-    </div>
-
-    <div class="hud log" id="log"></div>
-
-    <div class="hud dock">
-      <div class="orb hp"><div class="liq" id="oHp"></div><div class="gloss"></div><span id="tHp"></span></div>
-      <div class="mid">
-        <div class="slots">
-          <button data-a="use" data-v="red" title="붉은 물약 (1)"><kbd>1</kbd><em id="cRed"></em><i class="ic potion r"></i></button>
-          <button data-a="use" data-v="blue" title="푸른 물약 (2)"><kbd>2</kbd><em id="cBlue"></em><i class="ic potion b"></i></button>
-          <button data-a="skill" title="화염구 (Q) · 마나 12"><kbd>Q</kbd><i class="ic fire"></i><span class="cool" id="qCool"></span></button>
-          <button data-a="use" data-v="ret" title="귀환 주문서 (R)"><kbd>R</kbd><em id="cRet"></em><i class="ic scroll"></i></button>
-          <button data-a="inv" title="가방 (I)"><kbd>I</kbd><i class="ic bag"></i></button>
-          <button data-a="auto" id="bAuto" class="auto" title="자동 사냥 (F)"><kbd>F</kbd><b>자동</b></button>
-        </div>
-        <div class="exp"><i id="bXp"></i><span id="tXp"></span></div>
+      <div class="menu">
+        <button data-a="p" data-v="mission" title="미션·출석 (M)"><i class="mi m-mis"></i><span>미션</span><u id="dMis"></u></button>
+        <button data-a="p" data-v="col" title="컬렉션 (C)"><i class="mi m-col"></i><span>컬렉션</span><u id="dCol"></u></button>
+        <button data-a="p" data-v="skill" title="스킬 (K)"><i class="mi m-sk"></i><span>스킬</span></button>
+        <button data-a="p" data-v="inv" title="가방 (I)"><i class="mi m-bag"></i><span>가방</span></button>
+        <button data-a="p" data-v="help" title="도움말 (H)"><i class="mi m-help"></i><span>도움말</span></button>
       </div>
-      <div class="orb mp"><div class="liq" id="oMp"></div><div class="gloss"></div><span id="tMp"></span></div>
+      <div class="mmrow">
+        <div class="zoom"><button data-a="full" aria-label="전체화면">⛶</button><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button></div>
+        <div class="mmwrap"><canvas id="mm" width="320" height="170"></canvas><span id="clock"></span><span class="gold" id="hGold"></span></div>
+      </div>
     </div>
+
+    <!-- 왼쪽 아래: 가상 조이스틱 -->
+    <div class="hud joy" id="joy"><div class="jbase" id="jbase"><div class="jknob" id="jknob"></div></div></div>
+
+    <!-- 오른쪽 아래: 공격 · 스킬 · 물약 -->
+    <div class="hud act">
+      <div class="quick">
+        <button data-a="use" data-v="red" class="qs" title="붉은 물약 (1)"><i class="ic potion r"></i><em id="cRed"></em><kbd>1</kbd></button>
+        <button data-a="use" data-v="blue" class="qs" title="푸른 물약 (2)"><i class="ic potion b"></i><em id="cBlue"></em><kbd>2</kbd></button>
+        <button data-a="use" data-v="ret" class="qs" title="귀환 주문서 (R)"><i class="ic scroll"></i><em id="cRet"></em><kbd>R</kbd></button>
+        <button data-a="auto" id="bAuto" class="qs auto" title="자동 사냥 (F)"><b>AUTO</b><kbd>F</kbd></button>
+      </div>
+      <div class="ring">
+        <button class="sk s0" data-a="sk" data-v="strike"><i></i><span class="cool"></span><em></em><kbd>3</kbd></button>
+        <button class="sk s1" data-a="sk" data-v="fire"><i></i><span class="cool"></span><em></em><kbd>4</kbd></button>
+        <button class="sk s2" data-a="sk" data-v="spin"><i></i><span class="cool"></span><em></em><kbd>5</kbd></button>
+        <button class="sk s3" data-a="sk" data-v="heal"><i></i><span class="cool"></span><em></em><kbd>6</kbd></button>
+        <button class="atk" data-a="attack" title="공격 (Space)"><i></i></button>
+      </div>
+    </div>
+
+    <div class="hud expb"><i id="bXp"></i><span id="tXp"></span></div>
 
     <div class="panel" id="panel" hidden></div>
+    <div class="rotate" id="rotate"><div class="phone"></div><b>화면을 가로로 돌려주세요</b><small>잿빛 왕관은 가로 화면 전용입니다</small></div>
   </div>
   <script type="module" src="./src/main.ts"></script>
 </body>

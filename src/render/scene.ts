@@ -2,6 +2,7 @@
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash } from '../world/map';
 import { MD, IT } from '../data/defs';
+import { GRADE } from '../data/content';
 import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
 import * as A from './art';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
@@ -33,6 +34,7 @@ export class Scene {
   glowS: { s: Sprite; night: number; flick: number; base: number }[] = [];
   projS: Sprite[] = []; hover: Mon | null = null; chunks: { cx: number; cy: number; done: boolean }[] = [];
   zoneTint = 0xffffff; nightK = 0;
+  rings: { s: Sprite; life: number; max: number; s0: number; s1: number; a: number }[] = [];
 
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
     await this.app.init({ resizeTo: host, antialias: true, backgroundColor: 0x07060a, resolution: Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
@@ -181,8 +183,27 @@ export class Scene {
       case 'die': this.emit(p.x, p.y, 16, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(p.x, p.y, 20, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
       case 'lvl': for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 }), i * 120); this.emit(p.x, p.y, 0, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); break;
       case 'enchant': this.emit(p.x, p.y, 30, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
+      case 'slash': {
+        // 대각선 칼날 궤적 + 섬광
+        for (let i = 0; i < 18; i++) { const t = i / 17 - .5; this.emit(p.x + t * 46, p.y - 24 + t * 30 * (f.dir % 2 ? -1 : 1), 0, { c: i % 3 ? 0xffe6a0 : 0xffffff, spd: 20, up: 6, life: .3, size: .22, spark: true }); }
+        this.ring(p.x, p.y, 0xffd27a, .2, 1.1, .35, .9); this.shake = Math.max(this.shake, 5); break;
+      }
+      case 'spin':
+        this.ring(p.x, p.y, 0x9fe8ff, .3, 2.6, .45, 1); this.ring(p.x, p.y, 0xffffff, .2, 2, .3, .6);
+        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; this.emit(p.x + Math.cos(a) * 60, p.y + Math.sin(a) * 30, 18, { c: 0xbff4ff, spd: 40, up: 30, life: .45, size: .2, spark: true }); }
+        this.shake = Math.max(this.shake, 6); break;
+      case 'heal':
+        this.ring(p.x, p.y, 0x7fffb0, .2, 1.4, .6, .9);
+        for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 14, c: 0x7fffb0, spd: 30, up: 120, life: 1, size: .26, spread: 34, g: -20 }), i * 100); break;
+      case 'quest':
+        this.ring(p.x, p.y, 0xffd27a, .3, 3, .9, 1);
+        for (let i = 0; i < 6; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 20, c: i % 2 ? 0xffd27a : 0xffffff, spd: 24, up: 220, life: 1.2, size: .24, spread: 20, spark: true }), i * 90); break;
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
+  }
+  ring(x: number, y: number, c: number, s0: number, s1: number, max: number, a: number) {
+    const s = new Sprite(this.T.ringW.tex); s.anchor.set(.5); s.tint = c; s.blendMode = 'add'; s.position.set(x, y); s.zIndex = 1e5; this.fxl.addChild(s);
+    this.rings.push({ s, life: 0, max, s0, s1, a });
   }
   pick(clientX: number, clientY: number, touch = false) {
     const r = this.app.canvas.getBoundingClientRect(), sx = clientX - r.left, sy = clientY - r.top;
@@ -254,7 +275,7 @@ export class Scene {
       live.add(l.uid); let s = this.lootS.get(l.uid);
       if (!s) { const art = this.T['loot_' + (l.gold ? 'gold' : l.id)]; s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); this.objs.addChild(s); this.lootS.set(l.uid, s); this.emit(iso(l.x, l.y).x, iso(l.x, l.y).y, 10, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true }); }
       const p = iso(l.x, l.y), b = Math.sin(this.time * 4 + l.uid) * 2; s.position.set(p.x, p.y - Math.max(0, 1 - l.t * 3) * 20 + b * .5); s.zIndex = l.x + l.y;
-      if (l.id && IT[l.id].k !== 'use' && Math.random() < dt * 3) this.emit(p.x, p.y - 8, 6, { c: 0x7fd0ff, spd: 6, up: 20, life: .8, size: .12 });
+      if (l.id && IT[l.id].k !== 'use' && Math.random() < dt * (3 + (l.g || 0) * 4)) this.emit(p.x, p.y - 8, 6, { c: hex(GRADE[l.g || 0].c), spd: 6, up: 20 + (l.g || 0) * 12, life: .8, size: .12 + (l.g || 0) * .03 });
     }
     for (const [k, s] of this.lootS) if (!live.has(k)) { s.destroy(); this.lootS.delete(k); }
     // 투사체
@@ -276,6 +297,11 @@ export class Scene {
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0 && p.g > 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; }
       const k = p.life / p.max, sz = (p as Part & { sz: number }).sz * (1 + p.grow * k);
       p.s.position.set(p.x, p.y - p.z); p.s.alpha = p.a0 * (k < .15 ? k / .15 : 1 - (k - .15) / .85); p.s.scale.set(Math.max(.01, sz));
+    }
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i]; r.life += dt; const k = r.life / r.max;
+      if (k >= 1) { r.s.destroy(); this.rings.splice(i, 1); continue; }
+      const e = 1 - (1 - k) ** 3; r.s.scale.set(r.s0 + (r.s1 - r.s0) * e); r.s.alpha = r.a * (1 - k);
     }
     // 표식
     this.destRing.visible = !!P.path.length && !P.tgt;
