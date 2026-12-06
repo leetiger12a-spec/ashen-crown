@@ -1,3 +1,4 @@
+import { BENCH, startBench } from './bench';
 import { Scene } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
@@ -366,6 +367,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     S.update(dt); scene.update(dt);
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
+  if (BENCH) startBench(scene.app.ticker);
   hud();
   (window as unknown as { __game: unknown }).__game = { S, G, scene };
 })();

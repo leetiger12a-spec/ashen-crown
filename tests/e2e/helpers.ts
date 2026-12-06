@@ -20,7 +20,7 @@ export function stopServer() { server?.kill(); server = null; }
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 /** 저장본을 심고 게임을 연다. save 가 null 이면 새 게임. errs 에 페이지 오류가 쌓인다 */
-export async function open(b: Browser, save: object | null, phone = false): Promise<{ page: Page; errs: string[] }> {
+export async function open(b: Browser, save: object | null, phone = false, query = ''): Promise<{ page: Page; errs: string[] }> {
   const ctx = await b.newContext(phone ? { ...devices['Pixel 7 landscape'] } : { viewport: { width: 640, height: 360 } });
   await ctx.addInitScript(([key, s]) => {
     if (sessionStorage.getItem('seeded')) return;
@@ -29,7 +29,7 @@ export async function open(b: Browser, save: object | null, phone = false): Prom
   }, [KEY, save] as const);
   const page = await ctx.newPage(), errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));
-  await page.goto(URL);
+  await page.goto(URL + query);
   await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
   return { page, errs };
 }

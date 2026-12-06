@@ -188,3 +188,21 @@ test('자동 사냥: 벽 칸에 끼어도 빠져나와 사냥한다', async () =
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('06 해골 8방향 시트: 불러오기·점검 모드 20마리·저장 안 함', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12 }), false, '?bench');
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => {
+    const { S, scene } = (window as any).__game, sh = scene.sheets.skel;
+    for (let i = 0; i < 60; i++) { S.update(.05); scene.update(.05); }
+    const near = S.mons.filter((m: any) => m.key === 'skel' && Math.hypot(m.x - S.P.x, m.y - S.P.y) < 8).length;
+    const tex = [...scene.monS.values()].filter((e: any) => e.s.visible && sh.fr.some((d: any) => d.includes(e.s.texture))).length;
+    S.save(); return { dirs: sh?.fr.length, cols: sh?.fr[0].length, near, tex, saved: JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!).x, px: S.P.x };
+  });
+  assert.equal(r.dirs, 8); assert.equal(r.cols, 14);
+  assert.ok(r.near >= 18, `주변 해골 ${r.near}`);
+  assert.ok(r.tex >= 18, `시트 그림으로 그려진 해골 ${r.tex}`);
+  assert.equal(r.saved, 50.5, '점검 모드는 저장본을 바꾸지 않음'); assert.notEqual(r.px, 50.5);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
