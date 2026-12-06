@@ -122,7 +122,8 @@ export class Scene {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
     this.objs.addChild(s); const o: Obj = { s, sx: p.x, sy: p.y, r: Math.max(s.width, s.height) };
     if (shadow) { const sh = new Sprite(this.T.shadow.tex); sh.anchor.set(.5); sh.position.set(p.x + shadow[0] * .3, p.y + shadow[1] * .3); sh.width = shadow[2] * .55; sh.height = shadow[3] * .55; sh.alpha = .7; this.decal.addChild(sh); o.sh = sh; }
-    const cs = new Sprite(); castOf(cs, s); this.castL.addChild(cs); o.cs = cs;
+    const cs = new Sprite(); castOf(cs, s); const jr = hash(Math.floor(x * 7), Math.floor(y * 7), 77);   // 그림자 길이·각도를 조금씩 달리해 숲 가장자리가 계단처럼 보이지 않게
+    cs.skew.x += (jr - .5) * .5; cs.scale.y *= .75 + jr * .5; cs.alpha = CAST_A * .8; this.castL.addChild(cs); o.cs = cs;
     this.statics.push(o); return o;
   }
   buildStatics() {

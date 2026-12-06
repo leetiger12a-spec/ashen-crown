@@ -41,6 +41,15 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   GT[y * W + x] = k;
 }
 const gt = (x: number, y: number) => { const xi = Math.min(W - 1, Math.max(0, Math.floor(x))), yi = Math.min(H - 1, Math.max(0, Math.floor(y))); return GT[yi * W + xi]; };
+// 부드러운 판정: 주변 4칸 중심의 쌍선형 가중치가 가장 큰 지형 → 대각선 경계가 계단 대신 매끈한 선
+const gts = (x: number, y: number) => {
+  const X = x - .5, Y = y - .5, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
+  const k0 = gt(x0 + .5, y0 + .5), k1 = gt(x0 + 1.5, y0 + .5), k2 = gt(x0 + .5, y0 + 1.5), k3 = gt(x0 + 1.5, y0 + 1.5);
+  const w0 = (1 - fx) * (1 - fy), w1 = fx * (1 - fy), w2 = (1 - fx) * fy, w3 = fx * fy;
+  let best = k0, bw = -1;
+  for (const k of [k0, k1, k2, k3]) { const w = (k === k0 ? w0 : 0) + (k === k1 ? w1 : 0) + (k === k2 ? w2 : 0) + (k === k3 ? w3 : 0); if (w > bw) { bw = w; best = k; } }
+  return best;
+};
 const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const PAL: Record<number, number[][]> = {
@@ -56,8 +65,8 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
     for (let px = 0; px < CH; px++) {
       const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
-      const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .8 + (N(tx * .4 + 13, ty * .4) - .5) * 1.0, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .8 + (N(tx * .4 + 51, ty * .4 + 7) - .5) * 1.0;
-      const k = gt(jx, jy);
+      const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .8 + (N(tx * .4 + 13, ty * .4) - .5) * 2.4, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .8 + (N(tx * .4 + 51, ty * .4 + 7) - .5) * 2.4;
+      const k = gts(jx, jy);
       if (k === 255) continue;
       any = true;
       // 언덕 음영(왼쪽 위 광원)
