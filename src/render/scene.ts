@@ -8,6 +8,7 @@ import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
 import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
 import * as A from './art';
+import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
 
@@ -36,7 +37,7 @@ export class Scene {
   statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
-  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; lootS = new Map<number, Sprite>();
+  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][] } | null = null; lootS = new Map<number, Sprite>();
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
   lights: { x: number; y: number; r: number; c: number; a: number; night?: boolean; flick?: number }[] = [];
@@ -111,12 +112,14 @@ export class Scene {
       armor: a ? a.col : '#6b5340', trim: '#e8c15a', weapon: w ? w.col : '#999999', wlen: w ? (w.atk! >= 20 ? 34 : w.atk! >= 15 ? 31 : w.atk! >= 8 ? 26 : 18) : 0,
       glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: P.cls === 'knight', cls: P.cls,
     };
-    const key = JSON.stringify(L); if (key === this.lookKey) return; this.lookKey = key;
+    const hl = heroLayers(P.cls, this.heroL);
+    const key = JSON.stringify(L) + (hl ? '+h' : ''); if (key === this.lookKey) return; this.lookKey = key;
     if (!L.wlen) { L.wlen = 1; L.weapon = '#d8c0a0'; }
     if (P.cls === 'archer') L.weapon = w ? (w.atk! >= 20 ? '#ff8a3d' : w.atk! >= 15 ? '#e8eef8' : w.atk! >= 8 ? '#c8a060' : '#8a6438') : '#8a6438';
     if (P.cls === 'mage') L.weapon = w ? (w.atk! >= 20 ? '#ff7a3d' : w.atk! >= 15 ? '#e8f0ff' : w.atk! >= 8 ? '#b88aff' : '#7fd0ff') : '#7fd0ff';
     if (P.cls !== 'knight' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
     this.knight = bakeKnight(L);
+    if (hl) { this.hero?.tex.destroy(true); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }) }; }
   }
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
@@ -294,7 +297,9 @@ export class Scene {
     this.rebakeKnight();
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;
     const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
-    const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15);
+    const hr = this.hero?.cls === P.cls ? this.hero : null;   // 렌더 시트가 있으면 그것, 없으면 코드 그림
+    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time)]; this.player.anchor.set(HERO.ax, HERO.ay); this.player.scale.set(HERO.scale); }
+    else { const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15); }
     this.player.position.set(pp.x, pp.y); this.player.zIndex = P.x + P.y + .01; this.player.tint = P.hitT > 0 ? 0xff9090 : 0xffffff; this.player.alpha = P.dead ? .35 : 1;
     this.pShadow.position.set(pp.x + 4, pp.y + 2); castOf(this.pCast, this.player); this.pCast.visible = this.player.visible && !P.dead;
     if (P.mv && Math.random() < dt * 8) this.emit(pp.x, pp.y, 2, { c: P.zone === 4 ? 0x6a5048 : 0xb8a888, spd: 14, up: 8, life: .5, size: .18, a: .35 });
