@@ -1,6 +1,7 @@
 import { Scene } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
-import { SK, GRADE, COLS, MISSIONS, ATTEND } from './data/content';
+import { GRADE, COLS, MISSIONS, ATTEND, CLS, type ClsId } from './data/content';
+import { portrait } from './render/chars';
 import { map, W, H, Tl } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
@@ -20,6 +21,7 @@ function msg(t: string, c = '#e9e3da') {
   const d = document.createElement('div'); d.textContent = t; d.style.color = c; logEl.appendChild(d);
   while (logEl.children.length > 5) logEl.firstChild!.remove();
 }
+let clsPicked = false;
 let pmode: string | null = null, tab = '', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
@@ -60,8 +62,8 @@ function renderPanel() {
       <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }
-  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 치유 → 회오리(적 2마리 이상) → 강타 → 화염구 순서로 자동 사용합니다.</p>
-    <ul>${SK.map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>`;
+  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p>
+    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>`;
   if (pmode === 'col') {
     const b = S.colBonus();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
@@ -93,6 +95,13 @@ function renderPanel() {
     if (t === 'buy') h += `<ul>${SHOP.map(k => { const it = IT[k]; return row(it.col, it.n, `${it.price.toLocaleString()} 골드 · ${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def) + ' (일반 등급)'}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`); }).join('')}</ul>`;
     else h += `<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${S.sellVal(x).toLocaleString()} 골드`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 보관 장비가 없습니다</small></li>'}</ul>`;
   }
+  if (pmode === 'cls') {
+    h = `<div class="ph"><h2>직업 선택</h2></div><p class="st">한 번 고르면 처음부터 다시 시작할 때까지 바꿀 수 없습니다</p><div class="clsrow">${(Object.keys(CLS) as ClsId[]).map(id => {
+      const c = CLS[id], st = (v: number) => '■'.repeat(Math.round(v * 5)).padEnd(7, '□');
+      return `<button class="clscard" data-a="cls" data-v="${id}"><img src="${portrait(id)}" alt=""><b>${c.n}</b><small>${c.desc}</small>
+        <span>체력 ${st(c.hp)}</span><span>공격 ${st(c.atk)}</span><span>사거리 ${c.range ? '원거리' : '근접'}</span></button>`;
+    }).join('')}</div>`;
+  }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     h = `<div class="ph"><h2>소리</h2>${X}</div><p class="st">모든 소리는 파일 없이 브라우저에서 즉석으로 합성합니다. 지역마다 배경음이 바뀌고, 전투 중에는 빨라집니다.</p>
@@ -107,8 +116,9 @@ function renderPanel() {
   panel.innerHTML = h;
 }
 function openPanel(m: string) { pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; game.classList.add('pop'); }
-function closePanel() { if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
+function closePanel() { if (pmode === 'cls' && !clsPicked) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
+  if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') S.useSkill(v!);
   else if (a === 'attack') S.attackNearest();
@@ -121,6 +131,7 @@ function act(a: string, v?: string) {
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'att') G.claimAttend();
   else if (a === 'offx') { closePanel(); return; }
+  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}(으)로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
   else if (a === 'full') toggleFull();
   else if (a === 'zin') scene.zoom = Math.min(1.9, scene.zoom + .15); else if (a === 'zout') scene.zoom = Math.max(.6, scene.zoom - .15);
   else if (a === 'reset') { if (!resetArm) { resetArm = true; renderPanel(); return; } S.resetSave(); location.reload(); }
@@ -159,18 +170,19 @@ let fullTried = false;
 addEventListener('pointerdown', () => { if (touchDev && !fullTried && !(document as FsDoc).webkitFullscreenElement) { fullTried = true; goFull(false); } }, { capture: true });
 
 /* ---------- HUD ---------- */
-const skBtn = SK.map((_, i) => document.querySelector<HTMLElement>(`.sk.s${i}`)!);
+const skBtn = [0, 1, 2, 3].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);
 let lastQ = '';
 function hud() {
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
-  $('hLv').textContent = String(P.lv); $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
+  $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
   $('bHp').style.width = P.hp / mh * 100 + '%'; $('tHp').textContent = `${Math.ceil(P.hp)} / ${mh}`;
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
   $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
-  SK.forEach((s, i) => {
+  S.mySkills().forEach((s, i) => {
     const b = skBtn[i], lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
+    if (b.dataset.v !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; }
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
     b.style.setProperty('--c', (cd / s.cd * 100).toFixed(1) + '%');
     b.querySelector('em')!.textContent = lock ? `Lv${s.lv}` : cd > 0 ? Math.ceil(cd) + '' : '';
@@ -217,7 +229,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { K[k] = true; axis(); if (k.startsWith('arrow')) e.preventDefault(); return; }
   const sk = ['3', '4', '5', '6'].indexOf(k);
-  if (sk >= 0) S.useSkill(SK[sk].id);
+  if (sk >= 0) S.useSkill(S.mySkills()[sk].id);
   else if (k === '1') S.useItem('red'); else if (k === '2') S.useItem('blue'); else if (k === 'r') S.useItem('ret');
   else if (k === ' ') { e.preventDefault(); S.attackNearest(); }
   else if (k === 'f') act('auto'); else if (k === 'i') act('p', 'inv'); else if (k === 'k') act('p', 'skill'); else if (k === 'c') act('p', 'col'); else if (k === 'm') act('p', 'mission'); else if (k === 'h') act('p', 'help');
@@ -286,7 +298,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} 기사여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
   const q = G.quest(); if (q) msg(`퀘스트: ${q.n} — ${q.d}`, '#e8d6a8');
-  if (!had) queue.push('help');
+  if (!had) queue.push('cls', 'help');
   if (off) queue.push('offline');
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);

@@ -1,27 +1,29 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
-import { SK, GRADE, COLS, rollGrade } from '../data/content';
+import { SK, GRADE, COLS, CLS, WEP_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked } from '../world/map';
 
 export interface Gear { id: string; e: number; g: number }
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number;
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number;
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string } | { k: 'warp'; x: number; y: number }
-  | { k: 'slash'; x: number; y: number; dir: number } | { k: 'spin'; x: number; y: number } | { k: 'heal'; x: number; y: number } | { k: 'quest'; x: number; y: number };
-export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean }
+  | { k: 'slash'; x: number; y: number; dir: number } | { k: 'spin'; x: number; y: number } | { k: 'heal'; x: number; y: number } | { k: 'quest'; x: number; y: number }
+  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'zap'; x: number; y: number; c: string };
+export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
 
 export const START = { x: TC.x + 2.5, y: TC.y + .5 };
 export const NPC = { x: TC.x - 2.5, y: TC.y - 1.5 };
 export const P = {
+  cls: 'knight' as ClsId,
   x: START.x, y: START.y, lv: 1, xp: 0, hp: 100, mp: 30, gold: 60,
   wep: { id: 'dagger', e: 0, g: 0 } as Gear | null, arm: null as Gear | null,
   inv: { red: 5, blue: 2, ret: 1 } as Record<string, number>, gear: [] as Gear[], boss: 0,
@@ -34,7 +36,7 @@ export const P = {
   walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, autoT: 0,
   scd: {} as Record<string, number>, queued: '' as string,
 };
-const SAVE_KEYS = ['lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export function colBonus() {
   const b = { atk: 0, def: 0, hp: 0 };
@@ -42,15 +44,21 @@ export function colBonus() {
   return b;
 }
 const gm = (x: Gear | null) => x ? GRADE[x.g || 0].m : 1;
-export const maxHp = () => 80 + P.lv * 22 + colBonus().hp, maxMp = () => 24 + P.lv * 6, need = (l: number) => Math.floor(22 * l ** 1.85);
-export const atk = () => 6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! * gm(P.wep) + P.wep.e * 2 : 0) + colBonus().atk;
-export const def = () => P.lv * .6 + (P.arm ? IT[P.arm.id].def! * gm(P.arm) + P.arm.e * 1.5 : 0) + colBonus().def;
+export const cls = () => CLS[P.cls] || CLS.knight;
+export const mySkills = () => SK.filter(s => s.cls === P.cls);
+export const maxHp = () => Math.round((80 + P.lv * 22) * cls().hp) + colBonus().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp), need = (l: number) => Math.floor(22 * l ** 1.85);
+export const atk = () => (6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! * gm(P.wep) + P.wep.e * 2 : 0)) * cls().atk + colBonus().atk;
+export const def = () => (P.lv * .6 + (P.arm ? IT[P.arm.id].def! * gm(P.arm) + P.arm.e * 1.5 : 0)) * cls().def + colBonus().def;
+// 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
+export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); }
+export function setClass(c: ClsId) { P.cls = c; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
 export const power = () => Math.round(atk() * 12 + def() * 18 + maxHp() * .8 + P.lv * 20);
 export const gn = (x: Gear | null) => x ? `${x.e ? '+' + x.e + ' ' : ''}${IT[x.id].n}` : '없음';
 export const gcol = (x: Gear | null) => x ? GRADE[x.g || 0].c : '#a99fae';
 export const sellVal = (x: Gear) => Math.floor(IT[x.id].price * .4 * GRADE[x.g || 0].p * (1 + x.e * .5));
 export const skillReady = (id: string) => (P.scd[id] || 0) <= 0;
 export const skillOpen = (id: string) => P.lv >= SK.find(s => s.id === id)!.lv;
+const reach = (m: Mon) => cls().range || .75 + m.d.sz / 40;
 
 export const mons: Mon[] = [], loots: Loot[] = [], fx: Fx[] = [], proj: Proj[] = [];
 export const hooks = {
@@ -66,7 +74,7 @@ export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx 
 
 function place(m: Mon) {
   const p = m.d.boss ? { x: 73.5, y: 73.5 } : spawnPos(m.d.z);
-  Object.assign(m, { x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp, mhp: m.d.hp, dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
+  Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp, mhp: m.d.hp, dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
 
@@ -86,7 +94,7 @@ export function gainXp(v: number) {
   while (P.xp >= need(P.lv)) {
     P.xp -= need(P.lv); P.lv++; P.hp = maxHp(); P.mp = maxMp();
     hooks.msg(`레벨 업! Lv ${P.lv} 달성`, '#4fd1a5'); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: 'LEVEL UP', c: '#7fffd0', big: true });
-    const sk = SK.find(s => s.lv === P.lv); if (sk) hooks.msg(`새 스킬 습득: ${sk.n}`, '#ffd27a');
+    const sk = mySkills().find(s => s.lv === P.lv); if (sk) hooks.msg(`새 스킬 습득: ${sk.n}`, '#ffd27a');
     hooks.event('level'); save();
   }
 }
@@ -142,50 +150,73 @@ function nearestMon(r: number, filter?: (m: Mon) => boolean) {
   for (const m of mons) { if (m.dead || zoneOf(m.x, m.y) === 0 || (filter && !filter(m))) continue; const d = dist(P, m); if (d < bd) { bd = d; best = m; } }
   return best;
 }
+// 투사체 발사(기본 공격·스킬 공용)
+function shoot(m: Mon, pk: ProjKind, mul: number, slow = 0) { proj.push({ x: P.x, y: P.y, z: pk === 'arrow' ? 34 : 40, m, t: 0, pk, mul, slow }); hooks.sfx(pk === 'arrow' ? 'bow' : pk === 'fire' ? 'cast' : 'zap'); }
+const inR = (m: Mon, r: number) => mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(m, x) < r);
 // quiet: 자동 시전일 때 실패 메시지 생략
 export function useSkill(id: string, quiet = false): boolean {
   if (P.dead) return false;
-  const sk = SK.find(s => s.id === id)!;
+  const sk = SK.find(s => s.id === id && s.cls === P.cls); if (!sk) return false;
   const no = (t: string) => { if (!quiet) hooks.msg(t, '#a99fae'); return false; };
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
   if (P.mp < sk.mp) return no('마나가 부족하다.');
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
-  if (id === 'heal') { P.hp = Math.min(maxHp(), P.hp + maxHp() * .35); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + Math.round(maxHp() * .35), c: '#7fffb0' }); }
-  else if (id === 'spin') {
-    const near = mons.filter(x => !x.dead && dist(P, x) < 2.2);
+  const range = Math.max(6, cls().range + 2.5);
+  if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
+  else if (sk.kind === 'aoe') {
+    const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
     P.swing = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
-    near.forEach((x, i) => setTimeout(() => hitMon(x, roll(atk() * 1.6, x.d.def)), 80 + i * 30));
+    near.forEach((x, i) => setTimeout(() => hitMon(x, roll(atk() * sk.mul, x.d.def)), 80 + i * 30));
+  } else if (sk.kind === 'multi') {
+    const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
+    if (!list.length) return no('대상이 없다.');
+    P.swing = .3; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
+    list.forEach((x, i) => setTimeout(() => { if (!x.dead) shoot(x, sk.pk!, sk.mul); }, i * 90));
   } else {
-    if (!m) { m = nearestMon(id === 'fire' ? 8.5 : 6); if (m) P.tgt = m; }
+    if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
-    if (id === 'fire') {
-      if (dist(P, m) > 8.5) return no('대상이 너무 멀다.');
-      P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y); proj.push({ x: P.x, y: P.y, z: 40, m, t: 0 }); hooks.sfx('cast');
-    } else { // 강타: 근접 거리에서 다음 공격에 실림
-      if (dist(P, m) > 1.3 + m.d.sz / 40) { P.queued = 'strike'; return false; }
-      P.swing = .35; P.cd = .85; P.dir = dirOf(m.x - P.x, m.y - P.y);
+    if (sk.kind === 'melee') {
+      if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
+      P.swing = .35; P.cd = cls().cd; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir });
-      setTimeout(() => hitMon(t, roll(atk() * 2.5, t.d.def)), 140);
+      setTimeout(() => hitMon(t, roll(atk() * sk.mul, t.d.def)), 140);
+    } else {
+      if (dist(P, m) > range) return no('대상이 너무 멀다.');
+      P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y);
+      if (sk.kind === 'proj') shoot(m, sk.pk!, sk.mul, sk.slow);
+      else {   // area: 대상 주변에 잠시 뒤 피해
+        const cx = m.x, cy = m.y, st = id === 'meteor' ? 'meteor' : 'rain';
+        fx.push({ k: 'area', x: cx, y: cy, r: sk.r!, st }); hooks.sfx(st);
+        setTimeout(() => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); }, st === 'meteor' ? 550 : 350);
+      }
     }
   }
   P.mp -= sk.mp; P.scd[id] = sk.cd; P.queued = ''; hooks.event('skill'); return true;
 }
-// 자동 시전 우선순위: 치유 → 회오리(적 2마리 이상) → 강타 → 화염구
+// 자동 시전: 회복(체력 50% 미만) → 범위기(적 2마리 이상) → 나머지 공격기(마나 여유 있을 때)
 function autoSkills() {
   if (!P.cT || P.cT <= 0) return;
-  if (skillOpen('heal') && P.hp < maxHp() * .5 && useSkill('heal', true)) return;
+  const list = mySkills().filter(s => P.lv >= s.lv && skillReady(s.id) && P.mp >= s.mp);
+  const h = list.find(s => s.kind === 'heal'); if (h && P.hp < maxHp() * .5 && useSkill(h.id, true)) return;
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
-  if (skillOpen('spin') && mons.filter(x => !x.dead && dist(P, x) < 2.2).length >= 2 && useSkill('spin', true)) return;
-  if (dist(P, m) <= 1.3 + m.d.sz / 40 && useSkill('strike', true)) return;
-  if (skillOpen('fire') && P.mp > 30) useSkill('fire', true);
+  for (const s of list) {
+    if (s.kind === 'heal') continue;
+    if (s.kind === 'aoe' && inR(P as unknown as Mon, s.r!).length < 2) continue;
+    if (s.kind === 'area' && inR(m, s.r!).length < 2) continue;
+    if (s.kind === 'multi' && inR(P as unknown as Mon, 7).length < 2) continue;
+    if (s.kind === 'melee' && dist(P, m) > reach(m) + .5) continue;
+    if (s.kind !== 'melee' && dist(P, m) > Math.max(6, cls().range + 2.5)) continue;
+    if (s.mp >= 12 && P.mp < s.mp + 10 && s.kind !== 'aoe' && s.kind !== 'area') continue;   // 큰 기술용 마나 남기기
+    if (useSkill(s.id, true)) return;
+  }
 }
 // 공격 버튼: 현재 대상 또는 가장 가까운 몬스터
 export function attackNearest() {
   if (P.dead) return;
   if (P.tgt && !P.tgt.dead) return;
-  const m = nearestMon(9, x => !(x.d.boss && P.lv < 18) || x === P.tgt);
+  const m = nearestMon(Math.max(9, cls().range + 4), x => !(x.d.boss && P.lv < 18) || x === P.tgt);
   if (m) clickMon(m); else hooks.msg('주변에 몬스터가 없다.', '#a99fae');
 }
 
@@ -212,6 +243,7 @@ export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false;
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
+const skipLoot = new Set<number>(), lootT = { uid: 0, t: 0 };
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * .35 && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.potCd <= 0 && P.cT > 0) useItem('blue');
@@ -229,8 +261,13 @@ function autoHunt(dt: number) {
   }
   if (zoneOf(P.x, P.y) === 0) { if (P.qAuto && !P.path.length) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } return; }
   let bl: Loot | null = null, bd = 4;
-  for (const l of loots) { const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
-  if (bl) { if (!P.path.length) setPath(bl.x, bl.y); return; }
+  for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
+  if (bl) {
+    // 갈 수 없거나 3초 안에 못 줍는 전리품은 포기
+    if (lootT.uid !== bl.uid) { lootT.uid = bl.uid; lootT.t = 0; } lootT.t += .3;
+    if (lootT.t > 3 || (!P.path.length && !setPath(bl.x, bl.y))) skipLoot.add(bl.uid);
+    return;
+  }
   if (P.path.length) return;
   const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < 18));
   if (bm) { clickMon(bm); return; }
@@ -255,12 +292,17 @@ function upPlayer(dt: number) {
     if (input.hold && !P.tgt) { input.holdT -= dt; if (input.holdT <= 0) { input.holdT = .2; setPath(input.hold.x, input.hold.y); } }
     const m = P.tgt;
     if (m && !m.dead) {
-      const r = .75 + m.d.sz / 40;
+      const r = reach(m);
       if (dist(P, m) > r) { P.rp -= dt; if (P.rp <= 0 || !P.path.length) { P.rp = .35; setPath(m.x, m.y); } }
       else {
         P.path = []; P.dir = dirOf(m.x - P.x, m.y - P.y);
-        if (P.queued === 'strike' && skillReady('strike') && P.mp >= 6) useSkill('strike', true);
-        else if (P.cd <= 0) { P.cd = .85; P.swing = .35; hooks.sfx('swing'); setTimeout(() => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }, 150); }
+        const c = cls();
+        if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
+        else if (P.cd <= 0) {
+          P.cd = c.cd; P.swing = .35;
+          if (c.proj) { const pk = c.proj; setTimeout(() => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }, 120); }
+          else { hooks.sfx('swing'); setTimeout(() => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }, 150); }
+        }
       }
     }
     if (P.path.length) {
@@ -303,11 +345,11 @@ function mvToward(m: Mon, tx: number, ty: number, s: number) {
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
-  m.cd -= dt; m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
+  m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
   const d = dist(m, P), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5) m.st = 'home';
-    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt);
+    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? 1.6 : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
     if (m.d.boss) {
       m.br -= dt;
@@ -332,9 +374,13 @@ export function update(dt: number) {
     const p = proj[i]; p.t += dt;
     if (!p.enemy) {
       const m = p.m!; if (m.dead || p.t > 2) { proj.splice(i, 1); continue; }
-      const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy), s = 13 * dt;
+      const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy), s = (p.pk === 'arrow' ? 18 : 13) * dt;
       p.z += (24 - p.z) * Math.min(1, dt * 6);
-      if (d <= s + .1) { proj.splice(i, 1); hitMon(m, roll(atk() * 2.3, m.d.def * .5)); fx.push({ k: 'boom', x: m.x, y: m.y }); }
+      if (d <= s + .1) {
+        proj.splice(i, 1); hitMon(m, roll(atk() * (p.mul ?? 1), m.d.def * (p.pk === 'fire' ? .5 : 1)));
+        if (p.slow) m.slow = p.slow;
+        if (p.pk === 'fire') fx.push({ k: 'boom', x: m.x, y: m.y }); else if (p.pk !== 'arrow') fx.push({ k: 'zap', x: m.x, y: m.y, c: p.pk === 'frost' ? '#9fe8ff' : '#c8a0ff' });
+      }
       else { p.x += dx / d * s; p.y += dy / d * s; }
     } else {
       p.x += p.vx! * dt; p.y += p.vy! * dt; p.z += (30 - p.z) * Math.min(1, dt * 3);
@@ -358,6 +404,7 @@ export function load() {
       for (const k of SAVE_KEYS) if (s[k] !== undefined) (P as Record<string, unknown>)[k] = s[k];
       // 예전 저장본: 등급 없는 장비는 일반
       for (const x of [P.wep, P.arm, ...P.gear]) if (x && x.g === undefined) x.g = 0;
+      if (!CLS[P.cls]) P.cls = 'knight'; applyClass();
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

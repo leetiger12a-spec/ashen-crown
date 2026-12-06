@@ -96,10 +96,13 @@ export class Scene {
     const w = P.wep ? IT[P.wep.id] : null, a = P.arm ? IT[P.arm.id] : null;
     const L: KnightLook = {
       armor: a ? a.col : '#6b5340', trim: '#e8c15a', weapon: w ? w.col : '#999999', wlen: w ? (w.atk! >= 20 ? 34 : w.atk! >= 15 ? 31 : w.atk! >= 8 ? 26 : 18) : 0,
-      glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: true,
+      glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: P.cls === 'knight', cls: P.cls,
     };
     const key = JSON.stringify(L); if (key === this.lookKey) return; this.lookKey = key;
     if (!L.wlen) { L.wlen = 1; L.weapon = '#d8c0a0'; }
+    if (P.cls === 'archer') L.weapon = w ? (w.atk! >= 20 ? '#ff8a3d' : w.atk! >= 15 ? '#e8eef8' : w.atk! >= 8 ? '#c8a060' : '#8a6438') : '#8a6438';
+    if (P.cls === 'mage') L.weapon = w ? (w.atk! >= 20 ? '#ff7a3d' : w.atk! >= 15 ? '#e8f0ff' : w.atk! >= 8 ? '#b88aff' : '#7fd0ff') : '#7fd0ff';
+    if (P.cls !== 'knight' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
     this.knight = bakeKnight(L);
   }
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
@@ -198,6 +201,18 @@ export class Scene {
       case 'quest':
         this.ring(p.x, p.y, 0xffd27a, .3, 3, .9, 1);
         for (let i = 0; i < 6; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 20, c: i % 2 ? 0xffd27a : 0xffffff, spd: 24, up: 220, life: 1.2, size: .24, spread: 20, spark: true }), i * 90); break;
+      case 'zap': this.emit(p.x, p.y, 24, { n: 16, c: hex(f.c), spd: 110, up: 50, life: .45, g: 80, size: .22, spark: true }); this.ring(p.x, p.y - 2, hex(f.c), .15, .7, .3, .8); break;
+      case 'area':
+        if (f.st === 'meteor') {
+          this.ring(p.x, p.y, 0xff6a2a, f.r * .9, f.r * .9, .55, .9);
+          for (let i = 0; i < 10; i++) setTimeout(() => this.emit(p.x + 60 - i * 6, p.y - 220 + i * 22, 0, { n: 6, c: i % 2 ? 0xffd27a : 0xff6a2a, spd: 20, up: 0, life: .35, size: .5 - i * .02 }), i * 50);
+          setTimeout(() => { this.emit(p.x, p.y, 4, { n: 50, c: 0xff7a2a, spd: 260, up: 120, life: .7, g: 200, size: .4, spark: true }); this.ring(p.x, p.y, 0xffb070, .3, f.r * 1.3, .5, 1); this.shake = Math.max(this.shake, 10); }, 550);
+        } else {
+          this.ring(p.x, p.y, 0xd8ffb0, f.r * .9, f.r * .9, .45, .7);
+          for (let i = 0; i < 26; i++) setTimeout(() => { const a = Math.random() * Math.PI * 2, rr = Math.random() * f.r * 28; this.emit(p.x + Math.cos(a) * rr * 1.1, p.y + Math.sin(a) * rr * .55, 120, { c: 0xf0ffd0, spd: 4, up: -360, life: .32, size: .18, spark: true }); }, i * 14);
+          setTimeout(() => this.emit(p.x, p.y, 2, { n: 24, c: 0xd8ffb0, spd: 120, up: 30, life: .4, g: 120, size: .16, spark: true }), 350);
+        }
+        break;
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
   }
@@ -264,7 +279,7 @@ export class Scene {
       const fr = this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
       e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.visible = true; e.sh.visible = true;
       e.s.scale.x = m.f; e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y;
-      e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1; e.s.tint = m.hit > 0 ? 0xff8080 : 0xffffff;
+      e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha;
       if (m.key === 'wraith') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
@@ -282,8 +297,16 @@ export class Scene {
     while (this.projS.length < proj.length) { const s = new Sprite(this.T.dot.tex); s.anchor.set(.5); s.blendMode = 'add'; this.fxl.addChild(s); this.projS.push(s); }
     this.projS.forEach((s, i) => {
       const p = proj[i]; s.visible = !!p; if (!p) return;
-      const q = iso(p.x, p.y); s.position.set(q.x, q.y - p.z); s.tint = p.enemy ? 0xff5a2a : 0xffa040; s.scale.set(p.enemy ? .9 : .6);
-      this.emit(q.x, q.y, p.z, { n: 2, c: p.enemy ? 0xff4a1a : 0xff8a2a, spd: 20, up: 10, life: .35, size: p.enemy ? .4 : .28, grow: -.5 });
+      const q = iso(p.x, p.y); s.position.set(q.x, q.y - p.z);
+      const pk = p.enemy ? 'enemy' : p.pk || 'fire', C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
+      s.tint = C; s.texture = pk === 'arrow' || pk === 'frost' ? this.T.spark.tex : this.T.dot.tex;
+      if (pk === 'arrow' || pk === 'frost') {   // 진행 방향으로 길쭉하게
+        const m = p.m!, d = iso(m.x, m.y); s.rotation = Math.atan2(d.y - q.y, d.x - q.x); s.scale.set(pk === 'arrow' ? .55 : .7, pk === 'arrow' ? .12 : .2);
+        if (pk === 'frost') this.emit(q.x, q.y, p.z, { c: 0xbff4ff, spd: 10, up: 4, life: .3, size: .14 });
+      } else {
+        s.rotation = 0; s.scale.set(pk === 'enemy' ? .9 : pk === 'bolt' ? .45 : .6);
+        this.emit(q.x, q.y, p.z, { n: 2, c: pk === 'enemy' ? 0xff4a1a : pk === 'bolt' ? 0xa070ff : 0xff8a2a, spd: 20, up: 10, life: .35, size: pk === 'enemy' ? .4 : .26, grow: -.5 });
+      }
     });
     // 환경 파티클
     const z = Math.max(0, P.zone), rx = () => this.cam.x + (Math.random() - .5) * sw / this.zoom, ry = () => this.cam.y + (Math.random() - .5) * shh / this.zoom;
@@ -346,7 +369,7 @@ export class Scene {
     };
     const pp = iso(P.x, P.y); put(pp.x, pp.y - 30, 230 + nk * 40, 0xffe2b8, .35 + nk * .4);
     for (const l of this.lights) { const f = l.flick ? .9 + Math.sin(this.time * 11 + l.x) * .05 + Math.random() * .05 : 1; put(l.x, l.y, l.r, l.c, l.a * f * (l.night ? nk : .5 + nk * .5)); }
-    for (const p of proj) { const q = iso(p.x, p.y); put(q.x, q.y - p.z, p.enemy ? 160 : 120, p.enemy ? 0xff5a2a : 0xff9a40, 1); }
+    for (const p of proj) { if (p.pk === 'arrow') continue; const q = iso(p.x, p.y); put(q.x, q.y - p.z, p.enemy ? 160 : 120, p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40, 1); }
     for (const m of mons) if (!m.dead && (m.key === 'wyrm' || m.key === 'imp' || m.key === 'wraith')) { const q = iso(m.x, m.y); put(q.x, q.y - 30, m.d.boss ? 260 : 80, m.key === 'wraith' ? 0x8fa8ff : 0xff6a2a, .8); }
     for (; i < ls.length; i++) ls[i].visible = false;
     this.app.renderer.render({ container: this.lightLayer, target: this.lightRT, clear: true });

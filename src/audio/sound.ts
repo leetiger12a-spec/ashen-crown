@@ -74,6 +74,10 @@ export function sfx(k: string, v = 0) {
     case 'hurt': tone({ f: 110 * r(.2), f2: 45, d: .14, g: .4 }); noise({ d: .08, g: .2, ft: 'lowpass', f: 900 }); break;
     case 'death': [392, 330, 262, 196].forEach((f, i) => tone({ f, d: .5, type: 'triangle', g: .18, t: i * .22 })); break;
     case 'breath': noise({ d: 1.1, g: .35, ft: 'lowpass', f: 400, f2: 1800, at: .25 }); tone({ f: 70, f2: 110, d: 1, type: 'sawtooth', g: .07, at: .3 }); break;
+    case 'bow': noise({ d: .09, g: .18, f: 2400, f2: 900, q: 3 }); tone({ f: 220 * r(.1), f2: 160, d: .12, type: 'triangle', g: .14 }); break;
+    case 'zap': tone({ f: 660 * r(.2), f2: 1320, d: .18, type: 'square', g: .05 }); noise({ d: .15, g: .1, f: 3000, f2: 1200, q: 4 }); break;
+    case 'rain': for (let i = 0; i < 6; i++) noise({ d: .08, g: .1, f: 3000 - i * 200, f2: 900, q: 3, t: .05 + i * .05 }); break;
+    case 'meteor': noise({ d: .6, g: .25, f: 300, f2: 2000, q: 1, at: .4 }); break;
     case 'ui': tone({ f: 1100, d: .05, type: 'triangle', g: .08 }); break;
   }
 }

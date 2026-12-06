@@ -1,12 +1,35 @@
 // 성장 콘텐츠 데이터: 스킬, 장비 등급, 컬렉션, 메인 퀘스트, 일일 미션, 출석
 export interface Reward { xp?: number; gold?: number; items?: Record<string, number>; gear?: { id: string; g: number } }
 
-export interface SkillDef { id: string; n: string; lv: number; mp: number; cd: number; desc: string; col: string }
+// 직업: 체력·마나·공격·방어 배율, 기본 공격 사거리(0 = 근접)·간격·투사체
+export type ClsId = 'knight' | 'archer' | 'mage';
+export interface ClsDef { n: string; desc: string; range: number; cd: number; proj?: ProjKind; hp: number; mp: number; atk: number; def: number; wep: string[] }
+export type ProjKind = 'fire' | 'arrow' | 'bolt' | 'frost';
+export const CLS: Record<ClsId, ClsDef> = {
+  knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'] },
+  archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'] },
+  mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'] },
+};
+export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'];
+
+// 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
+export interface SkillDef {
+  id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
+  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal'; mul: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number;
+}
 export const SK: SkillDef[] = [
-  { id: 'strike', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a' },
-  { id: 'fire', n: '화염구', lv: 3, mp: 12, cd: 6, desc: '원거리 대상에게 공격력 230%', col: '#ff7a2a' },
-  { id: 'spin', n: '회오리 베기', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 160%', col: '#9fe8ff' },
-  { id: 'heal', n: '치유의 빛', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0' },
+  { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
+  { id: 'fire', cls: 'knight', n: '화염구', lv: 3, mp: 12, cd: 6, desc: '원거리 대상에게 공격력 230%', col: '#ff7a2a', kind: 'proj', mul: 2.3, pk: 'fire' },
+  { id: 'spin', cls: 'knight', n: '회오리 베기', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 160%', col: '#9fe8ff', kind: 'aoe', mul: 1.6, r: 2.2 },
+  { id: 'heal', cls: 'knight', n: '치유의 빛', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
+  { id: 'pierce', cls: 'archer', n: '관통 화살', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 240% 강한 화살', col: '#e8f0a0', kind: 'proj', mul: 2.4, pk: 'arrow' },
+  { id: 'volley', cls: 'archer', n: '연발 사격', lv: 3, mp: 12, cd: 7, desc: '가까운 적 3마리에게 공격력 150% 화살', col: '#b8ff7a', kind: 'multi', mul: 1.5, cnt: 3, pk: 'arrow' },
+  { id: 'rain', cls: 'archer', n: '화살비', lv: 6, mp: 16, cd: 10, desc: '대상 주변 2칸에 공격력 170% 화살비', col: '#d8ffb0', kind: 'area', mul: 1.7, r: 2.2 },
+  { id: 'wind', cls: 'archer', n: '숲의 숨결', lv: 10, mp: 18, cd: 20, desc: '최대 체력의 30% 회복', col: '#7fffb0', kind: 'heal', mul: .3 },
+  { id: 'bolt', cls: 'mage', n: '마력 화살', lv: 1, mp: 6, cd: 3, desc: '대상에게 공격력 250% 마력 탄', col: '#c8a0ff', kind: 'proj', mul: 2.5, pk: 'bolt' },
+  { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3 },
+  { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6 },
+  { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4 },
 ];
 
 // 장비 등급: 이름, 색, 능력치 배율, 판매가 배율

@@ -102,10 +102,10 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .sk.s0 { right: calc(var(--u) * 118px); bottom: calc(var(--u) * 4px) } .sk.s1 { right: calc(var(--u) * 108px); bottom: calc(var(--u) * 68px) }
 .sk.s2 { right: calc(var(--u) * 58px); bottom: calc(var(--u) * 114px) } .sk.s3 { right: calc(var(--u) * -4px); bottom: calc(var(--u) * 124px) }
 .sk i { position: absolute; inset: 18%; border-radius: 50% }
-.sk.s0 i { border-radius: 0; background: linear-gradient(135deg, transparent 40%, #fff3c0 46%, #ffd27a 54%, transparent 60%); filter: drop-shadow(0 0 5px #ffd27a) }
-.sk.s1 i { background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%); filter: drop-shadow(0 0 6px #ff7a2a) }
-.sk.s2 i { background: conic-gradient(from 0deg, transparent, #9fe8ff, transparent 30%, #9fe8ff 50%, transparent 70%, #9fe8ff); -webkit-mask: radial-gradient(circle, transparent 30%, #000 32%); mask: radial-gradient(circle, transparent 30%, #000 32%) }
-.sk.s3 i { border-radius: 0; background: linear-gradient(#7fffb0, #7fffb0) center/28% 100% no-repeat, linear-gradient(#7fffb0, #7fffb0) center/100% 28% no-repeat; filter: drop-shadow(0 0 5px #7fffb0) }
+.sk[data-id=strike] i { border-radius: 0; background: linear-gradient(135deg, transparent 40%, #fff3c0 46%, #ffd27a 54%, transparent 60%); filter: drop-shadow(0 0 5px #ffd27a) }
+.sk[data-id=fire] i { background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%); filter: drop-shadow(0 0 6px #ff7a2a) }
+.sk[data-id=spin] i { background: conic-gradient(from 0deg, transparent, #9fe8ff, transparent 30%, #9fe8ff 50%, transparent 70%, #9fe8ff); -webkit-mask: radial-gradient(circle, transparent 30%, #000 32%); mask: radial-gradient(circle, transparent 30%, #000 32%) }
+.sk[data-id=heal] i, .sk[data-id=wind] i, .sk[data-id=vow] i { border-radius: 0; background: linear-gradient(#7fffb0, #7fffb0) center/28% 100% no-repeat, linear-gradient(#7fffb0, #7fffb0) center/100% 28% no-repeat; filter: drop-shadow(0 0 5px #7fffb0) }
 .sk .cool { position: absolute; inset: 0; background: conic-gradient(#000c var(--c, 0%), transparent 0) }
 .sk em { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--u) * 16px) 'Black Han Sans', sans-serif; font-style: normal; text-shadow: 0 1px 3px #000 }
 .sk.lock { filter: grayscale(1) brightness(.5) } .sk.lock em { font-size: calc(var(--u) * 11px); color: #ddd }
@@ -177,3 +177,19 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .m-snd { background: radial-gradient(circle at 30% 50%, #d9b45a 22%, transparent 24%), conic-gradient(from 60deg at 30% 50%, transparent 0 0, #d9b45a 0 60deg, transparent 0); border-radius: 0 }
 .m-snd::after { content: ''; position: absolute; right: 0; top: 15%; width: 45%; height: 70%; border: 2px solid var(--gold); border-left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0 }
 .snd li div { display: flex; align-items: center; gap: 14px } .snd input { flex: 1; accent-color: #d9b45a; height: 28px } .snd .vv { width: 34px; text-align: right; color: var(--gold) }
+/* 궁수·마법사 스킬 아이콘 */
+.sk[data-id=pierce] i { border-radius: 0; background: linear-gradient(135deg, transparent 46%, #fff6d0 47%, #e8f0a0 53%, transparent 54%); filter: drop-shadow(0 0 4px #e8f0a0) }
+.sk[data-id=pierce] i::after { content: ''; position: absolute; right: 6%; top: 6%; border: 6px solid transparent; border-left-color: #fff; transform: rotate(-45deg) }
+.sk[data-id=volley] i { border-radius: 0; background: repeating-linear-gradient(135deg, transparent 0 7px, #b8ff7a 7px 9px); -webkit-mask: radial-gradient(circle, #000 60%, transparent 62%); mask: radial-gradient(circle, #000 60%, transparent 62%); filter: drop-shadow(0 0 4px #b8ff7a) }
+.sk[data-id=rain] i { border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 5px, #d8ffb0 5px 7px); -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000) }
+.sk[data-id=bolt] i { background: radial-gradient(circle at 50% 50%, #fff, #c8a0ff 30%, #6a3ad0 60%, transparent 64%); filter: drop-shadow(0 0 6px #a070ff) }
+.sk[data-id=frost] i { border-radius: 0; background: linear-gradient(45deg, transparent 42%, #e8fbff 46%, #9fe8ff 54%, transparent 58%), linear-gradient(-45deg, transparent 47%, #9fe8ff88 49%, transparent 53%); filter: drop-shadow(0 0 5px #9fe8ff) }
+.sk[data-id=meteor] i { background: radial-gradient(circle at 65% 35%, #fff4c0, #ff8a3a 25%, #c0300a 45%, transparent 48%), linear-gradient(225deg, transparent 50%, #ff8a3a66 52%, transparent 75%); filter: drop-shadow(0 0 6px #ff7a2a) }
+/* 직업 선택 */
+.clsrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px }
+.panel .clscard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 10px; min-height: 0; text-align: center; border-radius: 10px; background: radial-gradient(circle at 50% 25%, #3a3140, #120e15) }
+.panel .clscard:hover, .panel .clscard:focus-visible { border-color: #ffd27a; box-shadow: 0 0 14px #ffd27a55 }
+.clscard img { width: 90px; height: 100px; filter: drop-shadow(0 6px 6px #000a) }
+.clscard b { font: 800 17px 'Nanum Myeongjo', serif; color: #f4e4c0 } .clscard small { font-size: 11.5px; color: var(--mute); line-height: 1.35; min-height: 3.9em }
+.clscard span { font-size: 11px; color: #ffd27a; letter-spacing: -1px }
+@media (max-height: 430px) { .clscard img { width: 64px; height: 71px } .clscard small { min-height: 0 } }

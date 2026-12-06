@@ -10,7 +10,8 @@ const limb = (g: G, a: [number, number], b: [number, number], w: number, c: stri
   g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
 };
 
-export interface KnightLook { armor: string; trim: string; weapon: string; wlen: number; glow: string | null; shield: boolean }
+export interface KnightLook { armor: string; trim: string; weapon: string; wlen: number; glow: string | null; shield: boolean; cls?: 'knight' | 'archer' | 'mage' }
+const CAPE: Record<string, [string, string]> = { knight: ['#2fae88', '#0e4f3e'], archer: ['#8ac04a', '#2e5a1c'], mage: ['#7a5ae0', '#24164e'] };
 // pose: 'idle' | 'walk' | 'atk', t: 0..1
 function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   const a = dir * Math.PI / 4, fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx; // 정면 f, 오른쪽 r (지면)
@@ -21,8 +22,9 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   const P = (gx: number, gy: number, h: number) => prj(gx + ox, gy + oy, h + bob);
   const ops: { d: number; f: () => void }[] = [];
   const add = (d: number, f: () => void) => ops.push({ d, f });
+  const C = L.cls || 'knight', u0 = Math.hypot(fx, fy * .5) || 1, ux = fx / u0, uy = fy * .5 / u0;   // 화면상 정면 방향
   // 다리
-  for (const s of [-1, 1]) {
+  if (C !== 'mage') for (const s of [-1, 1]) {
     const sw = Math.sin(ph) * stride * s, lift = pose === 'walk' ? Math.max(0, Math.cos(ph) * s) * 3 : 0;
     const hip = P(rx * 3.5 * s, ry * 3.5 * s, 18), foot = prj(rx * 4 * s + fx * sw + ox, ry * 4 * s + fy * sw + oy, lift);
     add(ry * 3.5 * s + fy * sw - 1, () => { limb(g, hip, foot, 5, '#2b2630'); circ(g, foot[0] + fx * 1.5, foot[1] + fy * .7, 3, '#1b1820'); });
@@ -32,12 +34,19 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
     const sway = pose === 'walk' ? Math.sin(ph * 2) * 1.5 : 0;
     const s1 = P(rx * 7, ry * 7, 32), s2 = P(-rx * 7, -ry * 7, 32), b1 = P(rx * 9 - fx * (7 + sway), ry * 9 - fy * (7 + sway), 4), b2 = P(-rx * 9 - fx * (7 - sway), -ry * 9 - fy * (7 - sway), 4);
     g.beginPath(); g.moveTo(s1[0], s1[1]); g.lineTo(b1[0], b1[1]); g.quadraticCurveTo((b1[0] + b2[0]) / 2, (b1[1] + b2[1]) / 2 + 3, b2[0], b2[1]); g.lineTo(s2[0], s2[1]); g.closePath();
-    const gr = g.createLinearGradient(Math.min(b1[0], b2[0]), 0, Math.max(b1[0], b2[0]), 0); gr.addColorStop(0, '#2fae88'); gr.addColorStop(1, '#0e4f3e');
+    const gr = g.createLinearGradient(Math.min(b1[0], b2[0]), 0, Math.max(b1[0], b2[0]), 0); gr.addColorStop(0, CAPE[C][0]); gr.addColorStop(1, CAPE[C][1]);
     g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.stroke();
   });
   // 몸통
   add(0, () => {
     const tw = 7 + 4 * Math.abs(rx), hip = P(0, 0, 17), sh2 = P(0, 0, 33);
+    if (C === 'mage') {   // 긴 로브 자락
+      const sway = pose === 'walk' ? Math.sin(ph) * 2 : 0, ft = P(0, 0, 0);
+      g.beginPath(); g.moveTo(hip[0] - tw, hip[1]); g.lineTo(ft[0] - tw - 4 + sway, ft[1] + 1); g.quadraticCurveTo(ft[0], ft[1] + 5, ft[0] + tw + 4 + sway, ft[1] + 1); g.lineTo(hip[0] + tw, hip[1]); g.closePath();
+      const rg = g.createLinearGradient(hip[0] - tw, 0, hip[0] + tw, 0); rg.addColorStop(0, '#4a3a9a'); rg.addColorStop(.5, '#3a2a7a'); rg.addColorStop(1, '#1a1240');
+      g.fillStyle = rg; g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1; g.stroke();
+      g.strokeStyle = '#d9b45a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(ft[0] - tw - 3 + sway, ft[1]); g.quadraticCurveTo(ft[0], ft[1] + 4, ft[0] + tw + 3 + sway, ft[1]); g.stroke();
+    }
     const x0 = hip[0] - tw, x1 = hip[0] + tw;
     const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, sh(L.armor, .35)); gr.addColorStop(.5, L.armor); gr.addColorStop(1, sh(L.armor, -.45));
     g.beginPath(); g.moveTo(x0 + 1, hip[1]); g.lineTo(x0 - 1, sh2[1] + 3); g.quadraticCurveTo(hip[0], sh2[1] - 3, x1 + 1, sh2[1] + 3); g.lineTo(x1 - 1, hip[1]); g.quadraticCurveTo(hip[0], hip[1] + 3, x0 + 1, hip[1]); g.closePath();
@@ -64,7 +73,32 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
     circ(g, hp[0], hp[1], 2.4, '#d8c0a0');
     if (pose === 'atk' && t > .35 && t < .8) { g.globalAlpha = .35; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(hp[0], hp[1], bl * .8, Math.atan2(gy, gx) - 1.1 * Math.sign(fx || 1), Math.atan2(gy, gx)); g.stroke(); g.globalAlpha = 1; }
   };
-  add(ry * 8 + fy * Math.sin(th) * 6 + .5, sword);
+  // 활: 손에 세로로 쥐고, 공격 때 시위를 당긴다
+  const bow = () => {
+    const sp = P(rx * 7, ry * 7, 31), hp = P(rx * 7 + fx * 9, ry * 7 + fy * 9, 28);
+    limb(g, sp, hp, 4, sh(L.armor, -.1));
+    const pull = pose === 'atk' ? 2 + Math.sin(Math.min(1, t * 1.4) * Math.PI) * 7 : 1;
+    const t1: [number, number] = [hp[0], hp[1] - 15], t2: [number, number] = [hp[0], hp[1] + 13], ss: [number, number] = [hp[0] - ux * pull, hp[1] - uy * pull + 1];
+    if (L.glow) { g.shadowColor = L.glow; g.shadowBlur = 8; }
+    g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(t1[0], t1[1]); g.quadraticCurveTo(hp[0] + ux * 9, hp[1] + uy * 9 - 1, t2[0], t2[1]); g.stroke();
+    g.strokeStyle = L.weapon; g.lineWidth = 2.6; g.stroke(); g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(255,255,240,.8)'; g.lineWidth = .8; g.beginPath(); g.moveTo(t1[0], t1[1]); g.lineTo(ss[0], ss[1]); g.lineTo(t2[0], t2[1]); g.stroke();
+    if (pose === 'atk' ? t < .7 : pose === 'idle') { const tip: [number, number] = [ss[0] + ux * 18, ss[1] + uy * 18]; limb(g, ss, tip, 1.4, '#e8dcc0', 'rgba(0,0,0,.4)'); circ(g, tip[0], tip[1], 1.6, '#cfd8e0'); }
+    circ(g, hp[0], hp[1], 2.4, '#f0d0b0');
+  };
+  // 지팡이: 끝의 보주가 무기 색으로 빛난다
+  const staff = () => {
+    const lift = pose === 'atk' ? Math.sin(Math.min(1, t * 1.3) * Math.PI) : 0;
+    const sp = P(rx * 8, ry * 8, 31), hp = P(rx * 8 + fx * 5, ry * 8 + fy * 5, 24 + lift * 6);
+    limb(g, sp, hp, 4, '#3a2a7a');
+    const top: [number, number] = [hp[0] + ux * lift * 9, hp[1] - 26 + uy * lift * 6], bot: [number, number] = [hp[0] - ux * lift * 3, hp[1] + 16];
+    limb(g, bot, top, 2.6, '#7a5232', 'rgba(0,0,0,.5)');
+    g.shadowColor = L.glow || L.weapon; g.shadowBlur = 8 + lift * 12;
+    const og = g.createRadialGradient(top[0] - 1, top[1] - 2, .5, top[0], top[1] - 1, 4.5); og.addColorStop(0, '#ffffff'); og.addColorStop(.5, L.weapon); og.addColorStop(1, sh(L.weapon, -.5));
+    circ(g, top[0], top[1] - 1, 3.8 + lift, og); g.shadowBlur = 0;
+    circ(g, hp[0], hp[1], 2.4, '#f0d0b0');
+  };
+  add(ry * 8 + fy * Math.sin(th) * 6 + .5 + (C === 'knight' ? 0 : fy * 4), C === 'archer' ? bow : C === 'mage' ? staff : sword);
   // 방패 팔
   add(-ry * 8 + fy * 5 + .4, () => {
     const s = P(-rx * 8, -ry * 8, 31), hnd = P(-rx * 8 + fx * 5, -ry * 8 + fy * 5, 22);
@@ -79,6 +113,27 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   // 머리·투구
   add(.2, () => {
     const hd = P(0, 0, 40);
+    if (C !== 'knight') {
+      const face = fy > -.35;
+      if (C === 'archer') {   // 뾰족한 귀와 두건
+        for (const s of [-1, 1]) { const e = P(rx * 6 * s, ry * 6 * s, 41); g.beginPath(); g.moveTo(e[0], e[1] - 1); g.lineTo(e[0] + rx * s * 6 - fx * 2, e[1] - 5); g.lineTo(e[0], e[1] + 2); g.fillStyle = '#f0c8a0'; g.fill(); }
+      }
+      circ(g, hd[0], hd[1], 7, face ? '#f0d0b0' : (C === 'archer' ? '#2e5a1c' : '#c8c0b8')); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.stroke();
+      if (face) { const ex = hd[0] + fx * 3.5; circ(g, ex - 2.2, hd[1], 1, '#2a1a10'); circ(g, ex + 2.2, hd[1], 1, '#2a1a10'); }
+      if (C === 'archer') {
+        g.beginPath(); g.arc(hd[0], hd[1] - .5, 8, Math.PI * 1.02, Math.PI * 1.98); const bk = P(-fx * 6, -fy * 6, 34); g.quadraticCurveTo(hd[0] + 9, hd[1] + 6, bk[0], bk[1]); g.quadraticCurveTo(hd[0] - 9, hd[1] + 6, hd[0] - 8, hd[1] - 1);
+        g.fillStyle = face ? '#3f7a2a' : '#2e5a1c'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke();
+        if (face) { g.strokeStyle = '#c8a04a'; g.lineWidth = 1.2; g.beginPath(); g.arc(hd[0], hd[1] - .5, 8, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+      } else {   // 마법사 모자와 수염
+        if (face) { g.fillStyle = '#e8e2d6'; g.beginPath(); g.moveTo(hd[0] + fx * 3 - 4.5, hd[1] + 2.5); g.quadraticCurveTo(hd[0] + fx * 3, hd[1] + 12, hd[0] + fx * 3 + 4.5, hd[1] + 2.5); g.fill(); }
+        g.beginPath(); g.ellipse(hd[0], hd[1] - 5, 12, 3.6, 0, 0, Math.PI * 2); g.fillStyle = '#2a1e5e'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
+        const tip = P(-fx * 5, -fy * 5, 66);
+        g.beginPath(); g.moveTo(hd[0] - 7.5, hd[1] - 6); g.quadraticCurveTo(hd[0] - 3, hd[1] - 18, tip[0], tip[1]); g.quadraticCurveTo(hd[0] + 3, hd[1] - 16, hd[0] + 7.5, hd[1] - 6); g.closePath();
+        const hg = g.createLinearGradient(hd[0] - 8, 0, hd[0] + 8, 0); hg.addColorStop(0, '#5a4ab0'); hg.addColorStop(1, '#22184e'); g.fillStyle = hg; g.fill(); g.stroke();
+        g.fillStyle = '#d9b45a'; g.fillRect(hd[0] - 7, hd[1] - 9, 14, 2.4);
+      }
+      return;
+    }
     const hg = g.createRadialGradient(hd[0] - 3, hd[1] - 4, 1, hd[0], hd[1], 9); hg.addColorStop(0, '#f4f6fa'); hg.addColorStop(.5, '#a9aebb'); hg.addColorStop(1, '#4a4e5a');
     circ(g, hd[0], hd[1], 7.5, hg); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1; g.stroke();
     // 깃털 장식(뒤로 휘날림)
@@ -92,6 +147,15 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   ops.sort((A, B) => A.d - B.d).forEach(o => o.f());
 }
 
+// 직업 선택 화면용 초상(남동쪽을 보는 대기 자세)
+export function portrait(cls: 'knight' | 'archer' | 'mage') {
+  const c = document.createElement('canvas'); c.width = 180; c.height = 200; const g = c.getContext('2d')!;
+  g.scale(2, 2); g.translate(45, 86);
+  const L: KnightLook = cls === 'knight' ? { armor: '#a7764a', trim: '#e8c15a', weapon: '#cfdbe6', wlen: 24, glow: null, shield: true, cls }
+    : cls === 'archer' ? { armor: '#7a8a4a', trim: '#e8c15a', weapon: '#b88a4a', wlen: 24, glow: null, shield: false, cls }
+      : { armor: '#5a4ab0', trim: '#e8c15a', weapon: '#9fd8ff', wlen: 24, glow: null, shield: false, cls };
+  drawKnight(g, 1, 'idle', 0, L); return c.toDataURL();
+}
 export const KDIRS = [0, 1, 2, 6, 7]; // 동, 남동, 남, 북, 북동 — 나머지는 반전
 export const mirrorOf = (d: number) => ({ 3: 1, 4: 0, 5: 7 } as Record<number, number>)[d];
 export interface KnightSet { idle: Art[][]; walk: Art[][]; atk: Art[][] }
