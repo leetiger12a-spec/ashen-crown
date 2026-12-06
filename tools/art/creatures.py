@@ -20,9 +20,16 @@ def mat(name, c1, c2, rough=.7, scale=10., bump=.4, sss=0., trans=0., emit=None,
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 10
     cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
     cr.color_ramp.elements[0].position = .3; cr.color_ramp.elements[1].position = .7
-    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
-    nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    # 고전 스프라이트풍: 아주 고운 2차 노이즈로 털·비늘 같은 잔결(색 얼룩 + 요철)
+    f = nt.nodes.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = scale * 5; f.inputs['Detail'].default_value = 4
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .55; mr.inputs['To Max'].default_value = 1.25
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
+    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(f.outputs['Fac'], mr.inputs['Value'])
+    nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = .5
+    nt.links.new(f.outputs['Fac'], ad.inputs[0]); nt.links.new(n.outputs['Fac'], ad.inputs[2])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, bump * 1.5)
+    nt.links.new(ad.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
@@ -75,11 +82,15 @@ elif KIND == 'rat':
         part('uv_sphere', (x, y - .04, .01), (.025, .035, .012), PINK, p)
 elif KIND == 'wolf':
     ORTHO = 2.1
-    FUR = mat('fur', (.16, .15, .14), (.42, .4, .37), .9, 35, .8)
-    DARK = mat('dark', (.1, .1, .11), (.22, .21, .21), .8, 30, .5)
+    FUR = mat('fur', (.05, .05, .055), (.24, .23, .22), .85, 28, .9)
+    DARK = mat('dark', (.03, .03, .035), (.1, .1, .1), .7, 30, .5)
     body = pivot('body', (0, 0, .55), root); J['body'] = body
     part('uv_sphere', (0, -.05, .58), (.2, .45, .22), FUR, body)            # 몸통
     part('uv_sphere', (0, -.32, .66), (.22, .22, .24), FUR, body)           # 가슴·갈기
+    for x in (-1, 1):   # 어깨·엉덩이 근육
+        part('uv_sphere', (x * .12, -.3, .58), (.09, .14, .14), FUR, body); part('uv_sphere', (x * .12, .22, .55), (.1, .15, .14), FUR, body)
+    for k in range(7):  # 목덜미 갈기 털뭉치
+        part('cone', ((k % 3 - 1) * .07, -.38 + k * .03, .84 - k * .01), (1, 1, 1), FUR, body, rot=(R(-130 + k * 6), 0, 0), radius1=.05, radius2=.0, depth=.16, vertices=6)
     head = pivot('head', (0, -.5, .78), body); J['head'] = head
     part('uv_sphere', (0, -.58, .82), (.14, .16, .13), FUR, head)
     part('cone', (0, -.76, .78), (1, 1, 1), FUR, head, rot=(R(95), 0, 0), radius1=.08, radius2=.035, depth=.24, vertices=14)  # 주둥이
@@ -93,7 +104,7 @@ elif KIND == 'wolf':
     part('cone', (0, .55, .58), (1, 1, 1), FUR, tail, rot=(R(-60), 0, 0), radius1=.08, radius2=.02, depth=.42, vertices=12)
     for nm, x, y in (('fl', .1, -.32), ('fr', -.1, -.32), ('bl', .11, .25), ('br', -.11, .25)):
         p = pivot(nm, (x, y, .5), body); J[nm] = p
-        seg((x, y, .5), (x, y + .03, .25), .06, .04, FUR, p)
+        seg((x, y, .5), (x, y + .03, .25), .075, .045, FUR, p)
         k = pivot(nm + 'k', (x, y + .03, .25), p); J[nm + 'k'] = k
         seg((x, y + .03, .25), (x, y - .01, .03), .035, .03, FUR, k)
         part('uv_sphere', (x, y - .04, .025), (.04, .06, .025), DARK, k)
@@ -233,12 +244,13 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + ORTHO * (.36 if KIND in ('wraith'
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('sun', (45, 0, 140), 5.0, (1, .95, .85)); light('rim', (65, 0, 200), 1.2, (.7, .8, 1))
+light('sun', (45, 0, 140), 6.0, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 강한 주광 + 어두운 주변광 → 또렷한 명암
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
-bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .45
+bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .2
 sc.view_settings.view_transform = 'Standard'
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
-sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.render.image_settings.file_format = 'PNG'
+sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2;   # 2배 렌더 → 묶을 때 선명하게 줄임
+sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y, 'ortho': ORTHO}, open(f'{OUT}/meta.json', 'w'))
 ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'attack': [0, 1], 'hit': [0], 'die': [.33, .66, 1]}
