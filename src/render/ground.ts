@@ -4,6 +4,22 @@ import { Texture, CanvasSource } from 'pixi.js';
 import { map, W, H, zoneAt, Tl } from '../world/map';
 
 export const CH = 512;
+
+// Blender 땅 질감(tools/art/groundtex.py, 한 장 = 8x8칸). 있으면 풀·모래·흙에 사진풍 질감, 없으면 기존 계산색
+const TXN = 512, GTX: Record<number, { d: Uint8ClampedArray; m: number[] }> = {};
+export async function loadGroundTex() {
+  const urls = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const use: Record<string, number[]> = { grass: [0, 4], sand: [1], dirt: [7], water: [2] };
+  await Promise.all(Object.entries(urls).map(async ([p, u]) => {
+    const ks = use[p.slice(p.lastIndexOf('/') + 1, -5)]; if (!ks) return;
+    const img = new Image(); img.src = u; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = TXN; const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0, TXN, TXN); const d = g.getImageData(0, 0, TXN, TXN).data, m = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; }
+    for (let j = 0; j < 3; j++) m[j] /= d.length / 4;
+    for (const k of ks) GTX[k] = { d, m };
+  })).catch(e => console.warn('땅 질감 실패, 계산색 사용:', e));
+}
 export const CX0 = -8, CX1 = 4, CY0 = 0, CY1 = 6; // 청크 범위(지하 포함)
 
 // 256x256 부드러운 노이즈 표(쌍선형 보간)
@@ -66,7 +82,11 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
       const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .8 + (N(tx * .4 + 13, ty * .4) - .5) * 2.4, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .8 + (N(tx * .4 + 51, ty * .4 + 7) - .5) * 2.4;
-      const k = gts(jx, jy);
+      let k = gts(jx, jy);
+      if (k === 0 || k === 4 || k === 7) {   // 물가 풀밭은 모래 해변으로 (그림만, 이동 판정은 그대로)
+        const sr = 1.1 + N(tx * .7 + 21, ty * .7) * 1.4;
+        for (let a = 0; a < 8; a++) if (gt(jx + Math.cos(a * .785) * sr, jy + Math.sin(a * .785) * sr) === 2) { k = 1; break; }
+      }
       if (k === 255) continue;
       any = true;
       // 언덕 음영(왼쪽 위 광원)
@@ -78,11 +98,23 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         let land = 0; for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (gt(jx + ox, jy + oy) !== 2) land++;
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
-        const rip = N(tx * 5, ty * 9) - .5;
-        r = 30 + (1 - deep) * 46 + rip * 10; gg = 66 + (1 - deep) * 52 + rip * 12; b = 104 + (1 - deep) * 30 + rip * 14;
-        if (caus < .02) { r += 14; gg += 18; b += 18; }
-        if (land > 0 && deep < .6) { const f = (land / 4) * .45; r = r * (1 - f) + 150 * f; gg = gg * (1 - f) + 150 * f; b = b * (1 - f) + 130 * f; }
-        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 30; gg += 30; b += 26; }
+        // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
+        const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
+        r = 20 + (1 - deep) * 38 + rip * 8; gg = 58 + (1 - deep) * 50 + rip * 10; b = 96 + (1 - deep) * 34 + rip * 12;
+        const WT = GTX[2];
+        if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
+          const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
+          let w = (N(tx * .13 + 7, ty * .13 + 3) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
+          const lum = ((WT.d[ia] + WT.d[ia + 1] + WT.d[ia + 2]) * (1 - w) + (WT.d[ib] + WT.d[ib + 1] + WT.d[ib + 2]) * w) / (WT.m[0] + WT.m[1] + WT.m[2]);
+          const f = 1 + (lum - 1) * 2.6; r *= f; gg *= f; b *= f;
+        } else { const glint = Math.max(0, fr - .62) * 2.6 + Math.max(0, fr2 - .68) * 2.2; r += glint * 70; gg += glint * 85; b += glint * 90; }
+        if (caus < .02) { r += 10; gg += 16; b += 18; }
+        if (land > 0 && deep < .6) {
+          const f = (land / 4) * .5, pb = hsh(sx >> 1, sy >> 1);
+          r = r * (1 - f) + 128 * f; gg = gg * (1 - f) + 132 * f; b = b * (1 - f) + 120 * f;
+          if (pb > .8) { r += 40; gg += 38; b += 30; } else if (pb < .14) { r -= 20; gg -= 20; b -= 16; }   // 물가 자갈
+        }
+        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 46; gg += 48; b += 44; }   // 거품
         L = 1;
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
@@ -103,10 +135,16 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       } else {
         const p = PAL[k], m = N(tx * .5 + 3, ty * .5);
         r = p[0][0] + (p[1][0] - p[0][0]) * m; gg = p[0][1] + (p[1][1] - p[0][1]) * m; b = p[0][2] + (p[1][2] - p[0][2]) * m;
-        const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6;
-        if (k === 0 || k === 7) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
+        const T = GTX[k];
+        if (T) {   // 질감 두 벌(다른 위치·좌우 반전)을 노이즈로 섞어 반복 무늬를 숨김
+          const ua = (tx * 64) | 0, va = (ty * 64) | 0, ub = (4000 - tx * 64 + 173) | 0, vb = (ty * 64 + 291) | 0;
+          const ia = ((va & 511) * TXN + (ua & 511)) * 4, ib = ((vb & 511) * TXN + (ub & 511)) * 4;
+          let w = (N(tx * .13 + 31, ty * .13 + 17) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
+          r *= (T.d[ia] * (1 - w) + T.d[ib] * w) / T.m[0]; gg *= (T.d[ia + 1] * (1 - w) + T.d[ib + 1] * w) / T.m[1]; b *= (T.d[ia + 2] * (1 - w) + T.d[ib + 2] * w) / T.m[2];
+        } else { const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6; }
+        if (!T && (k === 0 || k === 7)) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
         if (k === 4 && N(tx * 4 + 11, ty * 4) > .7) { r = r * .5 + 70 * .5; gg = gg * .5 + 52 * .5; b = b * .5 + 30 * .5; }
-        if (k === 1) {
+        if (k === 1 && !T) {
           const peb = N(tx * 11, ty * 11); if (peb > .78) { r += 34; gg += 30; b += 26; } else if (peb < .2) { r -= 18; gg -= 16; b -= 14; }
           // 물가·풀 경계를 부드럽게
           if (gt(jx + .35, jy) === 0 || gt(jx - .35, jy) === 0) { r -= 10; gg += 2; b -= 8; }
