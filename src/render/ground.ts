@@ -4,6 +4,22 @@ import { Texture, CanvasSource } from 'pixi.js';
 import { map, W, H, zoneAt, Tl } from '../world/map';
 
 export const CH = 512;
+
+// Blender 땅 질감(tools/art/groundtex.py, 한 장 = 8x8칸). 있으면 풀·모래·흙에 사진풍 질감, 없으면 기존 계산색
+const TXN = 512, GTX: Record<number, { d: Uint8ClampedArray; m: number[] }> = {};
+export async function loadGroundTex() {
+  const urls = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+  const use: Record<string, number[]> = { grass: [0, 4], sand: [1], dirt: [7] };
+  await Promise.all(Object.entries(urls).map(async ([p, u]) => {
+    const ks = use[p.slice(p.lastIndexOf('/') + 1, -5)]; if (!ks) return;
+    const img = new Image(); img.src = u; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = TXN; const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0, TXN, TXN); const d = g.getImageData(0, 0, TXN, TXN).data, m = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; }
+    for (let j = 0; j < 3; j++) m[j] /= d.length / 4;
+    for (const k of ks) GTX[k] = { d, m };
+  })).catch(e => console.warn('땅 질감 실패, 계산색 사용:', e));
+}
 export const CX0 = -8, CX1 = 4, CY0 = 0, CY1 = 6; // 청크 범위(지하 포함)
 
 // 256x256 부드러운 노이즈 표(쌍선형 보간)
@@ -103,10 +119,16 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       } else {
         const p = PAL[k], m = N(tx * .5 + 3, ty * .5);
         r = p[0][0] + (p[1][0] - p[0][0]) * m; gg = p[0][1] + (p[1][1] - p[0][1]) * m; b = p[0][2] + (p[1][2] - p[0][2]) * m;
-        const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6;
-        if (k === 0 || k === 7) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
+        const T = GTX[k];
+        if (T) {   // 질감 두 벌(다른 위치·좌우 반전)을 노이즈로 섞어 반복 무늬를 숨김
+          const ua = (tx * 64) | 0, va = (ty * 64) | 0, ub = (4000 - tx * 64 + 173) | 0, vb = (ty * 64 + 291) | 0;
+          const ia = ((va & 511) * TXN + (ua & 511)) * 4, ib = ((vb & 511) * TXN + (ub & 511)) * 4;
+          let w = (N(tx * .13 + 31, ty * .13 + 17) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
+          r *= (T.d[ia] * (1 - w) + T.d[ib] * w) / T.m[0]; gg *= (T.d[ia + 1] * (1 - w) + T.d[ib + 1] * w) / T.m[1]; b *= (T.d[ia + 2] * (1 - w) + T.d[ib + 2] * w) / T.m[2];
+        } else { const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6; }
+        if (!T && (k === 0 || k === 7)) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
         if (k === 4 && N(tx * 4 + 11, ty * 4) > .7) { r = r * .5 + 70 * .5; gg = gg * .5 + 52 * .5; b = b * .5 + 30 * .5; }
-        if (k === 1) {
+        if (k === 1 && !T) {
           const peb = N(tx * 11, ty * 11); if (peb > .78) { r += 34; gg += 30; b += 26; } else if (peb < .2) { r -= 18; gg -= 16; b -= 14; }
           // 물가·풀 경계를 부드럽게
           if (gt(jx + .35, jy) === 0 || gt(jx - .35, jy) === 0) { r -= 10; gg += 2; b -= 8; }
