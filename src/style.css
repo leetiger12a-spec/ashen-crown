@@ -80,7 +80,7 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .zoom { display: flex; flex-direction: column; gap: 4px }
 .zoom button { width: calc(var(--u) * 32px); height: calc(var(--u) * 28px); padding: 0; border-radius: 6px; border: 1px solid var(--gold2); background: linear-gradient(#352d3a, #1a151e); font-size: calc(var(--u) * 16px); line-height: 1 }
 .mmwrap { position: relative; padding: 4px; border-radius: 10px; background: linear-gradient(#2a2330, #141017); border: 2px solid var(--gold2); box-shadow: 0 0 0 1px #000, 0 6px 18px #000b }
-#mm { display: block; width: calc(var(--u) * 176px); height: calc(var(--u) * 93px) }
+#mm { display: block; pointer-events: auto; cursor: crosshair; width: calc(var(--u) * 176px); height: calc(var(--u) * 93px) }
 #clock, .mmwrap .gold { position: absolute; bottom: 3px; font-size: calc(var(--u) * 10.5px); text-shadow: 0 1px 2px #000, 0 0 4px #000 }
 #clock { left: 8px; color: var(--mute) } .mmwrap .gold { right: 8px; color: #ffd27a }
 
@@ -193,3 +193,19 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .clscard b { font: 800 17px 'Nanum Myeongjo', serif; color: #f4e4c0 } .clscard small { font-size: 11.5px; color: var(--mute); line-height: 1.35; min-height: 3.9em }
 .clscard span { font-size: 11px; color: #ffd27a; letter-spacing: -1px }
 @media (max-height: 430px) { .clscard img { width: 64px; height: 71px } .clscard small { min-height: 0 } }
+
+/* 치명타 화면 번쩍임 */
+#game::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 9; background: radial-gradient(transparent 40%, #fff3d0); opacity: 0 }
+#game.flash::after { animation: flash .22s ease-out }
+@keyframes flash { 0% { opacity: .55 } 100% { opacity: 0 } }
+.bulk { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 }
+.bulk span { font-size: 12px; color: #a99fae; flex: 1 1 100% }
+.eq .hl { align-self: center }
+.tabs em { font-style: normal; background: #e24a3b; color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px }
+.tabs small { opacity: .7 }
+li.got { opacity: .55 }
+.clscard.empty { justify-content: center; opacity: .85 }
+.clscard.cur { border-color: var(--gold) }
+.clscard .go { margin-top: 6px; width: 100% }
+.clscard .del { margin-top: 4px; background: none; border: 0; color: #ff8a7a; font-size: 12px }
+.snd small { display: block }

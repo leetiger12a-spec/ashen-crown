@@ -192,6 +192,7 @@ export class Scene {
     t.anchor.set(.5); this.top.addChild(t); this.nums.push({ t, x, y, life: 0, vy: big ? 34 : 46 });
   }
   handleFx(f: Fx) {
+    if (f.k === 'flash') return;
     const p = iso(f.x, f.y);
     switch (f.k) {
       case 'num': this.num(p.x + (Math.random() - .5) * 16, p.y - 60, f.s, f.c, f.big); break;
@@ -227,6 +228,7 @@ export class Scene {
           setTimeout(() => this.emit(p.x, p.y, 2, { n: 24, c: 0xd8ffb0, spd: 120, up: 30, life: .4, g: 120, size: .16, spark: true }), 350);
         }
         break;
+      case 'warn': { const c = hex(f.c); this.ring(p.x, p.y, c, f.r * .9, f.r * .9, f.t, .55); this.ring(p.x, p.y, c, .05, f.r * .9, f.t, .8); break; }
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
   }

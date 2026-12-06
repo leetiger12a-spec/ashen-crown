@@ -3,14 +3,14 @@ export interface Reward { xp?: number; gold?: number; items?: Record<string, num
 
 // 직업: 체력·마나·공격·방어 배율, 기본 공격 사거리(0 = 근접)·간격·투사체
 export type ClsId = 'knight' | 'archer' | 'mage';
-export interface ClsDef { n: string; desc: string; range: number; cd: number; proj?: ProjKind; hp: number; mp: number; atk: number; def: number; wep: string[] }
+export interface ClsDef { n: string; desc: string; range: number; cd: number; proj?: ProjKind; hp: number; mp: number; atk: number; def: number; wep: string[]; arm: string[] }
 export type ProjKind = 'fire' | 'arrow' | 'bolt' | 'frost';
 export const CLS: Record<ClsId, ClsDef> = {
-  knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'] },
-  archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'] },
-  mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'] },
+  knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷'] },
+  archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'], arm: ['가죽 조끼', '요정 사슬옷', '은빛 경갑'] },
+  mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'], arm: ['견습 로브', '마력의 로브', '대마법사의 로브'] },
 };
-export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'];
+export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
@@ -93,4 +93,27 @@ export const MISSIONS: MissionDef[] = [
 // 출석 7일 주기
 export const ATTEND: Reward[] = [
   { gold: 200 }, { items: { red: 10 } }, { items: { blue: 10 } }, { gold: 500 }, { items: { sa: 1 } }, { items: { ret: 5 } }, { items: { sw: 1 } },
+];
+
+// 업적: 평생 누적 기록 기준, 한 번만 받음
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich';
+export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
+export const ACH: AchDef[] = [
+  { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
+  { id: 'k1000', n: '학살자 · 몬스터 1,000마리', k: 'kills', c: 1000, r: { gold: 3000, items: { sw: 1 } } },
+  { id: 'k5000', n: '전설의 사냥꾼 · 5,000마리', k: 'kills', c: 5000, r: { gold: 15000, items: { sw: 3, sa: 3 } } },
+  { id: 'l10', n: '견습을 넘어 · Lv 10', k: 'lv', c: 10, r: { gold: 500, items: { blue: 10 } } },
+  { id: 'l20', n: '숙련자 · Lv 20', k: 'lv', c: 20, r: { gold: 2500, items: { sa: 1 } } },
+  { id: 'l30', n: '잿빛의 영웅 · Lv 30', k: 'lv', c: 30, r: { gold: 10000, items: { sw: 2, sa: 2 } } },
+  { id: 'b1', n: '첫 보스 처치', k: 'boss', c: 1, r: { gold: 1000, items: { red: 20 } } },
+  { id: 'b10', n: '보스 사냥꾼 · 10회', k: 'boss', c: 10, r: { gold: 6000, items: { sw: 2 } } },
+  { id: 'lich', n: '잿빛 왕 모르반 처치', k: 'lich', c: 1, r: { gold: 10000, gear: { id: 'ember', g: 3 } } },
+  { id: 'e7', n: '대장장이의 친구 · +7 강화', k: 'maxE', c: 7, r: { gold: 2000, items: { sw: 1 } } },
+  { id: 'e9', n: '운명을 건 망치 · +9 강화', k: 'maxE', c: 9, r: { gold: 8000, items: { sw: 2, sa: 2 } } },
+  { id: 'c5', n: '수집가 · 컬렉션 칸 5개', k: 'col', c: 5, r: { gold: 1000, items: { blue: 15 } } },
+  { id: 'c15', n: '박물관장 · 컬렉션 칸 15개', k: 'col', c: 15, r: { gold: 5000, items: { sa: 2 } } },
+  { id: 'q8', n: '심부름꾼 · 퀘스트 8개', k: 'q', c: 8, r: { gold: 1500, items: { ret: 5 } } },
+  { id: 'g3', n: '빛나는 발견 · 영웅 등급 획득', k: 'bestG', c: 3, r: { gold: 3000 } },
+  { id: 'g4', n: '전설을 손에 · 전설 등급 획득', k: 'bestG', c: 4, r: { gold: 10000, items: { sw: 2 } } },
+  { id: 'dun', n: '심연으로 · 지하 성채 입장', k: 'dun', c: 1, r: { gold: 2000, items: { red: 20, blue: 10 } } },
 ];

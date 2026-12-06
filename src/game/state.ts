@@ -1,13 +1,13 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
-import { SK, GRADE, COLS, CLS, WEP_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
+import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
 
 export interface Gear { id: string; e: number; g: number }
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number;
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; tmp?: boolean;
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
@@ -15,7 +15,7 @@ export type Fx =
   | { k: 'lvl'; x: number; y: number } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string } | { k: 'warp'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number } | { k: 'spin'; x: number; y: number } | { k: 'heal'; x: number; y: number } | { k: 'quest'; x: number; y: number }
-  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'zap'; x: number; y: number; c: string };
+  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string };
 export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
@@ -31,12 +31,14 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, kills: 0,
+  opt: { hp: .35, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0,
   walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, autoT: 0,
-  scd: {} as Record<string, number>, queued: '' as string,
+  scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export function colBonus() {
   const b = { atk: 0, def: 0, hp: 0 };
@@ -50,7 +52,7 @@ export const maxHp = () => Math.round((80 + P.lv * 22) * cls().hp) + colBonus().
 export const atk = () => (6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! * gm(P.wep) + P.wep.e * 2 : 0)) * cls().atk + colBonus().atk;
 export const def = () => (P.lv * .6 + (P.arm ? IT[P.arm.id].def! * gm(P.arm) + P.arm.e * 1.5 : 0)) * cls().def + colBonus().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
-export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); }
+export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
 export function setClass(c: ClsId) { P.cls = c; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
 export const power = () => Math.round(atk() * 12 + def() * 18 + maxHp() * .8 + P.lv * 20);
 export const gn = (x: Gear | null) => x ? `${x.e ? '+' + x.e + ' ' : ''}${IT[x.id].n}` : '없음';
@@ -61,6 +63,9 @@ export const skillOpen = (id: string) => P.lv >= SK.find(s => s.id === id)!.lv;
 const reach = (m: Mon) => cls().range || .75 + m.d.sz / 40;
 
 export const mons: Mon[] = [], loots: Loot[] = [], fx: Fx[] = [], proj: Proj[] = [];
+// 보스 장판: t 초 뒤 반경 r 안이면 피해
+export const hazards: { x: number; y: number; r: number; t: number; a: number; c: string }[] = [];
+export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
   event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number) => { }, plan: (): Plan | null => null,
@@ -101,17 +106,23 @@ export function gainXp(v: number) {
 function hitMon(m: Mon, r: { v: number; cr: boolean }) {
   if (m.dead) return;
   m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') m.st = 'chase'; P.cT = 6;
+  if (!m.d.boss) {   // 뒤로 살짝 밀림
+    const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
+    if (!blocked(Math.floor(nx), Math.floor(ny)) && zoneOf(nx, ny) > 0) { m.x = nx; m.y = ny; }
+  }
+  if (r.cr) { feel.stop = Math.max(feel.stop, .06); fx.push({ k: 'flash' }); }
   fx.push({ k: 'num', x: m.x, y: m.y, s: (r.cr ? '치명 ' : '') + r.v, c: r.cr ? '#ffd24a' : '#ffffff', big: r.cr });
   fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0' });
   if (m.hp <= 0) kill(m);
 }
 function kill(m: Mon) {
-  m.dead = true; m.die = 0; m.resp = m.d.boss ? 120 : 12; if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++;
+  m.dead = true; m.die = 0; m.resp = m.tmp ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++;
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
-  if (m.d.boss) { P.boss++; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (!m.tmp) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
+  if (m.key === 'lich') for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
 function hurtP(r: { v: number; cr: boolean }) {
@@ -124,7 +135,7 @@ function hurtP(r: { v: number; cr: boolean }) {
   }
 }
 export function toTown() { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = START.x; P.y = START.y; P.path = []; P.tgt = null; fx.push({ k: 'warp', x: P.x, y: P.y }); }
-export function addGear(id: string, g: number) { P.gear.push({ id, e: 0, g }); }
+export function addGear(id: string, g: number) { P.gear.push({ id, e: 0, g }); P.bestG = Math.max(P.bestG, g); }
 
 export function useItem(id: string) {
   if (P.dead) return;
@@ -138,7 +149,7 @@ export function useItem(id: string) {
     const slot = id === 'sw' ? 'wep' : 'arm', safe = id === 'sw' ? 6 : 4, it = P[slot];
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
     const nm = IT[it.id].n; hooks.event('enchant');
-    if (it.e < safe || Math.random() < .34) { it.e++; hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
+    if (it.e < safe || Math.random() < .34) { it.e++; P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
     else { hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
   P.inv[id]--; hooks.dirty(); save();
@@ -238,6 +249,24 @@ export function equip(i: number) {
   P.gear.splice(i, 1); const old = P[slot]; if (old) P.gear.push(old); P[slot] = x;
   hooks.msg(`${GRADE[x.g].n} ${gn(x)} 장착`, GRADE[x.g].c); hooks.dirty(); save();
 }
+// 강화 포함 실효 능력치
+const gval = (x: Gear) => { const it = IT[x.id]; return it.k === 'wep' ? it.atk! * GRADE[x.g].m + x.e * 2 : it.def! * GRADE[x.g].m + x.e * 1.5; };
+export function equipBest() {
+  let n = 0;
+  for (const slot of ['wep', 'arm'] as const) {
+    let bi = -1, bv = P[slot] ? gval(P[slot]!) : -1;
+    P.gear.forEach((x, i) => { if ((IT[x.id].k === 'wep') === (slot === 'wep') && gval(x) > bv) { bv = gval(x); bi = i; } });
+    if (bi >= 0) { equip(bi); n++; }
+  }
+  if (!n) hooks.msg('이미 가장 좋은 장비를 착용하고 있다.', '#a99fae');
+}
+// 컬렉션에 아직 필요한 장비인지
+export const colNeed = (x: Gear) => x.e === 0 && COLS.some((c, ci) => c.req.some(([id, g], j) => id === x.id && g === x.g && !P.col.includes(`${ci}:${j}`)));
+export function sellBulk(maxG: number) {
+  let n = 0, gold = 0;
+  for (let i = P.gear.length - 1; i >= 0; i--) { const x = P.gear[i]; if (x.g <= maxG && x.e === 0 && !colNeed(x)) { gold += sellVal(x); P.gear.splice(i, 1); n++; } }
+  P.gold += gold; hooks.msg(n ? `장비 ${n}개 일괄 판매 (+${gold.toLocaleString()} 골드) · 컬렉션에 필요한 장비는 남겼다` : '판매할 장비가 없다.', n ? '#e8c15a' : '#a99fae'); hooks.dirty(); save();
+}
 export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.npc = false; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
 export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
@@ -246,7 +275,8 @@ export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false;
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
 const skipLoot = new Set<number>(), lootT = { uid: 0, t: 0 };
 function autoHunt(dt: number) {
-  if (P.hp < maxHp() * .35 && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
+  if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
+  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.potCd <= 0 && P.cT > 0) useItem('blue');
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
@@ -287,7 +317,7 @@ function usePortal(po: Portal) {
   portalCd = 1.5;
   if (P.lv < po.lv) { hooks.msg(`${po.n}: Lv ${po.lv} 이상만 들어갈 수 있다.`, '#ff8a7a'); P.path = []; return; }
   fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('warp');
-  P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false;
+  P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false; if (po.y < 80) P.dun = true;
   fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
 }
 function upPlayer(dt: number) {
@@ -303,7 +333,13 @@ function upPlayer(dt: number) {
   } else {
     if (input.hold && !P.tgt) { input.holdT -= dt; if (input.holdT <= 0) { input.holdT = .2; setPath(input.hold.x, input.hold.y); } }
     const m = P.tgt;
-    if (m && !m.dead) {
+    P.kite -= dt; P.kiteCd -= dt;
+    // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
+    if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
+      P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
+      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && setPath(tx, ty)) { P.kite = .8; break; } }
+    }
+    if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
       if (dist(P, m) > r) { P.rp -= dt; if (P.rp <= 0 || !P.path.length) { P.rp = .35; setPath(m.x, m.y); } }
       else {
@@ -356,6 +392,30 @@ function mvToward(m: Mon, tx: number, ty: number, s: number) {
   const sdx = dx - dy; if (Math.abs(sdx) > .05) m.f = sdx > 0 ? 1 : -1;
   return d <= s;
 }
+// 보스 전용: 장판(바닥 경고 후 폭발), 모르반은 번갈아 구울 소환, 체력 30% 아래면 격노
+function bossSpecial(m: Mon, d: number, dt: number) {
+  if (!m.rage && m.hp < m.mhp * .3) { m.rage = true; hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
+  m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
+  m.sp = m.rage ? 5 : 7.5;
+  const lich = m.key === 'lich', c = lich ? '#b48aff' : '#ff7a3d';
+  if (lich && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
+    // 살아 있는 소환수는 최대 4마리, 죽은 소환수 자리는 다시 씀
+    const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, 4 - alive);
+    if (n > 0) hooks.msg('모르반이 구울을 불러낸다!', '#c8a8ff');
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, x = m.x + Math.cos(a) * 1.6, y = m.y + Math.sin(a) * 1.6; if (solidAt(x, y)) continue;
+      let g = mons.find(o => o.tmp && o.dead && o.die > 1);
+      if (!g) { g = { key: 'ghoul', d: MD.ghoul, id: uid++, tmp: true } as Mon; mons.push(g); }
+      place(g); Object.assign(g, { x, y, sx: x, sy: y, st: 'chase' }); fx.push({ k: 'warp', x, y });
+    }
+    if (n > 0) return;
+  }
+  const n = lich ? 3 : 5;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, rr = i ? 1 + Math.random() * 1.8 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.3 + i * .12;
+    hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1, c }); fx.push({ k: 'warn', x, y, r: 1.25, t, c });
+  }
+}
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
@@ -364,8 +424,9 @@ function upMon(m: Mon, dt: number) {
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
-    else if (m.cd <= 0) { m.cd = m.d.boss ? 1.6 : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
+    else if (m.cd <= 0) { m.cd = m.d.boss ? (m.rage ? 1.1 : 1.6) : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
     if (m.d.boss) {
+      bossSpecial(m, d, dt);
       m.br -= dt;
       if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
     }
@@ -382,7 +443,13 @@ function upMon(m: Mon, dt: number) {
 export function moving(m: Mon) { return m.st !== 'idle' || m.tx !== null; }
 
 export function update(dt: number) {
+  if (feel.stop > 0) { feel.stop -= dt; return; }
   upPlayer(dt);
+  for (let i = hazards.length - 1; i >= 0; i--) {
+    const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
+    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5));
+    if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c }); else fx.push({ k: 'boom', x: h.x, y: h.y });
+  }
   for (const m of mons) upMon(m, dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
@@ -405,15 +472,28 @@ export function update(dt: number) {
   for (let i = loots.length - 1; i >= 0; i--) { loots[i].t += dt; if (loots[i].t > 90) loots.splice(i, 1); }
 }
 
-const KEY = 'ashen-crown-iso-v1';
+const KEY0 = 'ashen-crown-iso-v1', SLOT_KEY = 'ashen-crown-slot';
+// 캐릭터 슬롯 3개: 0번은 예전 저장 키를 그대로 쓴다
+export const slotKey = (i: number) => i ? `${KEY0}-s${i}` : KEY0;
+export let slot = 0;
+try { slot = Math.max(0, Math.min(2, +(localStorage.getItem(SLOT_KEY) || 0))); } catch { /* 기본 0 */ }
+export function setSlot(i: number) { slot = i; try { localStorage.setItem(SLOT_KEY, String(i)); } catch { /* 무시 */ } }
+export function slotInfo(i: number): { cls: ClsId; lv: number; ts: number; q: number } | null {
+  try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
+}
+export function deleteSlot(i: number) { try { localStorage.removeItem(slotKey(i)); } catch { /* 무시 */ } }
+const keyNow = () => slotKey(slot);
+let saveLock = false;
+export const lockSave = () => { saveLock = true; };
 export function save() {
+  if (saveLock) return;
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
-  try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
+  try { localStorage.setItem(keyNow(), JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
 }
 export function load() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const s = JSON.parse(localStorage.getItem(keyNow()) || 'null');
     if (s && s.lv) {
       for (const k of SAVE_KEYS) if (s[k] !== undefined) (P as Record<string, unknown>)[k] = s[k];
       // 예전 저장본: 등급 없는 장비는 일반
@@ -425,4 +505,4 @@ export function load() {
   } catch { /* 무시 */ }
   return false;
 }
-export function resetSave() { try { localStorage.removeItem(KEY); } catch { /* 무시 */ } }
+export function resetSave() { saveLock = true; try { localStorage.removeItem(keyNow()); } catch { /* 무시 */ } }

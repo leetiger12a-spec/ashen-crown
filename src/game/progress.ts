@@ -1,6 +1,6 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT } from '../data/defs';
-import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, type Reward } from '../data/content';
+import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
 import { P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -52,6 +52,20 @@ export function claimMission(id: string) {
   dailyReset(); const m = MISSIONS.find(x => x.id === id)!;
   if ((P.daily.prog[id] || 0) < m.c || P.daily.got[id]) return;
   P.daily.got[id] = true; give(m.r); hooks.msg(`미션 보상: ${rewardText(m.r)}`, '#9fe8ff'); save(); hooks.dirty();
+}
+
+/* ---------- 업적 ---------- */
+export function achVal(a: AchDef): number {
+  switch (a.k) {
+    case 'kills': return P.kills; case 'lv': return P.lv; case 'boss': return P.boss; case 'maxE': return P.maxE;
+    case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
+    case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0;
+  }
+}
+export const achReady = () => ACH.filter(a => !P.ach.includes(a.id) && achVal(a) >= a.c).length;
+export function claimAch(id: string) {
+  const a = ACH.find(x => x.id === id); if (!a || P.ach.includes(id) || achVal(a) < a.c) return;
+  P.ach.push(id); give(a.r); hooks.msg(`업적 달성 「${a.n}」 ${rewardText(a.r)}`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty();
 }
 
 /* ---------- 출석 ---------- */
