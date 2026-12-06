@@ -27,7 +27,8 @@ function renderPanel() {
   if (pmode === 'help') h = `<h2>잿빛 왕관</h2><ul class="help">
     <li><b>이동</b> 땅을 클릭하거나 누른 채 끌기 · WASD/방향키</li>
     <li><b>공격</b> 몬스터를 클릭하면 다가가 자동 공격</li>
-    <li><b>단축키</b> 1 붉은 물약 · 2 푸른 물약 · Q 화염구 · R 귀환 · I 가방 · 휠 확대/축소</li>
+    <li><b>휴대폰</b> 터치로 이동·공격 · 두 손가락으로 확대/축소 · 아래 <b>자동</b> 버튼으로 자동 사냥</li>
+    <li><b>단축키</b> 1 붉은 물약 · 2 푸른 물약 · Q 화염구 · R 귀환 · I 가방 · F 자동 사냥 · 휠 확대/축소</li>
     <li><b>상점</b> 마을 서쪽의 상인 오르덴을 클릭</li>
     <li><b>강화</b> 무기 +6, 갑옷 +4까지는 안전. 이후 성공률 34%, 실패하면 증발</li>
     <li><b>지역</b> 바람 언덕(Lv1~5) → 검은 숲(5~10) → 무너진 성채(10~16) → 잿불 협곡(16~)</li>
@@ -54,6 +55,8 @@ function act(a: string, v?: string) {
   if (a === 'use') S.useItem(v!); else if (a === 'skill') S.skill();
   else if (a === 'inv') pmode === 'inv' ? closePanel() : openPanel('inv');
   else if (a === 'close') closePanel(); else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
+  else if (a === 'auto') S.toggleAuto();
+  else if (a === 'full') { const d = document as Document & { webkitFullscreenElement?: Element }; if (document.fullscreenElement || d.webkitFullscreenElement) document.exitFullscreen?.().catch(() => { }); else (game.requestFullscreen?.({ navigationUI: 'hide' }) ?? Promise.reject()).catch(() => msg('이 브라우저에서는 전체화면을 지원하지 않습니다.', '#a99fae')); }
   else if (a === 'zin') scene.zoom = Math.min(1.9, scene.zoom + .15); else if (a === 'zout') scene.zoom = Math.max(.65, scene.zoom - .15);
   else if (a === 'reset') { if (!resetArm) { resetArm = true; renderPanel(); return; } S.resetSave(); location.reload(); }
   if (pmode && pmode !== 'help') renderPanel();
@@ -69,6 +72,7 @@ function hud() {
   $('oMp').style.height = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)}/${mp}`;
   $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `EXP ${(P.xp / nx * 100).toFixed(2)}%`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
+  $('bAuto').classList.toggle('on', P.auto);
   $('qCool').style.transform = `scaleY(${Math.max(0, P.qcd / 1.5)})`;
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
@@ -97,26 +101,38 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { K[k] = true; keyAxis(); if (k.startsWith('arrow')) e.preventDefault(); return; }
   if (k === '1') S.useItem('red'); else if (k === '2') S.useItem('blue'); else if (k === 'q') S.skill(); else if (k === 'r') S.useItem('ret');
-  else if (k === 'i') act('inv'); else if (k === 'escape') closePanel(); else if (k === '=' || k === '+') act('zin'); else if (k === '-') act('zout');
+  else if (k === 'i') act('inv'); else if (k === 'f') act('auto'); else if (k === 'escape') closePanel(); else if (k === '=' || k === '+') act('zin'); else if (k === '-') act('zout');
 });
 addEventListener('keyup', e => { K[e.key.toLowerCase()] = false; keyAxis(); });
 addEventListener('blur', () => { for (const k in K) K[k] = false; keyAxis(); S.input.hold = null; });
 
+const clampZ = (z: number) => Math.max(.6, Math.min(2, z));
 function bindCanvas(cv: HTMLCanvasElement) {
+  const pts = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; z: number } | null = null;
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     if (e.button > 0) return; e.preventDefault();
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 등 */ }
+    if (pts.size === 2) { pinch = { d: spread(), z: scene.zoom }; S.input.hold = null; return; }   // 두 손가락: 확대/축소만
+    if (pts.size > 2) return;
     if (!panel.hidden && pmode !== 'help') closePanel(); if (P.dead) return;
-    const pk = scene.pick(e.clientX, e.clientY);
+    const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
     if (pk.mon) { S.clickMon(pk.mon); return; }
     if (pk.npc) { S.clickNpc(); return; }
-    S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3; cv.setPointerCapture?.(e.pointerId);
+    S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
   cv.addEventListener('pointermove', e => {
-    const pk = scene.pick(e.clientX, e.clientY); scene.hover = pk.mon; game.classList.toggle('atk', !!pk.mon);
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { scene.zoom = clampZ(pinch.z * spread() / pinch.d); return; }
+    const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
+    if (e.pointerType !== 'touch') { scene.hover = pk.mon; game.classList.toggle('atk', !!pk.mon); }
     if (S.input.hold) S.input.hold = pk.tile;
   });
-  const up = () => { S.input.hold = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); scene.zoom = Math.max(.65, Math.min(1.9, scene.zoom * (e.deltaY > 0 ? .9 : 1.1))); }, { passive: false });
+  const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) S.input.hold = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { e.preventDefault(); scene.zoom = clampZ(scene.zoom * (e.deltaY > 0 ? .9 : 1.1)); }, { passive: false });
 }
 
 /* ---------- 시작 ---------- */
@@ -125,6 +141,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
   const had = S.load();
   await scene.init(game, (p, m) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; });
   bindCanvas(scene.app.canvas);
+  if (Math.min(innerWidth, innerHeight) < 600) scene.zoom = .95;   // 휴대폰은 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} 기사여.` : '마을 로아에서 모험이 시작된다. 동쪽 길을 따라가 보자.', '#4fd1a5');
   if (!had) openPanel('help');

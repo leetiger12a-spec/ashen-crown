@@ -22,7 +22,7 @@
 
     <div class="hud tr">
       <div class="mmwrap"><canvas id="mm" width="320" height="170"></canvas><span id="clock"></span></div>
-      <div class="zoom"><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button></div>
+      <div class="zoom"><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button><button data-a="full" aria-label="전체화면">⛶</button></div>
     </div>
 
     <div class="hud log" id="log"></div>
@@ -36,6 +36,7 @@
           <button data-a="skill" title="화염구 (Q) · 마나 12"><kbd>Q</kbd><i class="ic fire"></i><span class="cool" id="qCool"></span></button>
           <button data-a="use" data-v="ret" title="귀환 주문서 (R)"><kbd>R</kbd><em id="cRet"></em><i class="ic scroll"></i></button>
           <button data-a="inv" title="가방 (I)"><kbd>I</kbd><i class="ic bag"></i></button>
+          <button data-a="auto" id="bAuto" class="auto" title="자동 사냥 (F)"><kbd>F</kbd><b>자동</b></button>
         </div>
         <div class="exp"><i id="bXp"></i><span id="tXp"></span></div>
       </div>

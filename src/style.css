@@ -88,9 +88,38 @@ html, body { margin: 0; height: 100%; background: #07060a; color: var(--ink); fo
 .help li { display: block; border: 0; padding: 3px 0 } .help b { color: var(--jade) }
 .reset { margin-top: 14px; background: transparent !important; color: var(--mute) }
 
-@media (max-width: 700px) {
-  .orb { width: 78px; height: 78px; border-width: 3px } .orb span { font-size: 12px }
-  .mid { padding: 8px 12px 6px } .slots { gap: 4px } .slots button { width: 44px; height: 46px }
-  #mm { width: 130px; height: 69px } .log { bottom: 110px; font-size: 12px; width: 70vw } .crest { width: 44px; height: 44px } .crest b { font-size: 19px }
-  .tc { top: 74px } .zone i { display: none }
+/* 자동 사냥 버튼 */
+.slots .auto b { position: absolute; inset: 16px 0 0; font: 400 15px 'Black Han Sans', sans-serif; color: var(--mute) }
+.slots .auto.on { border-color: var(--jade); background: radial-gradient(circle at 50% 35%, #1f5a48, #0c241c); box-shadow: inset 0 0 8px #000, 0 0 14px #4fd1a588; animation: pulse 1.6s ease-in-out infinite }
+.slots .auto.on b { color: #b8ffe6 }
+@keyframes pulse { 50% { box-shadow: inset 0 0 8px #000, 0 0 4px #4fd1a544 } }
+
+/* 노치·홈바 영역 피하기 */
+.tl { left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)) }
+.tr { right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)) }
+.dock { bottom: max(10px, env(safe-area-inset-bottom)) }
+
+@media (max-width: 760px) {
+  .orb { width: 76px; height: 76px; border-width: 3px } .orb span { font-size: 12px }
+  .mid { padding: 8px 12px 6px } .slots { gap: 4px } .slots button { width: 46px; height: 48px }
+  #mm { width: 136px; height: 72px } .log { bottom: 108px; font-size: 12px; width: 72vw } .crest { width: 44px; height: 44px } .crest b { font-size: 19px }
+  .who #hStat { display: none } .tc { top: 80px } .zone i { display: none }
+}
+/* 세로 휴대폰: 구슬을 작게, 슬롯 6개가 한 줄에 들어가도록 */
+@media (max-width: 520px) {
+  .dock { left: 0; right: 0; transform: none; justify-content: center; padding: 0 4px }
+  .orb { width: 62px; height: 62px; flex: none } .orb span { font-size: 11px; bottom: 34% }
+  .mid { margin: 0 -6px 6px; padding: 6px 8px 5px; border-radius: 10px 10px 0 0 }
+  .slots { gap: 3px } .slots button { width: 44px; height: 46px } .slots kbd { display: none }
+  .ic { inset: 8px } .ic.potion { inset: 11px 13px 9px } .slots .auto b { inset: 13px 0 0; font-size: 14px }
+  .exp { margin-top: 5px }
+  #mm { width: 112px; height: 60px } .zoom button { width: 44px; height: 44px }
+  .log { bottom: 92px; width: 92vw; left: 8px }
+  .tc { top: 128px; width: 70vw }
+  .panel { width: 96vw; max-height: 72vh; top: 44% } .panel li { flex-wrap: wrap } .panel button { min-height: 44px }
+}
+/* 가로 휴대폰(낮은 화면) */
+@media (max-height: 480px) {
+  .orb { width: 64px; height: 64px } .orb span { font-size: 11px; bottom: 34% } .slots button { width: 44px; height: 44px } .mid { padding: 6px 10px 5px }
+  #mm { width: 120px; height: 64px } .log { bottom: 86px; font-size: 12px } .tc { top: 10px } .zoom { flex-direction: row }
 }

@@ -72,7 +72,7 @@ export class Scene {
   }
   lightLayerSpriteHolder() { this.lightSpr = new Sprite(Texture.WHITE); this.lightSpr.blendMode = 'multiply'; return this.lightSpr; }
   resize() {
-    const r = this.app.renderer, w = r.width / r.resolution, h = r.height / r.resolution;
+    const w = this.app.screen.width, h = this.app.screen.height;
     this.lightRT?.destroy(true);
     this.lightRT = RenderTexture.create({ width: Math.ceil(w / 2), height: Math.ceil(h / 2), resolution: 1 });
     this.lightSpr.texture = this.lightRT; this.lightSpr.width = w; this.lightSpr.height = h;
@@ -184,12 +184,12 @@ export class Scene {
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
   }
-  pick(clientX: number, clientY: number) {
+  pick(clientX: number, clientY: number, touch = false) {
     const r = this.app.canvas.getBoundingClientRect(), sx = clientX - r.left, sy = clientY - r.top;
     const wx = (sx - this.world.x) / this.zoom, wy = (sy - this.world.y) / this.zoom;
     let best: Mon | null = null, bd = 1e9;
-    for (const m of mons) { if (m.dead) continue; const p = iso(m.x, m.y), cy = p.y - m.d.sz * (m.d.boss ? 1.4 : 1.1), d = Math.hypot(p.x - wx, cy - wy); if (d < m.d.sz * (m.d.boss ? 1.6 : 1.4) + 10 && d < bd) { bd = d; best = m; } }
-    const np = iso(NPC.x, NPC.y), npc = Math.hypot(np.x - wx, np.y - 30 - wy) < 28;
+    for (const m of mons) { if (m.dead) continue; const p = iso(m.x, m.y), cy = p.y - m.d.sz * (m.d.boss ? 1.4 : 1.1), d = Math.hypot(p.x - wx, cy - wy); if (d < m.d.sz * (m.d.boss ? 1.6 : 1.4) + (touch ? 26 / this.zoom : 10) && d < bd) { bd = d; best = m; } }
+    const np = iso(NPC.x, NPC.y), npc = Math.hypot(np.x - wx, np.y - 30 - wy) < (touch ? 44 : 28);
     return { mon: best, npc, tile: unIso(wx, wy) };
   }
   ambient(dt: number) {
@@ -205,7 +205,7 @@ export class Scene {
   update(dt: number) {
     this.time += dt;
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }
-    const r = this.app.renderer, sw = r.width / r.resolution, shh = r.height / r.resolution;
+    const sw = this.app.screen.width, shh = this.app.screen.height;
     // 카메라
     const pp = iso(P.x, P.y);
     this.cam.x += (pp.x - this.cam.x) * Math.min(1, dt * 6); this.cam.y += (pp.y - 30 - this.cam.y) * Math.min(1, dt * 6);
@@ -214,7 +214,15 @@ export class Scene {
     this.world.position.set(Math.round(sw / 2 - this.cam.x * this.zoom + (Math.random() - .5) * sk), Math.round(shh / 2 - this.cam.y * this.zoom + (Math.random() - .5) * sk));
     this.fxw.scale.set(this.zoom); this.fxw.position.copyFrom(this.world.position);
     const vx0 = this.cam.x - sw / 2 / this.zoom - 200, vx1 = this.cam.x + sw / 2 / this.zoom + 200, vy0 = this.cam.y - shh / 2 / this.zoom - 120, vy1 = this.cam.y + shh / 2 / this.zoom + 260;
-    for (const o of this.statics) { const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v; }
+    const pz = P.x + P.y, ps = iso(P.x, P.y);
+    for (const o of this.statics) {
+      const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v;
+      if (!v || o.s.height < 60) continue;
+      // 캐릭터를 가리는 나무·건물은 반투명하게
+      const w = o.s.width, h = o.s.height, x0 = o.sx - w * o.s.anchor.x, y0 = o.sy - h * o.s.anchor.y;
+      const cover = o.s.zIndex > pz && ps.x > x0 + w * .15 && ps.x < x0 + w * .85 && ps.y - 30 > y0 && ps.y - 30 < o.sy;
+      o.s.alpha += ((cover ? .42 : 1) - o.s.alpha) * Math.min(1, dt * 10);
+    }
     // 플레이어
     this.rebakeKnight();
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;

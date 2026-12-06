@@ -22,7 +22,7 @@ export const P = {
   wep: { id: 'dagger', e: 0 } as Gear | null, arm: null as Gear | null,
   inv: { red: 5, blue: 2, ret: 1 } as Record<string, number>, gear: [] as Gear[], boss: 0,
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, qcd: 0, swing: 0, dead: 0,
-  walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false,
+  walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, potCd: 0, autoT: 0,
 };
 export const maxHp = () => 80 + P.lv * 22, maxMp = () => 24 + P.lv * 6, need = (l: number) => Math.floor(22 * l ** 1.85);
 export const atk = () => 6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! + P.wep.e * 2 : 0);
@@ -93,6 +93,8 @@ export function toTown() { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = START.x
 export function useItem(id: string) {
   if (P.dead) return;
   if (!(P.inv[id] > 0)) { hooks.msg(`${IT[id].n}이(가) 없다.`, '#a99fae'); return; }
+  if ((id === 'red' || id === 'blue') && P.potCd > 0) return;
+  if (id === 'red' || id === 'blue') P.potCd = .5;
   if (id === 'red') { if (P.hp >= maxHp()) return; const v = 50 + P.lv * 6; P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); }
   else if (id === 'blue') { if (P.mp >= maxMp()) return; P.mp = Math.min(maxMp(), P.mp + 40); }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
@@ -134,11 +136,31 @@ export function equip(i: number) {
 }
 export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.npc = false; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
+// 자동 사냥: 손을 떼고 있을 때만 동작. 물약 → 전리품 → 가장 가까운 몬스터 순서
+function autoHunt(dt: number) {
+  if (P.hp < maxHp() * .35 && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
+  if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.potCd <= 0 && P.cT > 0) useItem('blue');
+  if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
+  P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
+  if (zoneOf(P.x, P.y) === 0) return;
+  let bl: Loot | null = null, bd = 4;
+  for (const l of loots) { const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
+  if (bl) { if (!P.path.length) setPath(bl.x, bl.y); return; }
+  if (P.path.length) return;
+  let bm: Mon | null = null; bd = 11;
+  for (const m of mons) { if (m.dead || (m.d.boss && P.lv < 18) || zoneOf(m.x, m.y) === 0) continue; const d = dist(P, m) + (m.st === 'chase' ? -2 : 0); if (d < bd) { bd = d; bm = m; } }
+  if (bm) { clickMon(bm); return; }
+  // 근처에 없으면 지역 안에서 조금씩 돌아다니며 찾는다
+  const z = zoneOf(P.x, P.y);
+  for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) break; }
+}
+export function toggleAuto() { P.auto = !P.auto; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 가까운 몬스터를 공격하고 체력 35% 아래에서 물약을 마신다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
 export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; setPath(x, y); }
 
 let regen = 0;
 function upPlayer(dt: number) {
-  if (P.dead) { P.dead -= dt; if (P.dead <= 0) { toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
+  P.potCd -= dt;
+  if (P.dead) { if (P.auto) { P.auto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; P.qcd -= dt; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
   const SPD = 3.9;
   if (input.kx || input.ky) {
@@ -164,6 +186,7 @@ function upPlayer(dt: number) {
     }
   }
   if (P.mv) P.walk += dt;
+  if (P.auto) autoHunt(dt);
   if (P.npc && dist(P, NPC) < 1.5) { P.npc = false; P.path = []; hooks.shop(); }
   for (let i = loots.length - 1; i >= 0; i--) {
     const l = loots[i];
