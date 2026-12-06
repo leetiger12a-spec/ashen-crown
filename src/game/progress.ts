@@ -1,7 +1,8 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin } from '../data/balance';
+import { later, P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
@@ -9,7 +10,7 @@ export const questDone = () => { const q = quest(); return !!q && (q.k === 'leve
 
 export function rewardText(r: Reward) {
   const a: string[] = [];
-  if (r.xp) a.push(`경험치 ${r.xp.toLocaleString()}`);
+  if (r.xp) a.push(`경험치 ${qxp(r.xp).toLocaleString()}`);
   if (r.gold) a.push(`${r.gold.toLocaleString()} 골드`);
   for (const k in r.items || {}) a.push(`${IT[k].n} ×${r.items![k]}`);
   if (r.gear) a.push(`[${GRADE[r.gear.g].n}] ${IT[r.gear.id].n}`);
@@ -19,8 +20,10 @@ export function give(r: Reward) {
   if (r.gold) P.gold += r.gold;
   for (const k in r.items || {}) P.inv[k] = (P.inv[k] || 0) + r.items![k];
   if (r.gear) addGear(r.gear.id, r.gear.g);
-  if (r.xp) gainXp(r.xp);
+  if (r.xp) gainXp(qxp(r.xp));
 }
+// 보상 경험치는 경험치 곡선 배율만큼 늘려 준다 (곡선이 바뀌어도 체감 유지)
+export const qxp = (v: number) => Math.round(v * xpMul(P.lv));
 
 /* ---------- 퀘스트 ---------- */
 function claimQuest() {
@@ -30,7 +33,7 @@ function claimQuest() {
   P.q.i++; P.q.c = 0; mission('quest');
   const n = quest(); if (n) hooks.msg(`새 퀘스트: ${n.n} — ${n.d}`, '#e8d6a8'); else { hooks.msg('모든 메인 퀘스트를 마쳤다. 잿빛 왕관의 주인이 되었다!', '#ffb070'); P.qAuto = false; }
   save(); hooks.dirty();
-  if (questDone()) setTimeout(claimQuest, 900);
+  if (questDone()) later(.9, claimQuest);
 }
 // 자동 사냥에 넘기는 목표
 export function plan(): Plan | null {
@@ -80,9 +83,9 @@ export function claimAttend() {
 // 마지막 저장 이후 지난 시간(최대 8시간)만큼 경험치·골드. 1분 미만은 없음
 export function offline(): { min: number; xp: number; gold: number } | null {
   if (!P.ts) return null;
-  const min = Math.min(480, Math.floor((Date.now() - P.ts) / 60000));
+  const min = Math.min(OFFLINE.maxMin, Math.floor((Date.now() - P.ts) / 60000));
   if (min < 1) return null;
-  return { min, xp: Math.round(min * (4 + P.lv * 3.2)), gold: Math.round(min * (2 + P.lv * 1.1)) };
+  return { min, xp: Math.round(min * huntXpMin(P.lv) * OFFLINE.ratio), gold: Math.round(min * huntGoldMin(P.lv) * OFFLINE.ratio) };
 }
 export function claimOffline(o: { xp: number; gold: number }, mul: number) { P.gold += o.gold * mul; gainXp(o.xp * mul); save(); hooks.dirty(); }
 
@@ -108,7 +111,7 @@ export function initProgress() {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);
     if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant') mission(k);
-    if (questDone()) setTimeout(claimQuest, 400);   // 자동 완료
+    if (questDone()) later(.4, claimQuest);   // 자동 완료
     hooks.dirty();
   };
   if (questDone()) claimQuest();

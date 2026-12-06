@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "balance": "node tools/balance.ts"
   },
   "dependencies": {
     "pixi.js": "^8.23.0"

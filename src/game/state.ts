@@ -1,6 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needV0 } from '../data/balance';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
 
 export interface Gear { id: string; e: number; g: number }
@@ -31,14 +32,14 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, kills: 0,
-  opt: { hp: .35, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  opt: { hp: .5, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0,
-  walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, autoT: 0,
+  walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export function colBonus() {
   const b = { atk: 0, def: 0, hp: 0 };
@@ -48,7 +49,9 @@ export function colBonus() {
 const gm = (x: Gear | null) => x ? GRADE[x.g || 0].m : 1;
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
-export const maxHp = () => Math.round((80 + P.lv * 22) * cls().hp) + colBonus().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp), need = (l: number) => Math.floor(22 * l ** 1.85);
+export const maxHp = () => Math.round((80 + P.lv * 22) * cls().hp) + colBonus().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
+export { need };
+IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
 export const atk = () => (6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! * gm(P.wep) + P.wep.e * 2 : 0)) * cls().atk + colBonus().atk;
 export const def = () => (P.lv * .6 + (P.arm ? IT[P.arm.id].def! * gm(P.arm) + P.arm.e * 1.5 : 0)) * cls().def + colBonus().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
@@ -79,7 +82,7 @@ export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx 
 
 function place(m: Mon) {
   const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
-  Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp, mhp: m.d.hp, dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
+  Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
 
@@ -119,7 +122,7 @@ function kill(m: Mon) {
   m.dead = true; m.die = 0; m.resp = m.tmp ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++;
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
-  loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
+  if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
   if (m.key === 'lich') for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
@@ -140,10 +143,9 @@ export function addGear(id: string, g: number) { P.gear.push({ id, e: 0, g }); P
 export function useItem(id: string) {
   if (P.dead) return;
   if (!(P.inv[id] > 0)) { hooks.msg(`${IT[id].n}이(가) 없다.`, '#a99fae'); return; }
-  if ((id === 'red' || id === 'blue') && P.potCd > 0) return;
-  if (id === 'red' || id === 'blue') P.potCd = .5;
-  if (id === 'red') { if (P.hp >= maxHp()) return; const v = 50 + P.lv * 6; P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
-  else if (id === 'blue') { if (P.mp >= maxMp()) return; P.mp = Math.min(maxMp(), P.mp + 40); hooks.event('pot'); hooks.sfx('potion'); }
+  if ((id === 'red' && P.potCd > 0) || (id === 'blue' && P.bpCd > 0)) return;
+  if (id === 'red') { if (P.hp >= maxHp()) return; P.potCd = POT.redCd; const v = Math.round(maxHp() * POT.redPct); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
+  else if (id === 'blue') { if (P.mp >= maxMp()) return; P.bpCd = POT.blueCd; P.mp = Math.min(maxMp(), P.mp + POT.blueMp); hooks.event('pot'); hooks.sfx('potion'); }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa') {
     const slot = id === 'sw' ? 'wep' : 'arm', safe = id === 'sw' ? 6 : 4, it = P[slot];
@@ -180,12 +182,12 @@ export function useSkill(id: string, quiet = false): boolean {
     const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
     P.swing = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
-    near.forEach((x, i) => setTimeout(() => hitMon(x, roll(atk() * sk.mul, x.d.def)), 80 + i * 30));
+    near.forEach((x, i) => later(.08 + i * .03, () => hitMon(x, roll(atk() * sk.mul, x.d.def))));
   } else if (sk.kind === 'multi') {
     const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
     if (!list.length) return no('대상이 없다.');
     P.swing = .3; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
-    list.forEach((x, i) => setTimeout(() => { if (!x.dead) shoot(x, sk.pk!, sk.mul); }, i * 90));
+    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul); }));
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
@@ -193,7 +195,7 @@ export function useSkill(id: string, quiet = false): boolean {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       P.swing = .35; P.cd = cls().cd; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir });
-      setTimeout(() => hitMon(t, roll(atk() * sk.mul, t.d.def)), 140);
+      later(.14, () => hitMon(t, roll(atk() * sk.mul, t.d.def)));
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y);
@@ -201,7 +203,7 @@ export function useSkill(id: string, quiet = false): boolean {
       else {   // area: 대상 주변에 잠시 뒤 피해
         const cx = m.x, cy = m.y, st = id === 'meteor' ? 'meteor' : 'rain';
         fx.push({ k: 'area', x: cx, y: cy, r: sk.r!, st }); hooks.sfx(st);
-        setTimeout(() => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); }, st === 'meteor' ? 550 : 350);
+        later(st === 'meteor' ? .55 : .35, () => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); });
       }
     }
   }
@@ -267,17 +269,36 @@ export function sellBulk(maxG: number) {
   for (let i = P.gear.length - 1; i >= 0; i--) { const x = P.gear[i]; if (x.g <= maxG && x.e === 0 && !colNeed(x)) { gold += sellVal(x); P.gear.splice(i, 1); n++; } }
   P.gold += gold; hooks.msg(n ? `장비 ${n}개 일괄 판매 (+${gold.toLocaleString()} 골드) · 컬렉션에 필요한 장비는 남겼다` : '판매할 장비가 없다.', n ? '#e8c15a' : '#a99fae'); hooks.dirty(); save();
 }
-export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.npc = false; }
+export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.chT = 0; P.npc = false; }
+// 자동 사냥이 닿지 못한 몬스터는 잠시 대상에서 뺀다 (몬스터 id → 다시 노릴 수 있는 시각)
+const skipMon = new Map<number, number>(); let clock = 0;
+function giveUp(m: Mon) { skipMon.set(m.id, clock + 8); P.tgt = null; P.path = []; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
 export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
 const skipLoot = new Set<number>(), lootT = { uid: 0, t: 0 };
+// 자동 사냥: 발밑에 보스 장판 경고가 깔리면 원 밖으로 빠져나감
+function dodge() {
+  if (P.kite > 0) return false;
+  const h = hazards.find(z => Math.hypot(P.x - z.x, P.y - z.y) < z.r + .2);
+  if (!h) return false;
+  const inAny = (x: number, y: number) => hazards.some(z => Math.hypot(x - z.x, y - z.y) < z.r + .3);
+  const a0 = Math.atan2(P.y - h.y, P.x - h.x) || Math.random() * 6.28;
+  for (let k = 0; k < 12; k++) {
+    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .52, d = h.r + .7, x = h.x + Math.cos(a) * d, y = h.y + Math.sin(a) * d;
+    if (!solidAt(x, y) && !inAny(x, y) && worldOf(y) === worldOf(P.y) && setPath(x, y)) { P.kite = .5; return true; }
+  }
+  return false;
+}
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
   if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
-  if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.potCd <= 0 && P.cT > 0) useItem('blue');
+  if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
+  if (dodge()) return;
+  // 보스를 치는 중 소환수가 붙으면 소환수부터 정리
+  if (P.tgt?.d.boss) { const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
@@ -295,7 +316,7 @@ function autoHunt(dt: number) {
     return;
   }
   if (zoneOf(P.x, P.y) === 0) { if (P.qAuto && !P.path.length) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } return; }
-  let bl: Loot | null = null, bd = 4;
+  let bl: Loot | null = null, bd = cls().range ? 7 : 4;   // 원거리 직업은 멀리 떨어진 전리품도 주우러 감
   for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
   if (bl) {
     // 갈 수 없거나 3초 안에 못 줍는 전리품은 포기
@@ -304,7 +325,7 @@ function autoHunt(dt: number) {
     return;
   }
   if (P.path.length) return;
-  const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < m.d.lv - 4));
+  const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < m.d.lv - 4) && (want ? true : m.d.lv <= P.lv + 4) && !((skipMon.get(m.id) || 0) > clock));   // 퀘스트 대상이 아니면 레벨 +4 이하만
   if (bm) { clickMon(bm); return; }
   const z = zoneOf(P.x, P.y);
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) break; }
@@ -321,7 +342,7 @@ function usePortal(po: Portal) {
   fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
 }
 function upPlayer(dt: number) {
-  P.potCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
+  P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
   const SPD = 3.9;
@@ -341,15 +362,19 @@ function upPlayer(dt: number) {
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
-      if (dist(P, m) > r) { P.rp -= dt; if (P.rp <= 0 || !P.path.length) { P.rp = .35; setPath(m.x, m.y); } }
+      if (dist(P, m) > r) {
+        P.rp -= dt; P.chT += dt;
+        if (P.rp <= 0 || !P.path.length) { P.rp = .35; if (!setPath(m.x, m.y) && P.auto) giveUp(m); }
+        if (P.auto && P.chT > 6) giveUp(m);   // 6초 동안 닿지 못하면 다른 몬스터로
+      }
       else {
-        P.path = []; P.dir = dirOf(m.x - P.x, m.y - P.y);
+        P.path = []; P.chT = 0; P.dir = dirOf(m.x - P.x, m.y - P.y);
         const c = cls();
         if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
         else if (P.cd <= 0) {
           P.cd = c.cd; P.swing = .35;
-          if (c.proj) { const pk = c.proj; setTimeout(() => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }, 120); }
-          else { hooks.sfx('swing'); setTimeout(() => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }, 150); }
+          if (c.proj) { const pk = c.proj; later(.12, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
+          else { hooks.sfx('swing'); later(.15, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }); }
         }
       }
     }
@@ -393,19 +418,21 @@ function mvToward(m: Mon, tx: number, ty: number, s: number) {
   return d <= s;
 }
 // 보스 전용: 장판(바닥 경고 후 폭발), 모르반은 번갈아 구울 소환, 체력 30% 아래면 격노
+// 보스가 불러내는 약화 구울
+const MINION: MonDef = { ...MD.ghoul, n: '불려 나온 구울', hp: Math.round(MD.ghoul.hp * BOSS.minionHp), atk: Math.round(MD.ghoul.atk * BOSS.minionAtk), xp: Math.round(MD.ghoul.xp * BOSS.minionXp), gd: [0, 0] };
 function bossSpecial(m: Mon, d: number, dt: number) {
-  if (!m.rage && m.hp < m.mhp * .3) { m.rage = true; hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
+  if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
-  m.sp = m.rage ? 5 : 7.5;
+  m.sp = BOSS.special[m.rage ? 1 : 0];
   const lich = m.key === 'lich', c = lich ? '#b48aff' : '#ff7a3d';
   if (lich && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
     // 살아 있는 소환수는 최대 4마리, 죽은 소환수 자리는 다시 씀
-    const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, 4 - alive);
+    const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, BOSS.minionMax - alive);
     if (n > 0) hooks.msg('모르반이 구울을 불러낸다!', '#c8a8ff');
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, x = m.x + Math.cos(a) * 1.6, y = m.y + Math.sin(a) * 1.6; if (solidAt(x, y)) continue;
       let g = mons.find(o => o.tmp && o.dead && o.die > 1);
-      if (!g) { g = { key: 'ghoul', d: MD.ghoul, id: uid++, tmp: true } as Mon; mons.push(g); }
+      if (!g) { g = { key: 'ghoul', d: MINION, id: uid++, tmp: true } as Mon; mons.push(g); }
       place(g); Object.assign(g, { x, y, sx: x, sy: y, st: 'chase' }); fx.push({ k: 'warp', x, y });
     }
     if (n > 0) return;
@@ -413,7 +440,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
   const n = lich ? 3 : 5;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, rr = i ? 1 + Math.random() * 1.8 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.3 + i * .12;
-    hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1, c }); fx.push({ k: 'warn', x, y, r: 1.25, t, c });
+    hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.25, t, c });
   }
 }
 function upMon(m: Mon, dt: number) {
@@ -424,11 +451,11 @@ function upMon(m: Mon, dt: number) {
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
-    else if (m.cd <= 0) { m.cd = m.d.boss ? (m.rage ? 1.1 : 1.6) : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
+    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def())); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);
       m.br -= dt;
-      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
+      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = BOSS.bolt[m.rage ? 1 : 0]; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9 * (BOSS.atkMul[m.key] || 1), enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
@@ -442,8 +469,13 @@ function upMon(m: Mon, dt: number) {
 }
 export function moving(m: Mon) { return m.st !== 'idle' || m.tx !== null; }
 
+// 게임 시간 기준 예약 실행 (브라우저 타이머 대신: 경직·백그라운드·시뮬레이션에서도 정확)
+const timers: { t: number; fn: () => void }[] = [];
+export function later(sec: number, fn: () => void) { timers.push({ t: clock + sec, fn }); }
 export function update(dt: number) {
   if (feel.stop > 0) { feel.stop -= dt; return; }
+  clock += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   upPlayer(dt);
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
@@ -499,6 +531,8 @@ export function load() {
       // 예전 저장본: 등급 없는 장비는 일반
       for (const x of [P.wep, P.arm, ...P.gear]) if (x && x.g === undefined) x.g = 0;
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass();
+      // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
+      if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needV0(P.lv)) * need(P.lv)); P.bv = BAL_VER; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }
