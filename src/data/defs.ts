@@ -20,7 +20,7 @@ export const SHOP = ['red', 'blue', 'ret', 'sw', 'sa', 'leather', 'sword', 'chai
 
 export interface MonDef {
   n: string; lv: number; hp: number; atk: number; def: number; xp: number; gd: [number, number];
-  spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean;
+  spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean; gb?: number;   // gb: 장비 등급 보너스
 }
 // spd: 타일/초, sz: 화면상 크기(px, 1배율)
 export const MD: Record<string, MonDef> = {
@@ -31,6 +31,9 @@ export const MD: Record<string, MonDef> = {
   skel: { n: '해골 병사', lv: 11, hp: 280, atk: 29, def: 9, xp: 92, gd: [18, 40], spd: 1.5, sz: 17, col: '#e6e0cf', agg: true, z: 3 },
   wraith: { n: '성채 망령', lv: 14, hp: 360, atk: 37, def: 8, xp: 140, gd: [25, 55], spd: 2, sz: 17, col: '#9fb6ff', agg: true, z: 3, fly: true },
   imp: { n: '잿불 임프', lv: 17, hp: 480, atk: 47, def: 14, xp: 210, gd: [40, 80], spd: 2.1, sz: 15, col: '#ff8a3d', agg: true, z: 4 },
+  ghoul: { n: '굶주린 구울', lv: 20, hp: 720, atk: 58, def: 18, xp: 330, gd: [60, 110], spd: 2.2, sz: 16, col: '#9aa890', agg: true, z: 5, gb: 1 },
+  dknight: { n: '타락한 근위병', lv: 23, hp: 980, atk: 70, def: 26, xp: 460, gd: [80, 150], spd: 1.6, sz: 18, col: '#6a5a8a', agg: true, z: 5, gb: 1 },
+  lich: { n: '잿빛 왕 모르반', lv: 28, hp: 7200, atk: 96, def: 30, xp: 9000, gd: [2500, 4000], spd: 1.5, sz: 30, col: '#b48aff', agg: true, z: 5, fly: true, boss: true, gb: 2 },
   wyrm: { n: '잿불 와이번 카르각', lv: 22, hp: 3200, atk: 70, def: 20, xp: 2600, gd: [800, 1500], spd: 1.75, sz: 44, col: '#c2412f', agg: true, z: 4, boss: true },
 };
 export const DROP: Record<string, [string, number][]> = {
@@ -39,7 +42,10 @@ export const DROP: Record<string, [string, number][]> = {
   skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05]],
   imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06]],
   wyrm: [['ember', 1], ['sw', 1], ['sw', .6], ['sa', 1], ['plate', .4]],
+  ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07]],
+  dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08]],
+  lich: [['great', 1], ['plate', 1], ['ember', .5], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', .6]],
 };
-export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1 };
-export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡'];
-export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a'];
+export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1 };
+export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채'];
+export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff'];

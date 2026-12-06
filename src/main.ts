@@ -2,7 +2,7 @@ import { Scene } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, type ClsId } from './data/content';
 import { portrait } from './render/chars';
-import { map, W, H, Tl } from './world/map';
+import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
 import * as A from './audio/sound';
@@ -48,6 +48,7 @@ function renderPanel() {
     <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
     <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
+    <li><b>지하 성채</b> 무너진 성채 북쪽의 보랏빛 포털(Lv 18 이상). 구울·타락한 근위병, 가장 깊은 곳에 잿빛 왕 모르반. 장비 등급이 한 단계 높게 나옴</li>
     <li><b>강화</b> 무기 +6, 갑옷 +4까지 안전. 이후 성공률 34%, 실패하면 증발</li>
     <li><b>소리</b> 첫 터치 후 재생 · 오른쪽 위 소리 메뉴에서 음량 조절</li>
     <li><b>PC 단축키</b> 1·2 물약 · 3~6 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션</li></ul>
@@ -199,22 +200,27 @@ function hud() {
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
-  const ph = (scene.time / 240) % 1; $('clock').textContent = ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
 const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
-const base = document.createElement('canvas'); base.width = 320; base.height = 170;
-{
-  const g = base.getContext('2d')!, C: Record<number, string> = { [Tl.G]: '#4e7a3a', [Tl.PA]: '#9a8458', [Tl.WA]: '#2c6a96', [Tl.TR]: '#25461f', [Tl.ST]: '#8a8278', [Tl.WL]: '#5d5751', [Tl.DK]: '#2f4d2c', [Tl.AS]: '#5a4038', [Tl.FO]: '#7cc8ff', [Tl.RK]: '#2a201e', [Tl.HS]: '#a8473a' };
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { g.fillStyle = C[map[y * W + x]]; g.beginPath(); const cx = 160 + (x - y) * 2, cy = 5 + (x + y); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
+// 지상과 지하를 따로 그려 두고, 플레이어가 있는 층을 보여 준다
+const MC: Record<number, string> = { [Tl.G]: '#4e7a3a', [Tl.PA]: '#9a8458', [Tl.WA]: '#2c6a96', [Tl.TR]: '#25461f', [Tl.ST]: '#8a8278', [Tl.WL]: '#5d5751', [Tl.DK]: '#2f4d2c', [Tl.AS]: '#5a4038', [Tl.FO]: '#7cc8ff', [Tl.RK]: '#2a201e', [Tl.HS]: '#a8473a', [Tl.VD]: '', [Tl.DF]: '#6a6080', [Tl.DW]: '#2a2434' };
+function mmBase(y0: number, y1: number) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 170; const g = c.getContext('2d')!, off = y0 === 0 ? 0 : 20;
+  for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
+  return c;
 }
+const bases = [mmBase(0, GH), mmBase(GH, H)];
 function drawMini() {
-  mg.clearRect(0, 0, 320, 170); mg.drawImage(base, 0, 0);
-  const pt = (x: number, y: number) => [160 + (x - y) * 2, 5 + (x + y)];
+  const w = worldOf(P.y), y0 = w ? GH : 0, off = w ? 20 : 0;
+  mg.clearRect(0, 0, 320, 170); mg.drawImage(bases[w], 0, 0);
+  const pt = (x: number, y: number) => [160 + (x - (y - y0)) * 2, 5 + off + (x + y - y0)];
   const q = G.quest(), qk = q?.k === 'kill' ? q.t : '';
-  for (const m of S.mons) { if (m.dead) continue; const [x, y] = pt(m.x, m.y); mg.fillStyle = m.d.boss ? '#ff3b2f' : m.key === qk ? '#ffd27a' : '#ff7070cc'; const r = m.d.boss ? 7 : m.key === qk ? 3.5 : 2.5; mg.fillRect(x - r / 2, y - r / 2, r, r); }
-  const [nx, ny] = pt(S.NPC.x, S.NPC.y); mg.fillStyle = '#e8c15a'; mg.fillRect(nx - 2.5, ny - 2.5, 5, 5);
+  for (const m of S.mons) { if (m.dead || worldOf(m.y) !== w) continue; const [x, y] = pt(m.x, m.y); mg.fillStyle = m.d.boss ? '#ff3b2f' : m.key === qk ? '#ffd27a' : '#ff7070cc'; const r = m.d.boss ? 7 : m.key === qk ? 3.5 : 2.5; mg.fillRect(x - r / 2, y - r / 2, r, r); }
+  for (const po of portals) if (worldOf(po.y) === w) { const [x, y] = pt(po.x, po.y); mg.fillStyle = '#c8a0ff'; mg.beginPath(); mg.arc(x, y, 4, 0, 7); mg.fill(); }
+  if (!w) { const [nx, ny] = pt(S.NPC.x, S.NPC.y); mg.fillStyle = '#e8c15a'; mg.fillRect(nx - 2.5, ny - 2.5, 5, 5); }
   const [px, py] = pt(P.x, P.y); mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(px, py, 4, 0, 7); mg.fill(); mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.stroke();
 }
 

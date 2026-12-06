@@ -40,10 +40,10 @@ export const GRADE = [
   { n: '영웅', c: '#c77dff', m: 1.65, p: 4.5 },
   { n: '전설', c: '#ff9a3d', m: 2.1, p: 8 },
 ];
-export function rollGrade(boss = false) {
+export function rollGrade(bonus = 0) {
   const r = Math.random();
   let g = r < .58 ? 0 : r < .84 ? 1 : r < .955 ? 2 : r < .993 ? 3 : 4;
-  if (boss) g = Math.min(4, g + 2);
+  g = Math.min(4, g + bonus);
   return g;
 }
 
@@ -76,6 +76,10 @@ export const QUESTS: QuestDef[] = [
   { n: '잿불의 길', k: 'level', c: 16, d: '레벨 16 달성', r: { gold: 1000, items: { sw: 2 } } },
   { n: '임프 사냥', k: 'kill', t: 'imp', c: 15, d: '잿불 협곡의 임프 처치', r: { xp: 7000, gold: 1500, gear: { id: 'great', g: 2 } } },
   { n: '왕관의 불꽃', k: 'kill', t: 'wyrm', c: 1, d: '잿불 와이번 카르각 처치', r: { xp: 20000, gold: 5000, gear: { id: 'plate', g: 3 } } },
+  { n: '지하 성채의 문', k: 'level', c: 20, d: '레벨 20 달성 (입구는 성채 북쪽)', r: { gold: 2000, items: { red: 30, blue: 20 } } },
+  { n: '굶주린 자들', k: 'kill', t: 'ghoul', c: 15, d: '지하 성채의 굶주린 구울 처치', r: { xp: 12000, gold: 2500, items: { sw: 2, sa: 2 } } },
+  { n: '타락한 근위대', k: 'kill', t: 'dknight', c: 12, d: '타락한 근위병 처치', r: { xp: 18000, gold: 3500, gear: { id: 'great', g: 3 } } },
+  { n: '잿빛 왕', k: 'kill', t: 'lich', c: 1, d: '지하 깊은 곳의 잿빛 왕 모르반 처치', r: { xp: 60000, gold: 12000, gear: { id: 'ember', g: 3 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }

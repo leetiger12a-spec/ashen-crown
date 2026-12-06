@@ -1,6 +1,6 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
-import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash } from '../world/map';
+import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
 import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
@@ -34,6 +34,7 @@ export class Scene {
   glowS: { s: Sprite; night: number; flick: number; base: number }[] = [];
   projS: Sprite[] = []; hover: Mon | null = null; chunks: { cx: number; cy: number; done: boolean }[] = [];
   zoneTint = 0xffffff; nightK = 0;
+  torchP: { x: number; y: number }[] = []; portalP: { x: number; y: number }[] = []; portalT: { t: Text; x: number; y: number }[] = [];
   rings: { s: Sprite; life: number; max: number; s0: number; s1: number; a: number }[] = [];
 
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
@@ -54,7 +55,8 @@ export class Scene {
     for (let i = 0; i < 4; i++) { t['rock' + i] = A.rock(i, '#3a2c28'); t['house' + i] = A.house(i); }
     for (let i = 0; i < 6; i++) t['ruin' + i] = A.block(i, 28 + i * 9, ['#9a9388', '#6d675f', '#4f4a44'], true, false, i % 3 === 0 ? 1 : .4);
     t.twall = A.block(99, 34, ['#b3aa9c', '#857d72', '#615a52'], false, true, 0);
-    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant();
+    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); t.portal = A.portal(); t.torch = A.torch();
+    for (let i = 0; i < 4; i++) t['dwall' + i] = A.block(200 + i, 20 + i * 4, ['#4e4860', '#36303f', '#24202c'], i % 2 === 0, false, 0);
     await tick();
     progress(.22, '괴물들을 깨우는 중');
     for (const k in MD) this.monTex[k] = bakeMonster(k, MD[k].col, MD[k].sz);
@@ -121,6 +123,7 @@ export class Scene {
       } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);
       else if (k === Tl.RK) this.addStatic(t['rock' + Math.floor(h * 4)], cx, cy, cx + cy, [10, 4, 70, 26]);
       else if (k === Tl.FO) this.addStatic(t.fountain, x + .5, y + .5, x + y + 1);
+      else if (k === Tl.DW) this.addStatic(t['dwall' + Math.floor(h * 4)], x + .5, y + .5, x + y + 1, [8, 6, 70, 26]);
     }
     for (const hs of houses) this.addStatic(t['house' + hs.v], hs.x + 1, hs.y + 1, hs.x + hs.y + 2.6, [26, 18, 200, 90]);
     for (const l of lamps) {
@@ -133,6 +136,17 @@ export class Scene {
       for (const [ox, oy] of [[-46, -30], [-18, -16], [46, -30]]) { this.lights.push({ x: p.x + ox, y: p.y + oy + 10, r: 90, c: 0xffa848, a: .9, night: true }); this.addGlow(p.x + ox, p.y + oy - 4, 0xffc070, .55, 1, .3); }
     }
     const fp = iso(15.5, 40.5); this.lights.push({ x: fp.x, y: fp.y - 20, r: 160, c: 0x7cc8ff, a: .6 });
+    // 지하: 벽 횃불, 포털
+    for (const tc of torches) {
+      const p = iso(tc.x + .5, tc.y + .5); const s = new Sprite(t.torch.tex); s.anchor.set(t.torch.ax, t.torch.ay); s.position.set(p.x, p.y - 34); s.zIndex = tc.x + tc.y + 1.05; this.objs.addChild(s);
+      this.lights.push({ x: p.x, y: p.y - 50, r: 170, c: 0xff9a40, a: 1, flick: 1 }); this.addGlow(p.x, p.y - 60, 0xffa040, .8, 0, 1); this.torchP.push({ x: p.x, y: p.y - 62 });
+    }
+    for (const po of portals) {
+      this.addStatic(t.portal, po.x, po.y, po.x + po.y + .3);
+      const p = iso(po.x, po.y); this.lights.push({ x: p.x, y: p.y - 40, r: 200, c: 0xa070ff, a: 1, flick: 1 }); this.addGlow(p.x, p.y - 40, 0xb080ff, .7, 0, 1); this.portalP.push({ x: p.x, y: p.y });
+      const st = new TextStyle({ fontFamily: 'Gowun Dodum, sans-serif', fontSize: 13, fontWeight: '700', fill: '#d8c0ff', stroke: { color: '#000000', width: 4, join: 'round' } });
+      const tx = new Text({ text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, style: st, resolution: 2 }); tx.anchor.set(.5, 1); this.top.addChild(tx); this.portalT.push({ t: tx, x: p.x, y: p.y - 112 });
+    }
     const tbl: Record<string, string> = {};
     for (const d of decos) {
       const key = d.kind + Math.floor(d.v * 3) % 4; if (!tbl[key]) { tbl[key] = key; t['deco_' + key] = A.deco(d.kind, d.v); }
@@ -234,6 +248,7 @@ export class Scene {
     const keys: [number, number][] = [[0, 0xffeedd], [.2, 0xffffff], [.45, 0xffffff], [.55, 0xffb080], [.63, 0x4a5890], [.88, 0x4a5890], [.96, 0xffc8a0], [1, 0xffeedd]];
     let c = 0xffffff; for (let i = 0; i < keys.length - 1; i++) if (ph >= keys[i][0] && ph <= keys[i + 1][0]) { c = lerpC(keys[i][1], keys[i + 1][1], (ph - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); break; }
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
+    if (P.zone === 5) { this.nightK = 1; this.zoneTint = lerpC(this.zoneTint, 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하: 늘 어둡게
     const zt = [0xfff2e0, 0xffffff, 0xa8cfa0, 0xa2aee0, 0xffa486][Math.max(0, P.zone)];
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
@@ -281,7 +296,7 @@ export class Scene {
       e.s.scale.x = m.f; e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y;
       e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha;
-      if (m.key === 'wraith') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
+      if (m.key === 'wraith' || m.key === 'lich') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
     // 전리품
@@ -298,7 +313,7 @@ export class Scene {
     this.projS.forEach((s, i) => {
       const p = proj[i]; s.visible = !!p; if (!p) return;
       const q = iso(p.x, p.y); s.position.set(q.x, q.y - p.z);
-      const pk = p.enemy ? 'enemy' : p.pk || 'fire', C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
+      const pk = p.enemy ? (p.pk === 'bolt' ? 'bolt' : 'enemy') : p.pk || 'fire', C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
       s.tint = C; s.texture = pk === 'arrow' || pk === 'frost' ? this.T.spark.tex : this.T.dot.tex;
       if (pk === 'arrow' || pk === 'frost') {   // 진행 방향으로 길쭉하게
         const m = p.m!, d = iso(m.x, m.y); s.rotation = Math.atan2(d.y - q.y, d.x - q.x); s.scale.set(pk === 'arrow' ? .55 : .7, pk === 'arrow' ? .12 : .2);
@@ -315,6 +330,10 @@ export class Scene {
     if (z === 3 && Math.random() < dt * 6) this.emit(rx(), ry(), 5, { c: 0x9fb6ff, spd: 8, up: 18, life: 3, size: .2, a: .5 });
     if (z <= 1 && Math.random() < dt * 4) this.emit(rx(), ry(), 30, { c: 0xfff3c0, spd: 20, up: 4, life: 3, size: .1, a: .6 });
     if (Math.random() < dt * 12) { const fp = iso(15.5, 40.5); this.emit(fp.x, fp.y, 54, { c: 0xcfeaff, spd: 30, up: 30, life: .8, g: 70, size: .1 }); }
+    if (z === 5 && Math.random() < dt * 10) this.emit(rx(), ry(), 10 + Math.random() * 40, { c: 0xb8a0ff, spd: 6, up: 5, life: 3.5, size: .12, a: .5 });
+    for (const tp of this.torchP) if (Math.abs(tp.x - this.cam.x) < sw / this.zoom && Math.abs(tp.y - this.cam.y) < shh / this.zoom && Math.random() < dt * 9) this.emit(tp.x, tp.y, 0, { c: Math.random() < .5 ? 0xffb040 : 0xff6a20, spd: 6, up: 30, life: .5, size: .14, g: -20 });
+    for (const pp2 of this.portalP) if (Math.abs(pp2.x - this.cam.x) < sw / this.zoom && Math.abs(pp2.y - this.cam.y) < shh / this.zoom && Math.random() < dt * 30) { const a = this.time * 3 + Math.random() * 6.28; this.emit(pp2.x + Math.cos(a) * 20, pp2.y - 40 + Math.sin(a) * 30, 0, { c: Math.random() < .5 ? 0xc8a0ff : 0xffffff, spd: 4, up: 12, life: .8, size: .14, spark: true }); }
+    for (const pt of this.portalT) pt.t.position.set(pt.x * this.zoom + this.world.x, pt.y * this.zoom + this.world.y);
     for (const p of this.parts) {
       if (!p.on) continue; p.life += dt; if (p.life >= p.max) { p.on = false; p.s.visible = false; continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= p.g * dt; p.z += p.vz * dt; if (p.z < 0 && p.g > 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; }
@@ -370,7 +389,7 @@ export class Scene {
     const pp = iso(P.x, P.y); put(pp.x, pp.y - 30, 230 + nk * 40, 0xffe2b8, .35 + nk * .4);
     for (const l of this.lights) { const f = l.flick ? .9 + Math.sin(this.time * 11 + l.x) * .05 + Math.random() * .05 : 1; put(l.x, l.y, l.r, l.c, l.a * f * (l.night ? nk : .5 + nk * .5)); }
     for (const p of proj) { if (p.pk === 'arrow') continue; const q = iso(p.x, p.y); put(q.x, q.y - p.z, p.enemy ? 160 : 120, p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40, 1); }
-    for (const m of mons) if (!m.dead && (m.key === 'wyrm' || m.key === 'imp' || m.key === 'wraith')) { const q = iso(m.x, m.y); put(q.x, q.y - 30, m.d.boss ? 260 : 80, m.key === 'wraith' ? 0x8fa8ff : 0xff6a2a, .8); }
+    for (const m of mons) if (!m.dead && (m.key === 'wyrm' || m.key === 'imp' || m.key === 'wraith' || m.key === 'lich')) { const q = iso(m.x, m.y); put(q.x, q.y - 30, m.d.boss ? 260 : 80, m.key === 'wraith' ? 0x8fa8ff : m.key === 'lich' ? 0xb080ff : 0xff6a2a, .8); }
     for (; i < ls.length; i++) ls[i].visible = false;
     this.app.renderer.render({ container: this.lightLayer, target: this.lightRT, clear: true });
     this.vign.alpha = .55 + nk * .3;

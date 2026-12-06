@@ -219,3 +219,23 @@ export const lootIcon = (id: string, col: string, kind: string) => bake(34, 34, 
   if (kind === 'wep') { g.save(); g.rotate(.8); g.shadowColor = col; g.shadowBlur = 6; g.fillStyle = lin(g, -2, 0, 2, 0, [[0, sh(col, .4)], [1, sh(col, -.3)]]); poly(g, [-2, -2, 2, -2, 2, -22, 0, -26, -2, -22], g.fillStyle); g.shadowBlur = 0; g.fillStyle = '#c9a24a'; g.fillRect(-6, -2, 12, 2.5); g.fillStyle = '#4a3020'; g.fillRect(-1.5, .5, 3, 6); g.restore(); return; }
   poly(g, [-10, -18, -4, -20, 0, -16, 4, -20, 10, -18, 9, -2, 0, 2, -9, -2], lin(g, -10, -20, 10, 2, [[0, sh(col, .35)], [1, sh(col, -.35)]]), 'rgba(0,0,0,.4)', 1);
 });
+
+/* ---------------- 지하 포털(돌 아치) · 벽 횃불 ---------------- */
+export const portal = () => bake(120, 150, 60, 120, g => {
+  const st = (x: number, y: number, w: number, h: number) => { poly(g, [x, y, x + w, y + w * .5, x + w, y + w * .5 - h, x, y - h], lin(g, x, 0, x + w, 0, [[0, '#6a6278'], [1, '#3a3446']])); };
+  // 바닥 단
+  poly(g, [-46, 0, 0, 23, 46, 0, 0, -23], '#2a2632'); poly(g, [-40, -2, 0, 18, 40, -2, 0, -22], '#3a3446');
+  // 소용돌이(정적인 바탕, 움직임은 장면에서)
+  const gr = rad(g, 0, -40, 2, 30, [[0, 'rgba(255,240,255,.95)'], [.35, 'rgba(190,140,255,.85)'], [.8, 'rgba(90,40,170,.6)'], [1, 'rgba(40,10,80,0)']]);
+  ell(g, 0, -40, 22, 34, gr);
+  // 기둥과 아치
+  st(-34, -6, 12, 62); st(22, -6, 12, 62);
+  g.lineWidth = 10; g.strokeStyle = '#4a4458'; g.beginPath(); g.arc(0, -64, 30, Math.PI, 0); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(0, -64, 35, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(0, -64, 25, Math.PI, 0); g.stroke();
+  poly(g, [-5, -98, 0, -104, 5, -98, 0, -90], '#c8a8ff');
+});
+export const torch = () => bake(24, 40, 12, 34, g => {
+  poly(g, [-2, 0, 2, 0, 3, -18, -3, -18], '#4a3020');
+  poly(g, [-5, -18, 5, -18, 4, -22, -4, -22], '#2a2430');
+  ell(g, 0, -27, 4.5, 7, rad(g, 0, -25, 1, 8, [[0, '#fff6c0'], [.5, '#ffb040'], [1, 'rgba(255,90,20,0)']]));
+});

@@ -4,7 +4,7 @@ import { Texture, CanvasSource } from 'pixi.js';
 import { map, W, H, zoneAt, Tl } from '../world/map';
 
 export const CH = 512;
-export const CX0 = -5, CX1 = 4, CY0 = 0, CY1 = 4; // 청크 범위
+export const CX0 = -8, CX1 = 4, CY0 = 0, CY1 = 6; // 청크 범위(지하 포함)
 
 // 256x256 부드러운 노이즈 표(쌍선형 보간)
 const NS = 256, NT = new Float32Array(NS * NS);
@@ -26,7 +26,7 @@ const N = (x: number, y: number) => {
   return a + (b - a) * U + (c - a) * V + (a - b - c + d) * U * V;
 };
 
-// 지면 종류: 0 풀 1 흙길 2 물 3 마을석 4 숲바닥 5 재 6 폐허석 7 마른풀
+// 지면 종류: 0 풀 1 흙길 2 물 3 마을석 4 숲바닥 5 재 6 폐허석 7 마른풀 8 지하 판석 255 빈 암흑
 const GT = new Uint8Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const t = map[y * W + x], z = zoneAt(x, y);
@@ -37,6 +37,7 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else if (t === Tl.DK) k = 4; else if (t === Tl.AS || t === Tl.RK) k = 5;
   else if (t === Tl.TR) k = z >= 2 ? 4 : 0;
   else if (t === Tl.G) k = z === 3 ? 7 : 0;
+  else if (t === Tl.DF || t === Tl.DW) k = 8; else if (t === Tl.VD) k = 255;
   GT[y * W + x] = k;
 }
 const gt = (x: number, y: number) => { const xi = Math.min(W - 1, Math.max(0, Math.floor(x))), yi = Math.min(H - 1, Math.max(0, Math.floor(y))); return GT[yi * W + xi]; };
@@ -55,9 +56,10 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
     for (let px = 0; px < CH; px++) {
       const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
-      any = true;
       const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .85, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .85;
       const k = gt(jx, jy);
+      if (k === 255) continue;
+      any = true;
       // 언덕 음영(왼쪽 위 광원)
       const hA = N(tx * .35, ty * .35), hB = N(tx * .35 + .12, ty * .35 + .12);
       let L = 1 + (hA - hB) * 2.2 + (N(tx * .18 + 9, ty * .18) - .5) * .18;
@@ -70,10 +72,10 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         if (caus < .03) { r += 50; gg += 60; b += 60; }
         if (land > 0 && deep < .6) { const f = (land / 4) * .5; r = r * (1 - f) + 120 * f; gg = gg * (1 - f) + 120 * f; b = b * (1 - f) + 100 * f; }
         L = 1;
-      } else if (k === 3 || k === 6) {
-        const sc = k === 3 ? 3 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
+      } else if (k === 3 || k === 6 || k === 8) {
+        const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
         const fu = u - Math.floor(u), fv = v - Math.floor(v), e = Math.min(fu, 1 - fu, fv, 1 - fv), hv = hsh(Math.floor(u) * 7, Math.floor(v) * 13);
-        const base = k === 3 ? [128, 120, 110] : [104, 102, 100];
+        const base = k === 3 ? [128, 120, 110] : k === 8 ? [74, 68, 84] : [104, 102, 100];
         const tone = .85 + hv * .3;
         r = base[0] * tone; gg = base[1] * tone; b = base[2] * tone;
         if (fu < .14 || fv < .14) { r += 18; gg += 18; b += 16; } else if (fu > .86 || fv > .86) { r -= 22; gg -= 22; b -= 20; }
@@ -85,6 +87,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         }
         // 이웃이 풀이면 이음새에 풀이 자람
         if (gt(jx + .3, jy) === 0 || gt(jx, jy + .3) === 0) { if (fine > .62) { r = 80; gg = 120; b = 54; } }
+        if (k === 8) { if (Math.abs(N(tx * 2.2, ty * 2.2) - .5) < .014) { r *= .5; gg *= .5; b *= .55; } const blood = N(tx * .9 + 50, ty * .9); if (blood > .8) { r += 14; gg -= 6; b -= 4; } }
       } else {
         const p = PAL[k], m = N(tx * .5 + 3, ty * .5);
         r = p[0][0] + (p[1][0] - p[0][0]) * m; gg = p[0][1] + (p[1][1] - p[0][1]) * m; b = p[0][2] + (p[1][2] - p[0][2]) * m;

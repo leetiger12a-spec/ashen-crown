@@ -1,7 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { SK, GRADE, COLS, CLS, WEP_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked } from '../world/map';
+import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
 
 export interface Gear { id: string; e: number; g: number }
 export interface Mon {
@@ -73,7 +73,7 @@ const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) 
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 function place(m: Mon) {
-  const p = m.d.boss ? { x: 73.5, y: 73.5 } : spawnPos(m.d.z);
+  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp, mhp: m.d.hp, dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
@@ -110,8 +110,8 @@ function kill(m: Mon) {
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.boss), t: 0, uid: uid++ });
-  if (m.d.boss) { P.boss++; hooks.msg('잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
+  if (m.d.boss) { P.boss++; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
 function hurtP(r: { v: number; cr: boolean }) {
@@ -147,7 +147,8 @@ export function useItem(id: string) {
 /* ---------- 스킬 ---------- */
 function nearestMon(r: number, filter?: (m: Mon) => boolean) {
   let best: Mon | null = null, bd = r;
-  for (const m of mons) { if (m.dead || zoneOf(m.x, m.y) === 0 || (filter && !filter(m))) continue; const d = dist(P, m); if (d < bd) { bd = d; best = m; } }
+  const w = worldOf(P.y);
+  for (const m of mons) { if (m.dead || zoneOf(m.x, m.y) === 0 || worldOf(m.y) !== w || (filter && !filter(m))) continue; const d = dist(P, m); if (d < bd) { bd = d; best = m; } }
   return best;
 }
 // 투사체 발사(기본 공격·스킬 공용)
@@ -216,7 +217,7 @@ function autoSkills() {
 export function attackNearest() {
   if (P.dead) return;
   if (P.tgt && !P.tgt.dead) return;
-  const m = nearestMon(Math.max(9, cls().range + 4), x => !(x.d.boss && P.lv < 18) || x === P.tgt);
+  const m = nearestMon(Math.max(9, cls().range + 4), x => !(x.d.boss && P.lv < x.d.lv - 4) || x === P.tgt);
   if (m) clickMon(m); else hooks.msg('주변에 몬스터가 없다.', '#a99fae');
 }
 
@@ -256,7 +257,11 @@ function autoHunt(dt: number) {
   const want = plan?.k === 'kill' ? plan.key : null;
   // 퀘스트 대상이 멀리 있으면 그쪽으로 이동
   if (want && !nearestMon(11, m => m.key === want)) {
-    if (!P.path.length) { const far = nearestMon(200, m => m.key === want); if (far) setPath(far.x, far.y); }
+    if (!P.path.length) {
+      const far = nearestMon(200, m => m.key === want);
+      if (far) setPath(far.x, far.y);
+      else { const po = portals.find(q => worldOf(q.y) === worldOf(P.y)); if (po && (po.lv <= P.lv)) setPath(po.x, po.y); }   // 다른 층에 있으면 포털로
+    }
     return;
   }
   if (zoneOf(P.x, P.y) === 0) { if (P.qAuto && !P.path.length) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } return; }
@@ -269,7 +274,7 @@ function autoHunt(dt: number) {
     return;
   }
   if (P.path.length) return;
-  const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < 18));
+  const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < m.d.lv - 4));
   if (bm) { clickMon(bm); return; }
   const z = zoneOf(P.x, P.y);
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) break; }
@@ -277,7 +282,14 @@ function autoHunt(dt: number) {
 export function toggleAuto() { P.auto = !P.auto; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
 export function startQuestAuto() { P.auto = true; P.qAuto = true; P.autoT = 0; P.tgt = null; P.path = []; hooks.msg('퀘스트 자동 진행 시작', '#ffd27a'); hooks.dirty(); }
 
-let regen = 0;
+let regen = 0, portalCd = 0;
+function usePortal(po: Portal) {
+  portalCd = 1.5;
+  if (P.lv < po.lv) { hooks.msg(`${po.n}: Lv ${po.lv} 이상만 들어갈 수 있다.`, '#ff8a7a'); P.path = []; return; }
+  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('warp');
+  P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false;
+  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
+}
 function upPlayer(dt: number) {
   P.potCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
@@ -326,6 +338,8 @@ function upPlayer(dt: number) {
       hooks.dirty();
     }
   }
+  portalCd -= dt;
+  for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
   const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; hooks.zone(z); }
   regen += dt;
   if (regen >= 1) {
@@ -348,18 +362,18 @@ function upMon(m: Mon, dt: number) {
   m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
   const d = dist(m, P), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase') {
-    if (P.dead || pz === 0 || home > 11.5) m.st = 'home';
+    if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? 1.6 : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
     if (m.d.boss) {
       m.br -= dt;
-      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true }); }
+      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
     if (mvToward(m, m.sx, m.sy, m.d.spd * 1.6 * dt) || home < .15) { m.st = 'idle'; m.hp = m.mhp; }
   } else {
-    if (m.d.agg && !P.dead && pz !== 0 && d < 3.8) { m.st = 'chase'; return; }
+    if (m.d.agg && !P.dead && pz !== 0 && d < 3.8 && worldOf(m.y) === worldOf(P.y)) { m.st = 'chase'; return; }
     m.wt -= dt;
     if (m.wt <= 0) { m.wt = 2 + Math.random() * 3; m.tx = m.sx + (Math.random() - .5) * 4; m.ty = m.sy + (Math.random() - .5) * 4; }
     if (m.tx !== null && m.ty !== null && mvToward(m, m.tx, m.ty, m.d.spd * .4 * dt)) m.tx = null;

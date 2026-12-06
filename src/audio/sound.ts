@@ -91,10 +91,11 @@ const MOODS: Mood[] = [
   { root: 45, sc: SC.min, prog: [0, 5, 2, 6], bpm: 74, mel: .3, lead: 'sine', drum: 0, pad: 800 },         // 검은 숲: 단조, 드문 선율
   { root: 50, sc: SC.min, prog: [0, 3, 0, 4], bpm: 62, mel: .22, lead: 'sine', drum: 1, pad: 600 },        // 성채: 어둡고 느리게
   { root: 40, sc: SC.phr, prog: [0, 1, 0, 6], bpm: 100, mel: .35, lead: 'sawtooth', drum: 2, pad: 700 },   // 잿불 협곡: 긴장감, 북
+  { root: 38, sc: SC.phr, prog: [0, 5, 1, 0], bpm: 56, mel: .18, lead: 'sine', drum: 1, pad: 500 },        // 지하 성채: 느리고 음산하게
 ];
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0;
-export function setZone(z: number) { zone = Math.max(0, Math.min(4, z)); }
+export function setZone(z: number) { zone = Math.max(0, Math.min(5, z)); }
 export function setBattle(on: boolean) { battle = on ? 1 : 0; }
 
 function note(md: Mood, deg: number, oct: number) { const n = md.sc.length; const o = Math.floor(deg / n); return md.root + oct * 12 + o * 12 + md.sc[((deg % n) + n) % n]; }
