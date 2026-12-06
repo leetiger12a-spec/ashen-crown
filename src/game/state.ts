@@ -1,7 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needV0 } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
 
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
@@ -532,7 +532,7 @@ export function load() {
       for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass();
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
-      if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needV0(P.lv)) * need(P.lv)); P.bv = BAL_VER; }
+      if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }
