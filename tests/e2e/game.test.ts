@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
 import { calcStats } from '../../src/data/stats.ts';
-import { need } from '../../src/data/balance.ts';
+import { need, BAL_VER } from '../../src/data/balance.ts';
 
 let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
@@ -26,7 +26,7 @@ test('02 이전 저장본(bv 1, 장신구 없음): 레벨·장비·컬렉션 유
   assert.deepEqual([r.wep.id, r.wep.e, r.arm.id, r.arm.e], ['great', 5, 'chain', 3]);
   assert.equal(r.ring, null); assert.equal(r.neck, null);
   assert.deepEqual(r.col, ['0:0', '0:1', '1:0', '1:1', '3:0']);
-  assert.equal(r.bv, 2);
+  assert.equal(r.bv, BAL_VER);
   assert.ok(Math.abs(r.xp / need(lv) - .5) < .001, `진행 비율 ${r.xp / need(lv)}`);
   assert.deepEqual(errs, []);
   await page.context().close();
