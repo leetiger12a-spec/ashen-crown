@@ -153,3 +153,38 @@ test('자동 사냥: 주변에 몬스터가 없는 곳에서도 거점으로 돌
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('사망: 4초 뒤 마을에서 부활하고 다시 움직이고 사냥할 수 있다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.hp = 1; P.dead = 4; P.hp = 0;
+    for (let t = 0; t < 6; t += .05) S.update(.05);
+    const revived = !P.dead, hp = P.hp, x0 = P.x;
+    S.clickGround(P.x + 3, P.y);
+    for (let t = 0; t < 3; t += .05) S.update(.05);
+    const k0 = P.kills; S.toggleAuto();
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { revived, hp, moved: Math.abs(P.x - x0) > .5, kills: P.kills - k0 };
+  });
+  assert.ok(r.revived, '부활 후 사망 상태가 풀려야 함');
+  assert.ok(r.hp > 0);
+  assert.ok(r.moved, '부활 후 이동 가능');
+  assert.ok(r.kills >= 5, `부활 후 자동 사냥 처치 ${r.kills}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('자동 사냥: 벽 칸에 끼어도 빠져나와 사냥한다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 16, wep: { id: 'great', e: 3, g: 1 }, arm: { id: 'chain', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.x = 60.0; P.y = 29.0; S.toggleAuto();   // (60,29) 은 성채 사냥터 옆 벽 칸
+    const k0 = P.kills;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return P.kills - k0;
+  });
+  assert.ok(r >= 5, `벽에서 시작해 90초 처치 ${r}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
