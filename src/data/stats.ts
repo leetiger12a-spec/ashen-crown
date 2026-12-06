@@ -35,7 +35,7 @@ export interface Stats { atk: number; def: number; hp: number }
 export function calcStats(lv: number, cls: ClsId, eq: Equip, col: string[]): Stats {
   const c = CLS[cls] || CLS.knight, cb = colBonusOf(col), sb = setBonusOf(eq);
   const w = eq.wep, a = eq.arm, r = eq.ring, n = eq.neck;
-  const atk = (6 + lv * 2.2 + (w ? IT[w.id].atk! * gm(w) + w.e * 2 : 0) + (r ? (IT[r.id].atk || 0) * gm(r) : 0)) * c.atk + cb.atk + sb.atk;
+  const atk = (6 + lv * 2.2 + (w ? IT[w.id].atk! * gm(w) + w.e * 2.5 : 0) + (r ? (IT[r.id].atk || 0) * gm(r) : 0)) * c.atk + cb.atk + sb.atk;
   const def = (lv * .6 + (a ? IT[a.id].def! * gm(a) + a.e * 1.5 : 0) + (n ? (IT[n.id].def || 0) * gm(n) : 0)) * c.def + cb.def + sb.def;
   const hp = Math.round((80 + lv * 22) * c.hp) + cb.hp + sb.hp + (n ? Math.round((IT[n.id].hp || 0) * gm(n)) : 0);
   return { atk, def, hp };
