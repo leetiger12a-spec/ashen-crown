@@ -3,8 +3,13 @@ import { Assets, Rectangle, Texture } from 'pixi.js';
 export { COL, dir8, sheetCol } from './dir';
 
 export interface DirSheet { fr: Texture[][]; ax: number; ay: number; scale: number }  // fr[방향][프레임]
+// 발 기준점(세로 비율): tools/art/creatures.py 의 meta.json
+const AY = { jelly: .6039, rat: .6039, wolf: .6039 };
 const SHEETS: Record<string, { url: string; cell: number; cols: number; ax: number; ay: number; scale: number }> = {
   skel: { url: new URL('../assets/skel.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .64 },
+  jelly: { url: new URL('../assets/jelly.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.jelly, scale: .32 },
+  rat: { url: new URL('../assets/rat.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.rat, scale: .5 },
+  wolf: { url: new URL('../assets/wolf.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.wolf, scale: .6 },
 };
 
 async function loadOne(k: string): Promise<DirSheet | null> {

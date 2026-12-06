@@ -9,7 +9,7 @@ os.makedirs(OUT, exist_ok=True)
 R = math.radians
 LEAF = {}
 # 종류별: 변형 수, 렌더 크기(px, 게임 논리 px의 2배), 직교 폭
-SPEC = {'oak': (6, (260, 320), 5.2), 'pine': (6, (220, 350), 5.6), 'doak': (3, (260, 320), 5.2), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (80, 68), .9)}
+SPEC = {'oak': (6, (260, 320), 5.2), 'pine': (6, (220, 350), 5.6), 'doak': (3, (260, 320), 5.2), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (80, 68), .9), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1)}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); LEAF.clear()
@@ -121,6 +121,48 @@ def grass(rnd):
         tip = p0 + Vector((math.cos(ang) * .12 * rnd.random(), math.sin(ang) * .12 * rnd.random(), .22 + rnd.random() * .18))
         limb(p0, tip, .014, .002, m)
 
+def flower(rnd):
+    stem = noise_mat('stem', (.12, .22, .05), (.3, .42, .12), .8, 4, .2)
+    cols = [((.85, .82, .7), (1, .97, .9)), ((.85, .6, .08), (1, .82, .2)), ((.6, .2, .4), (.85, .4, .6)), ((.35, .45, .8), (.55, .65, 1))]
+    pet = noise_mat('pet', *cols[rnd.randint(0, 3)], .6, 6, .2)
+    for i in range(3 + rnd.randint(0, 3)):
+        ang = rnd.random() * 6.28; r = rnd.random() * .12; base = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
+        top = base + Vector((0, 0, .14 + rnd.random() * .1)); limb(base, top, .008, .006, stem)
+        for k in range(5):
+            a2 = k / 5 * 6.28; bpy.ops.mesh.primitive_uv_sphere_add(radius=.025, location=top + Vector((math.cos(a2) * .025, math.sin(a2) * .025, 0)))
+            o = bpy.context.object; o.scale = (1, 1, .35); o.data.materials.append(pet)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=top + Vector((0, 0, .008))); bpy.context.object.data.materials.append(noise_mat('ctr', (.8, .55, .05), (.95, .7, .1)))
+    for i in range(8):
+        ang = rnd.random() * 6.28; p0 = Vector((math.cos(ang) * .05, math.sin(ang) * .05, 0)); limb(p0, p0 + Vector((math.cos(ang) * .08, math.sin(ang) * .08, .06)), .012, .003, stem)
+
+def mush(rnd):
+    cap = noise_mat('cap', (.5, .08, .05), (.75, .16, .1), .5, 5, .3) if rnd.random() < .6 else noise_mat('cap', (.45, .32, .18), (.62, .48, .3), .6, 5, .3)
+    stem = noise_mat('mstem', (.75, .72, .62), (.9, .88, .8), .7, 6, .2); dot = noise_mat('dot', (.9, .88, .8), (1, 1, .95))
+    for i in range(1 + rnd.randint(0, 2)):
+        x, y = (rnd.random() - .5) * .16, (rnd.random() - .5) * .1; h = .08 + rnd.random() * .07
+        limb((x, y, 0), (x, y, h), .025, .02, stem)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.07 + rnd.random() * .03, location=(x, y, h)); o = bpy.context.object; o.scale = (1, 1, .55); o.data.materials.append(cap); bpy.ops.object.shade_smooth()
+        if cap.name.startswith('cap') and rnd.random() < .7:
+            for k in range(4): bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=(x + (rnd.random() - .5) * .08, y + (rnd.random() - .5) * .08, h + .035)); bpy.context.object.data.materials.append(dot)
+
+def fern(rnd):
+    m = noise_mat('frond', (.06, .16, .05), (.2, .36, .1), .8, 5, .3)
+    for i in range(7):
+        ang = i / 7 * 6.28 + rnd.random() * .4; d = Vector((math.cos(ang), math.sin(ang), 0))
+        p = Vector((0, 0, 0))
+        for k in range(5):   # 휘어지는 잎줄기 + 작은 잎
+            q = p + d * .055 + Vector((0, 0, .05 - k * .02)); limb(p, q, .006, .005, m)
+            side = Vector((-d.y, d.x, 0)) * (.045 - k * .006)
+            for sgn in (1, -1):
+                bpy.ops.mesh.primitive_uv_sphere_add(radius=.03 - k * .004, location=q + side * sgn); o = bpy.context.object; o.scale = (1, .45, .15); o.rotation_euler.z = ang; o.data.materials.append(m)
+            p = q
+
+def rubble(rnd):
+    m = noise_mat('rub', (.2, .19, .18), (.45, .43, .4), .9, 6, .9)
+    for i in range(4 + rnd.randint(0, 3)):
+        o = blob(((rnd.random() - .5) * .5, (rnd.random() - .5) * .3, .04), .06 + rnd.random() * .07, m, rnd, disp=.4, sub=2)
+        o.scale = (1.3, 1, .6)
+
 def setup(sc, size, ortho):
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = ortho
@@ -141,7 +183,7 @@ for k in KINDS:
     n, size, ortho = SPEC[k]
     for v in range(n):
         sc = reset(); rnd = random.Random(sum(map(ord, k)) * 100 + v)
-        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd)}[k]()
+        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd), 'deco_flower': lambda: flower(rnd), 'deco_mush': lambda: mush(rnd), 'deco_fern': lambda: fern(rnd), 'deco_rubble': lambda: rubble(rnd)}[k]()
         cam = setup(sc, size, ortho); bpy.context.view_layer.update()
         o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
         meta[f'{k}{v}'] = {'w': size[0], 'h': size[1], 'ax': round(o.x, 4), 'ay': round(1 - o.y, 4)}
