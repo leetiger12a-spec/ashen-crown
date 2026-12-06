@@ -55,7 +55,7 @@ export const skillOpen = (id: string) => P.lv >= SK.find(s => s.id === id)!.lv;
 export const mons: Mon[] = [], loots: Loot[] = [], fx: Fx[] = [], proj: Proj[] = [];
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
-  event: (_k: string, _key?: string) => { }, plan: (): Plan | null => null,
+  event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number) => { }, plan: (): Plan | null => null,
 };
 export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | null, holdT: 0 };
 let uid = 1;
@@ -108,9 +108,9 @@ function kill(m: Mon) {
 }
 function hurtP(r: { v: number; cr: boolean }) {
   if (P.dead) return;
-  P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
+  hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
-    P.hp = 0; P.dead = 4; P.path = []; P.tgt = null;
+    P.hp = 0; P.dead = 4; P.path = []; P.tgt = null; hooks.sfx('death');
     const l = Math.floor(need(P.lv) * .05); P.xp = Math.max(0, P.xp - l);
     hooks.msg(`쓰러졌다… 경험치 ${l} 손실. 마을에서 다시 일어난다.`, '#ff8080');
   }
@@ -123,8 +123,8 @@ export function useItem(id: string) {
   if (!(P.inv[id] > 0)) { hooks.msg(`${IT[id].n}이(가) 없다.`, '#a99fae'); return; }
   if ((id === 'red' || id === 'blue') && P.potCd > 0) return;
   if (id === 'red' || id === 'blue') P.potCd = .5;
-  if (id === 'red') { if (P.hp >= maxHp()) return; const v = 50 + P.lv * 6; P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); }
-  else if (id === 'blue') { if (P.mp >= maxMp()) return; P.mp = Math.min(maxMp(), P.mp + 40); hooks.event('pot'); }
+  if (id === 'red') { if (P.hp >= maxHp()) return; const v = 50 + P.lv * 6; P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
+  else if (id === 'blue') { if (P.mp >= maxMp()) return; P.mp = Math.min(maxMp(), P.mp + 40); hooks.event('pot'); hooks.sfx('potion'); }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa') {
     const slot = id === 'sw' ? 'wep' : 'arm', safe = id === 'sw' ? 6 : 4, it = P[slot];
@@ -162,7 +162,7 @@ export function useSkill(id: string, quiet = false): boolean {
     if (!m) return no('대상이 없다.');
     if (id === 'fire') {
       if (dist(P, m) > 8.5) return no('대상이 너무 멀다.');
-      P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y); proj.push({ x: P.x, y: P.y, z: 40, m, t: 0 });
+      P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y); proj.push({ x: P.x, y: P.y, z: 40, m, t: 0 }); hooks.sfx('cast');
     } else { // 강타: 근접 거리에서 다음 공격에 실림
       if (dist(P, m) > 1.3 + m.d.sz / 40) { P.queued = 'strike'; return false; }
       P.swing = .35; P.cd = .85; P.dir = dirOf(m.x - P.x, m.y - P.y);
@@ -260,7 +260,7 @@ function upPlayer(dt: number) {
       else {
         P.path = []; P.dir = dirOf(m.x - P.x, m.y - P.y);
         if (P.queued === 'strike' && skillReady('strike') && P.mp >= 6) useSkill('strike', true);
-        else if (P.cd <= 0) { P.cd = .85; P.swing = .35; setTimeout(() => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }, 150); }
+        else if (P.cd <= 0) { P.cd = .85; P.swing = .35; hooks.sfx('swing'); setTimeout(() => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }, 150); }
       }
     }
     if (P.path.length) {
@@ -276,10 +276,10 @@ function upPlayer(dt: number) {
     const l = loots[i];
     if (dist(P, l) < .6) {
       loots.splice(i, 1);
-      if (l.gold) { P.gold += l.gold; fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
+      if (l.gold) { P.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
       else if (l.id) {
-        if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); }
-        else { const g = l.g || 0; addGear(l.id, g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
+        if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
+        else { const g = l.g || 0; addGear(l.id, g); hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
       }
       hooks.dirty();
     }
@@ -311,7 +311,7 @@ function upMon(m: Mon, dt: number) {
     else if (m.cd <= 0) { m.cd = m.d.boss ? 1.6 : 1.4; m.atkA = .3; const dd = m.d; setTimeout(() => { if (!m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk, def())); }, 160); }
     if (m.d.boss) {
       m.br -= dt;
-      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true }); }
+      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = 4.5; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9, enemy: true }); }
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);

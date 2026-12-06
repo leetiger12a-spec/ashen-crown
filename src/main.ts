@@ -4,6 +4,7 @@ import { SK, GRADE, COLS, MISSIONS, ATTEND } from './data/content';
 import { map, W, H, Tl } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
+import * as A from './audio/sound';
 const { P } = S;
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -25,7 +26,8 @@ let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
-S.hooks.zone = z => { const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
+S.hooks.sfx = A.sfx;
+S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
@@ -45,6 +47,7 @@ function renderPanel() {
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
     <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
     <li><b>강화</b> 무기 +6, 갑옷 +4까지 안전. 이후 성공률 34%, 실패하면 증발</li>
+    <li><b>소리</b> 첫 터치 후 재생 · 오른쪽 위 소리 메뉴에서 음량 조절</li>
     <li><b>PC 단축키</b> 1·2 물약 · 3~6 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션</li></ul>
     <button class="go" data-a="close">모험 시작</button>`;
   if (pmode === 'inv') {
@@ -90,6 +93,11 @@ function renderPanel() {
     if (t === 'buy') h += `<ul>${SHOP.map(k => { const it = IT[k]; return row(it.col, it.n, `${it.price.toLocaleString()} 골드 · ${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def) + ' (일반 등급)'}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`); }).join('')}</ul>`;
     else h += `<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${S.sellVal(x).toLocaleString()} 골드`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 보관 장비가 없습니다</small></li>'}</ul>`;
   }
+  if (pmode === 'sound') {
+    const sl = (k: 'bgm' | 'sfx', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
+    h = `<div class="ph"><h2>소리</h2>${X}</div><p class="st">모든 소리는 파일 없이 브라우저에서 즉석으로 합성합니다. 지역마다 배경음이 바뀌고, 전투 중에는 빨라집니다.</p>
+      <ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>`;
+  }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
     h = `<div class="off"><h2>휴식 보상</h2><p>기사가 자리를 비운 ${hh ? hh + '시간 ' : ''}${mm}분 동안 홀로 사냥을 이어갔습니다 (최대 8시간)</p>
@@ -118,7 +126,22 @@ function act(a: string, v?: string) {
   else if (a === 'reset') { if (!resetArm) { resetArm = true; renderPanel(); return; } S.resetSave(); location.reload(); }
   if (pmode) renderPanel();
 }
-document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]'); if (b) { act(b.dataset.a!, b.dataset.v); b.blur(); } });
+document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]'); if (b) { if (!['attack', 'sk', 'use'].includes(b.dataset.a!)) A.sfx('ui'); act(b.dataset.a!, b.dataset.v); b.blur(); } });
+panel.addEventListener('input', e => {
+  const el = e.target as HTMLInputElement; if (!el.dataset.vol) return;
+  A.setVol(el.dataset.vol as 'bgm' | 'sfx', +el.value / 100); (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value;
+  if (el.dataset.vol === 'sfx') A.sfx('coin');
+});
+// 브라우저 정책: 첫 터치·키 입력 뒤에만 소리를 켤 수 있다
+addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('keydown', () => A.unlock(), { capture: true });
+addEventListener('visibilitychange', () => A.pause(document.hidden));
+// 장면 이펙트에 맞춰 효과음
+function fxSound(f: S.Fx) {
+  if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit');
+  else if (f.k === 'die' || f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k);
+  else if (f.k === 'lvl') A.sfx('lvl');
+  else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
+}
 
 /* ---------- 전체화면 · 가로 고정 ---------- */
 type FsDoc = Document & { webkitFullscreenElement?: Element };
@@ -145,7 +168,7 @@ function hud() {
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
   $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
-  $('bAuto').classList.toggle('on', P.auto);
+  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
   SK.forEach((s, i) => {
     const b = skBtn[i], lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
@@ -258,6 +281,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
   G.initProgress();
   await scene.init(game, (p, m) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; });
   bindCanvas(scene.app.canvas);
+  { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
   if (innerHeight < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} 기사여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');

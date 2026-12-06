@@ -174,3 +174,6 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 
 /* 패널이 열리면 미니맵·대상 표시는 숨김 */
 #game.pop .mmrow, #game.pop .tc { display: none }
+.m-snd { background: radial-gradient(circle at 30% 50%, #d9b45a 22%, transparent 24%), conic-gradient(from 60deg at 30% 50%, transparent 0 0, #d9b45a 0 60deg, transparent 0); border-radius: 0 }
+.m-snd::after { content: ''; position: absolute; right: 0; top: 15%; width: 45%; height: 70%; border: 2px solid var(--gold); border-left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0 }
+.snd li div { display: flex; align-items: center; gap: 14px } .snd input { flex: 1; accent-color: #d9b45a; height: 28px } .snd .vv { width: 34px; text-align: right; color: var(--gold) }
