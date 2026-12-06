@@ -32,6 +32,7 @@ def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     return o
 def pivot(name, loc, parent=None):
     o = bpy.data.objects.new(name, None); o.location = loc; sc.collection.objects.link(o)
+    bpy.context.view_layer.update()   # 부모 위치가 반영된 뒤에 역행렬 계산
     if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
     return o
 def seg(p0, p1, r0, r1, m, parent):
@@ -97,6 +98,81 @@ elif KIND == 'wolf':
         seg((x, y + .03, .25), (x, y - .01, .03), .035, .03, FUR, k)
         part('uv_sphere', (x, y - .04, .025), (.04, .06, .025), DARK, k)
 
+elif KIND in ('wraith', 'lich'):   # 떠다니는 망령·잿빛 왕: 두건 로브, 다리 없음
+    lich = KIND == 'lich'; ORTHO = 3.0 if lich else 2.4
+    ROBE = mat('robe', (.04, .04, .06), (.16, .15, .2), .9, 8, .5) if lich else mat('robe', (.25, .32, .42), (.5, .6, .72), .6, 6, .3, trans=.35)
+    TRIM = mat('trim', (.4, .3, .1), (.75, .6, .25), .3, 12, .2) if lich else ROBE
+    GLOW = mat('glow', 0, 0, emit=(.4, 1, .5) if lich else (.6, .85, 1))
+    body = pivot('body', (0, 0, .3), root); J['body'] = body
+    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=.42, radius2=.14, depth=1.3, location=(0, 0, .85)); o = bpy.context.object; o.data.materials.append(ROBE)
+    tx = bpy.data.textures.new('rag', 'CLOUDS'); tx.noise_scale = .12; d = o.modifiers.new('s', 'SUBSURF'); d.levels = 2; dm = o.modifiers.new('d', 'DISPLACE'); dm.texture = tx; dm.strength = .1
+    o.parent = body; o.matrix_parent_inverse = body.matrix_world.inverted(); bpy.ops.object.shade_smooth()
+    head = pivot('head', (0, 0, 1.55), body); J['head'] = head
+    part('uv_sphere', (0, .02, 1.62), (.2, .22, .24), ROBE, head)                               # 두건
+    part('uv_sphere', (0, -.08, 1.58), (.13, .1, .15), mat('void', (.0, .0, .0), (.02, .02, .03), .9), head)
+    for x in (-.05, .05): part('uv_sphere', (x, -.17, 1.6), (.025, .01, .02), GLOW, head)
+    if lich:
+        for i in range(6): ang = i / 6 * 6.28; part('cone', (math.cos(ang) * .14, math.sin(ang) * .14, 1.86), (1, 1, 1), TRIM, head, radius1=.03, radius2=.002, depth=.14)
+        part('torus', (0, 0, 1.8), (.15, .15, .3), TRIM, head, major_radius=1, minor_radius=.12)
+    for nm, x in (('al', 1), ('ar', -1)):   # 소매 팔
+        ap = pivot(nm, (x * .25, 0, 1.35), body); J[nm] = ap
+        seg((x * .25, 0, 1.35), (x * .32, -.15, 1.0), .09, .06, ROBE, ap)
+        part('uv_sphere', (x * .33, -.18, .95), (.04, .04, .05), BONE if False else mat('hand', (.55, .52, .45), (.75, .72, .62)), ap)
+    if lich:   # 지팡이 + 초록 구슬
+        st = pivot('staff', (-.33, -.18, .95), J['ar']); seg((-.33, -.18, .2), (-.33, -.18, 1.7), .025, .02, mat('wood', (.1, .07, .05), (.2, .14, .09), .8, 14), st)
+        part('uv_sphere', (-.33, -.18, 1.78), (.08, .08, .08), GLOW, st)
+elif KIND == 'imp':   # 잿불 임프: 붉은 작은 악마, 뿔·박쥐 날개·꼬리
+    ORTHO = 1.7
+    SKIN = mat('imp', (.45, .08, .04), (.8, .25, .08), .5, 10, .4, sss=.2)
+    HORN = mat('horn', (.1, .08, .06), (.25, .2, .15), .4, 10)
+    WING = mat('wing', (.2, .04, .03), (.4, .1, .06), .7, 6, .3, sss=.4)
+    body = pivot('body', (0, 0, .45), root); J['body'] = body
+    part('uv_sphere', (0, 0, .5), (.15, .12, .18), SKIN, body)
+    head = pivot('head', (0, 0, .7), body); J['head'] = head
+    part('uv_sphere', (0, -.03, .78), (.13, .12, .12), SKIN, head)
+    for x in (-1, 1):
+        part('cone', (x * .08, 0, .92), (1, 1, 1), HORN, head, radius1=.025, radius2=.002, depth=.14, rot=(0, R(x * 25), 0))
+        part('uv_sphere', (x * .045, -.13, .8), (.02, .01, .015), mat('ieye', 0, 0, emit=(1, .9, .2)), head)
+        w = pivot('w' + ('l' if x > 0 else 'r'), (x * .08, .08, .62), body); J[w.name] = w
+        mesh = bpy.data.meshes.new('wing'); mesh.from_pydata([(x * .08, .08, .62), (x * .55, .2, .85), (x * .6, .15, .45), (x * .35, .12, .38)], [], [(0, 1, 2, 3)]); mesh.materials.append(WING)
+        wo = bpy.data.objects.new('wing', mesh); sc.collection.objects.link(wo); bpy.context.view_layer.update(); wo.parent = w; wo.matrix_parent_inverse = w.matrix_world.inverted()
+        sm = wo.modifiers.new('s', 'SOLIDIFY'); sm.thickness = .01
+        lg = pivot('f' + ('l' if x > 0 else 'r'), (x * .07, 0, .38), body); J[lg.name] = lg; seg((x * .07, 0, .38), (x * .08, -.02, .05), .035, .025, SKIN, lg)
+        ar = pivot('a' + ('l' if x > 0 else 'r'), (x * .15, 0, .62), body); J[ar.name] = ar; seg((x * .15, 0, .62), (x * .2, -.1, .4), .03, .022, SKIN, ar)
+    tail = pivot('tail', (0, .1, .4), body); J['tail'] = tail; seg((0, .1, .4), (0, .35, .3), .025, .01, SKIN, tail)
+    part('cone', (0, .38, .32), (1, 1, 1), SKIN, tail, radius1=.04, radius2=.0, depth=.08, rot=(R(-90), 0, 0))
+
+elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰 박쥐 날개·용암 균열
+    ORTHO = 4.2
+    SCALE = mat('scale', (.03, .02, .02), (.2, .07, .05), .45, 16, 1.0)
+    LAVA = mat('lava', 0, 0, emit=(1, .4, .05))
+    WING = mat('wing', (.15, .04, .03), (.38, .1, .05), .7, 5, .4, sss=.3)
+    body = pivot('body', (0, 0, 1.0), root); J['body'] = body
+    part('uv_sphere', (0, .05, 1.05), (.42, .75, .45), SCALE, body)
+    for i in range(5): part('uv_sphere', (0, -.4 + i * .2, 1.48 - abs(i - 2) * .03), (.04, .06, .02), LAVA, body)   # 등줄 균열
+    neck = pivot('neck', (0, -.6, 1.25), body); J['neck'] = neck
+    seg((0, -.6, 1.25), (0, -1.0, 1.9), .2, .13, SCALE, neck)
+    head = pivot('head', (0, -1.0, 1.95), neck); J['head'] = head
+    part('uv_sphere', (0, -1.15, 2.0), (.2, .32, .18), SCALE, head)
+    for x in (-1, 1):
+        part('cone', (x * .12, -.95, 2.2), (1, 1, 1), mat('horn', (.15, .12, .1), (.35, .3, .25), .4), head, radius1=.05, radius2=.005, depth=.35, rot=(R(-40), R(x * 15), 0))
+        part('uv_sphere', (x * .1, -1.35, 2.06), (.035, .02, .025), LAVA, head)
+    jaw = pivot('jaw', (0, -1.1, 1.92), head); J['jaw'] = jaw
+    part('uv_sphere', (0, -1.25, 1.88), (.15, .26, .07), SCALE, jaw)
+    tail = pivot('tail', (0, .7, 1.0), body); J['tail'] = tail
+    seg((0, .7, 1.0), (0, 1.5, .6), .22, .1, SCALE, tail); seg((0, 1.5, .6), (.2, 2.1, .3), .1, .03, SCALE, tail)
+    for x in (-1, 1):
+        nm = 'l' if x > 0 else 'r'
+        lg = pivot('f' + nm, (x * .3, .15, .8), body); J['f' + nm] = lg
+        seg((x * .3, .15, .8), (x * .35, .0, .35), .14, .09, SCALE, lg); seg((x * .35, .0, .35), (x * .35, .1, .02), .08, .06, SCALE, lg)
+        w = pivot('w' + nm, (x * .3, -.2, 1.4), body); J['w' + nm] = w
+        verts = [(x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), (x * 2.1, .3, 1.3), (x * 1.4, .6, .9), (x * .4, .5, 1.2)]
+        me = bpy.data.meshes.new('wing'); me.from_pydata(verts, [], [(0, 1, 2, 3, 4)]); me.materials.append(WING)
+        wo = bpy.data.objects.new('wing', me); sc.collection.objects.link(wo); bpy.context.view_layer.update(); wo.parent = w; wo.matrix_parent_inverse = w.matrix_world.inverted()
+        sm = wo.modifiers.new('s', 'SOLIDIFY'); sm.thickness = .02
+        seg((x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), .05, .03, SCALE, w)   # 날개 뼈
+    J['fl'], J['fr'] = J['fl'], J['fr']; J['bl'], J['br'] = J['fl'], J['fr']   # 걷기 공용 이름
+
 def pose(an, t):
     for o in [root, *J.values()]: o.rotation_euler = (0, 0, 0)
     root.location = (0, 0, 0); s = math.sin(t * 2 * math.pi); c = math.cos(t * 2 * math.pi); fall = (0, 0)
@@ -108,6 +184,28 @@ def pose(an, t):
         elif an == 'attack': b.scale = (1.15, 1.15, .7) if t == 0 else (.85, .85, 1.3); b.location.y = 0 if t == 0 else -.2
         elif an == 'hit': b.scale = (1.2, 1.2, .7)
         elif an == 'die': k = t; b.scale = (1 + k * .7, 1 + k * .7, max(.15, 1 - k * .85))
+        return fall
+    if KIND == 'wyrm':
+        fl = s * .35 if an in ('idle', 'walk') else 0
+        J['wl'].rotation_euler.y = fl - .1; J['wr'].rotation_euler.y = -fl + .1
+        if an == 'idle': b.location.z += s * .04; J['neck'].rotation_euler.x = s * .05; J['tail'].rotation_euler.z = s * .2
+        elif an == 'walk': J['fl'].rotation_euler.x = s * .5; J['fr'].rotation_euler.x = -s * .5; J['tail'].rotation_euler.z = s * .3
+        elif an == 'attack':
+            if t == 0: J['neck'].rotation_euler.x = -.45; J['wl'].rotation_euler.y = -.6; J['wr'].rotation_euler.y = .6
+            else: J['neck'].rotation_euler.x = .5; J['head'].rotation_euler.x = .2; J['jaw'].rotation_euler.x = .6; root.location = (0, -.3, 0)
+        elif an == 'hit': b.rotation_euler.x = .2; J['neck'].rotation_euler.x = -.4
+        elif an == 'die': fall = (t * 1.4, 0); J['wl'].rotation_euler.y = -t; J['wr'].rotation_euler.y = t
+        return fall
+    if KIND in ('wraith', 'lich', 'imp'):
+        fly = KIND == 'imp'
+        if an == 'idle': b.location.z += s * .05; J['al' if not fly else 'al'].rotation_euler.x = s * .1 if not fly else 0
+        if fly: J['wl'].rotation_euler.y = s * .6 if an in ('idle', 'walk') else 0; J['wr'].rotation_euler.y = -s * .6 if an in ('idle', 'walk') else 0
+        if an == 'walk': b.rotation_euler.x = .18; b.location.z += c * .04
+        elif an == 'attack':
+            k = t; J['al'].rotation_euler.x = -1.8 + k * 1.2; J['ar'].rotation_euler.x = -1.8 + k * 1.2; b.rotation_euler.x = -.1 + k * .35
+            if k: root.location = (0, -.15, 0)
+        elif an == 'hit': b.rotation_euler.x = -.3; root.location = (0, .08, 0)
+        elif an == 'die': b.scale = (1 - t * .3, 1 - t * .3, max(.1, 1 - t * .8)); b.location.z -= t * .2
         return fall
     if an == 'idle':
         b.location.z = J['body'].location.z; b.rotation_euler.x = s * .02
@@ -131,7 +229,7 @@ def pose(an, t):
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = ORTHO
-cam.location = (0, -10, 10 * math.tan(R(30)) + ORTHO * .12); cam.rotation_euler = (R(60), 0, 0)
+cam.location = (0, -10, 10 * math.tan(R(30)) + ORTHO * (.36 if KIND in ('wraith', 'lich') else .12)); cam.rotation_euler = (R(60), 0, 0)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
