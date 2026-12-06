@@ -9,7 +9,7 @@ export function startBench(ticker: { add(fn: (t: { deltaMS: number }) => void): 
   const P = S.P, sk = S.mons.filter(m => m.key === 'skel');
   const c = sk[0]; P.x = c.x; P.y = c.y; P.hp = 1e9;
   for (let i = sk.length; i < 20; i++) { const m = { ...c, id: 900000 + i, tmp: true }; S.mons.push(m); sk.push(m); }
-  sk.forEach((m, i) => { const a = i / sk.length * Math.PI * 2, r = 2 + (i % 3); m.x = P.x + Math.cos(a) * r; m.y = P.y + Math.sin(a) * r; m.dead = false; m.hp = m.mhp = 1e9; });
+  sk.forEach((m, i) => { const a = i / sk.length * Math.PI * 2, r = 2 + (i % 3); m.x = m.sx = P.x + Math.cos(a) * r; m.y = m.sy = P.y + Math.sin(a) * r; m.dead = false; m.st = "chase"; m.hp = m.mhp = 1e9; });
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99;background:#000a;color:#ffd27a;font:14px monospace;padding:4px 10px;border-radius:6px;pointer-events:none';
   document.body.appendChild(box);
