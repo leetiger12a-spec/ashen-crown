@@ -1,4 +1,5 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
+import { loadSheets, dir8, sheetCol, type DirSheet } from './sprites';
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
@@ -27,7 +28,7 @@ export class Scene {
   statics: Obj[] = []; zoom = 1.15; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
   player = new Sprite(); pShadow = new Sprite(); npcS = new Sprite();
-  monS = new Map<number, { s: Sprite; sh: Sprite }>(); lootS = new Map<number, Sprite>();
+  monS = new Map<number, { s: Sprite; sh: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; lootS = new Map<number, Sprite>();
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
   lights: { x: number; y: number; r: number; c: number; a: number; night?: boolean; flick?: number }[] = [];
@@ -60,6 +61,7 @@ export class Scene {
     await tick();
     progress(.22, '괴물들을 깨우는 중');
     for (const k in MD) this.monTex[k] = bakeMonster(k, MD[k].col, MD[k].sz);
+    this.sheets = await loadSheets();
     for (const id of ['gold', ...Object.keys(IT)]) t['loot_' + id] = A.lootIcon(id, id === 'gold' ? '#e8c15a' : IT[id].col, id === 'gold' ? 'gold' : IT[id].k);
     this.rebakeKnight();
     await tick();
@@ -291,12 +293,20 @@ export class Scene {
       const vis = (!m.dead || m.die < .6) && p.x > vx0 && p.x < vx1 && p.y > vy0 && p.y < vy1 + 100;
       let e = this.monS.get(m.id);
       if (!vis) { if (e) { e.s.visible = false; e.sh.visible = false; } continue; }
-      if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex) }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.monS.set(m.id, e); }
+      if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), d: 0, px: m.x, py: m.y }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.monS.set(m.id, e); }
       seen.add(m.id);
-      const fr = this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
-      e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.visible = true; e.sh.visible = true;
-      e.s.scale.x = m.f; e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y;
-      e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
+      const sh8 = this.sheets[m.key];
+      if (sh8) {   // 8방향 시트: 이동 방향(공격 중엔 플레이어 쪽)으로 방향 고르기
+        if (!m.dead) e.d = m.atkA > 0 ? dir8(P.x - m.x, P.y - m.y, e.d) : dir8(m.x - e.px, m.y - e.py, e.d);
+        e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m))]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale);
+        e.s.alpha = m.dead ? (m.die < .35 ? 1 : Math.max(0, 1 - (m.die - .35) * 4)) : 1;
+      } else {
+        const fr = this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
+        e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.scale.set(m.f, 1);
+        e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1;
+      }
+      e.px = m.x; e.py = m.y; e.s.visible = true; e.sh.visible = true;
+      e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha;
       if (m.key === 'wraith' || m.key === 'lich') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });

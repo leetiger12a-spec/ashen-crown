@@ -1,78 +1,148 @@
-# 해골 병사 시험 모델: Blender 기본 도형으로 만들고 부위별 회전으로 동작을 준다 (외부 에셋 없음)
-# 실행: <bpy 파이썬> tools/art/skeleton.py <출력폴더> [크기px]
-import bpy, math, sys, os
-from mathutils import Vector
-OUT = sys.argv[-2] if len(sys.argv) > 2 else '/tmp/sk'; SIZE = int(sys.argv[-1]) if len(sys.argv) > 2 else 128
+# 해골 병사 v1: Blender 기본 도형 + 절차적 재질(노이즈)로 만들고 부위 회전으로 5동작을 준다 (외부 에셋 없음)
+# 실행: <bpy 파이썬> tools/art/skeleton.py <출력폴더> [크기px] [방향목록 예: 0,2]
+# 출력: {동작}_d{방향}_f{프레임}.png + meta.json (발 기준점)
+import bpy, math, sys, os, json
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view
+a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[2:]
+OUT = a[0] if a else '/tmp/sk'; SIZE = int(a[1]) if len(a) > 1 else 128
+DIRS = [int(x) for x in a[2].split(',')] if len(a) > 2 else list(range(8))
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
+R = math.radians
 
-def mat(name, col, rough=.6, metal=0., emit=None):
-    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
-    if emit: b.inputs['Emission Color'].default_value = (*emit, 1); b.inputs['Emission Strength'].default_value = 6
+def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
+    """두 색을 노이즈로 섞는 재질. 녹·때·얼룩 표현"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    if emit:
+        b.inputs['Base Color'].default_value = (*emit, 1); b.inputs['Emission Color'].default_value = (*emit, 1); b.inputs['Emission Strength'].default_value = 8
+        return m
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 6
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
+    cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[1].position = .65
+    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
+    nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
-BONE, RUST, CLOTH, EYE = mat('bone', (.78, .74, .62)), mat('rust', (.35, .22, .14), .45, .8), mat('cloth', (.18, .12, .16), .9), mat('eye', (1, .35, .1), emit=(1, .35, .1))
+BONE = mat('bone', (.52, .47, .36), (.86, .82, .70), .55, scale=14, bump=.25)
+RUST = mat('rust', (.22, .11, .05), (.55, .30, .14), .5, .7, scale=10, bump=.5)
+IRON = mat('iron', (.30, .28, .26), (.55, .52, .48), .35, .9, scale=20, bump=.15)
+CLOTH = mat('cloth', (.10, .07, .09), (.30, .20, .22), .95, scale=6, bump=.4)
+LEATH = mat('leather', (.16, .09, .05), (.32, .2, .1), .7, scale=12, bump=.2)
+DARK = mat('socket', (.02, .02, .02), (.05, .04, .04), .9)
+EYE = mat('eye', 0, 0, emit=(1, .38, .08))
 
-def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0)):
-    getattr(bpy.ops.mesh, 'primitive_' + kind + '_add')(location=loc, rotation=rot)
+def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
+    rot = kw.pop('rotation', rot)
+    getattr(bpy.ops.mesh, 'primitive_' + kind + '_add')(location=loc, rotation=rot, **kw)
     o = bpy.context.object; o.scale = scale; o.data.materials.append(m)
-    bpy.ops.object.shade_smooth() if kind in ('uv_sphere', 'cylinder') else None
+    if kind in ('uv_sphere', 'cylinder', 'cone', 'torus'): bpy.ops.object.shade_smooth()
     if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
     return o
 def pivot(name, loc, parent=None):
     o = bpy.data.objects.new(name, None); o.location = loc; sc.collection.objects.link(o)
     if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
     return o
+def bone(p0, p1, r, parent):
+    r *= 1.45
+    """두 점 사이 뼈: 가는 원기둥 + 양끝 관절 혹"""
+    p0, p1 = Vector(p0), Vector(p1); d = p1 - p0; mid = (p0 + p1) / 2
+    o = part('cylinder', mid, (r, r, d.length / 2), BONE, parent, vertices=12)
+    o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    for p in (p0, p1): part('uv_sphere', p, (r * 1.6,) * 3, BONE, parent, segments=12, ring_count=8)
 
-root = pivot('root', (0, 0, 0)); hip = pivot('hip', (0, 0, .95), root); chest = pivot('chest', (0, 0, 1.25), hip)
-part('cylinder', (0, 0, 1.1), (.06, .06, .3), BONE, hip)                          # 척추
-for i in range(4): part('torus', (0, 0, 1.22 + i * .09), (.2 - i * .015, .14, .12), BONE, chest)  # 갈비뼈
-part('uv_sphere', (0, 0, 0.95), (.17, .12, .08), BONE, hip)                         # 골반
-head = pivot('head', (0, 0, 1.6), chest)
-part('uv_sphere', (0, -.02, 1.72), (.15, .17, .16), BONE, head)                    # 두개골
-part('cube', (0, -.12, 1.62), (.09, .05, .05), BONE, head)                         # 턱
-for x in (-.06, .06): part('uv_sphere', (x, -.15, 1.74), (.03, .02, .03), EYE, head)  # 눈빛
-part('cone', (0, 0, 1.92), (.17, .17, .12), RUST, head)                             # 녹슨 투구
-part('cube', (0, .02, 1.3), (.24, .16, .2), CLOTH, chest)                          # 해진 천 조끼
+root = pivot('root', (0, 0, 0)); hip = pivot('hip', (0, 0, .95), root); chest = pivot('chest', (0, 0, 1.2), hip)
+for i in range(5): part('uv_sphere', (0, .03, .98 + i * .07), (.045, .04, .03), BONE, hip, segments=10, ring_count=6)  # 척추 마디
+part('uv_sphere', (0, 0, .95), (.17, .11, .07), BONE, hip)                                   # 골반
+for i in range(4): part('torus', (0, 0, 1.24 + i * .085), (.19 - i * .012, .13, .11), BONE, chest, major_radius=1, minor_radius=.12)  # 갈비뼈
+part('uv_sphere', (0, 0, 1.6), (.06, .06, .06), BONE, chest)                                 # 목
+head = pivot('head', (0, 0, 1.62), chest)
+part('uv_sphere', (0, .01, 1.76), (.17, .19, .18), BONE, head)                               # 두개골
+part('cube', (0, -.12, 1.62), (.095, .06, .04), BONE, head)                                   # 턱
+for x in (-.055, .055):
+    part('uv_sphere', (x * 1.2, -.15, 1.75), (.05, .035, .045), DARK, head)                        # 눈구멍
+    part('uv_sphere', (x * 1.2, -.17, 1.75), (.022, .012, .022), EYE, head)                        # 눈빛
+# 넓은 챙의 녹슨 원뿔 투구 (콘셉트 이미지 참고)
+part('cone', (0, .03, 2.03), (1, 1, 1), RUST, head, radius1=.3, radius2=.02, depth=.2, vertices=24, rotation=(R(-12), 0, 0))
+part('cylinder', (0, .02, 1.94), (.3, .3, .012), RUST, head, vertices=24, rotation=(R(-12), 0, 0))
+# 해진 천 조끼(앞판 둘) + 허리 가죽띠 + 허리 천
+for x in (-.13, .13): part('cube', (x, -.1, 1.33), (.06, .03, .19), CLOTH, chest, rot=(R(-8), 0, R(x * 40)))
+part('cube', (0, .1, 1.33), (.2, .03, .2), CLOTH, chest)
+part('torus', (0, 0, .97), (.19, .14, .5), LEATH, hip, major_radius=1, minor_radius=.1)
+part('cube', (0, -.12, .8), (.11, .02, .17), CLOTH, hip, rot=(R(6), 0, 0))
+part('cube', (0, .12, .82), (.13, .02, .15), CLOTH, hip, rot=(R(-6), 0, 0))
 L = {}
 for s, x in (('l', 1), ('r', -1)):
-    sh = pivot('sh_' + s, (x * .26, 0, 1.45), chest); L['sh_' + s] = sh
-    part('cylinder', (x * .28, 0, 1.25), (.035, .035, .2), BONE, sh)
-    el = pivot('el_' + s, (x * .28, 0, 1.05), sh); L['el_' + s] = el
-    part('cylinder', (x * .28, 0, .88), (.03, .03, .17), BONE, el)
+    part('uv_sphere', (x * .25, 0, 1.47), (.08, .07, .06), BONE, chest)                      # 어깨
+    sh = pivot('sh_' + s, (x * .27, 0, 1.45), chest); L['sh_' + s] = sh
+    bone((x * .28, 0, 1.42), (x * .29, 0, 1.08), .028, sh)
+    el = pivot('el_' + s, (x * .29, 0, 1.08), sh); L['el_' + s] = el
+    bone((x * .29, 0, 1.06), (x * .3, -.02, .8), .024, el)
+    part('uv_sphere', (x * .3, -.03, .75), (.045, .05, .05), BONE, el)                      # 손
     hp = pivot('hp_' + s, (x * .1, 0, .9), hip); L['hp_' + s] = hp
-    part('cylinder', (x * .1, 0, .68), (.04, .04, .22), BONE, hp)
-    kn = pivot('kn_' + s, (x * .1, 0, .46), hp); L['kn_' + s] = kn
-    part('cylinder', (x * .1, 0, .26), (.035, .035, .2), BONE, kn)
-    part('cube', (x * .1, -.05, .05), (.06, .1, .04), BONE, kn)
-# 녹슨 검과 방패
-part('cube', (-.28, -.25, .72), (.025, .32, .04), RUST, L['el_r'], rot=(math.radians(90), 0, 0))
-part('cylinder', (.36, -.05, 1.0), (.2, .2, .025), RUST, L['el_l'], rot=(0, math.radians(90), 0))
+    bone((x * .1, 0, .88), (x * .1, 0, .5), .032, hp)
+    kn = pivot('kn_' + s, (x * .1, 0, .48), hp); L['kn_' + s] = kn
+    bone((x * .1, 0, .46), (x * .1, .01, .1), .028, kn)
+    part('cube', (x * .1, -.05, .05), (.05, .1, .035), BONE, kn)                             # 발
+# 녹슨 검(오른손, 앞으로 뻗음)과 둥근 방패(왼팔)
+sw = pivot('sword', (-.3, -.03, .75), L['el_r'])
+part('cube', (-.3, -.43, .78), (.02, .36, .045), IRON, sw)                                   # 칼날
+part('cube', (-.3, -.08, .76), (.09, .02, .025), RUST, sw)                                   # 코등이
+part('cylinder', (-.3, -.01, .75), (.025, .025, .06), LEATH, sw, rot=(R(90), 0, 0))          # 손잡이
+part('cylinder', (.38, -.02, .95), (.22, .22, .025), RUST, L['el_l'], rot=(0, R(90), 0), vertices=24)
+part('uv_sphere', (.41, -.02, .95), (.05, .05, .05), IRON, L['el_l'])                         # 방패 손잡이 돌기
 
-# 동작: 걷기 8프레임
-FR = 8
-def key(o, rx, f): o.rotation_euler = (rx, 0, 0); o.keyframe_insert('rotation_euler', frame=f)
-for f in range(FR):
-    t = f / FR * 2 * math.pi
-    key(L['hp_l'], math.sin(t) * .5, f + 1); key(L['hp_r'], -math.sin(t) * .5, f + 1)
-    key(L['kn_l'], max(0, -math.sin(t)) * .7, f + 1); key(L['kn_r'], max(0, math.sin(t)) * .7, f + 1)
-    key(L['sh_l'], -math.sin(t) * .4, f + 1); key(L['sh_r'], math.sin(t) * .4, f + 1)
-    hip.location.z = .95 + abs(math.sin(t)) * .04; hip.keyframe_insert('location', frame=f + 1)
+# 자세: 각 동작은 t(0~1)에 따른 관절 회전
+def pose(anim, t):
+    for o in [hip, chest, head, *L.values(), sw]: o.rotation_euler = (0, 0, 0)
+    hip.location = (0, 0, .95); root.location = (0, 0, 0); fall = 0
+    s = math.sin(t * 2 * math.pi)
+    if anim == 'idle':
+        chest.rotation_euler.x = .04 + s * .03; head.rotation_euler.x = -s * .04
+        L['sh_l'].rotation_euler.x = -.3; L['el_l'].rotation_euler.x = -.5   # 방패 앞
+        L['sh_r'].rotation_euler.x = -.15 + s * .04; hip.location.z = .95 - abs(s) * .01
+    elif anim == 'walk':
+        L['hp_l'].rotation_euler.x = -s * .5; L['hp_r'].rotation_euler.x = s * .5
+        L['kn_l'].rotation_euler.x = max(0, s) * .8; L['kn_r'].rotation_euler.x = max(0, -s) * .8
+        L['sh_l'].rotation_euler.x = -.3 + s * .15; L['el_l'].rotation_euler.x = -.5
+        L['sh_r'].rotation_euler.x = -s * .4; chest.rotation_euler.x = .08
+        hip.location.z = .95 + abs(math.cos(t * 2 * math.pi)) * .035
+    elif anim == 'attack':   # t=0 치켜들기, t=1 내려치기
+        k = t
+        L['sh_r'].rotation_euler.x = -2.7 + k * 2.2; L['el_r'].rotation_euler.x = -.4 * (1 - k)
+        sw.rotation_euler.x = .9 * (1 - k) - .3 * k
+        chest.rotation_euler = (-.1 + k * .35, 0, -.25 + k * .5); L['sh_l'].rotation_euler.x = -.4; L['el_l'].rotation_euler.x = -.5
+        L['hp_r'].rotation_euler.x = .3 * k; L['hp_l'].rotation_euler.x = -.35 * k; L['kn_l'].rotation_euler.x = .3 * k
+    elif anim == 'hit':
+        chest.rotation_euler.x = -.35; head.rotation_euler.x = -.3
+        L['sh_l'].rotation_euler.x = -.7; L['sh_r'].rotation_euler.x = .5; L['hp_l'].rotation_euler.x = -.2
+    elif anim == 'die':      # 무너지며 뒤로 쓰러짐
+        fall = -t * 1.4; hip.location.z = .95 - t * .3; root.location = (0, -.85 * t, 0)
+        L['kn_l'].rotation_euler.x = L['kn_r'].rotation_euler.x = 1.2 * min(1, t * 2)
+        L['hp_l'].rotation_euler.x = L['hp_r'].rotation_euler.x = -.9 * min(1, t * 2)
+        L['sh_l'].rotation_euler.x = L['sh_r'].rotation_euler.x = -1.6 * t; head.rotation_euler.x = -.6 * t
+    return fall
 
-# 카메라: 게임과 같은 2:1 아이소메트릭(직교), 조명: 횃불 느낌의 따뜻한 주광 + 차가운 보조광
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.6
-cam.location = (0, -10, 10 * math.tan(math.radians(30)) + 1); cam.rotation_euler = (math.radians(60), 0, 0)
+cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2.9
+cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60), 0, 0)
 def light(kind, rot, energy, col):
-    l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col; l.rotation_euler = [math.radians(a) for a in rot]; sc.collection.objects.link(l)
-light('key', (50, 0, 35), 3.5, (1, .85, .65)); light('rim', (60, 0, 200), 2.0, (.5, .6, 1))
-sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = .25
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 24; sc.cycles.device = 'CPU'
+    l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
+    l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
+light('key', (50, 0, 35), 4.6, (1, .82, .6)); light('rim', (65, 0, 200), 2.6, (.45, .6, 1)); light('fill', (70, 0, -60), 1.0, (1, 1, 1))
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = .3
+sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.render.image_settings.file_format = 'PNG'
-# 8방향 × 8프레임
-for d in range(8):
-    root.rotation_euler = (0, 0, math.radians(d * 45))
-    for f in range(FR):
-        sc.frame_set(f + 1); sc.render.filepath = f'{OUT}/walk_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+bpy.context.view_layer.update()
+o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
+json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y}, open(f'{OUT}/meta.json', 'w'))
+ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'attack': [0, 1], 'hit': [0], 'die': [.33, .66, 1]}
+for d in DIRS:
+    for an, ts in ANIMS.items():
+        for f, t in enumerate(ts):
+            fall = pose(an, t); root.rotation_euler = (fall, 0, R(d * 45))
+            root.location = Matrix.Rotation(R(d * 45), 3, 'Z') @ root.location
+            sc.frame_set(1); sc.render.filepath = f'{OUT}/{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
 print('done', OUT)
