@@ -28,7 +28,11 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .55; mr.inputs['To Max'].default_value = 1.25
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
     nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(f.outputs['Fac'], mr.inputs['Value'])
-    nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .12; ao.samples = 8   # 틈새 어둡게(고전 스프라이트의 깊은 음영)
+    am = nt.nodes.new('ShaderNodeMapRange'); am.inputs['To Min'].default_value = .25
+    m2 = nt.nodes.new('ShaderNodeMix'); m2.data_type = 'RGBA'; m2.blend_type = 'MULTIPLY'; m2.inputs['Factor'].default_value = 1
+    nt.links.new(ao.outputs['AO'], am.inputs['Value']); nt.links.new(mx.outputs['Result'], m2.inputs['A']); nt.links.new(am.outputs['Result'], m2.inputs['B'])
+    nt.links.new(m2.outputs['Result'], b.inputs['Base Color'])
     ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = .5
     nt.links.new(f.outputs['Fac'], ad.inputs[0]); nt.links.new(n.outputs['Fac'], ad.inputs[2])
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, bump * 1.5)
@@ -75,6 +79,15 @@ def bone(p0, p1, r, parent):
 
 root = pivot('root', (0, 0, 0)); hip = pivot('hip', (0, 0, .95), root); chest = pivot('chest', (0, 0, 1.2), hip)
 head = pivot('head', (0, 0, 1.62), chest)
+def blob(balls, m, parent):
+    """메타볼 덩어리 → 메시. balls: (위치, 반지름, 늘림비)"""
+    mb = bpy.data.metaballs.new('blob'); mb.resolution = .02; mb.threshold = .6
+    for loc, r, st in balls:
+        e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = loc; e.radius = r; e.size_x, e.size_y, e.size_z = [1.55 * v for v in st]   # 측정: 지름 ≈ 1.14 × 반지름 × size
+    o = bpy.data.objects.new(f'mb{len(bpy.data.metaballs)}x', mb); sc.collection.objects.link(o); mb.materials.append(m)   # 이름 달리해야 메타볼끼리 합쳐지지 않음
+    bpy.context.view_layer.update()
+    if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
+    return o
 def rod(pts, r, m, parent, tip=1., radii=None):
     """여러 점을 잇는 굽은 뼈(커브+두께). tip: 끝 두께 비율"""
     cu = bpy.data.curves.new('rod', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 3; cu.resolution_u = 8
@@ -86,7 +99,8 @@ def rod(pts, r, m, parent, tip=1., radii=None):
     return o
 if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 날개·두개골 광대·이빨) + 해진 천 조각
     for i in range(7): part('uv_sphere', (0, .05, .96 + i * .06), (.04, .035, .026), BONE, hip if i < 3 else chest, segments=10, ring_count=6)  # 척추 마디
-    part('uv_sphere', (0, .04, .93), (.07, .05, .07), BONE, hip)                                   # 엉치뼈
+    blob([((0, .04, .94), .09, (1, .8, 1.1)), ((-.11, .02, .99), .09, (1.1, .5, 1)), ((.11, .02, .99), .09, (1.1, .5, 1)),
+          ((0, -.04, .88), .06, (1.6, .7, .6))], BONE, hip)                                               # 골반(한 덩어리)
     for x in (-1, 1):
         part('uv_sphere', (x * .1, .01, .98), (.09, .035, .075), BONE, hip, rot=(0, R(x * -25), R(x * 20)))  # 골반 날개
         for i in range(5):                                                                            # 갈비 낱개: 척추→옆→앞으로 휨
@@ -96,10 +110,9 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
         part('uv_sphere', (x * .14, .11, 1.38), (.08, .02, .1), BONE, chest, rot=(0, 0, R(x * 10)))      # 어깨뼈
     rod([(0, -.13, 1.49), (0, -.14, 1.36), (0, -.12, 1.24)], .018, BONE, chest, .6)                  # 흉골
     part('uv_sphere', (0, .01, 1.6), (.045, .045, .06), BONE, chest)                                 # 목뼈
-    part('uv_sphere', (0, .03, 1.78), (.15, .17, .15), BONE, head)                                   # 머리뼈 둥근 부분
-    part('uv_sphere', (0, -.07, 1.72), (.12, .1, .11), BONE, head)                                   # 얼굴
+    blob([((0, .03, 1.79), .2, (.85, .95, .85)), ((0, -.07, 1.72), .15, (.8, .7, .8)), ((-.09, -.11, 1.68), .07, (1, 1, .7)),
+          ((.09, -.11, 1.68), .07, (1, 1, .7)), ((0, -.13, 1.63), .08, (1.1, .8, .8)), ((0, .1, 1.72), .1, (1, 1, 1))], BONE, head)  # 머리뼈(한 덩어리)
     for x in (-1, 1):
-        part('uv_sphere', (x * .1, -.12, 1.68), (.04, .05, .03), BONE, head)                         # 광대
         part('uv_sphere', (x * .05, -.165, 1.74), (.032, .022, .03), DARK, head)                        # 눈구멍(깊게)
         part('uv_sphere', (x * .05, -.18, 1.74), (.016, .01, .016), EYE, head)                        # 눈빛
     part('cone', (0, -.19, 1.67), (1, .5, 1), DARK, head, radius1=.025, radius2=.005, depth=.05, rotation=(R(180), 0, 0))  # 콧구멍
@@ -109,9 +122,12 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
         part('cube', (tx, -.185, 1.62), (.009, .008, .016), BONE, head)                               # 윗니
         part('cube', (tx * .9, -.175, 1.59), (.008, .007, .013), BONE, head)                          # 아랫니
     # 녹슨 챙 투구(찌그러짐: 살짝 기울임)
-    part('cone', (0, .03, 2.0), (1, 1, 1), RUST, head, radius1=.27, radius2=.03, depth=.2, vertices=24, rotation=(R(-14), R(6), 0))
-    part('cylinder', (0, .02, 1.91), (.29, .29, .012), RUST, head, vertices=24, rotation=(R(-14), R(6), 0))
-    part('torus', (0, .02, 1.915), (.29, .29, .5), IRON, head, major_radius=1, minor_radius=.03, rotation=(R(-14), R(6), 0))  # 챙 테두리
+    part('cone', (0, .03, 1.95), (1, 1, 1), RUST, head, radius1=.2, radius2=.05, depth=.2, vertices=24, rotation=(R(-14), R(6), 0))
+    part('cylinder', (0, .02, 1.86), (.25, .25, .012), RUST, head, vertices=24, rotation=(R(-14), R(6), 0))
+    part('torus', (0, .02, 1.865), (.25, .25, .5), IRON, head, major_radius=1, minor_radius=.03, rotation=(R(-14), R(6), 0))  # 챙 테두리
+    part('uv_sphere', (-.27, .0, 1.5), (.12, .11, .07), RUST, chest, rot=(0, R(-25), 0))                # 오른 어깨 녹슨 견갑(비대칭 실루엣)
+    for k in range(3): part('torus', (-.27, .0, 1.47 - k * .035), (.12 - k * .01, .11, .2), IRON, chest, major_radius=1, minor_radius=.08, rotation=(0, R(-25), 0))
+    part('cube', (0, -.15, .99), (.035, .01, .03), IRON, hip)                                         # 버클
     # 허리 가죽띠 + 찢긴 천 자락(길이·각도 제각각)
     part('torus', (0, .01, .99), (.17, .13, .45), LEATH, hip, major_radius=1, minor_radius=.1)
     import random; rng = random.Random(7)
