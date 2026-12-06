@@ -1,0 +1,36 @@
+# 잿빛 왕관 (ashen-crown) — 작업 메모
+
+브라우저 2.5D 아이소메트릭 MMORPG풍 게임. Vite 8 + TypeScript 7 + PixiJS 8, 그림은 전부 코드(Canvas2D). 배포: GitHub Pages (main 푸시 → 테스트 통과 시 자동 배포).
+
+## 구조 (먼저 읽을 곳만)
+- `src/data/` 수치·정의: `balance.ts`(성장·경제·보스 상수), `stats.ts`(능력치 단일 함수), `defs.ts`(아이템·몬스터·드롭), `content.ts`(직업·스킬·컬렉션·세트)
+- `src/game/state.ts` 게임 로직(전투·자동 사냥·저장). 렌더링과 분리, 타이머는 `later()` (setTimeout 금지)
+- `src/render/` 그림, `src/main.ts` UI 패널, `src/world/map.ts` 지도·길찾기
+- `docs/design/` 설계서: `00-roadmap.md`(현황), `00-long-term.md`(장기 계획), `decisions.md`(결정 기록)
+
+## 명령
+- `npm run test:unit` (1초) → 수치·공식 변경 시 항상
+- `npm run build && npm run test:e2e` (약 30초) → 게임 로직·UI 변경 시
+- `npm run balance -- --check` 밸런스 기준, `npm run sim` (10분, 밸런스 덩어리에서만, 백그라운드로)
+- `npm run metrics` 용량·로딩 → `docs/metrics.md`
+- PR·CI: `tools/gh.sh pr <제목> <본문파일>`, `tools/gh.sh merge <번호>`, `tools/gh.sh ci <브랜치>`
+
+## 규칙
+- 덩어리 번호 고정, 실행 순서는 `00-long-term.md`. 설계서 → PR → 개발 → 테스트 → 배포 → 로드맵 갱신
+- 추천안이 분명한 결정은 직접 내리고 `decisions.md`에 "승인자 위임" 기록. 비용·출시·법률·방향 전환만 사용자에게 묻기
+- 오마쥬 원칙: 리니지M급 감성은 참고, 에셋·디자인·이름·요소 조합은 고유
+- `COLS`(컬렉션)는 뒤에 추가만 (저장본 `P.col` 인덱스). 경험치 곡선 바꾸면 `BAL_VER` 올리고 `needOf` 추가
+- 커밋 메시지·코드에 모델 이름 금지
+
+## 환경 함정 (이 클라우드 환경)
+- GraphQL 막힘 → `gh pr create` 대신 `tools/gh.sh` (REST)
+- 원격 브랜치 삭제 불가(403) → 사용자에게 GitHub에서 삭제 요청
+- 푸시: `git -c push.negotiate=true push`, 실패 시 몇 초 뒤 재시도
+- vite preview 중복 실행 잠금 → 테스트는 `--bypass-lock`, 포트는 `PORT` 환경 변수
+- Playwright 1.63.0 사전 설치 브라우저 사용 (`playwright install` 하지 말 것)
+
+## 토큰 절약
+- 큰 파일은 `grep -n` 으로 위치 찾고 `sed -n` 으로 필요한 줄만 읽기. 전체 읽기 금지 (`state.ts` 600줄)
+- 테스트 출력은 실패 줄만: `npm run -s test:e2e 2>&1 | grep -E "^not ok|# (pass|fail)|error:"`
+- 10분 넘는 작업(`sim`)은 백그라운드 실행 후 완료 알림 대기, 중간 확인 금지
+- 일회성 검증 스크립트 대신 `tests/` 에 테스트 추가 (재사용)
