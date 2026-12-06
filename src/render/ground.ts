@@ -9,7 +9,7 @@ export const CH = 512;
 const TXN = 512, GTX: Record<number, { d: Uint8ClampedArray; m: number[] }> = {};
 export async function loadGroundTex() {
   const urls = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-  const use: Record<string, number[]> = { grass: [0, 4], sand: [1], dirt: [7] };
+  const use: Record<string, number[]> = { grass: [0, 4], sand: [1], dirt: [7], water: [2] };
   await Promise.all(Object.entries(urls).map(async ([p, u]) => {
     const ks = use[p.slice(p.lastIndexOf('/') + 1, -5)]; if (!ks) return;
     const img = new Image(); img.src = u; await img.decode();
@@ -82,7 +82,11 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
       const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .8 + (N(tx * .4 + 13, ty * .4) - .5) * 2.4, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .8 + (N(tx * .4 + 51, ty * .4 + 7) - .5) * 2.4;
-      const k = gts(jx, jy);
+      let k = gts(jx, jy);
+      if (k === 0 || k === 4 || k === 7) {   // 물가 풀밭은 모래 해변으로 (그림만, 이동 판정은 그대로)
+        const sr = 1.1 + N(tx * .7 + 21, ty * .7) * 1.4;
+        for (let a = 0; a < 8; a++) if (gt(jx + Math.cos(a * .785) * sr, jy + Math.sin(a * .785) * sr) === 2) { k = 1; break; }
+      }
       if (k === 255) continue;
       any = true;
       // 언덕 음영(왼쪽 위 광원)
@@ -94,11 +98,23 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         let land = 0; for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (gt(jx + ox, jy + oy) !== 2) land++;
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
-        const rip = N(tx * 5, ty * 9) - .5;
-        r = 30 + (1 - deep) * 46 + rip * 10; gg = 66 + (1 - deep) * 52 + rip * 12; b = 104 + (1 - deep) * 30 + rip * 14;
-        if (caus < .02) { r += 14; gg += 18; b += 18; }
-        if (land > 0 && deep < .6) { const f = (land / 4) * .45; r = r * (1 - f) + 150 * f; gg = gg * (1 - f) + 150 * f; b = b * (1 - f) + 130 * f; }
-        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 30; gg += 30; b += 26; }
+        // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
+        const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
+        r = 20 + (1 - deep) * 38 + rip * 8; gg = 58 + (1 - deep) * 50 + rip * 10; b = 96 + (1 - deep) * 34 + rip * 12;
+        const WT = GTX[2];
+        if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
+          const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
+          let w = (N(tx * .13 + 7, ty * .13 + 3) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
+          const lum = ((WT.d[ia] + WT.d[ia + 1] + WT.d[ia + 2]) * (1 - w) + (WT.d[ib] + WT.d[ib + 1] + WT.d[ib + 2]) * w) / (WT.m[0] + WT.m[1] + WT.m[2]);
+          const f = 1 + (lum - 1) * 2.6; r *= f; gg *= f; b *= f;
+        } else { const glint = Math.max(0, fr - .62) * 2.6 + Math.max(0, fr2 - .68) * 2.2; r += glint * 70; gg += glint * 85; b += glint * 90; }
+        if (caus < .02) { r += 10; gg += 16; b += 18; }
+        if (land > 0 && deep < .6) {
+          const f = (land / 4) * .5, pb = hsh(sx >> 1, sy >> 1);
+          r = r * (1 - f) + 128 * f; gg = gg * (1 - f) + 132 * f; b = b * (1 - f) + 120 * f;
+          if (pb > .8) { r += 40; gg += 38; b += 30; } else if (pb < .14) { r -= 20; gg -= 20; b -= 16; }   // 물가 자갈
+        }
+        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 46; gg += 48; b += 44; }   // 거품
         L = 1;
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;

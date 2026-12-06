@@ -9,7 +9,7 @@ os.makedirs(OUT, exist_ok=True)
 R = math.radians
 LEAF = {}
 # 종류별: 변형 수, 렌더 크기(px, 게임 논리 px의 2배), 직교 폭
-SPEC = {'oak': (6, (260, 320), 5.2), 'pine': (6, (220, 350), 5.6), 'doak': (3, (260, 320), 5.2), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (80, 68), .9), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1)}
+SPEC = {'oak': (6, (340, 400), 6.6), 'pine': (6, (220, 350), 5.6), 'doak': (3, (340, 400), 6.6), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (90, 110), 1.3), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1)}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); LEAF.clear()
@@ -69,21 +69,26 @@ def limb(p0, p1, r0, r1, m):
     o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
 
 def oak(rnd, dark=False):
-    bark = noise_mat('bark', (.16, .11, .07), (.34, .25, .17), .9, 14, .8)
-    if dark: leaf = noise_mat('leaf', (.03, .06, .03), (.12, .16, .07), .7, 3, .6, True, .1); core = noise_mat('core', (.01, .02, .01), (.04, .06, .03), .9, 3)
-    else: leaf = noise_mat('leaf', (.06, .14, .03), (.3, .4, .08), .65, 2.5, .6, True, .2); core = noise_mat('core', (.02, .05, .01), (.07, .12, .03), .9, 3)
-    h = 1.9 + rnd.random() * .5; lean = (rnd.random() - .5) * .3
-    limb((0, 0, 0), (lean, 0, h), .2, .11, bark)
-    for _ in range(4):   # 가지
-        ang = rnd.random() * 6.28; z = h * (.6 + rnd.random() * .3)
-        limb((lean * z / h, 0, z), (math.cos(ang) * .8, math.sin(ang) * .8, z + .6), .07, .03, bark)
-    cz = h + .5
-    for i in range(14):   # 둥근 수관
-        ang = rnd.random() * 6.28; rr = rnd.random() ** .5 * .95; z = cz + (rnd.random() - .4) * 1.0
-        b = blob((lean + math.cos(ang) * rr, math.sin(ang) * rr, z), .42 + rnd.random() * .24, core, rnd); leaves(b, leaf, 380, .17)
-    b = blob((lean, 0, cz + .55), .65, core, rnd); leaves(b, leaf, 520, .17)
-    for i in range(3):    # 뿌리 쪽 덤불
-        ang = rnd.random() * 6.28; blob((math.cos(ang) * .35, math.sin(ang) * .35, .1), .18, leaf, rnd)
+    """활엽수: 굽은 줄기가 갈라져 가지를 뻗고, 가지 끝마다 성긴 잎 뭉치 (줄기·가지가 사이로 보이게)"""
+    bark = noise_mat('bark', (.12, .09, .06), (.32, .25, .18), .9, 18, 1.0)
+    if dark: leaf = noise_mat('leaf', (.04, .07, .03), (.14, .18, .08), .7, 3, .6, True, .1); core = noise_mat('core', (.02, .03, .01), (.05, .07, .03), .9, 3)
+    else: leaf = noise_mat('leaf', (.1, .18, .03), (.42, .5, .14), .6, 2.5, .6, True, .25); core = noise_mat('core', (.03, .06, .01), (.08, .13, .03), .9, 3)
+    def rot(d, a, b):   # 방향 d를 위로 a만큼 기울이고 둘레 b로 돌림
+        from mathutils import Matrix
+        return (Matrix.Rotation(b, 3, 'Z') @ Matrix.Rotation(a, 3, 'X') @ d).normalized()
+    def branch(p, d, ln, r, depth):
+        e = p + d * ln; limb(p, e, r, r * .68, bark)
+        if depth == 0:
+            b = blob(e + Vector((0, 0, .12)), .3 + rnd.random() * .12, core, rnd, disp=.7); leaves(b, leaf, 200, .085); b.hide_render = True; return   # 속 덩어리는 숨김 → 잎 사이로 빛·가지가 보임   # 속 덩어리는 작게 → 잎 사이로 빛·가지가 보임
+        for k in range(2 + (rnd.random() < .45)):
+            nd = rot(d, .55 + rnd.random() * .5, k * 2.4 + rnd.random() * 1.2); nd = (nd + Vector((0, 0, .12))).normalized()
+            branch(e, nd, ln * (.66 + rnd.random() * .12), r * .66, depth - 1)
+    h = 1.25 + rnd.random() * .35; lean = Vector(((rnd.random() - .5) * .35, (rnd.random() - .5) * .2, 1)).normalized()
+    branch(Vector((0, 0, -.05)), lean, h, .2, 3)
+    for k in range(5):   # 땅 위로 드러난 뿌리
+        a = k / 5 * 6.28 + rnd.random(); limb((0, 0, .25), (math.cos(a) * .55, math.sin(a) * .55, -.02), .09, .025, bark)
+    for i in range(2):   # 뿌리 쪽 풀
+        a = rnd.random() * 6.28; b = blob((math.cos(a) * .4, math.sin(a) * .4, .05), .12, leaf, rnd)
 
 def pine(rnd):
     bark = noise_mat('bark', (.14, .09, .06), (.3, .2, .13), .9, 14, .8)
@@ -115,11 +120,13 @@ def bush(rnd):
         ang = rnd.random() * 6.28; b = blob((math.cos(ang) * .2, math.sin(ang) * .15, .18 + rnd.random() * .1), .2 + rnd.random() * .08, core, rnd); leaves(b, leaf, 110, .07)
 
 def grass(rnd):
-    m = noise_mat('blade', (.12, .2, .05), (.42, .5, .18), .8, 4, .3)
-    for i in range(26):
-        ang = rnd.random() * 6.28; r = rnd.random() * .14; p0 = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
-        tip = p0 + Vector((math.cos(ang) * .12 * rnd.random(), math.sin(ang) * .12 * rnd.random(), .22 + rnd.random() * .18))
-        limb(p0, tip, .014, .002, m)
+    """키 큰 풀·갈대 다발: 휘어진 잎 두 마디"""
+    m = noise_mat('blade', (.1, .22, .04), (.4, .55, .16), .7, 4, .3)
+    for i in range(44):
+        ang = rnd.random() * 6.28; r = rnd.random() * .12; p0 = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
+        h = .3 + rnd.random() * .32; out = Vector((math.cos(ang), math.sin(ang), 0)) * (.05 + rnd.random() * .1)
+        mid = p0 + out * .4 + Vector((0, 0, h * .55)); tip = p0 + out * 1.6 + Vector((0, 0, h))
+        limb(p0, mid, .012, .007, m); limb(mid, tip, .007, .001, m)
 
 def flower(rnd):
     stem = noise_mat('stem', (.12, .22, .05), (.3, .42, .12), .8, 4, .2)

@@ -52,7 +52,7 @@ export class Scene {
     host.prepend(this.app.canvas);
     this.app.stage.addChild(this.world, this.lightLayerSpriteHolder(), this.fxw, this.top);
     this.world.addChild(this.ground, this.castL, this.decal, this.objs);
-    { const cm = new ColorMatrixFilter(); cm.saturate(-.22, false); this.world.filters = [cm]; }   // 화풍: 채도 낮춘 자연색
+    { const cm = new ColorMatrixFilter(); cm.saturate(-.06, false); this.world.filters = [cm]; }   // 화풍: 채도 낮춘 자연색
     this.fxw.addChild(this.fxl);
     this.objs.sortableChildren = true;
     progress(.05, '빛과 그림자를 준비하는 중');
