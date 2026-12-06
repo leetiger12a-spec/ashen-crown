@@ -1,4 +1,5 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
+import { loadProps } from './props';
 import { loadSheets, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
@@ -62,6 +63,7 @@ export class Scene {
     for (let i = 0; i < 6; i++) { t['oak' + i] = A.oak(i); t['pine' + i] = A.pine(i); }
     for (let i = 0; i < 3; i++) t['doak' + i] = A.oak(i + 10, true);
     for (let i = 0; i < 4; i++) { t['rock' + i] = A.rock(i, '#3a2c28'); t['house' + i] = A.house(i); }
+    Object.assign(t, await loadProps());   // Blender 렌더 나무·바위가 있으면 교체
     for (let i = 0; i < 6; i++) t['ruin' + i] = A.block(i, 28 + i * 9, ['#9a9388', '#6d675f', '#4f4a44'], true, false, i % 3 === 0 ? 1 : .4);
     t.twall = A.block(99, 34, ['#b3aa9c', '#857d72', '#615a52'], false, true, 0);
     t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); t.portal = A.portal(); t.torch = A.torch();
@@ -160,7 +162,7 @@ export class Scene {
     }
     const tbl: Record<string, string> = {};
     for (const d of decos) {
-      const key = d.kind + Math.floor(d.v * 3) % 4; if (!tbl[key]) { tbl[key] = key; t['deco_' + key] = A.deco(d.kind, d.v); }
+      const key = d.kind + Math.floor(d.v * 3) % 4; if (!tbl[key]) { tbl[key] = key; if (!t['deco_' + key]) t['deco_' + key] = A.deco(d.kind, d.v); }   // 렌더 그림이 있으면 그대로
       const o = this.addStatic(t['deco_' + key], d.x, d.y, d.x + d.y - .2, d.kind === 'deadtree' ? [14, 6, 70, 24] : undefined);
       const p = iso(d.x, d.y);
       if (d.kind === 'vent') { this.lights.push({ x: p.x, y: p.y, r: 110, c: 0xff5a1a, a: .9, flick: 1 }); this.addGlow(p.x, p.y, 0xff7a2a, .7, 0, 1); o.s.zIndex = -1; }
