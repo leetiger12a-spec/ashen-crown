@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>잿빛 왕관</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <div id="game">
+    <div id="loading"><h1>잿빛 왕관</h1><p id="ldMsg">불러오는 중</p><div class="ld"><i id="ldBar"></i></div></div>
+
+    <div class="hud tl">
+      <div class="crest"><b id="hLv">1</b></div>
+      <div class="who"><strong>기사</strong><span id="hGold">0 골드</span><span id="hStat"></span></div>
+    </div>
+
+    <div class="hud tc"><div class="zone" id="zone"><i></i><span id="zoneT"></span><i></i></div>
+      <div class="tgt" id="tgt"><span id="tgN"></span><div class="tbar"><i id="tgB"></i></div></div></div>
+
+    <div class="hud tr">
+      <div class="mmwrap"><canvas id="mm" width="320" height="170"></canvas><span id="clock"></span></div>
+      <div class="zoom"><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button></div>
+    </div>
+
+    <div class="hud log" id="log"></div>
+
+    <div class="hud dock">
+      <div class="orb hp"><div class="liq" id="oHp"></div><div class="gloss"></div><span id="tHp"></span></div>
+      <div class="mid">
+        <div class="slots">
+          <button data-a="use" data-v="red" title="붉은 물약 (1)"><kbd>1</kbd><em id="cRed"></em><i class="ic potion r"></i></button>
+          <button data-a="use" data-v="blue" title="푸른 물약 (2)"><kbd>2</kbd><em id="cBlue"></em><i class="ic potion b"></i></button>
+          <button data-a="skill" title="화염구 (Q) · 마나 12"><kbd>Q</kbd><i class="ic fire"></i><span class="cool" id="qCool"></span></button>
+          <button data-a="use" data-v="ret" title="귀환 주문서 (R)"><kbd>R</kbd><em id="cRet"></em><i class="ic scroll"></i></button>
+          <button data-a="inv" title="가방 (I)"><kbd>I</kbd><i class="ic bag"></i></button>
+        </div>
+        <div class="exp"><i id="bXp"></i><span id="tXp"></span></div>
+      </div>
+      <div class="orb mp"><div class="liq" id="oMp"></div><div class="gloss"></div><span id="tMp"></span></div>
+    </div>
+
+    <div class="panel" id="panel" hidden></div>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

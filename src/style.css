@@ -1,0 +1,96 @@
+/* 무거운 철·금박 장식의 판타지 HUD. 체력/마나는 유리 구슬 속 액체로 표현 */
+:root { --ink: #f1e9dc; --mute: #a99fae; --gold: #d9b45a; --gold2: #8a6a2a; --jade: #4fd1a5; --iron: #1b171f; }
+* { box-sizing: border-box; min-width: 0 }
+html, body { margin: 0; height: 100%; background: #07060a; color: var(--ink); font: 15px/1.5 'Gowun Dodum', sans-serif; overflow: hidden }
+#game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: none }
+#game canvas:first-child { display: block; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M2 2l8 20 3-8 8-3z' fill='%23e8c15a' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") 2 2, pointer }
+#game.atk canvas:first-child { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M3 3l14 14M17 17l-3 3 6 3 3-6z' stroke='%23ff6a5a' stroke-width='3' fill='%23ff6a5a'/%3E%3C/svg%3E") 3 3, crosshair }
+
+#loading { position: absolute; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; text-align: center; background: radial-gradient(circle at 50% 40%, #2a1e2c, #07060a 70%); transition: opacity .8s }
+#loading h1 { margin: 0; font: 400 clamp(44px, 9vw, 92px)/1 'Black Han Sans', sans-serif; color: #f4e4c0; text-shadow: 0 0 30px #ff7a3d66, 0 4px 0 #3a1a10 }
+#loading p { margin: 0; color: var(--mute) }
+.ld { width: min(320px, 70vw); height: 6px; border-radius: 3px; background: #ffffff14; overflow: hidden; margin: 0 auto }
+.ld i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a6a2a, #f2d27a); transition: width .3s }
+
+.hud { position: absolute; pointer-events: none; z-index: 10 }
+.tl { left: 12px; top: 12px; display: flex; align-items: center; gap: 10px }
+.crest { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #3a3040, #120e15); border: 3px solid var(--gold); box-shadow: 0 0 0 2px #000, inset 0 0 12px #000, 0 4px 14px #000a }
+.crest b { font: 400 24px 'Black Han Sans', sans-serif; color: #f4e4c0 }
+.who { display: flex; flex-direction: column; line-height: 1.25; text-shadow: 0 1px 3px #000, 0 0 8px #000 }
+.who strong { font: 800 17px 'Nanum Myeongjo', serif; color: #f4e4c0 }
+.who span { font-size: 13px; color: var(--gold) }
+.who #hStat { color: var(--mute) }
+
+.tc { left: 50%; top: 14px; transform: translateX(-50%); text-align: center; width: min(420px, 60vw) }
+.zone { display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transition: opacity .9s, transform .9s; transform: translateY(-6px); font: 800 clamp(20px, 3vw, 30px)/1.1 'Nanum Myeongjo', serif; text-shadow: 0 2px 10px #000, 0 0 2px #000 }
+.zone.on { opacity: 1; transform: none }
+.zone i { flex: 1; max-width: 80px; height: 1px; background: linear-gradient(90deg, transparent, currentColor) }
+.zone i:last-child { background: linear-gradient(90deg, currentColor, transparent) }
+.tgt { margin: 8px auto 0; width: min(280px, 100%); padding: 5px 10px 7px; background: linear-gradient(#1f1a24ee, #120f16ee); border: 1px solid var(--gold2); border-radius: 6px; box-shadow: 0 4px 14px #000a; display: none }
+.tgt.on { display: block }
+.tgt span { font-size: 13px }
+.tbar { height: 8px; background: #000; border-radius: 4px; overflow: hidden; margin-top: 3px; box-shadow: inset 0 0 0 1px #3a2a2a }
+.tbar i { display: block; height: 100%; background: linear-gradient(#ff6a6a, #a01e28); transition: width .15s }
+
+.tr { right: 12px; top: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px }
+.mmwrap { position: relative; padding: 6px; border-radius: 12px; background: linear-gradient(#2a2330, #141017); border: 2px solid var(--gold2); box-shadow: 0 0 0 1px #000, 0 6px 18px #000b }
+#mm { display: block; width: 200px; height: 106px }
+#clock { position: absolute; left: 10px; bottom: 6px; font-size: 12px; color: var(--gold); text-shadow: 0 1px 2px #000 }
+.zoom { display: flex; gap: 6px; pointer-events: auto }
+.zoom button, .panel button { font: 15px 'Gowun Dodum', sans-serif; color: var(--ink); cursor: pointer }
+.zoom button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--gold2); background: linear-gradient(#352d3a, #1a151e); font-size: 20px; line-height: 1 }
+
+.log { left: 14px; bottom: 132px; width: min(420px, 55vw); font-size: 14px; line-height: 1.5; text-shadow: 0 1px 2px #000, 0 0 6px #000 }
+.log div { animation: in .3s }
+@keyframes in { from { opacity: 0; transform: translateY(6px) } }
+
+.dock { left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 0; pointer-events: auto }
+.orb { position: relative; width: 108px; height: 108px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 45%, #1a1218, #050305); border: 4px solid var(--gold); box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--gold2), 0 8px 24px #000c, inset 0 0 18px #000; z-index: 2 }
+.orb .liq { position: absolute; left: -10%; right: -10%; bottom: 0; height: 100%; transition: height .25s }
+.orb.hp .liq { background: radial-gradient(circle at 40% 30%, #ff7a6a, #b01a22 55%, #4a0610) }
+.orb.mp .liq { background: radial-gradient(circle at 40% 30%, #7aa8ff, #2246b0 55%, #081a4a) }
+.orb .liq::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 12px; border-radius: 50%; background: #ffffff40; animation: wave 3s ease-in-out infinite }
+@keyframes wave { 50% { transform: translateX(8%) scaleY(.6) } }
+.orb .gloss { position: absolute; inset: 6px 14px auto 14px; height: 40%; border-radius: 50%; background: linear-gradient(#ffffff55, #ffffff00) }
+.orb span { position: absolute; inset: auto 0 38% 0; text-align: center; font: 400 15px 'Black Han Sans', sans-serif; text-shadow: 0 1px 3px #000, 0 0 6px #000 }
+.mid { margin: 0 -8px 8px; padding: 10px 20px 8px; background: linear-gradient(#2c2531, #141017); border: 2px solid var(--gold2); border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 0 0 1px #000, 0 -4px 20px #0008; z-index: 1 }
+.slots { display: flex; gap: 6px }
+.slots button { position: relative; width: 54px; height: 54px; border-radius: 8px; border: 1px solid #6a5530; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); cursor: pointer; padding: 0; box-shadow: inset 0 0 8px #000 }
+.slots button:hover { border-color: var(--gold); box-shadow: inset 0 0 8px #000, 0 0 10px #d9b45a55 }
+.slots button:focus-visible, .zoom button:focus-visible, .panel button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
+.slots kbd { position: absolute; left: 4px; top: 2px; font: 11px monospace; color: var(--mute) }
+.slots em { position: absolute; right: 4px; bottom: 2px; font: 400 13px 'Black Han Sans', sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 2px #000 }
+.slots .cool { position: absolute; inset: 0; border-radius: 8px; background: #000b; transform-origin: bottom; transform: scaleY(0) }
+.ic { position: absolute; inset: 9px; border-radius: 6px }
+.ic.potion { inset: 12px 15px 10px; border-radius: 50% 50% 45% 45%; box-shadow: inset -4px -4px 6px #0006, inset 3px 3px 4px #fff6 }
+.ic.potion.r { background: radial-gradient(circle at 35% 35%, #ff9a8a, #c0242c) }
+.ic.potion.b { background: radial-gradient(circle at 35% 35%, #9ac0ff, #2a4cc0) }
+.ic.fire { inset: 10px; border-radius: 50%; background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%); filter: drop-shadow(0 0 6px #ff7a2a) }
+.ic.scroll { inset: 15px 8px; border-radius: 3px; background: linear-gradient(90deg, #a8946a, #f4e9cc 30%, #f4e9cc 70%, #a8946a); transform: rotate(-20deg) }
+.ic.bag { inset: 12px 11px 9px; border-radius: 40% 40% 30% 30%; background: radial-gradient(circle at 40% 35%, #b8875a, #5a3a20) }
+.exp { position: relative; height: 10px; margin-top: 8px; background: #000; border-radius: 5px; overflow: hidden; box-shadow: inset 0 0 0 1px #3a3020 }
+.exp i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe48a, #b8862a); transition: width .3s }
+.exp span { position: relative; display: block; text-align: center; font-size: 9px; line-height: 10px; text-shadow: 0 1px 1px #000 }
+
+.panel { position: absolute; z-index: 30; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(460px, 94vw); max-height: 76vh; overflow: auto; padding: 18px 20px; background: linear-gradient(#251f2a, #141017); border: 2px solid var(--gold2); border-radius: 12px; box-shadow: 0 0 0 1px #000, 0 0 0 4px #00000080, 0 30px 80px #000; pointer-events: auto }
+.panel h2 { margin: 0 0 6px; font: 800 26px/1.15 'Nanum Myeongjo', serif; color: #f4e4c0 }
+.panel h3 { margin: 14px 0 4px; font-size: 14px; color: var(--gold) }
+.ph { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+.panel ul { list-style: none; margin: 0; padding: 0 }
+.panel li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #ffffff12 }
+.panel li > i { width: 20px; height: 20px; border-radius: 5px; flex: none; box-shadow: inset 0 -3px #0005, 0 0 0 1px #000 }
+.panel li div { flex: 1 } .panel li small { display: block; color: var(--mute); font-size: 13px }
+.panel button { min-height: 40px; min-width: 60px; padding: 0 12px; border-radius: 8px; border: 1px solid #6a5530; background: linear-gradient(#3a3140, #1e1922) }
+.panel button:hover { border-color: var(--gold) } .panel button:disabled { opacity: .4; cursor: default }
+.panel .go { width: 100%; margin-top: 14px; min-height: 48px; border: 0; color: #2a1a08; font-weight: 700; background: linear-gradient(#f2d27a, #b8862a) }
+.eq { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .eq div { padding: 6px 10px; border-radius: 8px; background: #0005 } .eq small { display: block; color: var(--mute) }
+.st { margin: 8px 0 0; color: var(--gold) }
+.help li { display: block; border: 0; padding: 3px 0 } .help b { color: var(--jade) }
+.reset { margin-top: 14px; background: transparent !important; color: var(--mute) }
+
+@media (max-width: 700px) {
+  .orb { width: 78px; height: 78px; border-width: 3px } .orb span { font-size: 12px }
+  .mid { padding: 8px 12px 6px } .slots { gap: 4px } .slots button { width: 44px; height: 46px }
+  #mm { width: 130px; height: 69px } .log { bottom: 110px; font-size: 12px; width: 70vw } .crest { width: 44px; height: 44px } .crest b { font-size: 19px }
+  .tc { top: 74px } .zone i { display: none }
+}

@@ -1,0 +1,115 @@
+// 지면 굽기: 화면 공간 512px 청크마다 픽셀 단위로 지형색을 계산한다.
+// 경계는 노이즈로 흔들어 자연스럽게 섞고, 저주파 노이즈로 언덕 음영을 넣는다.
+import { Texture, CanvasSource } from 'pixi.js';
+import { map, W, H, zoneAt, Tl } from '../world/map';
+
+export const CH = 512;
+export const CX0 = -5, CX1 = 4, CY0 = 0, CY1 = 4; // 청크 범위
+
+// 256x256 부드러운 노이즈 표(쌍선형 보간)
+const NS = 256, NT = new Float32Array(NS * NS);
+{
+  let s = 1234567; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const raw = new Float32Array(NS * NS); for (let i = 0; i < raw.length; i++) raw[i] = r();
+  for (let y = 0; y < NS; y++) for (let x = 0; x < NS; x++) {
+    let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += raw[((y + dy + NS) % NS) * NS + (x + dx + NS) % NS];
+    NT[y * NS + x] = a / 9;
+  }
+  let mn = 1, mx = 0; for (const v of NT) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  for (let i = 0; i < NT.length; i++) NT[i] = (NT[i] - mn) / (mx - mn);
+}
+const N = (x: number, y: number) => {
+  const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi;
+  const x0 = xi & 255, y0 = yi & 255, x1 = (x0 + 1) & 255, y1 = (y0 + 1) & 255;
+  const a = NT[y0 * NS + x0], b = NT[y0 * NS + x1], c = NT[y1 * NS + x0], d = NT[y1 * NS + x1];
+  const U = u * u * (3 - 2 * u), V = v * v * (3 - 2 * v);
+  return a + (b - a) * U + (c - a) * V + (a - b - c + d) * U * V;
+};
+
+// 지면 종류: 0 풀 1 흙길 2 물 3 마을석 4 숲바닥 5 재 6 폐허석 7 마른풀
+const GT = new Uint8Array(W * H);
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const t = map[y * W + x], z = zoneAt(x, y);
+  let k = 0;
+  if (t === Tl.PA) k = 1; else if (t === Tl.WA) k = 2;
+  else if (t === Tl.ST || t === Tl.FO || t === Tl.HS) k = z === 0 ? 3 : 6;
+  else if (t === Tl.WL) k = z === 0 ? 3 : 6;
+  else if (t === Tl.DK) k = 4; else if (t === Tl.AS || t === Tl.RK) k = 5;
+  else if (t === Tl.TR) k = z >= 2 ? 4 : 0;
+  else if (t === Tl.G) k = z === 3 ? 7 : 0;
+  GT[y * W + x] = k;
+}
+const gt = (x: number, y: number) => { const xi = Math.min(W - 1, Math.max(0, Math.floor(x))), yi = Math.min(H - 1, Math.max(0, Math.floor(y))); return GT[yi * W + xi]; };
+const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+const PAL: Record<number, number[][]> = {
+  0: [[74, 116, 52], [104, 146, 64]], 1: [[128, 104, 70], [156, 132, 92]], 4: [[34, 60, 34], [52, 82, 44]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[96, 112, 62], [128, 128, 76]],
+};
+
+export function bakeChunk(cx: number, cy: number): Texture | null {
+  const c = document.createElement('canvas'); c.width = CH; c.height = CH;
+  const g = c.getContext('2d')!, img = g.createImageData(CH, CH), d = img.data;
+  let any = false;
+  for (let py = 0; py < CH; py++) {
+    const sy = cy * CH + py;
+    for (let px = 0; px < CH; px++) {
+      const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+      any = true;
+      const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .85, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .85;
+      const k = gt(jx, jy);
+      // 언덕 음영(왼쪽 위 광원)
+      const hA = N(tx * .35, ty * .35), hB = N(tx * .35 + .12, ty * .35 + .12);
+      let L = 1 + (hA - hB) * 2.2 + (N(tx * .18 + 9, ty * .18) - .5) * .18;
+      const fine = N(tx * 7, ty * 7), grain = hsh(sx, sy) - .5;
+      let r = 0, gg = 0, b = 0;
+      if (k === 2) {
+        let land = 0; for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (gt(jx + ox, jy + oy) !== 2) land++;
+        const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
+        r = 26 + (1 - deep) * 40; gg = 70 + (1 - deep) * 50; b = 104 + (1 - deep) * 34;
+        if (caus < .03) { r += 50; gg += 60; b += 60; }
+        if (land > 0 && deep < .6) { const f = (land / 4) * .5; r = r * (1 - f) + 120 * f; gg = gg * (1 - f) + 120 * f; b = b * (1 - f) + 100 * f; }
+        L = 1;
+      } else if (k === 3 || k === 6) {
+        const sc = k === 3 ? 3 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
+        const fu = u - Math.floor(u), fv = v - Math.floor(v), e = Math.min(fu, 1 - fu, fv, 1 - fv), hv = hsh(Math.floor(u) * 7, Math.floor(v) * 13);
+        const base = k === 3 ? [128, 120, 110] : [104, 102, 100];
+        const tone = .85 + hv * .3;
+        r = base[0] * tone; gg = base[1] * tone; b = base[2] * tone;
+        if (fu < .14 || fv < .14) { r += 18; gg += 18; b += 16; } else if (fu > .86 || fv > .86) { r -= 22; gg -= 22; b -= 20; }
+        if (e < .06) { r = 52; gg = 48; b = 44; }
+        if (k === 6) {
+          const moss = N(tx * 1.6 + 5, ty * 1.6);
+          if (moss > .58) { const f = Math.min(1, (moss - .58) * 4); r = r * (1 - f) + 70 * f; gg = gg * (1 - f) + 100 * f; b = b * (1 - f) + 50 * f; }
+          if (Math.abs(N(tx * 2.5, ty * 2.5) - .5) < .012) { r *= .55; gg *= .55; b *= .55; }
+        }
+        // 이웃이 풀이면 이음새에 풀이 자람
+        if (gt(jx + .3, jy) === 0 || gt(jx, jy + .3) === 0) { if (fine > .62) { r = 80; gg = 120; b = 54; } }
+      } else {
+        const p = PAL[k], m = N(tx * .5 + 3, ty * .5);
+        r = p[0][0] + (p[1][0] - p[0][0]) * m; gg = p[0][1] + (p[1][1] - p[0][1]) * m; b = p[0][2] + (p[1][2] - p[0][2]) * m;
+        const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6;
+        if (k === 0 || k === 7) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
+        if (k === 4 && N(tx * 4 + 11, ty * 4) > .7) { r = r * .5 + 70 * .5; gg = gg * .5 + 52 * .5; b = b * .5 + 30 * .5; }
+        if (k === 1) {
+          const peb = N(tx * 11, ty * 11); if (peb > .78) { r += 34; gg += 30; b += 26; } else if (peb < .2) { r -= 18; gg -= 16; b -= 14; }
+          // 물가·풀 경계를 부드럽게
+          if (gt(jx + .35, jy) === 0 || gt(jx - .35, jy) === 0) { r -= 10; gg += 2; b -= 8; }
+        }
+        if (k === 5) {
+          const cr = Math.abs(N(tx * 1.4, ty * 1.4) - .5);
+          if (cr < .022) { r = 255; gg = 120 + (1 - cr / .022) * 90; b = 40; L = 1; }
+          else if (cr < .045) { r = 40; gg = 22; b = 18; }
+          else if (cr < .07) { r += 30; gg += 6; b -= 6; }
+        }
+        // 물가 젖은 흙
+        if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .6 + 70 * .4; gg = gg * .6 + 64 * .4; b = b * .6 + 44 * .4; break; } }
+      }
+      r = r * L + grain * 10; gg = gg * L + grain * 10; b = b * L + grain * 8;
+      d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
+    }
+  }
+  if (!any) return null;
+  g.putImageData(img, 0, 0);
+  return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
+}
