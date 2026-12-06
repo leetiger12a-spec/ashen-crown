@@ -1,73 +1,123 @@
-// 밸런스 기준표 계산기: npm run balance
-// 게임 코드의 수치(src/data/*.ts)를 직접 읽어 계산한다. 가정은 docs/design/01-balance.md 0장 참고.
-import { MD, IT } from '../src/data/defs.ts';
-import { CLS, GRADE } from '../src/data/content.ts';
+// 밸런스 기준표 계산기: npm run balance [-- --check]
+// 게임 코드의 수치(src/data/*.ts)와 능력치 함수(src/data/stats.ts)를 직접 읽어 계산한다.
+// 가정은 docs/design/01-balance.md, 02-equipment.md 0장 참고.
+import { MD, IT, DROP } from '../src/data/defs.ts';
+import { CLS, COLS } from '../src/data/content.ts';
+import { calcStats, setBonusOf, type Equip, type Gear as GearObj } from '../src/data/stats.ts';
 import { need, needV0, POT, OFFLINE, BOSS, SIM_FACTOR, huntXpMin, huntGoldMin } from '../src/data/balance.ts';
 
-type Gear = [string, number, number];   // [아이템, 강화, 등급]
+type G = [string, number, number];   // [아이템, 강화, 등급]
 type C = keyof typeof CLS;
 const MOVE = 3;          // 마리당 이동·줍기(초) 가정
 const RANGED_HIT = .4;   // 원거리 직업이 받는 피해 비율 가정
 const CRIT = 1.06;       // 치명타 10% × 1.6 평균 배율
+const g = (x: G): GearObj => ({ id: x[0], e: x[1], g: x[2] });
 
-function stat(c: C, lv: number, w: Gear, a: Gear) {
-  const k = CLS[c];
-  const atk = (6 + lv * 2.2 + IT[w[0]].atk! * GRADE[w[2]].m + w[1] * 2) * k.atk;
-  const def = (lv * .6 + IT[a[0]].def! * GRADE[a[2]].m + a[1] * 1.5) * k.def;
-  return { atk, def, hp: Math.round((80 + lv * 22) * k.hp), cd: k.cd, ranged: !!k.range };
-}
-function hunt(c: C, key: string, lv: number, w: Gear, a: Gear) {
-  const m = MD[key], s = stat(c, lv, w, a);
-  const hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT)), ttk = hits * s.cd;
-  const taken = Math.max(1, m.atk - s.def) * CRIT * (ttk / 1.4) * (s.ranged ? RANGED_HIT : 1);
-  const per = ttk + MOVE;
-  return { ttk, takenPct: taken / s.hp, xpMin: m.xp * 60 / per, goldMin: (m.gd[0] + m.gd[1]) / 2 * 60 / per };
+// 장비 단계: 컬렉션 가정과 세트 판정에 쓴다
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4 };
+/** 그 단계 장비로 고급 이하로 만들 수 있는 컬렉션은 완료했다고 가정 (희귀 이상이 필요한 것은 제외) */
+function expectedCol(tier: number, withNew: boolean): string[] {
+  const out: string[] = [];
+  COLS.forEach((c, i) => {
+    if (!withNew && i >= 9) return;
+    if (c.req.every(([id, gr]) => TIER[id] <= tier && gr <= 1)) c.req.forEach((_, j) => out.push(`${i}:${j}`));
+  });
+  return out;
 }
 
-// 레벨 구간별 사냥터 · 장비 (설계서 1-2와 동일)
-const BAND: [number, number, string, number, Gear, Gear][] = [
-  [1, 3, 'rat', 3, ['dagger', 0, 0], ['leather', 0, 0]], [3, 6, 'rat', 4, ['dagger', 0, 0], ['leather', 0, 0]],
-  [6, 9, 'wolf', 7, ['sword', 0, 0], ['leather', 2, 0]], [9, 12, 'gob', 10, ['sword', 2, 0], ['leather', 3, 0]],
-  [12, 15, 'skel', 13, ['sword', 4, 1], ['chain', 2, 0]], [15, 18, 'wraith', 16, ['great', 3, 1], ['chain', 3, 0]],
-  [18, 21, 'imp', 19, ['great', 4, 1], ['chain', 4, 1]], [21, 24, 'ghoul', 22, ['great', 6, 1], ['plate', 3, 1]],
-  [24, 28, 'dknight', 25, ['great', 6, 2], ['plate', 4, 1]],
+interface Band { a: number; b: number; k: string; lv: number; w: G; ar: G; acc?: [G, G] }
+const BAND: Band[] = [
+  { a: 1, b: 3, k: 'rat', lv: 3, w: ['dagger', 0, 0], ar: ['leather', 0, 0] },
+  { a: 3, b: 6, k: 'rat', lv: 4, w: ['dagger', 0, 0], ar: ['leather', 0, 0] },
+  { a: 6, b: 9, k: 'wolf', lv: 7, w: ['sword', 0, 0], ar: ['leather', 2, 0] },
+  { a: 9, b: 12, k: 'gob', lv: 10, w: ['sword', 2, 0], ar: ['leather', 3, 0] },
+  { a: 12, b: 15, k: 'skel', lv: 13, w: ['sword', 4, 1], ar: ['chain', 2, 0], acc: [['ring1', 0, 0], ['neck1', 0, 0]] },
+  { a: 15, b: 18, k: 'wraith', lv: 16, w: ['great', 3, 1], ar: ['chain', 3, 0], acc: [['ring1', 0, 0], ['neck1', 0, 0]] },
+  { a: 18, b: 21, k: 'imp', lv: 19, w: ['great', 4, 1], ar: ['chain', 4, 1], acc: [['ring1', 0, 1], ['neck1', 0, 1]] },
+  { a: 21, b: 24, k: 'ghoul', lv: 22, w: ['great', 6, 1], ar: ['plate', 3, 1], acc: [['ring2', 0, 0], ['neck2', 0, 0]] },
+  { a: 24, b: 28, k: 'dknight', lv: 25, w: ['great', 6, 2], ar: ['plate', 4, 1], acc: [['ring2', 0, 1], ['neck2', 0, 1]] },
 ];
+const bandTier = (b: Band) => Math.max(TIER[b.w[0]], TIER[b.ar[0]]);
+/** 01 기준(장신구·컬렉션 없음) / 02 전체 */
+const eqOld = (b: Band): Equip => ({ wep: g(b.w), arm: g(b.ar) });
+const eqNew = (b: Band): Equip => ({ ...eqOld(b), ring: b.acc ? g(b.acc[0]) : null, neck: b.acc ? g(b.acc[1]) : null });
+
+/** noSet: 세트 효과를 뺀 능력치(01 기준 비교용) */
+function statsOf(c: C, lv: number, eq: Equip, col: string[], noSet = false) {
+  const s = calcStats(lv, c, eq, col);
+  if (noSet) { const b = setBonusOf(eq); s.atk -= b.atk; s.def -= b.def; s.hp -= b.hp; }
+  return s;
+}
+function hunt(c: C, key: string, lv: number, eq: Equip, col: string[], noSet = false) {
+  const m = MD[key], s = statsOf(c, lv, eq, col, noSet), k = CLS[c], ranged = !!k.range;
+  const hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT)), ttk = hits * k.cd;
+  const taken = Math.max(1, m.atk - s.def) * CRIT * (ttk / 1.4) * (ranged ? RANGED_HIT : 1);
+  const per = ttk + MOVE;
+  return { ttk, takenPct: taken / s.hp, xpMin: m.xp * 60 / per, goldMin: (m.gd[0] + m.gd[1]) / 2 * 60 / per, killMin: 60 / per, atk: s.atk };
+}
 const sumNeed = (f: (l: number) => number, a: number, b: number) => { let t = 0; for (let l = a; l < b; l++) t += f(l); return t; };
 const n = (v: number) => Math.round(v).toLocaleString('en-US');
 
 console.log('## 레벨업 소요 (기사, 스킬 제외)\n');
-console.log('| 구간 | 사냥터 | 분당 경험치 | 필요 경험치(이전→현재) | 소요 분(이전→현재) | 누적 시간 |');
+console.log('| 구간 | 사냥터 | 분당 경험치(01 가정→02 가정) | 필요 경험치(01 곡선→현재) | 소요 분(01 가정→02 가정) | 누적 시간(02 가정) |');
 console.log('|---|---|---|---|---|---|');
-let tot = 0, tot0 = 0;
-for (const [a, b, k, lv, w, ar] of BAND) {
-  const h = hunt('knight', k, lv, w, ar), n0 = sumNeed(needV0, a, b), n1 = sumNeed(need, a, b);
-  tot0 += n0 / h.xpMin; tot += n1 / h.xpMin;
-  console.log(`| ${a}→${b} | ${MD[k].n} | ${n(h.xpMin)} | ${n(n0)}→${n(n1)} | ${n(n0 / h.xpMin)}→${n(n1 / h.xpMin)} | ${(tot / 60).toFixed(1)} |`);
+let tot = 0, totOld = 0, tot0 = 0;
+for (const b of BAND) {
+  const t = bandTier(b);
+  const h0 = hunt('knight', b.k, b.lv, eqOld(b), [], true), h1 = hunt('knight', b.k, b.lv, eqNew(b), expectedCol(t, true));
+  const n0 = sumNeed(needV0, b.a, b.b), n1 = sumNeed(need, b.a, b.b);
+  tot0 += n0 / h0.xpMin; totOld += n1 / h0.xpMin; tot += n1 / h1.xpMin;
+  console.log(`| ${b.a}→${b.b} | ${MD[b.k].n} | ${n(h0.xpMin)}→${n(h1.xpMin)} | ${n(n0)}→${n(n1)} | ${n(n1 / h0.xpMin)}→${n(n1 / h1.xpMin)} | ${(tot / 60).toFixed(1)} |`);
 }
 const TARGET = 8 * 60, real = tot / SIM_FACTOR, okLv = Math.abs(real - TARGET) / TARGET <= .15;
-console.log(`\nLv 28 도달 (계산값, 스킬 제외): 이전 ${(tot0 / 60).toFixed(1)}시간 → 현재 ${(tot / 60).toFixed(1)}시간`);
-console.log(`Lv 28 도달 (실측 보정 ÷${SIM_FACTOR}): 이전 ${(tot0 / SIM_FACTOR / 60).toFixed(1)}시간 → 현재 ${(real / 60).toFixed(1)}시간 (목표 ${TARGET / 60}시간 ±15%: ${okLv ? '통과' : '미달'})\n`);
+console.log(`\nLv 28 도달 (계산값, 스킬 제외): 01 가정(장신구·컬렉션 없음) ${(totOld / 60).toFixed(1)}시간 → 02 가정(예상 컬렉션·세트·장신구 포함) ${(tot / 60).toFixed(1)}시간 (이전 곡선 ${(tot0 / 60).toFixed(1)}시간)`);
+console.log(`Lv 28 도달 (실측 보정 ÷${SIM_FACTOR}): 01 가정 ${(totOld / SIM_FACTOR / 60).toFixed(1)}시간 → 02 가정 ${(real / 60).toFixed(1)}시간 (목표 ${TARGET / 60}시간 ±15%: ${okLv ? '통과' : '미달'})\n`);
 
-console.log('## 직업별 사냥 효율 (현재 수치)\n\n| 몬스터 | Lv | 직업 | 처치(초) | 1마리당 받는 피해 | 분당 경험치 | 분당 골드 |\n|---|---|---|---|---|---|---|');
-for (const [, , k, lv, w, a] of BAND) for (const c of Object.keys(CLS) as C[]) {
-  const h = hunt(c, k, lv, w, a);
-  console.log(`| ${MD[k].n} | ${lv} | ${CLS[c].n} | ${h.ttk.toFixed(1)} | ${Math.round(h.takenPct * 100)}% | ${n(h.xpMin)} | ${n(h.goldMin)} |`);
+console.log('## 새 장비가 더하는 공격력 (기사, 같은 레벨대)\n\n| Lv | 기준(장신구·세트 없음, 기존 컬렉션 0~8) | 02(장신구·세트·새 컬렉션 9~13 포함) | 증가 |\n|---|---|---|---|');
+let maxUp = 0;
+for (const b of BAND) {
+  const t = bandTier(b), a0 = statsOf('knight', b.lv, eqOld(b), expectedCol(t, false), true).atk, a1 = calcStats(b.lv, 'knight', eqNew(b), expectedCol(t, true)).atk;
+  maxUp = Math.max(maxUp, a1 / a0 - 1);
+  console.log(`| ${b.lv} | ${n(a0)} | ${n(a1)} | +${((a1 / a0 - 1) * 100).toFixed(1)}% |`);
+}
+const okUp = maxUp <= .15;
+console.log(`\n최대 증가 +${(maxUp * 100).toFixed(1)}% (목표 +15% 이내: ${okUp ? '통과' : '미달'})\n`);
+
+console.log('## 장신구 획득 주기 (한 부위를 처음 얻는 평균 사냥 시간, 직업 기사)\n\n| 단계 | 부위 | 드롭 몬스터 | 평균 드롭률 | 분당 처치(보정 후) | 평균 획득(분) |\n|---|---|---|---|---|---|');
+let okAcq = true;
+for (const [tier, pieces] of [[2, ['ring1', 'neck1']], [3, ['ring2', 'neck2']]] as [number, string[]][]) {
+  for (const id of pieces) {
+    const mons = Object.keys(DROP).filter(k => DROP[k].some(([i]) => i === id));
+    const rows = mons.map(k => ({ k, p: DROP[k].find(([i]) => i === id)![1], band: BAND.find(b => b.k === k)! }));
+    const p = rows.reduce((a, r) => a + r.p, 0) / rows.length;
+    const rate = rows.reduce((a, r) => a + hunt('knight', r.k, r.band.lv, eqNew(r.band), expectedCol(bandTier(r.band), true)).killMin, 0) / rows.length * SIM_FACTOR;
+    const min = 1 / (rate * p);
+    if (min < 30 || min > 90) okAcq = false;
+    console.log(`| ${tier} | ${IT[id].n} | ${mons.map(k => MD[k].n).join('·')} | ${(p * 100).toFixed(2)}% | ${rate.toFixed(1)} | ${n(min)} |`);
+  }
+}
+console.log(`\n목표 30~90분: ${okAcq ? '통과' : '미달'}\n`);
+
+console.log('## 직업별 사냥 효율 (02 가정)\n\n| 몬스터 | Lv | 직업 | 처치(초) | 1마리당 받는 피해 | 분당 경험치 | 분당 골드 |\n|---|---|---|---|---|---|---|');
+for (const b of BAND) for (const c of Object.keys(CLS) as C[]) {
+  const h = hunt(c, b.k, b.lv, eqNew(b), expectedCol(bandTier(b), true));
+  console.log(`| ${MD[b.k].n} | ${b.lv} | ${CLS[c].n} | ${h.ttk.toFixed(1)} | ${Math.round(h.takenPct * 100)}% | ${n(h.xpMin)} | ${n(h.goldMin)} |`);
 }
 
 console.log('\n## 휴식 보상 (분당, 실사냥의 ' + OFFLINE.ratio * 100 + '%)\n\n| Lv | 실사냥 추정 경험치/골드 | 휴식 보상 경험치/골드 | 최대 휴식(' + OFFLINE.maxMin / 60 + '시간) 시 오르는 레벨 |\n|---|---|---|---|');
 for (const lv of [5, 10, 15, 20, 25]) {
-  const x = huntXpMin(lv) * OFFLINE.ratio, g = huntGoldMin(lv) * OFFLINE.ratio;
+  const x = huntXpMin(lv) * OFFLINE.ratio, gd = huntGoldMin(lv) * OFFLINE.ratio;
   let left = x * OFFLINE.maxMin, l = lv; while (left >= need(l)) { left -= need(l); l++; }
-  console.log(`| ${lv} | ${n(huntXpMin(lv))} / ${n(huntGoldMin(lv))} | ${n(x)} / ${n(g)} | +${(l - lv + left / need(l)).toFixed(1)} |`);
+  console.log(`| ${lv} | ${n(huntXpMin(lv))} / ${n(huntGoldMin(lv))} | ${n(x)} / ${n(gd)} | +${(l - lv + left / need(l)).toFixed(1)} |`);
 }
 
 console.log('\n## 보스 (기본 공격만, 장판·소환·스킬 제외)\n\n| 보스 | 직업 | Lv | 처치(초) | 보스 평타 초당 피해 | 물약 1개 회복 | 물약 없이 버팀(초) | 필요 물약(추정) |\n|---|---|---|---|---|---|---|---|');
-for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]]] as [string, number, Gear, Gear][]) {
+for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]]] as [string, number, G, G][]) {
   for (const c of Object.keys(CLS) as C[]) {
-    const m = MD[k], s = stat(c, lv, w, a), hp = m.hp * (BOSS.hpMul[k] || 1);
-    const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / s.cd), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (s.ranged ? RANGED_HIT : 1);
+    const m = MD[k], s = calcStats(lv, c, { wep: g(w), arm: g(a) }, []), kk = CLS[c], hp = m.hp * (BOSS.hpMul[k] || 1);
+    const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
     const pot = Math.round(s.hp * POT.redPct), needPot = Math.max(0, Math.ceil((inc * ttk - s.hp * .6) / pot));
-    console.log(`| ${m.n} | ${CLS[c].n} | ${lv} | ${Math.round(ttk)} | ${Math.round(inc)} | ${pot} | ${Math.round(s.hp / inc)} | ${needPot} |`);
+    console.log(`| ${m.n} | ${kk.n} | ${lv} | ${Math.round(ttk)} | ${Math.round(inc)} | ${pot} | ${Math.round(s.hp / inc)} | ${needPot} |`);
   }
 }
-if (process.argv.includes('--check') && !okLv) process.exit(1);
+if (process.argv.includes('--check') && !(okLv && okUp && okAcq)) process.exit(1);

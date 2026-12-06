@@ -6,11 +6,11 @@ export type ClsId = 'knight' | 'archer' | 'mage';
 export interface ClsDef { n: string; desc: string; range: number; cd: number; proj?: ProjKind; hp: number; mp: number; atk: number; def: number; wep: string[]; arm: string[] }
 export type ProjKind = 'fire' | 'arrow' | 'bolt' | 'frost';
 export const CLS: Record<ClsId, ClsDef> = {
-  knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷'] },
-  archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'], arm: ['가죽 조끼', '요정 사슬옷', '은빛 경갑'] },
-  mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'], arm: ['견습 로브', '마력의 로브', '대마법사의 로브'] },
+  knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷', '잿불 판갑'] },
+  archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'], arm: ['가죽 조끼', '요정 사슬옷', '은빛 경갑', '잿불 경갑'] },
+  mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'], arm: ['견습 로브', '마력의 로브', '대마법사의 로브', '잿불 로브'] },
 };
-export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate'];
+export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
@@ -49,6 +49,7 @@ export function rollGrade(bonus = 0) {
 
 // 컬렉션: 지정한 장비(종류+등급)를 등록하면 영구 능력치
 export interface ColDef { n: string; req: [string, number][]; b: { atk?: number; def?: number; hp?: number } }
+// 주의: P.col 은 "컬렉션번호:칸번호"로 저장된다. 이 배열은 뒤에 추가만 하고, 순서를 바꾸거나 중간에 끼우지 않는다.
 export const COLS: ColDef[] = [
   { n: '견습 기사의 첫걸음', req: [['dagger', 0], ['leather', 0]], b: { hp: 20 } },
   { n: '손때 묻은 무장', req: [['dagger', 1], ['leather', 1]], b: { atk: 2, def: 1 } },
@@ -59,6 +60,20 @@ export const COLS: ColDef[] = [
   { n: '영웅의 증표', req: [['sword', 3], ['chain', 3]], b: { atk: 9, def: 3 } },
   { n: '잿불의 계승자', req: [['ember', 0]], b: { atk: 10, hp: 120 } },
   { n: '전설의 시작', req: [['great', 4]], b: { atk: 16, def: 5, hp: 160 } },
+  // ---- 02 장비 확장에서 추가 (번호 9~13)
+  { n: '기사단의 인장', req: [['ring1', 0], ['neck1', 0]], b: { atk: 1, hp: 30 } },
+  { n: '은빛의 맹세', req: [['ring2', 1], ['neck2', 1]], b: { atk: 2, def: 1, hp: 40 } },
+  { n: '잿불의 갑주', req: [['ashen', 0]], b: { def: 3, hp: 30 } },
+  { n: '불씨를 품은 손', req: [['ring3', 0], ['neck3', 0]], b: { atk: 4, hp: 30 } },
+  { n: '전설의 장신구', req: [['ring2', 4]], b: { atk: 3, def: 2, hp: 20 } },
+];
+
+// 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
+export interface SetDef { id: string; n: string; pieces: string[]; b2: { atk?: number; def?: number; hp?: number }; b4: { atk?: number; def?: number; hp?: number } }
+export const SETS: SetDef[] = [
+  { id: 'guard', n: '기사단', pieces: ['sword', 'chain', 'ring1', 'neck1'], b2: { atk: 2 }, b4: { atk: 3, def: 2, hp: 30 } },
+  { id: 'silver', n: '은빛 맹세', pieces: ['great', 'plate', 'ring2', 'neck2'], b2: { atk: 3, def: 1 }, b4: { atk: 4, def: 3, hp: 60 } },
+  { id: 'ashen', n: '잿불', pieces: ['ember', 'ashen', 'ring3', 'neck3'], b2: { atk: 6, def: 2, hp: 40 }, b4: { atk: 12, def: 5, hp: 100 } },
 ];
 
 // 메인 퀘스트: kill(몬스터 c마리) / talk(상인) / level(레벨 c 달성)

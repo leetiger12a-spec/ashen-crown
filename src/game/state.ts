@@ -4,7 +4,8 @@ import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type Pro
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needV0 } from '../data/balance';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
 
-export interface Gear { id: string; e: number; g: number }
+import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
+export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
@@ -26,7 +27,7 @@ export const NPC = { x: TC.x - 2.5, y: TC.y - 1.5 };
 export const P = {
   cls: 'knight' as ClsId,
   x: START.x, y: START.y, lv: 1, xp: 0, hp: 100, mp: 30, gold: 60,
-  wep: { id: 'dagger', e: 0, g: 0 } as Gear | null, arm: null as Gear | null,
+  wep: { id: 'dagger', e: 0, g: 0 } as Gear | null, arm: null as Gear | null, ring: null as Gear | null, neck: null as Gear | null,
   inv: { red: 5, blue: 2, ret: 1 } as Record<string, number>, gear: [] as Gear[], boss: 0,
   col: [] as string[],                                     // 컬렉션 등록 "컬렉션번호:요구번호"
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
@@ -39,21 +40,19 @@ export const P = {
   walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
-export function colBonus() {
-  const b = { atk: 0, def: 0, hp: 0 };
-  COLS.forEach((c, i) => { if (c.req.every((_, j) => P.col.includes(`${i}:${j}`))) { b.atk += c.b.atk || 0; b.def += c.b.def || 0; b.hp += c.b.hp || 0; } });
-  return b;
-}
-const gm = (x: Gear | null) => x ? GRADE[x.g || 0].m : 1;
+export const colBonus = () => colBonusOf(P.col);
+export const setBonus = () => setBonusOf(P);
+export const setCount = () => setCounts(P);
+const stats = () => calcStats(P.lv, P.cls, P, P.col);
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
-export const maxHp = () => Math.round((80 + P.lv * 22) * cls().hp) + colBonus().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
+export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
 export { need };
 IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
-export const atk = () => (6 + P.lv * 2.2 + (P.wep ? IT[P.wep.id].atk! * gm(P.wep) + P.wep.e * 2 : 0)) * cls().atk + colBonus().atk;
-export const def = () => (P.lv * .6 + (P.arm ? IT[P.arm.id].def! * gm(P.arm) + P.arm.e * 1.5 : 0)) * cls().def + colBonus().def;
+export const atk = () => stats().atk;
+export const def = () => stats().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
 export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
 export function setClass(c: ClsId) { P.cls = c; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
@@ -247,17 +246,18 @@ export function sell(i: number) {
 }
 export function equip(i: number) {
   const x = P.gear[i]; if (!x) return;
-  const slot = IT[x.id].k === 'wep' ? 'wep' : 'arm';
+  const k = IT[x.id].k; if (k === 'use') return;
+  const slot = k;
   P.gear.splice(i, 1); const old = P[slot]; if (old) P.gear.push(old); P[slot] = x;
   hooks.msg(`${GRADE[x.g].n} ${gn(x)} 장착`, GRADE[x.g].c); hooks.dirty(); save();
 }
 // 강화 포함 실효 능력치
-const gval = (x: Gear) => { const it = IT[x.id]; return it.k === 'wep' ? it.atk! * GRADE[x.g].m + x.e * 2 : it.def! * GRADE[x.g].m + x.e * 1.5; };
+const gval = gearValue;
 export function equipBest() {
   let n = 0;
-  for (const slot of ['wep', 'arm'] as const) {
+  for (const slot of SLOTS) {
     let bi = -1, bv = P[slot] ? gval(P[slot]!) : -1;
-    P.gear.forEach((x, i) => { if ((IT[x.id].k === 'wep') === (slot === 'wep') && gval(x) > bv) { bv = gval(x); bi = i; } });
+    P.gear.forEach((x, i) => { if (IT[x.id].k === slot && gval(x) > bv) { bv = gval(x); bi = i; } });
     if (bi >= 0) { equip(bi); n++; }
   }
   if (!n) hooks.msg('이미 가장 좋은 장비를 착용하고 있다.', '#a99fae');
@@ -529,7 +529,7 @@ export function load() {
     if (s && s.lv) {
       for (const k of SAVE_KEYS) if (s[k] !== undefined) (P as Record<string, unknown>)[k] = s[k];
       // 예전 저장본: 등급 없는 장비는 일반
-      for (const x of [P.wep, P.arm, ...P.gear]) if (x && x.g === undefined) x.g = 0;
+      for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass();
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needV0(P.lv)) * need(P.lv)); P.bv = BAL_VER; }

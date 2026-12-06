@@ -2,7 +2,7 @@
 // tools/balance.ts 가 이 파일을 직접 읽어 기준표를 계산한다.
 
 /** 경험치 곡선: 기본 22×Lv^1.85 에 레벨이 오를수록 커지는 배율(Lv1 ×1 → Lv28 ×(1+XP_RAMP)) */
-export const XP_BASE = 22, XP_EXP = 1.85, XP_RAMP = 9.9;
+export const XP_BASE = 22, XP_EXP = 1.85, XP_RAMP = 12.6;
 export const xpMul = (l: number) => 1 + XP_RAMP * Math.min(1, (l - 1) / 27);
 export const need = (l: number) => Math.floor(XP_BASE * l ** XP_EXP * xpMul(l));
 /** 바뀌기 전 경험치 곡선(저장본 변환용) */

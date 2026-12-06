@@ -1,6 +1,7 @@
 import { Scene } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
-import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, type ClsId } from './data/content';
+import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
+import { gearText, SLOT_NAME } from './data/stats';
 import { portrait } from './render/chars';
 import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
@@ -34,10 +35,16 @@ S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent
 /* ---------- 패널 ---------- */
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
 const row = (col: string, name: string, desc: string, btn: string) => `<li><i style="background:${col}"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
-const gstat = (x: S.Gear) => { const it = IT[x.id], m = GRADE[x.g].m; return it.k === 'wep' ? `공격 +${Math.round(it.atk! * m + x.e * 2)}` : `방어 +${+(it.def! * m + x.e * 1.5).toFixed(1)}`; };
+const gstat = gearText;
 const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
 const X = '<button data-a="close">닫기</button>';
 
+// 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
+function setLine() {
+  const n = S.setCount(), fx = (b: { atk?: number; def?: number; hp?: number }) => [b.atk && `공격 +${b.atk}`, b.def && `방어 +${b.def}`, b.hp && `체력 +${b.hp}`].filter(Boolean).join(' ');
+  const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
+  return `<p class="setl">${rows.join('') || '<span>같은 단계 장비를 2개 · 4개 맞추면 세트 효과 (기사단 · 은빛 맹세 · 잿불)</span>'}</p>`;
+}
 function renderPanel() {
   let h = '';
   if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div><ul class="help">
@@ -57,7 +64,8 @@ function renderPanel() {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
-      <div class="eq"><div><small>무기</small>${gline(P.wep)}</div><div><small>갑옷</small>${gline(P.arm)}</div><button class="hl" data-a="best">최고 장비 장착</button></div>
+      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
+      ${setLine()}
       <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
