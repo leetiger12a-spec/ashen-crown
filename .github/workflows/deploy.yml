@@ -2,13 +2,15 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
+# PR 은 검사만 하고 배포하지 않는다. main 배포끼리만 겹치면 취소
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -20,11 +22,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # 07 테스트 자동화: 단위 + 브라우저 테스트를 모두 통과해야 배포
+      - run: npm run test:unit
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:

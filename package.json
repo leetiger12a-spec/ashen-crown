@@ -7,12 +7,18 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "balance": "node tools/balance.ts"
+    "balance": "node tools/balance.ts",
+    "test": "npm run test:unit && npm run build && npm run test:e2e",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.ts",
+    "sim": "node tests/sim/sim.ts",
+    "metrics": "node tests/metrics/metrics.ts"
   },
   "dependencies": {
     "pixi.js": "^8.23.0"
   },
   "devDependencies": {
+    "playwright": "1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }

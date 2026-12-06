@@ -1,0 +1,39 @@
+// 브라우저 테스트 공통: 빌드 결과(dist)를 vite preview 로 띄우고 Playwright 로 연다.
+import { spawn, type ChildProcess } from 'node:child_process';
+import { chromium, devices, type Browser, type Page } from 'playwright';
+
+export const PORT = 4179, URL = `http://localhost:${PORT}/`;
+export const KEY = 'ashen-crown-iso-v1';
+let server: ChildProcess | null = null;
+
+export async function startServer() {
+  server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' });
+  for (let i = 0; i < 100; i++) {
+    try { if ((await fetch(URL)).ok) return; } catch { /* 아직 안 뜸 */ }
+    await new Promise(r => setTimeout(r, 200));
+  }
+  throw new Error('vite preview 가 뜨지 않음 (먼저 npm run build)');
+}
+export function stopServer() { server?.kill(); server = null; }
+
+// WebGL 은 소프트웨어 렌더링(GPU 없는 환경)
+export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+
+/** 저장본을 심고 게임을 연다. save 가 null 이면 새 게임. errs 에 페이지 오류가 쌓인다 */
+export async function open(b: Browser, save: object | null, phone = false): Promise<{ page: Page; errs: string[] }> {
+  const ctx = await b.newContext(phone ? { ...devices['Pixel 7 landscape'] } : { viewport: { width: 640, height: 360 } });
+  await ctx.addInitScript(([key, s]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1'); localStorage.clear();
+    if (s) localStorage.setItem(key as string, JSON.stringify(s));
+  }, [KEY, save] as const);
+  const page = await ctx.newPage(), errs: string[] = [];
+  page.on('pageerror', e => errs.push(e.message));
+  await page.goto(URL);
+  await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
+  return { page, errs };
+}
+
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+/** 테스트용 저장본 */
+export const saveOf = (o: object) => ({ cls: 'knight', lv: 10, xp: 0, hp: 9999, mp: 9999, gold: 0, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'leather', e: 0, g: 0 }, inv: { red: 50, blue: 50 }, gear: [], q: { i: 99, c: 0 }, daily: { date: today(), prog: {}, got: {} }, att: { day: 2, date: today() }, ts: Date.now(), kills: 0, x: 50.5, y: 20.5, ...o });
