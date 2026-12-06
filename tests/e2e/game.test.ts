@@ -121,3 +121,35 @@ test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('자동 사냥: 마을 안에서 켜도 멈추지 않고 사냥터로 나가 사냥한다 (07에서 발견한 멈춤 버그)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    // 고블린 사냥터에서 한 마리 잡아 거점을 만든 뒤 마을로 이동
+    P.x = S.START.x; P.y = S.START.y; P.auto = true;
+    const k0 = P.kills; let firstKill = -1;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); if (P.kills > k0 && firstKill < 0) firstKill = t; }
+    return { kills: P.kills - k0, firstKill: Math.round(firstKill) };
+  });
+  assert.ok(r.kills >= 5, `마을에서 시작해 90초 동안 처치 ${r.kills}마리 (첫 처치 ${r.firstKill}초)`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('자동 사냥: 주변에 몬스터가 없는 곳에서도 거점으로 돌아와 계속 사냥한다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, gob = S.mons.find((m: any) => m.key === 'gob');
+    P.x = gob.sx; P.y = gob.sy; S.toggleAuto();
+    for (let t = 0; t < 20; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    // 처치한 적이 있는 상태에서 사냥터 밖 먼 곳으로 순간이동
+    P.tgt = null; P.path = []; P.x = gob.sx + (gob.sx > 40 ? -25 : 25); P.y = gob.sy;
+    const k0 = P.kills;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return P.kills - k0;
+  });
+  assert.ok(r >= 5, `복귀 후 90초 처치 ${r}마리`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
