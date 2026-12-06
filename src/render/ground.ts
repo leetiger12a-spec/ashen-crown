@@ -95,7 +95,9 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       const fine = N(tx * 7, ty * 7), grain = hsh(sx, sy) - .5;
       let r = 0, gg = 0, b = 0;
       if (k === 2) {
-        let land = 0; for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (gt(jx + ox, jy + oy) !== 2) land++;
+        // 물가 거리: 두 반지름 원 위 12점의 땅 비율(부드러운 지형 판정 gts) → 계단 없는 얕은 물 띠
+        let land = 0; for (let a = 0; a < 12; a++) { const rr = a < 6 ? .38 : .8, an = a * 1.047 + (a < 6 ? 0 : .52); if (gts(jx + Math.cos(an) * rr, jy + Math.sin(an) * rr) !== 2) land += a < 6 ? 1 : .5; }
+        land = Math.min(4, land * 4 / 6);
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
         // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
@@ -133,7 +135,12 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         if (gt(jx + .3, jy) === 0 || gt(jx, jy + .3) === 0) { if (fine > .62) { r = 80; gg = 120; b = 54; } }
         if (k === 8) { if (Math.abs(N(tx * 2.2, ty * 2.2) - .5) < .014) { r *= .5; gg *= .5; b *= .55; } const blood = N(tx * .9 + 50, ty * .9); if (blood > .8) { r += 14; gg -= 6; b -= 4; } }
       } else {
-        const p = PAL[k], m = N(tx * .5 + 3, ty * .5);
+        let p = PAL[k]; const m = N(tx * .5 + 3, ty * .5);
+        if (k === 0 || k === 4) {   // 풀밭↔숲 바닥: 주변 판정 비율로 색을 섞어 톱니 경계 없앰
+          let f = 0; for (let a = 0; a < 8; a++) if (gts(jx + Math.cos(a * .785) * .45, jy + Math.sin(a * .785) * .45) === 4) f++;
+          f = (f + (k === 4 ? 8 : 0)) / 16; const A = PAL[0], B = PAL[4];
+          p = [[A[0][0] + (B[0][0] - A[0][0]) * f, A[0][1] + (B[0][1] - A[0][1]) * f, A[0][2] + (B[0][2] - A[0][2]) * f], [A[1][0] + (B[1][0] - A[1][0]) * f, A[1][1] + (B[1][1] - A[1][1]) * f, A[1][2] + (B[1][2] - A[1][2]) * f]];
+        }
         r = p[0][0] + (p[1][0] - p[0][0]) * m; gg = p[0][1] + (p[1][1] - p[0][1]) * m; b = p[0][2] + (p[1][2] - p[0][2]) * m;
         const T = GTX[k];
         if (T) {   // 질감 두 벌(다른 위치·좌우 반전)을 노이즈로 섞어 반복 무늬를 숨김

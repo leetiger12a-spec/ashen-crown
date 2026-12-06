@@ -26,6 +26,7 @@ try {
     scene.time = +ts;
   }, [xs, ys, zs, ts, ns, ks]);
   if (process.env.HIDE) await page.evaluate(h => { const sc = (window as any).__game.scene; for (const k of h.split(',')) sc[k].visible = false; }, process.env.HIDE);
+  if (process.env.NOUI) await page.addStyleTag({ content: 'body > *:not(#game) { display: none !important } #game > *:not(canvas) { display: none !important }' });
   await page.waitForTimeout(2500);   // 지면 청크 굽기 대기
   await page.screenshot({ path: out });
 } finally { await b.close(); stopServer(); }
