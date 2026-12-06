@@ -25,11 +25,11 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[1].position = .65
     # 고전 스프라이트풍: 아주 고운 2차 노이즈로 때·긁힘 같은 잔결(색 얼룩 + 요철)
     f = nt.nodes.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = scale * 5; f.inputs['Detail'].default_value = 4
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .55; mr.inputs['To Max'].default_value = 1.25
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .82; mr.inputs['To Max'].default_value = 1.1
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
     nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(f.outputs['Fac'], mr.inputs['Value'])
     nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .12; ao.samples = 8   # 틈새 어둡게(고전 스프라이트의 깊은 음영)
-    am = nt.nodes.new('ShaderNodeMapRange'); am.inputs['To Min'].default_value = .25
+    am = nt.nodes.new('ShaderNodeMapRange'); am.inputs['To Min'].default_value = .12
     m2 = nt.nodes.new('ShaderNodeMix'); m2.data_type = 'RGBA'; m2.blend_type = 'MULTIPLY'; m2.inputs['Factor'].default_value = 1
     nt.links.new(ao.outputs['AO'], am.inputs['Value']); nt.links.new(mx.outputs['Result'], m2.inputs['A']); nt.links.new(am.outputs['Result'], m2.inputs['B'])
     nt.links.new(m2.outputs['Result'], b.inputs['Base Color'])
@@ -38,18 +38,19 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, bump * 1.5)
     nt.links.new(ad.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
-BONE = mat('bone', (.3, .26, .19), (.64, .58, .46), .55, scale=14, bump=.25)
+BONE = mat('bone', (.33, .32, .28), (.88, .86, .78), .4, scale=14, bump=.2)
 RUST = mat('rust', (.12, .07, .04), (.36, .2, .1), .5, .7, scale=10, bump=.5)
 IRON = mat('iron', (.30, .28, .26), (.55, .52, .48), .35, .9, scale=20, bump=.15)
-CLOTH = mat('cloth', (.10, .07, .09), (.30, .20, .22), .95, scale=6, bump=.4)
+CLOTH = mat('cloth', (.14, .02, .02), (.38, .05, .04), .85, scale=6, bump=.3)
 LEATH = mat('leather', (.16, .09, .05), (.32, .2, .1), .7, scale=12, bump=.2)
 DARK = mat('socket', (.02, .02, .02), (.05, .04, .04), .9)
 EYE = mat('eye', 0, 0, emit=(1, .38, .08))
 GOB = mat('gob', (.2, .3, .1), (.4, .5, .22), .7, scale=12, bump=.3)
 GHOUL = mat('ghoul', (.28, .3, .26), (.5, .5, .42), .6, scale=16, bump=.5)
 PLATE = mat('plate', (.08, .08, .1), (.22, .21, .25), .35, .9, scale=18, bump=.3)
+HELM = mat('helm', (.08, .07, .065), (.3, .24, .18), .45, .8, scale=9, bump=.45)   # 녹 번진 쇠 투구
 RED = mat('red', 0, 0, emit=(1, .15, .05))
-LIMB, THICK = {'skel': (BONE, 1.15), 'gob': (GOB, 2.4), 'ghoul': (GHOUL, 1.9), 'dknight': (PLATE, 2.6)}[KIND]
+LIMB, THICK = {'skel': (BONE, 1.5), 'gob': (GOB, 2.4), 'ghoul': (GHOUL, 1.9), 'dknight': (PLATE, 2.6)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     rot = kw.pop('rotation', rot)
@@ -83,7 +84,7 @@ def blob(balls, m, parent):
     """메타볼 덩어리 → 메시. balls: (위치, 반지름, 늘림비)"""
     mb = bpy.data.metaballs.new('blob'); mb.resolution = .02; mb.threshold = .6
     for loc, r, st in balls:
-        e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = loc; e.radius = r; e.size_x, e.size_y, e.size_z = [1.55 * v for v in st]   # 측정: 지름 ≈ 1.14 × 반지름 × size
+        e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = loc; e.radius = r; e.size_x, e.size_y, e.size_z = [1.5 * v for v in st]   # 측정: 지름 ≈ 1.14 × 반지름 × size
     o = bpy.data.objects.new(f'mb{len(bpy.data.metaballs)}x', mb); sc.collection.objects.link(o); mb.materials.append(m)   # 이름 달리해야 메타볼끼리 합쳐지지 않음
     bpy.context.view_layer.update()
     if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
@@ -109,24 +110,24 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
         rod([(x * .03, -.1, 1.5), (x * .14, -.06, 1.51), (x * .25, .0, 1.49)], .016, BONE, chest, .8)   # 쇄골
         part('uv_sphere', (x * .14, .11, 1.38), (.08, .02, .1), BONE, chest, rot=(0, 0, R(x * 10)))      # 어깨뼈
     rod([(0, -.13, 1.49), (0, -.14, 1.36), (0, -.12, 1.24)], .018, BONE, chest, .6)                  # 흉골
-    part('uv_sphere', (0, .01, 1.6), (.045, .045, .06), BONE, chest)                                 # 목뼈
+    part('uv_sphere', (0, .02, 1.61), (.06, .06, .08), BONE, chest); part('uv_sphere', (0, .04, 1.54), (.055, .05, .05), BONE, chest)                                 # 목뼈
     blob([((0, .03, 1.79), .2, (.85, .95, .85)), ((0, -.07, 1.72), .15, (.8, .7, .8)), ((-.09, -.11, 1.68), .07, (1, 1, .7)),
-          ((.09, -.11, 1.68), .07, (1, 1, .7)), ((0, -.13, 1.63), .08, (1.1, .8, .8)), ((0, .1, 1.72), .1, (1, 1, 1))], BONE, head)  # 머리뼈(한 덩어리)
+          ((.09, -.11, 1.68), .07, (1, 1, .7)), ((0, -.13, 1.63), .08, (1.1, .8, .8)), ((0, .07, 1.73), .08, (1, 1, 1))], BONE, head)  # 머리뼈(한 덩어리)
     for x in (-1, 1):
-        part('uv_sphere', (x * .05, -.165, 1.74), (.032, .022, .03), DARK, head)                        # 눈구멍(깊게)
-        part('uv_sphere', (x * .05, -.18, 1.74), (.016, .01, .016), EYE, head)                        # 눈빛
-    part('cone', (0, -.19, 1.67), (1, .5, 1), DARK, head, radius1=.025, radius2=.005, depth=.05, rotation=(R(180), 0, 0))  # 콧구멍
-    part('cube', (0, -.13, 1.565), (.075, .055, .025), BONE, head, rot=(R(12), 0, 0))                # 아래턱(살짝 벌림)
+        part('uv_sphere', (x * .055, -.215, 1.75), (.038, .03, .035), DARK, head)                        # 눈구멍(깊게)
+        part('uv_sphere', (x * .055, -.235, 1.75), (.018, .012, .018), EYE, head)                        # 눈빛
+    part('cone', (0, -.235, 1.68), (1, .5, 1), DARK, head, radius1=.025, radius2=.005, depth=.05, rotation=(R(180), 0, 0))  # 콧구멍
+    part('cube', (0, -.165, 1.565), (.085, .06, .028), BONE, head, rot=(R(12), 0, 0))                # 아래턱(살짝 벌림)
     for i in range(6):
         tx = (i - 2.5) * .022
-        part('cube', (tx, -.185, 1.62), (.009, .008, .016), BONE, head)                               # 윗니
-        part('cube', (tx * .9, -.175, 1.59), (.008, .007, .013), BONE, head)                          # 아랫니
+        part('cube', (tx * 1.1, -.228, 1.625), (.011, .01, .018), BONE, head)                               # 윗니
+        part('cube', (tx, -.218, 1.592), (.01, .009, .014), BONE, head)                          # 아랫니
     # 녹슨 챙 투구(찌그러짐: 살짝 기울임)
-    part('cone', (0, .03, 1.95), (1, 1, 1), RUST, head, radius1=.2, radius2=.05, depth=.2, vertices=24, rotation=(R(-14), R(6), 0))
-    part('cylinder', (0, .02, 1.86), (.25, .25, .012), RUST, head, vertices=24, rotation=(R(-14), R(6), 0))
-    part('torus', (0, .02, 1.865), (.25, .25, .5), IRON, head, major_radius=1, minor_radius=.03, rotation=(R(-14), R(6), 0))  # 챙 테두리
-    part('uv_sphere', (-.27, .0, 1.5), (.12, .11, .07), RUST, chest, rot=(0, R(-25), 0))                # 오른 어깨 녹슨 견갑(비대칭 실루엣)
-    for k in range(3): part('torus', (-.27, .0, 1.47 - k * .035), (.12 - k * .01, .11, .2), IRON, chest, major_radius=1, minor_radius=.08, rotation=(0, R(-25), 0))
+    part('uv_sphere', (0, .07, 1.9), (.135, .145, .085), HELM, head, segments=20, ring_count=10, rotation=(R(-25), R(8), 0))   # 뒤로 젖혀 얹은 반구 쇠모자(얼굴이 보이게)
+    part('torus', (0, .07, 1.88), (.135, .145, .3), IRON, head, major_radius=1, minor_radius=.08, rotation=(R(-25), R(8), 0))   # 모자 테
+    part('cone', (0, .1, 2.0), (1, 1, 1), HELM, head, radius1=.03, radius2=.005, depth=.08, rotation=(R(-25), 0, 0))   # 꼭지
+    part('uv_sphere', (-.27, .0, 1.5), (.09, .085, .055), HELM, chest, rot=(0, R(-25), 0))                # 오른 어깨 녹슨 견갑(비대칭 실루엣)
+    for k in range(3): part('torus', (-.27, .0, 1.475 - k * .03), (.09 - k * .008, .085, .2), IRON, chest, major_radius=1, minor_radius=.08, rotation=(0, R(-25), 0))
     part('cube', (0, -.15, .99), (.035, .01, .03), IRON, hip)                                         # 버클
     # 허리 가죽띠 + 찢긴 천 자락(길이·각도 제각각)
     part('torus', (0, .01, .99), (.17, .13, .45), LEATH, hip, major_radius=1, minor_radius=.1)
@@ -135,10 +136,10 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
         ang = (i / 9) * 2 * math.pi + rng.uniform(-.2, .2); ln = rng.uniform(.1, .2)
         x, y = math.sin(ang) * .16, -math.cos(ang) * .12
         part('cube', (x, y, .93 - ln), (.035, .006, ln), CLOTH, hip, rot=(R(rng.uniform(-8, 8)), R(rng.uniform(-10, 10)), -ang))
-    for i in range(7):                                                                               # 등 뒤 너덜 망토 조각(길게, 실루엣)
-        ln = rng.uniform(.3, .5)
-        part('cube', ((i - 3) * .05, .17 + abs(i - 3) * .01, 1.5 - ln), (.028, .008, ln), CLOTH, chest, rot=(R(-8), R(rng.uniform(-8, 8)), R((i - 3) * 4)))
-    part('uv_sphere', (0, .14, 1.52), (.26, .08, .06), CLOTH, chest)                              # 어깨에 걸친 망토 윗단
+    for i in range(5):                                                                               # 등 뒤 너덜 망토 조각(길게, 실루엣)
+        ln = rng.uniform(.22, .38)
+        part('cube', ((i - 2) * .05, .17 + abs(i - 2) * .01, 1.55 - ln), (.028, .008, ln), CLOTH, chest, rot=(R(-8), R(rng.uniform(-8, 8)), R((i - 2) * 4)))
+    part('uv_sphere', (0, .12, 1.56), (.27, .09, .07), CLOTH, chest)                              # 어깨에 걸친 망토 윗단
 elif KIND == 'gob':   # 고블린: 작고 구부정, 큰 귀, 가죽 조끼
     part('uv_sphere', (0, .02, 1.25), (.22, .17, .26), GOB, chest); part('uv_sphere', (0, .0, .95), (.2, .15, .12), LEATH, hip)
     part('cube', (0, -.02, 1.22), (.23, .18, .18), LEATH, chest)
@@ -191,7 +192,7 @@ if KIND == 'skel':
     for k in (.3, .52, .7): part('cube', (-.3, -k, .825), (.03, .018, .012), DARK, sw, rot=(0, 0, R(30)))   # 이 빠진 홈
     part('cube', (-.3, -.08, .76), (.09, .02, .025), RUST, sw)                                   # 코등이
     part('cylinder', (-.3, -.01, .75), (.025, .025, .06), LEATH, sw, rot=(R(90), 0, 0))          # 손잡이
-    part('cylinder', (.38, -.02, .95), (.22, .22, .025), RUST, L['el_l'], rot=(0, R(90), 0), vertices=24)
+    part('cylinder', (.38, -.02, .95), (.22, .22, .025), mat('shield', (.04, .1, .13), (.12, .28, .3), .45, .6, scale=10, bump=.3), L['el_l'], rot=(0, R(90), 0), vertices=24)
     part('uv_sphere', (.41, -.02, .95), (.06, .06, .06), IRON, L['el_l'])                         # 방패 가운데 돌기
     part('torus', (.395, -.02, .95), (.22, .22, .22), IRON, L['el_l'], major_radius=1, minor_radius=.07, rotation=(0, R(90), 0))  # 쇠 테두리
     for k in range(6): part('uv_sphere', (.4, -.02 + .18 * math.cos(k), .95 + .18 * math.sin(k)), (.015,) * 3, IRON, L['el_l'])   # 징
@@ -229,6 +230,11 @@ def pose(anim, t):
         L['kn_l'].rotation_euler.x = L['kn_r'].rotation_euler.x = 1.2 * min(1, t * 2)
         L['hp_l'].rotation_euler.x = L['hp_r'].rotation_euler.x = -.9 * min(1, t * 2)
         L['sh_l'].rotation_euler.x = L['sh_r'].rotation_euler.x = -1.6 * t; head.rotation_euler.x = -.6 * t
+    if KIND == 'skel' and anim != 'die':   # 고전풍 자세: 구부정한 등, 굽힌 무릎, 벌린 다리, 앞으로 든 검
+        chest.rotation_euler.x += .12; head.rotation_euler.x -= .08; hip.location.z -= .03
+        for s_, k in (('l', -1), ('r', 1)):
+            L['hp_' + s_].rotation_euler.x -= .15; L['kn_' + s_].rotation_euler.x += .3; L['hp_' + s_].rotation_euler.y += k * .13
+        if anim in ('idle', 'walk'): L['sh_r'].rotation_euler.x -= .15; L['el_r'].rotation_euler.x -= .3
     return fall
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -237,8 +243,8 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('sun', (45, 0, 140), 6.0, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 낮 햇빛: 나무·건물과 같은 방향
-sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .2
+light('key', (45, 0, -65), 4.5, (1, .93, .8)); light('sun', (45, 0, 140), 1.2, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 고전풍: 앞쪽 주광 + 뒤쪽 햇빛은 윤곽용   # 낮 햇빛: 나무·건물과 같은 방향
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .15
 sc.view_settings.view_transform = 'Standard'
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2; sc.render.image_settings.file_format = 'PNG'
