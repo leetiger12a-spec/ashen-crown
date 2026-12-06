@@ -6,11 +6,11 @@ export interface DirSheet { fr: Texture[][]; ax: number; ay: number; scale: numb
 // 발 기준점(세로 비율): tools/art/creatures.py 의 meta.json
 const AY = { jelly: .6039, rat: .6039, wolf: .6039, wraith: .8118, lich: .8118, imp: .6039, wyrm: .6039 };
 const SHEETS: Record<string, { url: string; cell: number; cols: number; ax: number; ay: number; scale: number }> = {
-  skel: { url: new URL('../assets/skel.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .64 },
+  skel: { url: new URL('../assets/skel.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .512 },
   jelly: { url: new URL('../assets/jelly.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.jelly, scale: .32 },
   rat: { url: new URL('../assets/rat.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.rat, scale: .5 },
   wolf: { url: new URL('../assets/wolf.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.wolf, scale: .6 },
-  gob: { url: new URL('../assets/gob.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .54 },
+  gob: { url: new URL('../assets/gob.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .432 },
   ghoul: { url: new URL('../assets/ghoul.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .62 },
   dknight: { url: new URL('../assets/dknight.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .7 },
   wraith: { url: new URL('../assets/wraith.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.wraith, scale: .62 },

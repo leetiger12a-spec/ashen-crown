@@ -6,7 +6,7 @@ await startServer(); const b = await launch();
 try {
   const ctx = await b.newContext({ viewport: { width: 960, height: 540 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(([k, s]) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.clear(); localStorage.setItem(k as string, JSON.stringify(s)); }, [KEY, saveOf({ lv: 30, hp: 99999, cls: process.env.CLS || 'knight' })] as const);
-  const page = await ctx.newPage(); await page.goto(URL);
+  const page = await ctx.newPage(); await page.goto(URL + (process.env.QS ? (URL.includes('?') ? '&' : '?') + process.env.QS : ''));   // QS=nopaint 등 주소 옵션
   await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
   await page.evaluate(([xs, ys, zs, ts, ns, ks]) => {
     const { S, scene } = (window as any).__game, P = S.P;
