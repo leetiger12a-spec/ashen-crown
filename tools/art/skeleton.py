@@ -131,8 +131,9 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('key', (50, 0, 35), 4.6, (1, .82, .6)); light('rim', (65, 0, 200), 2.6, (.45, .6, 1)); light('fill', (70, 0, -60), 1.0, (1, 1, 1))
-sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value = .3
+light('sun', (45, 0, 140), 5.0, (1, .95, .85)); light('rim', (65, 0, 200), 1.2, (.7, .8, 1))   # 낮 햇빛: 나무·건물과 같은 방향
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .45
+sc.view_settings.view_transform = 'Standard'
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE; sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update()

@@ -1,6 +1,6 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
 import { loadProps } from './props';
-import { loadSheets, dir8, sheetCol, type DirSheet } from './sprites';
+import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
@@ -71,7 +71,6 @@ export class Scene {
     await tick();
     progress(.22, '괴물들을 깨우는 중');
     for (const k in MD) this.monTex[k] = bakeMonster(k, MD[k].col, MD[k].sz);
-    this.sheets = await loadSheets();
     for (const id of ['gold', ...Object.keys(IT)]) t['loot_' + id] = A.lootIcon(id, id === 'gold' ? '#e8c15a' : IT[id].col, id === 'gold' ? 'gold' : IT[id].k);
     this.rebakeKnight();
     await tick();
@@ -307,7 +306,7 @@ export class Scene {
       if (!vis) { if (e) { e.s.visible = false; e.sh.visible = false; e.cs.visible = false; } continue; }
       if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), cs: new Sprite(), d: 0, px: m.x, py: m.y }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.castL.addChild(e.cs); this.monS.set(m.id, e); }
       seen.add(m.id);
-      const sh8 = this.sheets[m.key];
+      const sh8 = sheetFor(m.key, this.sheets);
       if (sh8) {   // 8방향 시트: 이동 방향(공격 중엔 플레이어 쪽)으로 방향 고르기
         if (!m.dead) e.d = m.atkA > 0 ? dir8(P.x - m.x, P.y - m.y, e.d) : dir8(m.x - e.px, m.y - e.py, e.d);
         e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m))]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale);
