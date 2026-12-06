@@ -55,8 +55,11 @@ for (const [id, t] of Object.entries(TABLE)) test(`세트 ${id}: 1·2·3·4개 �
   assert.deepEqual(v(4), t.b4);
 });
 
-test('컬렉션 인덱스는 추가만 한다 (기존 0~13 이름 고정)', () => {
-  const names = ['기사단의 인장', '은빛의 맹세', '잿불의 갑주', '불씨를 품은 손', '전설의 장신구'];
-  assert.ok(COLS.length >= 14);
-  names.forEach((n, i) => assert.equal(COLS[9 + i].n, n));
+test('컬렉션 인덱스는 추가만 한다 (0~13 이름·요구 장비 고정: 저장본 P.col 보호)', () => {
+  const FIXED = COLS_FIXED;
+  assert.ok(COLS.length >= FIXED.length);
+  FIXED.forEach((f, i) => assert.equal(`${COLS[i].n}|${COLS[i].req.map(r => r.join(':')).join(',')}`, f, `컬렉션 ${i}`));
 });
+
+// 2026-12-06 시점 컬렉션 0~13 (이름|요구 장비:등급). 바꾸면 기존 저장본의 등록 기록이 다른 컬렉션으로 옮겨진다
+const COLS_FIXED: string[] = ["견습 기사의 첫걸음|dagger:0,leather:0","손때 묻은 무장|dagger:1,leather:1","기사단의 표식|sword:0,chain:0","푸른 광채|sword:2","강철 성벽|chain:2,plate:1","은빛 맹세|great:1","영웅의 증표|sword:3,chain:3","잿불의 계승자|ember:0","전설의 시작|great:4","기사단의 인장|ring1:0,neck1:0","은빛의 맹세|ring2:1,neck2:1","잿불의 갑주|ashen:0","불씨를 품은 손|ring3:0,neck3:0","전설의 장신구|ring2:4"];

@@ -40,6 +40,6 @@ const kb = (n: number) => (n / 1024).toFixed(1);
 const commit = (() => { try { return fs.readFileSync('.git/HEAD', 'utf8').startsWith('ref:') ? fs.readFileSync('.git/' + fs.readFileSync('.git/HEAD', 'utf8').slice(5).trim(), 'utf8').trim().slice(0, 7) : '-'; } catch { return '-'; } })();
 const row = `| ${new Date().toISOString().slice(0, 10)} | ${commit} | ${kb(total)} | ${kb(js)} | ${kb(mainJs)} | ${kb(img)} | ${kb(bytes)} | ${median(fast)} | ${median(slow)} |`;
 const out = 'docs/metrics.md';
-if (!fs.existsSync(out)) fs.writeFileSync(out, `# 용량·로딩 기준값\n\n\`npm run build && npm run metrics\`로 측정해 한 줄씩 추가한다. 로딩 = 페이지 요청부터 로딩 화면이 사라질 때까지(ms, 3회 중앙값). 휴대폰 화면 = Pixel 7 가로 에뮬레이션, 개발 환경(소프트웨어 렌더링) 기준이라 실제 휴대폰과 다를 수 있다. 제한 네트워크 = 다운로드 4Mbps · 업로드 1.5Mbps · 지연 80ms(직접 정한 값).\n\n| 날짜 | 커밋 | dist 전체(KB) | JS 합계(KB) | 메인 JS(KB) | 이미지(KB) | 첫 화면 전송량(KB) | 로딩(ms) | 로딩·제한 네트워크(ms) |\n|---|---|---|---|---|---|---|---|---|\n`);
+if (!fs.existsSync(out)) fs.writeFileSync(out, `# 용량·로딩 기준값\n\n\`npm run build && npm run metrics\`로 측정해 한 줄씩 추가한다. 로딩 = 페이지 요청부터 로딩 화면이 사라질 때까지(ms, 3회 중앙값). 휴대폰 화면 = Pixel 7 가로 에뮬레이션, 개발 환경(소프트웨어 렌더링) 기준이라 실제 휴대폰과 다를 수 있다. 제한 네트워크 = 다운로드 4Mbps · 업로드 1.5Mbps · 지연 80ms(직접 정한 값).\n\n| 날짜 | 커밋 | dist 전체(KB) | JS 합계(KB) | 메인 JS(KB) | 이미지(KB) | 첫 화면 리소스 합계(KB, 압축 해제 기준) | 로딩(ms) | 로딩·제한 네트워크(ms) |\n|---|---|---|---|---|---|---|---|---|\n`);
 fs.appendFileSync(out, row + '\n');
 console.log(row);

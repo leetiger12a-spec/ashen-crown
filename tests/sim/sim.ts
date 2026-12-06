@@ -25,36 +25,38 @@ const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 await startServer();
-const b = await launch(), rows: { cls: string; k: string; sim: number; calc: number; ratio: number; stuck: number; errs: number }[] = [];
+const b = await launch(), rows: { cls: string; k: string; sim: number; calc: number; ratio: number; stuck: number; deaths: number; red: number; why: string[]; errs: number }[] = [];
 try {
   for (const cls of Object.keys(CLS) as (keyof typeof CLS)[]) for (const [k, lv, w, a, r, n] of BANDS) {
     const col = colOf(Math.max(TIER[w![0]], TIER[a![0]])), eq = { wep: g(w), arm: g(a), ring: g(r), neck: g(n) };
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
-    const { page, errs } = await open(b, saveOf({ cls, lv, ...eq, col, opt: { hp: .5, ret: false } }));
+    // 02 측정(sim24)과 같은 저장본: 물약 500, 일일·출석 미완료 상태, 밸런스 버전 1
+    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false } }));
     const res = await page.evaluate(async ([k, MIN]) => {
       const { S } = (window as any).__game, P = S.P, home = () => S.mons.find((m: any) => m.key === k);
       P.x = home().sx; P.y = home().sy; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true;
-      const lv0 = P.lv, xp0 = P.xp; let dead = false, stuck = 0, last = 0, lastT = 0;
+      const lv0 = P.lv, xp0 = P.xp; let dead = false, deaths = 0, stuck = 0, last = 0, lastT = 0; const why: string[] = [];
       for (let t = 0; t < (MIN as number) * 60; t += .05) {
         S.update(.05);
         if (P.kills !== last) { last = P.kills; lastT = t; }
-        if (t - lastT > 60) { stuck++; lastT = t; }
-        if (P.dead && !dead) dead = true;
+        if (t - lastT > 60) { stuck++; lastT = t; why.push(`t${Math.round(t)} dead=${!!P.dead} auto=${P.auto} q=${P.qAuto} pos=${P.x.toFixed(1)},${P.y.toFixed(1)} tgt=${P.tgt ? P.tgt.key + (P.tgt.dead ? '(죽음)' : '') : '-'} path=${P.path.length} lv=${P.lv}`); }
+        if (P.dead && !dead) { dead = true; deaths++; }
         if (!P.dead && dead) { dead = false; P.x = home().sx; P.y = home().sy; P.auto = true; }
         if (Math.round(t * 20) % 200 === 0) await new Promise(r => setTimeout(r, 0));
       }
       let xp = P.xp - xp0; for (let l = lv0; l < P.lv; l++) xp += S.need(l);
-      return { xpMin: xp / (MIN as number), stuck };
+      return { xpMin: xp / (MIN as number), stuck, deaths, red: P.inv.red, why };
     }, [k, MIN] as const);
-    rows.push({ cls, k, sim: Math.round(res.xpMin), calc: Math.round(calc), ratio: +(res.xpMin / calc).toFixed(2), stuck: res.stuck, errs: errs.length });
+    rows.push({ cls, k, sim: Math.round(res.xpMin), calc: Math.round(calc), ratio: +(res.xpMin / calc).toFixed(2), stuck: res.stuck, deaths: res.deaths, red: res.red, why: res.why, errs: errs.length });
     console.error(JSON.stringify(rows.at(-1)));
     await page.context().close();
   }
 } finally { await b.close(); stopServer(); }
 
-console.log('\n| 직업 | 사냥터 | 시뮬 분당 경험치 | 계산값 | 비율 | 멈춤 | 오류 |\n|---|---|---|---|---|---|---|');
-for (const r of rows) console.log(`| ${CLS[r.cls as 'knight'].n} | ${MD[r.k].n} | ${r.sim} | ${r.calc} | ${r.ratio} | ${r.stuck} | ${r.errs} |`);
+console.log('\n| 직업 | 사냥터 | 시뮬 분당 경험치 | 계산값 | 비율 | 멈춤 | 사망 | 남은 물약 | 오류 |\n|---|---|---|---|---|---|---|---|---|');
+for (const r of rows) console.log(`| ${CLS[r.cls as 'knight'].n} | ${MD[r.k].n} | ${r.sim} | ${r.calc} | ${r.ratio} | ${r.stuck} | ${r.deaths} | ${r.red} | ${r.errs} |`);
+for (const r of rows) for (const w of r.why) console.log(`멈춤 ${r.cls}/${r.k}: ${w}`);
 const all = rows.map(r => r.ratio);
 console.log(`\n중앙값 ${median(all).toFixed(2)} (현재 SIM_FACTOR ${SIM_FACTOR}) · 평균 ${(all.reduce((a, x) => a + x, 0) / all.length).toFixed(2)} · 범위 ${Math.min(...all)}~${Math.max(...all)}`);
 for (const c of Object.keys(CLS)) console.log(`${CLS[c as 'knight'].n} 중앙값 ${median(rows.filter(r => r.cls === c).map(r => r.ratio)).toFixed(2)}`);

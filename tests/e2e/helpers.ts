@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { chromium, devices, type Browser, type Page } from 'playwright';
 
-export const PORT = 4179, URL = `http://localhost:${PORT}/`;
+export const PORT = +(process.env.PORT || 4179), URL = `http://localhost:${PORT}/`;
 export const KEY = 'ashen-crown-iso-v1';
 let server: ChildProcess | null = null;
 
