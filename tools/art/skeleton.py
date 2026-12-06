@@ -13,7 +13,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 R = math.radians
 
-def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
+def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None, grit=(.82, 1.1)):
     """두 색을 노이즈로 섞는 재질. 녹·때·얼룩 표현"""
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
@@ -25,7 +25,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[1].position = .65
     # 고전 스프라이트풍: 아주 고운 2차 노이즈로 때·긁힘 같은 잔결(색 얼룩 + 요철)
     f = nt.nodes.new('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = scale * 5; f.inputs['Detail'].default_value = 4
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .82; mr.inputs['To Max'].default_value = 1.1
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = grit[0]; mr.inputs['To Max'].default_value = grit[1]
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1
     nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(f.outputs['Fac'], mr.inputs['Value'])
     nt.links.new(cr.outputs['Color'], mx.inputs['A']); nt.links.new(mr.outputs['Result'], mx.inputs['B']); ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .12; ao.samples = 8   # 틈새 어둡게(고전 스프라이트의 깊은 음영)
@@ -38,7 +38,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=8., bump=.3, emit=None):
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = min(1, bump * 1.5)
     nt.links.new(ad.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
-BONE = mat('bone', (.33, .32, .28), (.88, .86, .78), .4, scale=14, bump=.2)
+BONE = mat('bone', (.2, .2, .17), (.82, .8, .72), .45, scale=11, bump=.35, grit=(.55, 1.15))   # 때 낀 뼈: 얼룩 대비 강하게
 RUST = mat('rust', (.12, .07, .04), (.36, .2, .1), .5, .7, scale=10, bump=.5)
 IRON = mat('iron', (.30, .28, .26), (.55, .52, .48), .35, .9, scale=20, bump=.15)
 CLOTH = mat('cloth', (.14, .02, .02), (.38, .05, .04), .85, scale=6, bump=.3)
@@ -49,8 +49,9 @@ GOB = mat('gob', (.2, .3, .1), (.4, .5, .22), .7, scale=12, bump=.3)
 GHOUL = mat('ghoul', (.28, .3, .26), (.5, .5, .42), .6, scale=16, bump=.5)
 PLATE = mat('plate', (.08, .08, .1), (.22, .21, .25), .35, .9, scale=18, bump=.3)
 HELM = mat('helm', (.08, .07, .065), (.3, .24, .18), .45, .8, scale=9, bump=.45)   # 녹 번진 쇠 투구
+SKULL = mat('skull', (.5, .48, .42), (.98, .96, .9), .35, scale=11, bump=.25, grit=(.75, 1.15))   # 두개골은 가장 밝게(고전 해골의 읽힘 포인트)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
-LIMB, THICK = {'skel': (BONE, 1.5), 'gob': (GOB, 2.4), 'ghoul': (GHOUL, 1.9), 'dknight': (PLATE, 2.6)}[KIND]
+LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.4), 'ghoul': (GHOUL, 1.9), 'dknight': (PLATE, 2.6)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     rot = kw.pop('rotation', rot)
@@ -112,7 +113,7 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
     rod([(0, -.13, 1.49), (0, -.14, 1.36), (0, -.12, 1.24)], .018, BONE, chest, .6)                  # 흉골
     part('uv_sphere', (0, .02, 1.61), (.06, .06, .08), BONE, chest); part('uv_sphere', (0, .04, 1.54), (.055, .05, .05), BONE, chest)                                 # 목뼈
     blob([((0, .03, 1.79), .2, (.85, .95, .85)), ((0, -.07, 1.72), .15, (.8, .7, .8)), ((-.09, -.11, 1.68), .07, (1, 1, .7)),
-          ((.09, -.11, 1.68), .07, (1, 1, .7)), ((0, -.13, 1.63), .08, (1.1, .8, .8)), ((0, .07, 1.73), .08, (1, 1, 1))], BONE, head)  # 머리뼈(한 덩어리)
+          ((.09, -.11, 1.68), .07, (1, 1, .7)), ((0, -.13, 1.63), .08, (1.1, .8, .8)), ((0, .07, 1.73), .08, (1, 1, 1))], SKULL, head)  # 머리뼈(한 덩어리)
     for x in (-1, 1):
         part('uv_sphere', (x * .055, -.215, 1.75), (.038, .03, .035), DARK, head)                        # 눈구멍(깊게)
         part('uv_sphere', (x * .055, -.235, 1.75), (.018, .012, .018), EYE, head)                        # 눈빛
@@ -139,7 +140,7 @@ if KIND == 'skel':   # v3: 해부 구조(갈비 낱개·흉골·쇄골·골반 �
     for i in range(5):                                                                               # 등 뒤 너덜 망토 조각(길게, 실루엣)
         ln = rng.uniform(.22, .38)
         part('cube', ((i - 2) * .05, .17 + abs(i - 2) * .01, 1.55 - ln), (.028, .008, ln), CLOTH, chest, rot=(R(-8), R(rng.uniform(-8, 8)), R((i - 2) * 4)))
-    part('uv_sphere', (0, .12, 1.56), (.27, .09, .07), CLOTH, chest)                              # 어깨에 걸친 망토 윗단
+    part('uv_sphere', (0, .13, 1.55), (.2, .05, .04), CLOTH, chest)                              # 어깨에 걸친 망토 윗단
 elif KIND == 'gob':   # 고블린: 작고 구부정, 큰 귀, 가죽 조끼
     part('uv_sphere', (0, .02, 1.25), (.22, .17, .26), GOB, chest); part('uv_sphere', (0, .0, .95), (.2, .15, .12), LEATH, hip)
     part('cube', (0, -.02, 1.22), (.23, .18, .18), LEATH, chest)
