@@ -15,3 +15,17 @@ export function sheetCol(m: { dead: boolean; die: number; atkA: number; hit: num
   if (m.hit > 0) return COL.hit;
   return mov ? COL.walk + Math.floor(m.anim * 8) % 4 : COL.idle + Math.floor(m.anim * 3) % 4;
 }
+
+// 무기 겹 고르기: 기사는 칼 길이 단계(18/26/31/34), 그 외는 w0. 맨손(wlen<=1)이면 없음
+export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, unknown>): string | null {
+  if (L.wlen <= 1 && L.cls === 'knight') return null;
+  const k = L.cls === 'knight' ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
+  return ly[k] ? k : null;
+}
+
+// 게임 방향(dirOf: 0=동(화면 오른쪽), 2=화면 아래) → 시트 방향(dir8: 0=화면 아래, 2=오른쪽)
+export const heroDir = (p: number) => (10 - p) % 8;
+export function heroCol(swing: number, mv: boolean, walk: number, time: number): number {
+  if (swing > 0) return 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
+  return mv ? 4 + Math.floor(walk * 10) % 4 : Math.floor(time * 2) % 4;
+}

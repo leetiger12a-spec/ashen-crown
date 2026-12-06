@@ -1,0 +1,38 @@
+// 주인공 렌더 시트(tools/art/hero.py): 겹(몸·갑옷·무기) 3장을 장비 색으로 물들여 한 장의 그림 모음(아틀라스)으로 굽는다
+// 시트가 없거나 불러오기 실패면 null → 기존 코드 그림(bakeKnight) 사용
+import { wepLayer } from './dir';
+export { heroCol, heroDir } from './dir';
+import { Assets, Container, Rectangle, Sprite, Texture, type Renderer } from 'pixi.js';
+
+const URLS = import.meta.glob('../assets/hero/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const CELL = 128, COLS = 12;
+export const HERO = { ax: .5, ay: .7837, scale: .84 };
+export type HeroLayers = Record<string, Texture>;   // body, armor, w0..w3
+export interface HeroLook { cls: string; armor: string; weapon: string; wlen: number; glow: string | null }
+
+const asked = new Set<string>();
+export function heroLayers(cls: string, store: Record<string, HeroLayers>): HeroLayers | undefined {
+  if (store[cls] || asked.has(cls)) return store[cls];
+  asked.add(cls);
+  const ent = Object.entries(URLS).filter(([p]) => p.includes(`/${cls}_`));
+  if (!ent.length) return undefined;
+  Promise.all(ent.map(async ([p, u]) => [p.slice(p.lastIndexOf('_') + 1, -5), await Assets.load(u) as Texture] as const))
+    .then(r => { store[cls] = Object.fromEntries(r); })
+    .catch(e => console.warn('주인공 시트 실패, 코드 그림 사용:', cls, e));
+  return undefined;
+}
+
+// fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11)
+export function bakeHero(r: Renderer, ly: HeroLayers, L: HeroLook): { tex: Texture; fr: Texture[][] } {
+  const c = new Container(), wk = wepLayer(L, ly);
+  const add = (t: Texture, tint?: string, glow = false) => { const s = new Sprite(t); if (tint) s.tint = tint; if (glow) { s.blendMode = 'add'; s.alpha = .55; } c.addChild(s); };
+  add(ly.body); if (ly.armor) add(ly.armor, L.armor);
+  if (wk) { add(ly[wk], L.weapon); if (L.glow) add(ly[wk], L.glow, true); }
+  const W = CELL * COLS, H = CELL * 8;
+  const tex = r.generateTexture({ target: c, frame: new Rectangle(0, 0, W, H), resolution: 1 });
+  c.destroy();
+  const fr: Texture[][] = [];
+  for (let d = 0; d < 8; d++) { fr.push([]); for (let k = 0; k < COLS; k++) fr[d].push(new Texture({ source: tex.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) })); }
+  return { tex, fr };
+}
+
