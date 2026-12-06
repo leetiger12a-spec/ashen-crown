@@ -13,6 +13,7 @@ import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type Knigh
 import { paintBake } from './paint';
 const PAINT = !/[?&]nopaint/.test(location.search);   // ?nopaint 로 붓질 끄고 비교
 import { loadGroundTex, bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
+import { gp, grect } from '../rot';
 
 export const iso = (x: number, y: number) => ({ x: (x - y) * 32, y: (x + y) * 16 });
 const unIso = (sx: number, sy: number) => ({ x: sx / 64 + sy / 32, y: sy / 32 - sx / 64 });
@@ -256,7 +257,7 @@ export class Scene {
     this.rings.push({ s, life: 0, max, s0, s1, a });
   }
   pick(clientX: number, clientY: number, touch = false) {
-    const r = this.app.canvas.getBoundingClientRect(), sx = clientX - r.left, sy = clientY - r.top;
+    const r = grect(this.app.canvas), q = gp(clientX, clientY), sx = q.x - r.left, sy = q.y - r.top;
     const wx = (sx - this.world.x) / this.zoom, wy = (sy - this.world.y) / this.zoom;
     let best: Mon | null = null, bd = 1e9;
     for (const m of mons) { if (m.dead) continue; const p = iso(m.x, m.y), cy = p.y - m.d.sz * (m.d.boss ? 1.4 : 1.1), d = Math.hypot(p.x - wx, cy - wy); if (d < m.d.sz * (m.d.boss ? 1.6 : 1.4) + (touch ? 26 / this.zoom : 10) && d < bd) { bd = d; best = m; } }

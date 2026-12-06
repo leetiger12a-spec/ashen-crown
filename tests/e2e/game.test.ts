@@ -90,6 +90,22 @@ test('휴대폰 가로 화면: 가방의 장비 4칸·세트 줄이 화면 안�
   await page.context().close();
 });
 
+test('세로로 든 휴대폰: 화면이 자동으로 가로로 돌아가고 터치 위치가 맞다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 5 }), 'portrait');
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  const r = await page.evaluate(() => {
+    const g = document.getElementById('game')!, { S, scene } = (window as any).__game;
+    const pk = scene.pick(innerWidth / 2, innerHeight / 2);   // 화면 가운데 = 주인공 근처
+    return { rot: document.documentElement.classList.contains('rot'), w: g.clientWidth, h: g.clientHeight, sw: innerWidth, d: Math.hypot(pk.tile.x - S.P.x, pk.tile.y - S.P.y), hint: getComputedStyle(document.getElementById('rotate')!).display };
+  });
+  assert.ok(r.rot, '세로 화면에서 회전 모드'); assert.ok(r.w > r.h, `게임 화면이 가로여야 함 ${r.w}x${r.h}`);
+  assert.equal(r.h, r.sw); assert.ok(r.d < 2, `화면 가운데 터치 = 주인공 근처 (거리 ${r.d.toFixed(2)})`); assert.equal(r.hint, 'none');
+  await page.tap('button[data-v="inv"]'); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => document.getElementById('panel')!.hidden), false, '돌린 화면에서도 버튼 터치가 맞아야 함');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('보스(모르반): 30초 전투에서 장판·소환이 나오고 소환수는 3마리를 넘지 않는다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 28, wep: { id: 'great', e: 7, g: 2 }, arm: { id: 'plate', e: 4, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
