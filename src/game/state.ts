@@ -118,7 +118,7 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }) {
   if (m.hp <= 0) kill(m);
 }
 function kill(m: Mon) {
-  m.dead = true; m.die = 0; m.resp = m.tmp ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++;
+  m.dead = true; m.die = 0; m.resp = m.tmp ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
@@ -272,6 +272,31 @@ export function sellBulk(maxG: number) {
 export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.chT = 0; P.npc = false; }
 // 자동 사냥이 닿지 못한 몬스터는 잠시 대상에서 뺀다 (몬스터 id → 다시 노릴 수 있는 시각)
 const skipMon = new Map<number, number>(); let clock = 0;
+/** 자동 사냥 거점: 마지막으로 잡은 몬스터 위치(또는 자동 사냥을 켠 위치). 주변에 몬스터가 없으면 이리로 돌아온다 */
+let anchor: { x: number; y: number } | null = null;
+const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + 4 && !((skipMon.get(m.id) || 0) > clock);
+/** 주변에 사냥감이 없을 때: 거점으로 복귀 → 가까운 사냥감 쪽으로 이동. 이동을 시작했으면 true */
+/** 넉백 등으로 벽 칸에 들어가 길찾기가 막히면 가장 가까운 빈칸으로 옮긴다 */
+function unstick(force = false) {
+  if (!force && !solidAt(P.x, P.y)) return;
+  // 옮길 칸은 사냥터 중심(없으면 마을)까지 길이 이어진 칸이어야 함 (막힌 구석으로 옮기지 않음)
+  const z = zoneOf(P.x, P.y), goal = ZONE_POINT[z] || START;
+  for (let rr = force ? 0 : 1; rr <= 8; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
+    const x = Math.floor(P.x) + dx + .5, y = Math.floor(P.y) + dy + .5;
+    if (solidAt(x, y) || worldOf(y) !== worldOf(P.y) || !findPath(Math.floor(x), Math.floor(y), Math.floor(goal.x), Math.floor(goal.y))) continue;
+    if (rr > 0) { P.x = x; P.y = y; } P.path = []; return;
+  }
+}
+let idleN = 0;   // 자동 사냥이 할 일을 못 찾은 연속 횟수
+function seekHunt(): boolean {
+  if (anchor && worldOf(anchor.y) === worldOf(P.y) && dist(P, anchor) > 6 && setPath(anchor.x, anchor.y)) return true;
+  // 적정 레벨(내 레벨 -6 이상)을 먼저, 없으면 아무 사냥감이나 가까운 순
+  const w = worldOf(P.y), fitLv = (m: Mon) => m.d.lv >= P.lv - 6 ? 0 : 1;
+  const cand = mons.filter(m => !m.dead && zoneOf(m.x, m.y) > 0 && worldOf(m.y) === w && huntable(m) && dist(P, m) < 60).sort((a, b) => fitLv(a) - fitLv(b) || dist(P, a) - dist(P, b));
+  for (const m of cand.slice(0, 6)) { if (setPath(m.x, m.y)) return true; skipMon.set(m.id, clock + 8); }
+  return false;
+}
 function giveUp(m: Mon) { skipMon.set(m.id, clock + 8); P.tgt = null; P.path = []; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
 export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
@@ -296,6 +321,7 @@ function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
   if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
+  unstick();
   if (dodge()) return;
   // 보스를 치는 중 소환수가 붙으면 소환수부터 정리
   if (P.tgt?.d.boss) { const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
@@ -315,7 +341,8 @@ function autoHunt(dt: number) {
     }
     return;
   }
-  if (zoneOf(P.x, P.y) === 0) { if (P.qAuto && !P.path.length) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } return; }
+  // 마을 안: 퀘스트 진행이면 첫 사냥터로, 일반 자동 사냥이면 거점·가까운 사냥감으로 (예전에는 제자리에 멈춤)
+  if (zoneOf(P.x, P.y) === 0) { if (!P.path.length) { if (P.qAuto) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } else seekHunt(); } return; }
   let bl: Loot | null = null, bd = cls().range ? 7 : 4;   // 원거리 직업은 멀리 떨어진 전리품도 주우러 감
   for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
   if (bl) {
@@ -325,12 +352,15 @@ function autoHunt(dt: number) {
     return;
   }
   if (P.path.length) return;
-  const bm = nearestMon(11, m => (want ? m.key === want : true) && !(m.d.boss && P.lv < m.d.lv - 4) && (want ? true : m.d.lv <= P.lv + 4) && !((skipMon.get(m.id) || 0) > clock));   // 퀘스트 대상이 아니면 레벨 +4 이하만
-  if (bm) { clickMon(bm); return; }
+  const bm = nearestMon(11, m => (want ? m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock) : huntable(m)));   // 퀘스트 대상이 아니면 레벨 +4 이하만
+  if (bm) { idleN = 0; clickMon(bm); return; }
+  if (!want && seekHunt()) { idleN = 0; return; }   // 무작위로 떠돌다 사냥터를 벗어나 멈추던 문제 수정
   const z = zoneOf(P.x, P.y);
-  for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) break; }
+  for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) { idleN = 0; return; } }
+  // 막힌 구석에 갇혀 3초 넘게 아무것도 못 하면 길이 이어진 칸으로 빠져나옴
+  if (++idleN >= 10) { idleN = 0; unstick(true); }
 }
-export function toggleAuto() { P.auto = !P.auto; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
+export function toggleAuto() { P.auto = !P.auto; if (P.auto && zoneOf(P.x, P.y) > 0) anchor = { x: P.x, y: P.y }; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
 export function startQuestAuto() { P.auto = true; P.qAuto = true; P.autoT = 0; P.tgt = null; P.path = []; hooks.msg('퀘스트 자동 진행 시작', '#ffd27a'); hooks.dirty(); }
 
 let regen = 0, portalCd = 0;
@@ -343,7 +373,7 @@ function usePortal(po: Portal) {
 }
 function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
-  if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
+  if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
   const SPD = 3.9;
   if (input.kx || input.ky) {

@@ -9,7 +9,8 @@ test('저장본 버전별 이전 곡선: 0 = 22×Lv^1.85, 1 = XP_RAMP 9.9', () =
     assert.equal(needOf(0, l), Math.floor(22 * l ** 1.85));
     assert.equal(needOf(1, l), Math.floor(22 * l ** 1.85 * (1 + 9.9 * Math.min(1, (l - 1) / 27))));
   }
-  assert.equal(BAL_VER, 2);
+  assert.equal(BAL_VER, 3);
+  for (const l of [1, 10, 28]) assert.equal(needOf(2, l), Math.floor(22 * l ** 1.85 * (1 + 13.5 * Math.min(1, (l - 1) / 27))));
 });
 
 test('현재 곡선은 레벨마다 증가한다', () => {

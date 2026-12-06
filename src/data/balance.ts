@@ -2,15 +2,16 @@
 // tools/balance.ts 가 이 파일을 직접 읽어 기준표를 계산한다.
 
 /** 경험치 곡선: 기본 22×Lv^1.85 에 레벨이 오를수록 커지는 배율(Lv1 ×1 → Lv28 ×(1+XP_RAMP)) */
-export const XP_BASE = 22, XP_EXP = 1.85, XP_RAMP = 13.5;
+export const XP_BASE = 22, XP_EXP = 1.85, XP_RAMP = 15;
 export const xpMul = (l: number) => 1 + XP_RAMP * Math.min(1, (l - 1) / 27);
 export const need = (l: number) => Math.floor(XP_BASE * l ** XP_EXP * xpMul(l));
 /** 바뀌기 전 경험치 곡선(저장본 변환용). 버전 0 = 01 이전, 버전 1 = 01 (XP_RAMP 9.9) */
 export const needV0 = (l: number) => Math.floor(22 * l ** 1.85);
 export const needV1 = (l: number) => Math.floor(22 * l ** 1.85 * (1 + 9.9 * Math.min(1, (l - 1) / 27)));
-export const needOf = (ver: number, l: number) => ver >= 1 ? needV1(l) : needV0(l);
-/** 저장본 밸런스 버전. 바꾸면 load() 에서 진행 경험치를 비율로 변환 (2 = 02 장비 확장: XP_RAMP 12.6) */
-export const BAL_VER = 2;
+export const needV2 = (l: number) => Math.floor(22 * l ** 1.85 * (1 + 13.5 * Math.min(1, (l - 1) / 27)));
+export const needOf = (ver: number, l: number) => ver >= 2 ? needV2(l) : ver >= 1 ? needV1(l) : needV0(l);
+/** 저장본 밸런스 버전. 바꾸면 load() 에서 진행 경험치를 비율로 변환 (2 = 02 장비 확장: XP_RAMP 13.5, 3 = 자동 사냥 멈춤 수정 후 재측정: XP_RAMP 15) */
+export const BAL_VER = 3;
 
 /** 물약 */
 export const POT = {
@@ -20,8 +21,8 @@ export const POT = {
   blueMp: 40,      // 마나 회복
 };
 
-/** 실측 보정: 자동 사냥 시뮬레이션(2026-12-06, 직업 3 × 사냥터 8, 각 5분, 02 컬렉션·장신구 반영) 분당 경험치 중앙값 ÷ 계산값(스킬 제외). 01 측정 1.3 → 02 재측정 1.45 */
-export const SIM_FACTOR = 1.45;
+/** 실측 보정: 자동 사냥 시뮬레이션(직업 3 × 사냥터 8, 각 5분, 02 컬렉션·장신구 반영) 분당 경험치 ÷ 계산값(스킬 제외)의 중앙값. 01 1.3 → 02 1.45(멈춤 버그 포함) → 2026-12-06 멈춤 수정 후 2회 48조합 1.66 */
+export const SIM_FACTOR = 1.66;
 /** 실사냥 분당 수입 추정(계산값을 레벨 함수로 맞추고 실측 보정): 휴식 보상 기준 */
 export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR;
 export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR;

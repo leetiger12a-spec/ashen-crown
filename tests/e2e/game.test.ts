@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
 import { calcStats } from '../../src/data/stats.ts';
-import { need } from '../../src/data/balance.ts';
+import { need, BAL_VER } from '../../src/data/balance.ts';
 
 let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
@@ -26,7 +26,7 @@ test('02 이전 저장본(bv 1, 장신구 없음): 레벨·장비·컬렉션 유
   assert.deepEqual([r.wep.id, r.wep.e, r.arm.id, r.arm.e], ['great', 5, 'chain', 3]);
   assert.equal(r.ring, null); assert.equal(r.neck, null);
   assert.deepEqual(r.col, ['0:0', '0:1', '1:0', '1:1', '3:0']);
-  assert.equal(r.bv, 2);
+  assert.equal(r.bv, BAL_VER);
   assert.ok(Math.abs(r.xp / need(lv) - .5) < .001, `진행 비율 ${r.xp / need(lv)}`);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -118,6 +118,73 @@ test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지
     return { s0: S.slotInfo(0), s1: S.slotInfo(1) };
   });
   assert.equal(r.s0.lv, 12); assert.equal(r.s1.lv, 3); assert.equal(r.s1.cls, 'mage');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('자동 사냥: 마을 안에서 켜도 멈추지 않고 사냥터로 나가 사냥한다 (07에서 발견한 멈춤 버그)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    // 고블린 사냥터에서 한 마리 잡아 거점을 만든 뒤 마을로 이동
+    P.x = S.START.x; P.y = S.START.y; P.auto = true;
+    const k0 = P.kills; let firstKill = -1;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); if (P.kills > k0 && firstKill < 0) firstKill = t; }
+    return { kills: P.kills - k0, firstKill: Math.round(firstKill) };
+  });
+  assert.ok(r.kills >= 5, `마을에서 시작해 90초 동안 처치 ${r.kills}마리 (첫 처치 ${r.firstKill}초)`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('자동 사냥: 주변에 몬스터가 없는 곳에서도 거점으로 돌아와 계속 사냥한다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, gob = S.mons.find((m: any) => m.key === 'gob');
+    P.x = gob.sx; P.y = gob.sy; S.toggleAuto();
+    for (let t = 0; t < 20; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    // 처치한 적이 있는 상태에서 사냥터 밖 먼 곳으로 순간이동
+    P.tgt = null; P.path = []; P.x = gob.sx + (gob.sx > 40 ? -25 : 25); P.y = gob.sy;
+    const k0 = P.kills;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return P.kills - k0;
+  });
+  assert.ok(r >= 5, `복귀 후 90초 처치 ${r}마리`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('사망: 4초 뒤 마을에서 부활하고 다시 움직이고 사냥할 수 있다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.hp = 1; P.dead = 4; P.hp = 0;
+    for (let t = 0; t < 6; t += .05) S.update(.05);
+    const revived = !P.dead, hp = P.hp, x0 = P.x;
+    S.clickGround(P.x + 3, P.y);
+    for (let t = 0; t < 3; t += .05) S.update(.05);
+    const k0 = P.kills; S.toggleAuto();
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { revived, hp, moved: Math.abs(P.x - x0) > .5, kills: P.kills - k0 };
+  });
+  assert.ok(r.revived, '부활 후 사망 상태가 풀려야 함');
+  assert.ok(r.hp > 0);
+  assert.ok(r.moved, '부활 후 이동 가능');
+  assert.ok(r.kills >= 5, `부활 후 자동 사냥 처치 ${r.kills}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('자동 사냥: 벽 칸에 끼어도 빠져나와 사냥한다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 16, wep: { id: 'great', e: 3, g: 1 }, arm: { id: 'chain', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.x = 60.0; P.y = 29.0; S.toggleAuto();   // (60,29) 은 성채 사냥터 옆 벽 칸
+    const k0 = P.kills;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return P.kills - k0;
+  });
+  assert.ok(r >= 5, `벽에서 시작해 90초 처치 ${r}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

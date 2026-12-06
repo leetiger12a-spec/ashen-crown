@@ -48,11 +48,11 @@ export const MD: Record<string, MonDef> = {
 export const DROP: Record<string, [string, number][]> = {
   jelly: [['red', .25]], rat: [['red', .3], ['dagger', .04], ['ret', .04]],
   wolf: [['red', .35], ['blue', .15], ['leather', .05], ['ret', .06]], gob: [['red', .35], ['blue', .2], ['sword', .03], ['sw', .02]],
-  skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05], ['ring1', .0025], ['neck1', .0025]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05], ['ring1', .0025], ['neck1', .0025]],
-  imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06], ['ring2', .003], ['neck2', .003]],
+  skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05], ['ring1', .0022], ['neck1', .0022]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05], ['ring1', .0022], ['neck1', .0022]],
+  imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06], ['ring2', .0026], ['neck2', .0026]],
   wyrm: [['ember', 1], ['sw', 1], ['sw', .6], ['sa', 1], ['plate', .4], ['ashen', .4], ['ring3', .3], ['neck3', .3]],
-  ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .003], ['neck2', .003]],
-  dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .003], ['neck2', .003]],
+  ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .0026], ['neck2', .0026]],
+  dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .0026], ['neck2', .0026]],
   lich: [['great', 1], ['plate', 1], ['ember', .5], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', .6], ['ashen', .5], ['ring3', .5], ['neck3', .5]],
 };
 export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1 };
