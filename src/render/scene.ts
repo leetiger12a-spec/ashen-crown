@@ -10,6 +10,8 @@ import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../gam
 import * as A from './art';
 import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
+import { paintBake } from './paint';
+const PAINT = !/[?&]nopaint/.test(location.search);   // ?nopaint 로 붓질 끄고 비교
 import { loadGroundTex, bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
 
 export const iso = (x: number, y: number) => ({ x: (x - y) * 32, y: (x + y) * 16 });
@@ -64,7 +66,7 @@ export class Scene {
     for (let i = 0; i < 6; i++) { t['oak' + i] = A.oak(i); t['pine' + i] = A.pine(i); }
     for (let i = 0; i < 3; i++) t['doak' + i] = A.oak(i + 10, true);
     for (let i = 0; i < 4; i++) { t['rock' + i] = A.rock(i, '#3a2c28'); t['house' + i] = A.house(i); }
-    Object.assign(t, await loadProps()); await loadGroundTex();   // Blender 렌더 나무·바위가 있으면 교체
+    Object.assign(t, await loadProps()); await loadGroundTex();   // Blender 그림(붓질은 tools/art/paint.py 로 미리 구움)
     for (let i = 0; i < 6; i++) t['ruin' + i] = A.block(i, 28 + i * 9, ['#9a9388', '#6d675f', '#4f4a44'], true, false, i % 3 === 0 ? 1 : .4);
     t.twall = A.block(99, 34, ['#b3aa9c', '#857d72', '#615a52'], false, true, 0);
     t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); t.portal = A.portal(); t.torch = A.torch();
@@ -102,7 +104,8 @@ export class Scene {
     let c: { cx: number; cy: number; done: boolean } | null = null, bd = 1e12;
     for (const k of this.chunks) { if (k.done) continue; const d = Math.hypot((k.cx + .5) * CH - this.cam.x, (k.cy + .5) * CH - this.cam.y); if (d < bd) { bd = d; c = k; } }
     if (!c) return false;
-    c.done = true; const tex = bakeChunk(c.cx, c.cy);
+    c.done = true; let tex = bakeChunk(c.cx, c.cy);
+    if (tex && PAINT) { const p = paintBake(this.app.renderer, tex, 1); if (p !== tex) { tex.destroy(true); tex = p; } }
     if (tex) { const s = new Sprite(tex); s.position.set(c.cx * CH, c.cy * CH); this.ground.addChild(s); }
     return true;
   }
