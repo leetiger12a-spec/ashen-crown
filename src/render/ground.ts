@@ -44,7 +44,7 @@ const gt = (x: number, y: number) => { const xi = Math.min(W - 1, Math.max(0, Ma
 const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const PAL: Record<number, number[][]> = {
-  0: [[74, 116, 52], [104, 146, 64]], 1: [[128, 104, 70], [156, 132, 92]], 4: [[34, 60, 34], [52, 82, 44]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[96, 112, 62], [128, 128, 76]],
+  0: [[86, 104, 56], [122, 128, 74]], 1: [[156, 134, 98], [184, 162, 124]], 4: [[34, 60, 34], [52, 82, 44]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[120, 118, 74], [150, 140, 92]],
 };
 
 export function bakeChunk(cx: number, cy: number): Texture | null {
@@ -56,7 +56,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
     for (let px = 0; px < CH; px++) {
       const sx = cx * CH + px, tx = sx / 64 + sy / 32, ty = sy / 32 - sx / 64, o = (py * CH + px) * 4;
       if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
-      const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .85, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .85;
+      const jx = tx + (N(tx * 1.3, ty * 1.3) - .5) * .8 + (N(tx * .4 + 13, ty * .4) - .5) * 1.0, jy = ty + (N(tx * 1.3 + 77, ty * 1.3 + 31) - .5) * .8 + (N(tx * .4 + 51, ty * .4 + 7) - .5) * 1.0;
       const k = gt(jx, jy);
       if (k === 255) continue;
       any = true;
@@ -68,9 +68,12 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       if (k === 2) {
         let land = 0; for (const [ox, oy] of [[.45, 0], [-.45, 0], [0, .45], [0, -.45]]) if (gt(jx + ox, jy + oy) !== 2) land++;
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
-        r = 26 + (1 - deep) * 40; gg = 70 + (1 - deep) * 50; b = 104 + (1 - deep) * 34;
-        if (caus < .03) { r += 50; gg += 60; b += 60; }
-        if (land > 0 && deep < .6) { const f = (land / 4) * .5; r = r * (1 - f) + 120 * f; gg = gg * (1 - f) + 120 * f; b = b * (1 - f) + 100 * f; }
+        // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
+        const rip = N(tx * 5, ty * 9) - .5;
+        r = 30 + (1 - deep) * 46 + rip * 10; gg = 66 + (1 - deep) * 52 + rip * 12; b = 104 + (1 - deep) * 30 + rip * 14;
+        if (caus < .02) { r += 14; gg += 18; b += 18; }
+        if (land > 0 && deep < .6) { const f = (land / 4) * .45; r = r * (1 - f) + 150 * f; gg = gg * (1 - f) + 150 * f; b = b * (1 - f) + 130 * f; }
+        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 30; gg += 30; b += 26; }
         L = 1;
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
@@ -106,7 +109,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
           else if (cr < .07) { r += 30; gg += 6; b -= 6; }
         }
         // 물가 젖은 흙
-        if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .6 + 70 * .4; gg = gg * .6 + 64 * .4; b = b * .6 + 44 * .4; break; } }
+        if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .55 + 118 * .45; gg = gg * .55 + 104 * .45; b = b * .55 + 78 * .45; break; } }
       }
       r = r * L + grain * 10; gg = gg * L + grain * 10; b = b * L + grain * 8;
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;

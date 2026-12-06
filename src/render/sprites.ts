@@ -4,7 +4,7 @@ export { COL, dir8, sheetCol } from './dir';
 
 export interface DirSheet { fr: Texture[][]; ax: number; ay: number; scale: number }  // fr[방향][프레임]
 const SHEETS: Record<string, { url: string; cell: number; cols: number; ax: number; ay: number; scale: number }> = {
-  skel: { url: new URL('../assets/skel.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .74 },
+  skel: { url: new URL('../assets/skel.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: .7837, scale: .64 },
 };
 
 export async function loadSheets(): Promise<Record<string, DirSheet>> {

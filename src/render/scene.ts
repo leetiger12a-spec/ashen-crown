@@ -1,5 +1,6 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
 import { loadSheets, dir8, sheetCol, type DirSheet } from './sprites';
+import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
@@ -11,6 +12,12 @@ import { bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
 
 export const iso = (x: number, y: number) => ({ x: (x - y) * 32, y: (x + y) * 16 });
 const unIso = (sx: number, sy: number) => ({ x: sx / 64 + sy / 32, y: sy / 32 - sx / 64 });
+// 긴 그림자: 실루엣을 검게 눌러 왼쪽 아래(해 반대편)로 눕힌다
+const CAST_A = .42;
+function castOf(cs: Sprite, src: Sprite) {
+  cs.texture = src.texture; cs.anchor.copyFrom(src.anchor); cs.position.copyFrom(src.position); cs.tint = 0x000000;
+  cs.scale.set(src.scale.x, -Math.abs(src.scale.y) * .42); cs.skew.set(-.75, 0); if (cs.alpha === 1) cs.alpha = CAST_A;
+}
 const hex = (c: string) => parseInt(c.slice(1), 16);
 const lerpC = (a: number, b: number, t: number) => {
   const ar = a >> 16 & 255, ag = a >> 8 & 255, ab = a & 255, br = b >> 16 & 255, bg = b >> 8 & 255, bb = b & 255;
@@ -18,17 +25,17 @@ const lerpC = (a: number, b: number, t: number) => {
 };
 const mulC = (a: number, b: number) => ((((a >> 16 & 255) * (b >> 16 & 255) / 255) | 0) << 16) | ((((a >> 8 & 255) * (b >> 8 & 255) / 255) | 0) << 8) | (((a & 255) * (b & 255) / 255) | 0);
 
-interface Obj { s: Sprite; sx: number; sy: number; r: number; sh?: Sprite }
+interface Obj { s: Sprite; sx: number; sy: number; r: number; sh?: Sprite; cs?: Sprite }
 interface Part { s: Sprite; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; g: number; grow: number; a0: number; on: boolean }
 
 export class Scene {
   app = new Application();
-  world = new Container(); fxw = new Container(); ground = new Container(); decal = new Container(); objs = new Container(); fxl = new Container(); top = new Container();
+  world = new Container(); fxw = new Container(); ground = new Container(); decal = new Container(); castL = new Container(); objs = new Container(); fxl = new Container(); top = new Container();
   lightLayer = new Container(); lightRT!: RenderTexture; lightSpr!: Sprite; vign!: Sprite; ambientG = new Graphics();
-  statics: Obj[] = []; zoom = 1.15; cam = { x: 0, y: 0 }; time = 60; shake = 0;
+  statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
-  player = new Sprite(); pShadow = new Sprite(); npcS = new Sprite();
-  monS = new Map<number, { s: Sprite; sh: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; lootS = new Map<number, Sprite>();
+  player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
+  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; lootS = new Map<number, Sprite>();
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
   lights: { x: number; y: number; r: number; c: number; a: number; night?: boolean; flick?: number }[] = [];
@@ -42,7 +49,8 @@ export class Scene {
     await this.app.init({ resizeTo: host, antialias: true, backgroundColor: 0x07060a, resolution: Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     host.prepend(this.app.canvas);
     this.app.stage.addChild(this.world, this.lightLayerSpriteHolder(), this.fxw, this.top);
-    this.world.addChild(this.ground, this.decal, this.objs);
+    this.world.addChild(this.ground, this.castL, this.decal, this.objs);
+    { const cm = new ColorMatrixFilter(); cm.saturate(-.22, false); this.world.filters = [cm]; }   // 화풍: 채도 낮춘 자연색
     this.fxw.addChild(this.fxl);
     this.objs.sortableChildren = true;
     progress(.05, '빛과 그림자를 준비하는 중');
@@ -112,7 +120,8 @@ export class Scene {
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
     this.objs.addChild(s); const o: Obj = { s, sx: p.x, sy: p.y, r: Math.max(s.width, s.height) };
-    if (shadow) { const sh = new Sprite(this.T.shadow.tex); sh.anchor.set(.5); sh.position.set(p.x + shadow[0], p.y + shadow[1]); sh.width = shadow[2]; sh.height = shadow[3]; this.decal.addChild(sh); o.sh = sh; }
+    if (shadow) { const sh = new Sprite(this.T.shadow.tex); sh.anchor.set(.5); sh.position.set(p.x + shadow[0] * .3, p.y + shadow[1] * .3); sh.width = shadow[2] * .55; sh.height = shadow[3] * .55; sh.alpha = .7; this.decal.addChild(sh); o.sh = sh; }
+    const cs = new Sprite(); castOf(cs, s); this.castL.addChild(cs); o.cs = cs;
     this.statics.push(o); return o;
   }
   buildStatics() {
@@ -167,7 +176,7 @@ export class Scene {
     for (const r of [this.destRing, this.hovRing, this.tgtRing]) { r.anchor.set(.5); this.decal.addChild(r); r.visible = false; }
     this.destRing.texture = T.ringJ.tex; this.hovRing.texture = T.ringW.tex; this.tgtRing.texture = T.ringR.tex;
     this.pShadow.texture = T.shadow.tex; this.pShadow.anchor.set(.5); this.pShadow.width = 46; this.pShadow.height = 20; this.decal.addChild(this.pShadow);
-    this.objs.addChild(this.player, this.npcS);
+    this.objs.addChild(this.player, this.npcS); this.castL.addChild(this.pCast);
     this.npcS.texture = T.npc.tex; this.npcS.anchor.set(T.npc.ax, T.npc.ay); const np = iso(NPC.x, NPC.y); this.npcS.position.set(np.x, np.y); this.npcS.zIndex = NPC.x + NPC.y;
     const ns = new Sprite(T.shadow.tex); ns.anchor.set(.5); ns.width = 46; ns.height = 20; ns.position.set(np.x, np.y + 2); this.decal.addChild(ns);
     this.lights.push({ x: np.x + 15, y: np.y - 48, r: 110, c: 0xffd070, a: .9, flick: 1 });
@@ -252,6 +261,7 @@ export class Scene {
     const keys: [number, number][] = [[0, 0xffeedd], [.2, 0xffffff], [.45, 0xffffff], [.55, 0xffb080], [.63, 0x4a5890], [.88, 0x4a5890], [.96, 0xffc8a0], [1, 0xffeedd]];
     let c = 0xffffff; for (let i = 0; i < keys.length - 1; i++) if (ph >= keys[i][0] && ph <= keys[i + 1][0]) { c = lerpC(keys[i][1], keys[i + 1][1], (ph - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); break; }
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
+    this.castL.alpha = 1 - this.nightK * .8;
     if (P.zone === 5) { this.nightK = 1; this.zoneTint = lerpC(this.zoneTint, 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하: 늘 어둡게
     const zt = [0xfff2e0, 0xffffff, 0xa8cfa0, 0xa2aee0, 0xffa486][Math.max(0, P.zone)];
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
@@ -271,7 +281,7 @@ export class Scene {
     const vx0 = this.cam.x - sw / 2 / this.zoom - 200, vx1 = this.cam.x + sw / 2 / this.zoom + 200, vy0 = this.cam.y - shh / 2 / this.zoom - 120, vy1 = this.cam.y + shh / 2 / this.zoom + 260;
     const pz = P.x + P.y, ps = iso(P.x, P.y);
     for (const o of this.statics) {
-      const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v;
+      const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v; if (o.cs) o.cs.visible = v;
       if (!v || o.s.height < 60) continue;
       // 캐릭터를 가리는 나무·건물은 반투명하게
       const w = o.s.width, h = o.s.height, x0 = o.sx - w * o.s.anchor.x, y0 = o.sy - h * o.s.anchor.y;
@@ -284,7 +294,7 @@ export class Scene {
     const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
     const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15);
     this.player.position.set(pp.x, pp.y); this.player.zIndex = P.x + P.y + .01; this.player.tint = P.hitT > 0 ? 0xff9090 : 0xffffff; this.player.alpha = P.dead ? .35 : 1;
-    this.pShadow.position.set(pp.x + 4, pp.y + 2);
+    this.pShadow.position.set(pp.x + 4, pp.y + 2); castOf(this.pCast, this.player); this.pCast.visible = this.player.visible && !P.dead;
     if (P.mv && Math.random() < dt * 8) this.emit(pp.x, pp.y, 2, { c: P.zone === 4 ? 0x6a5048 : 0xb8a888, spd: 14, up: 8, life: .5, size: .18, a: .35 });
     // 몬스터
     const seen = new Set<number>();
@@ -292,8 +302,8 @@ export class Scene {
       const p = iso(m.x, m.y);
       const vis = (!m.dead || m.die < .6) && p.x > vx0 && p.x < vx1 && p.y > vy0 && p.y < vy1 + 100;
       let e = this.monS.get(m.id);
-      if (!vis) { if (e) { e.s.visible = false; e.sh.visible = false; } continue; }
-      if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), d: 0, px: m.x, py: m.y }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.monS.set(m.id, e); }
+      if (!vis) { if (e) { e.s.visible = false; e.sh.visible = false; e.cs.visible = false; } continue; }
+      if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), cs: new Sprite(), d: 0, px: m.x, py: m.y }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.castL.addChild(e.cs); this.monS.set(m.id, e); }
       seen.add(m.id);
       const sh8 = this.sheets[m.key];
       if (sh8) {   // 8방향 시트: 이동 방향(공격 중엔 플레이어 쪽)으로 방향 고르기
@@ -307,7 +317,7 @@ export class Scene {
       }
       e.px = m.x; e.py = m.y; e.s.visible = true; e.sh.visible = true;
       e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
-      const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha;
+      const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha; castOf(e.cs, e.s); e.cs.alpha = CAST_A * e.s.alpha; e.cs.visible = true; e.sh.width *= .6; e.sh.height *= .6;
       if (m.key === 'wraith' || m.key === 'lich') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
