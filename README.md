@@ -2,6 +2,8 @@
 
 브라우저에서 돌아가는 2.5D 아이소메트릭 필드 사냥 RPG입니다. 클래식 MMORPG 계열(클릭 이동, 자동 공격, 장비 강화)을 참고한 **오리지널** 세계관과 그래픽입니다.
 
+**바로 플레이: https://leetiger12a-spec.github.io/ashen-crown/**
+
 ![마을](docs/town.png)
 ![잿불 협곡](docs/ash.png)
 
