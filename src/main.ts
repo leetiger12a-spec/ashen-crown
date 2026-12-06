@@ -4,6 +4,7 @@ import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
 import { portrait } from './render/chars';
+import { gp, grect, gsize } from './rot';
 import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
@@ -15,7 +16,7 @@ const game = $('game'), panel = $('panel'), logEl = $('log');
 const scene = new Scene();
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
-function fit() { const u = Math.max(.72, Math.min(1.3, innerHeight / 440, innerWidth / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
+function fit() { const g = gsize(), u = Math.max(.72, Math.min(1.3, g.h / 440, g.w / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
 fit(); addEventListener('resize', fit);
 
 /* ---------- 알림 ---------- */
@@ -253,8 +254,8 @@ function mmBase(y0: number, y1: number) {
 const bases = [mmBase(0, GH), mmBase(GH, H)];
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
-  e.stopPropagation(); const r = mm.getBoundingClientRect(), w = worldOf(P.y), y0 = w ? GH : 0, off = w ? 20 : 0;
-  const X = (e.clientX - r.left) / r.width * 320, Y = (e.clientY - r.top) / r.height * 170, a = (X - 160) / 2, b = Y - 5 - off;
+  e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = w ? GH : 0, off = w ? 20 : 0;
+  const X = (q.x - r.left) / r.width * 320, Y = (q.y - r.top) / r.height * 170, a = (X - 160) / 2, b = Y - 5 - off;
   const x = (a + b) / 2, y = (b - a) / 2 + y0;
   if (x < 0 || x >= W || worldOf(y) !== w || y < 0 || y >= H) return;
   P.qAuto = false; P.tgt = null; P.npc = false;
@@ -297,8 +298,8 @@ addEventListener('blur', () => { for (const k in K) K[k] = false; joy.on = false
 {
   const el = $('joy'), baseEl = $('jbase'), knob = $('jknob'); let id = -1;
   const move = (e: PointerEvent) => {
-    const r = baseEl.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R;
-    let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), lim = R * .78;
+    const r = grect(baseEl), R = r.width / 2, cx = r.left + R, cy = r.top + R, q = gp(e.clientX, e.clientY);
+    let dx = q.x - cx, dy = q.y - cy; const d = Math.hypot(dx, dy), lim = R * .78;
     if (d > lim) { dx *= lim / d; dy *= lim / d; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     const k = Math.hypot(dx, dy) / lim; joy.on = k > .18; joy.x = joy.on ? dx / lim : 0; joy.y = joy.on ? dy / lim : 0; axis();
@@ -318,7 +319,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     if (e.button > 0) return; e.preventDefault();
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { cv.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 등 */ }
+    pts.set(e.pointerId, gp(e.clientX, e.clientY)); try { cv.setPointerCapture(e.pointerId); } catch { /* 합성 이벤트 등 */ }
     if (pts.size === 2) { pinch = { d: spread(), z: scene.zoom }; S.input.hold = null; return; }   // 두 손가락: 확대/축소만
     if (pts.size > 2) return;
     if (!panel.hidden && pmode !== 'help') { closePanel(); return; } if (P.dead) return;
@@ -329,7 +330,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
   cv.addEventListener('pointermove', e => {
-    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, gp(e.clientX, e.clientY));
     if (pinch && pts.size === 2) { scene.zoom = clampZ(pinch.z * spread() / pinch.d); return; }
     const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
     if (e.pointerType !== 'touch') { scene.hover = pk.mon; game.classList.toggle('atk', !!pk.mon); }
@@ -350,7 +351,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   await scene.init(game, (p, m) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; });
   bindCanvas(scene.app.canvas);
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
-  if (innerHeight < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
+  if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
   const q = G.quest(); if (q) msg(`퀘스트: ${q.n} — ${q.d}`, '#e8d6a8');

@@ -46,12 +46,18 @@ LEATH = mat('leather', (.16, .09, .05), (.32, .2, .1), .7, scale=12, bump=.2)
 DARK = mat('socket', (.02, .02, .02), (.05, .04, .04), .9)
 EYE = mat('eye', 0, 0, emit=(1, .38, .08))
 GOB = mat('gob', (.14, .22, .07), (.42, .52, .2), .55, scale=12, bump=.35, grit=(.6, 1.15))   # 탁한 올리브 피부, 얼룩
-GHOUL = mat('ghoul', (.28, .3, .26), (.5, .5, .42), .6, scale=16, bump=.5)
-PLATE = mat('plate', (.08, .08, .1), (.22, .21, .25), .35, .9, scale=18, bump=.3)
+GHOUL = mat('ghoul', (.1, .13, .08), (.36, .4, .26), .55, scale=16, bump=.45, grit=(.6, 1.15))   # 썩은 잿빛 초록 살갗
+PLATE = mat('plate', (.05, .05, .065), (.26, .25, .3), .3, .9, scale=18, bump=.35, grit=(.7, 1.15))   # 검은 판금, 긁힌 자국
 HELM = mat('helm', (.08, .07, .065), (.3, .24, .18), .45, .8, scale=9, bump=.45)   # 녹 번진 쇠 투구
 SKULL = mat('skull', (.5, .48, .42), (.98, .96, .9), .35, scale=11, bump=.25, grit=(.75, 1.15))   # 두개골은 가장 밝게(고전 해골의 읽힘 포인트)
+GHOULD = mat('ghould', (.25, .26, .2), (.55, .55, .44), .55, scale=16, bump=.4, grit=(.6, 1.15))
+HAIRG = mat('hairg', (.05, .05, .04), (.15, .14, .12), .8, scale=20)
+MAILD = mat('maild', (.05, .05, .06), (.2, .2, .22), .45, .9, scale=120, bump=1.)
+GOLDD = mat('goldd', (.1, .11, .08), (.34, .36, .27), .45, .9, scale=20)   # 녹슨 청동(금색 아님)
+CAPE = mat('capek', (.1, .08, .13), (.42, .35, .5), .85, scale=6, bump=.3)   # 잿빛 보라(고유색 #6a5a8a)
+HORN = mat('horn', (.06, .05, .04), (.3, .26, .2), .5, scale=10, bump=.4)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
-LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.9), 'dknight': (PLATE, 2.6)}[KIND]
+LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.6)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     rot = kw.pop('rotation', rot)
@@ -69,9 +75,9 @@ def bone(p0, p1, r, parent):
     r *= THICK
     """두 점 사이 뼈: 가는 원기둥 + 양끝 관절 혹"""
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0; mid = (p0 + p1) / 2
-    if KIND == 'gob':    # 근육형 팔다리: 위가 굵고 아래로 가늘어짐
+    if KIND in ('gob', 'ghoul', 'dknight'):    # 근육형 팔다리: 위가 굵고 아래로 가늘어짐 (흑기사는 관절 판 추가)
         rod([p0 + d * t for t in (0, .25, .5, .75, 1)], r, LIMB, parent, radii=[1.05, 1.15, 1.0, .82, .75])
-        part('uv_sphere', p0, (r * 1.1,) * 3, LIMB, parent, segments=12, ring_count=8)
+        part('uv_sphere', p0, (r * (1.45 if KIND == 'dknight' else 1.1),) * 3, LIMB, parent, segments=12, ring_count=8)
         return
     if KIND == 'skel':   # 완성형: 가운데가 가늘고 양끝이 굵은 실제 뼈 모양 + 관절 혹 둘
         pts = [p0 + d * t for t in (0, .12, .5, .88, 1)]
@@ -166,21 +172,48 @@ elif KIND == 'gob':   # 고블린 v2(고전풍): 큰 머리·긴 귀·매부리�
         part('uv_sphere', (x * .065, -.17, 1.755), (.032, .018, .024), RED, head)                      # 붉은 눈
         part('cone', (x * .05, -.19, 1.6), (1, 1, 1), BONE, head, radius1=.014, radius2=.002, depth=.05, rotation=(R(180), 0, 0))   # 송곳니
     part('cube', (0, -.19, 1.62), (.07, .012, .012), DARK, head)                                        # 입
-elif KIND == 'ghoul':   # 구울: 마르고 구부정, 드러난 갈비뼈, 긴 손톱
-    part('uv_sphere', (0, .02, 1.28), (.18, .13, .24), GHOUL, chest)
-    for i in range(3): part('torus', (0, -.02, 1.2 + i * .08), (.17, .12, .1), BONE, chest, major_radius=1, minor_radius=.08)
-    part('cube', (0, 0, .86), (.15, .12, .12), CLOTH, hip)
-    part('uv_sphere', (0, -.03, 1.72), (.14, .16, .15), GHOUL, head); part('cube', (0, -.15, 1.6), (.08, .05, .05), GHOUL, head)
-    for x in (-.055, .055): part('uv_sphere', (x * 1.2, -.15, 1.75), (.03, .02, .03), mat('geye', 0, 0, emit=(.7, 1, .3)), head)
-    for i in range(5): part('cone', ((i - 2) * .05, .05, 1.88), (1, 1, 1), CLOTH, head, radius1=.03, radius2=.002, depth=.16, rotation=(R(-30), 0, 0))
-elif KIND == 'dknight':   # 타락한 근위병: 검은 판금, 뿔 투구, 붉은 눈, 찢긴 망토
-    part('uv_sphere', (0, 0, 1.3), (.25, .18, .27), PLATE, chest); part('cube', (0, -.12, 1.3), (.2, .04, .2), PLATE, chest)
-    part('uv_sphere', (0, 0, .95), (.2, .15, .13), PLATE, hip)
-    for x in (-1, 1): part('uv_sphere', (x * .3, 0, 1.5), (.14, .13, .1), PLATE, chest)       # 어깨 갑옷
-    part('cube', (0, .16, 1.1), (.24, .02, .45), mat('cape', (.25, .03, .03), (.45, .08, .06), .9, scale=6), chest, rot=(R(8), 0, 0))
-    part('cylinder', (0, 0, 1.75), (.16, .17, .16), PLATE, head, vertices=20)
-    part('cube', (0, -.165, 1.75), (.11, .01, .02), RED, head)
-    for x in (-1, 1): part('cone', (x * .15, 0, 1.97), (1, 1, 1), PLATE, head, radius1=.04, radius2=.005, depth=.25, rotation=(0, R(x * -30), 0))
+elif KIND == 'ghoul':   # 구울 v2(고전풍): 앙상한 몸에 비치는 갈비뼈, 움푹한 얼굴, 긴 손톱, 해진 허리천, 초록 눈
+    blob([((0, .03, 1.3), .15, (1, .75, 1.25)), ((0, .02, 1.05), .12, (1, .8, .9)), ((0, .05, 1.45), .13, (1.5, .7, .5))], GHOUL, chest)   # 앙상한 몸통
+    for x in (-1, 1):
+        for i in range(4):
+            z = 1.4 - i * .07
+            rod([(x * .03, -.06, z), (x * .12, -.09, z - .02), (x * .15, -.02, z - .04)], .012, GHOULD, chest, .7)   # 살갗 위로 불거진 갈비
+    rod([(0, -.1, 1.45), (0, -.115, 1.3), (0, -.1, 1.18)], .014, GHOULD, chest, .6)
+    part('torus', (0, -.01, .99), (.14, .12, .4), LEATH, hip, major_radius=1, minor_radius=.1)
+    import random; rng = random.Random(11)
+    for i in range(6):
+        ang = (i / 6) * 2 * math.pi + .3; ln = rng.uniform(.1, .2)
+        part('cube', (math.sin(ang) * .15, -math.cos(ang) * .13, .94 - ln), (.04, .006, ln), CLOTH, hip, rot=(R(rng.uniform(-10, 10)), 0, -ang))
+    blob([((0, -.0, 1.76), .125, (1, 1.05, 1)), ((0, -.1, 1.68), .09, (.9, .8, .7)), ((0, -.11, 1.6), .08, (1, .8, .7))], GHOUL, head)   # 머리·광대·턱
+    for x in (-1, 1):
+        part('uv_sphere', (x * .055, -.15, 1.75), (.04, .03, .035), DARK, head)                         # 움푹한 눈
+        part('uv_sphere', (x * .055, -.17, 1.75), (.016, .01, .016), mat('geye', 0, 0, emit=(.6, 1, .3)), head)
+    part('cube', (0, -.17, 1.6), (.06, .012, .02), DARK, head)                                         # 벌린 입
+    WOUND = mat('wound', (.18, .01, .01), (.45, .03, .02), .35, scale=20, bump=.3)
+    for (wx, wy, wz, ww) in ((.08, -.12, 1.25, .05), (-.1, -.1, 1.1, .04), (.05, -.11, 1.0, .035), (-.03, -.13, 1.38, .03)):
+        part('uv_sphere', (wx, wy, wz), (ww, .015, ww * 1.4), WOUND, chest)                             # 썩은 상처·피
+    for k in range(5): part('cone', ((k - 2) * .022, -.175, 1.625), (1, 1, 1), BONE, head, radius1=.008, radius2=.001, depth=.03, rotation=(R(180), 0, 0))
+    for i in range(9): rod([((i - 4) * .025, .03, 1.84), ((i - 4) * .035, .12, 1.76), ((i - 4) * .04, .15, 1.58)], .012, HAIRG, head, .4)   # 성긴 머리칼
+elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥근 판·테두리), 뿔 투구, 붉은 눈구멍, 찢긴 붉은 망토, 큰 검
+    blob([((0, .0, 1.32), .2, (1.15, .8, 1.1)), ((0, -.02, 1.1), .16, (1, .8, .8))], PLATE, chest)          # 흉갑
+    rod([(0, -.17, 1.48), (0, -.19, 1.3), (0, -.16, 1.12)], .02, PLATE, chest, .7)                       # 흉갑 능선
+    part('torus', (0, .0, 1.02), (.19, .15, .3), GOLDD, chest, major_radius=1, minor_radius=.12)
+    for k in range(4):                                                                                # 허리 판(겹)
+        a_ = R(-60 + k * 40); part('cube', (math.sin(a_) * .19, -math.cos(a_) * .15, .86), (.07, .02, .1), PLATE, hip, rot=(R(10), 0, -a_))
+    part('cylinder', (0, 0, .9), (.19, .15, .12), MAILD, hip, vertices=20)
+    for x in (-1, 1):
+        for k, z in enumerate((1.52, 1.44, 1.37)):                                                    # 겹 어깨판 + 가시
+            part('uv_sphere', (x * (.27 + k * .02), 0, z), (.15 - k * .02, .13, .06), PLATE, chest, rot=(0, R(-x * (20 + k * 15)), 0))
+        part('cone', (x * .3, 0, 1.6), (1, 1, 1), PLATE, chest, radius1=.03, radius2=.002, depth=.14, rotation=(0, R(x * 25), 0))
+    for i in range(6):                                                                                # 찢긴 붉은 망토
+        ln = .3 + (i * 37 % 7) * .04
+        part('cube', ((i - 2.5) * .07, .17 + abs(i - 2.5) * .01, 1.48 - ln), (.04, .008, ln), CAPE, chest, rot=(R(-8), 0, R((i - 2.5) * 3)))
+    part('uv_sphere', (0, .13, 1.5), (.26, .06, .05), CAPE, chest)
+    blob([((0, .0, 1.76), .17, (1, 1.05, 1.1)), ((0, -.08, 1.68), .1, (1, .8, .8))], PLATE, head)          # 투구
+    part('cube', (0, -.16, 1.75), (.09, .02, .012), DARK, head); part('cube', (0, -.16, 1.68), (.012, .02, .06), DARK, head)   # T자 틈
+    for x in (-1, 1):
+        part('uv_sphere', (x * .045, -.165, 1.75), (.018, .01, .01), RED, head)                       # 눈빛
+    rod([(0, -.12, 1.9), (0, .0, 2.0), (0, .14, 1.98), (0, .22, 1.88)], .035, GOLDD, head, .2)   # 뿔 대신 머리 위 볏(고유 실루엣)
 L = {}
 for s, x in (('l', 1), ('r', -1)):
     part('uv_sphere', (x * .25, 0, 1.47), (.08, .07, .06), LIMB, chest)                      # 어깨
@@ -227,7 +260,11 @@ elif KIND == 'gob':   # 나무 몽둥이
         part('cone', (-.3 + math.cos(a_) * .11, y, .76 + math.sin(a_) * .11), (1, 1, 1), IRON, sw, radius1=.02, radius2=.001, depth=.1, rotation=(math.sin(a_) * -1.57, math.cos(a_) * 1.57, 0))   # 쇠 가시
     part('torus', (-.3, -.1, .76), (.04, .04, .04), LEATH, sw, major_radius=1, minor_radius=.3, rotation=(R(90), 0, 0))
 elif KIND == 'dknight':   # 큰 검
-    part('cube', (-.3, -.55, .78), (.03, .55, .05), IRON, sw); part('cube', (-.3, -.06, .77), (.14, .025, .03), PLATE, sw)
+    part('cube', (-.3, -.6, .78), (.022, .55, .06), IRON, sw)                                        # 큰 검 날
+    part('cube', (-.3, -.6, .78), (.026, .5, .012), DARK, sw)                                         # 피 홈
+    part('cone', (-.3, -1.18, .78), (.4, 1, 1), IRON, sw, radius1=.07, radius2=0, depth=.1, vertices=4, rotation=(R(90), 0, R(45)))
+    part('cube', (-.3, -.06, .77), (.16, .03, .035), GOLDD, sw); part('uv_sphere', (-.3, .06, .77), (.035,) * 3, GOLDD, sw)   # 코등이·폼멜
+    part('cylinder', (-.3, .0, .77), (.025, .025, .06), LEATH, sw, rot=(R(90), 0, 0))
 
 # 자세: 각 동작은 t(0~1)에 따른 관절 회전
 def pose(anim, t):
@@ -258,11 +295,16 @@ def pose(anim, t):
         L['kn_l'].rotation_euler.x = L['kn_r'].rotation_euler.x = 1.2 * min(1, t * 2)
         L['hp_l'].rotation_euler.x = L['hp_r'].rotation_euler.x = -.9 * min(1, t * 2)
         L['sh_l'].rotation_euler.x = L['sh_r'].rotation_euler.x = -1.6 * t; head.rotation_euler.x = -.6 * t
-    if KIND in ('skel', 'gob') and anim != 'die':   # 고전풍 자세: 구부정한 등, 굽힌 무릎, 벌린 다리, 앞으로 든 검
+    if KIND in ('skel', 'gob', 'ghoul', 'dknight') and anim != 'die':   # 고전풍 자세: 구부정한 등, 굽힌 무릎, 벌린 다리, 앞으로 든 검
         chest.rotation_euler.x += .12; head.rotation_euler.x -= .08; hip.location.z -= .03
         for s_, k in (('l', -1), ('r', 1)):
             L['hp_' + s_].rotation_euler.x -= .15; L['kn_' + s_].rotation_euler.x += .3; L['hp_' + s_].rotation_euler.y += k * .13
         if anim in ('idle', 'walk'): L['sh_r'].rotation_euler.x -= .15; L['el_r'].rotation_euler.x -= .3
+        if KIND == 'ghoul':   # 더 구부정, 팔을 앞으로 늘어뜨림
+            chest.rotation_euler.x += .18; head.rotation_euler.x -= .15
+            for s_ in 'lr': L['sh_' + s_].rotation_euler.x -= .3
+        if KIND == 'dknight':   # 곧은 등, 무게 실은 자세
+            chest.rotation_euler.x -= .1; head.rotation_euler.x += .06
         if KIND == 'gob':   # 더 웅크림(짧고 다부져 보이게)
             chest.rotation_euler.x += .04; head.rotation_euler.x -= .1; hip.location.z -= .06 + .17   # 다리 0.8배만큼 내림
             for s_ in 'lr': L['hp_' + s_].rotation_euler.x -= .15; L['kn_' + s_].rotation_euler.x += .3

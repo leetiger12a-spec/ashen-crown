@@ -20,8 +20,8 @@ export function stopServer() { server?.kill(); server = null; }
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 /** 저장본을 심고 게임을 연다. save 가 null 이면 새 게임. errs 에 페이지 오류가 쌓인다 */
-export async function open(b: Browser, save: object | null, phone = false, query = ''): Promise<{ page: Page; errs: string[] }> {
-  const ctx = await b.newContext(phone ? { ...devices['Pixel 7 landscape'] } : { viewport: { width: 640, height: 360 } });
+export async function open(b: Browser, save: object | null, phone: boolean | 'portrait' = false, query = ''): Promise<{ page: Page; errs: string[] }> {
+  const ctx = await b.newContext(phone === 'portrait' ? { ...devices['Pixel 7'] } : phone ? { ...devices['Pixel 7 landscape'] } : { viewport: { width: 640, height: 360 } });
   await ctx.addInitScript(([key, s]) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1'); localStorage.clear();
