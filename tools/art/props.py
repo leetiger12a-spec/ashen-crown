@@ -1,0 +1,150 @@
+# 나무·바위 렌더링: Blender 절차적 모델 → 아이소메트릭 낮 조명 PNG (외부 에셋 없음)
+# 실행: <bpy 파이썬> tools/art/props.py -- <출력폴더> [종류목록 예: oak,pine,doak,rock]
+import bpy, math, sys, os, json, random
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+OUT = a[0] if a else '/tmp/props'; KINDS = (a[1] if len(a) > 1 else 'oak,pine,doak,rock,deco_bush,deco_grass').split(',')
+os.makedirs(OUT, exist_ok=True)
+R = math.radians
+LEAF = {}
+# 종류별: 변형 수, 렌더 크기(px, 게임 논리 px의 2배), 직교 폭
+SPEC = {'oak': (6, (260, 320), 5.2), 'pine': (6, (220, 350), 5.6), 'doak': (3, (260, 320), 5.2), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (80, 68), .9)}
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True); LEAF.clear()
+    return bpy.context.scene
+
+def noise_mat(name, c1, c2, rough=.7, scale=6., bump=.4, voronoi=False, sss=0.):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    b.inputs['Roughness'].default_value = rough
+    if sss: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (.3, .5, .1)
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 8
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
+    cr.color_ramp.elements[0].position = .3; cr.color_ramp.elements[1].position = .7
+    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump
+    if voronoi:   # 잎: 조각마다 다른 밝기(Object Info 난수) + 요철
+        oi = nt.nodes.new('ShaderNodeObjectInfo'); mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MULTIPLY_ADD'
+        nt.links.new(oi.outputs['Random'], mx.inputs[0]); mx.inputs[1].default_value = .7; nt.links.new(n.outputs['Fac'], mx.inputs[2])
+        mx2 = nt.nodes.new('ShaderNodeMath'); mx2.operation = 'MULTIPLY'; mx2.inputs[1].default_value = .75
+        nt.links.new(mx.outputs[0], mx2.inputs[0]); nt.links.new(mx2.outputs[0], cr.inputs['Fac'])
+        v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = scale * 6
+        nt.links.new(v.outputs['Distance'], bp.inputs['Height'])
+    else: nt.links.new(n.outputs['Fac'], bp.inputs['Height'])
+    nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    return m
+
+def leaves(o, m, n, sz=.1):
+    """잎 조각 흩뿌리기: 변형된 표면 점마다 작은 납작 구를 바깥 방향으로 붙인다 (울퉁불퉁한 실루엣)"""
+    key = (m.name, sz)
+    if key not in LEAF:
+        me = bpy.data.meshes.new('leaf'); import bmesh; bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=sz)
+        bmesh.ops.scale(bm, vec=(1, .6, .3), verts=bm.verts); bm.to_mesh(me); bm.free(); me.materials.append(m)
+        for pl in me.polygons: pl.use_smooth = True
+        LEAF[key] = me
+    dg = bpy.context.evaluated_depsgraph_get(); ev = o.evaluated_get(dg); mw = ev.matrix_world; vs = ev.data.vertices
+    rnd = random.Random(len(vs) * 31 + n)
+    for _ in range(n):
+        v = vs[rnd.randrange(len(vs))]; nrm = (mw.to_3x3() @ v.normal).normalized()
+        lf = bpy.data.objects.new('lf', LEAF[key]); bpy.context.scene.collection.objects.link(lf)
+        lf.location = mw @ v.co + nrm * sz * (.2 + rnd.random() * .5)
+        lf.rotation_mode = 'QUATERNION'; q = Vector((0, 0, 1)).rotation_difference(nrm)
+        from mathutils import Quaternion; lf.rotation_quaternion = q @ Quaternion((0, 0, 1), rnd.random() * 6.28) @ Quaternion((1, 0, 0), (rnd.random() - .5) * 1.4)
+        lf.scale = [.6 + rnd.random() * .7] * 3
+
+def blob(loc, r, m, rnd, disp=.35, sub=3):
+    """잎 덩어리: 구 + 구름 노이즈 변형"""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=r, location=loc)
+    o = bpy.context.object; o.data.materials.append(m)
+    t = bpy.data.textures.new('cl', 'CLOUDS'); t.noise_scale = r * .45 * (.8 + rnd.random() * .4); t.noise_depth = 3
+    d = o.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = r * disp; d.mid_level = .5
+    o.scale = (1, 1, .85); bpy.ops.object.shade_smooth()
+    return o
+
+def limb(p0, p1, r0, r1, m):
+    p0, p1 = Vector(p0), Vector(p1); dv = p1 - p0
+    bpy.ops.mesh.primitive_cone_add(vertices=10, radius1=r0, radius2=r1, depth=dv.length, location=(p0 + p1) / 2)
+    o = bpy.context.object; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(dv.normalized())
+    o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
+
+def oak(rnd, dark=False):
+    bark = noise_mat('bark', (.16, .11, .07), (.34, .25, .17), .9, 14, .8)
+    if dark: leaf = noise_mat('leaf', (.03, .06, .03), (.12, .16, .07), .7, 3, .6, True, .1); core = noise_mat('core', (.01, .02, .01), (.04, .06, .03), .9, 3)
+    else: leaf = noise_mat('leaf', (.06, .14, .03), (.3, .4, .08), .65, 2.5, .6, True, .2); core = noise_mat('core', (.02, .05, .01), (.07, .12, .03), .9, 3)
+    h = 1.9 + rnd.random() * .5; lean = (rnd.random() - .5) * .3
+    limb((0, 0, 0), (lean, 0, h), .2, .11, bark)
+    for _ in range(4):   # 가지
+        ang = rnd.random() * 6.28; z = h * (.6 + rnd.random() * .3)
+        limb((lean * z / h, 0, z), (math.cos(ang) * .8, math.sin(ang) * .8, z + .6), .07, .03, bark)
+    cz = h + .5
+    for i in range(14):   # 둥근 수관
+        ang = rnd.random() * 6.28; rr = rnd.random() ** .5 * .95; z = cz + (rnd.random() - .4) * 1.0
+        b = blob((lean + math.cos(ang) * rr, math.sin(ang) * rr, z), .42 + rnd.random() * .24, core, rnd); leaves(b, leaf, 380, .17)
+    b = blob((lean, 0, cz + .55), .65, core, rnd); leaves(b, leaf, 520, .17)
+    for i in range(3):    # 뿌리 쪽 덤불
+        ang = rnd.random() * 6.28; blob((math.cos(ang) * .35, math.sin(ang) * .35, .1), .18, leaf, rnd)
+
+def pine(rnd):
+    bark = noise_mat('bark', (.14, .09, .06), (.3, .2, .13), .9, 14, .8)
+    leaf = noise_mat('needle', (.02, .07, .04), (.1, .2, .1), .8, 5, .7, True, .08)
+    nd = noise_mat('needle2', (.04, .1, .05), (.16, .26, .1), .7, 4, .5, True, .1)
+    h = 3.6 + rnd.random() * .6
+    limb((0, 0, 0), (0, 0, h), .14, .03, bark)
+    tiers = 6
+    for i in range(tiers):   # 층층 원뿔 + 흔들림
+        t = i / tiers; z = .7 + t * (h - .9); r = (1 - t) * 1.05 + .2
+        bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r, radius2=r * .25, depth=.9, location=(0, 0, z + .3))
+        o = bpy.context.object; o.data.materials.append(leaf)
+        tx = bpy.data.textures.new('cl', 'CLOUDS'); tx.noise_scale = .25
+        bpy.ops.object.modifier_add(type='SUBSURF'); o.modifiers[-1].levels = 2
+        d = o.modifiers.new('d', 'DISPLACE'); d.texture = tx; d.strength = .18
+        o.rotation_euler.z = rnd.random() * 6.28; bpy.ops.object.shade_smooth(); leaves(o, nd, int(260 * r + 60), .09)
+
+def rock(rnd):
+    m = noise_mat('rock', (.16, .15, .13), (.4, .37, .32), .85, 5, 1.0)
+    moss = noise_mat('moss', (.2, .26, .1), (.34, .38, .16), .9, 6, .5)
+    for i in range(1 + rnd.randint(0, 2)):
+        o = blob(((rnd.random() - .5) * .8, (rnd.random() - .5) * .5, .15), .45 + rnd.random() * .2, m, rnd, disp=.5, sub=4)
+        o.scale = (1.2, 1, .7 + rnd.random() * .3)
+        leaves(o, moss, 160, .06)
+
+def bush(rnd):
+    leaf = noise_mat('leaf', (.06, .14, .03), (.3, .4, .08), .8, 2.5, .6, True, .2); core = noise_mat('core', (.02, .05, .01), (.07, .12, .03), .9, 3)
+    for i in range(3 + rnd.randint(0, 2)):
+        ang = rnd.random() * 6.28; b = blob((math.cos(ang) * .2, math.sin(ang) * .15, .18 + rnd.random() * .1), .2 + rnd.random() * .08, core, rnd); leaves(b, leaf, 110, .07)
+
+def grass(rnd):
+    m = noise_mat('blade', (.12, .2, .05), (.42, .5, .18), .8, 4, .3)
+    for i in range(26):
+        ang = rnd.random() * 6.28; r = rnd.random() * .14; p0 = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
+        tip = p0 + Vector((math.cos(ang) * .12 * rnd.random(), math.sin(ang) * .12 * rnd.random(), .22 + rnd.random() * .18))
+        limb(p0, tip, .014, .002, m)
+
+def setup(sc, size, ortho):
+    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.type = 'ORTHO'; cam.data.ortho_scale = ortho
+    w, h = size; cy = (h / max(w, h)) * ortho * .5 * .55   # 바닥보다 위를 더 많이
+    cam.location = (0, -20, 20 * math.tan(R(30)) + cy / math.cos(R(30))); cam.rotation_euler = (R(60), 0, 0)
+    # 낮 햇빛: 오른쪽 위 뒤에서 → 그림자는 왼쪽 아래 (게임 긴 그림자와 같은 방향)
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 5.5; sun.data.color = (1, .95, .85); sun.data.angle = R(3)
+    sun.rotation_euler = (R(45), 0, R(140)); sc.collection.objects.link(sun)
+    sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
+    bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.55, .65, .8, 1); bg.inputs['Strength'].default_value = .4
+    sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
+    sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.image_settings.file_format = 'PNG'
+    sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+    return cam
+
+meta = {}
+for k in KINDS:
+    n, size, ortho = SPEC[k]
+    for v in range(n):
+        sc = reset(); rnd = random.Random(sum(map(ord, k)) * 100 + v)
+        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd)}[k]()
+        cam = setup(sc, size, ortho); bpy.context.view_layer.update()
+        o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
+        meta[f'{k}{v}'] = {'w': size[0], 'h': size[1], 'ax': round(o.x, 4), 'ay': round(1 - o.y, 4)}
+        sc.render.filepath = f'{OUT}/{k}{v}.png'; bpy.ops.render.render(write_still=True)
+json.dump(meta, open(f'{OUT}/meta.json', 'w'), indent=0)
+print('done', OUT)
