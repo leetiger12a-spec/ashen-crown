@@ -69,7 +69,7 @@ const gts = (x: number, y: number) => {
 const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const PAL: Record<number, number[][]> = {
-  0: [[100, 112, 26], [140, 140, 36]], 1: [[184, 168, 136], [214, 202, 170]], 4: [[48, 74, 44], [70, 98, 56]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],   // 원작 들판 화면 평균색에 맞춤(06-graphics 18장)
+  0: [[100, 112, 26], [140, 140, 36]], 1: [[184, 168, 136], [214, 202, 170]], 4: [[64, 94, 54], [90, 120, 68]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],   // 원작 들판 화면 평균색에 맞춤(06-graphics 18장)
 };
 
 export function bakeChunk(cx: number, cy: number): Texture | null {
@@ -121,7 +121,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
         const fu = u - Math.floor(u), fv = v - Math.floor(v), e = Math.min(fu, 1 - fu, fv, 1 - fv), hv = hsh(Math.floor(u) * 7, Math.floor(v) * 13);
-        const base = k === 3 ? [128, 120, 110] : k === 8 ? [74, 68, 84] : [104, 102, 100];
+        const base = k === 3 ? [126, 120, 116] : k === 8 ? [74, 68, 84] : [112, 104, 96];   // 마을석 노란기 덜기, 폐허석 흙빛
         const tone = .85 + hv * .3;
         r = base[0] * tone; gg = base[1] * tone; b = base[2] * tone;
         if (fu < .14 || fv < .14) { r += 18; gg += 18; b += 16; } else if (fu > .86 || fv > .86) { r -= 22; gg -= 22; b -= 20; }
@@ -172,7 +172,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
     }
   }
   if (!any) return null;
-  edgeBlend(d, kk, CH, 14);   // 지형 경계를 넓게 섞어 또렷한 선을 없앰
+  edgeBlend(d, kk, CH, 8);   // 지형 경계를 섞어 또렷한 선을 없앰 (폭 14→8: 빛나는 띠 방지)
   soften(d, CH); soften(d, CH); soften(d, CH);   // 3번: 뭉개진 느낌(사용자 요청). 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
@@ -211,7 +211,9 @@ function edgeBlend(d: Uint8ClampedArray, kk: Uint8Array, n: number, R: number) {
   }
   const eb = boxBlur(e, n, 1, R), cb = boxBlur(col, n, 3, Math.round(R * .7));
   for (let i = 0; i < n * n; i++) {
-    if (kk[i] === 255) continue; const w = Math.min(1, eb[i] * R * 1.2); if (w <= 0) continue;
+    if (kk[i] === 255) continue; let w = Math.min(1, eb[i] * R * 1.2); if (w <= 0) continue;
+    const lo = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11, lb = cb[i * 3] * .3 + cb[i * 3 + 1] * .59 + cb[i * 3 + 2] * .11;
+    if (lb > lo + 6) w *= .35;   // 밝은 쪽 색이 어두운 땅으로 번지면 빛나는 띠가 됨 → 약하게
     d[i * 4] = d[i * 4] * (1 - w) + cb[i * 3] * w; d[i * 4 + 1] = d[i * 4 + 1] * (1 - w) + cb[i * 3 + 1] * w; d[i * 4 + 2] = d[i * 4 + 2] * (1 - w) + cb[i * 3 + 2] * w;
   }
 }
