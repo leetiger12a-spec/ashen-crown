@@ -12,7 +12,11 @@ import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from '.
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
 const PAINT = !/[?&]nopaint/.test(location.search);
-const PX = +(new URLSearchParams(location.search).get('px') || 0);   // ?px=1 고전 도트: 낮은 해상도로 그리고 계단식으로 확대   // ?nopaint 로 붓질 끄고 비교
+// 고전 도트 화면(기본 켬): 화면 1px = 그림 1px 해상도로 그리고 계단식 확대 → 옛 PC 게임 질감 + 고해상도 폰에서 가벼움. ?px=0.75 등으로 시험
+export const CLASSIC_KEY = 'ashen-classic';
+let classicOn = true; try { classicOn = localStorage.getItem(CLASSIC_KEY) !== '0'; } catch { /* 기본 켬 */ }
+const qpx = new URLSearchParams(location.search).get('px');
+const PX = qpx !== null ? +qpx : classicOn ? 1 : 0;   // ?nopaint 로 붓질 끄고 비교
 import { loadGroundTex, bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
 import { gp, grect } from '../rot';
 

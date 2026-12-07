@@ -205,10 +205,11 @@ elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰
         seg((x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), .05, .03, SCALE, w)   # 날개 뼈
     J['fl'], J['fr'] = J['fl'], J['fr']; J['bl'], J['br'] = J['fl'], J['fr']   # 걷기 공용 이름
 
+B0 = J['body'].location.copy()
 def pose(an, t):
     for o in [root, *J.values()]: o.rotation_euler = (0, 0, 0)
     root.location = (0, 0, 0); s = math.sin(t * 2 * math.pi); c = math.cos(t * 2 * math.pi); fall = (0, 0)
-    b = J['body']; b.scale = (1, 1, 1)
+    b = J['body']; b.scale = (1, 1, 1); b.location = B0   # 위치도 매 프레임 초기화(안 하면 += 로 몸이 점점 떠올라 뒤쪽 방향에서 화면 밖으로 사라짐)
     if KIND == 'jelly':
         b.location = (0, 0, 0)
         if an == 'idle': b.scale = (1 + s * .04, 1 + s * .04, 1 - s * .06)
