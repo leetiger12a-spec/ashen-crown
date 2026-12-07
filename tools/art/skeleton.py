@@ -48,7 +48,7 @@ LEATH = mat('leather', (.16, .09, .05), (.32, .2, .1), .7, scale=12, bump=.2)
 DARK = mat('socket', (.02, .02, .02), (.05, .04, .04), .9)
 EYE = mat('eye', 0, 0, emit=(1, .38, .08))
 GOB = mat('gob', (.14, .22, .07), (.42, .52, .2), .55, scale=12, bump=.35, grit=(.6, 1.15))   # 탁한 올리브 피부, 얼룩
-GHOUL = mat('ghoul', (.16, .17, .09), (.52, .52, .32), .5, scale=16, bump=.4, grit=(.65, 1.12))   # 썩은 잿빛 초록 살갗
+GHOUL = mat('ghoul', (.18, .17, .07), (.58, .55, .3), .5, scale=16, bump=.4, grit=(.65, 1.12))   # 썩은 누런 초록 살갗(원작 28 비교: 조금 더 누렇게)
 PLATE = mat('plate', (.06, .06, .075), (.22, .22, .26), .38, .8, scale=10, bump=.12, grit=(.9, 1.05))   # 검은 판금, 긁힌 자국
 HELM = mat('helm', (.08, .07, .065), (.3, .24, .18), .45, .8, scale=9, bump=.45)   # 녹 번진 쇠 투구
 SKULL = mat('skull', (.5, .48, .42), (.98, .96, .9), .35, scale=11, bump=.25, grit=(.75, 1.15))   # 두개골은 가장 밝게(고전 해골의 읽힘 포인트)
@@ -412,6 +412,12 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
         dm = rb.modifiers.new('d', 'DISPLACE'); dm.texture = tr; dm.strength = .05; rb.modifiers.move(1, 0)
         if not lich or SK0 == 'priest': solid(mkmesh('hood', faces('head', cond=lambda v: v.y > HCN.y - .02 or v.z > EYE[0].z + .03), ROBE, 'body', off=.05), .015)   # 두건(망령·물의 사제)
         if lich: mkmesh('hem', [f for f in FG['helper-skirt'] if all(V[i].z > HZ - .06 for i in f)], TRIMG, 'body', off=.03, push=drape)   # 금 허리 장식
+    if KIND == 'ghoul' and SK0 == 'ghoul':   # 원작 구울(28) 비교: 누런 살갗에 금빛 띠·붉은 천 (모양은 고유: 팔·정강이 띠 + 허리 붉은 천)
+        GW = mat('gwrap', (.25, .17, .04), (.7, .52, .18), .45, .7, scale=18)
+        mkmesh('bandA', faces('forearm', 'uarm', cond=lambda v: int(v.z * 14) % 2 == 0), GW, 'body', off=.012)
+        mkmesh('bandL', faces('shin', cond=lambda v: int(v.z * 14) % 2 == 0), GW, 'body', off=.012)
+        mkmesh('loin', faces('hips', 'thigh', cond=lambda v: v.z > HZ - .22), CLOTH, 'body', off=.016)
+        mkmesh('sash', faces('torso', cond=lambda v: abs(v.x + (v.z - WZ) * .6) < .045), CLOTH, 'body', off=.014)   # 어깨에서 허리로 비스듬한 천
     if KIND == 'gob': mkmesh('vest', faces('torso', cond=lambda v: v.y > -.03 or abs(v.x) > .1), LEATH, 'body', off=.012)   # 앞이 트인 가죽 조끼
     if KIND == 'dknight':   # 검은 판금: 흉갑·큰 어깨판·건틀릿·다리 판금·투구
         solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .05), PLATE, 'body', off=.035))
