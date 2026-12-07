@@ -4,6 +4,7 @@ import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
 import { portrait } from './render/chars';
+import { iconUrl } from './render/icons';
 import { gp, grect, gsize } from './rot';
 import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
@@ -37,7 +38,9 @@ S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent
 
 /* ---------- 패널 ---------- */
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
-const row = (col: string, name: string, desc: string, btn: string) => `<li><i style="background:${col}"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
+// id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
+const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
+const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
 const gstat = gearText;
 const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
 const X = '<button data-a="close">닫기</button>';
@@ -70,8 +73,8 @@ function renderPanel() {
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
       ${setLine()}
       <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
-      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
-      <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
+      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
+      <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p>
@@ -110,7 +113,7 @@ function renderPanel() {
     const t = tab || 'buy';
     h = `<div class="ph"><h2>상인 오르덴</h2>${X}</div><p class="st">보유 ${P.gold.toLocaleString()} 골드</p>
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
-    if (t === 'buy') h += `<ul>${SHOP.map(k => { const it = IT[k]; return row(it.col, it.n, `${it.price.toLocaleString()} 골드 · ${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def) + ' (일반 등급)'}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`); }).join('')}</ul>`;
+    if (t === 'buy') h += `<ul>${SHOP.map(k => { const it = IT[k]; return row(it.col, it.n, `${it.price.toLocaleString()} 골드 · ${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def) + ' (일반 등급)'}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 (강화·컬렉션 필요 장비 제외)</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div><ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${S.sellVal(x).toLocaleString()} 골드${S.colNeed(x) ? ' · <b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 보관 장비가 없습니다</small></li>'}</ul>`;
   }
   if (pmode === 'cls') {

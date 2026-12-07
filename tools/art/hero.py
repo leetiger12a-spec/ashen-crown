@@ -108,8 +108,8 @@ if knight:
     solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), ARM, 'armor', off=.03))
     solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .13), ARM, 'armor', off=.04))   # 크고 둥근 어깨판
     solid(mkmesh('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), ARM, 'armor', off=.035))
-    solid(mkmesh('gauntlet', faces('forearm', 'hand'), ARM, 'armor', off=.016))
-    solid(mkmesh('greave', faces('shin', 'foot'), ARM, 'armor', off=.02))
+    solid(mkmesh('gauntlet', faces('forearm', 'hand'), DARK, 'body', off=.016))   # 검은 장갑·정강이(원작 게임 화면: 아덴 마을 기사, lincldb town-aden)
+    solid(mkmesh('greave', faces('shin', 'foot'), DARK, 'body', off=.02))
     solid(mkmesh('knee', faces('thigh', 'shin', cond=lambda v: abs(v.z - KZ) < .055 and v.y < -.0), ARM, 'armor', off=.032))
     mkmesh('mailskirt', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .1 for i in f)], MAIL, 'body', off=.004)
     mkmesh('tabard', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .02 and abs(V[i].x) < .075 and V[i].y < 0 for i in f)], CLOTH, 'body', off=.02)
@@ -132,7 +132,7 @@ elif archer:
     mkmesh('sleeve', faces('forearm'), DARK, 'body', off=.008)   # 검은 팔다리
     mkmesh('legs', faces('thigh', 'shin'), DARK, 'body', off=.005)
     solid(mkmesh('bracer', faces('forearm', cond=lambda v: v.z < (EZ + RZ) / 2), ARM, 'armor', off=.022))
-    solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .34), ARM, 'armor', off=.02))   # 무릎 아래까지 긴 장화
+    solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .34), DARK, 'body', off=.02))   # 무릎 아래까지 검은 장화(원작 게임 화면: 버림받은 자들의 땅, lincldb dungeon-abandoned-land)
     solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .028), ARM, 'armor', off=.028))
     hb = bpiv('hairb', 'head', bpos('head'))
     lathe(bpos('head') + Vector((0, .09, .1)), bpos('head') + Vector((0, .12, -.22)), [(0, .07), (.15, .075), (.4, .055), (.52, .015)], BLOND, hb, 'body', ey=.55)   # 뒤로 늘어진 긴 머리
@@ -199,7 +199,7 @@ def pose0(an, t):
     for o in [hip, chest, head, wp, *J.values(), *([bw] if archer else [])]: o.rotation_euler = (0, 0, 0)
     hip.location = (0, 0, .95); s = math.sin(t * 2 * math.pi)
     J['sh_l'].rotation_euler.x = -.25; J['el_l'].rotation_euler.x = -.6 if knight else -.3
-    if knight and an != 'atk': wp.rotation_euler.x = 1.1   # 칼끝을 앞 아래로
+    if knight and an != 'atk': wp.rotation_euler.x = 1.45 if an == 'idle' else 1.1   # 대기: 칼끝을 거의 바로 아래로(원작 게임 화면: 아덴 마을), 걷기: 앞 아래
     if mage and an != 'atk': wp.rotation_euler.x = 1.0 if an == 'idle' else 0   # 굽힌 팔에도 지팡이는 세워서
     if an == 'idle':
         chest.rotation_euler = (.04 + s * .02, 0, .12); head.rotation_euler = (.06, 0, -.08); hip.rotation_euler = (0, .03, -.06); hip.location.z = .945 - abs(s) * .006

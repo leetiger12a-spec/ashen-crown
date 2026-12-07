@@ -211,3 +211,4 @@ li.got { opacity: .55 }
 .clscard .go { margin-top: 6px; width: 100% }
 .clscard .del { margin-top: 4px; background: none; border: 0; color: #ff8a7a; font-size: 12px }
 .snd small { display: block }
+.panel li > i.ic { width: 30px; height: 30px; border-radius: 4px; image-rendering: pixelated }

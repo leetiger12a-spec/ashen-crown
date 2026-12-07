@@ -1,0 +1,82 @@
+{
+"gold": [
+"gold",
+"#e8c15a"
+],
+"red": [
+"use",
+"#e04848"
+],
+"blue": [
+"use",
+"#4b7be0"
+],
+"ret": [
+"use",
+"#d8c8a0"
+],
+"sw": [
+"use",
+"#e8c15a"
+],
+"sa": [
+"use",
+"#7fd0e8"
+],
+"dagger": [
+"wep",
+"#b8a9a0"
+],
+"sword": [
+"wep",
+"#cfdbe6"
+],
+"great": [
+"wep",
+"#eef2ff"
+],
+"ember": [
+"wep",
+"#ff7a3d"
+],
+"leather": [
+"arm",
+"#a7764a"
+],
+"chain": [
+"arm",
+"#a9adbb"
+],
+"plate": [
+"arm",
+"#dfe3ea"
+],
+"ashen": [
+"arm",
+"#ff8a4a"
+],
+"ring1": [
+"ring",
+"#cfd6e6"
+],
+"neck1": [
+"neck",
+"#cfd6e6"
+],
+"ring2": [
+"ring",
+"#eef2ff"
+],
+"neck2": [
+"neck",
+"#eef2ff"
+],
+"ring3": [
+"ring",
+"#ff7a3d"
+],
+"neck3": [
+"neck",
+"#ff7a3d"
+]
+}
