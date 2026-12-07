@@ -46,7 +46,7 @@ LEATH = mat('leather', (.16, .09, .05), (.32, .2, .1), .7, scale=12, bump=.2)
 DARK = mat('socket', (.02, .02, .02), (.05, .04, .04), .9)
 EYE = mat('eye', 0, 0, emit=(1, .38, .08))
 GOB = mat('gob', (.14, .22, .07), (.42, .52, .2), .55, scale=12, bump=.35, grit=(.6, 1.15))   # 탁한 올리브 피부, 얼룩
-GHOUL = mat('ghoul', (.1, .13, .08), (.36, .4, .26), .55, scale=16, bump=.45, grit=(.6, 1.15))   # 썩은 잿빛 초록 살갗
+GHOUL = mat('ghoul', (.16, .17, .09), (.52, .52, .32), .5, scale=16, bump=.4, grit=(.65, 1.12))   # 썩은 잿빛 초록 살갗
 PLATE = mat('plate', (.06, .06, .075), (.22, .22, .26), .38, .8, scale=10, bump=.12, grit=(.9, 1.05))   # 검은 판금, 긁힌 자국
 HELM = mat('helm', (.08, .07, .065), (.3, .24, .18), .45, .8, scale=9, bump=.45)   # 녹 번진 쇠 투구
 SKULL = mat('skull', (.5, .48, .42), (.98, .96, .9), .35, scale=11, bump=.25, grit=(.75, 1.15))   # 두개골은 가장 밝게(고전 해골의 읽힘 포인트)
@@ -57,6 +57,16 @@ GOLDD = mat('goldd', (.1, .11, .08), (.34, .36, .27), .45, .9, scale=20)   # 녹
 CAPE = mat('capek', (.06, .05, .08), (.3, .25, .36), .85, scale=6, bump=.3)   # 잿빛 보라(고유색 #6a5a8a)
 HORN = mat('horn', (.06, .05, .04), (.3, .26, .2), .5, scale=10, bump=.4)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
+def bloody(m, amt=.58, scale=3.5):
+    """재질에 피 얼룩(큰 노이즈 문턱)을 섞음"""
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']; lk = b.inputs['Base Color'].links[0]; src = lk.from_socket; nt.links.remove(lk)
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 8
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = amt; cr.color_ramp.elements[1].position = amt + .04
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['B'].default_value = (.2, .012, .01, 1)
+    nt.links.new(n.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], mx.inputs['Factor'])
+    nt.links.new(src, mx.inputs['A']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    return m
+if KIND == 'ghoul': bloody(GHOUL, .54, 5)
 LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.1)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
@@ -77,7 +87,7 @@ def bone(p0, p1, r, parent):
     p0, p1 = Vector(p0), Vector(p1); d = p1 - p0; mid = (p0 + p1) / 2
     if KIND in ('gob', 'ghoul', 'dknight'):    # 근육형 팔다리: 위가 굵고 아래로 가늘어짐 (흑기사는 관절 판 추가)
         rod([p0 + d * t for t in (0, .25, .5, .75, 1)], r, LIMB, parent, radii=[1.05, 1.15, 1.0, .82, .75])
-        part('uv_sphere', p0, (r * (1.15 if KIND == 'dknight' else 1.1),) * 3, LIMB, parent, segments=12, ring_count=8)
+        part('uv_sphere', p0, (r * (1.15 if KIND == 'dknight' else .9),) * 3, LIMB, parent, segments=12, ring_count=8)   # 관절(살 팔다리는 굵기보다 작게: 틈만 메움)
         return
     if KIND == 'skel':   # 완성형: 가운데가 가늘고 양끝이 굵은 실제 뼈 모양 + 관절 혹 둘
         pts = [p0 + d * t for t in (0, .12, .5, .88, 1)]
@@ -104,7 +114,7 @@ def blob(balls, m, parent, rres=.02):
     bpy.ops.object.convert(target='MESH'); o = bpy.context.object; bpy.ops.object.shade_smooth()
     if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
     return o
-def cloth(m, parent, w=.5, ln=1.05, nu=18, nv=10):
+def cloth(m, parent, w=.6, ln=1.05, nu=18, nv=10):
     """휘어 퍼지는 천 한 장(어깨에서 아래로 넓어지고 뒤로 흩날림, 아래 끝은 찢긴 톱니)"""
     import bmesh, random; rng = random.Random(5); bm = bmesh.new(); vs = []
     cut = [ln * (.78 + .22 * rng.random()) * (1 - .15 * abs(u / nu - .5)) for u in range(nu + 1)]
@@ -255,7 +265,7 @@ for s, x in (('l', 1), ('r', -1)):
     if KIND == 'skel':
         part('uv_sphere', (x * .1, .0, .07), (.05, .06, .04), BONE, kn)                           # 발목·발꿈치
         for k in range(5): rod([(x * .1 + (k - 2) * .016, -.03, .06), (x * .1 + (k - 2) * .02, -.1, .035), (x * .1 + (k - 2) * .021, -.15, .02)], .009, BONE, kn, .7)
-    elif KIND == 'gob':
+    elif KIND in ('gob', 'ghoul'):
         part('uv_sphere', (x * .1, -.05, .05), (.06, .11, .035), LIMB, kn)
         for k in range(3): part('cone', (x * .1 + (k - 1) * .03, -.16, .04), (1, 1, 1), BONE, kn, radius1=.012, radius2=.001, depth=.05, rotation=(R(90), 0, 0))   # 발톱
     elif KIND == 'dknight':
@@ -268,9 +278,6 @@ for s, x in (('l', 1), ('r', -1)):
 if KIND == 'gob':   # 짧은 다리·팔, 큰 머리(땅딸막한 비율)
     for s_ in 'lr': L['hp_' + s_].scale = (1, 1, .7); L['sh_' + s_].scale = (1, 1, .8)
     head.scale = (1.22, 1.22, 1.22); chest.scale = (1.12, 1.05, 1)
-if KIND == 'ghoul':   # 팔다리 피 얼룩
-    for k_, (z, y) in {'hp_l': (.7, -.04), 'hp_r': (.62, -.04), 'el_l': (.95, -.03), 'kn_r': (.3, -.04)}.items():
-        part('uv_sphere', ((1 if k_.endswith('l') else -1) * .1 * (2.9 if k_.startswith('el') else 1), y, z), (.05, .03, .11), WOUND, L[k_])
 sw = pivot('sword', (-.3, -.03, .75), L['el_r'])
 if KIND == 'skel':
     # 녹슨 검(오른손, 앞으로 뻗음)과 둥근 방패(왼팔)
@@ -336,11 +343,13 @@ def pose(anim, t):
             for s_ in 'lr': L['sh_' + s_].rotation_euler.x -= .65; L['el_' + s_].rotation_euler.x -= .25
             if anim == 'idle': L['hp_l'].rotation_euler.x -= .35; L['kn_l'].rotation_euler.x += .15; L['hp_r'].rotation_euler.x += .25
         if KIND == 'dknight':   # 곧은 등, 무게 실은 자세
-            chest.rotation_euler.x -= .04; head.rotation_euler.x += .02
+            chest.rotation_euler.x += .08; head.rotation_euler.x -= .06     # 앞으로 숙여 위압감
+            if anim in ('idle', 'walk'): sw.rotation_euler.x += .55              # 칼끝을 앞 아래로
             for s_, k in (('l', -1), ('r', 1)): L['hp_' + s_].rotation_euler.y += k * .08   # 넓게 벌린 다리
         if KIND == 'gob':   # 더 웅크림(짧고 다부져 보이게)
-            chest.rotation_euler.x += .04; head.rotation_euler.x -= .1; hip.location.z -= .06 + .255   # 다리 0.7배만큼 내림
-            for s_ in 'lr': L['hp_' + s_].rotation_euler.x -= .15; L['kn_' + s_].rotation_euler.x += .3
+            chest.rotation_euler.x += .04; head.rotation_euler.x -= .1; hip.location.z -= .1 + .255   # 다리 0.7배만큼 내림 + 깊게 웅크림
+            for s_ in 'lr': L['hp_' + s_].rotation_euler.x -= .3; L['kn_' + s_].rotation_euler.x += .55
+            chest.rotation_euler.x += .1; head.rotation_euler.x -= .12
     return fall
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -358,6 +367,7 @@ bpy.context.view_layer.update()
 o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y}, open(f'{OUT}/meta.json', 'w'))
 ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'attack': [0, 1], 'hit': [0], 'die': [.33, .66, 1]}
+if os.environ.get('QUICK'): ANIMS = {'idle': [0], 'attack': [0]}   # 시험 렌더: 대기·공격 1장씩
 for d in DIRS:
     for an, ts in ANIMS.items():
         for f, t in enumerate(ts):
