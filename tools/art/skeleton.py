@@ -418,6 +418,9 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
         mkmesh('bandL', faces('shin', cond=lambda v: int(v.z * 14) % 2 == 0), GW, 'body', off=.012)
         mkmesh('loin', faces('hips', 'thigh', cond=lambda v: v.z > HZ - .22), CLOTH, 'body', off=.016)
         mkmesh('sash', faces('torso', cond=lambda v: abs(v.x + (v.z - WZ) * .6) < .045), CLOTH, 'body', off=.014)   # 어깨에서 허리로 비스듬한 천
+    if KIND == 'gob':   # 원작 고블린(245) 비교: 짙은 쇠 투구(귀는 밖으로)
+        IRON = mat('ironh', (.03, .028, .03), (.16, .15, .15), .7, .5, scale=14, bump=.6)
+        solid(mkmesh('helmg', faces('head', cond=lambda v: v.z > EYE[0].z + .045 and abs(v.x) < .09), IRON, 'body', off=.015), .01)
     if KIND == 'gob': mkmesh('vest', faces('torso', cond=lambda v: v.y > -.03 or abs(v.x) > .1), LEATH, 'body', off=.012)   # 앞이 트인 가죽 조끼
     if KIND == 'dknight':   # 검은 판금: 흉갑·큰 어깨판·건틀릿·다리 판금·투구
         solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .05), PLATE, 'body', off=.035))
