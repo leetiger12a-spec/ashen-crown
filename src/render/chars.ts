@@ -193,7 +193,7 @@ function monster(g: G, key: string, col: string, fr: number) {
   const tri = (pts: number[], f: string | CanvasGradient) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fillStyle = f; g.fill(); edge(); };
   g.translate(atk * 6, 0);
   // 지하 몬스터는 기존 몸체를 바탕으로 장식을 덧그린다
-  const base = key === 'ghoul' ? 'gob' : key === 'dknight' ? 'skel' : key === 'lich' ? 'wraith' : key;
+  const base = key === 'ghoul' || key === 'leech' ? 'gob' : key === 'dknight' || key === 'drown' || key === 'golem' ? 'skel' : key === 'lich' || key === 'priest' || key === 'queen' ? 'wraith' : key;   // 2장 몬스터는 시트 실패 시 비슷한 몸으로
   switch (base) {
     case 'jelly': {
       const q = 1 + Math.sin(ph) * .1 - atk * .15;

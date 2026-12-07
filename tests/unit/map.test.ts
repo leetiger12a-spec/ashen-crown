@@ -1,0 +1,24 @@
+// 지도 연결: 2장(가라앉은 왕도) 입구 포털에서 보스 자리와 두 구역까지 걸어갈 수 있어야 함
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, zoneAt, blocked, W, H, G2, worldOf } from '../../src/world/map.ts';
+
+test('2장: 입구 포털 ↔ 지하 성채 보스방 포털, 입구에서 여왕 자리까지 길', () => {
+  const into = portals.find(p => p.n === '가라앉은 왕도로'), back = portals.find(p => p.n === '지하 성채로');
+  assert.ok(into && back, '포털 2개');
+  assert.equal(worldOf(into!.y), 1); assert.equal(worldOf(back!.y), 2);
+  assert.ok(findPath(Math.floor(DUNGEON_BOSS.x), Math.floor(DUNGEON_BOSS.y), Math.floor(into!.x), Math.floor(into!.y)), '보스방 → 왕도 포털');
+  const s = into!.to;
+  assert.ok(!blocked(Math.floor(s.x), Math.floor(s.y)), '도착 칸 이동 가능');
+  assert.ok(findPath(Math.floor(s.x), Math.floor(s.y), Math.floor(SUNKEN_BOSS.x), Math.floor(SUNKEN_BOSS.y)), '입구 → 여왕');
+});
+
+test('2장: 구역 6·7 걸을 수 있는 칸이 충분하고 대부분 입구와 이어짐', () => {
+  const s = portals.find(p => p.n === '가라앉은 왕도로')!.to;
+  for (const z of [6, 7]) {
+    let open = 0, reach = 0;
+    for (let y = G2; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
+    assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
+    assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
+  }
+});

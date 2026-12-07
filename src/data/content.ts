@@ -66,6 +66,9 @@ export const COLS: ColDef[] = [
   { n: '잿불의 갑주', req: [['ashen', 0]], b: { def: 3, hp: 30 } },
   { n: '불씨를 품은 손', req: [['ring3', 0], ['neck3', 0]], b: { atk: 4, hp: 30 } },
   { n: '전설의 장신구', req: [['ring2', 4]], b: { atk: 3, def: 2, hp: 20 } },
+  // ---- 03 2장에서 추가 (번호 14~15)
+  { n: '조류의 부름', req: [['ring4', 0], ['neck4', 0]], b: { atk: 5, hp: 50 } },
+  { n: '가라앉은 왕도의 유산', req: [['tide', 0], ['tidep', 0]], b: { atk: 6, def: 3, hp: 60 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -74,6 +77,7 @@ export const SETS: SetDef[] = [
   { id: 'guard', n: '기사단', pieces: ['sword', 'chain', 'ring1', 'neck1'], b2: { atk: 2 }, b4: { atk: 3, def: 2, hp: 30 } },
   { id: 'silver', n: '은빛 맹세', pieces: ['great', 'plate', 'ring2', 'neck2'], b2: { atk: 3, def: 1 }, b4: { atk: 4, def: 3, hp: 60 } },
   { id: 'ashen', n: '잿불', pieces: ['ember', 'ashen', 'ring3', 'neck3'], b2: { atk: 6, def: 2, hp: 40 }, b4: { atk: 12, def: 5, hp: 100 } },
+  { id: 'tide', n: '조류', pieces: ['tide', 'tidep', 'ring4', 'neck4'], b2: { atk: 8, def: 3, hp: 60 }, b4: { atk: 16, def: 7, hp: 140 } },
 ];
 
 // 메인 퀘스트: kill(몬스터 c마리) / talk(상인) / level(레벨 c 달성)
@@ -95,6 +99,13 @@ export const QUESTS: QuestDef[] = [
   { n: '굶주린 자들', k: 'kill', t: 'ghoul', c: 15, d: '지하 성채의 굶주린 구울 처치', r: { xp: 12000, gold: 2500, items: { sw: 2, sa: 2 } } },
   { n: '타락한 근위대', k: 'kill', t: 'dknight', c: 12, d: '타락한 근위병 처치', r: { xp: 18000, gold: 3500, gear: { id: 'great', g: 3 } } },
   { n: '잿빛 왕', k: 'kill', t: 'lich', c: 1, d: '지하 깊은 곳의 잿빛 왕 모르반 처치', r: { xp: 60000, gold: 12000, gear: { id: 'ember', g: 3 } } },
+  // ---- 03 2장 가라앉은 왕도 세르벨
+  { n: '물에 잠긴 문', k: 'level', c: 28, d: '레벨 28 달성 (지하 성채 안쪽 포털 "가라앉은 왕도로")', r: { items: { red: 30, blue: 20 } } },
+  { n: '늪의 굶주림', k: 'kill', t: 'leech', c: 20, d: '물에 잠긴 외곽의 늪 거머리인 처치', r: { xp: 40000, gear: { id: 'ring4', g: 0 } } },
+  { n: '돌이 된 파수꾼', k: 'kill', t: 'golem', c: 15, d: '이끼 골렘 처치', r: { xp: 60000, items: { sa: 3 } } },
+  { n: '깊은 곳으로', k: 'level', c: 34, d: '레벨 34 달성', r: { items: { sw: 3 } } },
+  { n: '잠긴 맹세', k: 'kill', t: 'drown', c: 15, d: '수몰 왕궁의 익사한 근위 기사 처치', r: { xp: 120000, gear: { id: 'tidep', g: 1 } } },
+  { n: '가라앉은 왕관', k: 'kill', t: 'queen', c: 1, d: '가라앉은 여왕 세르벨 처치', r: { xp: 200000, gear: { id: 'tide', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }

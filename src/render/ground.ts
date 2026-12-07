@@ -21,7 +21,7 @@ export async function loadGroundTex() {
     for (const k of ks) GTX[k] = { d, m };
   })).catch(e => console.warn('땅 질감 실패, 계산색 사용:', e));
 }
-export const CX0 = -8, CX1 = 4, CY0 = 0, CY1 = 6; // 청크 범위(지하 포함)
+export const CX0 = -12, CX1 = 4, CY0 = 0, CY1 = 9; // 청크 범위(지하·2장 포함, H 180: x−y 최소 −180 → −5760px)
 
 // 256x256 부드러운 노이즈 표(쌍선형 보간)
 const NS = 256, NT = new Float32Array(NS * NS);
