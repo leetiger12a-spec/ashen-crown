@@ -176,12 +176,15 @@ test('사망: 4초 뒤 마을에서 부활하고 다시 움직이고 사냥할 �
     const { S } = (window as any).__game, P = S.P;
     P.hp = 1; P.dead = 4; P.hp = 0;
     for (let t = 0; t < 6; t += .05) S.update(.05);
-    const revived = !P.dead, hp = P.hp, x0 = P.x;
-    S.clickGround(P.x + 3, P.y);
-    for (let t = 0; t < 3; t += .05) S.update(.05);
+    const revived = !P.dead, hp = P.hp, x0 = P.x, y0 = P.y;
+    for (const [dx, dy] of [[3, 0], [0, 3], [-3, 0], [0, -3], [2, 2]]) {   // 부활 위치에 따라 한쪽이 막혀 있을 수 있음
+      S.clickGround(P.x + dx, P.y + dy);
+      for (let t = 0; t < 3; t += .05) S.update(.05);
+      if (Math.hypot(P.x - x0, P.y - y0) > .5) break;
+    }
     const k0 = P.kills; S.toggleAuto();
     for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
-    return { revived, hp, moved: Math.abs(P.x - x0) > .5, kills: P.kills - k0 };
+    return { revived, hp, moved: Math.hypot(P.x - x0, P.y - y0) > .5, kills: P.kills - k0 };
   });
   assert.ok(r.revived, '부활 후 사망 상태가 풀려야 함');
   assert.ok(r.hp > 0);
