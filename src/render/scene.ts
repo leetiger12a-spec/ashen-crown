@@ -154,9 +154,10 @@ export class Scene {
         const art = z >= 2 ? (h < .7 ? t['pine' + Math.floor(h * 8.5) % 6] : t['doak' + Math.floor(h * 30) % 3]) : t['oak' + Math.floor(h * 6)];
         if ((z < 2 ? hash(x, y, 33) < STYLE.veg.fieldTreeToGrass : z === 2 && hash(x, y, 33) < STYLE.veg.forestTreeToGrass) && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);
         else this.addStatic(art, cx, cy, cx + cy, z < 2 ? STYLE.veg.fieldTreeShade : [18, 8, 100, 36]);
-      } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);
+      } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : z === 6 && t.pillar0 ? t['pillar' + Math.floor(h * 4)] : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);   // 2장 외곽: 무너진 기둥
       else if (k === Tl.RK) this.addStatic(t['rock' + Math.floor(h * 4)], cx, cy, cx + cy, [10, 4, 70, 26]);
       else if (k === Tl.FO) this.addStatic(t.fountain, x + .5, y + .5, x + y + 1);
+      else if (k === Tl.DW && z === 7 && y >= 158 && x > 6 && x < W - 7 && t.pillar0) this.addStatic(t['pillar' + Math.floor(h * 4)], x + .5, y + .5, x + y + 1, [8, 6, 70, 26]);   // 수몰 왕궁 홀 기둥
       else if (k === Tl.DW) this.addStatic(t['dwall' + Math.floor(h * 4)], x + .5, y + .5, x + y + 1, [8, 6, 70, 26]);
     }
     for (const hs of houses) this.addStatic(t['house' + hs.v], hs.x + 1, hs.y + 1, hs.x + hs.y + 2.6, [26, 18, 200, 90]);

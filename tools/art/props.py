@@ -9,7 +9,7 @@ os.makedirs(OUT, exist_ok=True)
 R = math.radians
 LEAF = {}
 # 종류별: 변형 수, 렌더 크기(px, 게임 논리 px의 2배), 직교 폭
-SPEC = {'oak': (6, (340, 400), 6.6), 'pine': (6, (220, 350), 5.6), 'doak': (3, (340, 400), 6.6), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (90, 110), 1.3), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1)}
+SPEC = {'oak': (6, (340, 400), 6.6), 'pine': (6, (220, 350), 5.6), 'doak': (3, (340, 400), 6.6), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (90, 110), 1.3), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1), 'pillar': (4, (150, 260), 2.6), 'deco_weed': (4, (80, 96), 1.1)}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); LEAF.clear()
@@ -170,6 +170,31 @@ def rubble(rnd):
         o = blob(((rnd.random() - .5) * .5, (rnd.random() - .5) * .3, .04), .06 + rnd.random() * .07, m, rnd, disp=.4, sub=2)
         o.scale = (1.3, 1, .6)
 
+def pillar(rnd):
+    """2장 무너진 기둥: 홈 판 원기둥 + 네모 받침, 윗부분 부서짐, 아랫단 물때·이끼"""
+    st = noise_mat('pst', (.2, .21, .22), (.48, .49, .5), .85, 5, .9)
+    alg = noise_mat('alg', (.06, .12, .08), (.16, .26, .16), .9, 8, .6)
+    h = 1.1 + rnd.random() * 1.0
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, .1)); b = bpy.context.object; b.scale = (.72, .72, .2); b.data.materials.append(st)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.3, depth=.16, location=(0, 0, .28)); r_ = bpy.context.object; r_.data.materials.append(alg)   # 물때 띠
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.27, depth=h, location=(0, 0, .2 + h / 2)); c = bpy.context.object; c.data.materials.append(st)
+    t = bpy.data.textures.new('br', 'CLOUDS'); t.noise_scale = .15
+    for v in c.data.vertices:
+        if v.co.z > h / 2 - .01: v.co.z -= rnd.random() * .35   # 윗면 부서짐
+    d = c.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = .02
+    c.rotation_euler = ((rnd.random() - .5) * .12, (rnd.random() - .5) * .12, 0)
+    for i in range(3 + rnd.randint(0, 3)):   # 떨어진 조각
+        o = blob(((rnd.random() - .5) * 1.0, (rnd.random() - .5) * .7, .06), .07 + rnd.random() * .07, st, rnd, disp=.4, sub=2); o.scale = (1.3, 1, .6)
+
+def weed(rnd):
+    """2장 물가 해초: 가늘고 길게 처진 짙은 청록 잎"""
+    m = noise_mat('weed', (.03, .1, .07), (.12, .3, .2), .6, 4, .3)
+    for i in range(26):
+        ang = rnd.random() * 6.28; r = rnd.random() * .1; p0 = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
+        h = .25 + rnd.random() * .3; out = Vector((math.cos(ang), math.sin(ang), 0)) * (.1 + rnd.random() * .12)
+        mid = p0 + out * .6 + Vector((0, 0, h * .7)); tip = p0 + out * 2.2 + Vector((0, 0, h * .55))
+        limb(p0, mid, .018, .012, m); limb(mid, tip, .012, .002, m)
+
 def setup(sc, size, ortho):
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = ortho
@@ -190,7 +215,7 @@ for k in KINDS:
     n, size, ortho = SPEC[k]
     for v in range(n):
         sc = reset(); rnd = random.Random(sum(map(ord, k)) * 100 + v)
-        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd), 'deco_flower': lambda: flower(rnd), 'deco_mush': lambda: mush(rnd), 'deco_fern': lambda: fern(rnd), 'deco_rubble': lambda: rubble(rnd)}[k]()
+        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd), 'pillar': lambda: pillar(rnd), 'deco_weed': lambda: weed(rnd), 'deco_flower': lambda: flower(rnd), 'deco_mush': lambda: mush(rnd), 'deco_fern': lambda: fern(rnd), 'deco_rubble': lambda: rubble(rnd)}[k]()
         cam = setup(sc, size, ortho); bpy.context.view_layer.update()
         o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
         meta[f'{k}{v}'] = {'w': size[0], 'h': size[1], 'ax': round(o.x, 4), 'ay': round(1 - o.y, 4)}

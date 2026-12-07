@@ -166,7 +166,7 @@ function sunken() {
 // 지하 바닥 장식
 export function dungeonDecos() {
   for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    if (y > G2 && map[y * W + x] === Tl.ST) { const h = hash(x, y, 85); if (h < .07) decos.push({ kind: 'rubble', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; }   // 2장 외곽 잔해
+    if (y > G2 && map[y * W + x] === Tl.ST) { const h = hash(x, y, 85), wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map[(y + dy) * W + x + dx] === Tl.WA); if (wet && h < .5) { decos.push({ kind: 'weed', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; } if (h < .07) decos.push({ kind: 'rubble', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; }   // 2장 외곽 잔해
     if (map[y * W + x] !== Tl.DF) continue; const h = hash(x, y, 81), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6;
     if (h < (y >= G2 ? .012 : .05)) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 });
   }
