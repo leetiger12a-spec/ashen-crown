@@ -41,6 +41,7 @@ NAVY = mat('navy', (.02, .03, .08), (.06, .08, .18), .8, scale=8, bump=.3)      
 WHITE = mat('white', (.62, .62, .66), (.86, .86, .9), .85, scale=7, bump=.35)       # 요정 소매·앞판, 마법사 로브
 DARK = mat('dark', (.03, .03, .04), (.09, .08, .09), .8, scale=10, bump=.3)         # 요정 바지
 BLOND = mat('blond', (.55, .42, .16), (.9, .78, .42), .6, scale=40)                  # 요정 금발
+CREAM = mat('cream', (.62, .56, .42), (.9, .85, .7), .8, scale=7, bump=.35)          # 마법사 로브: 크림색(공식 직업 그림 참고)
 WOOD = mat('wood', (.6, .6, .6), (.78, .78, .78), .7, scale=14, bump=.2)   # 활·지팡이도 회색 → 무기 색
 
 def part(kind, loc, scale, m, parent, layer, rot=(0, 0, 0), **kw):
@@ -67,12 +68,13 @@ elif archer:   # 가는 체형, 남색 윗옷 + 흰 앞판
     part('uv_sphere', (0, 0, .98), (.19, .15, .14), DARK, hip, 'body')
     part('cube', (0, -.16, 1.18), (.07, .012, .2), WHITE, chest, 'body', rot=(R(6), 0, 0))     # 흰 앞판
     part('cube', (0, -.165, .86), (.06, .012, .14), WHITE, hip, 'body', rot=(R(4), 0, 0))
-else:          # 흰 로브
-    part('uv_sphere', (0, 0, 1.3), (.25, .18, .27), WHITE, chest, 'body')
-    part('uv_sphere', (0, 0, .98), (.22, .17, .15), WHITE, hip, 'body')
+else:          # 크림색 긴 로브
+    part('uv_sphere', (0, 0, 1.3), (.24, .18, .27), CREAM, chest, 'body')
+    part('uv_sphere', (0, 0, .98), (.21, .17, .15), CREAM, hip, 'body')
+    part('cube', (0, -.17, 1.25), (.035, .012, .22), GOLD, chest, 'body', rot=(R(6), 0, 0))   # 금색 앞섶
 part('torus', (0, 0, 1.06), (.2, .15, .4) if not archer else (.17, .13, .4), GOLD if knight else ARM, hip, 'body' if knight else 'armor', major_radius=1, minor_radius=.12)   # 허리띠(궁수·마법사: 장비 색)
-if mage: part('cone', (0, 0, .58), (1, 1, 1), WHITE, hip, 'body', radius1=.34, radius2=.18, depth=.82, vertices=24); part('cube', (0, -.19, .62), (.05, .012, .32), ARM, hip, 'armor', rot=(R(-8), 0, 0))   # 로브 자락 + 앞 띠(장비 색)
-cp = part('cube', (0, .17, .95), (.24, .02, .52) if not archer else (.001, .001, .001), CLOTH, chest, 'body', rot=(R(9), 0, 0))       # 망토 + 세로 주름 (요정은 망토 없음)
+if mage: part('cone', (0, 0, .58), (1, 1, 1), CREAM, hip, 'body', radius1=.34, radius2=.18, depth=.82, vertices=24); part('torus', (0, 0, .18), (.335, .335, .15), GOLD, hip, 'body', major_radius=1, minor_radius=.07); part('cube', (0, -.19, .62), (.05, .012, .32), ARM, hip, 'armor', rot=(R(-8), 0, 0))   # 로브 자락 + 앞 띠(장비 색)
+cp = part('cube', (0, .17, .95), (.24, .02, .52) if knight else (.001, .001, .001), CLOTH, chest, 'body', rot=(R(9), 0, 0))       # 망토 + 세로 주름 (요정은 망토 없음)
 cs_ = cp.modifiers.new('s', 'SUBSURF'); cs_.levels = cs_.render_levels = 3; tw = bpy.data.textures.new('fold', 'WOOD'); tw.wood_type = 'BANDNOISE'; tw.noise_scale = .25
 dsp = cp.modifiers.new('d', 'DISPLACE'); dsp.texture = tw; dsp.strength = .025; dsp.direction = 'Y'
 def plate(loc, scale, parent, rot=(0, 0, 0), m=None, layer='armor', lv=2):   # 둥글린 판(가장자리 각이 살아 있는 상자)
@@ -105,27 +107,27 @@ elif archer:   # 금발(뒤로 길게) + 뾰족 귀
     part('uv_sphere', (0, .02, 1.73), (.14, .15, .12), BLOND, head, 'body')
     part('uv_sphere', (0, .1, 1.55), (.1, .06, .17), BLOND, head, 'body')
     for x in (-1, 1): part('cone', (x * .13, .0, 1.68), (1, 1, 1), SKIN, head, 'body', radius1=.025, radius2=.002, depth=.12, rot=(0, R(x * 70), R(x * 10)))
-else:          # 두건 + 어깨 망토(청보라, 원작 참고 화면)
-    part('uv_sphere', (0, .03, 1.7), (.16, .17, .17), CLOTH, head, 'body')
-    part('cone', (0, .1, 1.82), (1, 1, 1), CLOTH, head, 'body', radius1=.08, radius2=.01, depth=.18, rot=(R(-40), 0, 0))
-    part('uv_sphere', (0, .05, 1.42), (.3, .22, .12), CLOTH, chest, 'body')
+else:          # 금발(어깨까지) + 높은 깃(공식 직업 그림)
+    part('uv_sphere', (0, .02, 1.73), (.14, .15, .12), BLOND, head, 'body')
+    part('uv_sphere', (0, .07, 1.6), (.14, .1, .13), BLOND, head, 'body')
+    part('cylinder', (0, .02, 1.5), (.15, .14, .06), CREAM, chest, 'body', vertices=20)
 for x in (-.045, .045): part('uv_sphere', (x, -.125, 1.67), (.015, .01, .015), mat('eye', (.05, .05, .08), (.1, .1, .15)), head, 'body')
 # 팔·다리
 J = {}
 for s, x in (('l', 1), ('r', -1)):
     part('uv_sphere', (x * .26, 0, 1.46), (.14, .13, .1) if knight else (.09, .085, .07), ARM, chest, 'armor')   # 어깨: 장비 색
     sh = pivot('sh_' + s, (x * .25, 0, 1.43), chest); J['sh_' + s] = sh
-    seg((x * .25, 0, 1.43), (x * .27, 0, 1.12), .075 if not archer else .062, .068 if not archer else .056, MAIL if knight else WHITE, sh, 'body')   # 기사: 위팔은 사슬(색 고정) → 판금만 색이 바뀜
+    seg((x * .25, 0, 1.43), (x * .27, 0, 1.12), .075 if not archer else .062, .068 if not archer else .056, MAIL if knight else WHITE if archer else CREAM, sh, 'body')   # 기사: 위팔은 사슬(색 고정) → 판금만 색이 바뀜
     el = pivot('el_' + s, (x * .27, 0, 1.12), sh); J['el_' + s] = el
     if knight: part('torus', (x * .28, -.01, .92), (.075, .075, .1), ARM, el, 'armor', major_radius=1, minor_radius=.3)   # 건틀릿 손목 테
-    seg((x * .27, 0, 1.12), (x * .28, -.02, .86), .068 if not archer else .056, .06 if not archer else .05, ARM if knight else WHITE, el, 'armor' if knight else 'body')
+    seg((x * .27, 0, 1.12), (x * .28, -.02, .86), .068 if not archer else .056, .06 if not archer else .05, ARM if knight else WHITE if archer else CREAM, el, 'armor' if knight else 'body')
     if not knight: part('torus', (x * .28, -.02, .93), (.06, .06, .14), ARM, el, 'armor', major_radius=1, minor_radius=.3)   # 팔목 보호대(장비 색)
     part('uv_sphere', (x * .28, -.03, .82), (.045, .05, .05), BOOT if knight else SKIN, el, 'body')
     hp = pivot('hp_' + s, (x * .1, 0, .9), hip); J['hp_' + s] = hp
-    seg((x * .1, 0, .9), (x * .1, 0, .5), .095 if not archer else .075, .085 if not archer else .065, MAIL if knight else DARK if archer else WHITE, hp, 'body')
+    seg((x * .1, 0, .9), (x * .1, 0, .5), .095 if not archer else .075, .085 if not archer else .065, MAIL if knight else DARK if archer else CREAM, hp, 'body')
     kn = pivot('kn_' + s, (x * .1, 0, .5), hp); J['kn_' + s] = kn
     if knight: part('uv_sphere', (x * .1, -.07, .5), (.065, .055, .07), ARM, kn, 'armor'); part('torus', (x * .1, 0, .2), (.09, .08, .12), ARM, kn, 'armor', major_radius=1, minor_radius=.25)   # 무릎판·정강이 테
-    seg((x * .1, 0, .5), (x * .1, .01, .12), .08 if not archer else .062, .07 if not archer else .055, ARM if knight else DARK if archer else WHITE, kn, 'armor' if knight else 'body')
+    seg((x * .1, 0, .5), (x * .1, .01, .12), .08 if not archer else .062, .07 if not archer else .055, ARM if knight else DARK if archer else CREAM, kn, 'armor' if knight else 'body')
     part('cube', (x * .1, -.05, .06), (.08, .14, .07) if not archer else (.065, .12, .11), BOOT if not archer else ARM, kn, 'body' if not archer else 'armor')   # 요정: 장화(장비 색)
 # 무기(오른손) — 단계별 겹 w0..w3
 wp = pivot('wep', (-.28, -.03, .82), J['el_r'])
