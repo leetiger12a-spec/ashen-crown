@@ -144,7 +144,7 @@ export class Scene {
       const k = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 31), cx = x + .5 + (h - .5) * .2, cy = y + .5 + (hash(x, y, 32) - .5) * .2;
       if (k === Tl.TR) {
         const art = z >= 2 ? (h < .7 ? t['pine' + Math.floor(h * 8.5) % 6] : t['doak' + Math.floor(h * 30) % 3]) : t['oak' + Math.floor(h * 6)];
-        if (z < 2 && hash(x, y, 33) < .45 && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);   // 원작처럼 들판 나무는 드문드문, 빈 자리는 키 큰 풀
+        if ((z < 2 ? hash(x, y, 33) < .45 : z === 2 && hash(x, y, 33) < .3) && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);   // 원작처럼 들판 나무는 드문드문, 빈 자리는 키 큰 풀
         else this.addStatic(art, cx, cy, cx + cy, z < 2 ? [18, 8, 170, 64] : [18, 8, 100, 36]);   // 들판 나무: 잎 아래 넓은 그늘(원작)
       } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);
       else if (k === Tl.RK) this.addStatic(t['rock' + Math.floor(h * 4)], cx, cy, cx + cy, [10, 4, 70, 26]);
@@ -278,7 +278,7 @@ export class Scene {
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
     this.castL.alpha = 1 - this.nightK * .8;
     if (P.zone === 5) { this.nightK = 1; this.zoneTint = lerpC(this.zoneTint, 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하: 늘 어둡게
-    const zt = [0xfff2e0, 0xffffff, 0xa8cfa0, 0xa2aee0, 0xffa486][Math.max(0, P.zone)];
+    const zt = [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486][Math.max(0, P.zone)];   // 숲·폐허 조명을 덜 어둡게(전: 0xa8cfa0, 0xa2aee0)
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
   }
