@@ -197,7 +197,7 @@ def weed(rnd):
 
 def bed(rnd):
     """마을 화단: 낮은 돌 테두리(네모) + 덤불·꽃"""
-    st = noise_mat('bst', (.32, .28, .22), (.62, .56, .46), .85, 6, .8)
+    st = noise_mat('bst', (.2, .17, .13), (.4, .35, .28), .85, 6, .8)
     soil = noise_mat('soil', (.12, .08, .05), (.25, .17, .1), .95, 8, .6)
     for sx, sy, lx, ly in [(0, -.6, 1.9, .16), (0, .6, 1.9, .16), (-.95, 0, .16, 1.36), (.95, 0, .16, 1.36)]:
         bpy.ops.mesh.primitive_cube_add(size=1, location=(sx, sy, .1)); o = bpy.context.object; o.scale = (lx, ly, .2); o.data.materials.append(st)
@@ -209,6 +209,9 @@ def bed(rnd):
         o = blob((x, y, .25), .2 + rnd.random() * .08, leaf, rnd, disp=.5, sub=3)
         fm = noise_mat('fl%d' % i, cols[i % 4], cols[i % 4], .6, 9, .2)
         for j in range(7): blob((x + (rnd.random() - .5) * .3, y + (rnd.random() - .5) * .3, .4 + rnd.random() * .06), .035, fm, rnd, disp=.2, sub=1)
+    from mathutils import Matrix
+    rz = Matrix.Rotation(R(45), 4, 'Z')   # 지도 칸 방향(마름모)에 맞춤
+    for o in [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.parent is None]: o.matrix_world = rz @ o.matrix_world
 
 def brazier(rnd):
     """쇠 화로: 세 다리 + 그릇 + 불꽃(발광)"""
@@ -216,7 +219,7 @@ def brazier(rnd):
     for i in range(3):
         a = i * 2.094; p0 = Vector((math.cos(a) * .22, math.sin(a) * .22, 0)); limb(p0, Vector((math.cos(a) * .12, math.sin(a) * .12, .55)), .025, .02, ir)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.24, location=(0, 0, .62)); b = bpy.context.object; b.scale = (1, 1, .5); b.data.materials.append(ir)
-    fire = bpy.data.materials.new('fire'); fire.use_nodes = True; nt = fire.node_tree; e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1, .45, .1, 1); e.inputs['Strength'].default_value = 6
+    fire = bpy.data.materials.new('fire'); fire.use_nodes = True; nt = fire.node_tree; e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1, .32, .04, 1); e.inputs['Strength'].default_value = 2.2
     nt.links.new(e.outputs[0], nt.nodes['Material Output'].inputs[0])
     for i in range(4):
         bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=.1 - i * .015, radius2=0, depth=.3 + rnd.random() * .15, location=((rnd.random() - .5) * .1, (rnd.random() - .5) * .1, .82)); bpy.context.object.data.materials.append(fire)
