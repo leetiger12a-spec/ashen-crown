@@ -282,7 +282,10 @@ elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥
 if KIND in ('lich', 'wraith'):   # 잿빛 왕(리치: 해골 얼굴·왕관·지팡이) / 망령(두건·반투명 로브). 둘 다 떠다님
     lich = KIND == 'lich'
     ROBE = mat('robe', (.02, .08, .09), (.1, .3, .32), .8, scale=8, bump=.5) if SK0 == 'priest' else mat('robe', (.04, .05, .1), (.18, .24, .4), .7, scale=8, bump=.5) if SK0 == 'queen' else mat('robe', (.03, .03, .045), (.14, .13, .18), .9, scale=8, bump=.5) if lich else mat('robe', (.2, .26, .34), (.42, .5, .6), .7, scale=6, bump=.3)
-    if not lich: ROBE.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72   # 망령: 비치는 로브
+    if not lich and SK0 == 'wraith':   # 망령: 원작 유령(581) 비교 — 비치고 은은히 빛나는 몸. 색은 고유(푸른 보라)
+        bn = ROBE.node_tree.nodes['Principled BSDF']; bn.inputs['Alpha'].default_value = .38
+        bn.inputs['Emission Color'].default_value = (.35, .4, .9, 1); bn.inputs['Emission Strength'].default_value = .45
+    elif not lich: ROBE.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72
     TRIMG = mat('trimg', (.4, .3, .1), (.75, .6, .25), .3, .9, scale=12, bump=.2)
     GLOW = mat('glow', 0, 0, emit=(.3, .9, 1) if SK0 in ('priest', 'queen') else (.4, 1, .5) if lich else (.6, .85, 1))
     for x in (-1, 1): part('uv_sphere', (x * .045, -.15, 1.75), (.022, .012, .016), GLOW, head)   # 빛나는 눈
@@ -402,7 +405,7 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
     graft(hip, 'root', (0, 0, .95), Vector((0, 0, HZ + .04)))
     swb = bpiv('swb', 'wrist.R', HR); mw = sw.matrix_world.copy(); sw.matrix_world = Matrix.Translation(HR - Vector((-.3, -.03, .75))) @ mw
     bpy.context.view_layer.update(); sw.parent = swb; sw.matrix_parent_inverse = swb.matrix_world.inverted()
-    mkmesh('skin', BF, {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD, 'lich': SKULL, 'wraith': DARK, 'imp': IMPS}[KIND], 'body')
+    mkmesh('skin', BF, ROBE if KIND == 'wraith' and SK0 == 'wraith' else {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD, 'lich': SKULL, 'wraith': DARK, 'imp': IMPS}[KIND], 'body')
     if KIND in ('lich', 'wraith'):   # 긴 로브(바닥 아래까지 늘어져 다리 가림) + 두건(망령)
         mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), ROBE, 'body', off=.02)
         def drape(i, c, n):
