@@ -63,7 +63,7 @@ if SK0 == 'drown':   # 녹슨 청록 판금·물 먹은 사슬, 망토는 물 �
     CAPE = mat('capek', (.03, .06, .03), (.12, .22, .1), .7, scale=6, bump=.4)
     PLATE = mat('plate', (.04, .07, .06), (.22, .3, .24), .5, .7, scale=10, bump=.3, grit=(.7, 1.1)); MAILD = mat('maild', (.05, .07, .06), (.22, .26, .2), .5, .8, scale=120, bump=1.)
 if SK0 == 'golem':   # 이끼 낀 돌
-    PLATE = mat('stone', (.12, .14, .08), (.42, .42, .34), .9, scale=6, bump=1.2, grit=(.55, 1.2)); MAILD = mat('stoned', (.08, .09, .06), (.25, .27, .2), .9, scale=9, bump=1.)
+    PLATE = mat('stone', (.02, .018, .01), (.5, .42, .24), .9, scale=14, bump=1.6, grit=(.4, 1.3)); MAILD = mat('stoned', (.02, .018, .01), (.42, .35, .2), .9, scale=16, bump=1.4)   # 원작 비교: 황갈색 바위
 if SK0 == 'leech':   # 미끈한 청록 살갗
     GHOUL = mat('leech', (.03, .1, .09), (.2, .42, .36), .25, scale=10, bump=.3, grit=(.7, 1.1))
 if SK0 in ('priest', 'queen'):   # 창백한 물빛 피부
@@ -132,6 +132,11 @@ if MHK:
                 if v.z > nz: v.xyz = hc + (v - hc) * 1.18
                 elif v.z < nz: v.x *= .9; v.y *= .9
                 v.z = v.z * .82 if v.z < hz else v.z - hz * .18
+            if SK0 == 'golem':   # 원작 돌 골렘 비교(162): 짧고 굵은 다리, 아주 넓은 몸통·팔, 작고 처진 머리
+                if v.z > nz: v.xyz = hc + (v - hc) * .8; v.z -= .12; v.y -= .08
+                elif v.z >= hz: v.x *= 1.55; v.y *= 1.4
+                else: v.x *= 1.35; v.y *= 1.3
+                v.z = v.z * .74 if v.z < hz else v.z - hz * .26
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
 def blob(balls, m, parent, rres=.02):
     """메타볼 덩어리 → 일반 메시로 변환(메타볼은 부모 회전을 렌더에서 제대로 못 따라감: 방향 2·3·6에서 머리가 떠 보였음). balls: (위치, 반지름, 늘림비)"""
@@ -258,22 +263,22 @@ elif KIND == 'ghoul':   # 구울 v2(고전풍): 앙상한 몸에 비치는 갈�
 elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥근 판·테두리), 뿔 투구, 붉은 눈구멍, 찢긴 붉은 망토, 큰 검
     if not MHK: blob([((0, .0, 1.32), .2, (1.15, .8, 1.1)), ((0, -.02, 1.1), .16, (1, .8, .8))], PLATE, chest)          # 흉갑
     if not MHK: rod([(0, -.17, 1.48), (0, -.19, 1.3), (0, -.16, 1.12)], .02, PLATE, chest, .7)                       # 흉갑 능선
-    part('torus', (0, .0, 1.02), (.19, .15, .3), GOLDD, chest, major_radius=1, minor_radius=.12)
+    if SK0 != 'golem': part('torus', (0, .0, 1.02), (.19, .15, .3), GOLDD, chest, major_radius=1, minor_radius=.12)
     for k in range(4):                                                                                # 허리 판(겹)
         a_ = R(-60 + k * 40); part('cube', (math.sin(a_) * .19, -math.cos(a_) * .15, .86), (.07, .02, .1), PLATE, hip, rot=(R(10), 0, -a_))
     if not MHK: part('cylinder', (0, 0, .9), (.19, .15, .12), MAILD, hip, vertices=20)
     for x in (-1, 1):
         for k, z in enumerate((1.52, 1.44, 1.37)):                                                    # 겹 어깨판 + 가시
             if not MHK: part('uv_sphere', (x * (.27 + k * .02), 0, z), (.15 - k * .02, .13, .06), PLATE, chest, rot=(0, R(-x * (20 + k * 15)), 0))
-        part('cone', (x * .3, 0, 1.6), (1, 1, 1), PLATE, chest, radius1=.03, radius2=.002, depth=.14, rotation=(0, R(x * 25), 0))
+        if SK0 != 'golem': part('cone', (x * .3, 0, 1.6), (1, 1, 1), PLATE, chest, radius1=.03, radius2=.002, depth=.14, rotation=(0, R(x * 25), 0))
     if SK0 != 'golem': cloth(CAPE, chest)                                                                                # 한 장으로 휘어 퍼진 찢긴 망토
     if SK0 != 'golem': part('uv_sphere', (0, .14, 1.5), (.3, .07, .05), CAPE, chest)
     if not MHK: blob([((0, .0, 1.76), .17, (1, 1.05, 1.1)), ((0, -.08, 1.68), .1, (1, .8, .8))], PLATE, head)          # 투구
     if not MHK: part('cube', (0, -.13, 1.72), (.12, .05, .1), PLATE, head, rot=(R(-8), 0, 0))                  # 평평한 얼굴 가리개
-    part('cube', (0, -.185, 1.75), (.09, .02, .012), DARK, head); part('cube', (0, -.185, 1.68), (.012, .02, .06), DARK, head)   # T자 틈
+    if SK0 != 'golem': part('cube', (0, -.185, 1.75), (.09, .02, .012), DARK, head); part('cube', (0, -.185, 1.68), (.012, .02, .06), DARK, head)   # T자 틈
     for x in (-1, 1):
         part('uv_sphere', (x * .045, -.19, 1.75), (.018, .01, .01), RED, head)                       # 눈빛
-    rod([(0, -.12, 1.9), (0, .0, 2.0), (0, .14, 1.98), (0, .22, 1.88)], .035, GOLDD, head, .2)   # 뿔 대신 머리 위 볏(고유 실루엣)
+    if SK0 != 'golem': rod([(0, -.12, 1.9), (0, .0, 2.0), (0, .14, 1.98), (0, .22, 1.88)], .035, GOLDD, head, .2)   # 뿔 대신 머리 위 볏(고유 실루엣)
 if KIND in ('lich', 'wraith'):   # 잿빛 왕(리치: 해골 얼굴·왕관·지팡이) / 망령(두건·반투명 로브). 둘 다 떠다님
     lich = KIND == 'lich'
     ROBE = mat('robe', (.02, .08, .09), (.1, .3, .32), .8, scale=8, bump=.5) if SK0 == 'priest' else mat('robe', (.04, .05, .1), (.18, .24, .4), .7, scale=8, bump=.5) if SK0 == 'queen' else mat('robe', (.03, .03, .045), (.14, .13, .18), .9, scale=8, bump=.5) if lich else mat('robe', (.2, .26, .34), (.42, .5, .6), .7, scale=6, bump=.3)
@@ -308,6 +313,13 @@ if SK0 in ('drown', 'golem', 'leech', 'queen'):   # 2장 장식(옛 중심점 �
         for k in range(14):
             x0 = _r.uniform(-.3, .3); part('uv_sphere', (x0, _r.uniform(-.15, .15), 1.42 + _r.uniform(0, .1)), (.12, .1, .06), SEA, chest)
         for k in range(5): part('uv_sphere', (_r.uniform(-.1, .1), _r.uniform(-.05, .08), 1.88), (.06, .05, .03), SEA, head)
+        for sx in (-1, 1):   # 어깨·등 바위 덩이(몸을 더 육중하게)
+            blob([((sx * .34, .02, 1.42), .2, (1.1, 1, .8)), ((sx * .2, .14, 1.3), .18, (1, .9, 1))], PLATE, chest)
+        DK_ = mat('crev', (.02, .018, .012), (.12, .1, .07), .95, scale=8, bump=1.)
+        for k in range(22):   # 몸통·허리 바위 혹(밝은 돌)과 틈(어두운 돌)·이끼 얼룩 → 원작처럼 얼룩진 바위 몸
+            th = _r.uniform(0, 6.28); z0 = _r.uniform(.95, 1.5); rr = .3 if z0 > 1.15 else .25   # 넓힌 몸(MORPH ×1.5) 바깥에 보이게
+            m_ = PLATE if k % 3 else (DK_ if k % 2 else SEA)
+            part('uv_sphere', (math.cos(th) * rr, math.sin(th) * rr * .8, z0), (_r.uniform(.09, .14),) * 2 + (_r.uniform(.07, .1),), m_, chest if z0 > 1.15 else hip)
     if SK0 == 'leech':   # 등 지느러미·머리 볏
         for k in range(6): part('cone', (0, .14, 1.5 - k * .09), (.3, 1, 1), mat('fin', (.05, .2, .18), (.25, .55, .45), .3), chest, radius1=.07 - k * .006, radius2=.0, depth=.16, rotation=(R(-70), 0, 0))
         for k in range(3): part('cone', (0, .02 + k * .05, 1.9 - k * .02), (.3, 1, 1), mat('fin2', (.05, .2, .18), (.25, .55, .45), .3), head, radius1=.04, radius2=0, depth=.12, rotation=(R(-30), 0, 0))
