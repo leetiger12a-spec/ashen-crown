@@ -83,8 +83,14 @@ def limb(p0, p1, r0, r1, m, parent, layer, bulge=.15, ey=1.):
     return lathe(p0, p1, pr, m, parent, layer, ey=ey)
 def band(z, r, h, m, parent, layer, ey=.75, x=0, y=0):   # 납작한 띠(허리띠·팔목): 도넛 대신
     return lathe((x, y, z - h / 2), (x, y, z + h / 2), [(0, r * .96), (h * .15, r), (h * .85, r), (h, r * .96)], m, parent, layer, ey=ey, lv=1)
-TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .55, 'archer': .25, 'mage': .1}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
-HEIGHT = 1.93
+TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .2, 'archer': 0., 'mage': 0.}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
+HEIGHT = 1.86
+def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 가늘고 다리 길게: 목 아래 폭 88%, 엉덩이 아래 8% 늘림
+    def jz(nm): ids = SK['joints'][nm]; return sum(V[i].z for i in ids) / len(ids)
+    nz = jz('neck02____head'); hz = jz('upperleg01.L____head')
+    for v in V:
+        if v.z < nz: v.x *= .88; v.y *= .9
+        v.z = v.z * 1.08 if v.z < hz else v.z + hz * .08
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
 mage, archer, knight = CLS == 'mage', CLS == 'archer', CLS == 'knight'
 mkmesh('skin', BF, SKIN, 'body')
@@ -100,7 +106,7 @@ if knight:
     scalp(.016, EYE[0].z - .1)   # 목덜미까지 오는 짙은 머리(공식 직업 그림)
     mkmesh('mail', faces('torso', 'hips', 'uarm', 'thigh'), MAIL, 'body', off=.01)
     solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), ARM, 'armor', off=.03))
-    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .11 and v.z > SZ - .14), ARM, 'armor', off=.055))   # 크고 둥근 어깨판
+    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .13), ARM, 'armor', off=.04))   # 크고 둥근 어깨판
     solid(mkmesh('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), ARM, 'armor', off=.035))
     solid(mkmesh('gauntlet', faces('forearm', 'hand'), ARM, 'armor', off=.016))
     solid(mkmesh('greave', faces('shin', 'foot'), ARM, 'armor', off=.02))
@@ -119,11 +125,11 @@ if knight:
 elif archer:
     scalp(.016, EYE[0].z - .1)
     mkmesh('tunic', faces('torso', 'hips', 'uarm'), NAVY, 'body', off=.01)
-    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .08 for i in f)], NAVY, 'body', off=.006)
-    mkmesh('coathem', [f for f in FG['helper-skirt'] if all(KZ - .08 < V[i].z < KZ - .04 for i in f)], WHITE, 'body', off=.012)   # 코트 밑단 흰 선
+    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > HZ - .12 for i in f)], NAVY, 'body', off=.006)   # 짧은 허리 자락(원작 게임 화면: 몸에 붙는 갑옷)
+    solid(mkmesh('chest', faces('torso', cond=lambda v: v.y < -.02 and v.z > WZ + .02 and abs(v.x) < .1), WHITE, 'body', off=.022))   # 흰 가슴판
+    solid(mkmesh('spaul', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .1), WHITE, 'body', off=.03))   # 흰 어깨
     mkmesh('gtrim', faces('torso', cond=lambda v: abs(abs(v.x) - .055) < .008 and v.y < -.03), GOLD, 'body', off=.02)     # 앞판 양옆 금 선
-    mkmesh('panel', faces('torso', 'hips', cond=lambda v: abs(v.x) < .05 and v.y < -.04), WHITE, 'body', off=.018)
-    mkmesh('sleeve', faces('forearm'), WHITE, 'body', off=.008)
+    mkmesh('sleeve', faces('forearm'), DARK, 'body', off=.008)   # 검은 팔다리
     mkmesh('legs', faces('thigh', 'shin'), DARK, 'body', off=.005)
     solid(mkmesh('bracer', faces('forearm', cond=lambda v: v.z < (EZ + RZ) / 2), ARM, 'armor', off=.022))
     solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .34), ARM, 'armor', off=.02))   # 무릎 아래까지 긴 장화
@@ -137,7 +143,7 @@ else:
     scalp(.016, EYE[0].z - .12)
     mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), CREAM, 'body', off=.008)
     def flare(i, c, n):   # 로브 자락: 아래로 갈수록 퍼짐
-        k = max(0, (HZ - c.z)) * .35; return Vector((c.x * (1 + k * 1.6), c.y * (1 + k * 1.3), c.z))
+        k = max(0, (HZ - c.z)) * .35; return Vector((c.x * (1 + k * .45), c.y * (1 + k * .4), c.z))   # 곧게 떨어지는 로브(원작 흰 로브)
     sk = mkmesh('skirt', FG['helper-skirt'], CREAM, 'body', off=.012, push=flare)
     tw2 = bpy.data.textures.new('robe', 'WOOD'); tw2.wood_type = 'BANDNOISE'; tw2.noise_scale = .1
     dm = sk.modifiers.new('d', 'DISPLACE'); dm.texture = tw2; dm.strength = .02; sk.modifiers.move(1, 0)
