@@ -43,16 +43,21 @@ def peb(x, y, s, r):
     rr = r * (.5 + s); n = 7; v = [(x, y, rr * .5)]; ang = s * 6
     for k in range(n): a = ang + k / n * 6.283; v.append((x + math.cos(a) * rr * (1 + .2 * math.sin(k * 3 + s * 9)), y + math.sin(a) * rr * .75, rr * .12))
     return v, [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
-def blade(x, y, s):
+def blade(x, y, s):   # 풀은 한 방향으로 누운 긴 잎(원작 풀밭 결)
     v, f = [], []
     for k in range(4):
-        a = rnd.uniform(0, 6.283); h = .06 + s * .1; lean = rnd.uniform(.2, .6); bx, by = x + math.cos(a) * .01, y + math.sin(a) * .01
+        a = rnd.uniform(0, 6.283) if K != 'grass' else rnd.gauss(R(115), .7); h = .06 + s * .1 if K != 'grass' else .12 + s * .16; lean = rnd.uniform(.2, .6) if K != 'grass' else rnd.uniform(.5, .9); bx, by = x + math.cos(a) * .01, y + math.sin(a) * .01
         tx, ty = bx + math.cos(a) * h * lean, by + math.sin(a) * h * lean; px, py = -math.sin(a) * .008, math.cos(a) * .008
         b = len(v); v += [(bx - px, by - py, 0), (bx + px, by + py, 0), (tx, ty, h)]; f.append((b, b + 1, b + 2))
     return v, f
 pm = mat('peb', (.45, .4, .34), (.58, .53, .46), (.3, .27, .23), 40, .3)
 bl = mat('bl', (.15, .3, .06), (.3, .45, .12), (.08, .16, .04), 30, .1) if K == 'grass' else mat('bl', (.3, .32, .12), (.42, .44, .2), (.18, .2, .08), 30, .1)
-NP, NB, PR = {'water': (0, 0, 0), 'grass': (240, 10400, .03), 'sand': (2800, 240, .025), 'dirt': (3600, 160, .035)}[K]
+NP, NB, PR = {'water': (0, 0, 0), 'grass': (120, 26000, .03), 'sand': (2800, 240, .025), 'dirt': (3600, 160, .035)}[K]
+if K == 'grass':   # 잎 밑동은 짙게, 끝은 연한 황록 (높이 그라데이션)
+    nt = bl.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Max'].default_value = .26
+    cr2 = nt.nodes.new('ShaderNodeValToRGB'); e = cr2.color_ramp.elements; e[0].color = (.025, .05, .012, 1); e[1].position = .85; e[1].color = (.42, .52, .14, 1)
+    nt.links.new(tc.outputs['Object'], sx.inputs['Vector']); nt.links.new(sx.outputs['Z'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], cr2.inputs['Fac'])
+    nt.links.new(cr2.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
 if K != 'water': build('peb', [peb(x, y, s, PR) for x, y, s in pts(NP)], pm); build('bl', [blade(x, y, s) for x, y, s in pts(NB)], bl)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = 8; cam.location = (0, 0, 5)

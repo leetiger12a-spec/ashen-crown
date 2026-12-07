@@ -145,7 +145,7 @@ export class Scene {
       if (k === Tl.TR) {
         const art = z >= 2 ? (h < .7 ? t['pine' + Math.floor(h * 8.5) % 6] : t['doak' + Math.floor(h * 30) % 3]) : t['oak' + Math.floor(h * 6)];
         if (z < 2 && hash(x, y, 33) < .45 && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);   // 원작처럼 들판 나무는 드문드문, 빈 자리는 키 큰 풀
-        else this.addStatic(art, cx, cy, cx + cy, [18, 8, 100, 36]);
+        else this.addStatic(art, cx, cy, cx + cy, z < 2 ? [18, 8, 170, 64] : [18, 8, 100, 36]);   // 들판 나무: 잎 아래 넓은 그늘(원작)
       } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);
       else if (k === Tl.RK) this.addStatic(t['rock' + Math.floor(h * 4)], cx, cy, cx + cy, [10, 4, 70, 26]);
       else if (k === Tl.FO) this.addStatic(t.fountain, x + .5, y + .5, x + y + 1);
