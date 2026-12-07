@@ -1,7 +1,7 @@
 # 들판 나무·풀 색을 원작 들판 화면 화풍에 맞춤: python3 tools/art/veg.py <원본 oak*/deco_grass* 폴더>
 import sys,numpy as np
 from PIL import Image
-B=sys.argv[1].rstrip('/')+'/'  # 원본 렌더 폴더; O='src/assets/props/'
+B=sys.argv[1].rstrip('/')+'/'; O='src/assets/props/'  # B: 원본 렌더 폴더
 rng=np.random.default_rng(7)
 def load(n): return np.asarray(Image.open(B+n).convert('RGBA')).astype(float)
 for i in range(6):
