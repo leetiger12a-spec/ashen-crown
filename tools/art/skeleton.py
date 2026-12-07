@@ -59,7 +59,8 @@ GOLDD = mat('goldd', (.1, .11, .08), (.34, .36, .27), .45, .9, scale=20)   # 녹
 CAPE = mat('capek', (.06, .05, .08), (.3, .25, .36), .85, scale=6, bump=.3)   # 잿빛 보라(고유색 #6a5a8a)
 HORN = mat('horn', (.06, .05, .04), (.3, .26, .2), .5, scale=10, bump=.4)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
-if SK0 == 'drown':   # 녹슨 청록 판금·물 먹은 사슬
+if SK0 == 'drown':   # 녹슨 청록 판금·물 먹은 사슬, 망토는 물 먹은 해초빛
+    CAPE = mat('capek', (.03, .06, .03), (.12, .22, .1), .7, scale=6, bump=.4)
     PLATE = mat('plate', (.04, .07, .06), (.22, .3, .24), .5, .7, scale=10, bump=.3, grit=(.7, 1.1)); MAILD = mat('maild', (.05, .07, .06), (.22, .26, .2), .5, .8, scale=120, bump=1.)
 if SK0 == 'golem':   # 이끼 낀 돌
     PLATE = mat('stone', (.12, .14, .08), (.42, .42, .34), .9, scale=6, bump=1.2, grit=(.55, 1.2)); MAILD = mat('stoned', (.08, .09, .06), (.25, .27, .2), .9, scale=9, bump=1.)
@@ -265,8 +266,8 @@ elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥
         for k, z in enumerate((1.52, 1.44, 1.37)):                                                    # 겹 어깨판 + 가시
             if not MHK: part('uv_sphere', (x * (.27 + k * .02), 0, z), (.15 - k * .02, .13, .06), PLATE, chest, rot=(0, R(-x * (20 + k * 15)), 0))
         part('cone', (x * .3, 0, 1.6), (1, 1, 1), PLATE, chest, radius1=.03, radius2=.002, depth=.14, rotation=(0, R(x * 25), 0))
-    cloth(CAPE, chest)                                                                                # 한 장으로 휘어 퍼진 찢긴 망토
-    part('uv_sphere', (0, .14, 1.5), (.3, .07, .05), CAPE, chest)
+    if SK0 != 'golem': cloth(CAPE, chest)                                                                                # 한 장으로 휘어 퍼진 찢긴 망토
+    if SK0 != 'golem': part('uv_sphere', (0, .14, 1.5), (.3, .07, .05), CAPE, chest)
     if not MHK: blob([((0, .0, 1.76), .17, (1, 1.05, 1.1)), ((0, -.08, 1.68), .1, (1, .8, .8))], PLATE, head)          # 투구
     if not MHK: part('cube', (0, -.13, 1.72), (.12, .05, .1), PLATE, head, rot=(R(-8), 0, 0))                  # 평평한 얼굴 가리개
     part('cube', (0, -.185, 1.75), (.09, .02, .012), DARK, head); part('cube', (0, -.185, 1.68), (.012, .02, .06), DARK, head)   # T자 틈
@@ -302,10 +303,10 @@ if SK0 in ('drown', 'golem', 'leech', 'queen'):   # 2장 장식(옛 중심점 �
     if SK0 == 'drown':   # 어깨·허리에 늘어진 해초
         for k in range(10):
             x0 = _r.uniform(-.25, .25); z0 = _r.choice((1.45, 1.0)); y0 = _r.choice((-.14, .14))
-            rod([(x0, y0, z0), (x0 * 1.05, y0 * 1.2, z0 - .15), (x0 * 1.1, y0 * 1.1, z0 - .32)], .015, SEA, chest if z0 > 1.2 else hip, .5)
+            rod([(x0, y0, z0), (x0 * 1.05, y0 * 1.3, z0 - .18), (x0 * 1.1, y0 * 1.2, z0 - .4)], .03, SEA, chest if z0 > 1.2 else hip, .5)
     if SK0 == 'golem':   # 어깨·머리 이끼 덩이
         for k in range(14):
-            x0 = _r.uniform(-.3, .3); part('uv_sphere', (x0, _r.uniform(-.1, .1), 1.45 + _r.uniform(0, .08)), (.07, .06, .035), SEA, chest)
+            x0 = _r.uniform(-.3, .3); part('uv_sphere', (x0, _r.uniform(-.15, .15), 1.42 + _r.uniform(0, .1)), (.12, .1, .06), SEA, chest)
         for k in range(5): part('uv_sphere', (_r.uniform(-.1, .1), _r.uniform(-.05, .08), 1.88), (.06, .05, .03), SEA, head)
     if SK0 == 'leech':   # 등 지느러미·머리 볏
         for k in range(6): part('cone', (0, .14, 1.5 - k * .09), (.3, 1, 1), mat('fin', (.05, .2, .18), (.25, .55, .45), .3), chest, radius1=.07 - k * .006, radius2=.0, depth=.16, rotation=(R(-70), 0, 0))
@@ -372,7 +373,7 @@ elif KIND == 'gob':   # 나무 몽둥이
 elif KIND == 'lich':   # 지팡이 + 초록 구슬
     rod([(-.3, -.03, .1), (-.3, -.03, .75), (-.3, -.04, 1.5), (-.28, -.05, 1.62)], .022, mat('staff', (.06, .05, .04), (.2, .16, .12), .8, scale=12, bump=.4), sw, .9)
     part('uv_sphere', (-.3, -.05, 1.7), (.07, .07, .07), GLOW, sw)
-elif KIND == 'dknight':   # 큰 검
+elif KIND == 'dknight' and SK0 != 'golem':   # 큰 검
     part('cube', (-.3, -.8, .78), (.016, .74, .042), IRON, sw)                                        # 길고 가는 검 날
     part('cube', (-.3, -.8, .78), (.019, .68, .009), DARK, sw)                                         # 피 홈
     part('cone', (-.3, -1.58, .78), (.4, 1, 1), IRON, sw, radius1=.05, radius2=0, depth=.1, vertices=4, rotation=(R(90), 0, R(45)))
