@@ -5,8 +5,9 @@ import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { iconUrl } from './icons';
-const NPCURL = (import.meta.glob('../assets/npc/merchant.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['../assets/npc/merchant.webp'];
-import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
+const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const NPCURL = NPCS['../assets/npc/merchant.webp'];
+import { map, W, H, zoneAt, Tl, houses, lamps, folk, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
 import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
@@ -50,6 +51,7 @@ export class Scene {
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
   monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][] } | null = null; lootS = new Map<number, Sprite>();
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
+  folkS: { c: Container; say: Text; t: number; i: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
   lights: { x: number; y: number; r: number; c: number; a: number; night?: boolean; flick?: number }[] = [];
   glowS: { s: Sprite; night: number; flick: number; base: number }[] = [];
@@ -203,6 +205,15 @@ export class Scene {
     this.lights.push({ x: np.x + 15, y: np.y - 48, r: 110, c: 0xffd070, a: .9, flick: 1 });
     const st = (sz: number, c = '#ffffff') => new TextStyle({ fontFamily: 'Gowun Dodum, sans-serif', fontSize: sz, fontWeight: '700', fill: c, stroke: { color: '#000000', width: 4, join: 'round' } });
     this.npcName = new Text({ text: '상인 오르덴', style: st(13, '#e8c15a'), resolution: 2 }); this.npcName.anchor.set(.5, 1); this.npcName.position.set(np.x, np.y - 82); this.top.addChild(this.npcName);
+    folk.forEach((f, i) => {   // 마을 사람: 렌더 그림(packnpc.sh) 불러온 뒤 배치
+      const u = NPCS[`../assets/npc/${f.k}.webp`]; if (!u) return;
+      const p = iso(f.x, f.y), c = new Container(); c.position.set(p.x, p.y); c.zIndex = f.x + f.y; this.objs.addChild(c);
+      const sh = new Sprite(T.shadow.tex); sh.anchor.set(.5); sh.width = 40; sh.height = 17; sh.position.set(p.x, p.y + 2); this.decal.addChild(sh);
+      const nm = new Text({ text: f.n, style: st(11, '#cfd8e0'), resolution: 2 }); nm.anchor.set(.5, 1); nm.position.set(0, -70);
+      const say = new Text({ text: '', style: st(12, '#fff4d0'), resolution: 2 }); say.anchor.set(.5, 1); say.position.set(0, -86); say.visible = false;
+      Assets.load(u).then((tx: Texture) => { const s = new Sprite(tx); s.anchor.set(HERO.ax, HERO.ay); s.scale.set(HERO.scale); c.addChildAt(s, 0); }).catch(() => {});
+      c.addChild(nm, say); this.folkS.push({ c, say, t: 0, i });
+    });
     this.tgtName = new Text({ text: '', style: st(13), resolution: 2 }); this.tgtName.anchor.set(.5, 1); this.top.addChild(this.tgtName);
     this.fxl.addChild(this.bars); this.bars.zIndex = 1e6;
     for (let i = 0; i < 600; i++) { const s = new Sprite(T.dot.tex); s.anchor.set(.5); s.blendMode = 'add'; s.visible = false; this.fxl.addChild(s); this.parts.push({ s, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, g: 0, grow: 0, a0: 1, on: false }); }
@@ -268,13 +279,16 @@ export class Scene {
     const s = new Sprite(this.T.ringW.tex); s.anchor.set(.5); s.tint = c; s.blendMode = 'add'; s.position.set(x, y); s.zIndex = 1e5; this.fxl.addChild(s);
     this.rings.push({ s, life: 0, max, s0, s1, a });
   }
+  /** 마을 사람 말 걸기: 머리 위 말풍선 4초 */
+  talk(i: number) { const f = this.folkS.find(q => q.i === i), d = folk[i]; if (!f || !d) return; f.say.text = d.say[Math.floor(this.time) % d.say.length]; f.say.visible = true; f.t = 4; }
   pick(clientX: number, clientY: number, touch = false) {
     const r = grect(this.app.canvas), q = gp(clientX, clientY), sx = q.x - r.left, sy = q.y - r.top;
     const wx = (sx - this.world.x) / this.zoom, wy = (sy - this.world.y) / this.zoom;
     let best: Mon | null = null, bd = 1e9;
     for (const m of mons) { if (m.dead) continue; const p = iso(m.x, m.y), cy = p.y - m.d.sz * (m.d.boss ? 1.4 : 1.1), d = Math.hypot(p.x - wx, cy - wy); if (d < m.d.sz * (m.d.boss ? 1.6 : 1.4) + (touch ? 26 / this.zoom : 10) && d < bd) { bd = d; best = m; } }
     const np = iso(NPC.x, NPC.y), npc = Math.hypot(np.x - wx, np.y - 30 - wy) < (touch ? 44 : 28);
-    return { mon: best, npc, tile: unIso(wx, wy) };
+    let folkI = -1; for (const f of this.folkS) { const q = folk[f.i]; if (!q) continue; const p = iso(q.x, q.y); if (Math.hypot(p.x - wx, p.y - 30 - wy) < (touch ? 40 : 26)) folkI = f.i; }
+    return { mon: best, npc, folk: folkI, tile: unIso(wx, wy) };
   }
   ambient(dt: number) {
     // 낮/밤: 240초 주기
@@ -404,6 +418,7 @@ export class Scene {
     }
     const hv = this.hover && !this.hover.dead && this.hover !== tg ? this.hover : null; this.hovRing.visible = !!hv;
     if (hv) { const q = iso(hv.x, hv.y); this.hovRing.position.set(q.x, q.y); this.hovRing.scale.set(hv.d.sz / 28); }
+    for (const f of this.folkS) if (f.t > 0) { f.t -= dt; if (f.t <= 0) f.say.visible = false; }
     this.npcName.position.set(iso(NPC.x, NPC.y).x * this.zoom + this.world.x, (iso(NPC.x, NPC.y).y - 66) * this.zoom + this.world.y);
     // 체력바
     this.bars.clear();
