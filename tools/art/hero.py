@@ -209,17 +209,28 @@ if knight:
     scalp(.016, EYE[0].z - .1)   # 목덜미까지 오는 짙은 머리(공식 직업 그림)
     mkmesh('mail', faces('torso', 'hips', 'uarm', 'thigh'), MAIL, 'body', off=.01)
     solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), ARM, 'armor', off=.03))
-    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .11 and v.z > SZ - .14), ARM, 'armor', off=.07))   # 크고 둥근 어깨판
+    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .11 and v.z > SZ - .14), ARM, 'armor', off=.055))   # 크고 둥근 어깨판
     solid(mkmesh('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), ARM, 'armor', off=.035))
     solid(mkmesh('gauntlet', faces('forearm', 'hand'), ARM, 'armor', off=.016))
     solid(mkmesh('greave', faces('shin', 'foot'), ARM, 'armor', off=.02))
     solid(mkmesh('knee', faces('thigh', 'shin', cond=lambda v: abs(v.z - KZ) < .055 and v.y < -.0), ARM, 'armor', off=.032))
     mkmesh('mailskirt', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .1 for i in f)], MAIL, 'body', off=.004)
     mkmesh('tabard', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .02 and abs(V[i].x) < .075 and V[i].y < 0 for i in f)], CLOTH, 'body', off=.02)
+    TRIM = mat('trim', (.03, .05, .2), (.08, .12, .38), .5, .3, scale=12)   # 남색 테두리(공식 직업 그림: 흰 판금 + 남색 선 + 금 장식)
+    mkmesh('trim1', faces('torso', cond=lambda v: WZ - .03 < v.z < WZ + .05), TRIM, 'body', off=.04)                    # 가슴판 아랫단
+    mkmesh('trim2', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .11 and SZ - .16 < v.z < SZ - .1), TRIM, 'body', off=.063)   # 어깨판 아랫단
+    mkmesh('trim3', faces('torso', cond=lambda v: abs(v.x) < .018 and v.y < 0 and v.z > WZ + .05), GOLD, 'body', off=.04)     # 가슴 가운데 금 줄
+    mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .06) < .022), GOLD, 'body', off=.042)            # 금 허리띠
+    solid(mkmesh('cuisse', faces('thigh', cond=lambda v: KZ + .06 < v.z < HZ - .06), ARM, 'armor', off=.026))           # 허벅지 판금
+    mkmesh('trim4', faces('shin', cond=lambda v: abs(v.z - KZ + .06) < .03), TRIM, 'body', off=.024)                    # 정강이판 윗단
+    hb = bpiv('hairb', 'head', bpos('head'))
+    lathe(bpos('head') + Vector((0, .08, .08)), bpos('head') + Vector((0, .1, -.2)), [(0, .075), (.12, .08), (.24, .055), (.28, .015)], HAIR, hb, 'body', ey=.55)   # 뒤로 묶어 늘어진 짙은 머리
 elif archer:
     scalp(.016, EYE[0].z - .1)
     mkmesh('tunic', faces('torso', 'hips', 'uarm'), NAVY, 'body', off=.01)
-    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .12 for i in f)], NAVY, 'body', off=.006)
+    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .08 for i in f)], NAVY, 'body', off=.006)
+    mkmesh('coathem', [f for f in FG['helper-skirt'] if all(KZ - .08 < V[i].z < KZ - .04 for i in f)], WHITE, 'body', off=.012)   # 코트 밑단 흰 선
+    mkmesh('gtrim', faces('torso', cond=lambda v: abs(abs(v.x) - .055) < .008 and v.y < -.03), GOLD, 'body', off=.02)     # 앞판 양옆 금 선
     mkmesh('panel', faces('torso', 'hips', cond=lambda v: abs(v.x) < .05 and v.y < -.04), WHITE, 'body', off=.018)
     mkmesh('sleeve', faces('forearm'), WHITE, 'body', off=.008)
     mkmesh('legs', faces('thigh', 'shin'), DARK, 'body', off=.005)
@@ -227,13 +238,13 @@ elif archer:
     solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .34), ARM, 'armor', off=.02))   # 무릎 아래까지 긴 장화
     solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .028), ARM, 'armor', off=.028))
     hb = bpiv('hairb', 'head', bpos('head'))
-    lathe(bpos('head') + Vector((0, .09, .1)), bpos('head') + Vector((0, .12, -.22)), [(0, .065), (.12, .07), (.3, .05), (.4, .015)], BLOND, hb, 'body', ey=.55)   # 뒤로 늘어진 긴 머리
+    lathe(bpos('head') + Vector((0, .09, .1)), bpos('head') + Vector((0, .12, -.22)), [(0, .07), (.15, .075), (.4, .055), (.52, .015)], BLOND, hb, 'body', ey=.55)   # 뒤로 늘어진 긴 머리
     for x in (-1, 1): part('cone', EYE[0] * Vector((0, 1, 1)) + Vector((x * .085, .06, .0)), (1, 1, 1), SKIN, hb, 'body', radius1=.016, radius2=.002, depth=.08, rot=(0, R(x * 70), R(x * 20)))   # 뾰족 귀
     qb = bpiv('quivb', 'spine03', bpos('spine03'))
     part('cylinder', bpos('spine03') + Vector((-.08, .14, .05)), (.06, .06, .2), BOOT, qb, 'body', rot=(R(15), R(-15), 0))   # 화살통
 else:
     scalp(.016, EYE[0].z - .12)
-    mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), CREAM, 'body', off=.014)
+    mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), CREAM, 'body', off=.008)
     def flare(i, c, n):   # 로브 자락: 아래로 갈수록 퍼짐
         k = max(0, (HZ - c.z)) * .35; return Vector((c.x * (1 + k * 1.6), c.y * (1 + k * 1.3), c.z))
     sk = mkmesh('skirt', FG['helper-skirt'], CREAM, 'body', off=.012, push=flare)
@@ -241,6 +252,11 @@ else:
     dm = sk.modifiers.new('d', 'DISPLACE'); dm.texture = tw2; dm.strength = .02; sk.modifiers.move(1, 0)
     mkmesh('gold', faces('torso', cond=lambda v: abs(v.x) < .03 and v.y < -.04), GOLD, 'body', off=.024)
     mkmesh('front', [f for f in FG['helper-skirt'] if all(abs(V[i].x) < .045 and V[i].y < 0 for i in f)], ARM, 'armor', off=.02, push=flare)
+    SKZ = min(V[i].z for f in FG['helper-skirt'] for i in f)
+    mkmesh('hem', [f for f in FG['helper-skirt'] if all(V[i].z < SKZ + .06 for i in f)], GOLD, 'body', off=.018, push=flare)   # 금색 밑단
+    mkmesh('hem2', [f for f in FG['helper-skirt'] if all(SKZ + .1 < V[i].z < SKZ + .12 for i in f)], GOLD, 'body', off=.018, push=flare)   # 두 번째 금 줄
+    mkmesh('side', [f for f in FG['helper-skirt'] if all(abs(abs(V[i].x) - .075) < .01 and V[i].y < 0 for i in f)], GOLD, 'body', off=.016, push=flare)   # 앞자락 양옆 금 줄
+    mkmesh('scuff', faces('forearm', cond=lambda v: abs(v.z - RZ - .07) < .012), GOLD, 'body', off=.032)                 # 소매 금 테
     solid(mkmesh('cuff', faces('forearm', 'hand', cond=lambda v: v.z < RZ + .06 and v.z > RZ - .02), ARM, 'armor', off=.03))
     solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .028), ARM, 'armor', off=.03))
     mkmesh('shoe', faces('foot'), BOOT, 'body', off=.01)
@@ -295,7 +311,7 @@ def pose0(an, t):
     if mage and an != 'atk': wp.rotation_euler.x = 1.0 if an == 'idle' else 0   # 굽힌 팔에도 지팡이는 세워서
     if an == 'idle':
         chest.rotation_euler = (.04 + s * .02, 0, .12); head.rotation_euler = (.06, 0, -.08); hip.rotation_euler = (0, .03, -.06); hip.location.z = .945 - abs(s) * .006
-        J['sh_r'].rotation_euler.x = -.3 + s * .03; J['el_r'].rotation_euler.x = -.6; J['el_l'].rotation_euler.x -= .1
+        J['sh_r'].rotation_euler.x = -.12 + s * .03; J['el_r'].rotation_euler.x = -.35; J['el_l'].rotation_euler.x += .15   # 팔을 몸 가까이 내림(원작 게임 화면: 기란 마을)
         J['hp_l'].rotation_euler = (-.12, -.04, 0); J['kn_l'].rotation_euler.x = .14; J['hp_r'].rotation_euler = (.06, .04, 0); J['kn_r'].rotation_euler.x = .05   # 바로 선 자세에 한 발만 살짝 앞(공식 직업 그림)
     elif an == 'walk':
         J['hp_l'].rotation_euler.x = -s * .5; J['hp_r'].rotation_euler.x = s * .5
