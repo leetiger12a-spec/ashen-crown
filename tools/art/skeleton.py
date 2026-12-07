@@ -8,6 +8,8 @@ a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[2:]
 OUT = a[0] if a else '/tmp/sk'; SIZE = int(a[1]) if len(a) > 1 else 128
 DIRS = [int(x) for x in a[2].split(',')] if len(a) > 2 and a[2] != 'all' else list(range(8))
 KIND = a[3] if len(a) > 3 else 'skel'
+# 2장(03) 몬스터는 1장 몸 구조를 바탕으로 재질·장식만 다름: 익사한 근위 기사·이끼 골렘(근위병), 거머리인(구울), 물의 사제·가라앉은 여왕(리치)
+SK0 = KIND; KIND = {'drown': 'dknight', 'golem': 'dknight', 'leech': 'ghoul', 'priest': 'lich', 'queen': 'lich'}.get(KIND, KIND)
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -57,6 +59,14 @@ GOLDD = mat('goldd', (.1, .11, .08), (.34, .36, .27), .45, .9, scale=20)   # 녹
 CAPE = mat('capek', (.06, .05, .08), (.3, .25, .36), .85, scale=6, bump=.3)   # 잿빛 보라(고유색 #6a5a8a)
 HORN = mat('horn', (.06, .05, .04), (.3, .26, .2), .5, scale=10, bump=.4)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
+if SK0 == 'drown':   # 녹슨 청록 판금·물 먹은 사슬
+    PLATE = mat('plate', (.04, .07, .06), (.22, .3, .24), .5, .7, scale=10, bump=.3, grit=(.7, 1.1)); MAILD = mat('maild', (.05, .07, .06), (.22, .26, .2), .5, .8, scale=120, bump=1.)
+if SK0 == 'golem':   # 이끼 낀 돌
+    PLATE = mat('stone', (.12, .14, .08), (.42, .42, .34), .9, scale=6, bump=1.2, grit=(.55, 1.2)); MAILD = mat('stoned', (.08, .09, .06), (.25, .27, .2), .9, scale=9, bump=1.)
+if SK0 == 'leech':   # 미끈한 청록 살갗
+    GHOUL = mat('leech', (.03, .1, .09), (.2, .42, .36), .25, scale=10, bump=.3, grit=(.7, 1.1))
+if SK0 in ('priest', 'queen'):   # 창백한 물빛 피부
+    SKULL = mat('pale', (.32, .4, .42), (.62, .72, .74), .4, scale=11, bump=.15)
 IMPS = mat('imp', (.13, .02, .015), (.42, .07, .035), .45, scale=12, bump=.45, grit=(.75, 1.15))   # 잿불 임프: 검붉은 살갗
 def bloody(m, amt=.58, scale=3.5):
     """재질에 피 얼룩(큰 노이즈 문턱)을 섞음"""
@@ -107,6 +117,8 @@ MHK = KIND in ('gob', 'ghoul', 'dknight', 'lich', 'wraith', 'imp')   # 살 있�
 if MHK:
     TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'gob': .3, 'ghoul': 0., 'dknight': .8, 'lich': 0., 'wraith': 0., 'imp': .25}[KIND], 'male-young-averagemuscle-averageweight-maxheight': .3}
     HEIGHT = {'gob': 1.9, 'ghoul': 1.9, 'dknight': 2.05, 'lich': 2.0, 'wraith': 1.85, 'imp': 1.75}[KIND]
+    if SK0 == 'golem': HEIGHT = 2.3; TG['universal-male-young-maxmuscle-averageweight'] = 1.
+    if SK0 == 'queen': HEIGHT = 2.25
     def MORPH(V, W):   # 고블린: 큰 머리·짧은 다리 / 구울: 앙상하게
         def jz(nm): ids = SK['joints'][nm]; return sum((V[i] for i in ids), Vector()) / len(ids)
         nz = jz('neck02____head').z; hz = jz('upperleg01.L____head').z; hc = jz('head____tail') * .5 + jz('head____head') * .5
@@ -263,12 +275,12 @@ elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥
     rod([(0, -.12, 1.9), (0, .0, 2.0), (0, .14, 1.98), (0, .22, 1.88)], .035, GOLDD, head, .2)   # 뿔 대신 머리 위 볏(고유 실루엣)
 if KIND in ('lich', 'wraith'):   # 잿빛 왕(리치: 해골 얼굴·왕관·지팡이) / 망령(두건·반투명 로브). 둘 다 떠다님
     lich = KIND == 'lich'
-    ROBE = mat('robe', (.03, .03, .045), (.14, .13, .18), .9, scale=8, bump=.5) if lich else mat('robe', (.2, .26, .34), (.42, .5, .6), .7, scale=6, bump=.3)
+    ROBE = mat('robe', (.02, .08, .09), (.1, .3, .32), .8, scale=8, bump=.5) if SK0 == 'priest' else mat('robe', (.04, .05, .1), (.18, .24, .4), .7, scale=8, bump=.5) if SK0 == 'queen' else mat('robe', (.03, .03, .045), (.14, .13, .18), .9, scale=8, bump=.5) if lich else mat('robe', (.2, .26, .34), (.42, .5, .6), .7, scale=6, bump=.3)
     if not lich: ROBE.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72   # 망령: 비치는 로브
     TRIMG = mat('trimg', (.4, .3, .1), (.75, .6, .25), .3, .9, scale=12, bump=.2)
-    GLOW = mat('glow', 0, 0, emit=(.4, 1, .5) if lich else (.6, .85, 1))
+    GLOW = mat('glow', 0, 0, emit=(.3, .9, 1) if SK0 in ('priest', 'queen') else (.4, 1, .5) if lich else (.6, .85, 1))
     for x in (-1, 1): part('uv_sphere', (x * .045, -.15, 1.75), (.022, .012, .016), GLOW, head)   # 빛나는 눈
-    if lich:   # 왕관: 금 테 + 뾰족 장식
+    if lich and SK0 != 'priest':   # 왕관: 금 테 + 뾰족 장식
         part('torus', (0, -.01, 1.86), (.13, .13, .2), TRIMG, head, major_radius=1, minor_radius=.25)
         for k in range(8): a_ = k * math.pi / 4; part('cone', (math.sin(a_) * .13, -.01 - math.cos(a_) * .13, 1.93), (1, 1, 1), TRIMG, head, radius1=.025, radius2=.002, depth=.11)
 WINGS = []
@@ -284,6 +296,25 @@ if KIND == 'imp':   # 뿔·빛나는 눈(머리), 박쥐 날개(등), 꼬리(엉
         rod([(x * .1, .1, 1.42), (x * .5, .22, 1.78), (x * .82, .28, 1.62)], .018, IMPS, w, .5)   # 날개 뼈
     rod([(0, .1, .92), (0, .35, .8), (0, .55, .62), (0, .66, .7)], .03, IMPS, hip, .3)   # 꼬리
     part('cone', (0, .7, .74), (1, .4, 1), IMPS, hip, radius1=.06, radius2=0, depth=.12, rotation=(R(-60), 0, 0))   # 꼬리 끝 화살촉
+if SK0 in ('drown', 'golem', 'leech', 'queen'):   # 2장 장식(옛 중심점 좌표 → graft 로 새 몸에 붙음)
+    SEA = mat('weed', (.04, .12, .04), (.15, .3, .1), .6, scale=8, bump=.4)
+    import random as _r; _r.seed(7)
+    if SK0 == 'drown':   # 어깨·허리에 늘어진 해초
+        for k in range(10):
+            x0 = _r.uniform(-.25, .25); z0 = _r.choice((1.45, 1.0)); y0 = _r.choice((-.14, .14))
+            rod([(x0, y0, z0), (x0 * 1.05, y0 * 1.2, z0 - .15), (x0 * 1.1, y0 * 1.1, z0 - .32)], .015, SEA, chest if z0 > 1.2 else hip, .5)
+    if SK0 == 'golem':   # 어깨·머리 이끼 덩이
+        for k in range(14):
+            x0 = _r.uniform(-.3, .3); part('uv_sphere', (x0, _r.uniform(-.1, .1), 1.45 + _r.uniform(0, .08)), (.07, .06, .035), SEA, chest)
+        for k in range(5): part('uv_sphere', (_r.uniform(-.1, .1), _r.uniform(-.05, .08), 1.88), (.06, .05, .03), SEA, head)
+    if SK0 == 'leech':   # 등 지느러미·머리 볏
+        for k in range(6): part('cone', (0, .14, 1.5 - k * .09), (.3, 1, 1), mat('fin', (.05, .2, .18), (.25, .55, .45), .3), chest, radius1=.07 - k * .006, radius2=.0, depth=.16, rotation=(R(-70), 0, 0))
+        for k in range(3): part('cone', (0, .02 + k * .05, 1.9 - k * .02), (.3, 1, 1), mat('fin2', (.05, .2, .18), (.25, .55, .45), .3), head, radius1=.04, radius2=0, depth=.12, rotation=(R(-30), 0, 0))
+    if SK0 == 'queen':   # 치마 밑에서 바닥으로 퍼지는 물 촉수
+        TEN = mat('tent', (.03, .1, .14), (.15, .35, .42), .3, scale=8, bump=.3)
+        for k in range(8):
+            a_ = k * math.pi / 4 + .3; c_, s_ = math.cos(a_), math.sin(a_)
+            rod([(c_ * .15, s_ * .15, .55), (c_ * .35, s_ * .35, .25), (c_ * .6, s_ * .6, .12), (c_ * .8, s_ * .75, .2)], .045, TEN, hip, .1)
 L = {}
 for s, x in ((('l', 1), ('r', -1)) if not MHK else ()):
     part('uv_sphere', (x * .25, 0, 1.47), (.08, .07, .06), LIMB, chest)                      # 어깨
@@ -366,8 +397,8 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
         rb = mkmesh('skirt', FG['helper-skirt'], ROBE, 'body', off=.02, push=drape)
         tr = bpy.data.textures.new('rag', 'CLOUDS'); tr.noise_scale = .08
         dm = rb.modifiers.new('d', 'DISPLACE'); dm.texture = tr; dm.strength = .05; rb.modifiers.move(1, 0)
+        if not lich or SK0 == 'priest': solid(mkmesh('hood', faces('head', cond=lambda v: v.y > HCN.y - .02 or v.z > EYE[0].z + .03), ROBE, 'body', off=.05), .015)   # 두건(망령·물의 사제)
         if lich: mkmesh('hem', [f for f in FG['helper-skirt'] if all(V[i].z > HZ - .06 for i in f)], TRIMG, 'body', off=.03, push=drape)   # 금 허리 장식
-        else: solid(mkmesh('hood', faces('head', cond=lambda v: v.y > HCN.y - .02 or v.z > EYE[0].z + .03), ROBE, 'body', off=.05), .015)
     if KIND == 'gob': mkmesh('vest', faces('torso', cond=lambda v: v.y > -.03 or abs(v.x) > .1), LEATH, 'body', off=.012)   # 앞이 트인 가죽 조끼
     if KIND == 'dknight':   # 검은 판금: 흉갑·큰 어깨판·건틀릿·다리 판금·투구
         solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .05), PLATE, 'body', off=.035))

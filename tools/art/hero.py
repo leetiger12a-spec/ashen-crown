@@ -28,7 +28,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
-CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85))}[CLS]
+CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85)), 'merchant': ((.08, .14, .07), (.2, .3, .16))}[CLS]
 SKIN = mat('skin', (.62, .45, .35), (.78, .58, .46), .88, scale=8, bump=.1)
 HAIR = mat('hair', (.12, .08, .05), (.25, .16, .1), .7, scale=30)
 BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
@@ -83,7 +83,7 @@ def limb(p0, p1, r0, r1, m, parent, layer, bulge=.15, ey=1.):
     return lathe(p0, p1, pr, m, parent, layer, ey=ey)
 def band(z, r, h, m, parent, layer, ey=.75, x=0, y=0):   # 납작한 띠(허리띠·팔목): 도넛 대신
     return lathe((x, y, z - h / 2), (x, y, z + h / 2), [(0, r * .96), (h * .15, r), (h * .85, r), (h, r * .96)], m, parent, layer, ey=ey, lv=1)
-TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .2, 'archer': 0., 'mage': 0.}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
+TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .2, 'archer': 0., 'mage': 0., 'merchant': .1}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
 HEIGHT = 1.86
 def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 가늘고 다리 길게: 목 아래 폭 88%, 엉덩이 아래 8% 늘림
     def jz(nm): ids = SK['joints'][nm]; return sum(V[i].z for i in ids) / len(ids)
@@ -92,11 +92,11 @@ def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 
         if v.z < nz: v.x *= .88; v.y *= .9
         v.z = v.z * 1.08 if v.z < hz else v.z + hz * .08
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
-mage, archer, knight = CLS == 'mage', CLS == 'archer', CLS == 'knight'
+mage, archer, knight, merchant = CLS == 'mage', CLS == 'archer', CLS == 'knight', CLS == 'merchant'
 mkmesh('skin', BF, SKIN, 'body')
 hp_ = bpiv('headb', 'head', bpos('head'))
 for e in EYE: part('uv_sphere', e + Vector((0, -.004, 0)), (.011, .009, .011), mat('eye', (.05, .05, .08), (.1, .1, .15)), hp_, 'body')
-HC = HAIR if knight else BLOND
+HC = HAIR if knight or merchant else BLOND
 tf = bpy.data.textures.new('hairn', 'CLOUDS'); tf.noise_scale = .05
 def scalp(o_off, low):   # 머리카락: 머리 윗부분·뒷부분을 부풀리고 거칠게
     hc = (bpos('head') + bpos('head', True)) / 2
@@ -139,6 +139,20 @@ elif archer:
     for x in (-1, 1): part('cone', EYE[0] * Vector((0, 1, 1)) + Vector((x * .085, .06, .0)), (1, 1, 1), SKIN, hb, 'body', radius1=.016, radius2=.002, depth=.08, rot=(0, R(x * 70), R(x * 20)))   # 뾰족 귀
     qb = bpiv('quivb', 'spine03', bpos('spine03'))
     part('cylinder', bpos('spine03') + Vector((-.08, .14, .05)), (.06, .06, .2), BOOT, qb, 'body', rot=(R(15), R(-15), 0))   # 화살통
+elif merchant:   # 마을 상인(NPC): 무릎까지 오는 초록 웃옷, 가죽 앞치마·허리 주머니, 챙 모자 — 무기 없음, 장비 색 겹 없음
+    scalp(.014, EYE[0].z - .08)
+    mkmesh('tunic', faces('torso', 'hips', 'uarm', 'forearm'), CLOTH, 'body', off=.012)
+    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .02 for i in f)], CLOTH, 'body', off=.01)
+    LEA = mat('leather', (.18, .1, .05), (.36, .22, .11), .75, scale=14, bump=.5)
+    mkmesh('apron', faces('torso', 'hips', cond=lambda v: v.y < -.02 and abs(v.x) < .11 and v.z < SZ - .12), LEA, 'body', off=.026)
+    mkmesh('apron2', [f for f in FG['helper-skirt'] if all(V[i].y < 0 and abs(V[i].x) < .1 and V[i].z > KZ + .04 for i in f)], LEA, 'body', off=.022)
+    solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .025), BOOT, 'body', off=.03))
+    mkmesh('legs', faces('shin'), BOOT, 'body', off=.008); solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .2), BOOT, 'body', off=.018))
+    pb = bpiv('pouchb', 'spine04', bpos('spine04'))
+    part('uv_sphere', bpos('spine04') + Vector((.13, -.05, -.1)), (.05, .035, .06), LEA, pb, 'body')   # 허리 주머니
+    hb = bpiv('hatb', 'head', bpos('head'))
+    top = max(V[i].z for i in bodyv); hc0 = (bpos('head') + bpos('head', True)) / 2
+    lathe(Vector((hc0.x, hc0.y + .01, top - .06)), Vector((hc0.x, hc0.y + .01, top + .07)), [(0, .16), (.015, .16), (.025, .1), (.1, .09), (.13, .05)], mat('felt', (.12, .08, .05), (.25, .17, .1), .9, scale=20), hb, 'body', ey=.95)   # 챙 모자
 else:
     scalp(.016, EYE[0].z - .12)
     mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), CREAM, 'body', off=.008)
@@ -189,7 +203,7 @@ elif archer:   # 활: 왼손, 회색(무기 색)
     bo = bpy.data.objects.new('bow_w0', cu); sc.collection.objects.link(bo); cu.materials.append(WOOD)
     bo.parent = bw; bo.matrix_parent_inverse = bw.matrix_world.inverted(); LAYER[bo.name] = 'w0'
     seg((lx, bend(-1), lz - .7), (lx, bend(1), lz + .7), .004, .004, mat('str', (.9, .9, .85), (1, 1, .95)), bw, 'body')
-else:   # 지팡이 + 구슬
+elif mage:   # 지팡이 + 구슬
     seg((hx, hy - .03, hz - .62), (hx, hy - .03, hz + .73), .025, .02, WOOD, wp, 'w0')
     part('uv_sphere', (hx, hy - .03, hz + .8), (.07, .07, .07), WEP, wp, 'w0')
 hip, chest, head = PV((0, 0, .95)), PV(), PV()
@@ -240,7 +254,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; s
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2;   # 2배로 렌더 → 묶을 때 선명하게 줄임
 sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
-layers = sorted(set(LAYER.values())); WMAX = max(l for l in layers if l.startswith('w'))
+layers = sorted(set(LAYER.values())); WMAX = max([l for l in layers if l.startswith('w')], default='w0')
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y, 'layers': layers}, open(f'{OUT}/meta.json', 'w'))
 ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'atk': [0, .33, .66, 1]}
 objs = [ob for ob in sc.objects if ob.name in LAYER]
