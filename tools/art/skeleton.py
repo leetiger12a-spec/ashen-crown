@@ -57,6 +57,7 @@ GOLDD = mat('goldd', (.1, .11, .08), (.34, .36, .27), .45, .9, scale=20)   # 녹
 CAPE = mat('capek', (.06, .05, .08), (.3, .25, .36), .85, scale=6, bump=.3)   # 잿빛 보라(고유색 #6a5a8a)
 HORN = mat('horn', (.06, .05, .04), (.3, .26, .2), .5, scale=10, bump=.4)
 RED = mat('red', 0, 0, emit=(1, .15, .05))
+IMPS = mat('imp', (.13, .02, .015), (.42, .07, .035), .45, scale=12, bump=.45, grit=(.75, 1.15))   # 잿불 임프: 검붉은 살갗
 def bloody(m, amt=.58, scale=3.5):
     """재질에 피 얼룩(큰 노이즈 문턱)을 섞음"""
     nt = m.node_tree; b = nt.nodes['Principled BSDF']; lk = b.inputs['Base Color'].links[0]; src = lk.from_socket; nt.links.remove(lk)
@@ -67,7 +68,7 @@ def bloody(m, amt=.58, scale=3.5):
     nt.links.new(src, mx.inputs['A']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
     return m
 if KIND == 'ghoul': bloody(GHOUL, .62, 7)   # 사람 몸(매끈한 큰 면): 문턱 높여 피 얼룩을 작고 적게
-LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.1), 'lich': (BONE, 1.4), 'wraith': (BONE, 1.4)}[KIND]
+LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.1), 'lich': (BONE, 1.4), 'wraith': (BONE, 1.4), 'imp': (IMPS, 1.4)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     rot = kw.pop('rotation', rot)
@@ -102,10 +103,10 @@ def bone(p0, p1, r, parent):
 
 root = pivot('root', (0, 0, 0)); hip = pivot('hip', (0, 0, .95), root); chest = pivot('chest', (0, 0, 1.2), hip)
 head = pivot('head', (0, 0, 1.62), chest)
-MHK = KIND in ('gob', 'ghoul', 'dknight', 'lich', 'wraith')   # 살 있는 사람형 몬스터: MakeHuman 몸(CC0, mhbody.py) + 뼈대 → 도형 몸(레고 느낌) 대신
+MHK = KIND in ('gob', 'ghoul', 'dknight', 'lich', 'wraith', 'imp')   # 살 있는 사람형 몬스터: MakeHuman 몸(CC0, mhbody.py) + 뼈대 → 도형 몸(레고 느낌) 대신
 if MHK:
-    TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'gob': .3, 'ghoul': 0., 'dknight': .8, 'lich': 0., 'wraith': 0.}[KIND], 'male-young-averagemuscle-averageweight-maxheight': .3}
-    HEIGHT = {'gob': 1.9, 'ghoul': 1.9, 'dknight': 2.05, 'lich': 2.0, 'wraith': 1.85}[KIND]
+    TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'gob': .3, 'ghoul': 0., 'dknight': .8, 'lich': 0., 'wraith': 0., 'imp': .25}[KIND], 'male-young-averagemuscle-averageweight-maxheight': .3}
+    HEIGHT = {'gob': 1.9, 'ghoul': 1.9, 'dknight': 2.05, 'lich': 2.0, 'wraith': 1.85, 'imp': 1.75}[KIND]
     def MORPH(V, W):   # 고블린: 큰 머리·짧은 다리 / 구울: 앙상하게
         def jz(nm): ids = SK['joints'][nm]; return sum((V[i] for i in ids), Vector()) / len(ids)
         nz = jz('neck02____head').z; hz = jz('upperleg01.L____head').z; hc = jz('head____tail') * .5 + jz('head____head') * .5
@@ -114,6 +115,10 @@ if MHK:
                 if v.z > nz: v.xyz = hc + (v - hc) * 1.35
                 v.z = v.z * .72 if v.z < hz else v.z - hz * .28
             if KIND in ('ghoul', 'lich', 'wraith') and v.z < nz: v.x *= .86; v.y *= .86
+            if KIND == 'imp':   # 임프: 조금 큰 머리·짧은 다리·마른 몸
+                if v.z > nz: v.xyz = hc + (v - hc) * 1.18
+                elif v.z < nz: v.x *= .9; v.y *= .9
+                v.z = v.z * .82 if v.z < hz else v.z - hz * .18
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
 def blob(balls, m, parent, rres=.02):
     """메타볼 덩어리 → 일반 메시로 변환(메타볼은 부모 회전을 렌더에서 제대로 못 따라감: 방향 2·3·6에서 머리가 떠 보였음). balls: (위치, 반지름, 늘림비)"""
@@ -266,6 +271,19 @@ if KIND in ('lich', 'wraith'):   # 잿빛 왕(리치: 해골 얼굴·왕관·지
     if lich:   # 왕관: 금 테 + 뾰족 장식
         part('torus', (0, -.01, 1.86), (.13, .13, .2), TRIMG, head, major_radius=1, minor_radius=.25)
         for k in range(8): a_ = k * math.pi / 4; part('cone', (math.sin(a_) * .13, -.01 - math.cos(a_) * .13, 1.93), (1, 1, 1), TRIMG, head, radius1=.025, radius2=.002, depth=.11)
+WINGS = []
+if KIND == 'imp':   # 뿔·빛나는 눈(머리), 박쥐 날개(등), 꼬리(엉덩이) — 옛 중심점 좌표로 만들고 graft 로 새 몸 뼈에 옮김
+    IEYE = mat('ieye', 0, 0, emit=(1, .85, .2)); WINGM = mat('wing', (.16, .03, .02), (.4, .1, .06), .7, scale=6, bump=.3)
+    for x in (-1, 1):
+        rod([(x * .07, -.02, 1.84), (x * .14, .0, 1.97), (x * .16, .07, 2.08)], .045, HORN, head, .1)   # 뒤로 휜 뿔
+        part('uv_sphere', (x * .045, -.15, 1.76), (.022, .012, .014), IEYE, head)
+        w = pivot('wing' + ('l' if x > 0 else 'r'), (x * .1, .1, 1.42), chest); WINGS.append((w, x))
+        me = bpy.data.meshes.new('wingm'); me.from_pydata([(x * .1, .1, 1.42), (x * .5, .22, 1.78), (x * .82, .28, 1.62), (x * .72, .22, 1.2), (x * .5, .2, 1.32), (x * .38, .16, 1.08)], [], [(0, 1, 2, 3, 4), (0, 4, 5)])
+        me.materials.append(WINGM); wo = bpy.data.objects.new('wing', me); sc.collection.objects.link(wo); bpy.context.view_layer.update()
+        wo.parent = w; wo.matrix_parent_inverse = w.matrix_world.inverted(); sd_ = wo.modifiers.new('s', 'SOLIDIFY'); sd_.thickness = .012
+        rod([(x * .1, .1, 1.42), (x * .5, .22, 1.78), (x * .82, .28, 1.62)], .018, IMPS, w, .5)   # 날개 뼈
+    rod([(0, .1, .92), (0, .35, .8), (0, .55, .62), (0, .66, .7)], .03, IMPS, hip, .3)   # 꼬리
+    part('cone', (0, .7, .74), (1, .4, 1), IMPS, hip, radius1=.06, radius2=0, depth=.12, rotation=(R(-60), 0, 0))   # 꼬리 끝 화살촉
 L = {}
 for s, x in ((('l', 1), ('r', -1)) if not MHK else ()):
     part('uv_sphere', (x * .25, 0, 1.47), (.08, .07, .06), LIMB, chest)                      # 어깨
@@ -335,12 +353,12 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
         mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = Matrix.Translation(new) @ Matrix.Scale(s_, 4) @ Matrix.Translation(-Vector(old)) @ mw
         M = o.matrix_world.copy(); o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bn; bpy.context.view_layer.update(); o.matrix_world = M; bpy.context.view_layer.update()
     hv = [V[i] for i in bodyv if RG.get(i) == 'head']; HCN = sum(hv, Vector()) / len(hv); HRAD = max(abs(v.x - HCN.x) for v in hv)
-    graft(head, 'head', (0, -.03, 1.74), HCN, HRAD / {'gob': .2, 'ghoul': .125, 'dknight': .17, 'lich': .15, 'wraith': .15}[KIND])
+    graft(head, 'head', (0, -.03, 1.74), HCN, HRAD / {'gob': .2, 'ghoul': .125, 'dknight': .17, 'lich': .15, 'wraith': .15, 'imp': .15}[KIND])
     graft(chest, 'spine03', (0, 0, 1.3), Vector((0, 0, (WZ + SZ) / 2)))
     graft(hip, 'root', (0, 0, .95), Vector((0, 0, HZ + .04)))
     swb = bpiv('swb', 'wrist.R', HR); mw = sw.matrix_world.copy(); sw.matrix_world = Matrix.Translation(HR - Vector((-.3, -.03, .75))) @ mw
     bpy.context.view_layer.update(); sw.parent = swb; sw.matrix_parent_inverse = swb.matrix_world.inverted()
-    mkmesh('skin', BF, {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD, 'lich': SKULL, 'wraith': DARK}[KIND], 'body')
+    mkmesh('skin', BF, {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD, 'lich': SKULL, 'wraith': DARK, 'imp': IMPS}[KIND], 'body')
     if KIND in ('lich', 'wraith'):   # 긴 로브(바닥 아래까지 늘어져 다리 가림) + 두건(망령)
         mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), ROBE, 'body', off=.02)
         def drape(i, c, n):
@@ -415,7 +433,8 @@ if MHK:   # 옛 자세 함수 그대로 → 뼈 회전으로 옮김
         P = {'root': hip.rotation_euler, 'spine03': chest.rotation_euler, 'head': head.rotation_euler}
         for k, b in BMAP.items():
             for s_, s2 in (('l', 'L'), ('r', 'R')): P[b + s2] = L[k + s_].rotation_euler
-        if KIND in ('lich', 'wraith') and anim != 'die':   # 떠다님: 다리는 모으고 몸을 띄워 위아래로 흔들림
+        for w_, x_ in WINGS: w_.rotation_euler = (0, x_ * -(.25 + .45 * math.sin(t * 2 * math.pi)) if anim in ('idle', 'walk') else 0, 0)   # 날갯짓
+        if KIND in ('lich', 'wraith', 'imp') and anim != 'die':   # 떠다님: 다리는 모으고 몸을 띄워 위아래로 흔들림
             for k in ('hp_', 'kn_'):
                 for s_, s2 in (('l', 'L'), ('r', 'R')): P[BMAP[k] + s2] = Euler((.1 if k == 'kn_' else 0, 0, 0))
             hip.location.z += .2 + .03 * math.sin(t * 2 * math.pi)
