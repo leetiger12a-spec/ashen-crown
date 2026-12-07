@@ -9,7 +9,7 @@ os.makedirs(OUT, exist_ok=True)
 R = math.radians
 LEAF = {}
 # 종류별: 변형 수, 렌더 크기(px, 게임 논리 px의 2배), 직교 폭
-SPEC = {'oak': (6, (340, 400), 6.6), 'pine': (6, (220, 350), 5.6), 'doak': (3, (340, 400), 6.6), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (90, 110), 1.3), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1), 'pillar': (4, (150, 260), 2.6), 'deco_weed': (4, (80, 96), 1.1)}
+SPEC = {'oak': (6, (340, 400), 6.6), 'pine': (6, (220, 350), 5.6), 'doak': (3, (340, 400), 6.6), 'rock': (4, (200, 180), 2.6), 'deco_bush': (4, (120, 92), 1.5), 'deco_grass': (4, (90, 110), 1.3), 'deco_flower': (4, (72, 60), .8), 'deco_mush': (4, (60, 60), .7), 'deco_fern': (4, (80, 68), .9), 'deco_rubble': (4, (100, 68), 1.1), 'pillar': (4, (150, 260), 2.6), 'deco_weed': (4, (80, 96), 1.1), 'bed': (3, (240, 170), 2.6), 'brazier': (2, (90, 150), 1.4)}
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True); LEAF.clear()
@@ -195,6 +195,32 @@ def weed(rnd):
         mid = p0 + out * .6 + Vector((0, 0, h * .7)); tip = p0 + out * 2.2 + Vector((0, 0, h * .55))
         limb(p0, mid, .018, .012, m); limb(mid, tip, .012, .002, m)
 
+def bed(rnd):
+    """마을 화단: 낮은 돌 테두리(네모) + 덤불·꽃"""
+    st = noise_mat('bst', (.32, .28, .22), (.62, .56, .46), .85, 6, .8)
+    soil = noise_mat('soil', (.12, .08, .05), (.25, .17, .1), .95, 8, .6)
+    for sx, sy, lx, ly in [(0, -.6, 1.9, .16), (0, .6, 1.9, .16), (-.95, 0, .16, 1.36), (.95, 0, .16, 1.36)]:
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(sx, sy, .1)); o = bpy.context.object; o.scale = (lx, ly, .2); o.data.materials.append(st)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, .08)); o = bpy.context.object; o.scale = (1.74, 1.04, .14); o.data.materials.append(soil)
+    leaf = noise_mat('bleaf', (.06, .16, .04), (.2, .36, .1), .8, 5, .4)
+    cols = [(.85, .2, .15), (.95, .8, .2), (.8, .5, .9), (.95, .95, .9)]
+    for i in range(5 + rnd.randint(0, 2)):
+        x, y = (rnd.random() - .5) * 1.4, (rnd.random() - .5) * .75
+        o = blob((x, y, .25), .2 + rnd.random() * .08, leaf, rnd, disp=.5, sub=3)
+        fm = noise_mat('fl%d' % i, cols[i % 4], cols[i % 4], .6, 9, .2)
+        for j in range(7): blob((x + (rnd.random() - .5) * .3, y + (rnd.random() - .5) * .3, .4 + rnd.random() * .06), .035, fm, rnd, disp=.2, sub=1)
+
+def brazier(rnd):
+    """쇠 화로: 세 다리 + 그릇 + 불꽃(발광)"""
+    ir = noise_mat('iron', (.05, .05, .055), (.2, .19, .18), .5, 9, .6)
+    for i in range(3):
+        a = i * 2.094; p0 = Vector((math.cos(a) * .22, math.sin(a) * .22, 0)); limb(p0, Vector((math.cos(a) * .12, math.sin(a) * .12, .55)), .025, .02, ir)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=.24, location=(0, 0, .62)); b = bpy.context.object; b.scale = (1, 1, .5); b.data.materials.append(ir)
+    fire = bpy.data.materials.new('fire'); fire.use_nodes = True; nt = fire.node_tree; e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1, .45, .1, 1); e.inputs['Strength'].default_value = 6
+    nt.links.new(e.outputs[0], nt.nodes['Material Output'].inputs[0])
+    for i in range(4):
+        bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=.1 - i * .015, radius2=0, depth=.3 + rnd.random() * .15, location=((rnd.random() - .5) * .1, (rnd.random() - .5) * .1, .82)); bpy.context.object.data.materials.append(fire)
+
 def setup(sc, size, ortho):
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = ortho
@@ -215,7 +241,7 @@ for k in KINDS:
     n, size, ortho = SPEC[k]
     for v in range(n):
         sc = reset(); rnd = random.Random(sum(map(ord, k)) * 100 + v)
-        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd), 'pillar': lambda: pillar(rnd), 'deco_weed': lambda: weed(rnd), 'deco_flower': lambda: flower(rnd), 'deco_mush': lambda: mush(rnd), 'deco_fern': lambda: fern(rnd), 'deco_rubble': lambda: rubble(rnd)}[k]()
+        {'oak': lambda: oak(rnd), 'doak': lambda: oak(rnd, True), 'pine': lambda: pine(rnd), 'rock': lambda: rock(rnd), 'deco_bush': lambda: bush(rnd), 'deco_grass': lambda: grass(rnd), 'pillar': lambda: pillar(rnd), 'bed': lambda: bed(rnd), 'brazier': lambda: brazier(rnd), 'deco_weed': lambda: weed(rnd), 'deco_flower': lambda: flower(rnd), 'deco_mush': lambda: mush(rnd), 'deco_fern': lambda: fern(rnd), 'deco_rubble': lambda: rubble(rnd)}[k]()
         cam = setup(sc, size, ortho); bpy.context.view_layer.update()
         o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
         meta[f'{k}{v}'] = {'w': size[0], 'h': size[1], 'ax': round(o.x, 4), 'ay': round(1 - o.y, 4)}
