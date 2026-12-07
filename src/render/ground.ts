@@ -102,7 +102,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
         // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
         const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
-        r = 34 + (1 - deep) * 44 + rip * 8; gg = 68 + (1 - deep) * 58 + rip * 10; b = 98 + (1 - deep) * 26 + rip * 12;   // 원작 물 평균 42,75,98 쪽으로
+        r = 36 + (1 - deep) * 14 + rip * 6; gg = 68 + (1 - deep) * 22 + rip * 8; b = 96 + (1 - deep) * 12 + rip * 10;   // 얕은 물도 짙게(원작 물은 고른 청색)   // 원작 물 평균 42,75,98 쪽으로
         const WT = GTX[2];
         if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
           const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
@@ -112,11 +112,11 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         } else { const glint = Math.max(0, fr - .62) * 2.6 + Math.max(0, fr2 - .68) * 2.2; r += glint * 70; gg += glint * 85; b += glint * 90; }
         if (caus < .02) { r += 10; gg += 16; b += 18; }
         if (land > 0 && deep < .6) {
-          const f = (land / 4) * .5, pb = hsh(sx >> 1, sy >> 1);
+          const f = (land / 4) * .22, pb = hsh(sx >> 1, sy >> 1);
           r = r * (1 - f) + 128 * f; gg = gg * (1 - f) + 132 * f; b = b * (1 - f) + 120 * f;
           if (pb > .8) { r += 40; gg += 38; b += 30; } else if (pb < .14) { r -= 20; gg -= 20; b -= 16; }   // 물가 자갈
         }
-        if (land > 0 && N(tx * 6, ty * 6) > .55) { r += 46; gg += 48; b += 44; }   // 거품
+        if (land > 2 && N(tx * 6, ty * 6) > .62) { r += 16; gg += 18; b += 16; }   // 거품
         L = 1;
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
@@ -167,7 +167,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .55 + 118 * .45; gg = gg * .55 + 104 * .45; b = b * .55 + 78 * .45; break; } }
       }
       r = r * L + grain * 4; gg = gg * L + grain * 4; b = b * L + grain * 3;
-      { const lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * DESAT; gg += (lm - gg) * DESAT; b += (lm - b) * DESAT; }   // 원작처럼 빛바랜 색
+      if (k !== 2) { const lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * DESAT; gg += (lm - gg) * DESAT; b += (lm - b) * DESAT; }   // 원작처럼 빛바랜 색
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
   }
