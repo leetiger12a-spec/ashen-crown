@@ -202,9 +202,10 @@ elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰
         w = pivot('w' + nm, (x * .3, -.2, 1.4), body); J['w' + nm] = w
         # 넓고 얇은 날개막: 어깨 → 손목, 손목에서 손가락 뼈 3개, 사이는 안쪽으로 파인 막(삼각형으로 나눠 오목 다각형 깨짐 방지)
         sh_, wr = (x * .3, -.2, 1.4), (x * 1.8, -.25, 1.95)   # 옆·뒤로 넓게 펼친 날개(위에서 보는 카메라에 막이 넓게 보이게)
-        tips = [(x * 4.0, .2, 2.0), (x * 3.9, 1.4, 1.4), (x * 2.5, 2.3, .95)]; mids = [(x * 3.2, .8, 1.65), (x * 2.8, 1.75, 1.2), (x * 1.3, 1.6, 1.0)]
+        # 5차(원작 250 비교): 손가락 뼈 4개, 사이 막은 손목 쪽으로 깊이 파인 부채꼴, 끝은 아래로 처짐
+        tips = [(x * 4.2, -.1, 2.2), (x * 4.0, 1.0, 1.3), (x * 3.0, 1.9, .7), (x * 1.8, 2.2, .7)]; mids = [(x * 3.0, .55, 1.6), (x * 2.7, 1.25, 1.15), (x * 2.1, 1.55, .95), (x * 1.0, 1.45, 1.0)]
         verts = [sh_, wr, *tips, *mids, (x * .45, .6, 1.15)]
-        fc = [(1, 2, 5), (1, 5, 3), (1, 3, 6), (1, 6, 4), (1, 4, 7), (0, 1, 7, 8)]
+        fc = [(1, 2, 6), (1, 6, 3), (1, 3, 7), (1, 7, 4), (1, 4, 8), (1, 8, 5), (1, 5, 9), (0, 1, 9, 10)]
         me = bpy.data.meshes.new('wing'); me.from_pydata(verts, [], fc); me.materials.append(WING)
         wo = bpy.data.objects.new('wing', me); sc.collection.objects.link(wo); bpy.context.view_layer.update(); wo.parent = w; wo.matrix_parent_inverse = w.matrix_world.inverted()
         sm = wo.modifiers.new('s', 'SOLIDIFY'); sm.thickness = .02

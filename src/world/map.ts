@@ -46,6 +46,11 @@ export const folk: { k: string; n: string; x: number; y: number; say: string[] }
   { k: 'villager', n: '마을 사람 페이', x: TC.x + 1.5, y: TC.y - 6, say: ['잿빛 왕관 이야기 들어 봤소?', '오래전 왕도가 물에 잠겼다더군.'] },
   { k: 'scholar', n: '난민 학자 에벤', x: TC.x + 8, y: TC.y + .5, say: ['가라앉은 왕도 세르벨에서 왔소.', '언젠가 그곳 이야기를 들려주리다.'] },
 ];
+/** 마을 광장 장식(원작 기란 광장 비교: 화단·화로, 모양은 고유). 이동 판정 없음 */
+export const townProps: { k: 'bed' | 'brazier'; x: number; y: number }[] = [
+  { k: 'bed', x: TC.x - 4.2, y: TC.y - 1.2 }, { k: 'bed', x: TC.x + 5, y: TC.y + 2.4 },
+  { k: 'brazier', x: TC.x - 1.6, y: TC.y + 5.5 }, { k: 'brazier', x: TC.x + 3.6, y: TC.y + 5.5 }, { k: 'brazier', x: TC.x - 1.6, y: TC.y - 5 }, { k: 'brazier', x: TC.x + 3.6, y: TC.y - 5 },
+];
 export const torches: { x: number; y: number }[] = [];   // 지하 벽 횃불
 // 포털: 밟으면 to 로 이동. 지상 성채 ↔ 지하 입구
 export interface Portal { x: number; y: number; to: { x: number; y: number }; n: string; lv: number }

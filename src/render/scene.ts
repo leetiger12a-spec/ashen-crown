@@ -7,7 +7,7 @@ import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, 
 import { iconUrl } from './icons';
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const NPCURL = NPCS['../assets/npc/merchant.webp'];
-import { map, W, H, zoneAt, Tl, houses, lamps, folk, decos, hash, torches, portals } from '../world/map';
+import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
 import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
@@ -161,6 +161,11 @@ export class Scene {
       else if (k === Tl.DW) this.addStatic(t['dwall' + Math.floor(h * 4)], x + .5, y + .5, x + y + 1, [8, 6, 70, 26]);
     }
     for (const hs of houses) this.addStatic(t['house' + hs.v], hs.x + 1, hs.y + 1, hs.x + hs.y + 2.6, [26, 18, 200, 90]);
+    for (const tp of townProps) {   // 렌더 그림(props.py bed·brazier)이 있을 때만
+      const art = t[tp.k + (tp.k === 'bed' ? Math.floor(hash(Math.floor(tp.x), Math.floor(tp.y), 41) * 3) : Math.floor(tp.x) % 2)]; if (!art) continue;
+      this.addStatic(art, tp.x, tp.y, tp.x + tp.y, tp.k === 'bed' ? [20, 10, 150, 60] : [8, 6, 50, 20]);
+      if (tp.k === 'brazier') { const p = iso(tp.x, tp.y); this.lights.push({ x: p.x, y: p.y - 40, r: 150, c: 0xff9040, a: 1, flick: 1 }); }
+    }
     for (const l of lamps) {
       this.addStatic(t.lamp, l.x + .5, l.y + .5, l.x + l.y + 1);
       const p = iso(l.x + .5, l.y + .5); this.lights.push({ x: p.x, y: p.y - 70, r: 190, c: 0xffb460, a: 1, flick: 1 });
