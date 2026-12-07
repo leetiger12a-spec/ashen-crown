@@ -294,14 +294,17 @@ export class Scene {
     this.world.position.set(Math.round(sw / 2 - this.cam.x * this.zoom + (Math.random() - .5) * sk), Math.round(shh / 2 - this.cam.y * this.zoom + (Math.random() - .5) * sk));
     this.fxw.scale.set(this.zoom); this.fxw.position.copyFrom(this.world.position);
     const vx0 = this.cam.x - sw / 2 / this.zoom - 200, vx1 = this.cam.x + sw / 2 / this.zoom + 200, vy0 = this.cam.y - shh / 2 / this.zoom - 120, vy1 = this.cam.y + shh / 2 / this.zoom + 260;
-    const pz = P.x + P.y, ps = iso(P.x, P.y);
+    // 가림 판정 대상: 플레이어 + 근처 살아 있는 몬스터 (풀숲·나무 뒤의 몹도 보이게)
+    const act: { z: number; x: number; y: number }[] = [{ z: P.x + P.y, x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 30 }];
+    for (const m of mons) if (!m.dead && Math.abs(m.x - P.x) + Math.abs(m.y - P.y) < 22) { const q = iso(m.x, m.y); act.push({ z: m.x + m.y, x: q.x, y: q.y - m.d.sz * .8 }); }
     for (const o of this.statics) {
       const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v; if (o.cs) o.cs.visible = v;
-      if (!v || o.s.height < 60) continue;
+      if (!v || o.s.height < 36) continue;
       // 캐릭터를 가리는 나무·건물은 반투명하게
       const w = o.s.width, h = o.s.height, x0 = o.sx - w * o.s.anchor.x, y0 = o.sy - h * o.s.anchor.y;
-      const cover = o.s.zIndex > pz && ps.x > x0 + w * .15 && ps.x < x0 + w * .85 && ps.y - 30 > y0 && ps.y - 30 < o.sy;
-      o.s.alpha += ((cover ? .42 : 1) - o.s.alpha) * Math.min(1, dt * 10);
+      let cover = false;
+      for (const a of act) if (o.s.zIndex > a.z && a.x > x0 + w * .12 && a.x < x0 + w * .88 && a.y > y0 && a.y < o.sy + 6) { cover = true; break; }
+      o.s.alpha += ((cover ? .35 : 1) - o.s.alpha) * Math.min(1, dt * 10);
     }
     // 플레이어
     this.rebakeKnight();
