@@ -2,11 +2,11 @@
 사용: python3 tools/art/herorefine.py <직업> <프레임폴더> <갑옷색#> <무기겹> <무기색#> <원작...>  (환경: ROUNDS=4, GOAL=98)"""
 import sys, json, os, subprocess, tempfile, re
 A = os.path.dirname(os.path.abspath(__file__)); cls, D, arm, wl, wc, *refs = sys.argv[1:]
-G = {'BRI': list(range(60, 201, 4)), 'SAT': list(range(40, 261, 5)), 'CON': [.5, .75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8],
+G = {'BRI': list(range(60, 201, 4)), 'SAT': list(range(40, 261, 5)), 'CON': [-4, -3, -2, -1.5, -1, -.5, .5, .75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8],
      'GAM': [.6, .65, .7, .75, .8, .85, .9, .95, 1, 1.07, 1.15, 1.22, 1.3, 1.4, 1.5], 'NOI': [0, .1, .2, .3, .4, .5, .6, .75, .9, 1.1, 1.3, 1.6, 2],
-     'NC': [12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 80, 96, 128, 256]}
+     'BLR': [0, .2, .35, .5, .7, .9, 1.2], 'OLA': [0, .15, .3, .45, .6, .8, 1], 'USH': [0, .3, .6, 1, 1.4, 2, 2.8], 'NC': [12, 16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 80, 96, 128, 256]}
 gp = os.path.join(A, 'herograde.json'); g = json.load(open(gp)) if os.path.exists(gp) else {}
-p = {'BRI': 94, 'SAT': 80, 'CON': 2.5, 'GAM': 1, 'NOI': 0, 'NC': 256, **g.get(cls, {})}
+p = {'BRI': 94, 'SAT': 80, 'CON': 2.5, 'GAM': 1, 'NOI': 0, 'NC': 256, 'BLR': 0, 'USH': 1.4, 'OLA': .6, **g.get(cls, {})}
 out = tempfile.mkdtemp(); cache = {}
 def score(q):
     key = tuple(sorted(q.items()))
