@@ -112,7 +112,8 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }) {
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
     if (!blocked(Math.floor(nx), Math.floor(ny)) && zoneOf(nx, ny) > 0) { m.x = nx; m.y = ny; }
   }
-  if (r.cr) { feel.stop = Math.max(feel.stop, .06); fx.push({ k: 'flash' }); }
+  feel.stop = Math.max(feel.stop, r.cr ? .075 : .035);   // 타격 정지: 일반타도 짧게 멈춰 '박히는' 느낌
+  if (r.cr) fx.push({ k: 'flash' });
   fx.push({ k: 'num', x: m.x, y: m.y, s: (r.cr ? '치명 ' : '') + r.v, c: r.cr ? '#ffd24a' : '#ffffff', big: r.cr });
   fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key });
   if (m.hp <= 0) kill(m);
