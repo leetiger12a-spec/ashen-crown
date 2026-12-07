@@ -51,6 +51,20 @@ namespace ClassicWorld.EditorTools
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);   // Google Play 64비트 요건
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            SetInputBoth();
+        }
+
+        /// <summary>
+        /// 입력 처리 = Both(기존 Input Manager + Input System). Phase 1 임시 입력이 기존 Input API 를 써서 필요.
+        /// 공개 API 가 없어 PlayerSettings 직렬화 값(activeInputHandler: 0 기존, 1 새것, 2 둘 다)을 바꾼다. 바뀌면 에디터 재시작 필요.
+        /// </summary>
+        private static void SetInputBoth()
+        {
+            var ps = Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings");
+            var prop = ps ? new SerializedObject(ps).FindProperty("activeInputHandler") : null;
+            if (prop == null || prop.intValue == 0 || prop.intValue == 2) return;
+            prop.intValue = 2; prop.serializedObject.ApplyModifiedProperties();
+            Debug.LogWarning("[CLASSIC WORLD] 입력 처리를 Both 로 바꿈 → 에디터를 다시 시작하세요");
         }
 
         private static void EnsureScene(string path, bool boot)

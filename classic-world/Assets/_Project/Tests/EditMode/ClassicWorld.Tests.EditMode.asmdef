@@ -1,10 +1,22 @@
 {
     "name": "ClassicWorld.Tests.EditMode",
     "rootNamespace": "ClassicWorld.Tests",
-    "references": ["ClassicWorld", "ClassicWorld.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
-    "includePlatforms": ["Editor"],
+    "references": [
+        "ClassicWorld.Shared",
+        "ClassicWorld",
+        "ClassicWorld.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
     "overrideReferences": true,
-    "precompiledReferences": ["nunit.framework.dll"],
-    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
     "autoReferenced": false
 }

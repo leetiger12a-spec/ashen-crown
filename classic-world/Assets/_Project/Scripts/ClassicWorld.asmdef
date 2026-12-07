@@ -1,6 +1,8 @@
 {
     "name": "ClassicWorld",
     "rootNamespace": "ClassicWorld",
-    "references": [],
+    "references": [
+        "ClassicWorld.Shared"
+    ],
     "autoReferenced": true
 }

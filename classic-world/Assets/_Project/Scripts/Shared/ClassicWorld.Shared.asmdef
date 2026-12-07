@@ -1,0 +1,7 @@
+{
+    "name": "ClassicWorld.Shared",
+    "rootNamespace": "ClassicWorld.Shared",
+    "references": [],
+    "noEngineReferences": true,
+    "autoReferenced": true
+}
