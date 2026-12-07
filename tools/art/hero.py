@@ -28,7 +28,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
-CAPE = {'knight': ((.05, .35, .26), (.12, .6, .45)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85))}[CLS]
+CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85))}[CLS]
 SKIN = mat('skin', (.62, .45, .35), (.78, .58, .46), .6, scale=8, bump=.1)
 HAIR = mat('hair', (.12, .08, .05), (.25, .16, .1), .7, scale=30)
 BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
@@ -97,12 +97,9 @@ if knight:
 # 머리
 part('uv_sphere', (0, -.01, 1.66), (.12, .13, .14), SKIN, head, 'body')
 if knight:
-    part('uv_sphere', (0, .01, 1.73), (.145, .155, .12), ARM, head, 'armor', segments=28, ring_count=14)   # 얼굴이 보이는 반구 투구(작은 화면에서 사람으로 읽힘)
-    part('torus', (0, .01, 1.72), (.145, .155, .3), ARM, head, 'armor', major_radius=1, minor_radius=.1)
-    plate((0, -.15, 1.68), (.014, .012, .07), head, lv=1)                                  # 코가리개
-    for x in (-1, 1): plate((x * .11, -.06, 1.62), (.03, .07, .07), head, rot=(0, 0, R(x * 20)), lv=1)   # 볼가리개
-    part('uv_sphere', (0, .1, 1.62), (.12, .06, .07), MAIL, head, 'body')                  # 목 사슬
-    part('cone', (0, .02, 1.88), (1, 1, 1), CLOTH, head, 'body', radius1=.03, radius2=.06, depth=.12, rot=(R(-20), 0, 0))   # 투구 깃
+    part('uv_sphere', (0, .02, 1.74), (.135, .145, .11), HAIR, head, 'body')               # 투구 없이 짙은 머리(공식 직업 그림)
+    part('uv_sphere', (0, .08, 1.63), (.12, .07, .11), HAIR, head, 'body')
+    part('cylinder', (0, .02, 1.52), (.11, .1, .05), ARM, chest, 'armor', vertices=20)      # 목 보호대
 elif archer:   # 금발(뒤로 길게) + 뾰족 귀
     part('uv_sphere', (0, .02, 1.73), (.14, .15, .12), BLOND, head, 'body')
     part('uv_sphere', (0, .1, 1.55), (.1, .06, .17), BLOND, head, 'body')
