@@ -44,3 +44,15 @@ test('사람형 몬스터 크기 = 주인공 기준(±3%)', async () => {
     assert.ok(Math.abs(px / heroPx - 1) < .03, `${k}: ${px.toFixed(1)} px/단위, 주인공 ${heroPx.toFixed(1)}`);
   }
 });
+
+test('아이템 아이콘: 금화 + 모든 아이템에 렌더 아이콘(64px)이 있고 icons.json 과 일치', async () => {
+  const { IT } = await import('../../src/data/defs.ts');
+  const fs = await import('node:fs');
+  const ids = ['gold', ...Object.keys(IT)];
+  const js = JSON.parse(fs.readFileSync('tools/art/icons.json', 'utf8'));
+  assert.deepEqual(Object.keys(js).sort(), [...ids].sort());
+  for (const id of ids) {
+    const b = fs.readFileSync(`src/assets/icons/${id}.webp`);
+    assert.equal(b.toString('ascii', 8, 12), 'WEBP', id);
+  }
+});

@@ -3,7 +3,8 @@ import { STYLE } from './style';
 import { loadProps } from './props';
 import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
-import { Application, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
+import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
+import { iconUrl } from './icons';
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
@@ -82,6 +83,9 @@ export class Scene {
     progress(.22, '괴물들을 깨우는 중');
     for (const k in MD) this.monTex[k] = bakeMonster(k, MD[k].col, MD[k].sz);
     for (const id of ['gold', ...Object.keys(IT)]) t['loot_' + id] = A.lootIcon(id, id === 'gold' ? '#e8c15a' : IT[id].col, id === 'gold' ? 'gold' : IT[id].k);
+    for (const id of ['gold', ...Object.keys(IT)]) {   // 렌더 아이콘이 있으면 바닥 전리품도 그 그림(불러오기 실패면 코드 그림 유지)
+      const u = iconUrl(id); if (u) Assets.load(u).then((tx: Texture) => { tx.source.scaleMode = 'nearest'; t['loot_' + id] = { tex: tx, ax: .5, ay: .82, sc: .5 }; }).catch(() => {});
+    }
     this.rebakeKnight();
     await tick();
     this.buildStatics();
@@ -346,7 +350,7 @@ export class Scene {
     const live = new Set<number>();
     for (const l of loots) {
       live.add(l.uid); let s = this.lootS.get(l.uid);
-      if (!s) { const art = this.T['loot_' + (l.gold ? 'gold' : l.id)]; s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); this.objs.addChild(s); this.lootS.set(l.uid, s); this.emit(iso(l.x, l.y).x, iso(l.x, l.y).y, 10, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true }); }
+      if (!s) { const art = this.T['loot_' + (l.gold ? 'gold' : l.id)]; s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); s.scale.set(art.sc ?? 1); this.objs.addChild(s); this.lootS.set(l.uid, s); this.emit(iso(l.x, l.y).x, iso(l.x, l.y).y, 10, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true }); }
       const p = iso(l.x, l.y), b = Math.sin(this.time * 4 + l.uid) * 2; s.position.set(p.x, p.y - Math.max(0, 1 - l.t * 3) * 20 + b * .5); s.zIndex = l.x + l.y;
       if (l.id && IT[l.id].k !== 'use' && Math.random() < dt * (3 + (l.g || 0) * 4)) this.emit(p.x, p.y - 8, 6, { c: hex(GRADE[l.g || 0].c), spd: 6, up: 20 + (l.g || 0) * 12, life: .8, size: .12 + (l.g || 0) * .03 });
     }

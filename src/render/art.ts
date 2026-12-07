@@ -3,7 +3,7 @@
 import { Texture, CanvasSource } from 'pixi.js';
 
 export const S = 2;
-export interface Art { tex: Texture; ax: number; ay: number }
+export interface Art { tex: Texture; ax: number; ay: number; sc?: number }   // sc: 표시 배율(렌더 아이콘 64px → 32)
 type G = CanvasRenderingContext2D;
 
 export function bake(w: number, h: number, ox: number, oy: number, fn: (g: G) => void): Art {
