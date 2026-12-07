@@ -78,7 +78,7 @@ export class Scene {
     Object.assign(t, await loadProps()); await loadGroundTex();   // Blender 그림(붓질은 tools/art/paint.py 로 미리 구움)
     for (let i = 0; i < 6; i++) t['ruin' + i] = A.block(i, 28 + i * 9, ['#9a9388', '#6d675f', '#4f4a44'], true, false, i % 3 === 0 ? 1 : .4);
     t.twall = A.block(99, 34, ['#b3aa9c', '#857d72', '#615a52'], false, true, 0);
-    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); if (NPCURL) Assets.load(NPCURL).then((tx: Texture) => { t.npc = { tex: tx, ax: HERO.ax, ay: HERO.ay, sc: HERO.scale }; }).catch(() => {});   // 렌더 상인(tools/art/packnpc.sh), 실패면 코드 그림 t.portal = A.portal(); t.torch = A.torch();
+    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); if (NPCURL) Assets.load(NPCURL).then((tx: Texture) => { t.npc = { tex: tx, ax: HERO.ax, ay: HERO.ay, sc: HERO.scale }; }).catch(() => {});   /* 렌더 상인(tools/art/packnpc.sh), 실패면 코드 그림 */ t.portal = A.portal(); t.torch = A.torch();
     for (let i = 0; i < 4; i++) t['dwall' + i] = A.block(200 + i, 20 + i * 4, ['#4e4860', '#36303f', '#24202c'], i % 2 === 0, false, 0);
     await tick();
     progress(.22, '괴물들을 깨우는 중');

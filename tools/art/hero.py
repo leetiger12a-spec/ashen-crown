@@ -11,6 +11,7 @@ DIRS = [int(x) for x in a[3].split(',')] if len(a) > 3 and a[3] != 'all' else li
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; R = math.radians
+NPCS = ('merchant', 'smith', 'keeper', 'guard', 'scholar')
 LAYER = {}   # 객체 이름 → 겹
 
 def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
@@ -28,7 +29,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     nt.links.new(n.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
     return m
 
-CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85)), 'merchant': ((.08, .14, .07), (.2, .3, .16))}[CLS]
+CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85)), 'merchant': ((.08, .14, .07), (.2, .3, .16))}['merchant' if CLS in NPCS else CLS]
 SKIN = mat('skin', (.62, .45, .35), (.78, .58, .46), .88, scale=8, bump=.1)
 HAIR = mat('hair', (.12, .08, .05), (.25, .16, .1), .7, scale=30)
 BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
@@ -83,7 +84,7 @@ def limb(p0, p1, r0, r1, m, parent, layer, bulge=.15, ey=1.):
     return lathe(p0, p1, pr, m, parent, layer, ey=ey)
 def band(z, r, h, m, parent, layer, ey=.75, x=0, y=0):   # 납작한 띠(허리띠·팔목): 도넛 대신
     return lathe((x, y, z - h / 2), (x, y, z + h / 2), [(0, r * .96), (h * .15, r), (h * .85, r), (h, r * .96)], m, parent, layer, ey=ey, lv=1)
-TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .2, 'archer': 0., 'mage': 0., 'merchant': .1}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
+TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'knight': .2, 'archer': 0., 'mage': 0., 'merchant': .1, 'smith': .8, 'keeper': .05, 'guard': .4, 'scholar': 0.}[CLS], 'male-young-averagemuscle-averageweight-maxheight': .3}
 HEIGHT = 1.86
 def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 가늘고 다리 길게: 목 아래 폭 88%, 엉덩이 아래 8% 늘림
     def jz(nm): ids = SK['joints'][nm]; return sum(V[i].z for i in ids) / len(ids)
@@ -92,11 +93,11 @@ def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 
         if v.z < nz: v.x *= .88; v.y *= .9
         v.z = v.z * 1.08 if v.z < hz else v.z + hz * .08
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
-mage, archer, knight, merchant = CLS == 'mage', CLS == 'archer', CLS == 'knight', CLS == 'merchant'
+mage, archer, knight, merchant = CLS == 'mage', CLS == 'archer', CLS == 'knight', CLS in NPCS; NPC = CLS
 mkmesh('skin', BF, SKIN, 'body')
 hp_ = bpiv('headb', 'head', bpos('head'))
 for e in EYE: part('uv_sphere', e + Vector((0, -.004, 0)), (.011, .009, .011), mat('eye', (.05, .05, .08), (.1, .1, .15)), hp_, 'body')
-HC = HAIR if knight or merchant else BLOND
+HC = (mat('grey', (.3, .3, .3), (.55, .55, .55), .8, scale=30) if CLS == 'scholar' else HAIR) if knight or merchant else BLOND
 tf = bpy.data.textures.new('hairn', 'CLOUDS'); tf.noise_scale = .05
 def scalp(o_off, low):   # 머리카락: 머리 윗부분·뒷부분을 부풀리고 거칠게
     hc = (bpos('head') + bpos('head', True)) / 2
@@ -139,20 +140,58 @@ elif archer:
     for x in (-1, 1): part('cone', EYE[0] * Vector((0, 1, 1)) + Vector((x * .085, .06, .0)), (1, 1, 1), SKIN, hb, 'body', radius1=.016, radius2=.002, depth=.08, rot=(0, R(x * 70), R(x * 20)))   # 뾰족 귀
     qb = bpiv('quivb', 'spine03', bpos('spine03'))
     part('cylinder', bpos('spine03') + Vector((-.08, .14, .05)), (.06, .06, .2), BOOT, qb, 'body', rot=(R(15), R(-15), 0))   # 화살통
-elif merchant:   # 마을 상인(NPC): 무릎까지 오는 초록 웃옷, 가죽 앞치마·허리 주머니, 챙 모자 — 무기 없음, 장비 색 겹 없음
-    scalp(.014, EYE[0].z - .08)
-    mkmesh('tunic', faces('torso', 'hips', 'uarm', 'forearm'), CLOTH, 'body', off=.012)
-    mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .02 for i in f)], CLOTH, 'body', off=.01)
+elif merchant:   # NPC(무기·장비 색 겹 없음): 상인·대장장이·창고지기·경비병·난민 학자 — 같은 몸, 옷·소품만 다름
     LEA = mat('leather', (.18, .1, .05), (.36, .22, .11), .75, scale=14, bump=.5)
-    mkmesh('apron', faces('torso', 'hips', cond=lambda v: v.y < -.02 and abs(v.x) < .11 and v.z < SZ - .12), LEA, 'body', off=.026)
-    mkmesh('apron2', [f for f in FG['helper-skirt'] if all(V[i].y < 0 and abs(V[i].x) < .1 and V[i].z > KZ + .04 for i in f)], LEA, 'body', off=.022)
-    solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .025), BOOT, 'body', off=.03))
-    mkmesh('legs', faces('shin'), BOOT, 'body', off=.008); solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .2), BOOT, 'body', off=.018))
-    pb = bpiv('pouchb', 'spine04', bpos('spine04'))
-    part('uv_sphere', bpos('spine04') + Vector((.13, -.05, -.1)), (.05, .035, .06), LEA, pb, 'body')   # 허리 주머니
-    hb = bpiv('hatb', 'head', bpos('head'))
     top = max(V[i].z for i in bodyv); hc0 = (bpos('head') + bpos('head', True)) / 2
-    lathe(Vector((hc0.x, hc0.y + .01, top - .06)), Vector((hc0.x, hc0.y + .01, top + .07)), [(0, .16), (.015, .16), (.025, .1), (.1, .09), (.13, .05)], mat('felt', (.12, .08, .05), (.25, .17, .1), .9, scale=20), hb, 'body', ey=.95)   # 챙 모자
+    hb = bpiv('hatb', 'head', bpos('head')); pb = bpiv('pouchb', 'spine04', bpos('spine04')); rb_ = bpiv('handb', 'wrist.R', HR)
+    def hat(prof, m): lathe(Vector((hc0.x, hc0.y + .01, top - .06)), Vector((hc0.x, hc0.y + .01, top + .07)), prof, m, hb, 'body', ey=.95)
+    def boots(): mkmesh('legs', faces('shin'), BOOT, 'body', off=.008); solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .2), BOOT, 'body', off=.018))
+    def belt(m=BOOT): solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .025), m, 'body', off=.03))
+    apron = lambda: (mkmesh('apron', faces('torso', 'hips', cond=lambda v: v.y < -.02 and abs(v.x) < .11 and v.z < SZ - .12), LEA, 'body', off=.026),
+                     mkmesh('apron2', [f for f in FG['helper-skirt'] if all(V[i].y < 0 and abs(V[i].x) < .1 and V[i].z > KZ + .04 for i in f)], LEA, 'body', off=.022))
+    if NPC == 'merchant':   # 상인: 무릎까지 오는 초록 웃옷, 가죽 앞치마·허리 주머니, 챙 모자
+        scalp(.014, EYE[0].z - .08)
+        mkmesh('tunic', faces('torso', 'hips', 'uarm', 'forearm'), CLOTH, 'body', off=.012)
+        mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .02 for i in f)], CLOTH, 'body', off=.01)
+        apron(); belt(); boots()
+        part('uv_sphere', bpos('spine04') + Vector((.13, -.05, -.1)), (.05, .035, .06), LEA, pb, 'body')   # 허리 주머니
+        hat([(0, .16), (.015, .16), (.025, .1), (.1, .09), (.13, .05)], mat('felt', (.12, .08, .05), (.25, .17, .1), .9, scale=20))   # 챙 모자
+    elif NPC == 'smith':   # 대장장이: 다부진 몸, 걷은 소매(맨 팔뚝), 두꺼운 가죽 앞치마, 망치
+        scalp(.008, EYE[0].z + .02)
+        mkmesh('shirt', faces('torso', 'hips', 'uarm'), mat('shirt', (.2, .05, .03), (.42, .12, .07), .85, scale=20, bump=.5), 'body', off=.012)
+        apron(); belt(LEA); boots()
+        mkmesh('pants', faces('thigh'), mat('pants', (.06, .05, .04), (.16, .13, .1), .9, scale=20), 'body', off=.01)
+        hx_, hy_, hz_ = HR
+        seg((hx_, hy_ - .02, hz_ + .05), (hx_, hy_ - .02, hz_ - .3), .018, .016, WOOD, rb_, 'body')   # 망치 자루
+        part('cube', (hx_, hy_ - .02, hz_ - .32), (.07, .04, .04), mat('iron', (.15, .15, .16), (.4, .4, .42), .4, .9, scale=20), rb_, 'body')   # 망치 머리
+    elif NPC == 'keeper':   # 창고지기: 회갈색 긴 외투, 열쇠 꾸러미, 납작 모자
+        scalp(.014, EYE[0].z - .08)
+        CO = mat('coatk', (.12, .1, .08), (.3, .26, .2), .9, scale=20, bump=.6)
+        mkmesh('tunic', faces('torso', 'hips', 'uarm', 'forearm'), CO, 'body', off=.012)
+        mkmesh('coat', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .12 for i in f)], CO, 'body', off=.012)
+        belt(LEA); boots()
+        for k in range(3): part('torus', bpos('spine04') + Vector((-.12, -.06, -.1 - k * .03)), (1, 1, 1), GOLD, pb, 'body', major_radius=.018, minor_radius=.004, rot=(R(90), 0, 0))   # 열쇠 고리
+        hat([(0, .11), (.02, .11), (.06, .1), (.08, .06)], mat('cap', (.05, .05, .07), (.15, .15, .2), .9, scale=20))
+    elif NPC == 'guard':   # 경비병: 사슬 갑옷 + 남색 겉옷, 둥근 투구, 창
+        scalp(.01, EYE[0].z - .02)
+        mkmesh('mail', faces('torso', 'hips', 'uarm', 'forearm', 'thigh'), MAIL, 'body', off=.012)
+        mkmesh('tabard', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .05 and abs(V[i].x) < .09 for i in f)], NAVY, 'body', off=.02)
+        mkmesh('tabt', faces('torso', cond=lambda v: abs(v.x) < .1 and v.z < SZ - .05), NAVY, 'body', off=.024)
+        belt(LEA); boots()
+        hat([(0, .125), (.03, .13), (.09, .12), (.15, .07), (.17, .0)], mat('helm', (.2, .2, .22), (.5, .5, .55), .35, .9, scale=20))   # 둥근 투구
+        hx_, hy_, hz_ = HR
+        seg((hx_, hy_ - .02, .02), (hx_, hy_ - .02, 2.05), .016, .014, WOOD, rb_, 'body')   # 창 자루(세워 듦)
+        part('cone', (hx_, hy_ - .02, 2.12), (1, .35, 1), mat('iron2', (.2, .2, .22), (.55, .55, .6), .3, .9, scale=20), rb_, 'body', radius1=.035, radius2=0, depth=.16)
+    else:   # scholar 난민 학자(2장): 젖은 청회색 로브, 회색 머리, 어깨 가방
+        HC.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = .8
+        scalp(.016, EYE[0].z - .1)
+        RO = mat('robes', (.1, .13, .16), (.28, .34, .4), .85, scale=20, bump=.6)
+        mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), RO, 'body', off=.01)
+        mkmesh('skirt', FG['helper-skirt'], RO, 'body', off=.012)
+        belt(LEA); mkmesh('shoe', faces('foot'), BOOT, 'body', off=.01)
+        part('cube', bpos('spine04') + Vector((.17, .0, -.12)), (.08, .03, .07), LEA, pb, 'body')   # 가방
+        cb_ = bpiv('strapb', 'spine03', bpos('spine03'))
+        part('cube', bpos('spine03') + Vector((0, -.11, .02)), (.2, .008, .015), LEA, cb_, 'body', rot=(0, R(40), 0))   # 가방끈
 else:
     scalp(.016, EYE[0].z - .12)
     mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), CREAM, 'body', off=.008)
