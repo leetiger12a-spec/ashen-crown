@@ -86,11 +86,11 @@ elif KIND == 'rat':
         part('uv_sphere', (x, y - .04, .01), (.025, .035, .012), PINK, p)
 elif KIND == 'wolf':
     ORTHO = 2.1
-    FUR = mat('fur', (.035, .03, .027), (.27, .23, .2), .38, 14, .3, grit=(.82, 1.1))   # 매끈한 갈회색 털(윤기)
+    FUR = mat('fur', (.03, .027, .025), (.24, .21, .19), .42, 9, .15, grit=(.9, 1.05))   # 매끈한 갈회색 털(윤기)
     BELLY = mat('belly', (.14, .12, .1), (.38, .33, .28), .5, 16, .3)
     DARK = mat('dark', (.03, .03, .035), (.1, .1, .1), .7, 30, .5)
     body = pivot('body', (0, 0, .55), root); J['body'] = body
-    part('uv_sphere', (0, -.05, .58), (.16, .5, .17), FUR, body)            # 몸통(길고 낮게)
+    part('uv_sphere', (0, -.03, .58), (.17, .56, .16), FUR, body)            # 몸통(길고 낮게)
     part('uv_sphere', (0, -.15, .5), (.12, .32, .1), BELLY, body)            # 밝은 배
     part('uv_sphere', (0, -.34, .64), (.17, .2, .2), FUR, body)           # 가슴
     part('uv_sphere', (0, -.42, .58), (.11, .1, .13), BELLY, body)          # 가슴 밝은 털
@@ -98,22 +98,22 @@ elif KIND == 'wolf':
         part('uv_sphere', (x * .1, -.3, .58), (.07, .12, .12), FUR, body); part('uv_sphere', (x * .1, .24, .56), (.08, .14, .12), FUR, body)
     for k in range(7):  # 목덜미 갈기 털뭉치
         part('cone', ((k % 3 - 1) * .07, -.38 + k * .03, .84 - k * .01), (1, 1, 1), FUR, body, rot=(R(-130 + k * 6), 0, 0), radius1=.04, radius2=.0, depth=.1, vertices=6)
-    head = pivot('head', (0, -.5, .78), body); J['head'] = head
-    part('uv_sphere', (0, -.58, .82), (.14, .16, .13), FUR, head)
-    part('cone', (0, -.76, .78), (1, 1, 1), FUR, head, rot=(R(95), 0, 0), radius1=.08, radius2=.035, depth=.24, vertices=14)  # 주둥이
-    part('uv_sphere', (0, -.89, .78), (.035, .03, .03), DARK, head)          # 코
+    head = pivot('head', (0, -.5, .72), body); J['head'] = head
+    part('uv_sphere', (0, -.58, .76), (.14, .16, .13), FUR, head)
+    part('cone', (0, -.76, .72), (1, 1, 1), FUR, head, rot=(R(95), 0, 0), radius1=.08, radius2=.035, depth=.24, vertices=14)  # 주둥이
+    part('uv_sphere', (0, -.89, .72), (.035, .03, .03), DARK, head)          # 코
     for x in (-.08, .08):
-        part('cone', (x, -.52, .97), (1, 1, 1), DARK, head, radius1=.05, radius2=.005, depth=.14, vertices=8, rot=(R(-10), 0, 0))
-        part('uv_sphere', (x, -.7, .86), (.022, .015, .015), mat('weye', 0, 0, emit=(1, .75, .2)), head)
-    jaw = pivot('jaw', (0, -.65, .74), head); J['jaw'] = jaw
-    part('cone', (0, -.76, .72), (1, 1, .5), FUR, jaw, rot=(R(95), 0, 0), radius1=.06, radius2=.025, depth=.2, vertices=12)
+        part('cone', (x, -.52, .91), (1, 1, 1), DARK, head, radius1=.05, radius2=.005, depth=.14, vertices=8, rot=(R(-10), 0, 0))
+        part('uv_sphere', (x, -.7, .80), (.022, .015, .015), mat('weye', 0, 0, emit=(1, .75, .2)), head)
+    jaw = pivot('jaw', (0, -.65, .68), head); J['jaw'] = jaw
+    part('cone', (0, -.76, .66), (1, 1, .5), FUR, jaw, rot=(R(95), 0, 0), radius1=.06, radius2=.025, depth=.2, vertices=12)
     tail = pivot('tail', (0, .38, .66), body); J['tail'] = tail
-    part('cone', (0, .55, .58), (1, 1, 1), FUR, tail, rot=(R(-60), 0, 0), radius1=.08, radius2=.02, depth=.42, vertices=12)
+    part('cone', (0, .56, .48), (1, 1, 1), FUR, tail, rot=(R(-135), 0, 0), radius1=.09, radius2=.025, depth=.5, vertices=12)   # 처진 굵은 꼬리
     for nm, x, y in (('fl', .1, -.32), ('fr', -.1, -.32), ('bl', .11, .25), ('br', -.11, .25)):
         p = pivot(nm, (x, y, .5), body); J[nm] = p
-        seg((x, y, .5), (x, y + .03, .25), .075, .045, FUR, p)
+        seg((x, y, .5), (x, y + .03, .25), .09, .055, FUR, p)
         k = pivot(nm + 'k', (x, y + .03, .25), p); J[nm + 'k'] = k
-        seg((x, y + .03, .25), (x, y - .01, .03), .035, .03, FUR, k)
+        seg((x, y + .03, .25), (x, y - .01, .03), .045, .035, FUR, k)
         part('uv_sphere', (x, y - .04, .025), (.04, .06, .025), DARK, k)
 
 elif KIND in ('wraith', 'lich'):   # 떠다니는 망령·잿빛 왕: 두건 로브, 다리 없음
