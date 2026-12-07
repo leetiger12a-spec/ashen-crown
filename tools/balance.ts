@@ -112,7 +112,7 @@ for (const lv of [5, 10, 15, 20, 25]) {
 }
 
 console.log('\n## 보스 (기본 공격만, 장판·소환·스킬 제외)\n\n| 보스 | 직업 | Lv | 처치(초) | 보스 평타 초당 피해 | 물약 1개 회복 | 물약 없이 버팀(초) | 필요 물약(추정) |\n|---|---|---|---|---|---|---|---|');
-for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]]] as [string, number, G, G][]) {
+for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]]] as [string, number, G, G][]) {
   for (const c of Object.keys(CLS) as C[]) {
     const m = MD[k], s = calcStats(lv, c, { wep: g(w), arm: g(a) }, []), kk = CLS[c], hp = m.hp * (BOSS.hpMul[k] || 1);
     const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
