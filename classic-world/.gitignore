@@ -1,0 +1,25 @@
+# Unity 생성물 (다시 만들 수 있는 것)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.csproj
+*.sln
+*.suo
+*.user
+*.pidb
+*.booproj
+*.apk
+*.aab
+*.keystore
+*.jks
+.vs/
+.idea/
+# 서버 빌드
+/Server/**/bin/
+/Server/**/obj/

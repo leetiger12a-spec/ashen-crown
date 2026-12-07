@@ -1,0 +1,7 @@
+{
+    "name": "ClassicWorld.Editor",
+    "rootNamespace": "ClassicWorld.EditorTools",
+    "references": ["ClassicWorld"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}
