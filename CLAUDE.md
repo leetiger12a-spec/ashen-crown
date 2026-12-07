@@ -13,6 +13,7 @@
 - `npm run build && npm run test:e2e` (약 30초) → 게임 로직·UI 변경 시
 - `npm run balance -- --check` 밸런스 기준, `npm run sim` (10분, 밸런스 덩어리에서만, 백그라운드로)
 - `npm run metrics` 용량·로딩 → `docs/metrics.md`
+- 화풍 값은 `src/render/style.ts` 한 곳. 바꾸면 `npm run build && npm run style:check` (기준 06-graphics.md 19장). 원작 참고 화면은 `docs/design/ref-needs.md` 보고 작업 시작 때 요청
 - PR·CI: `tools/gh.sh pr <제목> <본문파일>`, `tools/gh.sh merge <번호>`, `tools/gh.sh ci <브랜치>`
 
 ## 규칙
