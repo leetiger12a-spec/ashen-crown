@@ -69,13 +69,13 @@ const gts = (x: number, y: number) => {
 const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 const PAL: Record<number, number[][]> = {
-  0: [[77, 92, 29], [110, 113, 38]], 1: [[170, 157, 128], [200, 190, 162]], 4: [[34, 60, 34], [52, 82, 44]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],   // 원작 들판 화면 평균색에 맞춤(06-graphics 18장)
+  0: [[100, 112, 26], [140, 140, 36]], 1: [[184, 168, 136], [214, 202, 170]], 4: [[48, 74, 44], [70, 98, 56]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],   // 원작 들판 화면 평균색에 맞춤(06-graphics 18장)
 };
 
 export function bakeChunk(cx: number, cy: number): Texture | null {
   const c = document.createElement('canvas'); c.width = CH; c.height = CH;
   const g = c.getContext('2d')!, img = g.createImageData(CH, CH), d = img.data;
-  let any = false;
+  let any = false; const kk = new Uint8Array(CH * CH).fill(255);   // 픽셀별 지형(경계 섞기용)
   for (let py = 0; py < CH; py++) {
     const sy = cy * CH + py;
     for (let px = 0; px < CH; px++) {
@@ -88,7 +88,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         for (let a = 0; a < 8; a++) if (gt(jx + Math.cos(a * .785) * sr, jy + Math.sin(a * .785) * sr) === 2) { k = 1; break; }
       }
       if (k === 255) continue;
-      any = true;
+      any = true; kk[py * CH + px] = k;
       // 언덕 음영(왼쪽 위 광원)
       const hA = N(tx * .35, ty * .35), hB = N(tx * .35 + .12, ty * .35 + .12);
       let L = 1 + (hA - hB) * 2.2 + (N(tx * .18 + 9, ty * .18) - .5) * .18;
@@ -167,10 +167,12 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .55 + 118 * .45; gg = gg * .55 + 104 * .45; b = b * .55 + 78 * .45; break; } }
       }
       r = r * L + grain * 4; gg = gg * L + grain * 4; b = b * L + grain * 3;
+      { const lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * DESAT; gg += (lm - gg) * DESAT; b += (lm - b) * DESAT; }   // 원작처럼 빛바랜 색
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
   }
   if (!any) return null;
+  edgeBlend(d, kk, CH, 14);   // 지형 경계를 넓게 섞어 또렷한 선을 없앰
   soften(d, CH); soften(d, CH); soften(d, CH);   // 3번: 뭉개진 느낌(사용자 요청). 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
@@ -188,5 +190,28 @@ function soften(d: Uint8ClampedArray, n: number) {
       r += s[q] * k; g += s[q + 1] * k; b += s[q + 2] * k; w += k;
     }
     d[o] = r / w; d[o + 1] = g / w; d[o + 2] = b / w;
+  }
+}
+
+const DESAT = .2;
+// 지형이 바뀌는 곳 주변(반지름 R)만 큰 상자 흐림과 섞음 → 풀·모래·물 경계가 번지듯 이어짐
+function boxBlur(src: Float32Array, n: number, ch: number, R: number) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  for (let y = 0; y < n; y++) for (let c = 0; c < ch; c++) { let acc = 0, cnt = 0; for (let x = -R; x < n + R; x++) { if (x + R < n) { acc += src[(y * n + Math.min(n - 1, x + R)) * ch + c]; cnt++; } if (x - R - 1 >= 0) { acc -= src[(y * n + x - R - 1) * ch + c]; cnt--; } if (x >= 0 && x < n) tmp[(y * n + x) * ch + c] = acc / cnt; } }
+  for (let x = 0; x < n; x++) for (let c = 0; c < ch; c++) { let acc = 0, cnt = 0; for (let y = -R; y < n + R; y++) { if (y + R < n) { acc += tmp[(Math.min(n - 1, y + R) * n + x) * ch + c]; cnt++; } if (y - R - 1 >= 0) { acc -= tmp[((y - R - 1) * n + x) * ch + c]; cnt--; } if (y >= 0 && y < n) out[(y * n + x) * ch + c] = acc / cnt; } }
+  return out;
+}
+function edgeBlend(d: Uint8ClampedArray, kk: Uint8Array, n: number, R: number) {
+  const e = new Float32Array(n * n), col = new Float32Array(n * n * 3);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, k = kk[i]; if (k === 255) continue;
+    const kr = x + 1 < n ? kk[i + 1] : k, kd = y + 1 < n ? kk[i + n] : k;
+    if ((kr !== 255 && kr !== k) || (kd !== 255 && kd !== k)) e[i] = 1;
+    col[i * 3] = d[i * 4]; col[i * 3 + 1] = d[i * 4 + 1]; col[i * 3 + 2] = d[i * 4 + 2];
+  }
+  const eb = boxBlur(e, n, 1, R), cb = boxBlur(col, n, 3, Math.round(R * .7));
+  for (let i = 0; i < n * n; i++) {
+    if (kk[i] === 255) continue; const w = Math.min(1, eb[i] * R * 1.2); if (w <= 0) continue;
+    d[i * 4] = d[i * 4] * (1 - w) + cb[i * 3] * w; d[i * 4 + 1] = d[i * 4 + 1] * (1 - w) + cb[i * 3 + 1] * w; d[i * 4 + 2] = d[i * 4 + 2] * (1 - w) + cb[i * 3 + 2] * w;
   }
 }
