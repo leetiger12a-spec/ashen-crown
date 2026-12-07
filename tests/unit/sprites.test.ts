@@ -32,13 +32,13 @@ test('주인공 시트: 방향 변환·열·무기 겹', () => {
   assert.equal(wepLayer({ cls: 'knight', wlen: 34 }, ly), 'w3'); assert.equal(wepLayer({ cls: 'mage', wlen: 26 }, { w0: 1 }), 'w0');
 });
 
-// 원근(크기) 일관성: 같은 Blender 카메라(ortho 2.9)로 렌더한 사람형은 화면 px/단위가 주인공과 같아야 한다 (06-graphics 17-3)
-test('사람형 몬스터 크기 = 주인공 기준(±3%)', async () => {
+// 원근(크기) 기준: 해골·근위병은 주인공과 같은 px/단위 (06-graphics 17-3). 나머지는 원작 대비 키 비율로 정함(stylesim, 2026-12-07)
+test('해골·근위병 크기 = 주인공 기준(±3%)', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../src/render/sprites.ts', import.meta.url), 'utf8');
   const hero = readFileSync(new URL('../../src/render/hero.ts', import.meta.url), 'utf8');
   const hs = +hero.match(/HERO = \{[^}]*scale: ([\d.]+)/)![1], heroPx = 128 / 2.9 * hs;
-  for (const k of ['skel', 'gob', 'ghoul', 'dknight']) {   // 고블린이 작은 건 모델(다리 0.8배)로 표현, 화면 배율은 같게
+  for (const k of ['skel', 'dknight']) {
     const m = src.match(new RegExp(`${k}: \\{[^}]*cell: (\\d+)[^}]*scale: ([\\d.]+)`))!;
     const px = +m[1] / 2.9 * +m[2];
     assert.ok(Math.abs(px / heroPx - 1) < .03, `${k}: ${px.toFixed(1)} px/단위, 주인공 ${heroPx.toFixed(1)}`);
