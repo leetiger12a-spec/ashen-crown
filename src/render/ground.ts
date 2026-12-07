@@ -102,13 +102,13 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
         // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
         const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
-        r = 36 + (1 - deep) * 14 + rip * 6; gg = 68 + (1 - deep) * 22 + rip * 8; b = 96 + (1 - deep) * 12 + rip * 10;   // 얕은 물도 짙게(원작 물은 고른 청색)   // 원작 물 평균 42,75,98 쪽으로
+        r = 42 + (1 - deep) * 10 + rip * 5; gg = 80 + (1 - deep) * 14 + rip * 6; b = 110 + (1 - deep) * 8 + rip * 7;   // 깊은 곳도 덜 진하게(사용자: 물이 진해 어두워 보임)   // 얕은 물도 짙게(원작 물은 고른 청색)   // 원작 물 평균 42,75,98 쪽으로
         const WT = GTX[2];
         if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
           const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
           let w = (N(tx * .13 + 7, ty * .13 + 3) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
           const lum = ((WT.d[ia] + WT.d[ia + 1] + WT.d[ia + 2]) * (1 - w) + (WT.d[ib] + WT.d[ib + 1] + WT.d[ib + 2]) * w) / (WT.m[0] + WT.m[1] + WT.m[2]);
-          const f = 1 + (lum - 1) * 2.6; r *= f; gg *= f; b *= f;
+          const f = 1 + (lum - 1) * 1.5; r *= f; gg *= f; b *= f;   // 물결 골이 짙게 파이지 않게
         } else { const glint = Math.max(0, fr - .62) * 2.6 + Math.max(0, fr2 - .68) * 2.2; r += glint * 70; gg += glint * 85; b += glint * 90; }
         if (caus < .02) { r += 10; gg += 16; b += 18; }
         if (land > 0 && deep < .6) {
