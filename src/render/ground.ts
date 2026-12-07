@@ -171,7 +171,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
     }
   }
   if (!any) return null;
-  soften(d, CH);   // 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
+  soften(d, CH); soften(d, CH); soften(d, CH);   // 3번: 뭉개진 느낌(사용자 요청). 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
 }

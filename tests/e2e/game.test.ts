@@ -222,3 +222,23 @@ test('06 해골 8방향 시트: 불러오기·점검 모드 20마리·저장 안
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('나무 뒤에 들어간 몬스터: 나무가 반투명해져 보임, 벗어나면 원래대로', async () => {
+  const { page, errs } = await open(b, null);
+  const r = await page.evaluate(() => {
+    const { S, scene } = (window as any).__game, P = S.P;
+    const o = scene.statics.find((o: any) => o.s.height > 150);
+    const s = o.sy / 16, d = o.sx / 32, tx = (s + d) / 2, ty = (s - d) / 2;
+    const m = S.mons.find((m: any) => !m.dead); P.x = tx + 3; P.y = ty + 3;
+    m.x = tx - .75; m.y = ty - .75; m.st = 'idle';
+    for (let i = 0; i < 30; i++) scene.update(.05);
+    const behind = o.s.alpha;
+    m.x = tx + 6; m.y = ty + 1;
+    for (let i = 0; i < 30; i++) scene.update(.05);
+    return { behind, out: o.s.alpha };
+  });
+  assert.ok(r.behind < .5, `가렸을 때 투명도 ${r.behind}`);
+  assert.ok(r.out > .95, `벗어났을 때 투명도 ${r.out}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
