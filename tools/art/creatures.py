@@ -98,13 +98,13 @@ elif KIND == 'rat':
         part('uv_sphere', (x, y - .04, .01), (.025, .035, .012), PINK, p)
 elif KIND == 'wolf':
     ORTHO = 2.1
-    FUR = mat('fur', (.025, .022, .02), (.15, .13, .12), .42, 5, .06, grit=(.95, 1.03))   # 매끈한 갈회색 털(윤기)
-    BELLY = mat('belly', (.14, .12, .1), (.38, .33, .28), .5, 16, .3)
+    FUR = mat('fur', (.03, .03, .035), (.3, .3, .32), .45, 9, .35, grit=(.85, 1.08))   # 잿빛 털: 짙은 등·밝은 옆구리 얼룩(원작 게임 늑대 비교: 밝은 회색)
+    BELLY = mat('belly', (.2, .2, .21), (.5, .5, .5), .6, 16, .4)
     DARK = mat('dark', (.03, .03, .035), (.1, .1, .1), .7, 30, .5)
     body = pivot('body', (0, 0, .55), root); J['body'] = body
     # v4 해부형: 깊은 가슴, 잘록한 허리, 단단한 엉덩이, 낮게 숙인 머리(사냥 자세)
-    blob([((0, -.28, .6), .2, (.85, 1.2, 1.05)), ((0, -.02, .63), .17, (.85, 1.5, .8)), ((0, .17, .6), .13, (.85, 1, .85)),
-          ((0, .31, .6), .15, (.95, 1.05, .95)), ((0, -.45, .69), .12, (1, 1.2, .9)), ((.07, .32, .52), .1, (.7, 1.2, 1.2)), ((-.07, .32, .52), .1, (.7, 1.2, 1.2))], FUR, body)   # 몸통 한 덩어리(가슴·등·허리·엉덩이·목)
+    blob([((0, -.28, .6), .21, (.95, 1.2, 1.08)), ((0, -.02, .63), .18, (.92, 1.5, .88)), ((0, .17, .6), .14, (.92, 1, .9)),
+          ((0, .31, .6), .16, (1.0, 1.05, .97)), ((0, -.45, .69), .12, (1, 1.2, .9)), ((.07, .32, .52), .1, (.7, 1.2, 1.2)), ((-.07, .32, .52), .1, (.7, 1.2, 1.2))], FUR, body)   # 몸통 한 덩어리(가슴·등·허리·엉덩이·목)
     part('uv_sphere', (0, -.25, .47), (.1, .18, .07), BELLY, body)           # 가슴 아래 밝은 털
     head = pivot('head', (0, -.52, .7), body); J['head'] = head
     part('uv_sphere', (0, -.6, .71), (.105, .13, .1), FUR, head)
@@ -127,8 +127,9 @@ elif KIND == 'wolf':
         k = pivot(nm + 'k', kp, p); J[nm + 'k'] = k
         seg(kp, paw, .038, .032, FUR, k)
         part('uv_sphere', (x, paw[1] - .035, .025), (.042, .06, .026), DARK, k)
-    for nm in ('fl', 'fr', 'bl', 'br'): J[nm].scale = (1, 1, .82)
-    body.location.z -= .48 * .18   # 다리 0.82배, 몸을 그만큼 내려 낮고 긴 실루엣
+    for nm in ('fl', 'fr', 'bl', 'br'): J[nm].scale = (1.05, 1.05, .78)
+    body.location.z -= .48 * .22   # 다리 0.7배·굵게, 몸을 그만큼 내려 낮고 다부진 실루엣(원작 게임 늑대)
+    head.location.z -= .06; head.rotation_euler.x = R(-8)   # 머리를 더 낮게
 
 elif KIND in ('wraith', 'lich'):   # 떠다니는 망령·잿빛 왕: 두건 로브, 다리 없음
     lich = KIND == 'lich'; ORTHO = 3.0 if lich else 2.4
@@ -175,12 +176,12 @@ elif KIND == 'imp':   # 잿불 임프: 붉은 작은 악마, 뿔·박쥐 날개�
     part('cone', (0, .38, .32), (1, 1, 1), SKIN, tail, radius1=.04, radius2=.0, depth=.08, rot=(R(-90), 0, 0))
 
 elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰 박쥐 날개·용암 균열
-    ORTHO = 4.2
+    ORTHO = 5.2   # 넓게 펼친 날개가 들어가게(게임 배율로 몸 크기 유지)
     SCALE = mat('scale', (.03, .02, .02), (.2, .07, .05), .45, 16, 1.0)
     LAVA = mat('lava', 0, 0, emit=(1, .4, .05))
     WING = mat('wing', (.15, .04, .03), (.38, .1, .05), .7, 5, .4, sss=.3)
     body = pivot('body', (0, 0, 1.0), root); J['body'] = body
-    part('uv_sphere', (0, .05, 1.05), (.42, .75, .45), SCALE, body)
+    part('uv_sphere', (0, .05, 1.05), (.3, .62, .33), SCALE, body)   # 가는 몸(원작 게임 와이번 비교)
     for i in range(5): part('uv_sphere', (0, -.4 + i * .2, 1.48 - abs(i - 2) * .03), (.04, .06, .02), LAVA, body)   # 등줄 균열
     neck = pivot('neck', (0, -.6, 1.25), body); J['neck'] = neck
     seg((0, -.6, 1.25), (0, -1.0, 1.9), .2, .13, SCALE, neck)
@@ -192,17 +193,23 @@ elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰
     jaw = pivot('jaw', (0, -1.1, 1.92), head); J['jaw'] = jaw
     part('uv_sphere', (0, -1.25, 1.88), (.15, .26, .07), SCALE, jaw)
     tail = pivot('tail', (0, .7, 1.0), body); J['tail'] = tail
-    seg((0, .7, 1.0), (0, 1.5, .6), .22, .1, SCALE, tail); seg((0, 1.5, .6), (.2, 2.1, .3), .1, .03, SCALE, tail)
+    seg((0, .6, 1.0), (0, 1.3, .75), .16, .08, SCALE, tail); seg((0, 1.3, .75), (.15, 2.0, .55), .08, .04, SCALE, tail); seg((.15, 2.0, .55), (.4, 2.6, .5), .04, .012, SCALE, tail)   # 가늘고 긴 꼬리
+    part('cone', (.45, 2.68, .5), (1, .3, 1), SCALE, tail, radius1=.09, radius2=0, depth=.18, rot=(R(-90), 0, R(-20)))   # 꼬리 끝 가시
     for x in (-1, 1):
         nm = 'l' if x > 0 else 'r'
         lg = pivot('f' + nm, (x * .3, .15, .8), body); J['f' + nm] = lg
         seg((x * .3, .15, .8), (x * .35, .0, .35), .14, .09, SCALE, lg); seg((x * .35, .0, .35), (x * .35, .1, .02), .08, .06, SCALE, lg)
         w = pivot('w' + nm, (x * .3, -.2, 1.4), body); J['w' + nm] = w
-        verts = [(x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), (x * 2.1, .3, 1.3), (x * 1.4, .6, .9), (x * .4, .5, 1.2)]
-        me = bpy.data.meshes.new('wing'); me.from_pydata(verts, [], [(0, 1, 2, 3, 4)]); me.materials.append(WING)
+        # 넓고 얇은 날개막: 어깨 → 손목, 손목에서 손가락 뼈 3개, 사이는 안쪽으로 파인 막(삼각형으로 나눠 오목 다각형 깨짐 방지)
+        sh_, wr = (x * .3, -.2, 1.4), (x * 1.4, -.2, 1.8)   # 옆·뒤로 넓게 펼친 날개(위에서 보는 카메라에 막이 넓게 보이게)
+        tips = [(x * 3.0, .1, 1.9), (x * 3.0, 1.0, 1.4), (x * 2.0, 1.7, 1.0)]; mids = [(x * 2.5, .6, 1.6), (x * 2.2, 1.3, 1.25), (x * 1.1, 1.3, 1.05)]
+        verts = [sh_, wr, *tips, *mids, (x * .45, .6, 1.15)]
+        fc = [(1, 2, 5), (1, 5, 3), (1, 3, 6), (1, 6, 4), (1, 4, 7), (0, 1, 7, 8)]
+        me = bpy.data.meshes.new('wing'); me.from_pydata(verts, [], fc); me.materials.append(WING)
         wo = bpy.data.objects.new('wing', me); sc.collection.objects.link(wo); bpy.context.view_layer.update(); wo.parent = w; wo.matrix_parent_inverse = w.matrix_world.inverted()
         sm = wo.modifiers.new('s', 'SOLIDIFY'); sm.thickness = .02
-        seg((x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), .05, .03, SCALE, w)   # 날개 뼈
+        seg(sh_, wr, .06, .04, SCALE, w)   # 팔 뼈
+        for tp in tips: seg(wr, tp, .035, .012, SCALE, w)   # 손가락 뼈
     J['fl'], J['fr'] = J['fl'], J['fr']; J['bl'], J['br'] = J['fl'], J['fr']   # 걷기 공용 이름
 
 B0 = J['body'].location.copy()

@@ -15,7 +15,7 @@ const SHEETS: Record<string, { url: string; cell: number; cols: number; ax: numb
   dknight: { url: new URL('../assets/dknight.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .674 },
   wraith: { url: new URL('../assets/wraith.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .6 },
   lich: { url: new URL('../assets/lich.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .75 },
-  imp: { url: new URL('../assets/imp.webp', import.meta.url).href, cell: 128, cols: 14, ax: .5, ay: AY.imp, scale: .5 },
+  imp: { url: new URL('../assets/imp.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .6 },
   wyrm: { url: new URL('../assets/wyrm.webp', import.meta.url).href, cell: 192, cols: 14, ax: .5, ay: AY.wyrm, scale: 1.1 },
 };
 

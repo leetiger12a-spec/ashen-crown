@@ -148,7 +148,9 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
 }
 
 // 직업 선택 화면용 초상(남동쪽을 보는 대기 자세)
+const PORT = import.meta.glob('../assets/portrait/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export function portrait(cls: 'knight' | 'archer' | 'mage') {
+  const u = PORT[`../assets/portrait/${cls}.webp`]; if (u) return u;   // 렌더 초상(tools/art/packportrait.sh), 없으면 코드 그림
   const c = document.createElement('canvas'); c.width = 180; c.height = 200; const g = c.getContext('2d')!;
   g.scale(2, 2); g.translate(45, 86);
   const L: KnightLook = cls === 'knight' ? { armor: '#a7764a', trim: '#e8c15a', weapon: '#cfdbe6', wlen: 24, glow: null, shield: true, cls }

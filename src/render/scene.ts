@@ -5,6 +5,7 @@ import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { iconUrl } from './icons';
+const NPCURL = (import.meta.glob('../assets/npc/merchant.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)['../assets/npc/merchant.webp'];
 import { map, W, H, zoneAt, Tl, houses, lamps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
@@ -77,7 +78,7 @@ export class Scene {
     Object.assign(t, await loadProps()); await loadGroundTex();   // Blender 그림(붓질은 tools/art/paint.py 로 미리 구움)
     for (let i = 0; i < 6; i++) t['ruin' + i] = A.block(i, 28 + i * 9, ['#9a9388', '#6d675f', '#4f4a44'], true, false, i % 3 === 0 ? 1 : .4);
     t.twall = A.block(99, 34, ['#b3aa9c', '#857d72', '#615a52'], false, true, 0);
-    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); t.portal = A.portal(); t.torch = A.torch();
+    t.fountain = A.fountain(); t.lamp = A.lamp(); t.npc = merchant(); if (NPCURL) Assets.load(NPCURL).then((tx: Texture) => { t.npc = { tex: tx, ax: HERO.ax, ay: HERO.ay, sc: HERO.scale }; }).catch(() => {});   /* 렌더 상인(tools/art/packnpc.sh), 실패면 코드 그림 */ t.portal = A.portal(); t.torch = A.torch();
     for (let i = 0; i < 4; i++) t['dwall' + i] = A.block(200 + i, 20 + i * 4, ['#4e4860', '#36303f', '#24202c'], i % 2 === 0, false, 0);
     await tick();
     progress(.22, '괴물들을 깨우는 중');
@@ -197,7 +198,7 @@ export class Scene {
     this.destRing.texture = T.ringJ.tex; this.hovRing.texture = T.ringW.tex; this.tgtRing.texture = T.ringR.tex;
     this.pShadow.texture = T.shadow.tex; this.pShadow.anchor.set(.5); this.pShadow.width = 46; this.pShadow.height = 20; this.decal.addChild(this.pShadow);
     this.objs.addChild(this.player, this.npcS); this.castL.addChild(this.pCast);
-    this.npcS.texture = T.npc.tex; this.npcS.anchor.set(T.npc.ax, T.npc.ay); const np = iso(NPC.x, NPC.y); this.npcS.position.set(np.x, np.y); this.npcS.zIndex = NPC.x + NPC.y;
+    this.npcS.texture = T.npc.tex; this.npcS.anchor.set(T.npc.ax, T.npc.ay); this.npcS.scale.set(T.npc.sc ?? 1); const np = iso(NPC.x, NPC.y); this.npcS.position.set(np.x, np.y); this.npcS.zIndex = NPC.x + NPC.y;
     const ns = new Sprite(T.shadow.tex); ns.anchor.set(.5); ns.width = 46; ns.height = 20; ns.position.set(np.x, np.y + 2); this.decal.addChild(ns);
     this.lights.push({ x: np.x + 15, y: np.y - 48, r: 110, c: 0xffd070, a: .9, flick: 1 });
     const st = (sz: number, c = '#ffffff') => new TextStyle({ fontFamily: 'Gowun Dodum, sans-serif', fontSize: sz, fontWeight: '700', fill: c, stroke: { color: '#000000', width: 4, join: 'round' } });
