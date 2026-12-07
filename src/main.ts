@@ -150,8 +150,8 @@ function renderPanel() {
   }
   panel.innerHTML = h;
 }
-function openPanel(m: string) { pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; game.classList.add('pop'); }
-function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
+function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; game.classList.add('pop'); }
+function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
@@ -194,8 +194,9 @@ addEventListener('visibilitychange', () => A.pause(document.hidden));
 function fxSound(f: S.Fx) {
   if (f.k === 'flash') { const g = $('game'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return; }
   if (f.k === 'warn') { A.sfx('ui'); return; }
-  if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit');
-  else if (f.k === 'die' || f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k);
+  if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit', 0, f.mk);
+  else if (f.k === 'die') A.sfx('die', 0, f.mk);
+  else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k);
   else if (f.k === 'lvl') A.sfx('lvl');
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
 }
@@ -334,7 +335,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     if (P.qAuto) { P.qAuto = false; dirty = true; }       // 직접 조작하면 퀘스트 자동 진행만 멈춤
     if (pk.mon) { S.clickMon(pk.mon); return; }
     if (pk.npc) { S.clickNpc(); return; }
-    if (pk.folk >= 0) { scene.talk(pk.folk); return; }
+    if (pk.folk >= 0) { scene.talk(pk.folk); A.sfx('talk'); return; }
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
   cv.addEventListener('pointermove', e => {
@@ -378,5 +379,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, scene, M: { map, W, Tl, portals } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, scene, M: { map, W, Tl, portals } };
 })();
