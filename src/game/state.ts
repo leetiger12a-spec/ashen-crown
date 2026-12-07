@@ -123,7 +123,7 @@ function kill(m: Mon) {
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
-  if (m.key === 'lich') for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
+  if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
@@ -453,23 +453,36 @@ function mvToward(m: Mon, tx: number, ty: number, s: number) {
 }
 // 보스 전용: 장판(바닥 경고 후 폭발), 모르반은 번갈아 구울 소환, 체력 30% 아래면 격노
 // 보스가 불러내는 약화 구울
-const MINION: MonDef = { ...MD.ghoul, n: '불려 나온 구울', hp: Math.round(MD.ghoul.hp * BOSS.minionHp), atk: Math.round(MD.ghoul.atk * BOSS.minionAtk), xp: Math.round(MD.ghoul.xp * BOSS.minionXp), gd: [0, 0] };
+const minion = (k: string, n: string): MonDef => ({ ...MD[k], n, hp: Math.round(MD[k].hp * BOSS.minionHp), atk: Math.round(MD[k].atk * BOSS.minionAtk), xp: Math.round(MD[k].xp * BOSS.minionXp), gd: [0, 0] });
+// 소환하는 보스: 모르반 → 구울, 여왕 세르벨 → 물의 사제
+const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> = {
+  lich: { k: 'ghoul', d: minion('ghoul', '불려 나온 구울'), say: '모르반이 구울을 불러낸다!', c: '#c8a8ff' },
+  queen: { k: 'priest', d: minion('priest', '불려 나온 사제'), say: '세르벨이 물의 사제를 불러낸다!', c: '#8fe0f0' },
+};
 function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0];
   const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : '#ff7a3d';
-  if (lich && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
-    // 살아 있는 소환수는 최대 4마리, 죽은 소환수 자리는 다시 씀
+  const sm = SUMMON[m.key];
+  if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
+    // 살아 있는 소환수는 최대 minionMax, 죽은 소환수 자리는 다시 씀
     const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, BOSS.minionMax - alive);
-    if (n > 0) hooks.msg('모르반이 구울을 불러낸다!', '#c8a8ff');
+    if (n > 0) hooks.msg(sm.say, sm.c);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, x = m.x + Math.cos(a) * 1.6, y = m.y + Math.sin(a) * 1.6; if (solidAt(x, y)) continue;
-      let g = mons.find(o => o.tmp && o.dead && o.die > 1);
-      if (!g) { g = { key: 'ghoul', d: MINION, id: uid++, tmp: true } as Mon; mons.push(g); }
+      let g = mons.find(o => o.tmp && o.dead && o.die > 1 && o.key === sm.k);
+      if (!g) { g = { key: sm.k, d: sm.d, id: uid++, tmp: true } as Mon; mons.push(g); }
       place(g); Object.assign(g, { x, y, sx: x, sy: y, st: 'chase' }); fx.push({ k: 'warp', x, y });
     }
     if (n > 0) return;
+  }
+  if (m.key === 'queen') {   // 물 촉수: 주인공을 둘러싼 고리 6 + 가운데, 고리 밖으로 피해야 함
+    for (let i = 0; i < 7; i++) {
+      const a = i / 6 * Math.PI * 2, rr = i < 6 ? 2 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.5 + (i < 6 ? 0 : .25);
+      hazards.push({ x, y, r: 1.1, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.1, t, c });
+    }
+    return;
   }
   const n = lich ? 3 : 5;
   for (let i = 0; i < n; i++) {

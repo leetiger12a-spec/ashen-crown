@@ -133,11 +133,11 @@ test('2장: 보스방 포털로 가라앉은 왕도에 들어가고, 여왕 세�
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'queen'), sheets = ['leech', 'golem', 'drown', 'priest'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
-    let hz = 0; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); }
-    return { inY, zone, sheets, hit: q.hp < q.mhp, hz };
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'priest'); }
+    return { inY, zone, sheets, hit: q.hp < q.mhp, hz, mn, pr };
   });
   assert.ok(r.inY >= 120, `2장 도착 y=${r.inY}`); assert.equal(r.zone, 6);
-  assert.ok(r.sheets, '2장 몬스터 4종 배치'); assert.ok(r.hit, '여왕에게 피해'); assert.ok(r.hz > 0, '여왕 장판');
+  assert.ok(r.sheets, '2장 몬스터 4종 배치'); assert.ok(r.hit, '여왕에게 피해'); assert.ok(r.hz > 0, '여왕 장판'); assert.ok(r.pr, '사제 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
