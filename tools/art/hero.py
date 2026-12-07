@@ -99,7 +99,7 @@ for tn, tw_ in TG.items():
         if ln[0] in '#\n': continue
         i, dx, dy, dz = ln.split(); i = int(i); VS[i][0] += float(dx) * tw_; VS[i][1] += float(dy) * tw_; VS[i][2] += float(dz) * tw_
 bodyv = sorted({i for f in FG['body'] for i in f})
-ys = [VS[i][1] for i in bodyv]; S = 1.76 / (max(ys) - min(ys)); y0 = min(ys)
+ys = [VS[i][1] for i in bodyv]; S = 1.93 / (max(ys) - min(ys)); y0 = min(ys)
 V = [Vector((x * S, -z * S, (y - y0) * S)) for x, y, z in VS]   # MH(y 위, +z 앞) → 블렌더(z 위, -y 앞), 발바닥 z=0
 SK = json.load(mhopen('default.mhskel')); WT = json.load(mhopen('default_weights.mhw'))['weights']
 W = {}   # 정점 → {뼈: 가중치}
@@ -206,10 +206,10 @@ def scalp(o_off, low):   # 머리카락: 머리 윗부분·뒷부분을 부풀�
     o = mkmesh('hair', faces('head', cond=lambda v: v.z > EYE[0].z + .03 or (v.y > hc.y + .01 and v.z > low)), HC, 'body', off=o_off)
     dm = o.modifiers.new('d', 'DISPLACE'); dm.texture = tf; dm.strength = .012; o.modifiers.move(len(o.modifiers) - 1, 0); return o
 if knight:
-    scalp(.014, EYE[0].z - .05)
+    scalp(.016, EYE[0].z - .1)   # 목덜미까지 오는 짙은 머리(공식 직업 그림)
     mkmesh('mail', faces('torso', 'hips', 'uarm', 'thigh'), MAIL, 'body', off=.01)
     solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), ARM, 'armor', off=.03))
-    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .12 and v.z > SZ - .11), ARM, 'armor', off=.05))
+    solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .11 and v.z > SZ - .14), ARM, 'armor', off=.07))   # 크고 둥근 어깨판
     solid(mkmesh('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), ARM, 'armor', off=.035))
     solid(mkmesh('gauntlet', faces('forearm', 'hand'), ARM, 'armor', off=.016))
     solid(mkmesh('greave', faces('shin', 'foot'), ARM, 'armor', off=.02))
@@ -224,10 +224,10 @@ elif archer:
     mkmesh('sleeve', faces('forearm'), WHITE, 'body', off=.008)
     mkmesh('legs', faces('thigh', 'shin'), DARK, 'body', off=.005)
     solid(mkmesh('bracer', faces('forearm', cond=lambda v: v.z < (EZ + RZ) / 2), ARM, 'armor', off=.022))
-    solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .2), ARM, 'armor', off=.02))
+    solid(mkmesh('boot', faces('foot', 'shin', cond=lambda v: v.z < AZ + .34), ARM, 'armor', off=.02))   # 무릎 아래까지 긴 장화
     solid(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .02) < .028), ARM, 'armor', off=.028))
     hb = bpiv('hairb', 'head', bpos('head'))
-    lathe(bpos('head') + Vector((0, .09, .1)), bpos('head') + Vector((0, .12, -.22)), [(0, .06), (.12, .065), (.26, .045), (.32, .015)], BLOND, hb, 'body', ey=.55)   # 뒤로 늘어진 긴 머리
+    lathe(bpos('head') + Vector((0, .09, .1)), bpos('head') + Vector((0, .12, -.22)), [(0, .065), (.12, .07), (.3, .05), (.4, .015)], BLOND, hb, 'body', ey=.55)   # 뒤로 늘어진 긴 머리
     for x in (-1, 1): part('cone', EYE[0] * Vector((0, 1, 1)) + Vector((x * .085, .06, .0)), (1, 1, 1), SKIN, hb, 'body', radius1=.016, radius2=.002, depth=.08, rot=(0, R(x * 70), R(x * 20)))   # 뾰족 귀
     qb = bpiv('quivb', 'spine03', bpos('spine03'))
     part('cylinder', bpos('spine03') + Vector((-.08, .14, .05)), (.06, .06, .2), BOOT, qb, 'body', rot=(R(15), R(-15), 0))   # 화살통
@@ -264,7 +264,8 @@ if knight:
         lathe((hx, hy - .04, hz + .02), (hx, hy - .04 - bl, hz + .02), [(0, w_), (bl * .8, w_ * .85), (bl, .002)], WEP, wp, f'w{i}', ey=2.2, n=8, lv=1)
         lathe((hx - .08 - i * .01, hy - .04, hz + .01), (hx + .08 + i * .01, hy - .04, hz + .01), [(0, .012), (.02, .02), (.14 + i * .02, .02), (.16 + i * .02, .012)], WEP, wp, f'w{i}', n=8, lv=1)   # 코등이
     sb = bpiv('shb', 'lowerarm01.L', FL)
-    lathe(FL + Vector((.06, 0, 0)), FL + Vector((.14, 0, 0)), [(0, .19), (.015, .2), (.04, .17), (.07, .08), (.08, .0)], ARM, sb, 'armor', ey=1.2, n=24)   # 방패
+    sh_o = lathe(FL + Vector((.06, 0, 0)), FL + Vector((.13, 0, 0)), [(0, .17), (.012, .18), (.035, .155), (.06, .07), (.07, .0)], ARM, sb, 'armor', n=24)   # 방패: 세로로 긴 볼록 방패
+    sh_o.scale = (1.4, 1, 1); bpy.context.view_layer.update()
 elif archer:   # 활: 왼손, 회색(무기 색)
     lx, ly, lz = HL
     bw = pivot('bow', HL, bpiv('bowb', 'wrist.L', HL))
@@ -291,11 +292,11 @@ def pose0(an, t):
     hip.location = (0, 0, .95); s = math.sin(t * 2 * math.pi)
     J['sh_l'].rotation_euler.x = -.25; J['el_l'].rotation_euler.x = -.6 if knight else -.3
     if knight and an != 'atk': wp.rotation_euler.x = 1.1   # 칼끝을 앞 아래로
-    if mage and an != 'atk': wp.rotation_euler.x = 1.2 if an == 'idle' else .4   # 굽힌 팔에도 지팡이는 세워서
+    if mage and an != 'atk': wp.rotation_euler.x = 1.0 if an == 'idle' else 0   # 굽힌 팔에도 지팡이는 세워서
     if an == 'idle':
-        chest.rotation_euler = (.08 + s * .02, 0, .22); head.rotation_euler = (.12, 0, -.12); hip.rotation_euler = (0, .04, -.1); hip.location.z = .93 - abs(s) * .008
-        J['sh_r'].rotation_euler.x = -.5 + s * .03; J['el_r'].rotation_euler.x = -.7; J['el_l'].rotation_euler.x -= .2
-        J['hp_l'].rotation_euler = (-.22, -.03, 0); J['kn_l'].rotation_euler.x = .3; J['hp_r'].rotation_euler = (.12, .03, 0); J['kn_r'].rotation_euler.x = .12   # 앞뒤로 벌린 전투 자세
+        chest.rotation_euler = (.04 + s * .02, 0, .12); head.rotation_euler = (.06, 0, -.08); hip.rotation_euler = (0, .03, -.06); hip.location.z = .945 - abs(s) * .006
+        J['sh_r'].rotation_euler.x = -.3 + s * .03; J['el_r'].rotation_euler.x = -.6; J['el_l'].rotation_euler.x -= .1
+        J['hp_l'].rotation_euler = (-.12, -.04, 0); J['kn_l'].rotation_euler.x = .14; J['hp_r'].rotation_euler = (.06, .04, 0); J['kn_r'].rotation_euler.x = .05   # 바로 선 자세에 한 발만 살짝 앞(공식 직업 그림)
     elif an == 'walk':
         J['hp_l'].rotation_euler.x = -s * .5; J['hp_r'].rotation_euler.x = s * .5
         J['kn_l'].rotation_euler.x = max(0, s) * .8; J['kn_r'].rotation_euler.x = max(0, -s) * .8
