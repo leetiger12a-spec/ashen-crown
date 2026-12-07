@@ -333,6 +333,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     if (P.qAuto) { P.qAuto = false; dirty = true; }       // 직접 조작하면 퀘스트 자동 진행만 멈춤
     if (pk.mon) { S.clickMon(pk.mon); return; }
     if (pk.npc) { S.clickNpc(); return; }
+    if (pk.folk >= 0) { scene.talk(pk.folk); return; }
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
   cv.addEventListener('pointermove', e => {
