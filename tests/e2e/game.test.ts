@@ -261,3 +261,19 @@ test('나무 뒤에 들어간 몬스터: 나무가 반투명해져 보임, 벗�
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스터 조합을 오류 없이 재생한다', async () => {
+  const { page, errs } = await open(b, null);
+  await page.mouse.click(5, 5);
+  await page.waitForFunction(() => (window as any).__game.A.loaded() >= 20, null, { timeout: 10000 });
+  await page.evaluate(async () => {
+    const { A } = (window as any).__game;
+    const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
+    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen'];
+    for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
+    for (let z = 0; z < 8; z++) A.setZone(z);
+  });
+  assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

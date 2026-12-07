@@ -1,4 +1,4 @@
-// 소리: 외부 파일 없이 Web Audio로 효과음과 배경음을 합성한다
+// 소리: CC0 녹음(타격·발소리·동전 등, docs/credits.md)을 먼저 쓰고, 없거나 못 불러오면 Web Audio 합성으로 대신한다. 배경음·몬스터 목소리는 합성
 const KEY = 'ashen-crown-audio';
 export const vol = { bgm: .45, sfx: .8 };
 try { Object.assign(vol, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 기본값 */ }
@@ -18,7 +18,7 @@ export function unlock() {
     const d = ac.createDelay(1); d.delayTime.value = .33; const fb = ac.createGain(); fb.gain.value = .32; const lp = ac.createBiquadFilter(); lp.frequency.value = 2200;
     echo = ac.createGain(); echo.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(bgmG);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-    applyVol(); startBgm();
+    applyVol(); startBgm(); loadSamples();
   }
   if (ac.state === 'suspended') ac.resume().catch(() => { });
 }
@@ -46,32 +46,75 @@ function noise(o: NoiseO) {
 }
 const arp = (fs: number[], step: number, o: Partial<ToneO> = {}) => fs.forEach((f, i) => tone({ d: .35, type: 'triangle', g: .18, ...o, f, t: (o.t || 0) + i * step }));
 
+/* ---------- 녹음 소리: 파일 이름 끝 숫자를 뺀 것이 묶음 (hit_f0, hit_f1 → hit_f) ---------- */
+const URLS = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const bufs: Record<string, AudioBuffer[]> = {};
+function loadSamples() {
+  for (const [p, u] of Object.entries(URLS)) {
+    const g = p.split('/').pop()!.replace(/\d*\.mp3$/, '');
+    fetch(u).then(r => r.arrayBuffer()).then(a => ac!.decodeAudioData(a)).then(b => { (bufs[g] ||= []).push(b); }).catch(() => { /* 합성으로 대신 */ });
+  }
+}
+/** 불러온 녹음 묶음 수 (테스트용) */
+export const loaded = () => Object.keys(bufs).length;
+/** 녹음 재생. 없으면 false → 합성으로 대신 */
+function smp(g: string, gain = .8, rate = 1, t = 0): boolean {
+  const l = bufs[g]; if (!ac || !l?.length) return false;
+  const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = l[Math.floor(Math.random() * l.length)];
+  s.playbackRate.value = rate * (1 + (Math.random() - .5) * .14); gn.gain.value = gain; s.connect(gn); gn.connect(sfxG); s.start(ac.currentTime + t); return true;
+}
+/** 몬스터 재질: f 살, b 뼈, s 돌, m 갑옷, j 물렁 */
+const MAT: Record<string, string> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', wraith: 'j', leech: 'j' };
+/** 몬스터 목소리 [기본 음높이 Hz, 거칠기 0~1, 길이 s] — 합성 */
+const VOICE: Record<string, [number, number, number]> = {
+  jelly: [300, 0, .18], rat: [1400, .2, .12], wolf: [180, .8, .35], gob: [420, .5, .22], skel: [0, 0, 0], wraith: [240, .1, .6], imp: [620, .6, .25],
+  ghoul: [150, .9, .4], dknight: [110, .7, .35], lich: [90, .6, .8], wyrm: [70, 1, 1], leech: [200, .3, .3], golem: [55, 1, .45], drown: [120, .6, .45], priest: [330, .2, .5], queen: [160, .5, 1],
+};
+function voice(mk: string, die: boolean) {
+  const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }
+  const [f, rough, d0] = v, d = d0 * (die ? 1.6 : 1), f0 = f * (1 + (Math.random() - .5) * .15);
+  // 성대: 톱니파, 입 모양: 띠 필터 두 개, 거칠기: 저역 소음
+  const t0 = ac.currentTime, os = ac.createOscillator(), g = ac.createGain(), b1 = ac.createBiquadFilter(), b2 = ac.createBiquadFilter();
+  os.type = 'sawtooth'; os.frequency.setValueAtTime(f0 * (die ? 1.1 : .9), t0); os.frequency.linearRampToValueAtTime(f0 * (die ? .55 : 1.15), t0 + d * .5); os.frequency.exponentialRampToValueAtTime(f0 * (die ? .4 : .8), t0 + d);
+  b1.type = b2.type = 'bandpass'; b1.Q.value = 6; b2.Q.value = 8; b1.frequency.value = Math.min(4000, f0 * 3.2 + 300); b2.frequency.value = Math.min(6000, f0 * 7 + 900);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.32, t0 + .03); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  os.connect(b1); os.connect(b2); b1.connect(g); b2.connect(g); g.connect(sfxG); os.start(t0); os.stop(t0 + d + .05);
+  if (rough > 0) noise({ d, g: .18 * rough, ft: 'lowpass', f: f0 * 4 + 200, f2: f0 * 2 + 100, at: .03 });
+}
+
 /* ---------- 효과음 ---------- */
 const last: Record<string, number> = {};
-export function sfx(k: string, v = 0) {
+/** k 소리 종류, v 등급·지면 등 숫자, mk 몬스터 종류 */
+export function sfx(k: string, v = 0, mk = '') {
   if (!ac || ac.state !== 'running' || vol.sfx <= 0) return;
-  const now = ac.currentTime; if (now - (last[k] || 0) < .045) return; last[k] = now;
+  const now = ac.currentTime; const lk = k + mk; if (now - (last[lk] || 0) < (k === 'step' ? .2 : .045)) return; last[lk] = now;
   const r = (a: number) => 1 + (Math.random() - .5) * a;     // 매번 조금씩 다르게
   switch (k) {
     case 'swing': noise({ d: .14, g: .22, f: 900 * r(.3), f2: 3200, q: 1.4, at: .03 }); break;
-    case 'hit': tone({ f: 150 * r(.2), f2: 55, d: .12, g: .45 }); noise({ d: .05, g: .25, ft: 'highpass', f: 2500 }); break;
-    case 'crit': tone({ f: 170, f2: 50, d: .16, g: .5 }); noise({ d: .09, g: .3, ft: 'highpass', f: 1800 }); tone({ f: 1760, d: .25, type: 'triangle', g: .12, t: .02 }); break;
-    case 'slash': noise({ d: .2, g: .3, f: 1500, f2: 5000, q: 2, at: .02 }); tone({ f: 1320, f2: 990, d: .22, type: 'square', g: .05 }); tone({ f: 120, f2: 50, d: .15, g: .4, t: .1 }); break;
+    case 'hit': if (smp('hit_' + (MAT[mk] || 'f'), .9)) { if (MAT[mk] === 'm') tone({ f: 2200 * r(.2), d: .12, type: 'triangle', g: .04 }); break; }
+      tone({ f: 150 * r(.2), f2: 55, d: .12, g: .45 }); noise({ d: .05, g: .25, ft: 'highpass', f: 2500 }); break;
+    case 'crit': if (smp('hit_c', 1) && smp('hit_' + (MAT[mk] || 'f'), .6, .85)) { tone({ f: 1760, d: .25, type: 'triangle', g: .1, t: .02 }); break; }
+      tone({ f: 170, f2: 50, d: .16, g: .5 }); noise({ d: .09, g: .3, ft: 'highpass', f: 1800 }); tone({ f: 1760, d: .25, type: 'triangle', g: .12, t: .02 }); break;
+    case 'slash': smp('slash', .7); noise({ d: .2, g: .3, f: 1500, f2: 5000, q: 2, at: .02 }); tone({ f: 1320, f2: 990, d: .22, type: 'square', g: .05 }); tone({ f: 120, f2: 50, d: .15, g: .4, t: .1 }); break;
     case 'cast': noise({ d: .35, g: .22, f: 400, f2: 2400, q: 3, at: .1 }); tone({ f: 260, f2: 880, d: .3, type: 'sawtooth', g: .05, at: .05 }); break;
     case 'boom': noise({ d: .6, g: .5, ft: 'lowpass', f: 1600, f2: 120 }); tone({ f: 95, f2: 38, d: .45, g: .5 }); break;
     case 'spin': noise({ d: .5, g: .3, f: 500, f2: 3000, q: 2.5, at: .15 }); noise({ d: .35, g: .2, f: 3000, f2: 700, q: 2.5, t: .18 }); tone({ f: 110, f2: 45, d: .2, g: .4, t: .1 }); break;
     case 'heal': arp([784, 988, 1175, 1568], .07, { type: 'sine', g: .16, d: .6 }); noise({ d: .6, g: .05, ft: 'highpass', f: 6000, at: .2 }); break;
     case 'lvl': arp([523, 659, 784, 1047], .1, { g: .2, d: .5 }); arp([262, 330, 392, 523], .1, { type: 'square', g: .04, d: .5 }); tone({ f: 1047, d: 1.2, type: 'triangle', g: .15, t: .4 }); break;
     case 'quest': arp([1175, 1568, 1976], .09, { type: 'sine', g: .18, d: .9 }); tone({ f: 392, d: .9, type: 'triangle', g: .1, t: .05 }); break;
-    case 'die': tone({ f: 340 * r(.3), f2: 70, d: .3, type: 'triangle', g: .22 }); noise({ d: .25, g: .12, ft: 'lowpass', f: 900, f2: 200 }); break;
-    case 'coin': tone({ f: 1568, d: .08, type: 'square', g: .05 }); tone({ f: 2093, d: .22, type: 'square', g: .05, t: .06 }); break;
-    case 'pick': tone({ f: 880, f2: 1320, d: .1, type: 'triangle', g: .15 }); break;
-    case 'gear': arp([880, 1109, 1319, 1760, 2217].slice(0, 2 + v), .06, { type: 'triangle', g: .12 + v * .03, d: .4 + v * .15 }); if (v >= 3) noise({ d: 1, g: .06, ft: 'highpass', f: 7000, at: .3 }); break;
+    case 'die': if (mk) { smp('die_' + (MAT[mk] || 'f'), .9); voice(mk, true); if (MAT[mk] === 's') tone({ f: 70, f2: 35, d: .5, g: .45 }); break; }
+      tone({ f: 340 * r(.3), f2: 70, d: .3, type: 'triangle', g: .22 }); noise({ d: .25, g: .12, ft: 'lowpass', f: 900, f2: 200 }); break;
+    case 'coin': if (smp('coin', .7)) break;
+      tone({ f: 1568, d: .08, type: 'square', g: .05 }); tone({ f: 2093, d: .22, type: 'square', g: .05, t: .06 }); break;
+    case 'pick': if (smp('pick', .8)) break;
+      tone({ f: 880, f2: 1320, d: .1, type: 'triangle', g: .15 }); break;
+    case 'gear': smp('gear', .7); arp([880, 1109, 1319, 1760, 2217].slice(0, 2 + v), .06, { type: 'triangle', g: .12 + v * .03, d: .4 + v * .15 }); if (v >= 3) noise({ d: 1, g: .06, ft: 'highpass', f: 7000, at: .3 }); break;
     case 'potion': for (let i = 0; i < 3; i++) tone({ f: 300 + i * 160 + Math.random() * 80, f2: 700 + i * 200, d: .07, g: .12, t: i * .06 }); break;
     case 'enchantOk': arp([523, 784, 1047, 1568, 2093], .05, { type: 'sine', g: .14, d: .7 }); noise({ d: .8, g: .08, ft: 'highpass', f: 5000, at: .3 }); break;
     case 'enchantNo': noise({ d: .9, g: .45, ft: 'lowpass', f: 3000, f2: 80 }); tone({ f: 220, f2: 55, d: .8, type: 'sawtooth', g: .1 }); break;
     case 'warp': tone({ f: 220, f2: 1400, d: .6, type: 'sine', g: .18, at: .2 }); noise({ d: .6, g: .08, f: 800, f2: 6000, q: 4, at: .3 }); break;
-    case 'hurt': tone({ f: 110 * r(.2), f2: 45, d: .14, g: .4 }); noise({ d: .08, g: .2, ft: 'lowpass', f: 900 }); break;
+    case 'hurt': if (smp('hurt', .55, .9)) { tone({ f: 110 * r(.2), f2: 45, d: .1, g: .25 }); break; }
+      tone({ f: 110 * r(.2), f2: 45, d: .14, g: .4 }); noise({ d: .08, g: .2, ft: 'lowpass', f: 900 }); break;
     case 'death': [392, 330, 262, 196].forEach((f, i) => tone({ f, d: .5, type: 'triangle', g: .18, t: i * .22 })); break;
     case 'breath': noise({ d: 1.1, g: .35, ft: 'lowpass', f: 400, f2: 1800, at: .25 }); tone({ f: 70, f2: 110, d: 1, type: 'sawtooth', g: .07, at: .3 }); break;
     case 'bow': noise({ d: .09, g: .18, f: 2400, f2: 900, q: 3 }); tone({ f: 220 * r(.1), f2: 160, d: .12, type: 'triangle', g: .14 }); break;
@@ -79,6 +122,15 @@ export function sfx(k: string, v = 0) {
     case 'rain': for (let i = 0; i < 6; i++) noise({ d: .08, g: .1, f: 3000 - i * 200, f2: 900, q: 3, t: .05 + i * .05 }); break;
     case 'meteor': noise({ d: .6, g: .25, f: 300, f2: 2000, q: 1, at: .4 }); break;
     case 'ui': tone({ f: 1100, d: .05, type: 'triangle', g: .08 }); break;
+    case 'step': smp(v ? 'step_s' : 'step_g', .22); break;                   // v 1: 돌바닥
+    case 'matk': voice(mk, false); break;                                     // 몬스터 공격 기합
+    case 'open': if (!smp('open', .5)) tone({ f: 700, f2: 900, d: .08, type: 'triangle', g: .07 }); break;
+    case 'close': if (!smp('close', .5)) tone({ f: 800, f2: 600, d: .08, type: 'triangle', g: .07 }); break;
+    case 'talk': if (!smp('talk', .5)) tone({ f: 600, d: .06, type: 'triangle', g: .06 }); break;
+    case 'portal': smp('portal', .6); tone({ f: 180, f2: 900, d: .8, g: .15, at: .3 }); noise({ d: .9, g: .1, f: 500, f2: 4000, q: 3, at: .4 }); break;
+    case 'roar': voice(mk || 'wyrm', false); voice(mk || 'wyrm', false); noise({ d: 1.2, g: .25, ft: 'lowpass', f: 300, f2: 120, at: .1 }); tone({ f: 55, f2: 40, d: 1.1, type: 'sawtooth', g: .12, at: .1 }); break;
+    case 'summon': tone({ f: 110, f2: 330, d: 1, type: 'sawtooth', g: .07, at: .4 }); noise({ d: 1, g: .14, f: 200, f2: 1600, q: 5, at: .5 }); arp([233, 277, 330], .15, { type: 'sine', g: .1, d: .8, t: .2 }); break;
+    case 'splash': noise({ d: .5, g: .35, ft: 'lowpass', f: 2500, f2: 300 }); for (let i = 0; i < 4; i++) tone({ f: 500 + Math.random() * 700, f2: 1400, d: .06, g: .06, t: .05 + i * .06 }); break;
   }
 }
 
@@ -92,10 +144,12 @@ const MOODS: Mood[] = [
   { root: 50, sc: SC.min, prog: [0, 3, 0, 4], bpm: 62, mel: .22, lead: 'sine', drum: 1, pad: 600 },        // 성채: 어둡고 느리게
   { root: 40, sc: SC.phr, prog: [0, 1, 0, 6], bpm: 100, mel: .35, lead: 'sawtooth', drum: 2, pad: 700 },   // 잿불 협곡: 긴장감, 북
   { root: 38, sc: SC.phr, prog: [0, 5, 1, 0], bpm: 56, mel: .18, lead: 'sine', drum: 1, pad: 500 },        // 지하 성채: 느리고 음산하게
+  { root: 43, sc: SC.min, prog: [0, 6, 5, 4], bpm: 66, mel: .28, lead: 'sine', drum: 0, pad: 900 },        // 가라앉은 왕도: 물에 잠긴 쓸쓸함
+  { root: 41, sc: SC.phr, prog: [0, 1, 5, 0], bpm: 60, mel: .2, lead: 'triangle', drum: 1, pad: 650 },     // 왕궁: 장엄하고 차갑게
 ];
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0;
-export function setZone(z: number) { zone = Math.max(0, Math.min(5, z)); }
+export function setZone(z: number) { zone = Math.max(0, Math.min(MOODS.length - 1, z)); }
 export function setBattle(on: boolean) { battle = on ? 1 : 0; }
 
 function note(md: Mood, deg: number, oct: number) { const n = md.sc.length; const o = Math.floor(deg / n); return md.root + oct * 12 + o * 12 + md.sc[((deg % n) + n) % n]; }
