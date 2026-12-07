@@ -67,7 +67,7 @@ def bloody(m, amt=.58, scale=3.5):
     nt.links.new(src, mx.inputs['A']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
     return m
 if KIND == 'ghoul': bloody(GHOUL, .62, 7)   # 사람 몸(매끈한 큰 면): 문턱 높여 피 얼룩을 작고 적게
-LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.1)}[KIND]
+LIMB, THICK = {'skel': (BONE, 1.25), 'gob': (GOB, 2.0), 'ghoul': (GHOUL, 1.45), 'dknight': (PLATE, 2.1), 'lich': (BONE, 1.4), 'wraith': (BONE, 1.4)}[KIND]
 
 def part(kind, loc, scale, m, parent=None, rot=(0, 0, 0), **kw):
     rot = kw.pop('rotation', rot)
@@ -102,10 +102,10 @@ def bone(p0, p1, r, parent):
 
 root = pivot('root', (0, 0, 0)); hip = pivot('hip', (0, 0, .95), root); chest = pivot('chest', (0, 0, 1.2), hip)
 head = pivot('head', (0, 0, 1.62), chest)
-MHK = KIND in ('gob', 'ghoul', 'dknight')   # 살 있는 사람형 몬스터: MakeHuman 몸(CC0, mhbody.py) + 뼈대 → 도형 몸(레고 느낌) 대신
+MHK = KIND in ('gob', 'ghoul', 'dknight', 'lich', 'wraith')   # 살 있는 사람형 몬스터: MakeHuman 몸(CC0, mhbody.py) + 뼈대 → 도형 몸(레고 느낌) 대신
 if MHK:
-    TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'gob': .3, 'ghoul': 0., 'dknight': .8}[KIND], 'male-young-averagemuscle-averageweight-maxheight': .3}
-    HEIGHT = {'gob': 1.9, 'ghoul': 1.9, 'dknight': 2.05}[KIND]
+    TG = {'caucasian-male-young': 1., 'universal-male-young-maxmuscle-averageweight': {'gob': .3, 'ghoul': 0., 'dknight': .8, 'lich': 0., 'wraith': 0.}[KIND], 'male-young-averagemuscle-averageweight-maxheight': .3}
+    HEIGHT = {'gob': 1.9, 'ghoul': 1.9, 'dknight': 2.05, 'lich': 2.0, 'wraith': 1.85}[KIND]
     def MORPH(V, W):   # 고블린: 큰 머리·짧은 다리 / 구울: 앙상하게
         def jz(nm): ids = SK['joints'][nm]; return sum((V[i] for i in ids), Vector()) / len(ids)
         nz = jz('neck02____head').z; hz = jz('upperleg01.L____head').z; hc = jz('head____tail') * .5 + jz('head____head') * .5
@@ -113,7 +113,7 @@ if MHK:
             if KIND == 'gob':
                 if v.z > nz: v.xyz = hc + (v - hc) * 1.35
                 v.z = v.z * .72 if v.z < hz else v.z - hz * .28
-            if KIND == 'ghoul' and v.z < nz: v.x *= .86; v.y *= .86
+            if KIND in ('ghoul', 'lich', 'wraith') and v.z < nz: v.x *= .86; v.y *= .86
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
 def blob(balls, m, parent, rres=.02):
     """메타볼 덩어리 → 일반 메시로 변환(메타볼은 부모 회전을 렌더에서 제대로 못 따라감: 방향 2·3·6에서 머리가 떠 보였음). balls: (위치, 반지름, 늘림비)"""
@@ -256,6 +256,16 @@ elif KIND == 'dknight':   # 타락한 근위병 v2(고전풍): 검은 판금(둥
     for x in (-1, 1):
         part('uv_sphere', (x * .045, -.19, 1.75), (.018, .01, .01), RED, head)                       # 눈빛
     rod([(0, -.12, 1.9), (0, .0, 2.0), (0, .14, 1.98), (0, .22, 1.88)], .035, GOLDD, head, .2)   # 뿔 대신 머리 위 볏(고유 실루엣)
+if KIND in ('lich', 'wraith'):   # 잿빛 왕(리치: 해골 얼굴·왕관·지팡이) / 망령(두건·반투명 로브). 둘 다 떠다님
+    lich = KIND == 'lich'
+    ROBE = mat('robe', (.03, .03, .045), (.14, .13, .18), .9, scale=8, bump=.5) if lich else mat('robe', (.2, .26, .34), (.42, .5, .6), .7, scale=6, bump=.3)
+    if not lich: ROBE.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .72   # 망령: 비치는 로브
+    TRIMG = mat('trimg', (.4, .3, .1), (.75, .6, .25), .3, .9, scale=12, bump=.2)
+    GLOW = mat('glow', 0, 0, emit=(.4, 1, .5) if lich else (.6, .85, 1))
+    for x in (-1, 1): part('uv_sphere', (x * .045, -.15, 1.75), (.022, .012, .016), GLOW, head)   # 빛나는 눈
+    if lich:   # 왕관: 금 테 + 뾰족 장식
+        part('torus', (0, -.01, 1.86), (.13, .13, .2), TRIMG, head, major_radius=1, minor_radius=.25)
+        for k in range(8): a_ = k * math.pi / 4; part('cone', (math.sin(a_) * .13, -.01 - math.cos(a_) * .13, 1.93), (1, 1, 1), TRIMG, head, radius1=.025, radius2=.002, depth=.11)
 L = {}
 for s, x in ((('l', 1), ('r', -1)) if not MHK else ()):
     part('uv_sphere', (x * .25, 0, 1.47), (.08, .07, .06), LIMB, chest)                      # 어깨
@@ -310,6 +320,9 @@ elif KIND == 'gob':   # 나무 몽둥이
         a_ = k * 2.4; y = -.48 - (k % 3) * .09
         part('cone', (-.3 + math.cos(a_) * .11, y, .76 + math.sin(a_) * .11), (1, 1, 1), IRON, sw, radius1=.02, radius2=.001, depth=.1, rotation=(math.sin(a_) * -1.57, math.cos(a_) * 1.57, 0))   # 쇠 가시
     part('torus', (-.3, -.1, .76), (.04, .04, .04), LEATH, sw, major_radius=1, minor_radius=.3, rotation=(R(90), 0, 0))
+elif KIND == 'lich':   # 지팡이 + 초록 구슬
+    rod([(-.3, -.03, .1), (-.3, -.03, .75), (-.3, -.04, 1.5), (-.28, -.05, 1.62)], .022, mat('staff', (.06, .05, .04), (.2, .16, .12), .8, scale=12, bump=.4), sw, .9)
+    part('uv_sphere', (-.3, -.05, 1.7), (.07, .07, .07), GLOW, sw)
 elif KIND == 'dknight':   # 큰 검
     part('cube', (-.3, -.8, .78), (.016, .74, .042), IRON, sw)                                        # 길고 가는 검 날
     part('cube', (-.3, -.8, .78), (.019, .68, .009), DARK, sw)                                         # 피 홈
@@ -322,12 +335,21 @@ if MHK:   # 옛 중심점에 붙인 장식(귀·코·눈·투구 볏·허리천�
         mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = Matrix.Translation(new) @ Matrix.Scale(s_, 4) @ Matrix.Translation(-Vector(old)) @ mw
         M = o.matrix_world.copy(); o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bn; bpy.context.view_layer.update(); o.matrix_world = M; bpy.context.view_layer.update()
     hv = [V[i] for i in bodyv if RG.get(i) == 'head']; HCN = sum(hv, Vector()) / len(hv); HRAD = max(abs(v.x - HCN.x) for v in hv)
-    graft(head, 'head', (0, -.03, 1.74), HCN, HRAD / {'gob': .2, 'ghoul': .125, 'dknight': .17}[KIND])
+    graft(head, 'head', (0, -.03, 1.74), HCN, HRAD / {'gob': .2, 'ghoul': .125, 'dknight': .17, 'lich': .15, 'wraith': .15}[KIND])
     graft(chest, 'spine03', (0, 0, 1.3), Vector((0, 0, (WZ + SZ) / 2)))
     graft(hip, 'root', (0, 0, .95), Vector((0, 0, HZ + .04)))
     swb = bpiv('swb', 'wrist.R', HR); mw = sw.matrix_world.copy(); sw.matrix_world = Matrix.Translation(HR - Vector((-.3, -.03, .75))) @ mw
     bpy.context.view_layer.update(); sw.parent = swb; sw.matrix_parent_inverse = swb.matrix_world.inverted()
-    mkmesh('skin', BF, {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD}[KIND], 'body')
+    mkmesh('skin', BF, {'gob': GOB, 'ghoul': GHOUL, 'dknight': MAILD, 'lich': SKULL, 'wraith': DARK}[KIND], 'body')
+    if KIND in ('lich', 'wraith'):   # 긴 로브(바닥 아래까지 늘어져 다리 가림) + 두건(망령)
+        mkmesh('robe', faces('torso', 'hips', 'uarm', 'forearm'), ROBE, 'body', off=.02)
+        def drape(i, c, n):
+            k = max(0, HZ - c.z); return Vector((c.x * (1 + k * 1.3), c.y * (1 + k * 1.1), c.z - k * .45))
+        rb = mkmesh('skirt', FG['helper-skirt'], ROBE, 'body', off=.02, push=drape)
+        tr = bpy.data.textures.new('rag', 'CLOUDS'); tr.noise_scale = .08
+        dm = rb.modifiers.new('d', 'DISPLACE'); dm.texture = tr; dm.strength = .05; rb.modifiers.move(1, 0)
+        if lich: mkmesh('hem', [f for f in FG['helper-skirt'] if all(V[i].z > HZ - .06 for i in f)], TRIMG, 'body', off=.03, push=drape)   # 금 허리 장식
+        else: solid(mkmesh('hood', faces('head', cond=lambda v: v.y > HCN.y - .02 or v.z > EYE[0].z + .03), ROBE, 'body', off=.05), .015)
     if KIND == 'gob': mkmesh('vest', faces('torso', cond=lambda v: v.y > -.03 or abs(v.x) > .1), LEATH, 'body', off=.012)   # 앞이 트인 가죽 조끼
     if KIND == 'dknight':   # 검은 판금: 흉갑·큰 어깨판·건틀릿·다리 판금·투구
         solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .05), PLATE, 'body', off=.035))
@@ -393,6 +415,10 @@ if MHK:   # 옛 자세 함수 그대로 → 뼈 회전으로 옮김
         P = {'root': hip.rotation_euler, 'spine03': chest.rotation_euler, 'head': head.rotation_euler}
         for k, b in BMAP.items():
             for s_, s2 in (('l', 'L'), ('r', 'R')): P[b + s2] = L[k + s_].rotation_euler
+        if KIND in ('lich', 'wraith') and anim != 'die':   # 떠다님: 다리는 모으고 몸을 띄워 위아래로 흔들림
+            for k in ('hp_', 'kn_'):
+                for s_, s2 in (('l', 'L'), ('r', 'R')): P[BMAP[k] + s2] = Euler((.1 if k == 'kn_' else 0, 0, 0))
+            hip.location.z += .2 + .03 * math.sin(t * 2 * math.pi)
         arm.location.z = hip.location.z - .95 + (.255 if KIND == 'gob' else 0); setpose(P); return f
 
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
