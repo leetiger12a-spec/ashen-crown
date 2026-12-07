@@ -1,5 +1,6 @@
 // 지면 굽기: 화면 공간 512px 청크마다 픽셀 단위로 지형색을 계산한다.
 // 경계는 노이즈로 흔들어 자연스럽게 섞고, 저주파 노이즈로 언덕 음영을 넣는다.
+import { STYLE } from './style';
 import { Texture, CanvasSource } from 'pixi.js';
 import { map, W, H, zoneAt, Tl } from '../world/map';
 
@@ -68,9 +69,7 @@ const gts = (x: number, y: number) => {
 };
 const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-const PAL: Record<number, number[][]> = {
-  0: [[100, 112, 26], [140, 140, 36]], 1: [[184, 168, 136], [214, 202, 170]], 4: [[64, 94, 54], [90, 120, 68]], 5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],   // 원작 들판 화면 평균색에 맞춤(06-graphics 18장)
-};
+const PAL = STYLE.pal;
 
 export function bakeChunk(cx: number, cy: number): Texture | null {
   const c = document.createElement('canvas'); c.width = CH; c.height = CH;
@@ -96,23 +95,23 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       let r = 0, gg = 0, b = 0;
       if (k === 2) {
         // 물가 거리: 두 반지름 원 위 12점의 땅 비율(부드러운 지형 판정 gts) → 계단 없는 얕은 물 띠
-        let land = 0; for (let a = 0; a < 12; a++) { const rr = a < 6 ? .6 : 1.5,   /* 원작처럼 넓은 얕은 물 띠 */ an = a * 1.047 + (a < 6 ? 0 : .52); if (gts(jx + Math.cos(an) * rr, jy + Math.sin(an) * rr) !== 2) land += a < 6 ? 1 : .5; }
+        let land = 0; for (let a = 0; a < 12; a++) { const rr = a < 6 ? STYLE.water.shoreR[0] : STYLE.water.shoreR[1], an = a * 1.047 + (a < 6 ? 0 : .52); if (gts(jx + Math.cos(an) * rr, jy + Math.sin(an) * rr) !== 2) land += a < 6 ? 1 : .5; }
         land = Math.min(4, land * 4 / 6);
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
         // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
         const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
-        r = 60 + (1 - deep) * 10 + rip * 5; gg = 93 + (1 - deep) * 12 + rip * 6; b = 116 + (1 - deep) * 8 + rip * 7;   // 깊은 곳도 덜 진하게(사용자: 물이 진해 어두워 보임)   // 얕은 물도 짙게(원작 물은 고른 청색)   // 원작 물 평균 42,75,98 쪽으로
+        { const Wt = STYLE.water; r = Wt.deep[0] + (1 - deep) * Wt.shallowAdd[0] + rip * Wt.ripple[0]; gg = Wt.deep[1] + (1 - deep) * Wt.shallowAdd[1] + rip * Wt.ripple[1]; b = Wt.deep[2] + (1 - deep) * Wt.shallowAdd[2] + rip * Wt.ripple[2]; }
         const WT = GTX[2];
         if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
           const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
           let w = (N(tx * .13 + 7, ty * .13 + 3) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
           const lum = ((WT.d[ia] + WT.d[ia + 1] + WT.d[ia + 2]) * (1 - w) + (WT.d[ib] + WT.d[ib + 1] + WT.d[ib + 2]) * w) / (WT.m[0] + WT.m[1] + WT.m[2]);
-          const f = 1 + (lum - 1) * 1.5; r *= f; gg *= f; b *= f;   // 물결 골이 짙게 파이지 않게
+          const f = 1 + (lum - 1) * STYLE.water.waveGain; r *= f; gg *= f; b *= f;   // 물결 골이 짙게 파이지 않게
         } else { const glint = Math.max(0, fr - .62) * 2.6 + Math.max(0, fr2 - .68) * 2.2; r += glint * 70; gg += glint * 85; b += glint * 90; }
         if (caus < .02) { r += 10; gg += 16; b += 18; }
         if (land > 0 && deep < .6) {
-          const f = (land / 4) * .22, pb = hsh(sx >> 1, sy >> 1);
+          const f = (land / 4) * STYLE.water.shoreMix, pb = hsh(sx >> 1, sy >> 1);
           r = r * (1 - f) + 128 * f; gg = gg * (1 - f) + 132 * f; b = b * (1 - f) + 120 * f;
           if (pb > .8) { r += 40; gg += 38; b += 30; } else if (pb < .14) { r -= 20; gg -= 20; b -= 16; }   // 물가 자갈
         }
@@ -121,7 +120,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       } else if (k === 3 || k === 6 || k === 8) {
         const sc = k === 3 ? 3 : k === 8 ? 1.25 : 1.6; let u = tx * sc, v = ty * sc; if (Math.floor(v) % 2) u += .5;
         const fu = u - Math.floor(u), fv = v - Math.floor(v), e = Math.min(fu, 1 - fu, fv, 1 - fv), hv = hsh(Math.floor(u) * 7, Math.floor(v) * 13);
-        const base = k === 3 ? [126, 120, 116] : k === 8 ? [74, 68, 84] : [112, 104, 96];   // 마을석 노란기 덜기, 폐허석 흙빛
+        const base = k === 3 ? STYLE.stone.town : k === 8 ? STYLE.stone.under : STYLE.stone.ruin;
         const tone = .85 + hv * .3;
         r = base[0] * tone; gg = base[1] * tone; b = base[2] * tone;
         if (fu < .14 || fv < .14) { r += 18; gg += 18; b += 16; } else if (fu > .86 || fv > .86) { r -= 22; gg -= 22; b -= 20; }
@@ -147,7 +146,7 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
           const ua = (tx * 64) | 0, va = (ty * 64) | 0, ub = (4000 - tx * 64 + 173) | 0, vb = (ty * 64 + 291) | 0;
           const ia = ((va & 511) * TXN + (ua & 511)) * 4, ib = ((vb & 511) * TXN + (ub & 511)) * 4;
           let w = (N(tx * .13 + 31, ty * .13 + 17) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
-          const G = k === 0 || k === 4 ? 2.1 : k === 1 ? 1.25 : 1;   // 풀: 잎 결 대비를 키움(원작 풀밭 sd 14)
+          const G = k === 0 || k === 4 ? STYLE.texGain.grass : k === 1 ? STYLE.texGain.sand : 1;
           r *= 1 + ((T.d[ia] * (1 - w) + T.d[ib] * w) / T.m[0] - 1) * G; gg *= 1 + ((T.d[ia + 1] * (1 - w) + T.d[ib + 1] * w) / T.m[1] - 1) * G; b *= 1 + ((T.d[ia + 2] * (1 - w) + T.d[ib + 2] * w) / T.m[2] - 1) * G;
         } else { const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6; }
         if (!T && (k === 0 || k === 7)) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
@@ -166,14 +165,14 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         // 물가 젖은 흙
         if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .55 + 118 * .45; gg = gg * .55 + 104 * .45; b = b * .55 + 78 * .45; break; } }
       }
-      r = r * L + grain * 4; gg = gg * L + grain * 4; b = b * L + grain * 3;
-      if (k !== 2) { const lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * DESAT; gg += (lm - gg) * DESAT; b += (lm - b) * DESAT; }   // 원작처럼 빛바랜 색
+      r = r * L + grain * STYLE.grain[0]; gg = gg * L + grain * STYLE.grain[1]; b = b * L + grain * STYLE.grain[2];
+      if (k !== 2) { const D = STYLE.desat, lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * D; gg += (lm - gg) * D; b += (lm - b) * D; }
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
   }
   if (!any) return null;
-  edgeBlend(d, kk, CH, 8);   // 지형 경계를 섞어 또렷한 선을 없앰 (폭 14→8: 빛나는 띠 방지)
-  soften(d, CH); soften(d, CH); soften(d, CH);   // 3번: 뭉개진 느낌(사용자 요청). 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
+  edgeBlend(d, kk, CH, STYLE.edgeR);
+  for (let i = 0; i < STYLE.soften; i++) soften(d, CH);
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
 }
@@ -193,7 +192,6 @@ function soften(d: Uint8ClampedArray, n: number) {
   }
 }
 
-const DESAT = .2;
 // 지형이 바뀌는 곳 주변(반지름 R)만 큰 상자 흐림과 섞음 → 풀·모래·물 경계가 번지듯 이어짐
 function boxBlur(src: Float32Array, n: number, ch: number, R: number) {
   const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
@@ -213,7 +211,7 @@ function edgeBlend(d: Uint8ClampedArray, kk: Uint8Array, n: number, R: number) {
   for (let i = 0; i < n * n; i++) {
     if (kk[i] === 255) continue; let w = Math.min(1, eb[i] * R * 1.2); if (w <= 0) continue;
     const lo = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11, lb = cb[i * 3] * .3 + cb[i * 3 + 1] * .59 + cb[i * 3 + 2] * .11;
-    if (lb > lo + 6) w *= .35;   // 밝은 쪽 색이 어두운 땅으로 번지면 빛나는 띠가 됨 → 약하게
+    if (lb > lo + 6) w *= STYLE.edgeBrightCut;   // 밝은 쪽 색이 어두운 땅으로 번지면 빛나는 띠가 됨 → 약하게
     d[i * 4] = d[i * 4] * (1 - w) + cb[i * 3] * w; d[i * 4 + 1] = d[i * 4 + 1] * (1 - w) + cb[i * 3 + 1] * w; d[i * 4 + 2] = d[i * 4 + 2] * (1 - w) + cb[i * 3 + 2] * w;
   }
 }

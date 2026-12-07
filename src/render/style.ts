@@ -1,0 +1,24 @@
+// 화풍 확정 세팅값 (06-graphics.md 19장). 원작 들판 화면과 수치 비교로 맞춘 값 — 바꿀 땐 tools/art/stylecheck.sh 로 확인
+export const STYLE = {
+  // 땅 기본색 [어두운 쪽, 밝은 쪽] RGB. 0 풀, 1 흙길·모래, 4 숲바닥, 5 재, 7 마른풀
+  pal: {
+    0: [[100, 112, 26], [140, 140, 36]], 1: [[184, 168, 136], [214, 202, 170]], 4: [[64, 94, 54], [90, 120, 68]],
+    5: [[66, 52, 48], [92, 74, 66]], 7: [[119, 126, 90], [148, 150, 111]],
+  } as Record<number, number[][]>,
+  stone: { town: [126, 120, 116], ruin: [112, 104, 96], under: [74, 68, 84] },   // 마을석·폐허석·지하 판석 기본색
+  desat: .2,             // 땅 채도 빼기(물 제외)
+  grain: [4, 4, 3],      // 픽셀 잔점 세기 R,G,B
+  texGain: { grass: 2.1, sand: 1.25 },   // 땅 질감 밝기 차이 배율
+  edgeR: 8,              // 지형 경계 섞기 폭(px)
+  edgeBrightCut: .35,    // 밝은 색이 어두운 땅으로 번질 때 섞기 비율(빛나는 띠 방지)
+  soften: 3,             // 땅 1-2-1 흐림 횟수(뭉갠 느낌)
+  water: {
+    deep: [60, 93, 116], shallowAdd: [10, 12, 8], ripple: [5, 6, 7],   // 깊은 물색, 얕은 곳 더하기, 잔물결
+    shoreR: [.6, 1.5],   // 얕은 물 판정 반지름(칸)
+    waveGain: 1.5,       // 물결 질감 대비
+    shoreMix: .22,       // 물가 회색(젖은 모래) 섞기
+  },
+  zoneTint: [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486],   // 지역 조명: 마을, 들판, 숲, 폐허, 화산
+  veg: { fieldTreeToGrass: .45, forestTreeToGrass: .3, fieldTreeShade: [18, 8, 170, 64] as [number, number, number, number] },
+  fade: { alpha: .35, minH: 36, mobRange: 22 },   // 가림 반투명: 투명도, 대상 최소 키(px), 몬스터 판정 거리(칸)
+};

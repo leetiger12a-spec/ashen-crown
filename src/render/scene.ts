@@ -1,4 +1,5 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
+import { STYLE } from './style';
 import { loadProps } from './props';
 import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
@@ -144,8 +145,8 @@ export class Scene {
       const k = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 31), cx = x + .5 + (h - .5) * .2, cy = y + .5 + (hash(x, y, 32) - .5) * .2;
       if (k === Tl.TR) {
         const art = z >= 2 ? (h < .7 ? t['pine' + Math.floor(h * 8.5) % 6] : t['doak' + Math.floor(h * 30) % 3]) : t['oak' + Math.floor(h * 6)];
-        if ((z < 2 ? hash(x, y, 33) < .45 : z === 2 && hash(x, y, 33) < .3) && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);   // 원작처럼 들판 나무는 드문드문, 빈 자리는 키 큰 풀
-        else this.addStatic(art, cx, cy, cx + cy, z < 2 ? [18, 8, 170, 64] : [18, 8, 100, 36]);   // 들판 나무: 잎 아래 넓은 그늘(원작)
+        if ((z < 2 ? hash(x, y, 33) < STYLE.veg.fieldTreeToGrass : z === 2 && hash(x, y, 33) < STYLE.veg.forestTreeToGrass) && t['deco_grass0']) this.addStatic(t['deco_grass' + Math.floor(h * 4)], cx, cy, cx + cy);
+        else this.addStatic(art, cx, cy, cx + cy, z < 2 ? STYLE.veg.fieldTreeShade : [18, 8, 100, 36]);
       } else if (k === Tl.WL) this.addStatic(z === 0 ? t.twall : t['ruin' + Math.floor(h * 6)], x + .5, y + .5, x + y + 1, [10, 6, 80, 30]);
       else if (k === Tl.RK) this.addStatic(t['rock' + Math.floor(h * 4)], cx, cy, cx + cy, [10, 4, 70, 26]);
       else if (k === Tl.FO) this.addStatic(t.fountain, x + .5, y + .5, x + y + 1);
@@ -278,7 +279,7 @@ export class Scene {
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
     this.castL.alpha = 1 - this.nightK * .8;
     if (P.zone === 5) { this.nightK = 1; this.zoneTint = lerpC(this.zoneTint, 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하: 늘 어둡게
-    const zt = [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486][Math.max(0, P.zone)];   // 숲·폐허 조명을 덜 어둡게(전: 0xa8cfa0, 0xa2aee0)
+    const zt = STYLE.zoneTint[Math.max(0, P.zone)];
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
   }
@@ -296,15 +297,15 @@ export class Scene {
     const vx0 = this.cam.x - sw / 2 / this.zoom - 200, vx1 = this.cam.x + sw / 2 / this.zoom + 200, vy0 = this.cam.y - shh / 2 / this.zoom - 120, vy1 = this.cam.y + shh / 2 / this.zoom + 260;
     // 가림 판정 대상: 플레이어 + 근처 살아 있는 몬스터 (풀숲·나무 뒤의 몹도 보이게)
     const act: { z: number; x: number; y: number }[] = [{ z: P.x + P.y, x: iso(P.x, P.y).x, y: iso(P.x, P.y).y - 30 }];
-    for (const m of mons) if (!m.dead && Math.abs(m.x - P.x) + Math.abs(m.y - P.y) < 22) { const q = iso(m.x, m.y); act.push({ z: m.x + m.y, x: q.x, y: q.y - m.d.sz * .8 }); }
+    for (const m of mons) if (!m.dead && Math.abs(m.x - P.x) + Math.abs(m.y - P.y) < STYLE.fade.mobRange) { const q = iso(m.x, m.y); act.push({ z: m.x + m.y, x: q.x, y: q.y - m.d.sz * .8 }); }
     for (const o of this.statics) {
       const v = o.sx > vx0 && o.sx < vx1 && o.sy > vy0 && o.sy < vy1; o.s.visible = v; if (o.sh) o.sh.visible = v; if (o.cs) o.cs.visible = v;
-      if (!v || o.s.height < 36) continue;
+      if (!v || o.s.height < STYLE.fade.minH) continue;
       // 캐릭터를 가리는 나무·건물은 반투명하게
       const w = o.s.width, h = o.s.height, x0 = o.sx - w * o.s.anchor.x, y0 = o.sy - h * o.s.anchor.y;
       let cover = false;
       for (const a of act) if (o.s.zIndex > a.z && a.x > x0 + w * .12 && a.x < x0 + w * .88 && a.y > y0 && a.y < o.sy + 6) { cover = true; break; }
-      o.s.alpha += ((cover ? .35 : 1) - o.s.alpha) * Math.min(1, dt * 10);
+      o.s.alpha += ((cover ? STYLE.fade.alpha : 1) - o.s.alpha) * Math.min(1, dt * 10);
     }
     // 플레이어
     this.rebakeKnight();
