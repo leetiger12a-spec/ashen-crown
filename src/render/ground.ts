@@ -96,13 +96,13 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       let r = 0, gg = 0, b = 0;
       if (k === 2) {
         // 물가 거리: 두 반지름 원 위 12점의 땅 비율(부드러운 지형 판정 gts) → 계단 없는 얕은 물 띠
-        let land = 0; for (let a = 0; a < 12; a++) { const rr = a < 6 ? .38 : .8, an = a * 1.047 + (a < 6 ? 0 : .52); if (gts(jx + Math.cos(an) * rr, jy + Math.sin(an) * rr) !== 2) land += a < 6 ? 1 : .5; }
+        let land = 0; for (let a = 0; a < 12; a++) { const rr = a < 6 ? .6 : 1.5,   /* 원작처럼 넓은 얕은 물 띠 */ an = a * 1.047 + (a < 6 ? 0 : .52); if (gts(jx + Math.cos(an) * rr, jy + Math.sin(an) * rr) !== 2) land += a < 6 ? 1 : .5; }
         land = Math.min(4, land * 4 / 6);
         const deep = 1 - land / 4, caus = Math.abs(N(tx * 3.2, ty * 3.2) - N(tx * 3.2 + 40, ty * 3.2 + 40));
         // 깊이에 따라 짙은 청록 → 얕은 물빛, 잔물결은 은은하게, 물가엔 거품 띠
         // 깊은 남색 → 얕은 물빛. 잔물결은 가늘고 촘촘한 밝은 결, 물가엔 거품·자갈 띠
         const rip = N(tx * 5, ty * 9) - .5, fr = N(tx * 16 + 3, ty * 30) , fr2 = N(tx * 23 + 9, ty * 41 + 5);
-        r = 20 + (1 - deep) * 38 + rip * 8; gg = 58 + (1 - deep) * 50 + rip * 10; b = 96 + (1 - deep) * 34 + rip * 12;
+        r = 34 + (1 - deep) * 44 + rip * 8; gg = 68 + (1 - deep) * 58 + rip * 10; b = 98 + (1 - deep) * 26 + rip * 12;   // 원작 물 평균 42,75,98 쪽으로
         const WT = GTX[2];
         if (WT) {   // Blender 물결 질감의 밝기 차이를 키워 곱함 (두 벌 섞어 반복 숨김)
           const ia = ((((ty * 64) | 0) & 511) * TXN + (((tx * 64) | 0) & 511)) * 4, ib = ((((ty * 64 + 300) | 0) & 511) * TXN + (((4000 - tx * 64) | 0) & 511)) * 4;
@@ -147,7 +147,8 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
           const ua = (tx * 64) | 0, va = (ty * 64) | 0, ub = (4000 - tx * 64 + 173) | 0, vb = (ty * 64 + 291) | 0;
           const ia = ((va & 511) * TXN + (ua & 511)) * 4, ib = ((vb & 511) * TXN + (ub & 511)) * 4;
           let w = (N(tx * .13 + 31, ty * .13 + 17) - .35) * 3.3; w = w < 0 ? 0 : w > 1 ? 1 : w;
-          r *= (T.d[ia] * (1 - w) + T.d[ib] * w) / T.m[0]; gg *= (T.d[ia + 1] * (1 - w) + T.d[ib + 1] * w) / T.m[1]; b *= (T.d[ia + 2] * (1 - w) + T.d[ib + 2] * w) / T.m[2];
+          const G = k === 0 || k === 4 ? 2.1 : k === 1 ? 1.25 : 1;   // 풀: 잎 결 대비를 키움(원작 풀밭 sd 14)
+          r *= 1 + ((T.d[ia] * (1 - w) + T.d[ib] * w) / T.m[0] - 1) * G; gg *= 1 + ((T.d[ia + 1] * (1 - w) + T.d[ib + 1] * w) / T.m[1] - 1) * G; b *= 1 + ((T.d[ia + 2] * (1 - w) + T.d[ib + 2] * w) / T.m[2] - 1) * G;
         } else { const dv = (fine - .5) * 26; r += dv; gg += dv; b += dv * .6; }
         if (!T && (k === 0 || k === 7)) { if (hsh(sx >> 1, sy) > .93) { r += 26; gg += 34; b += 10; } if (N(tx * 2.2 + 20, ty * 2.2) > .74) { r -= 12; gg -= 6; b -= 10; } }
         if (k === 4 && N(tx * 4 + 11, ty * 4) > .7) { r = r * .5 + 70 * .5; gg = gg * .5 + 52 * .5; b = b * .5 + 30 * .5; }
@@ -165,11 +166,27 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
         // 물가 젖은 흙
         if (k !== 1) { for (const [ox, oy] of [[.4, 0], [-.4, 0], [0, .4], [0, -.4]]) if (gt(jx + ox, jy + oy) === 2) { r = r * .55 + 118 * .45; gg = gg * .55 + 104 * .45; b = b * .55 + 78 * .45; break; } }
       }
-      r = r * L + grain * 10; gg = gg * L + grain * 10; b = b * L + grain * 8;
+      r = r * L + grain * 4; gg = gg * L + grain * 4; b = b * L + grain * 3;
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
   }
   if (!any) return null;
+  soften(d, CH);   // 원작처럼 살짝 뭉갠 사전 렌더 느낌 (잔결 수치 맞춤)
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
+}
+
+// 1-2-1 흐림(가장자리는 자기 픽셀로 채움, 알파는 그대로)
+function soften(d: Uint8ClampedArray, n: number) {
+  const s = new Uint8ClampedArray(d), K = [1, 2, 1];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const o = (y * n + x) * 4; if (!s[o + 3]) continue;
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
+      const q = (Y * n + X) * 4; if (!s[q + 3]) continue; const k = K[i + 1] * K[j + 1];
+      r += s[q] * k; g += s[q + 1] * k; b += s[q + 2] * k; w += k;
+    }
+    d[o] = r / w; d[o + 1] = g / w; d[o + 2] = b / w;
+  }
 }

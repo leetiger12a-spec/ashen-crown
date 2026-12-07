@@ -17,7 +17,10 @@ for i in range(6):
   out[...,:3]=np.where(leaf[...,None],np.clip(base,0,255),out[...,:3])
   # 줄기(무채색): 짙은 갈색
   tr=(~leaf)&(sat<.18)&(al>0)
-  brown=np.stack([70+120*lum,50+90*lum,35+60*lum],-1)
+  brown=np.stack([70+125*lum,56+100*lum,42+75*lum],-1)
+  # 나무껍질: 세로 결(열마다 다른 밝기, 세로로 길게 늘인 잡음)
+  H,Wd=lum.shape; col=rng.random(Wd); col=np.convolve(col,np.ones(3)/3,'same'); vn=rng.random((H//6+1,Wd)).repeat(6,0)[:H]
+  f=.55+.9*col[None,:]*(.5+.5*vn); f=np.where(col[None,:]<.3,f*.55,f); brown*=f[...,None]
   out[...,:3]=np.where(tr[...,None],np.clip(brown,0,255),out[...,:3])
   # 잎 듬성듬성: 일부 잎 픽셀을 투명하게
   hole=leaf&(rng.random(lum.shape)<.18)
