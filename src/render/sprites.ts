@@ -17,6 +17,12 @@ const SHEETS: Record<string, { url: string; cell: number; cols: number; ax: numb
   lich: { url: new URL('../assets/lich.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .75 },
   imp: { url: new URL('../assets/imp.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .6 },
   wyrm: { url: new URL('../assets/wyrm.webp', import.meta.url).href, cell: 192, cols: 14, ax: .5, ay: AY.wyrm, scale: 1.1 },
+  // 03 2장 (skeleton.py 사람형 MH 몸)
+  leech: { url: new URL('../assets/leech.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .674 },
+  golem: { url: new URL('../assets/golem.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .72 },
+  drown: { url: new URL('../assets/drown.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .674 },
+  priest: { url: new URL('../assets/priest.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .674 },
+  queen: { url: new URL('../assets/queen.webp', import.meta.url).href, cell: 160, cols: 14, ax: .5, ay: .7837, scale: .75 },
 };
 
 async function loadOne(k: string): Promise<DirSheet | null> {

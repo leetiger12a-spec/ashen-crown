@@ -126,6 +126,22 @@ test('보스(모르반): 30초 전투에서 장판·소환이 나오고 소환�
   await page.context().close();
 });
 
+test('2장: 보스방 포털로 가라앉은 왕도에 들어가고, 여왕 세르벨 30초 전투에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 34, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'ashen', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '가라앉은 왕도로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'queen'), sheets = ['leech', 'golem', 'drown', 'priest'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); }
+    return { inY, zone, sheets, hit: q.hp < q.mhp, hz };
+  });
+  assert.ok(r.inY >= 120, `2장 도착 y=${r.inY}`); assert.equal(r.zone, 6);
+  assert.ok(r.sheets, '2장 몬스터 4종 배치'); assert.ok(r.hit, '여왕에게 피해'); assert.ok(r.hz > 0, '여왕 장판');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지 않는다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12 }));
   const r = await page.evaluate(() => {

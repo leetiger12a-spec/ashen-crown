@@ -14,7 +14,7 @@ const CRIT = 1.06;       // 치명타 10% × 1.6 평균 배율
 const g = (x: G): GearObj => ({ id: x[0], e: x[1], g: x[2] });
 
 // 장비 단계: 컬렉션 가정과 세트 판정에 쓴다
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5 };
 /** 그 단계 장비로 고급 이하로 만들 수 있는 컬렉션은 완료했다고 가정 (희귀 이상이 필요한 것은 제외) */
 function expectedCol(tier: number, withNew: boolean): string[] {
   const out: string[] = [];
@@ -120,4 +120,23 @@ for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['l
     console.log(`| ${m.n} | ${kk.n} | ${lv} | ${Math.round(ttk)} | ${Math.round(inc)} | ${pot} | ${Math.round(s.hp / inc)} | ${needPot} |`);
   }
 }
-if (process.argv.includes('--check') && !(okLv && okUp && okAcq)) process.exit(1);
+// ---- 03 2장: Lv 28→40 (가라앉은 왕도). 설계서 03-region2.md 3장, 목표 10시간 ±15%
+const BAND2: Band[] = [
+  { a: 28, b: 31, k: 'leech', lv: 29, w: ['ember', 6, 2], ar: ['ashen', 4, 2], acc: [['ring3', 0, 1], ['neck3', 0, 1]] },
+  { a: 31, b: 34, k: 'golem', lv: 32, w: ['ember', 7, 2], ar: ['ashen', 5, 2], acc: [['ring3', 0, 1], ['neck3', 0, 1]] },
+  { a: 34, b: 37, k: 'drown', lv: 35, w: ['ember', 7, 2], ar: ['tidep', 4, 1], acc: [['ring3', 0, 2], ['neck3', 0, 2]] },
+  { a: 37, b: 40, k: 'priest', lv: 38, w: ['ember', 8, 2], ar: ['tidep', 5, 2], acc: [['ring4', 0, 1], ['neck4', 0, 1]] },
+];
+console.log('## 2장 레벨업 소요 (기사, 스킬 제외)\n');
+console.log('| 구간 | 사냥터 | 분당 경험치 | 필요 경험치 | 처치 초 | 받는 피해(체력%) | 소요 분 | 누적 시간 |');
+console.log('|---|---|---|---|---|---|---|---|');
+let tot2 = 0;
+for (const b of BAND2) {
+  const h = hunt('knight', b.k, b.lv, eqNew(b), expectedCol(bandTier(b), true)), nd = sumNeed(need, b.a, b.b);
+  tot2 += nd / h.xpMin;
+  console.log(`| ${b.a}→${b.b} | ${MD[b.k].n} | ${n(h.xpMin)} | ${n(nd)} | ${h.ttk.toFixed(1)} | ${(h.takenPct * 100).toFixed(0)}% | ${n(nd / h.xpMin)} | ${(tot2 / 60).toFixed(1)} |`);
+}
+const T2 = 10 * 60, real2 = tot2 / SIM_FACTOR, ok2 = Math.abs(real2 - T2) / T2 <= .15;
+console.log(`\nLv 28→40 (실측 보정 ÷${SIM_FACTOR}): ${(real2 / 60).toFixed(1)}시간 (목표 ${T2 / 60}시간 ±15%: ${ok2 ? '통과' : '미달'})\n`);
+
+if (process.argv.includes('--check') && !(okLv && okUp && okAcq && ok2)) process.exit(1);

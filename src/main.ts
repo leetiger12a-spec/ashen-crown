@@ -6,7 +6,7 @@ import { gearText, SLOT_NAME } from './data/stats';
 import { portrait } from './render/chars';
 import { iconUrl } from './render/icons';
 import { gp, grect, gsize } from './rot';
-import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
+import { map, W, H, GH, G2, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
 import * as A from './audio/sound';
@@ -245,7 +245,7 @@ function hud() {
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -253,14 +253,15 @@ const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
 // 지상과 지하를 따로 그려 두고, 플레이어가 있는 층을 보여 준다
 const MC: Record<number, string> = { [Tl.G]: '#4e7a3a', [Tl.PA]: '#9a8458', [Tl.WA]: '#2c6a96', [Tl.TR]: '#25461f', [Tl.ST]: '#8a8278', [Tl.WL]: '#5d5751', [Tl.DK]: '#2f4d2c', [Tl.AS]: '#5a4038', [Tl.FO]: '#7cc8ff', [Tl.RK]: '#2a201e', [Tl.HS]: '#a8473a', [Tl.VD]: '', [Tl.DF]: '#6a6080', [Tl.DW]: '#2a2434' };
 function mmBase(y0: number, y1: number) {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 170; const g = c.getContext('2d')!, off = y0 === 0 ? 0 : 20;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 170; const g = c.getContext('2d')!, off = y0 === 0 ? 0 : y0 === GH ? 20 : 10;
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, H)];
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, H)];
+const Y0 = [0, GH, G2], OFF = [0, 20, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
-  e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = w ? GH : 0, off = w ? 20 : 0;
+  e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];
   const X = (q.x - r.left) / r.width * 320, Y = (q.y - r.top) / r.height * 170, a = (X - 160) / 2, b = Y - 5 - off;
   const x = (a + b) / 2, y = (b - a) / 2 + y0;
   if (x < 0 || x >= W || worldOf(y) !== w || y < 0 || y >= H) return;
@@ -270,7 +271,7 @@ mm.addEventListener('pointerdown', e => {
   msg('그곳으로는 갈 수 없다.', '#a99fae');
 });
 function drawMini() {
-  const w = worldOf(P.y), y0 = w ? GH : 0, off = w ? 20 : 0;
+  const w = worldOf(P.y), y0 = Y0[w], off = OFF[w];
   mg.clearRect(0, 0, 320, 170); mg.drawImage(bases[w], 0, 0);
   const pt = (x: number, y: number) => [160 + (x - (y - y0)) * 2, 5 + off + (x + y - y0)];
   const q = G.quest(), qk = q?.k === 'kill' ? q.t : '';
@@ -377,5 +378,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, scene, M: { map, W, Tl } };
+  (window as unknown as { __game: unknown }).__game = { S, G, scene, M: { map, W, Tl, portals } };
 })();

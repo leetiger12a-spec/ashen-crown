@@ -73,12 +73,12 @@ def armor(id_, col):
         reg(mkmesh('hem', [f for f in FG['helper-skirt'] if all(KZ + .05 < V[i].z < KZ + .09 for i in f)], mat('hm', tuple(x * .4 for x in c), tuple(x * .7 for x in c), .6), 'x', off=.014))
         reg(mkmesh('belt', faces('torso', 'hips', cond=lambda v: abs(v.z - WZ + .04) < .022), GOLD, 'x', off=.03))
     else:   # plate·ashen: 가슴판 + 둥근 어깨판 + 허리 판
-        st = STEEL(c) if id_ == 'plate' else mat('ash', (.1, .08, .08), (.25, .2, .2), .35, .8, scale=20)
+        st = STEEL(c) if id_ in ('plate', 'tidep') else mat('ash', (.1, .08, .08), (.25, .2, .2), .35, .8, scale=20)
         reg(mkmesh('mail', faces('torso', 'hips', 'uarm', cond=lambda v: v.z > HZ - .12), MAILM, 'x', off=.01))
         cu = reg(mkmesh('cuir', faces('torso', cond=lambda v: v.z > WZ - .05), st, 'x', off=.035)); sd = cu.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = .01
         pa = reg(mkmesh('paul', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .14), st, 'x', off=.05)); sd = pa.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = .01
         reg(mkmesh('tas', faces('hips', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .03), st, 'x', off=.04))
-        tr = GOLD if id_ == 'plate' else mat('emb', (.9, .3, .05), (1, .55, .15), .4, emit=(1, .4, .1), es=6)
+        tr = GOLD if id_ == 'plate' else mat('tidet', (.1, .5, .55), (.4, .9, .95), .4, emit=(.3, .85, .95), es=3) if id_ == 'tidep' else mat('emb', (.9, .3, .05), (1, .55, .15), .4, emit=(1, .4, .1), es=6)
         reg(mkmesh('trim', faces('torso', cond=lambda v: WZ - .05 < v.z < WZ + .0), tr, 'x', off=.05))
         reg(mkmesh('trim2', faces('torso', cond=lambda v: abs(v.x) < .015 and v.y < 0 and v.z > WZ), tr, 'x', off=.05))
 
@@ -111,8 +111,8 @@ def build(id_, kind, col):
         prim('cylinder', (.14, -.07, -.1), (.045, .045, .012), mat('wax', tuple(x * .5 for x in c), c, .4), rot=(R(90), 0, 0), vertices=16)
         return (0, 0), .62
     if kind == 'wep':   # 대각선 칼
-        L, w = {'dagger': (.42, .045), 'sword': (.85, .042), 'great': (.95, .07), 'ember': (.92, .065)}[id_]
-        bl = STEEL(c) if id_ != 'ember' else mat('emb', (.5, .12, .03), (1, .45, .12), .35, .6, emit=(1, .35, .08), es=.8)
+        L, w = {'dagger': (.42, .045), 'sword': (.85, .042), 'great': (.95, .07), 'ember': (.92, .065), 'tide': (.98, .06)}[id_]
+        bl = mat('tideb', (.12, .35, .4), (.55, .9, .95), .3, .7, emit=(.3, .85, .95), es=.5) if id_ == 'tide' else STEEL(c) if id_ != 'ember' else mat('emb', (.5, .12, .03), (1, .45, .12), .35, .6, emit=(1, .35, .08), es=.8)
         if id_ == 'dagger': bl = mat('rust', (.3, .2, .14), (.62, .56, .52), .6, .6, scale=25, bump=.4)
         root_ = pivot('wp', (0, 0, 0)); obs = [
             lathe((0, 0, .04), (0, 0, .04 + L), [(0, w), (L * .85, w * .8), (L, .002)], bl, ey=.25, n=8, lv=1),

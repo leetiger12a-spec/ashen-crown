@@ -78,5 +78,21 @@
 "neck3": [
 "neck",
 "#ff7a3d"
+],
+"tide": [
+"wep",
+"#6fd6e8"
+],
+"tidep": [
+"arm",
+"#4fa8b8"
+],
+"ring4": [
+"ring",
+"#6fd6e8"
+],
+"neck4": [
+"neck",
+"#6fd6e8"
 ]
 }

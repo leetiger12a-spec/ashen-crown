@@ -1,5 +1,5 @@
-// 월드 생성: 지상 80x80(지역 5곳) + 그 남쪽 y 80~119 에 떨어진 지하 성채, 장식 오브젝트, 길찾기
-export const W = 80, H = 120, GH = 80;   // GH: 지상 높이. 그 아래는 지하(포털로만 연결)
+// 월드 생성: 지상 80x80(지역 5곳) + y 80~119 지하 성채 + y 120~179 2장 가라앉은 왕도(포털로만 연결), 장식 오브젝트, 길찾기
+export const W = 80, H = 180, GH = 80, G2 = 120;   // GH: 지상 높이. G2: 2장 시작 행
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -20,6 +20,7 @@ const BLK = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1];
 
 export const map = new Uint8Array(W * H);
 export const zoneAt = (x: number, y: number) => {
+  if (y >= G2) return y < 156 ? 6 : 7;   // 2장: 물에 잠긴 외곽 · 수몰 왕궁
   if (y >= GH) return 5;
   const d = Math.hypot(x - TC.x, y - TC.y);
   return d < 7.2 ? 0 : d < 24 ? 1 : d < 42 ? 2 : d < 58 ? 3 : 4;
@@ -50,6 +51,7 @@ export const torches: { x: number; y: number }[] = [];   // 지하 벽 횃불
 export interface Portal { x: number; y: number; to: { x: number; y: number }; n: string; lv: number }
 export const portals: Portal[] = [];
 export const DUNGEON_BOSS = { x: 0, y: 0 };
+export const SUNKEN_BOSS = { x: 40.5, y: 173.5 };
 
 (function generate() {
   for (let y = 0; y < GH; y++) for (let x = 0; x < W; x++) {
@@ -82,6 +84,7 @@ export const DUNGEON_BOSS = { x: 0, y: 0 };
   lamps.push({ x: TC.x - 2, y: TC.y - 2 }, { x: TC.x + 2, y: TC.y - 2 }, { x: TC.x - 2, y: TC.y + 2 }, { x: TC.x + 2, y: TC.y + 2 },
     { x: TC.x + 7, y: TC.y - 1 }, { x: TC.x + 7, y: TC.y + 2 });
   dungeon();
+  sunken();
   // 장식
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < W - 1; x++) {
     const t = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 11);
@@ -99,8 +102,8 @@ export const DUNGEON_BOSS = { x: 0, y: 0 };
 
 // 지하 성채: 방 4x3 격자를 복도로 잇는다(시드 고정이라 늘 같은 모양)
 function dungeon() {
-  map.fill(Tl.VD, GH * W);
-  const floor = (x: number, y: number) => { if (x > 1 && x < W - 2 && y > GH + 1 && y < H - 2) map[y * W + x] = Tl.DF; };
+  map.fill(Tl.VD, GH * W, G2 * W);
+  const floor = (x: number, y: number) => { if (x > 1 && x < W - 2 && y > GH + 1 && y < G2 - 2) map[y * W + x] = Tl.DF; };
   const rooms: { x: number; y: number; w: number; h: number }[] = [];
   for (let gy = 0; gy < 3; gy++) for (let gx = 0; gx < 4; gx++) {
     const w = 6 + Math.floor(hash(gx, gy, 71) * 6), h = 5 + Math.floor(hash(gx, gy, 72) * 5);
@@ -121,7 +124,7 @@ function dungeon() {
   for (let i = 0; i < order.length - 1; i++) corridor(rooms[order[i]], rooms[order[i + 1]]);
   corridor(rooms[1], rooms[5]); corridor(rooms[6], rooms[10]);   // 지름길 두 곳
   // 바닥에 닿은 빈칸은 벽으로, 벽 일부에 횃불
-  for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = GH; y < G2; y++) for (let x = 0; x < W; x++) {
     if (map[y * W + x] !== Tl.VD) continue;
     let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map[(y + dy) * W + x + dx] === Tl.DF) near = true;
     if (near) { map[y * W + x] = Tl.DW; if (hash(x, y, 77) < .07) torches.push({ x, y }); }
@@ -132,17 +135,44 @@ function dungeon() {
   const up = { x: 53.5, y: 15.5 }, down = { x: s.x + .5, y: s.y + .5 };
   portals.push({ x: up.x, y: up.y, to: { x: down.x + 1.6, y: down.y + .6 }, n: '지하 성채 입구', lv: 18 });
   portals.push({ x: down.x, y: down.y, to: { x: up.x + 1.6, y: up.y + .6 }, n: '지상으로', lv: 0 });
-  for (const p of portals) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < GH ? Tl.ST : Tl.DF;
+  // 2장 입구: 보스방 구석 ↔ 가라앉은 왕도 북쪽 끝
+  const deep = { x: B.x + B.w - 2.5, y: B.y + B.h - 2.5 }, s2 = { x: 35.5, y: G2 + 1.5 };   // 북쪽 큰길(격자 거리 행 121~122)
+  portals.push({ x: deep.x, y: deep.y, to: { x: s2.x + 2.6, y: s2.y + .9 }, n: '가라앉은 왕도로', lv: 28 });
+  portals.push({ x: s2.x, y: s2.y, to: { x: deep.x - 1.6, y: deep.y - 1.6 }, n: '지하 성채로', lv: 0 });
+  for (const p of portals) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < GH ? Tl.ST : p.y < G2 ? Tl.DF : Tl.ST;
+}
+// 2장 가라앉은 왕도 세르벨: 외곽(G2~155) = 10칸 격자 거리 + 무너진 집터·물웅덩이, 왕궁(156~179) = 기둥 홀 + 수로 + 옥좌
+function sunken() {
+  map.fill(Tl.VD, G2 * W);
+  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G2 && y < H - 2) map[y * W + x] = t; };
+  for (let y = G2 + 1; y < 155; y++) for (let x = 2; x < W - 2; x++) {
+    const bx = (x - 5) % 10, by = (y - G2 - 1) % 10, street = bx === 0 || bx === 1 || by === 0 || by === 1 || x < 5 || y > 151;
+    if (street) { set(x, y, Tl.ST); continue; }
+    const rim = bx === 2 || bx === 9 || by === 2 || by === 9, h = hash(x, y, 91);
+    set(x, y, rim && h < .3 ? Tl.WL : fbm(x / 6, y / 6, 92) > .56 ? Tl.WA : h > .97 ? Tl.RK : Tl.ST);
+  }
+  for (let y = 155; y < 158; y++) for (let x = 2; x < W - 2; x++) set(x, y, x >= 38 && x <= 42 ? Tl.ST : Tl.DW);   // 왕궁 성벽과 문
+  for (let y = 158; y < H - 2; y++) for (let x = 6; x < W - 6; x++) {
+    const pil = (x - 6) % 6 === 3 && (y - 158) % 5 === 2 && Math.abs(x - 40) > 3, canal = (x === 12 || x === 67) && y < 176;
+    set(x, y, pil ? Tl.DW : canal ? Tl.WA : Tl.DF);
+  }
+  for (let y = G2; y < H; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
+    if (map[y * W + x] !== Tl.VD) continue;
+    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G2 && yy < H && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
+    if (near) { map[y * W + x] = Tl.DW; if (y >= 156 && hash(x, y, 93) < .08) torches.push({ x, y }); }
+  }
+  for (let y = 158; y < H - 2; y++) for (let x = 6; x < W - 6; x++) if (map[y * W + x] === Tl.DW && hash(x, y, 94) < .5) torches.push({ x, y });
 }
 // 지하 바닥 장식
 export function dungeonDecos() {
   for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    if (y > G2 && map[y * W + x] === Tl.ST) { const h = hash(x, y, 85); if (h < .07) decos.push({ kind: 'rubble', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; }   // 2장 외곽 잔해
     if (map[y * W + x] !== Tl.DF) continue; const h = hash(x, y, 81), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6;
-    if (h < .05) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 });
+    if (h < (y >= G2 ? .012 : .05)) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 });
   }
 }
 dungeonDecos();
-export const worldOf = (y: number) => y >= GH ? 1 : 0;
+export const worldOf = (y: number) => y >= G2 ? 2 : y >= GH ? 1 : 0;
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export function findPath(sx: number, sy: number, gx: number, gy: number): { x: number; y: number }[] | null {
@@ -168,5 +198,5 @@ export function spawnPos(z: number) {
     const x = 1 + Math.floor(Math.random() * (W - 2)), y = 1 + Math.floor(Math.random() * (H - 2));
     if (zoneAt(x, y) === z && !blocked(x, y) && map[y * W + x] !== Tl.PA) return { x: x + .5, y: y + .5 };
   }
-  return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : { x: 73.5, y: 73.5 };
+  return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : z >= 6 ? { x: SUNKEN_BOSS.x, y: SUNKEN_BOSS.y - 6 } : { x: 73.5, y: 73.5 };
 }

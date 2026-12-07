@@ -18,7 +18,7 @@ export const STYLE = {
     waveGain: 1.5,       // 물결 질감 대비
     shoreMix: .22,       // 물가 회색(젖은 모래) 섞기
   },
-  zoneTint: [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486],   // 지역 조명: 마을, 들판, 숲, 폐허, 화산
+  zoneTint: [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486, 0x4a4060, 0xc4dce6],   // 지역 조명: 마을, 들판, 숲, 폐허, 화산, 지하(쓰지 않음), 2장 외곽(물빛)
   veg: { fieldTreeToGrass: .45, forestTreeToGrass: .3, fieldTreeShade: [18, 8, 170, 64] as [number, number, number, number] },
   fade: { alpha: .35, minH: 36, mobRange: 22 },   // 가림 반투명: 투명도, 대상 최소 키(px), 몬스터 판정 거리(칸)
 };

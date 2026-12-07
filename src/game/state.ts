@@ -2,7 +2,7 @@
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, type Portal } from '../world/map';
+import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
 
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
 export type { Gear };
@@ -80,7 +80,7 @@ const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) 
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 function place(m: Mon) {
-  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
@@ -124,7 +124,7 @@ function kill(m: Mon) {
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
   if (m.key === 'lich') for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
-  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
 function hurtP(r: { v: number; cr: boolean }) {
@@ -337,7 +337,11 @@ function autoHunt(dt: number) {
     if (!P.path.length) {
       const far = nearestMon(200, m => m.key === want);
       if (far) setPath(far.x, far.y);
-      else { const po = portals.find(q => worldOf(q.y) === worldOf(P.y)); if (po && (po.lv <= P.lv)) setPath(po.x, po.y); }   // 다른 층에 있으면 포털로
+      else {   // 다른 층에 있으면 그 층 쪽으로 가는 포털로 (층 순서: 지상 0 → 지하 1 → 2장 2)
+        const tw = mons.find(m => m.key === want), w = worldOf(P.y), goal = tw ? worldOf(tw.y) : w, step = Math.sign(goal - w);
+        const po = portals.find(q => worldOf(q.y) === w && worldOf(q.to.y) === w + step);
+        if (po && step && po.lv <= P.lv) setPath(po.x, po.y);
+      }
     }
     return;
   }
@@ -454,7 +458,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0];
-  const lich = m.key === 'lich', c = lich ? '#b48aff' : '#ff7a3d';
+  const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : '#ff7a3d';
   if (lich && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
     // 살아 있는 소환수는 최대 4마리, 죽은 소환수 자리는 다시 씀
     const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, BOSS.minionMax - alive);

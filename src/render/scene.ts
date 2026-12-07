@@ -297,7 +297,7 @@ export class Scene {
     let c = 0xffffff; for (let i = 0; i < keys.length - 1; i++) if (ph >= keys[i][0] && ph <= keys[i + 1][0]) { c = lerpC(keys[i][1], keys[i + 1][1], (ph - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); break; }
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
     this.castL.alpha = 1 - this.nightK * .8;
-    if (P.zone === 5) { this.nightK = 1; this.zoneTint = lerpC(this.zoneTint, 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하: 늘 어둡게
+    if (P.zone === 5 || P.zone === 7) { this.nightK = P.zone === 7 ? .7 : 1; this.zoneTint = lerpC(this.zoneTint, P.zone === 7 ? 0x3a5870 : 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하·수몰 왕궁: 늘 어둡게   // 지하: 늘 어둡게
     const zt = STYLE.zoneTint[Math.max(0, P.zone)];
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
@@ -358,7 +358,7 @@ export class Scene {
       e.px = m.x; e.py = m.y; e.s.visible = true; e.sh.visible = true;
       e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha; castOf(e.cs, e.s); e.cs.alpha = CAST_A * e.s.alpha; e.cs.visible = true; e.sh.width *= .6; e.sh.height *= .6;
-      if (m.key === 'wraith' || m.key === 'lich') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
+      if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
     // 전리품

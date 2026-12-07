@@ -24,6 +24,11 @@ export const IT: Record<string, ItemDef> = {
   neck2: { n: '은빛 맹세의 목걸이', k: 'neck', def: 2, hp: 50, col: '#eef2ff', price: 3600 },
   ring3: { n: '잿불 반지', k: 'ring', atk: 10, col: '#ff7a3d', price: 12000 },
   neck3: { n: '잿불 목걸이', k: 'neck', def: 4, hp: 90, col: '#ff7a3d', price: 9600 },
+  // ---- 03 2장 (드롭·퀘스트 전용, 상점 판매 안 함)
+  tide: { n: '세르벨의 조류검', k: 'wep', atk: 34, col: '#6fd6e8', price: 16000 },
+  tidep: { n: '조류 판금', k: 'arm', def: 24, col: '#4fa8b8', price: 14000 },
+  ring4: { n: '조류 반지', k: 'ring', atk: 14, col: '#6fd6e8', price: 20000 },
+  neck4: { n: '조류 목걸이', k: 'neck', def: 6, hp: 140, col: '#6fd6e8', price: 16000 },
 };
 export const SHOP = ['red', 'blue', 'ret', 'sw', 'sa', 'leather', 'sword', 'chain'];
 
@@ -44,6 +49,12 @@ export const MD: Record<string, MonDef> = {
   dknight: { n: '타락한 근위병', lv: 23, hp: 980, atk: 70, def: 26, xp: 460, gd: [80, 150], spd: 1.6, sz: 18, col: '#6a5a8a', agg: true, z: 5, gb: 1 },
   lich: { n: '잿빛 왕 모르반', lv: 28, hp: 7200, atk: 96, def: 30, xp: 9000, gd: [2500, 4000], spd: 1.5, sz: 30, col: '#b48aff', agg: true, z: 5, fly: true, boss: true, gb: 2 },
   wyrm: { n: '잿불 와이번 카르각', lv: 22, hp: 3200, atk: 70, def: 20, xp: 2600, gd: [800, 1500], spd: 1.75, sz: 44, col: '#c2412f', agg: true, z: 4, boss: true },
+  // ---- 03 2장 가라앉은 왕도 세르벨 (구역 6 외곽 · 7 왕궁)
+  leech: { n: '늪 거머리인', lv: 29, hp: 1250, atk: 80, def: 30, xp: 430, gd: [90, 170], spd: 2.2, sz: 16, col: '#5f8a7a', agg: true, z: 6, gb: 1 },
+  golem: { n: '이끼 골렘', lv: 32, hp: 1500, atk: 88, def: 44, xp: 520, gd: [110, 200], spd: 1.2, sz: 22, col: '#7d8f6a', agg: true, z: 6, gb: 1 },
+  drown: { n: '익사한 근위 기사', lv: 35, hp: 1750, atk: 104, def: 40, xp: 660, gd: [130, 240], spd: 1.6, sz: 18, col: '#4f7f8f', agg: true, z: 7, gb: 2 },
+  priest: { n: '물의 사제', lv: 38, hp: 1800, atk: 118, def: 34, xp: 760, gd: [150, 260], spd: 1.4, sz: 17, col: '#6fb0d0', agg: true, z: 7, gb: 2 },
+  queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 export const DROP: Record<string, [string, number][]> = {
   jelly: [['red', .25]], rat: [['red', .3], ['dagger', .04], ['ret', .04]],
@@ -54,7 +65,12 @@ export const DROP: Record<string, [string, number][]> = {
   ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .0026], ['neck2', .0026]],
   dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .0026], ['neck2', .0026]],
   lich: [['great', 1], ['plate', 1], ['ember', .5], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', .6], ['ashen', .5], ['ring3', .5], ['neck3', .5]],
+  leech: [['red', .45], ['blue', .35], ['sw', .08], ['sa', .08], ['ring3', .0022], ['neck3', .0022]],
+  golem: [['red', .45], ['blue', .35], ['ashen', .02], ['sw', .09], ['sa', .1], ['ring3', .0024], ['neck3', .0024]],
+  drown: [['red', .5], ['blue', .35], ['ember', .02], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0024], ['neck4', .0024]],
+  priest: [['red', .5], ['blue', .45], ['tide', .004], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0026], ['neck4', .0026]],
+  queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5]],
 };
-export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1 };
-export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채'];
-export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff'];
+export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1 };
+export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁'];
+export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8'];
