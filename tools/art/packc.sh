@@ -7,7 +7,7 @@ CL=${CLASSIC:-1}
 for f in "$D"/*.png; do
   if [ "$CL" = 1 ]; then
     S=$(python3 -c "print(round($C*min(1,${4:-.674})))")
-    convert "$f" -filter Box -resize ${S}x${S} -channel A -threshold 45% +channel \( +clone -alpha off -attenuate .35 +noise Uniform -dither FloydSteinberg -colors 48 \) +swap -compose CopyOpacity -composite -filter point -resize ${C}x${C} "$D/_c/$(basename "$f")"
+    convert "$f" -filter Box -resize ${S}x${S} -channel A -threshold 45% +channel \( +clone -alpha off -modulate 100,90 -sigmoidal-contrast 3x50% -attenuate .6 +noise Uniform -dither FloydSteinberg -colors 32 \) +swap -compose CopyOpacity -composite -filter point -resize ${C}x${C} "$D/_c/$(basename "$f")"
   else convert "$f" -filter Box -resize ${C}x${C} -channel RGB -unsharp 0x.6+1.2+0 +channel -channel A -threshold 45% +channel "$D/_c/$(basename "$f")"; fi
 done
 cp "$D/meta.json" "$D/_c/"; "$(dirname "$0")/pack.sh" "$D/_c" "$2" "$C"
