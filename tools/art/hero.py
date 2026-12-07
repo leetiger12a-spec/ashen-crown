@@ -194,14 +194,15 @@ elif merchant:   # NPC(무기·장비 색 겹 없음): 상인·대장장이·창
         for o in [o for o in sc.objects if o.name.startswith('hair') and o.type == 'MESH']: o.data.materials[0] = HR_
         mkmesh('top', faces('torso', 'uarm', 'forearm'), mat('pink', (.4, .2, .22), (.68, .42, .45), .9, scale=24, bump=.5), 'body', off=.01)
         dress(mat('olive', (.2, .2, .06), (.42, .42, .16), .9, scale=20, bump=.6)); belt(LEA); mkmesh('shoe', faces('foot'), BOOT, 'body', off=.01)
-    elif NPC == 'woman2':   # 마을 여인 2: 갈색 긴 원피스, 챙 넓은 모자
+    elif NPC == 'woman2':   # 마을 여인 2: 갈색 긴 원피스, 작은 챙 밀짚모자
         HB_ = mat('brownh', (.12, .07, .04), (.3, .18, .1), .7, scale=30); scalp(.014, EYE[0].z - .1); longhair(HB_, .22)
         for o in [o for o in sc.objects if o.name.startswith('hair') and o.type == 'MESH']: o.data.materials[0] = HB_
         DR = mat('dressb', (.14, .08, .06), (.34, .22, .17), .9, scale=20, bump=.6)
         mkmesh('top', faces('torso', 'uarm', 'forearm'), DR, 'body', off=.01); dress(DR, .35); belt(LEA); mkmesh('shoe', faces('foot'), BOOT, 'body', off=.01)
-        hat([(0, .19), (.012, .19), (.02, .11), (.09, .1), (.12, .05)], mat('straw', (.3, .22, .12), (.55, .45, .28), .9, scale=20))
+        hat([(0, .135), (.012, .135), (.02, .11), (.09, .1), (.12, .05)], mat('straw', (.3, .22, .12), (.55, .45, .28), .9, scale=20))
     elif NPC == 'villager':   # 마을 남자(원작 기란 주민 비교): 올리브 웃옷, 짙은 바지
-        scalp(.016, EYE[0].z - .08)
+        scalp(.016, EYE[0].z - .08)   # 원작 기란 주민 비교: 보랏빛 머리
+        for o in [o for o in sc.objects if o.name.startswith('hair') and o.type == 'MESH']: o.data.materials[0] = mat('purpleh', (.1, .05, .12), (.3, .16, .34), .7, scale=30)
         mkmesh('jacket', faces('torso', 'hips', 'uarm', 'forearm'), mat('olivej', (.12, .13, .06), (.3, .32, .16), .9, scale=20, bump=.6), 'body', off=.012)
         mkmesh('collar', faces('torso', cond=lambda v: v.z > SZ - .03), SHIRT, 'body', off=.02)
         mkmesh('pants', faces('thigh', 'shin'), mat('pantsv', (.05, .05, .06), (.14, .14, .16), .9, scale=20), 'body', off=.008)
