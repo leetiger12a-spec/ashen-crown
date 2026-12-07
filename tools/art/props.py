@@ -172,16 +172,16 @@ def rubble(rnd):
 
 def pillar(rnd):
     """2장 무너진 기둥: 홈 판 원기둥 + 네모 받침, 윗부분 부서짐, 아랫단 물때·이끼"""
-    st = noise_mat('pst', (.32, .34, .36), (.62, .64, .66), .85, 5, .9)
+    st = noise_mat('pst', (.2, .21, .22), (.48, .49, .5), .85, 5, .9)
     alg = noise_mat('alg', (.06, .12, .08), (.16, .26, .16), .9, 8, .6)
     h = 1.1 + rnd.random() * 1.0
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, .1)); b = bpy.context.object; b.scale = (.7, .7, .2); b.data.materials.append(alg)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, .1)); b = bpy.context.object; b.scale = (.72, .72, .2); b.data.materials.append(st)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.3, depth=.16, location=(0, 0, .28)); r_ = bpy.context.object; r_.data.materials.append(alg)   # 물때 띠
     bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=.27, depth=h, location=(0, 0, .2 + h / 2)); c = bpy.context.object; c.data.materials.append(st)
     t = bpy.data.textures.new('br', 'CLOUDS'); t.noise_scale = .15
     for v in c.data.vertices:
         if v.co.z > h / 2 - .01: v.co.z -= rnd.random() * .35   # 윗면 부서짐
-    bpy.ops.object.modifier_add(type='SUBSURF'); c.modifiers[-1].levels = 1
-    d = c.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = .05
+    d = c.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = .02
     c.rotation_euler = ((rnd.random() - .5) * .12, (rnd.random() - .5) * .12, 0)
     for i in range(3 + rnd.randint(0, 3)):   # 떨어진 조각
         o = blob(((rnd.random() - .5) * 1.0, (rnd.random() - .5) * .7, .06), .07 + rnd.random() * .07, st, rnd, disp=.4, sub=2); o.scale = (1.3, 1, .6)
