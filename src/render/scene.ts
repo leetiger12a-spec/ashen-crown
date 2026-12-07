@@ -11,7 +11,8 @@ import * as A from './art';
 import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
-const PAINT = !/[?&]nopaint/.test(location.search);   // ?nopaint 로 붓질 끄고 비교
+const PAINT = !/[?&]nopaint/.test(location.search);
+const PX = +(new URLSearchParams(location.search).get('px') || 0);   // ?px=1 고전 도트: 낮은 해상도로 그리고 계단식으로 확대   // ?nopaint 로 붓질 끄고 비교
 import { loadGroundTex, bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
 import { gp, grect } from '../rot';
 
@@ -51,8 +52,8 @@ export class Scene {
   rings: { s: Sprite; life: number; max: number; s0: number; s1: number; a: number }[] = [];
 
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
-    await this.app.init({ resizeTo: host, antialias: true, backgroundColor: 0x07060a, resolution: Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
-    host.prepend(this.app.canvas);
+    await this.app.init({ resizeTo: host, antialias: !PX, backgroundColor: 0x07060a, resolution: PX || Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
+    host.prepend(this.app.canvas); if (PX) this.app.canvas.style.imageRendering = 'pixelated';
     this.app.stage.addChild(this.world, this.lightLayerSpriteHolder(), this.fxw, this.top);
     this.world.addChild(this.ground, this.castL, this.decal, this.objs);
     { const cm = new ColorMatrixFilter(); cm.saturate(-.06, false); this.world.filters = [cm]; }   // 화풍: 채도 낮춘 자연색
