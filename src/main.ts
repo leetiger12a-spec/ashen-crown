@@ -1,5 +1,5 @@
 import { BENCH, startBench } from './bench';
-import { Scene } from './render/scene';
+import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
@@ -9,6 +9,7 @@ import { map, W, H, GH, Tl, portals, worldOf } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
 import * as A from './audio/sound';
+const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) !== '0'; } catch { return true; } };
 const { P } = S;
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -126,6 +127,7 @@ function renderPanel() {
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li></ul>
+      <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li></ul>`;
   }
   if (pmode === 'slot') {
@@ -166,6 +168,7 @@ function act(a: string, v?: string) {
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
+  else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
   else if (a === 'full') toggleFull();

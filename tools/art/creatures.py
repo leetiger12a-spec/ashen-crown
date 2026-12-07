@@ -51,6 +51,18 @@ def seg(p0, p1, r0, r1, m, parent):
     o = part('cone', (p0 + p1) / 2, (1, 1, 1), m, parent, vertices=12, radius1=r0, radius2=r1, depth=dv.length)
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(dv.normalized()); return o
 
+def blob(balls, m, parent):
+    """메타볼 덩어리 → 메시(이음매 없는 매끈한 몸). balls: (위치, 반지름, 늘림비)"""
+    mb = bpy.data.metaballs.new('blob'); mb.resolution = mb.render_resolution = .02; mb.threshold = .6
+    for loc, r, st in balls:
+        e = mb.elements.new(); e.type = 'ELLIPSOID'; e.co = loc; e.radius = r; e.size_x, e.size_y, e.size_z = [1.5 * v for v in st]
+    o = bpy.data.objects.new('mb', mb); sc.collection.objects.link(o); mb.materials.append(m)
+    bpy.context.view_layer.update()
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.convert(target='MESH'); o = bpy.context.object; bpy.ops.object.shade_smooth()
+    if parent: o.parent = parent; o.matrix_parent_inverse = parent.matrix_world.inverted()
+    return o
 root = pivot('root', (0, 0, 0)); J = {}
 EYE = mat('eye', 0, 0, rough=.1, emit=(.02, .02, .02)); SHINE = mat('shine', 0, 0, emit=(1, 1, 1))
 
@@ -86,35 +98,37 @@ elif KIND == 'rat':
         part('uv_sphere', (x, y - .04, .01), (.025, .035, .012), PINK, p)
 elif KIND == 'wolf':
     ORTHO = 2.1
-    FUR = mat('fur', (.035, .03, .027), (.27, .23, .2), .38, 14, .3, grit=(.82, 1.1))   # 매끈한 갈회색 털(윤기)
+    FUR = mat('fur', (.025, .022, .02), (.15, .13, .12), .42, 5, .06, grit=(.95, 1.03))   # 매끈한 갈회색 털(윤기)
     BELLY = mat('belly', (.14, .12, .1), (.38, .33, .28), .5, 16, .3)
     DARK = mat('dark', (.03, .03, .035), (.1, .1, .1), .7, 30, .5)
     body = pivot('body', (0, 0, .55), root); J['body'] = body
-    part('uv_sphere', (0, -.05, .58), (.16, .5, .17), FUR, body)            # 몸통(길고 낮게)
-    part('uv_sphere', (0, -.15, .5), (.12, .32, .1), BELLY, body)            # 밝은 배
-    part('uv_sphere', (0, -.34, .64), (.17, .2, .2), FUR, body)           # 가슴
-    part('uv_sphere', (0, -.42, .58), (.11, .1, .13), BELLY, body)          # 가슴 밝은 털
-    for x in (-1, 1):   # 어깨·엉덩이 근육
-        part('uv_sphere', (x * .1, -.3, .58), (.07, .12, .12), FUR, body); part('uv_sphere', (x * .1, .24, .56), (.08, .14, .12), FUR, body)
-    for k in range(7):  # 목덜미 갈기 털뭉치
-        part('cone', ((k % 3 - 1) * .07, -.38 + k * .03, .84 - k * .01), (1, 1, 1), FUR, body, rot=(R(-130 + k * 6), 0, 0), radius1=.04, radius2=.0, depth=.1, vertices=6)
-    head = pivot('head', (0, -.5, .78), body); J['head'] = head
-    part('uv_sphere', (0, -.58, .82), (.14, .16, .13), FUR, head)
-    part('cone', (0, -.76, .78), (1, 1, 1), FUR, head, rot=(R(95), 0, 0), radius1=.08, radius2=.035, depth=.24, vertices=14)  # 주둥이
-    part('uv_sphere', (0, -.89, .78), (.035, .03, .03), DARK, head)          # 코
-    for x in (-.08, .08):
-        part('cone', (x, -.52, .97), (1, 1, 1), DARK, head, radius1=.05, radius2=.005, depth=.14, vertices=8, rot=(R(-10), 0, 0))
-        part('uv_sphere', (x, -.7, .86), (.022, .015, .015), mat('weye', 0, 0, emit=(1, .75, .2)), head)
-    jaw = pivot('jaw', (0, -.65, .74), head); J['jaw'] = jaw
-    part('cone', (0, -.76, .72), (1, 1, .5), FUR, jaw, rot=(R(95), 0, 0), radius1=.06, radius2=.025, depth=.2, vertices=12)
-    tail = pivot('tail', (0, .38, .66), body); J['tail'] = tail
-    part('cone', (0, .55, .58), (1, 1, 1), FUR, tail, rot=(R(-60), 0, 0), radius1=.08, radius2=.02, depth=.42, vertices=12)
-    for nm, x, y in (('fl', .1, -.32), ('fr', -.1, -.32), ('bl', .11, .25), ('br', -.11, .25)):
-        p = pivot(nm, (x, y, .5), body); J[nm] = p
-        seg((x, y, .5), (x, y + .03, .25), .075, .045, FUR, p)
-        k = pivot(nm + 'k', (x, y + .03, .25), p); J[nm + 'k'] = k
-        seg((x, y + .03, .25), (x, y - .01, .03), .035, .03, FUR, k)
-        part('uv_sphere', (x, y - .04, .025), (.04, .06, .025), DARK, k)
+    # v4 해부형: 깊은 가슴, 잘록한 허리, 단단한 엉덩이, 낮게 숙인 머리(사냥 자세)
+    blob([((0, -.28, .6), .2, (.85, 1.2, 1.05)), ((0, -.02, .63), .17, (.85, 1.5, .8)), ((0, .17, .6), .13, (.85, 1, .85)),
+          ((0, .31, .6), .15, (.95, 1.05, .95)), ((0, -.45, .69), .12, (1, 1.2, .9)), ((.07, .32, .52), .1, (.7, 1.2, 1.2)), ((-.07, .32, .52), .1, (.7, 1.2, 1.2))], FUR, body)   # 몸통 한 덩어리(가슴·등·허리·엉덩이·목)
+    part('uv_sphere', (0, -.25, .47), (.1, .18, .07), BELLY, body)           # 가슴 아래 밝은 털
+    head = pivot('head', (0, -.52, .7), body); J['head'] = head
+    part('uv_sphere', (0, -.6, .71), (.105, .13, .1), FUR, head)
+    part('cone', (0, -.74, .68), (1, 1, 1), FUR, head, rot=(R(97), 0, 0), radius1=.075, radius2=.03, depth=.22, vertices=14)  # 주둥이
+    part('uv_sphere', (0, -.85, .665), (.032, .028, .028), DARK, head)          # 코
+    for x in (-.07, .07):
+        part('cone', (x, -.56, .83), (1, 1, 1), DARK, head, radius1=.045, radius2=.005, depth=.13, vertices=8, rot=(R(-20), 0, 0))   # 귀(뒤로 젖힘)
+        part('uv_sphere', (x * .95, -.71, .745), (.02, .014, .012), mat('weye', 0, 0, emit=(1, .75, .2)), head)
+    jaw = pivot('jaw', (0, -.65, .65), head); J['jaw'] = jaw
+    part('cone', (0, -.75, .635), (1, 1, .5), FUR, jaw, rot=(R(97), 0, 0), radius1=.055, radius2=.022, depth=.19, vertices=12)
+    tail = pivot('tail', (0, .44, .64), body); J['tail'] = tail
+    part('cone', (0, .58, .47), (1, 1, 1), FUR, tail, rot=(R(-140), 0, 0), radius1=.075, radius2=.03, depth=.46, vertices=12)   # 처진 굵은 꼬리
+    part('uv_sphere', (0, .55, .5), (.07, .08, .13), FUR, tail, rot=(R(-50), 0, 0))
+    for nm, x, y in (('fl', .1, -.3), ('fr', -.1, -.3), ('bl', .1, .32), ('br', -.1, .32)):
+        p = pivot(nm, (x, y, .52), body); J[nm] = p
+        if nm[0] == 'f':   # 앞다리: 곧고 굵은 팔뚝 → 가는 발목
+            seg((x, y, .52), (x, y + .02, .27), .075, .048, FUR, p); kp = (x, y + .02, .27); paw = (x, y - .01, .04)
+        else:              # 뒷다리: 엉덩이→무릎(앞)→발뒤꿈치(뒤) 개다리
+            seg((x, y, .52), (x, y - .06, .36), .08, .055, FUR, p); seg((x, y - .06, .36), (x, y + .06, .2), .055, .04, FUR, p); kp = (x, y + .06, .2); paw = (x, y + .02, .04)
+        k = pivot(nm + 'k', kp, p); J[nm + 'k'] = k
+        seg(kp, paw, .038, .032, FUR, k)
+        part('uv_sphere', (x, paw[1] - .035, .025), (.042, .06, .026), DARK, k)
+    for nm in ('fl', 'fr', 'bl', 'br'): J[nm].scale = (1, 1, .82)
+    body.location.z -= .48 * .18   # 다리 0.82배, 몸을 그만큼 내려 낮고 긴 실루엣
 
 elif KIND in ('wraith', 'lich'):   # 떠다니는 망령·잿빛 왕: 두건 로브, 다리 없음
     lich = KIND == 'lich'; ORTHO = 3.0 if lich else 2.4
@@ -191,10 +205,11 @@ elif KIND == 'wyrm':   # 잿불 와이번(보스): 긴 목·뿔·두 다리·큰
         seg((x * .3, -.2, 1.4), (x * 1.5, -.1, 2.2), .05, .03, SCALE, w)   # 날개 뼈
     J['fl'], J['fr'] = J['fl'], J['fr']; J['bl'], J['br'] = J['fl'], J['fr']   # 걷기 공용 이름
 
+B0 = J['body'].location.copy()
 def pose(an, t):
     for o in [root, *J.values()]: o.rotation_euler = (0, 0, 0)
     root.location = (0, 0, 0); s = math.sin(t * 2 * math.pi); c = math.cos(t * 2 * math.pi); fall = (0, 0)
-    b = J['body']; b.scale = (1, 1, 1)
+    b = J['body']; b.scale = (1, 1, 1); b.location = B0   # 위치도 매 프레임 초기화(안 하면 += 로 몸이 점점 떠올라 뒤쪽 방향에서 화면 밖으로 사라짐)
     if KIND == 'jelly':
         b.location = (0, 0, 0)
         if an == 'idle': b.scale = (1 + s * .04, 1 + s * .04, 1 - s * .06)
@@ -261,6 +276,7 @@ sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y, 'ortho': ORTHO}, open(f'{OUT}/meta.json', 'w'))
 ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'attack': [0, 1], 'hit': [0], 'die': [.33, .66, 1]}
+if os.environ.get('QUICK'): ANIMS = {'idle': [0], 'attack': [0]}   # 시험 렌더: 대기·공격 1장씩
 for d in DIRS:
     for an, ts in ANIMS.items():
         for f, t in enumerate(ts):
