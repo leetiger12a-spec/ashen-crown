@@ -73,9 +73,12 @@ export const DUNGEON_BOSS = { x: 0, y: 0 };
   // 장식
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < W - 1; x++) {
     const t = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 11);
+    const nearW = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, 0], [0, -2]].some(([dx, dy]) => map[(y + dy) * W + x + dx] === Tl.WA);
+    if (nearW && z < 3 && h < .4 && !blocked(x, y) && (t === Tl.G || t === Tl.PA || t === Tl.DK)) { decos.push({ kind: 'grass', x: x + .2 + hash(x, y, 12) * .6, y: y + .2 + hash(x, y, 13) * .6, v: h * 9 }); continue; }   // 물가 모래 위 풀 덤불(원작 들판)
     if (blocked(x, y) || t === Tl.PA || z === 0) continue;
     const ox = x + .2 + hash(x, y, 12) * .6, oy = y + .2 + hash(x, y, 13) * .6;
-    if (z === 1) { if (h < .22) decos.push({ kind: 'grass', x: ox, y: oy, v: h * 9 }); else if (h < .3) decos.push({ kind: 'flower', x: ox, y: oy, v: h * 40 }); else if (h < .34) decos.push({ kind: 'bush', x: ox, y: oy, v: h }); }
+    if (z === 1) { const edge = nearW || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const k = map[(y + dy) * W + x + dx]; return k === Tl.WA || k === Tl.PA; });   // 원작처럼 풀 덤불은 물가·모래 경계에 몰림
+      if (h < (edge ? .45 : .07)) decos.push({ kind: 'grass', x: ox, y: oy, v: h * 9 }); else if (h < .26) decos.push({ kind: 'flower', x: ox, y: oy, v: h * 40 }); }
     else if (z === 2) { if (h < .2) decos.push({ kind: 'fern', x: ox, y: oy, v: h * 9 }); else if (h < .26) decos.push({ kind: 'mush', x: ox, y: oy, v: h * 40 }); }
     else if (z === 3) { if (h < .03) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 }); else if (h < .24 && t === Tl.G) decos.push({ kind: 'grass', x: ox, y: oy, v: h * 9 }); }
     else { if (h < .06) decos.push({ kind: 'vent', x: ox, y: oy, v: h * 20 }); else if (h < .14) decos.push({ kind: 'deadtree', x: ox, y: oy, v: h * 9 }); else if (h < .2) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 }); }
