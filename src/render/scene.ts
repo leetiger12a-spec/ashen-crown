@@ -128,14 +128,14 @@ export class Scene {
     const w = P.wep ? IT[P.wep.id] : null, a = P.arm ? IT[P.arm.id] : null;
     const L: KnightLook = {
       armor: a ? a.col : '#6b5340', trim: '#e8c15a', weapon: w ? w.col : '#999999', wlen: w ? (w.atk! >= 20 ? 34 : w.atk! >= 15 ? 31 : w.atk! >= 8 ? 26 : 18) : 0,
-      glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: P.cls === 'knight', cls: P.cls,
+      glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: P.cls === 'knight' || P.cls === 'lord', cls: P.cls,
     };
     const hl = heroLayers(P.cls, this.heroL);
     const key = JSON.stringify(L) + (hl ? '+h' : ''); if (key === this.lookKey) return; this.lookKey = key;
     if (!L.wlen) { L.wlen = 1; L.weapon = '#d8c0a0'; }
     if (P.cls === 'archer') L.weapon = w ? (w.atk! >= 20 ? '#ff8a3d' : w.atk! >= 15 ? '#e8eef8' : w.atk! >= 8 ? '#c8a060' : '#8a6438') : '#8a6438';
     if (P.cls === 'mage') L.weapon = w ? (w.atk! >= 20 ? '#ff7a3d' : w.atk! >= 15 ? '#e8f0ff' : w.atk! >= 8 ? '#b88aff' : '#7fd0ff') : '#7fd0ff';
-    if (P.cls !== 'knight' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
+    if (P.cls !== 'knight' && P.cls !== 'lord' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
     this.knight = bakeKnight(L);
     if (hl) { this.hero?.tex.destroy(true); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }) }; }
   }

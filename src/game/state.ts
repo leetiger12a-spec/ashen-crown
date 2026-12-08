@@ -36,7 +36,7 @@ export const P = {
   opt: { hp: .5, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   // 실행 중 상태(저장 안 함)
-  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0,
+  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0, buffT: 0, buffM: 0,
   walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
@@ -51,7 +51,7 @@ export const mySkills = () => SK.filter(s => s.cls === P.cls);
 export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
 export { need };
 IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
-export const atk = () => stats().atk;
+export const atk = () => P.buffT > 0 ? stats().atk * (1 + P.buffM) : stats().atk;   // 군주 지휘의 함성
 export const def = () => stats().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
 export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
@@ -177,7 +177,8 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.mp < sk.mp) return no('마나가 부족하다.');
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5);
-  if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
+  if (sk.kind === 'buff') { P.buffT = sk.dur!; P.buffM = sk.mul; fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '공격 ↑', c: '#ff8a6a', big: true }); }
+  else if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
   else if (sk.kind === 'aoe') {
     const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
@@ -216,7 +217,7 @@ function autoSkills() {
   const h = list.find(s => s.kind === 'heal'); if (h && P.hp < maxHp() * .5 && useSkill(h.id, true)) return;
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
-    if (s.kind === 'heal') continue;
+    if (s.kind === 'heal' || (s.kind === 'buff' && P.buffT > 0)) continue;
     if (s.kind === 'aoe' && inR(P as unknown as Mon, s.r!).length < 2) continue;
     if (s.kind === 'area' && inR(m, s.r!).length < 2) continue;
     if (s.kind === 'multi' && inR(P as unknown as Mon, 7).length < 2) continue;
@@ -379,7 +380,7 @@ function usePortal(po: Portal) {
 function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
-  P.cd -= dt; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
+  P.cd -= dt; P.buffT = Math.max(0, P.buffT - dt); P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
   const SPD = 3.9;
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;

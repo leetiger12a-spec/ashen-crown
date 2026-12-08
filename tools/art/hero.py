@@ -7,6 +7,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 from bpy_extras.object_utils import world_to_camera_view
 a = sys.argv[sys.argv.index('--') + 1:]
 OUT, CLS = a[0], a[1]; SIZE = int(a[2]) if len(a) > 2 else 128
+LORD = CLS == 'lord'; CLS = 'knight' if LORD else CLS   # 군주: 기사 몸·판금 바탕 + 진홍 망토·금 머리띠(고유 색 조합)
 DIRS = [int(x) for x in a[3].split(',')] if len(a) > 3 and a[3] != 'all' else list(range(8))
 os.makedirs(OUT, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -31,6 +32,7 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     return m
 
 CAPE = {'knight': ((.02, .04, .14), (.06, .1, .32)), 'archer': ((.2, .4, .1), (.4, .65, .22)), 'mage': ((.25, .16, .6), (.45, .32, .85)), 'merchant': ((.08, .14, .07), (.2, .3, .16))}['merchant' if CLS in NPCS else CLS]
+if LORD: CAPE = ((.18, .01, .02), (.42, .03, .05))   # 군주 진홍
 SKIN = mat('skin', (.62, .45, .35), (.78, .58, .46), .88, scale=8, bump=.1)
 HAIR = mat('hair', (.12, .08, .05), (.25, .16, .1), .7, scale=30)
 BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
@@ -131,6 +133,17 @@ if knight:
     mkmesh('trim4', faces('shin', cond=lambda v: abs(v.z - KZ + .06) < .03), TRIM, 'body', off=.024)                    # 정강이판 윗단
     hb = bpiv('hairb', 'head', bpos('head'))
     lathe(bpos('head') + Vector((0, .08, .08)), bpos('head') + Vector((0, .1, -.2)), [(0, .075), (.12, .08), (.24, .055), (.28, .015)], HAIR, hb, 'body', ey=.55)   # 뒤로 묶어 늘어진 짙은 머리
+    if LORD:   # 금관: 굵은 띠 + 뾰족 장식 5개 + 이마 보석
+        CR = bpos('head') + Vector((0, .01, float(os.environ.get('CZ', .095))))
+        GOLDB = mat('goldb', (.85, .62, .16), (1., .86, .4), .25, .95, scale=20)
+        part('torus', CR, (1, 1, .8), GOLDB, hb, 'body', major_radius=.098, minor_radius=.02)
+        for a in range(5):
+            t = R(-90 + (a - 2) * 38); q = CR + Vector((math.cos(t) * .098, math.sin(t) * .098 * .8, .045 - abs(a - 2) * .008))
+            part('cone', q, (.022, .022, .05 - abs(a - 2) * .008), GOLDB, hb, 'body', vertices=6)
+        part('uv_sphere', CR + Vector((0, -.083, .0)), (.018, .012, .018), mat('ruby', (.5, .0, .02), (.95, .1, .12), .2, .3), hb, 'body', segments=10, ring_count=6)
+        ob = bpiv('mantb', 'spine04', bpos('neck01'))   # 어깨를 덮는 진홍 어깨 망토 + 금 테
+        lathe(bpos('neck01') + Vector((0, .02, .02)), bpos('neck01') + Vector((0, .02, -.2)), [(0, .1), (.05, .2), (.16, .25), (.2, .255)], CLOTH, ob, 'body', ey=.75, lv=1)
+        lathe(bpos('neck01') + Vector((0, .02, -.178)), bpos('neck01') + Vector((0, .02, -.21)), [(0, .262), (.03, .262)], GOLDB, ob, 'body', ey=.75, lv=1)
 elif archer:
     scalp(.016, EYE[0].z - .1)
     mkmesh('tunic', faces('torso', 'hips', 'uarm'), NAVY, 'body', off=.01)
@@ -267,7 +280,7 @@ else:
 if knight:   # 망토
     cb = bpiv('capeb', 'spine03', bpos('spine03'))
     by = max(v.y for i, v in enumerate(V) if RG.get(i) == 'torso') + .05
-    cp = part('cube', (0, by, (SZ + KZ) / 2 - .05), (.22, .015, (SZ - KZ) / 2 + .02), CLOTH, cb, 'body', rot=(R(7), 0, 0))
+    cp = part('cube', (0, by, (SZ + KZ) / 2 - .05 - (.08 if LORD else 0)), ((.29 if LORD else .22), .015, (SZ - KZ) / 2 + (.1 if LORD else .02)), CLOTH, cb, 'body', rot=(R(7), 0, 0))
     cs_ = cp.modifiers.new('s', 'SUBSURF'); cs_.levels = cs_.render_levels = 3; tw = bpy.data.textures.new('fold', 'WOOD'); tw.wood_type = 'BANDNOISE'; tw.noise_scale = .25
     dsp = cp.modifiers.new('d', 'DISPLACE'); dsp.texture = tw; dsp.strength = .025; dsp.direction = 'Y'
 # 무기(오른손) — 단계별 겹 w0..w3
