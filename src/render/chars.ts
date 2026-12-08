@@ -10,8 +10,8 @@ const limb = (g: G, a: [number, number], b: [number, number], w: number, c: stri
   g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
 };
 
-export interface KnightLook { armor: string; trim: string; weapon: string; wlen: number; glow: string | null; shield: boolean; cls?: 'knight' | 'archer' | 'mage' }
-const CAPE: Record<string, [string, string]> = { knight: ['#2fae88', '#0e4f3e'], archer: ['#8ac04a', '#2e5a1c'], mage: ['#7a5ae0', '#24164e'] };
+export interface KnightLook { armor: string; trim: string; weapon: string; wlen: number; glow: string | null; shield: boolean; cls?: 'knight' | 'archer' | 'mage' | 'lord' }
+const CAPE: Record<string, [string, string]> = { knight: ['#2fae88', '#0e4f3e'], archer: ['#8ac04a', '#2e5a1c'], mage: ['#7a5ae0', '#24164e'], lord: ['#b0202a', '#4a0a10'] };
 // pose: 'idle' | 'walk' | 'atk', t: 0..1
 function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   const a = dir * Math.PI / 4, fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx; // 정면 f, 오른쪽 r (지면)
@@ -22,7 +22,7 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
   const P = (gx: number, gy: number, h: number) => prj(gx + ox, gy + oy, h + bob);
   const ops: { d: number; f: () => void }[] = [];
   const add = (d: number, f: () => void) => ops.push({ d, f });
-  const C = L.cls || 'knight', u0 = Math.hypot(fx, fy * .5) || 1, ux = fx / u0, uy = fy * .5 / u0;   // 화면상 정면 방향
+  const C = L.cls === 'lord' ? 'knight' : L.cls || 'knight', u0 = Math.hypot(fx, fy * .5) || 1, ux = fx / u0, uy = fy * .5 / u0;   // 화면상 정면 방향
   // 다리
   if (C !== 'mage') for (const s of [-1, 1]) {
     const sw = Math.sin(ph) * stride * s, lift = pose === 'walk' ? Math.max(0, Math.cos(ph) * s) * 3 : 0;
@@ -149,11 +149,11 @@ function drawKnight(g: G, dir: number, pose: string, t: number, L: KnightLook) {
 
 // 직업 선택 화면용 초상(남동쪽을 보는 대기 자세)
 const PORT = import.meta.glob('../assets/portrait/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-export function portrait(cls: 'knight' | 'archer' | 'mage') {
+export function portrait(cls: 'knight' | 'archer' | 'mage' | 'lord') {
   const u = PORT[`../assets/portrait/${cls}.webp`]; if (u) return u;   // 렌더 초상(tools/art/packportrait.sh), 없으면 코드 그림
   const c = document.createElement('canvas'); c.width = 180; c.height = 200; const g = c.getContext('2d')!;
   g.scale(2, 2); g.translate(45, 86);
-  const L: KnightLook = cls === 'knight' ? { armor: '#a7764a', trim: '#e8c15a', weapon: '#cfdbe6', wlen: 24, glow: null, shield: true, cls }
+  const L: KnightLook = cls === 'knight' || cls === 'lord' ? { armor: '#a7764a', trim: '#e8c15a', weapon: '#cfdbe6', wlen: 24, glow: null, shield: true, cls }
     : cls === 'archer' ? { armor: '#7a8a4a', trim: '#e8c15a', weapon: '#b88a4a', wlen: 24, glow: null, shield: false, cls }
       : { armor: '#5a4ab0', trim: '#e8c15a', weapon: '#9fd8ff', wlen: 24, glow: null, shield: false, cls };
   drawKnight(g, 1, 'idle', 0, L); return c.toDataURL();

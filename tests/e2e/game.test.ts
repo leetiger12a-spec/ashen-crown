@@ -38,7 +38,7 @@ test('게임 능력치 = calcStats (직업·장비·컬렉션 40개 조합)', as
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   const W = ['dagger', 'sword', 'great', 'ember'], A = ['leather', 'chain', 'plate', 'ashen'], R = ['ring1', 'ring2', 'ring3'], N = ['neck1', 'neck2', 'neck3'];
   const p = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
-  for (let i = 0; i < 40; i++) cases.push({ lv: 1 + Math.floor(rnd() * 30), cls: p(['knight', 'archer', 'mage']), wep: { id: p(W), e: Math.floor(rnd() * 8), g: Math.floor(rnd() * 5) }, arm: { id: p(A), e: Math.floor(rnd() * 6), g: Math.floor(rnd() * 5) }, ring: rnd() < .3 ? null : { id: p(R), e: 0, g: Math.floor(rnd() * 5) }, neck: rnd() < .3 ? null : { id: p(N), e: 0, g: Math.floor(rnd() * 5) }, col: ['0:0', '0:1', '2:0', '2:1', '9:0', '9:1'].filter(() => rnd() < .6) });
+  for (let i = 0; i < 40; i++) cases.push({ lv: 1 + Math.floor(rnd() * 30), cls: p(['knight', 'archer', 'mage', 'lord']), wep: { id: p(W), e: Math.floor(rnd() * 8), g: Math.floor(rnd() * 5) }, arm: { id: p(A), e: Math.floor(rnd() * 6), g: Math.floor(rnd() * 5) }, ring: rnd() < .3 ? null : { id: p(R), e: 0, g: Math.floor(rnd() * 5) }, neck: rnd() < .3 ? null : { id: p(N), e: 0, g: Math.floor(rnd() * 5) }, col: ['0:0', '0:1', '2:0', '2:1', '9:0', '9:1'].filter(() => rnd() < .6) });
   const game = await page.evaluate(cs => { const { S } = (window as any).__game, P = S.P; return cs.map((c: any) => { Object.assign(P, c); return [S.atk(), S.def(), S.maxHp()]; }); }, cases);
   cases.forEach((c, i) => { const s = calcStats(c.lv, c.cls as any, c, c.col); assert.deepEqual(game[i], [s.atk, s.def, s.hp], `조합 ${i}`); });
   assert.deepEqual(errs, []);
@@ -274,6 +274,25 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
     for (let z = 0; z < 8; z++) A.setZone(z);
   });
   assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('군주: 지휘의 함성으로 10초간 공격력 25% 증가, 자동 사냥으로 사냥한다', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'lord', lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    const a0 = S.atk(); P.mp = 999; const ok = S.useSkill('cry'); const a1 = S.atk();
+    for (let t = 0; t < 10.5; t += .05) S.update(.05);
+    const a2 = S.atk();
+    P.x = S.START.x; P.y = S.START.y; P.auto = true; const k0 = P.kills;
+    for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { ok, a0, a1, a2, kills: P.kills - k0, cls: P.cls };
+  });
+  assert.equal(r.cls, 'lord'); assert.ok(r.ok, '함성 사용');
+  assert.equal(r.a1, Math.round(r.a0 * 1.25), `함성 중 공격력 ${r.a0} → ${r.a1}`);
+  assert.equal(r.a2, r.a0, '10초 뒤 원래대로');
+  assert.ok(r.kills >= 5, `90초 동안 처치 ${r.kills}마리`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

@@ -18,8 +18,9 @@ export function sheetCol(m: { dead: boolean; die: number; atkA: number; hit: num
 
 // 무기 겹 고르기: 기사는 칼 길이 단계(18/26/31/34), 그 외는 w0. 맨손(wlen<=1)이면 없음
 export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, unknown>): string | null {
-  if (L.wlen <= 1 && L.cls === 'knight') return null;
-  const k = L.cls === 'knight' ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
+  const K = L.cls === 'knight' || L.cls === 'lord';   // 군주도 기사 검 4종
+  if (L.wlen <= 1 && K) return null;
+  const k = K ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
   return ly[k] ? k : null;
 }
 

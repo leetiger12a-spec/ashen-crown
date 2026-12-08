@@ -2,20 +2,21 @@
 export interface Reward { xp?: number; gold?: number; items?: Record<string, number>; gear?: { id: string; g: number } }
 
 // 직업: 체력·마나·공격·방어 배율, 기본 공격 사거리(0 = 근접)·간격·투사체
-export type ClsId = 'knight' | 'archer' | 'mage';
+export type ClsId = 'knight' | 'archer' | 'mage' | 'lord';
 export interface ClsDef { n: string; desc: string; range: number; cd: number; proj?: ProjKind; hp: number; mp: number; atk: number; def: number; wep: string[]; arm: string[] }
 export type ProjKind = 'fire' | 'arrow' | 'bolt' | 'frost';
 export const CLS: Record<ClsId, ClsDef> = {
   knight: { n: '기사', desc: '검과 방패를 든 근접 전사. 가장 튼튼하고 회오리 베기로 여럿을 상대한다', range: 0, cd: .85, hp: 1, mp: 1, atk: 1, def: 1, wep: ['녹슨 단검', '기사의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '판금 갑옷', '잿불 판갑'] },
   archer: { n: '요정 궁수', desc: '먼 거리에서 빠르게 활을 쏜다. 다가오기 전에 쓰러뜨리는 것이 장기', range: 5.2, cd: .7, proj: 'arrow', hp: .85, mp: 1.1, atk: .9, def: .8, wep: ['낡은 단궁', '요정의 장궁', '은빛 활', '카르각의 잿불활'], arm: ['가죽 조끼', '요정 사슬옷', '은빛 경갑', '잿불 경갑'] },
   mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1.12, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'], arm: ['견습 로브', '마력의 로브', '대마법사의 로브', '잿불 로브'] },
+  lord: { n: '군주', desc: '진홍 망토의 지휘관. 함성으로 힘을 끌어올리고 칼바람으로 무리를 벤다', range: 0, cd: .8, hp: .95, mp: 1.15, atk: 1, def: .95, wep: ['녹슨 단검', '군주의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '군주의 판금', '잿불 판갑'] },
 };
 export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
-  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal'; mul: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number;
+  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number;
 }
 export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
@@ -30,6 +31,10 @@ export const SK: SkillDef[] = [
   { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3 },
   { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6 },
   { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4 },
+  { id: 'royal', cls: 'lord', n: '왕의 일격', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 260% 일격', col: '#ffcf5a', kind: 'melee', mul: 2.6 },
+  { id: 'cry', cls: 'lord', n: '지휘의 함성', lv: 3, mp: 12, cd: 18, desc: '10초간 공격력 25% 증가', col: '#ff6a4a', kind: 'buff', mul: .25, dur: 10 },
+  { id: 'gale', cls: 'lord', n: '왕의 칼바람', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 150%', col: '#ffd9a0', kind: 'aoe', mul: 1.5, r: 2.1 },
+  { id: 'banner', cls: 'lord', n: '결속의 깃발', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
 ];
 
 // 장비 등급: 이름, 색, 능력치 배율, 판매가 배율

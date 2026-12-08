@@ -31,6 +31,9 @@
 - Playwright 1.63.0 사전 설치 브라우저 사용 (`playwright install` 하지 말 것)
 
 ## 토큰 절약
+- 명령은 한 번에 묶어 실행(호출 수 = 맥락 재읽기 횟수). 확인용 짧은 호출 줄이기
+- 그림은 최종 확인 때 1장만 읽기, 중간 확인은 점수 숫자로
+- 주인공 시트 최종 점검은 `tools/art/herocheck.sh` 한 번(전체 시트 점수 + FNC 비교 + 미리보기). herorefine 의 FAST 점수(대기 4칸)는 전체 시트보다 높게 나옴
 - 큰 파일은 `grep -n` 으로 위치 찾고 `sed -n` 으로 필요한 줄만 읽기. 전체 읽기 금지 (`state.ts` 600줄)
 - 테스트 출력은 실패 줄만: `npm run -s test:e2e 2>&1 | grep -E "^not ok|# (pass|fail)|error:"`
 - 10분 넘는 작업(`sim`)은 백그라운드 실행 후 완료 알림 대기, 중간 확인 금지
