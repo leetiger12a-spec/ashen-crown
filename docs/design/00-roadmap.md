@@ -36,4 +36,5 @@
 - [00-long-term.md](00-long-term.md): 장기 계획 (단계·관문·결정)
 - [_template.md](_template.md): 설계서 공통 양식
 - [decisions.md](decisions.md): 결정 기록
+- [00-directive-v2.md](00-directive-v2.md): 개발 지침서 v2 (외부 지침서 검토 채택본)
 - 계산 도구: `npm run balance` (수치 파일 `src/data/balance.ts`를 직접 읽음)
