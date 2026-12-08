@@ -20,7 +20,9 @@ def mat(name, c1, c2, rough=.6, metal=0., scale=10., bump=.3, emit=None):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
     b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     if emit: b.inputs['Base Color'].default_value = (*emit, 1); b.inputs['Emission Color'].default_value = (*emit, 1); b.inputs['Emission Strength'].default_value = 4; return m
-    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 6
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = float(os.environ.get('HDETAIL', 6))
+    k = float(os.environ.get('HRAMP', 1))   # 재질 색 폭(1=그대로, 작을수록 중간색으로 모아 색 수 감소)
+    c1, c2 = [tuple(m_ + (c - m_) * k for c, m_ in zip(cc, [(x + y) / 2 for x, y in zip(c1, c2)])) for cc in (c1, c2)]
     cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*c1, 1); cr.color_ramp.elements[1].color = (*c2, 1)
     ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .12   # 틈·겹친 곳을 어둡게 → 판금 이음새가 또렷
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = .08

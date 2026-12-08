@@ -30,5 +30,6 @@ for rd in range(int(os.environ.get('ROUNDS', 4))):
                 if s > best: best, line, p, moved = s, l, {**p, k: vs[j]}, True
     print(f'{rd + 1}바퀴', line, flush=True)
     if best >= float(os.environ.get('GOAL', 98)) or not moved: break
-g = json.load(open(gp)) if os.path.exists(gp) else {}; g[cls] = p; json.dump(g, open(gp, 'w'), ensure_ascii=False, indent=1)
+if os.environ.get('SAVE') == '1':   # 승인 전 자동 저장 금지: SAVE=1 일 때만 herograde.json 에 기록
+    g = json.load(open(gp)) if os.path.exists(gp) else {}; g[cls] = p; json.dump(g, open(gp, 'w'), ensure_ascii=False, indent=1)
 print(' '.join(f'{k}={v}' for k, v in p.items())); print(line)
