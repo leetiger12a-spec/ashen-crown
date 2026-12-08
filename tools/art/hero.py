@@ -37,13 +37,13 @@ BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
 CLOTH = mat('cloth', *CAPE, .9, scale=20, bump=.6)   # 천: 촘촘한 결(원작 게임 화면의 거친 질감)
 GOLD = mat('gold', (.6, .42, .12), (.95, .75, .3), .3, .9, scale=20)
 # 회색 겹(게임에서 색 곱하기): 밝은 회색 + 미세 요철
-ARM = mat('armor', (.78, .78, .78), (.95, .95, .95), .35 if CLS == 'knight' else .75, .8 if CLS == 'knight' else 0., scale=16, bump=.3)
+ARM = mat('armor', (.72, .76, .86) if CLS == 'knight' else (.78, .78, .78), (.9, .93, 1) if CLS == 'knight' else (.95, .95, .95), .35 if CLS == 'knight' else .75, .8 if CLS == 'knight' else 0., scale=16, bump=.3)
 WEP = mat('wep', (.7, .7, .7), (.9, .9, .9), .3, .85, scale=20, bump=.1)
-NAVY = mat('navy', (.02, .03, .08), (.06, .08, .18), .92, scale=30, bump=.7)          # 요정: 짙은 남색 윗옷(원작 참고 화면)
-WHITE = mat('white', (.62, .62, .66), (.86, .86, .9), .92, scale=30, bump=.6)       # 요정 소매·앞판, 마법사 로브
-DARK = mat('dark', (.03, .03, .04), (.09, .08, .09), .9, scale=30, bump=.6)         # 요정 바지
+NAVY = mat('navy', (.1, .14, .32), (.22, .3, .55), .8, scale=30, bump=.3)          # 요정: 짙은 남색 윗옷(원작 참고 화면)
+WHITE = mat('white', (.7, .7, .74), (.88, .88, .92), .85, scale=30, bump=.2)       # 요정 소매·앞판, 마법사 로브
+DARK = mat('dark', (.08, .08, .1), (.2, .19, .22), .85, scale=30, bump=.4)         # 요정 바지
 BLOND = mat('blond', (.55, .42, .16), (.9, .78, .42), .6, scale=40)                  # 요정 금발
-CREAM = mat('cream', (.56, .5, .37), (.82, .77, .62), .92, scale=30, bump=.6)          # 마법사 로브: 크림색(공식 직업 그림 참고)
+CREAM = mat('cream', (.66, .62, .52), (.86, .83, .74), .85, scale=30, bump=.15)          # 마법사 로브: 크림색(공식 직업 그림 참고)
 WOOD = mat('wood', (.6, .6, .6), (.78, .78, .78), .7, scale=14, bump=.2)   # 활·지팡이도 회색 → 무기 색
 
 def part(kind, loc, scale, m, parent, layer, rot=(0, 0, 0), **kw):
@@ -336,7 +336,8 @@ cam.location = (0, -10, 10 * math.tan(R(30)) + .95); cam.rotation_euler = (R(60)
 def light(kind, rot, energy, col):
     l = bpy.data.objects.new(kind, bpy.data.lights.new(kind, 'SUN')); l.data.energy = energy; l.data.color = col
     l.rotation_euler = [R(v) for v in rot]; sc.collection.objects.link(l)
-light('key', (45, 0, -65), 4.8, (1, .93, .8)); light('sun', (45, 0, 140), .8, (1, .95, .85)); light('rim', (65, 0, 200), .9, (.7, .8, 1))   # 몬스터와 같은 고전풍 조명(06-graphics 17장)
+EV = lambda k, d: float(os.environ.get(k, d))   # 주인공 화풍 98% 맞춤용 조명 손잡이(herosim 비교)
+light('key', (45, 0, -65), EV('HKEY', 4.8), (1, .93, .8)); light('sun', (45, 0, 140), EV('HFILL', .8), (1, .95, .85)); light('rim', (65, 0, 200), EV('HRIM', .9), (.7, .8, 1))   # 몬스터와 같은 고전풍 조명(06-graphics 17장)
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .15
 sc.view_settings.view_transform = 'Standard'
