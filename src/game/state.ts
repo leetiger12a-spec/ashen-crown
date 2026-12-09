@@ -1,5 +1,6 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
+import { CAST_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
@@ -175,7 +176,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
   if (P.mp < sk.mp) return no('마나가 부족하다.');
-  if (sk.cast) P.castT = .45;
+  if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5);
   if (sk.kind === 'buff') { P.buffT = sk.dur!; P.buffM = sk.mul; fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '공격 ↑', c: '#ff8a6a', big: true }); }
