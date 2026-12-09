@@ -1,7 +1,7 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
 import { STYLE } from './style';
 import { loadProps } from './props';
-import { sheetFor, dir8, sheetCol, type DirSheet } from './sprites';
+import { sheetFor, sweepSheets, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
 import { iconUrl } from './icons';
@@ -138,7 +138,7 @@ export class Scene {
     if (!c.gen) { this.placeChunk(c, bakeChunk(c.cx, c.cy)); return; }
     let r = c.gen.next(); while (!r.done) r = c.gen.next(); this.placeChunk(c, r.value);
   }
-  pins: { x: number; y: number }[] = []; pinT = 0; veilA = 0; veil = new Sprite(Texture.WHITE);   // veil: 순간이동 직후 바닥을 굽는 동안 덮는 검은 막
+  sweepT = 10; pins: { x: number; y: number }[] = []; pinT = 0; veilA = 0; veil = new Sprite(Texture.WHITE);   // veil: 순간이동 직후 바닥을 굽는 동안 덮는 검은 막
   bakeMs = 0; forced = 0; maxStream = 0; stepMax = [0, 0, 0];   // 측정용: 가장 긴 단계(첫 단계, 나머지 단계, 붙이기·붓질)   // 측정용: 바닥 굽기에 쓴 누적 시간
   streamGround(sw: number, sh: number, dt = 1 / 60) {
     const hw = sw / 2 / this.zoom, hh = sh / 2 / this.zoom;
@@ -361,6 +361,11 @@ export class Scene {
     if (Math.abs(pp.x - this.cam.x) > sw / this.zoom || Math.abs(pp.y - 30 - this.cam.y) > shh / this.zoom) { this.cam.x = pp.x; this.cam.y = pp.y - 30; }   // 순간이동·귀환: 카메라가 지도를 가로질러 미끄러지며 중간 청크를 굽지 않게 바로 옮김
     this.cam.x += (pp.x - this.cam.x) * Math.min(1, dt * 6); this.cam.y += (pp.y - 30 - this.cam.y) * Math.min(1, dt * 6);
     this.streamGround(sw, shh, dt);
+    if (this.time > this.sweepT) {   // 1분 넘게 안 보인 몬스터 시트는 GPU에서 내림(구역 이동 후 메모리 묶기)
+      this.sweepT = this.time + 5;
+      const gone = new Set(sweepSheets(this.sheets));
+      if (gone.size) for (const m of mons) if (gone.has(m.key)) { const e = this.monS.get(m.id); if (e) { e.s.texture = Texture.EMPTY; e.cs.texture = Texture.EMPTY; } }
+    }
     this.shake = Math.max(0, this.shake - dt * 20); const sk = this.shake;
     this.world.scale.set(this.zoom);
     this.world.position.set(Math.round(sw / 2 - this.cam.x * this.zoom + (Math.random() - .5) * sk), Math.round(shh / 2 - this.cam.y * this.zoom + (Math.random() - .5) * sk));
