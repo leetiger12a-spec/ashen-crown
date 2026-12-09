@@ -315,6 +315,7 @@ J = {k + s: PV() for k in ('sh_', 'el_', 'hp_', 'kn_') for s in 'lr'}
 
 def pose0(an, t):
     for o in [hip, chest, head, wp, *J.values(), *([bw] if archer else [])]: o.rotation_euler = (0, 0, 0)
+    global FALL; FALL = 0; root.location = (0, 0, 0)
     hip.location = (0, 0, .95); s = math.sin(t * 2 * math.pi)
     J['sh_l'].rotation_euler.x = -.25; J['el_l'].rotation_euler.x = -.6 if knight else -.3
     if knight and an != 'atk': wp.rotation_euler.x = 1.45 if an == 'idle' else 1.1   # 대기: 칼끝을 거의 바로 아래로(원작 게임 화면: 아덴 마을), 걷기: 앞 아래
@@ -338,6 +339,14 @@ def pose0(an, t):
             chest.rotation_euler.z = -.4; bw.rotation_euler.x = 1.5   # 팔을 들어도 활은 세워서(원작)
         else:
             J['sh_r'].rotation_euler.x = -1.2 - t * .9; J['sh_l'].rotation_euler.x = -1.0 - t * .5; chest.rotation_euler.x = -.1; wp.rotation_euler.x = 1.2 + t * .9   # 팔을 들어도 지팡이는 세워서 머리 위로
+    elif an == 'hit':   # 피격 1칸: 상체·머리 뒤로 젖힘, 팔 벌어짐(해골 몬스터와 같은 방식)
+        chest.rotation_euler.x = -.35; head.rotation_euler.x = -.3; hip.location.z = .93
+        J['sh_l'].rotation_euler.x = -.7; J['sh_r'].rotation_euler.x = .3; J['hp_l'].rotation_euler.x = -.2; J['kn_l'].rotation_euler.x = .25
+    elif an == 'die':   # 사망 3칸: 무릎이 꺾이며 뒤로 쓰러짐
+        FALL = -t * 1.5; hip.location.z = .95 - t * .3; root.location = (0, -.55 * t, 0); b = math.sin(math.pi * t)   # b: 중간에만 무릎 꺾임, 마지막엔 다리 펴고 눕기
+        J['kn_l'].rotation_euler.x = J['kn_r'].rotation_euler.x = 1.0 * b + .1
+        J['hp_l'].rotation_euler.x = J['hp_r'].rotation_euler.x = -.7 * b
+        J['sh_l'].rotation_euler.x = J['sh_r'].rotation_euler.x = -.5 * t; J['el_l'].rotation_euler.x = J['el_r'].rotation_euler.x = -.2; head.rotation_euler.x = -.4 * t   # 팔은 몸 옆에(만세 자세 방지)
 def pose(an, t):
     pose0(an, t)
     P = {'root': hip.rotation_euler, 'spine03': chest.rotation_euler, 'head': head.rotation_euler}
@@ -362,13 +371,14 @@ sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 layers = sorted(set(LAYER.values())); WMAX = max([l for l in layers if l.startswith('w')], default='w0')
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y, 'layers': layers}, open(f'{OUT}/meta.json', 'w'))
-ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'atk': [0, .33, .66, 1]}
+ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'atk': [0, .33, .66, 1], 'hit': [0], 'die': [.33, .66, 1]}
+if os.environ.get('HANIMS'): ANIMS = {k: v for k, v in ANIMS.items() if k in os.environ['HANIMS'].split(',')}   # 일부 동작만(기존 렌더 폴더에 덧붙이기)
 objs = [ob for ob in sc.objects if ob.name in LAYER]
 for d in DIRS:
     root.rotation_euler = (0, 0, R(d * 45))
     for an, ts in ANIMS.items():
         for f, t in enumerate(ts):
-            pose(an, t); sc.frame_set(1)
+            pose(an, t); root.rotation_euler = (FALL, 0, R(d * 45)); root.location = Matrix.Rotation(R(d * 45), 3, 'Z') @ Vector(root.location); sc.frame_set(1)   # 쓰러질 때 미끄러짐도 바라보는 방향 기준
             for ly in layers:
                 for ob in objs:
                     l2 = LAYER[ob.name]; ob.is_holdout = l2 != ly
