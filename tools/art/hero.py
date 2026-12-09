@@ -378,7 +378,7 @@ for d in DIRS:
     root.rotation_euler = (0, 0, R(d * 45))
     for an, ts in ANIMS.items():
         for f, t in enumerate(ts):
-            pose(an, t); root.rotation_euler = (FALL, 0, R(d * 45)); sc.frame_set(1)
+            pose(an, t); root.rotation_euler = (FALL, 0, R(d * 45)); root.location = Matrix.Rotation(R(d * 45), 3, 'Z') @ Vector(root.location); sc.frame_set(1)   # 쓰러질 때 미끄러짐도 바라보는 방향 기준
             for ly in layers:
                 for ob in objs:
                     l2 = LAYER[ob.name]; ob.is_holdout = l2 != ly
