@@ -3,7 +3,7 @@
 지표 6개(불투명 픽셀만): 밝기 평균, 채도 평균, 대비(밝기 표준편차), 색 수(32단계 양자화), 질감 거칠기(이웃 밝기 차), 해골 대비 키
 지표별 유사도 = 1 - |a-b| / max(a,b), 전체 = 평균. 기준 90% (decisions.md 2026-12-07, 사용자 요청)
 원작 그림은 보기 전용: 저장소에 넣지 않는다."""
-import sys, colorsys
+import sys, os, colorsys
 from PIL import Image
 
 def metrics(im: Image.Image):
@@ -37,5 +37,5 @@ if __name__ == '__main__':
     sk = Image.open(os.path.join(os.path.dirname(ours), 'skel.webp')).crop((160, 160, 320, 320)); s2 = round(160 * .674)
     ru = metrics(sk.resize((s2, s2), Image.BOX))['키']
     o['키'] = o['키'] / ro; u['키'] = u['키'] / ru
-    r = {k: sim(o[k], u[k]) for k in o}; tot = sum(r.values()) / len(r)
+    r = {k: sim(o[k], u[k]) for k in o}; skp = [x for x in os.environ.get("SKIP", "").split(",") if x]; rt = [v for k, v in r.items() if k not in skp]; tot = sum(rt) / len(rt)   # SKIP=키: 설계상 크기가 다른 대응 몬스터는 키 제외(10 설계서 7장)
     print(f"{name:8s} 전체 {tot * 100:5.1f}%  " + '  '.join(f"{k} {r[k] * 100:3.0f}%({o[k]:.2f}/{u[k]:.2f})" if isinstance(o[k], float) else f"{k} {r[k] * 100:3.0f}%({o[k]}/{u[k]})" for k in r))
