@@ -18,6 +18,16 @@ test('화면 청크는 바로, 둘레는 가까운 순, 먼 청크는 내려놓�
   p = chunkPlan(L, 256, 1280, 400, 200, C);
   assert.ok(p.unload.includes(at(L, -12, 9)));
   assert.ok(!p.unload.includes(at(L, 3, 2)), `둘레 ${RING.x}청크 + 1 안쪽은 유지`);
+  // 굽던 청크는 더 가까운 청크가 생겨도 이어서 굽기
+  const far = at(L, 2, 3); far.busy = true;
+  assert.equal(chunkPlan(L, 256, 1280, 400, 200, C).next, far);
+  far.busy = false;
+  // 도착점(마을 등)은 둘레를 다 구운 뒤 미리 굽고, 멀어도 해제하지 않음
+  for (const k of L) k.done = chunkPlan(L, 256, 1280, 400, 200, C).visMissing.includes(k) || Math.abs(k.cx) <= 3 && Math.abs(k.cy - 2) <= 2;
+  const pin = { x: -5 * 512 - 256, y: 8 * 512 + 256 }; at(L, -5, 8).done = false;
+  assert.equal(chunkPlan(L, 256, 1280, 400, 200, C, [pin]).next, at(L, -5, 8));
+  at(L, -5, 8).done = true;
+  assert.ok(!chunkPlan(L, 256, 1280, 400, 200, C, [pin]).unload.includes(at(L, -5, 8)));
   // 모두 구우면 다음 없음
   for (const k of L) k.done = true;
   p = chunkPlan(L, 256, 1280, 400, 200, C);

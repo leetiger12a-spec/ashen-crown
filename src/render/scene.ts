@@ -10,7 +10,7 @@ const NPCURL = NPCS['../assets/npc/merchant.webp'];
 import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
-import { P, NPC, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
+import { P, NPC, START, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
 import * as A from './art';
 import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
@@ -66,6 +66,7 @@ export class Scene {
     await this.app.init({ resizeTo: host, antialias: !PX, backgroundColor: 0x07060a, resolution: PX || Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     host.prepend(this.app.canvas); if (PX) this.app.canvas.style.imageRendering = 'pixelated';
     this.app.stage.addChild(this.world, this.lightLayerSpriteHolder(), this.fxw, this.top);
+    this.veil.tint = 0x07060a; this.veil.visible = false; this.veil.eventMode = 'none'; this.top.addChild(this.veil);
     this.world.addChild(this.ground, this.castL, this.decal, this.objs);
     { const cm = new ColorMatrixFilter(); cm.saturate(-.06, false); this.world.filters = [cm]; }   // 화풍: 채도 낮춘 자연색
     this.fxw.addChild(this.fxl);
@@ -108,7 +109,7 @@ export class Scene {
     const w = this.app.screen.width, h = this.app.screen.height;
     this.lightRT?.destroy(true);
     this.lightRT = RenderTexture.create({ width: Math.ceil(w / 2), height: Math.ceil(h / 2), resolution: 1 });
-    this.lightSpr.texture = this.lightRT; this.lightSpr.width = w; this.lightSpr.height = h;
+    this.lightSpr.texture = this.lightRT; this.lightSpr.width = w; this.lightSpr.height = h; this.veil.width = w; this.veil.height = h;
     if (!this.vign) {
       const v = A.bake(256, 256, 0, 0, g => { const gr = g.createRadialGradient(128, 128, 60, 128, 128, 182); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); });
       this.vign = new Sprite(v.tex); this.top.addChildAt(this.vign, 0);
@@ -125,7 +126,7 @@ export class Scene {
   chunkStat() {
     const hw = this.app.screen.width / 2 / this.zoom, hh = this.app.screen.height / 2 / this.zoom;
     const vis = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH), ring = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw + RING.x * CH, hh + RING.y * CH, CH);
-    return { holes: vis.visMissing.length, pending: ring.visMissing.length, tex: this.ground.children.length, bakeMs: this.bakeMs, forced: this.forced, maxStream: this.maxStream };
+    return { holes: vis.visMissing.length, pending: ring.visMissing.length, tex: this.ground.children.length, bakeMs: this.bakeMs, forced: this.forced, maxStream: this.maxStream, stepMax: this.stepMax.map(Math.round) };
   }
   // 바닥 청크 스트리밍(chunks.ts): 화면 청크는 바로, 둘레는 프레임 예산 안에서 한 줄씩, 먼 청크는 텍스처 해제
   placeChunk(c: Scene['chunks'][number], tex: Texture | null) {
@@ -137,17 +138,31 @@ export class Scene {
     if (!c.gen) { this.placeChunk(c, bakeChunk(c.cx, c.cy)); return; }
     let r = c.gen.next(); while (!r.done) r = c.gen.next(); this.placeChunk(c, r.value);
   }
-  bakeMs = 0; forced = 0; maxStream = 0;   // 측정용: 바닥 굽기에 쓴 누적 시간
+  pins: { x: number; y: number }[] = []; pinT = 0; veilA = 0; veil = new Sprite(Texture.WHITE);   // veil: 순간이동 직후 바닥을 굽는 동안 덮는 검은 막
+  bakeMs = 0; forced = 0; maxStream = 0; stepMax = [0, 0, 0];   // 측정용: 가장 긴 단계(첫 단계, 나머지 단계, 붙이기·붓질)   // 측정용: 바닥 굽기에 쓴 누적 시간
   streamGround(sw: number, sh: number, dt = 1 / 60) {
     const hw = sw / 2 / this.zoom, hh = sh / 2 / this.zoom;
-    let pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH);
-    for (const k of pl.visMissing) { this.finishChunk(k); this.forced++; }   // 순간이동·부활 직후: 멈춤이 있어도 구멍은 안 보이게
+    if (!this.pinT || this.time > this.pinT) {   // 순간이동 도착 화면: 마을(귀환·부활) + 8칸 안 포털의 도착점. 0.5초마다 갱신
+      this.pinT = this.time + .5; const s = iso(START.x, START.y); this.pins = [{ x: s.x, y: s.y - 30 }];
+      for (const po of portals) if (Math.hypot(po.x - P.x, po.y - P.y) < 8) { const d = iso(po.to.x, po.to.y); this.pins.push({ x: d.x, y: d.y - 30 }); }
+    }
+    let pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH, this.pins);
+    if (pl.visMissing.length) {   // 미리 못 구운 곳으로 순간이동: 멈추지 않고 화면을 어둡게 덮은 채 큰 예산으로 나눠 굽기
+      if (!this.veilA) this.forced += pl.visMissing.length;
+      this.veilA = 1; const t1 = performance.now();
+      while (pl.visMissing.length && performance.now() - t1 < 30) {
+        const k = pl.visMissing[0]; k.busy = true; k.gen ||= bakeChunkGen(k.cx, k.cy);
+        const r = k.gen.next(); if (r.done) { this.placeChunk(k, r.value); pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH, this.pins); }
+      }
+      this.bakeMs += performance.now() - t1; this.veil.alpha = 1; this.veil.visible = true; return;
+    }
+    if (this.veilA > 0) { this.veilA = Math.max(0, this.veilA - dt * 4); this.veil.alpha = this.veilA; this.veil.visible = this.veilA > 0; }
     for (const k of pl.unload) { k.gen = undefined; k.busy = false; k.done = false; if (k.spr) { k.spr.destroy({ texture: true, textureSource: true }); k.spr = undefined; } }
     const t0 = performance.now(), budget = Math.max(pl.near ? 10 : 4, dt * 1000 * (pl.near ? .3 : .15));   // 느린 기기(프레임이 길면)는 예산도 늘려 둘레를 따라잡음
     while (pl.next && performance.now() - t0 < budget) {
-      const k = pl.next; k.busy = true; k.gen ||= bakeChunkGen(k.cx, k.cy);
-      const r = k.gen.next();
-      if (r.done) { this.placeChunk(k, r.value); pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH); }
+      const k = pl.next; k.busy = true; const first = !k.gen; k.gen ||= bakeChunkGen(k.cx, k.cy);
+      const s0 = performance.now(), r = k.gen.next(), s1 = performance.now(); this.stepMax[first ? 0 : 1] = Math.max(this.stepMax[first ? 0 : 1], s1 - s0);
+      if (r.done) { this.placeChunk(k, r.value); this.stepMax[2] = Math.max(this.stepMax[2], performance.now() - s1); pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH, this.pins); }
     }
     for (const k of this.chunks) if (k.busy && k !== pl.next && !k.done) { k.busy = false; k.gen = undefined; }   // 둘레를 벗어난 굽던 청크는 버림
     this.bakeMs += performance.now() - t0; this.maxStream = Math.max(this.maxStream, performance.now() - t0);
@@ -343,6 +358,7 @@ export class Scene {
     const sw = this.app.screen.width, shh = this.app.screen.height;
     // 카메라
     const pp = iso(P.x, P.y);
+    if (Math.abs(pp.x - this.cam.x) > sw / this.zoom || Math.abs(pp.y - 30 - this.cam.y) > shh / this.zoom) { this.cam.x = pp.x; this.cam.y = pp.y - 30; }   // 순간이동·귀환: 카메라가 지도를 가로질러 미끄러지며 중간 청크를 굽지 않게 바로 옮김
     this.cam.x += (pp.x - this.cam.x) * Math.min(1, dt * 6); this.cam.y += (pp.y - 30 - this.cam.y) * Math.min(1, dt * 6);
     this.streamGround(sw, shh, dt);
     this.shake = Math.max(0, this.shake - dt * 20); const sk = this.shake;
