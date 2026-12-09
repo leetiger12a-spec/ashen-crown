@@ -6,7 +6,7 @@ import { gearText, SLOT_NAME } from './data/stats';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize } from './rot';
-import { map, W, H, GH, G2, Tl, portals, worldOf } from './world/map';
+import { map, W, H, GH, G2, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import * as G from './game/progress';
 import * as A from './audio/sound';
@@ -380,5 +380,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, scene, M: { map, W, Tl, portals } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
