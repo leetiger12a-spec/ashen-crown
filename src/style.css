@@ -152,7 +152,7 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .reset { margin-top: 12px; background: transparent !important; color: var(--mute) }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px }
 .att { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 6px 0 }
-.att div { padding: 6px 2px; border-radius: 8px; text-align: center; font-size: 11px; background: #0006; border: 1px solid #ffffff14; line-height: 1.25 }
+.att div { word-break: keep-all; overflow-wrap: anywhere; padding: 6px 2px; border-radius: 8px; text-align: center; font-size: 11px; background: #0006; border: 1px solid #ffffff14; line-height: 1.25 }
 .att div b { display: block; font: 400 13px 'Black Han Sans', sans-serif; color: var(--gold) }
 .att .got { opacity: .45 } .att .now { border-color: #ffd27a; box-shadow: 0 0 10px #ffd27a66 }
 .pbar { height: 6px; border-radius: 3px; background: #000; overflow: hidden; margin-top: 3px } .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #4fd1a5, #9fe8ff) }
@@ -213,3 +213,18 @@ li.got { opacity: .55 }
 .clscard .del { margin-top: 4px; background: none; border: 0; color: #ff8a7a; font-size: 12px }
 .snd small { display: block }
 .panel li > i.ic { width: 30px; height: 30px; border-radius: 4px; image-rendering: pixelated }
+/* 미션 등 패널: 아래에 더 있으면 흐리게 + 낮은 화면(휴대폰 가로)에서 촘촘하게 */
+.panel.more::after { content: '▼'; position: sticky; bottom: -14px; display: block; height: 30px; margin: -30px -18px -14px; padding-top: 12px; text-align: center; font-size: 11px; color: var(--gold); background: linear-gradient(#14101700, #141017 70%); pointer-events: none }
+@media (max-height: 500px) {
+  .panel { padding: 8px 14px } .panel h2 { font-size: 18px } .panel h3 { margin: 6px 0 3px }
+  .tabs { margin: 4px 0 } .tabs button { min-height: 30px } .panel button { min-height: 32px }
+  .att { gap: 4px; margin: 4px 0 } .att div { padding: 3px 2px; font-size: 10.5px } .att div b { font-size: 12px }
+  .panel .go { min-height: 36px; margin-top: 6px } .panel li { padding: 4px 0 }
+  .panel.more::after { bottom: -8px; margin: -30px -14px -8px }
+  .ph:has(+ .tabs) { float: right; margin: 4px 0 0 8px } .ph:has(+ .tabs) h2 { display: none }   /* 탭이 있는 창: 제목 숨기고 닫기·탭 한 줄 */
+}
+@media (max-height: 500px) and (min-width: 600px) {   /* 휴대폰 가로: 출석(왼쪽) · 미션(오른쪽) 두 칸 */
+  .mcol li { padding: 2px 0; gap: 6px } .mcol li b { font-size: 13px } .mcol li small { font-size: 11px; line-height: 1.2 } .mcol .pbar { margin-top: 1px; height: 4px }
+  .mcol li button { min-height: 28px; min-width: 50px } .panel .ph h2 { font-size: 16px } .panel .ph button { min-height: 28px }
+  .mcol { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; align-items: start } .mcol .att { grid-template-columns: repeat(4, 1fr) }
+}

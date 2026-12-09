@@ -100,14 +100,14 @@ function renderPanel() {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${G.rewardText(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul>`;
-    else h += `
+    else h += `<div class="mcol"><div>
     <h3>출석 보상 (7일 주기 · 누적 ${P.att.day}일)</h3>
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${G.rewardText(r)}</div>`).join('')}</div>
-    <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 출석 보상 받기` : '오늘 출석 완료 · 내일 다시'}</button>
+    <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 출석 보상 받기` : '오늘 출석 완료 · 내일 다시'}</button></div><div>
     <h3>오늘의 미션</h3><ul>${MISSIONS.map(m => {
       const v = Math.min(m.c, P.daily.prog[m.id] || 0), got = P.daily.got[m.id];
       return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${G.rewardText(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
-    }).join('')}</ul>`;
+    }).join('')}</ul></div></div>`;
   }
   if (pmode === 'shop') {
     const t = tab || 'buy';
@@ -148,9 +148,12 @@ function renderPanel() {
       <strong>경험치 ${off.xp.toLocaleString()} · ${off.gold.toLocaleString()} 골드</strong>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
-  panel.innerHTML = h;
+  panel.innerHTML = h; requestAnimationFrame(moreHint);
 }
-function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; game.classList.add('pop'); }
+// 아래에 내용이 더 있으면 창 아래를 흐리게(스크롤 가능 표시)
+function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
+function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
+panel.addEventListener('scroll', moreHint, { passive: true });
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
