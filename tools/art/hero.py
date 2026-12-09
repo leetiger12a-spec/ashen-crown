@@ -343,10 +343,10 @@ def pose0(an, t):
         chest.rotation_euler.x = -.35; head.rotation_euler.x = -.3; hip.location.z = .93
         J['sh_l'].rotation_euler.x = -.7; J['sh_r'].rotation_euler.x = .3; J['hp_l'].rotation_euler.x = -.2; J['kn_l'].rotation_euler.x = .25
     elif an == 'die':   # 사망 3칸: 무릎이 꺾이며 뒤로 쓰러짐
-        FALL = -t * 1.4; hip.location.z = .95 - t * .3; root.location = (0, -.85 * t, 0)
-        J['kn_l'].rotation_euler.x = J['kn_r'].rotation_euler.x = 1.2 * min(1, t * 2)
-        J['hp_l'].rotation_euler.x = J['hp_r'].rotation_euler.x = -.9 * min(1, t * 2)
-        J['sh_l'].rotation_euler.x = J['sh_r'].rotation_euler.x = -1.6 * t; head.rotation_euler.x = -.6 * t
+        FALL = -t * 1.5; hip.location.z = .95 - t * .3; root.location = (0, -.85 * t, 0); b = math.sin(math.pi * t)   # b: 중간에만 무릎 꺾임, 마지막엔 다리 펴고 눕기
+        J['kn_l'].rotation_euler.x = J['kn_r'].rotation_euler.x = 1.0 * b + .1
+        J['hp_l'].rotation_euler.x = J['hp_r'].rotation_euler.x = -.7 * b
+        J['sh_l'].rotation_euler.x = J['sh_r'].rotation_euler.x = -.5 * t; J['el_l'].rotation_euler.x = J['el_r'].rotation_euler.x = -.2; head.rotation_euler.x = -.4 * t   # 팔은 몸 옆에(만세 자세 방지)
 def pose(an, t):
     pose0(an, t)
     P = {'root': hip.rotation_euler, 'spine03': chest.rotation_euler, 'head': head.rotation_euler}
