@@ -301,9 +301,10 @@ function seekHunt(): boolean {
   for (const m of cand.slice(0, 6)) { if (setPath(m.x, m.y)) return true; skipMon.set(m.id, clock + 8); }
   return false;
 }
+let bossTgt: Mon | null = null;   // 자동 전투 중 싸우던 보스
 function giveUp(m: Mon) { skipMon.set(m.id, clock + 8); P.tgt = null; P.path = []; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
-export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
+export function clickGround(x: number, y: number) { bossTgt = null; P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
@@ -328,7 +329,10 @@ function autoHunt(dt: number) {
   unstick();
   if (dodge()) return;
   // 보스를 치는 중 소환수가 붙으면 소환수부터 정리
-  if (P.tgt?.d.boss) { const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
+  if (P.tgt?.d.boss) { bossTgt = P.tgt; const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
+  // 소환수를 정리했거나 물러나며 대상을 놓쳤으면 싸우던 보스로 돌아감(원거리 직업이 보스를 버리고 떠나던 문제)
+  if (bossTgt && (bossTgt.dead || dist(P, bossTgt) > 16)) bossTgt = null;
+  if (P.auto && bossTgt && (!P.tgt || P.tgt.dead) && !nearestMon(2.2, m => !!m.tmp)) clickMon(bossTgt);
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
