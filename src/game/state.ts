@@ -513,7 +513,7 @@ function upMon(m: Mon, dt: number) {
     if (m.d.boss) {
       bossSpecial(m, d, dt);
       m.br -= dt;
-      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = BOSS.bolt[m.rage ? 1 : 0]; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9 * (BOSS.atkMul[m.key] || 1), enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
+      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = BOSS.bolt[m.rage ? 1 : 0]; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .9 * (BOSS.atkMul[m.key] || 1), enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
