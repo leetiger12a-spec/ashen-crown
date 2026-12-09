@@ -436,10 +436,10 @@ export class Scene {
     this.projS.forEach((s, i) => {
       const p = proj[i]; s.visible = !!p; if (!p) return;
       const q = iso(p.x, p.y); s.position.set(q.x, q.y - p.z);
-      const pk = p.enemy ? (p.pk === 'bolt' ? 'bolt' : 'enemy') : p.pk || 'fire', C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
+      const pk = p.enemy ? (p.pk === 'bolt' || p.pk === 'frost' ? p.pk : 'enemy') : p.pk || 'fire', C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
       s.tint = C; s.texture = pk === 'arrow' || pk === 'frost' ? this.T.spark.tex : this.T.dot.tex;
       if (pk === 'arrow' || pk === 'frost') {   // 진행 방향으로 길쭉하게
-        const m = p.m!, d = iso(m.x, m.y); s.rotation = Math.atan2(d.y - q.y, d.x - q.x); s.scale.set(pk === 'arrow' ? .55 : .7, pk === 'arrow' ? .12 : .2);
+        const d = p.m ? iso(p.m.x, p.m.y) : iso(p.x + (p.vx || 0), p.y + (p.vy || 0)); s.rotation = Math.atan2(d.y - q.y, d.x - q.x); s.scale.set(pk === 'arrow' ? .55 : .7, pk === 'arrow' ? .12 : .2);   // 적 투사체는 대상 대신 진행 방향
         if (pk === 'frost') this.emit(q.x, q.y, p.z, { c: 0xbff4ff, spd: 10, up: 4, life: .3, size: .14 });
       } else {
         s.rotation = 0; s.scale.set(pk === 'enemy' ? .9 : pk === 'bolt' ? .45 : .6);
