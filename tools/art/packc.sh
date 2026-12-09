@@ -14,6 +14,6 @@ for f in "$D"/*.png; do
   if [ "$CL" = 1 ]; then
     S=$(python3 -c "print(round($C*min(1,${4:-.674})))")
     convert "$f" -filter Box -resize ${S}x${S} $AT \( +clone -alpha off -seed 7 -blur 0x$BLR -gamma $GAM -modulate $BRI,$SAT -sigmoidal-contrast ${CON}x50% -attenuate $NOI +noise Uniform -dither FloydSteinberg -colors $NC \) +swap -compose CopyOpacity -composite -filter point -resize ${C}x${C} "$D/_c/$(basename "$f")"
-  else convert "$f" -filter Box -resize ${C}x${C} -channel RGB -unsharp 0x.6+1.2+0 +channel $AT "$D/_c/$(basename "$f")"; fi
+  else convert "$f" -filter Lanczos -resize ${C}x${C} -channel RGB -unsharp 0x.5+.6+0 +channel "$D/_c/$(basename "$f")"; fi
 done
 cp "$D/meta.json" "$D/_c/"; "$(dirname "$0")/pack.sh" "$D/_c" "$2" "$C"

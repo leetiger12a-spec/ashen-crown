@@ -41,7 +41,7 @@ BOOT = mat('boot', (.12, .08, .05), (.26, .17, .1), .7, scale=14)
 CLOTH = mat('cloth', *CAPE, .9, scale=20, bump=.6)   # 천: 촘촘한 결(원작 게임 화면의 거친 질감)
 GOLD = mat('gold', (.6, .42, .12), (.95, .75, .3), .3, .9, scale=20)
 # 회색 겹(게임에서 색 곱하기): 밝은 회색 + 미세 요철
-ARM = mat('armor', (.72, .76, .86) if CLS == 'knight' else (.78, .78, .78), (.9, .93, 1) if CLS == 'knight' else (.95, .95, .95), .35 if CLS == 'knight' else .75, .8 if CLS == 'knight' else 0., scale=16, bump=.3)
+ARM = mat('armor', (.74, .72, .67), (.93, .91, .86), .3, .55, scale=16, bump=.15) if os.environ.get('HCOL') and CLS == 'knight' else mat('armor', (.72, .76, .86) if CLS == 'knight' else (.78, .78, .78), (.9, .93, 1) if CLS == 'knight' else (.95, .95, .95), .35 if CLS == 'knight' else .75, .8 if CLS == 'knight' else 0., scale=16, bump=.3)
 WEP = mat('wep', (.7, .7, .7), (.9, .9, .9), .3, .85, scale=20, bump=.1)
 NAVY = mat('navy', (.1, .14, .32), (.22, .3, .55), .8, scale=30, bump=.3)          # 요정: 짙은 남색 윗옷(원작 참고 화면)
 WHITE = mat('white', (.7, .7, .74), (.88, .88, .92), .85, scale=30, bump=.2)       # 요정 소매·앞판, 마법사 로브
@@ -63,7 +63,7 @@ def seg(p0, p1, r0, r1, m, parent, layer):
     o = part('cone', (p0 + p1) / 2, (1, 1, 1), m, parent, layer, vertices=14, radius1=r0, radius2=r1, depth=dv.length)
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(dv.normalized()); return o
 
-MAIL = mat('mail', (.18, .18, .2), (.42, .42, .45), .45, .9, scale=120, bump=1.0)   # 사슬 갑옷(색 고정, 몸 겹)
+MAIL = mat('mail', (.05, .06, .08) if os.environ.get('HCOL') else (.18, .18, .2), (.16, .17, .2) if os.environ.get('HCOL') else (.42, .42, .45), .45, .9, scale=120, bump=1.0)   # 사슬 갑옷(색 고정, 몸 겹)
 def plate(loc, scale, parent, rot=(0, 0, 0), m=None, layer='armor', lv=2):   # 둥글린 판(가장자리 각이 살아 있는 상자)
     o = part('cube', loc, scale, m or ARM, parent, layer, rot=rot); bv = o.modifiers.new('b', 'BEVEL'); bv.width = .45; bv.segments = 3; bv.limit_method = 'NONE'
     sd = o.modifiers.new('s', 'SUBSURF'); sd.levels = sd.render_levels = lv; return o
@@ -106,7 +106,7 @@ def MORPH(V, W):   # 원작 게임 화면(마을 화면 속 플레이어)처럼 
         v.z = v.z * 1.08 if v.z < hz else v.z + hz * .08
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mhbody.py')).read())
 mage, archer, knight, merchant = CLS == 'mage', CLS == 'archer', CLS == 'knight', CLS in NPCS; NPC = CLS
-mkmesh('skin', BF, SKIN, 'body')
+mkmesh('skin', [f for f in BF if not (knight and any(RG.get(i) == 'foot' for i in f))], SKIN, 'body')
 hp_ = bpiv('headb', 'head', bpos('head'))
 for e in EYE: part('uv_sphere', e + Vector((0, -.004, 0)), (.011, .009, .011), mat('eye', (.05, .05, .08), (.1, .1, .15)), hp_, 'body')
 HC = (mat('grey', (.3, .3, .3), (.55, .55, .55), .8, scale=30) if CLS == 'scholar' else HAIR) if knight or merchant else BLOND
@@ -117,12 +117,49 @@ def scalp(o_off, low):   # 머리카락: 머리 윗부분·뒷부분을 부풀�
     dm = o.modifiers.new('d', 'DISPLACE'); dm.texture = tf; dm.strength = .012; o.modifiers.move(len(o.modifiers) - 1, 0); return o
 if knight:
     scalp(.016, EYE[0].z - .1)   # 목덜미까지 오는 짙은 머리(공식 직업 그림)
+    if os.environ.get('HHELM', '0') == '1':   # 노르만식 투구: 둥근 정수리 + 코가리개
+        hv = [v for i, v in enumerate(V) if RG.get(i) == 'head']
+        top = max(v.z for v in hv); hx_ = sum(v.x for v in hv) / len(hv); hy_ = (min(v.y for v in hv) + max(v.y for v in hv)) / 2
+        hr = (max(v.x for v in hv) - min(v.x for v in hv)) / 2 + .016; ry = (max(v.y for v in hv) - min(v.y for v in hv)) / 2 + .016
+        z0 = EYE[0].z + .012; H = top + .02 - z0
+        lathe((hx_, hy_, z0), (hx_, hy_, top + .03), [(-.012, hr * .97), (0, hr), (H * .45, hr * .985), (H * .78, hr * .8), (H * .95, hr * .42), (H + .012, 0)], ARM, hp_, 'armor', ey=ry / hr, n=24)
+        band(z0 + .006, hr + .005, .022, ARM, hp_, 'armor', ey=(ry + .005) / (hr + .005), x=hx_, y=hy_)   # 이마 띠
+        plate((hx_, hy_ - ry - .006, z0 - .03), (.009, .006, .045), hp_, lv=1)   # 코가리개
     mkmesh('mail', faces('torso', 'hips', 'uarm', 'thigh'), MAIL, 'body', off=.01)
+    def gtrim(nm, fl, off):   # 판 가장자리(경계 정점에 닿은 면 한 줄)를 금으로
+        from collections import Counter
+        ec = Counter(tuple(sorted((f[k], f[(k + 1) % len(f)]))) for f in fl for k in range(len(f)))
+        bv = {i for e, c in ec.items() if c == 1 for i in e}
+        return mkmesh(nm, [f for f in fl if any(i in bv for i in f)], GOLD, 'body', off=off)
+    TRIMS = [('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), .041), ('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .13), .051),
+             ('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), .046), ('cuisse', faces('thigh', cond=lambda v: KZ + .06 < v.z < HZ - .06), .037)]
+    if os.environ.get('HCOL'):
+        for nm, fl, off in TRIMS: gtrim(nm + '_g', fl, off)
     solid(mkmesh('cuirass', faces('torso', cond=lambda v: v.z > WZ - .03), ARM, 'armor', off=.03))
     solid(mkmesh('pauldron', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .13), ARM, 'armor', off=.04))   # 크고 둥근 어깨판
     solid(mkmesh('tasset', faces('hips', 'thigh', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .02), ARM, 'armor', off=.035))
-    solid(mkmesh('gauntlet', faces('forearm', 'hand'), DARK, 'body', off=.016))   # 검은 장갑·정강이(원작 게임 화면: 아덴 마을 기사, lincldb town-aden)
-    solid(mkmesh('greave', faces('shin', 'foot'), DARK, 'body', off=.02))
+    solid(mkmesh('gauntlet', faces('hand'), DARK, 'body', off=.012))   # 가죽 장갑
+    for sd_ in 'LR':
+        sg = 1 if sd_ == 'L' else -1
+        def rad(rg, z0, z1):   # 해당 높이 구간 단면의 중심·반지름
+            vs = [v for i, v in enumerate(V) if RG.get(i) == rg and v.x * sg > 0 and z0 < v.z < z1]
+            cx = sum(v.x for v in vs) / len(vs); cy = sum(v.y for v in vs) / len(vs)
+            return cx, cy, max(((v.x - cx) ** 2 + (v.y - cy) ** 2) ** .5 for v in vs)
+        k_, a_ = bpos('lowerleg01.' + sd_), bpos('foot.' + sd_)
+        lb = bpiv('legb' + sd_, 'lowerleg01.' + sd_, k_)
+        cx0, cy0, r0 = rad('shin', k_.z - .14, k_.z - .06); cx1, cy1, r1 = rad('shin', a_.z + .03, a_.z + .09)
+        limb((cx0, cy0, k_.z - .03), (cx1, cy1, a_.z + .02), r0 + .014, r1 + .014, ARM, lb, 'armor', bulge=.06, ey=1.)   # 정강이 판금(매끈한 통)
+        band(a_.z + .035, r1 + .022, .022, TRIM if False else ARM, lb, 'armor', ey=1., x=cx1, y=cy1)
+        fb = bpiv('footb' + sd_, 'foot.' + sd_, a_)
+        fv = [v for i, v in enumerate(V) if RG.get(i) == 'foot' and v.x * sg > 0]
+        lo_ = Vector([min(v[k] for v in fv) for k in range(3)]); hi_ = Vector([max(v[k] for v in fv) for k in range(3)]); c_ = (lo_ + hi_) / 2; h_ = (hi_ - lo_) / 2
+        plate((c_.x, c_.y, c_.z + .004), (h_.x * 1.45 + .012, h_.y * 1.3 + .012, h_.z * 1.35 + .012), fb)   # 쇠 장화(발 전체 덮개)
+        if os.environ.get('HDBG'): print('FOOT', sd_, tuple(round(x, 3) for x in lo_), tuple(round(x, 3) for x in hi_))
+        vb = bpiv('vamb' + sd_, 'lowerarm01.' + sd_, bpos('lowerarm01.' + sd_))
+        e_, w_ = bpos('lowerarm01.' + sd_), bpos('wrist.' + sd_)
+        vs = [v for i, v in enumerate(V) if RG.get(i) == 'forearm' and v.x * sg > 0]
+        fr = max((Vector((v.x, v.y, 0)) - Vector((e_.x + (w_.x - e_.x) * .5, e_.y + (w_.y - e_.y) * .5, 0))).length for v in vs) * .8
+        limb(e_ + (w_ - e_) * .12, w_ - (w_ - e_) * .02, fr + .012, fr * .8 + .012, ARM, vb, 'armor', bulge=.05)   # 팔 판금
     solid(mkmesh('knee', faces('thigh', 'shin', cond=lambda v: abs(v.z - KZ) < .055 and v.y < -.0), ARM, 'armor', off=.032))
     mkmesh('mailskirt', [f for f in FG['helper-skirt'] if all(V[i].z > KZ + .1 for i in f)], MAIL, 'body', off=.004)
     mkmesh('tabard', [f for f in FG['helper-skirt'] if all(V[i].z > KZ - .02 and abs(V[i].x) < .075 and V[i].y < 0 for i in f)], CLOTH, 'body', off=.02)
@@ -290,13 +327,31 @@ hx, hy, hz = HR
 wp = pivot('wep', HR, bpiv('wepb', 'wrist.R', HR))
 if knight:
     for i, L in enumerate((.18, .26, .31, .34)):   # 게임 wlen 18/26/31/34 에 맞춘 길이 단계
-        bl = L * 2.4
-        w_ = .018 + i * .003   # 날: 끝으로 가늘어지는 납작한 칼날(두께 x, 너비 z)
-        lathe((hx, hy - .04, hz + .02), (hx, hy - .04 - bl, hz + .02), [(0, w_), (bl * .8, w_ * .85), (bl, .002)], WEP, wp, f'w{i}', ey=2.2, n=8, lv=1)
-        lathe((hx - .08 - i * .01, hy - .04, hz + .01), (hx + .08 + i * .01, hy - .04, hz + .01), [(0, .012), (.02, .02), (.14 + i * .02, .02), (.16 + i * .02, .012)], WEP, wp, f'w{i}', n=8, lv=1)   # 코등이
+        bl = L * 3.0 + .12
+        w_ = .022 + i * .003   # 날: 끝으로 가늘어지는 납작한 칼날(두께 x, 너비 z)
+        y0 = hy - .055
+        lathe((hx, y0, hz + .02), (hx, y0 - bl, hz + .02), [(0, w_), (bl * .82, w_ * .9), (bl, .002)], WEP, wp, f'w{i}', ey=2.6, n=8, lv=1)
+        lathe((hx - .085 - i * .01, y0, hz + .02), (hx + .085 + i * .01, y0, hz + .02), [(0, .008), (.012, .014), (.17 + i * .02 - .012, .014), (.17 + i * .02, .008)], WEP, wp, f'w{i}', n=8, lv=1)   # 코등이
+        lathe((hx, y0 + .005, hz + .02), (hx, y0 + .11, hz + .02), [(0, .014), (.1, .013)], WEP, wp, f'w{i}', n=8, lv=1)   # 손잡이
+        part('uv_sphere', (hx, y0 + .125, hz + .02), (.02, .02, .02), WEP, wp, f'w{i}')   # 자루 끝
     sb = bpiv('shb', 'lowerarm01.L', FL)
-    sh_o = lathe(FL + Vector((.06, 0, 0)), FL + Vector((.13, 0, 0)), [(0, .17), (.012, .18), (.035, .155), (.06, .07), (.07, .0)], ARM, sb, 'armor', n=24)   # 방패: 세로로 긴 볼록 방패
-    sh_o.scale = (1.4, 1, 1); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new('kite'); bm = bmesh.new()   # 연 모양 방패: 위는 둥근 어깨, 아래는 뾰족
+    pts = [(-.17 * math.cos(math.pi * k / 14), .2 + .05 * math.sin(math.pi * k / 14)) for k in range(15)]
+    pts += [(.17 * (1 - u) ** 1.25, .2 - .6 * u) for u in [k / 14 for k in range(1, 15)]]
+    pts += [(-.17 * (1 - u) ** 1.25, .2 - .6 * u) for u in [k / 14 for k in range(13, 0, -1)]]
+    vf = [bm.verts.new((.03 * (y_ / .17) ** 2, y_, z_)) for y_, z_ in pts]
+    fc = bm.faces.new(vf); bmesh.ops.triangulate(bm, faces=[fc]); bm.to_mesh(me); bm.free()
+    so = bpy.data.objects.new('kite', me); sc.collection.objects.link(so); me.materials.append(ARM)
+    for pl in me.polygons: pl.use_smooth = True
+    m1 = so.modifiers.new('t', 'SOLIDIFY'); m1.thickness = .022; m1.offset = 0
+    m2 = so.modifiers.new('b', 'BEVEL'); m2.width = .008; m2.segments = 3; m2.limit_method = 'ANGLE'
+    e_, w_ = bpos('lowerarm01.L'), bpos('wrist.L'); zA = (e_ - w_).normalized(); xA = (Vector((1, 0, 0)) - zA * zA.x).normalized(); yA = zA.cross(xA)
+    so.matrix_world = Matrix((xA, yA, zA)).transposed().to_4x4(); so.location = FL + xA * .07 - zA * .03
+    bpy.context.view_layer.update()
+    so.parent = sb; so.matrix_parent_inverse = sb.matrix_world.inverted(); LAYER[so.name] = 'armor'
+    for nm_, lc, sz in (('cv', (.024, 0, .0), (.006, .02, .17)), ('ch', (.024, 0, .09), (.006, .11, .02))):   # 방패 문장: 남색 십자(방패 좌표)
+        pc = plate((0, 0, 0), sz, sb, m=TRIM, layer='body', lv=1); pc.matrix_world = so.matrix_world @ Matrix.Translation(lc) @ Matrix.Diagonal((*sz, 1)); bpy.context.view_layer.update()
+    gb = part('uv_sphere', (0, 0, 0), (1, 1, 1), GOLD, sb, 'body'); gb.matrix_world = so.matrix_world @ Matrix.Translation((.03, 0, .09)) @ Matrix.Diagonal((.012, .03, .03, 1))
 elif archer:   # 활: 왼손, 회색(무기 색)
     lx, ly, lz = HL
     bw = pivot('bow', HL, bpiv('bowb', 'wrist.L', HL))
@@ -372,7 +427,7 @@ light('key', (45, 0, -65), EV('HKEY', 4.8), (1, .93, .8)); light('sun', (45, 0, 
 sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.7, .72, .75, 1); bg.inputs['Strength'].default_value = .15
 sc.view_settings.view_transform = 'Standard'
-sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('HSAMP', 32)); sc.cycles.device = 'CPU'; sc.cycles.use_denoising = True
 sc.render.film_transparent = True; sc.render.resolution_x = sc.render.resolution_y = SIZE * 2;   # 2배로 렌더 → 묶을 때 선명하게 줄임
 sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
@@ -382,6 +437,13 @@ ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], '
 ANIMS.pop('cast') if not (mage or archer) else None
 if os.environ.get('HANIMS'): ANIMS = {k: v for k, v in ANIMS.items() if k in os.environ['HANIMS'].split(',')}   # 일부 동작만(기존 렌더 폴더에 덧붙이기)
 objs = [ob for ob in sc.objects if ob.name in LAYER]
+if os.environ.get('HSHOW'):
+    d = int(os.environ.get('HSHOW')); pose('idle', 0); root.rotation_euler = (FALL, 0, R(d * 45)); sc.frame_set(1)
+    for ob in objs: ob.is_holdout = False; ob.hide_render = LAYER[ob.name].startswith('w') and LAYER[ob.name] != 'w2'
+    cam.data.ortho_scale = 2.15; cam.location = (0, -10, 10 * math.tan(R(10)) + .98); cam.rotation_euler = (R(80), 0, 0)
+    bg.inputs['Color'].default_value = (.5, .62, .82, 1); bg.inputs['Strength'].default_value = .9
+    bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 0, 0)); gp = bpy.context.object; gp.is_shadow_catcher = True
+    sc.render.resolution_x, sc.render.resolution_y = 900, 1200; sc.render.filepath = f'{OUT}/show.png'; bpy.ops.render.render(write_still=True); print('show', OUT); sys.exit(0)
 for d in DIRS:
     root.rotation_euler = (0, 0, R(d * 45))
     for an, ts in ANIMS.items():
