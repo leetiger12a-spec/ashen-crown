@@ -71,7 +71,11 @@ const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.i
 
 const PAL = STYLE.pal;
 
+// 한 번에 굽기(로딩·시험용). 게임 중에는 bakeChunkGen 을 프레임마다 조금씩 진행(한 줄마다 멈춤)
 export function bakeChunk(cx: number, cy: number): Texture | null {
+  const it = bakeChunkGen(cx, cy); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+}
+export function* bakeChunkGen(cx: number, cy: number): Generator<void, Texture | null> {
   const c = document.createElement('canvas'); c.width = CH; c.height = CH;
   const g = c.getContext('2d')!, img = g.createImageData(CH, CH), d = img.data;
   let any = false; const kk = new Uint8Array(CH * CH).fill(255);   // 픽셀별 지형(경계 섞기용)
@@ -169,18 +173,19 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       if (k !== 2) { const D = STYLE.desat, lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * D; gg += (lm - gg) * D; b += (lm - b) * D; }
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
+    yield;
   }
   if (!any) return null;
-  edgeBlend(d, kk, CH, STYLE.edgeR);
-  for (let i = 0; i < STYLE.soften; i++) soften(d, CH);
+  yield* edgeBlend(d, kk, CH, STYLE.edgeR);   // 흐림도 64줄마다 멈춤(한 단계가 길어 휴대폰에서 끊김)
+  for (let i = 0; i < STYLE.soften; i++) yield* soften(d, CH);
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
 }
 
 // 1-2-1 흐림(가장자리는 자기 픽셀로 채움, 알파는 그대로)
-function soften(d: Uint8ClampedArray, n: number) {
+function* soften(d: Uint8ClampedArray, n: number) {
   const s = new Uint8ClampedArray(d), K = [1, 2, 1];
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+  for (let y = 0; y < n; y++) { if (!(y & 63)) yield; for (let x = 0; x < n; x++) {
     const o = (y * n + x) * 4; if (!s[o + 3]) continue;
     let r = 0, g = 0, b = 0, w = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -189,26 +194,26 @@ function soften(d: Uint8ClampedArray, n: number) {
       r += s[q] * k; g += s[q + 1] * k; b += s[q + 2] * k; w += k;
     }
     d[o] = r / w; d[o + 1] = g / w; d[o + 2] = b / w;
-  }
+  } }
 }
 
 // 지형이 바뀌는 곳 주변(반지름 R)만 큰 상자 흐림과 섞음 → 풀·모래·물 경계가 번지듯 이어짐
-function boxBlur(src: Float32Array, n: number, ch: number, R: number) {
+function* boxBlur(src: Float32Array, n: number, ch: number, R: number): Generator<void, Float32Array> {
   const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
-  for (let y = 0; y < n; y++) for (let c = 0; c < ch; c++) { let acc = 0, cnt = 0; for (let x = -R; x < n + R; x++) { if (x + R < n) { acc += src[(y * n + Math.min(n - 1, x + R)) * ch + c]; cnt++; } if (x - R - 1 >= 0) { acc -= src[(y * n + x - R - 1) * ch + c]; cnt--; } if (x >= 0 && x < n) tmp[(y * n + x) * ch + c] = acc / cnt; } }
-  for (let x = 0; x < n; x++) for (let c = 0; c < ch; c++) { let acc = 0, cnt = 0; for (let y = -R; y < n + R; y++) { if (y + R < n) { acc += tmp[(Math.min(n - 1, y + R) * n + x) * ch + c]; cnt++; } if (y - R - 1 >= 0) { acc -= tmp[((y - R - 1) * n + x) * ch + c]; cnt--; } if (y >= 0 && y < n) out[(y * n + x) * ch + c] = acc / cnt; } }
+  for (let y = 0; y < n; y++) for (let c = 0; c < ch; c++) { if (!c && !(y & 63)) yield; let acc = 0, cnt = 0; for (let x = -R; x < n + R; x++) { if (x + R < n) { acc += src[(y * n + Math.min(n - 1, x + R)) * ch + c]; cnt++; } if (x - R - 1 >= 0) { acc -= src[(y * n + x - R - 1) * ch + c]; cnt--; } if (x >= 0 && x < n) tmp[(y * n + x) * ch + c] = acc / cnt; } }
+  for (let x = 0; x < n; x++) for (let c = 0; c < ch; c++) { if (!c && !(x & 63)) yield; let acc = 0, cnt = 0; for (let y = -R; y < n + R; y++) { if (y + R < n) { acc += tmp[(Math.min(n - 1, y + R) * n + x) * ch + c]; cnt++; } if (y - R - 1 >= 0) { acc -= tmp[((y - R - 1) * n + x) * ch + c]; cnt--; } if (y >= 0 && y < n) out[(y * n + x) * ch + c] = acc / cnt; } }
   return out;
 }
-function edgeBlend(d: Uint8ClampedArray, kk: Uint8Array, n: number, R: number) {
+function* edgeBlend(d: Uint8ClampedArray, kk: Uint8Array, n: number, R: number) {
   const e = new Float32Array(n * n), col = new Float32Array(n * n * 3);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (!x && !(y & 63)) yield;
     const i = y * n + x, k = kk[i]; if (k === 255) continue;
     const kr = x + 1 < n ? kk[i + 1] : k, kd = y + 1 < n ? kk[i + n] : k;
     if ((kr !== 255 && kr !== k) || (kd !== 255 && kd !== k)) e[i] = 1;
     col[i * 3] = d[i * 4]; col[i * 3 + 1] = d[i * 4 + 1]; col[i * 3 + 2] = d[i * 4 + 2];
   }
-  const eb = boxBlur(e, n, 1, R), cb = boxBlur(col, n, 3, Math.round(R * .7));
-  for (let i = 0; i < n * n; i++) {
+  const eb = yield* boxBlur(e, n, 1, R), cb = yield* boxBlur(col, n, 3, Math.round(R * .7));
+  for (let i = 0; i < n * n; i++) { if (!(i & 32767)) yield;
     if (kk[i] === 255) continue; let w = Math.min(1, eb[i] * R * 1.2); if (w <= 0) continue;
     const lo = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11, lb = cb[i * 3] * .3 + cb[i * 3 + 1] * .59 + cb[i * 3 + 2] * .11;
     if (lb > lo + 6) w *= STYLE.edgeBrightCut;   // 밝은 쪽 색이 어두운 땅으로 번지면 빛나는 띠가 됨 → 약하게
