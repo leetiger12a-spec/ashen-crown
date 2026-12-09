@@ -3,7 +3,8 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, PET, petMul, petCost, petPick } from './data/balance';
+import * as PE from './game/pet';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize } from './rot';
@@ -53,6 +54,13 @@ function setLine() {
   const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
   return `<p class="setl">${rows.join('') || '<span>같은 단계 장비를 2개 · 4개 맞추면 세트 효과 (기사단 · 은빛 맹세 · 잿불)</span>'}</p>`;
 }
+/** 05 동료 칸(스킬 창 아래) */
+function petCard() {
+  const lv = P.pet.lv, top = lv >= PET.max, c = petCost(lv);
+  if (lv < 1) return `<h3>동료</h3><ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}에 합류합니다. 따라다니며 같은 적을 물고 주변 전리품을 대신 줍습니다.`, '')}</ul>`;
+  return `<h3>동료</h3><ul>${row('#ffb070', `<b>잿불 새끼늑대</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? ' · 최고 단계' : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
+    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>강화 ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
+}
 function renderPanel() {
   let h = '';
   if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div><ul class="help">
@@ -62,6 +70,7 @@ function renderPanel() {
     <li><b>퀘스트</b> 왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료</li>
     <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
+    <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계)</li>
     <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(30층, 층마다 90초)과 잿불 균열(하루 2회, 120초)</li>
     <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
     <li><b>지하 성채</b> 무너진 성채 북쪽의 보랏빛 포털(Lv 18 이상). 구울·타락한 근위병, 가장 깊은 곳에 잿빛 왕 모르반. 장비 등급이 한 단계 높게 나옴</li>
@@ -81,7 +90,7 @@ function renderPanel() {
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p>
-    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>`;
+    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
   if (pmode === 'col') {
     const b = S.colBonus();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
@@ -184,6 +193,8 @@ function act(a: string, v?: string) {
   else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'att') G.claimAttend();
+  else if (a === 'petUp') PE.petUp();
+  else if (a === 'petTog') PE.petToggle();
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }
@@ -402,5 +413,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

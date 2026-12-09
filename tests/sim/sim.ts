@@ -11,6 +11,8 @@ type G = [string, number, number] | null;
 const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5 };
 const colOf = (t: number) => COLS.flatMap((c, i) => c.req.every(([id, g]) => TIER[id] <= t && g <= 1) ? c.req.map((_, j) => `${i}:${j}`) : []);
 const g = (x: G): Gear | null => x && { id: x[0], e: x[1], g: x[2] };
+// 05 동료 A/B: PET=0(기본, 동료 쉬게 함) · PET=10(최고 단계)
+const PET_LV = +(process.env.PET || 0), PET_SAVE = PET_LV ? { lv: PET_LV, on: true } : { lv: 1, on: false };
 const BANDS: [string, number, G, G, G, G][] = [
   ['rat', 4, ['dagger', 0, 0], ['leather', 0, 0], null, null],
   ['wolf', 7, ['sword', 0, 0], ['leather', 2, 0], null, null],
@@ -31,12 +33,12 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; sim: number; calc: number; ratio: number; stuck: number; deaths: number; red: number; why: string[]; errs: number }[] = [];
 try {
-  for (const cls of Object.keys(CLS) as (keyof typeof CLS)[]) for (const [k, lv, w, a, r, n] of BANDS.filter(x => ONLY ? ONLY.includes(x[0]) : !CH2.includes(x[0]))) {
+  for (const cls of (Object.keys(CLS) as (keyof typeof CLS)[]).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) for (const [k, lv, w, a, r, n] of BANDS.filter(x => ONLY ? ONLY.includes(x[0]) : !CH2.includes(x[0]))) {
     const col = colOf(Math.max(TIER[w![0]], TIER[a![0]])), eq = { wep: g(w), arm: g(a), ring: g(r), neck: g(n) };
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
     // 02 측정(sim24)과 같은 저장본: 물약 500, 일일·출석 미완료 상태, 밸런스 버전 1
-    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false } }));
+    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false }, pet: PET_SAVE }));
     const res = await page.evaluate(async ([k, MIN]) => {
       const { S } = (window as any).__game, P = S.P, home = () => S.mons.find((m: any) => m.key === k);
       P.x = home().sx; P.y = home().sy; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true;

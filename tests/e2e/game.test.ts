@@ -368,3 +368,51 @@ test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('05 동료: Lv 5 합류 · 따라가기·순간이동 · 대상 공격 · 전리품 줍기 · 강화·끄기 · 저장', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 4, xp: 0, gold: 10000 }));
+  const r = await page.evaluate(() => {
+    const { S, PE } = (window as any).__game, P = S.P;
+    const before = P.pet.lv;
+    S.gainXp(99999);   // Lv 5 이상으로
+    const joined = P.pet.lv, lvNow = P.lv;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const d1 = Math.hypot(PE.PT.x - P.x, PE.PT.y - P.y);
+    P.x += 12; for (let t = 0; t < .2; t += .05) S.update(.05);   // 멀어지면 순간이동
+    const d2 = Math.hypot(PE.PT.x - P.x, PE.PT.y - P.y);
+    // 대상 공격: 가까운 몬스터를 주인 대상으로, 주인은 공격하지 않게 쿨다운 고정
+    const m = S.mons.filter((x: any) => !x.dead && !x.d.boss).sort((a: any, c: any) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(c.x - P.x, c.y - P.y))[0];
+    P.x = m.x + 2; P.y = m.y; m.hp = m.mhp = 99999; m.d = { ...m.d, atk: 0 }; P.tgt = m; PE.PT.x = P.x; PE.PT.y = P.y;
+    let petHit = false; const h0 = m.hp;
+    for (let t = 0; t < 4; t += .05) { P.cd = 9; P.path = []; P.hp = S.maxHp(); S.update(.05); if (m.hp < h0) { petHit = true; break; } }
+    P.tgt = null;
+    // 줍기: 주인 곁 3칸에 골드
+    const g0 = P.gold; S.loots.push({ x: P.x + 2.5, y: P.y, gold: 77, t: 0, uid: 987654 });
+    for (let t = 0; t < 3 && S.loots.some((l: any) => l.uid === 987654); t += .05) { P.hp = S.maxHp(); P.path = []; S.update(.05); }
+    const picked = !S.loots.some((l: any) => l.uid === 987654), gGain = P.gold - g0, dbg = JSON.stringify({ on: PE.petOn(), dead: P.dead, pt: [PE.PT.x, PE.PT.y, PE.PT.loot], p: [P.x, P.y], tgt: !!P.tgt });
+    // 강화·끄기
+    const gUp = P.gold, up = PE.petUp(), lv2 = P.pet.lv, cost = gUp - P.gold;
+    PE.petToggle(); const off = !P.pet.on && !PE.petOn();
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    return { dbg, before, joined, lvNow, d1, d2, petHit, picked, gGain, up, lv2, cost, off, sv: sv.pet };
+  });
+  assert.equal(r.before, 0, 'Lv 4 미합류'); assert.ok(r.lvNow >= 5); assert.equal(r.joined, 1, 'Lv 5 합류');
+  assert.ok(r.d1 < 2.5, `따라옴 ${r.d1.toFixed(2)}`); assert.ok(r.d2 < 2, `순간이동 ${r.d2.toFixed(2)}`);
+  assert.ok(r.petHit, '동료가 대상 공격');
+  assert.ok(r.picked && r.gGain >= 77, `동료가 줍기 ${r.gGain} ${r.dbg}`);
+  assert.ok(r.up && r.lv2 === 2 && r.cost === 300, `강화 ${r.lv2} ${r.cost}`);
+  assert.ok(r.off, '쉬게 하기'); assert.deepEqual(r.sv, { lv: 2, on: false }, '저장');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('05 동료: 옛 저장본(Lv 20, pet 없음)은 불러올 때 합류 · 스킬 창 동료 칸', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 20, gold: 500 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  const lv = await page.evaluate(() => (window as any).__game.S.P.pet.lv);
+  await page.click('button[data-v=skill]');
+  const txt = await page.textContent('#panel');
+  assert.equal(lv, 1); assert.match(txt!, /잿불 새끼늑대/); assert.match(txt!, /강화 300G/);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

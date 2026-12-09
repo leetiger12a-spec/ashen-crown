@@ -11,6 +11,9 @@ import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, tor
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
 import { P, NPC, START, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
+import { PT, petOn } from '../game/pet';
+/** 05 동료 임시 그림: 늑대 시트 재사용 → 새 시트가 생기면 이 키만 바꾼다 */
+const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
 import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
@@ -51,7 +54,7 @@ export class Scene {
   statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
-  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][] } | null = null; lootS = new Map<number, Sprite>();
+  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][] } | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   folkS: { c: Container; say: Text; t: number; i: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
@@ -423,6 +426,17 @@ export class Scene {
       if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
+    // 05 동료(잿불 새끼늑대)
+    if (!this.petE) { this.petE = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), d: 0, px: PT.x, py: PT.y }; this.petE.sh.anchor.set(.5); this.objs.addChild(this.petE.s); this.decal.addChild(this.petE.sh); }
+    { const e = this.petE, on = petOn() && PT.shown; e.s.visible = on; e.sh.visible = on;
+      if (on) {
+        const p = iso(PT.x, PT.y), sh8 = sheetFor(PET_SHEET, this.sheets), mv = Math.hypot(PT.x - e.px, PT.y - e.py) > .001;
+        if (sh8) { e.d = PT.atkA > 0 && P.tgt ? dir8(P.tgt.x - PT.x, P.tgt.y - PT.y, e.d) : mv ? dir8(PT.x - e.px, PT.y - e.py, e.d) : e.d; e.s.texture = sh8.fr[e.d][sheetCol(PT, mv)]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * PET_SCALE); }
+        else { const fr = this.monTex[PET_SHEET], art = fr[PT.atkA > 0 ? 4 : mv ? Math.floor(PT.anim * 8) % 4 : Math.floor(PT.anim * 3) % 4]; e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.scale.set(PET_SCALE * (PT.x > e.px ? 1 : -1), PET_SCALE); }
+        e.s.tint = PET_TINT; e.s.position.set(p.x, p.y); e.s.zIndex = PT.x + PT.y; e.px = PT.x; e.py = PT.y;
+        const ss = MD.wolf.sz * 2.6 * PET_SCALE * .6; e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2);
+        if (Math.random() < dt * 2) this.emit(p.x, p.y - 8, 6, { c: 0xff8a3d, spd: 6, up: 20, life: .8, size: .1, g: -8 });   // 잿불 불티
+      } }
     // 전리품
     const live = new Set<number>();
     for (const l of loots) {

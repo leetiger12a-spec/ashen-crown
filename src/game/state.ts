@@ -4,6 +4,7 @@ import { CAST_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
+import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
 
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
@@ -37,13 +38,13 @@ export const P = {
   att: { day: 0, date: '' }, ts: 0, kills: 0,
   opt: { hp: .5, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
-  tower: { best: 0 }, rift: { date: '', n: 0 },            // 04 첨탑 최고 층, 균열 오늘 입장 수
+  tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0, buffT: 0, buffM: 0,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -113,8 +114,15 @@ export function gainXp(v: number) {
     P.xp -= need(P.lv); P.lv++; P.hp = maxHp(); P.mp = maxMp();
     hooks.msg(`레벨 업! Lv ${P.lv} 달성`, '#4fd1a5'); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: 'LEVEL UP', c: '#7fffd0', big: true });
     const sk = mySkills().find(s => s.lv === P.lv); if (sk) hooks.msg(`새 스킬 습득: ${sk.n}`, '#ffd27a');
-    hooks.event('level'); save();
+    hooks.event('level'); petJoin(); save();
   }
+}
+/** 05 동료 공격: 타격 정지·밀림 없이 피해만 */
+export function hitPet(m: Mon, v: number) {
+  if (m.dead) return;
+  m.hp -= v; m.hit = .1; if (m.st !== 'chase') m.st = 'chase'; P.cT = 6;
+  fx.push({ k: 'num', x: m.x, y: m.y, s: String(v), c: '#ffb070' });
+  if (m.hp <= 0) kill(m);
 }
 function hitMon(m: Mon, r: { v: number; cr: boolean }) {
   if (m.dead) return;
@@ -370,7 +378,7 @@ function autoHunt(dt: number) {
   // 마을 안: 퀘스트 진행이면 첫 사냥터로, 일반 자동 사냥이면 거점·가까운 사냥감으로 (예전에는 제자리에 멈춤)
   if (zoneOf(P.x, P.y) === 0) { if (!P.path.length) { if (P.qAuto) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } else seekHunt(); } return; }
   let bl: Loot | null = null, bd = cls().range ? 7 : 4;   // 원거리 직업은 멀리 떨어진 전리품도 주우러 감
-  for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
+  if (!petOn()) for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
   if (bl) {
     // 갈 수 없거나 3초 안에 못 줍는 전리품은 포기
     if (lootT.uid !== bl.uid) { lootT.uid = bl.uid; lootT.t = 0; } lootT.t += .3;
@@ -443,18 +451,7 @@ function upPlayer(dt: number) {
   if (P.mv) P.walk += dt;
   if (P.auto) autoHunt(dt);
   if (P.npc && dist(P, NPC) < 1.5) { P.npc = false; P.path = []; hooks.event('talk'); if (!P.qAuto) hooks.shop(); }
-  for (let i = loots.length - 1; i >= 0; i--) {
-    const l = loots[i];
-    if (dist(P, l) < .6) {
-      loots.splice(i, 1);
-      if (l.gold) { P.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
-      else if (l.id) {
-        if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
-        else { const g = l.g || 0; addGear(l.id, g); hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
-      }
-      hooks.dirty();
-    }
-  }
+  for (let i = loots.length - 1; i >= 0; i--) if (dist(P, loots[i]) < .6) pickLoot(i);
   portalCd -= dt;
   for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
   const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; hooks.zone(z); }
@@ -545,6 +542,17 @@ export function moving(m: Mon) { return m.st !== 'idle' || m.tx !== null; }
 // 게임 시간 기준 예약 실행 (브라우저 타이머 대신: 경직·백그라운드·시뮬레이션에서도 정확)
 const timers: { t: number; fn: () => void }[] = [];
 export function later(sec: number, fn: () => void) { timers.push({ t: clock + sec, fn }); }
+/** 전리품 줍기(주인·05 동료 공용) */
+export function pickLoot(i: number) {
+  const l = loots[i]; if (!l) return;
+  loots.splice(i, 1);
+  if (l.gold) { P.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
+  else if (l.id) {
+    if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
+    else { const g = l.g || 0; addGear(l.id, g); hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
+  }
+  hooks.dirty();
+}
 export function update(dt: number) {
   if (feel.stop > 0) { feel.stop -= dt; return; }
   clock += dt;
@@ -558,6 +566,7 @@ export function update(dt: number) {
   }
   for (const m of mons) upMon(m, dt);
   arenaTick(dt);
+  petTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
     if (!p.enemy) {
@@ -606,7 +615,7 @@ export function load() {
       for (const k of SAVE_KEYS) if (s[k] !== undefined) (P as Record<string, unknown>)[k] = s[k];
       // 예전 저장본: 등급 없는 장비는 일반
       for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
-      if (!CLS[P.cls]) P.cls = 'knight'; applyClass();
+      if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
