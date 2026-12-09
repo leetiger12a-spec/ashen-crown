@@ -60,3 +60,9 @@ export const riftReward = (lv: number, kills: number) => {
   const s = Math.min(1, kills / riftPar(lv));
   return { xp: Math.round(huntXpMin(lv) * RIFT.rewMin * s), gold: Math.round(huntGoldMin(lv) * RIFT.rewMin * s) };
 };
+
+/** 05 동료(잿불 새끼늑대): 무적, 주인 따라가기·공격 보조·줍기. docs/design/05-companion.md 3장 */
+export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2 };
+export const petMul = (lv: number) => +(0.08 + 0.02 * lv).toFixed(2);   // 주인 공격력 대비 피해 배율 10%~28%
+export const petCost = (lv: number) => 300 * lv * lv;                   // lv → lv+1 강화 골드 (합계 85,500)
+export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍기 반경(주인 기준 칸)

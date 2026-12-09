@@ -127,7 +127,7 @@ export const ATTEND: Reward[] = [
 ];
 
 // 업적: 평생 누적 기록 기준, 한 번만 받음
-export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower';
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
@@ -149,4 +149,5 @@ export const ACH: AchDef[] = [
   { id: 'dun', n: '심연으로 · 지하 성채 입장', k: 'dun', c: 1, r: { gold: 2000, items: { red: 20, blue: 10 } } },
   { id: 't10', n: '첨탑의 도전자 · 잿불 첨탑 10층', k: 'tower', c: 10, r: { gold: 3000, items: { sa: 1 } } },
   { id: 't30', n: '첨탑의 주인 · 잿불 첨탑 30층', k: 'tower', c: 30, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
+  { id: 'pet10', n: '든든한 동료 · 잿불 새끼늑대 10단계', k: 'pet', c: 10, r: { gold: 5000, items: { sa: 1 } } },
 ];
