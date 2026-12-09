@@ -129,7 +129,9 @@ function kill(m: Mon) {
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
-function hurtP(r: { v: number; cr: boolean }) {
+export const dmgStat: Record<string, number> = {};   // 시뮬레이션용: 피해 출처별 누적(보스 평타·소환수 평타·일반 몹·장판·투사체)
+function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
+  dmgStat[src] = (dmgStat[src] || 0) + r.v;
   if (P.dead) return;
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
@@ -301,9 +303,10 @@ function seekHunt(): boolean {
   for (const m of cand.slice(0, 6)) { if (setPath(m.x, m.y)) return true; skipMon.set(m.id, clock + 8); }
   return false;
 }
+let bossTgt: Mon | null = null;   // 자동 전투 중 싸우던 보스
 function giveUp(m: Mon) { skipMon.set(m.id, clock + 8); P.tgt = null; P.path = []; }
 export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC.y + .8); }
-export function clickGround(x: number, y: number) { P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
+export function clickGround(x: number, y: number) { bossTgt = null; P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
@@ -328,7 +331,10 @@ function autoHunt(dt: number) {
   unstick();
   if (dodge()) return;
   // 보스를 치는 중 소환수가 붙으면 소환수부터 정리
-  if (P.tgt?.d.boss) { const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
+  if (P.tgt?.d.boss) { bossTgt = P.tgt; const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
+  // 소환수를 정리했거나 물러나며 대상을 놓쳤으면 싸우던 보스로 돌아감(원거리 직업이 보스를 버리고 떠나던 문제)
+  if (bossTgt && (bossTgt.dead || dist(P, bossTgt) > 16)) bossTgt = null;
+  if (P.auto && bossTgt && (!P.tgt || P.tgt.dead)) clickMon(nearestMon(2.2, m => !!m.tmp) || bossTgt);   // 붙은 소환수 먼저, 없으면 보스
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
@@ -503,11 +509,11 @@ function upMon(m: Mon, dt: number) {
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
-    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def())); }); }
+    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);
       m.br -= dt;
-      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = BOSS.bolt[m.rage ? 1 : 0]; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 1.6, a: m.d.atk * .9 * (BOSS.atkMul[m.key] || 1), enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
+      if (m.br <= 0 && d < 7 && d > 1.8) { m.br = BOSS.bolt[m.rage ? 1 : 0]; hooks.sfx('breath'); proj.push({ x: m.x, y: m.y, z: 70, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .9 * (BOSS.atkMul[m.key] || 1), enemy: true, pk: m.key === 'lich' ? 'bolt' : undefined }); }
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
@@ -532,7 +538,7 @@ export function update(dt: number) {
   const mv = Math.hypot(P.x - ox, P.y - oy); if (mv < 1) { stepD += mv; if (stepD > .62) { stepD = 0; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); } }   // 발소리: 마을·성채·왕도는 돌바닥
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
-    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5));
+    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5), 'haz');
     if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c }); else fx.push({ k: 'boom', x: h.x, y: h.y });
   }
   for (const m of mons) upMon(m, dt);
@@ -550,7 +556,7 @@ export function update(dt: number) {
       else { p.x += dx / d * s; p.y += dy / d * s; }
     } else {
       p.x += p.vx! * dt; p.y += p.vy! * dt; p.z += (30 - p.z) * Math.min(1, dt * 3);
-      if (Math.hypot(p.x - P.x, p.y - P.y) < .55) { hurtP(roll(p.a!, def() * .5)); fx.push({ k: 'boom', x: p.x, y: p.y }); proj.splice(i, 1); }
+      if (Math.hypot(p.x - P.x, p.y - P.y) < .55) { hurtP(roll(p.a!, def() * .5), 'proj'); fx.push({ k: 'boom', x: p.x, y: p.y }); proj.splice(i, 1); }
       else if (p.t > 1.6) proj.splice(i, 1);
     }
   }
