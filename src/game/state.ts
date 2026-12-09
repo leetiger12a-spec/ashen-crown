@@ -129,7 +129,9 @@ function kill(m: Mon) {
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
-function hurtP(r: { v: number; cr: boolean }) {
+export const dmgStat: Record<string, number> = {};   // 시뮬레이션용: 피해 출처별 누적(보스 평타·소환수 평타·일반 몹·장판·투사체)
+function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
+  dmgStat[src] = (dmgStat[src] || 0) + r.v;
   if (P.dead) return;
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
@@ -507,7 +509,7 @@ function upMon(m: Mon, dt: number) {
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
-    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def())); }); }
+    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);
       m.br -= dt;
@@ -536,7 +538,7 @@ export function update(dt: number) {
   const mv = Math.hypot(P.x - ox, P.y - oy); if (mv < 1) { stepD += mv; if (stepD > .62) { stepD = 0; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); } }   // 발소리: 마을·성채·왕도는 돌바닥
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
-    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5));
+    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5), 'haz');
     if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c }); else fx.push({ k: 'boom', x: h.x, y: h.y });
   }
   for (const m of mons) upMon(m, dt);
@@ -554,7 +556,7 @@ export function update(dt: number) {
       else { p.x += dx / d * s; p.y += dy / d * s; }
     } else {
       p.x += p.vx! * dt; p.y += p.vy! * dt; p.z += (30 - p.z) * Math.min(1, dt * 3);
-      if (Math.hypot(p.x - P.x, p.y - P.y) < .55) { hurtP(roll(p.a!, def() * .5)); fx.push({ k: 'boom', x: p.x, y: p.y }); proj.splice(i, 1); }
+      if (Math.hypot(p.x - P.x, p.y - P.y) < .55) { hurtP(roll(p.a!, def() * .5), 'proj'); fx.push({ k: 'boom', x: p.x, y: p.y }); proj.splice(i, 1); }
       else if (p.t > 1.6) proj.splice(i, 1);
     }
   }
