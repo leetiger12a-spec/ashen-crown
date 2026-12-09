@@ -311,3 +311,60 @@ test('군주: 지휘의 함성으로 10초간 공격력 25% 증가, 자동 사�
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('04 잿불 첨탑: 1층 입장 → 모두 처치 → 보상·2층 진행 → 나가기는 마을, 저장 좌표도 마을', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, wep: { id: 'sword', e: 3, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P, g0 = P.gold;
+    const ok = AR.enterTower(), inArena = P.y >= 180, n1 = S.mons.filter((m: any) => m.inst && !m.dead).length;
+    for (const m of S.mons) if (m.inst && !m.dead) m.hp = 1;
+    S.toggleAuto();
+    for (let t = 0; t < 40 && AR.AR.floor < 2; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const f2 = AR.AR.floor, best = P.tower.best, gold = P.gold - g0, n2 = S.mons.filter((m: any) => m.inst && !m.dead).length;
+    AR.leave(); S.save();
+    const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    return { ok, inArena, n1, f2, best, gold, n2, mode: AR.AR.mode, y: P.y, left: S.mons.filter((m: any) => m.inst && !m.dead).length, svY: sv.y };
+  });
+  assert.ok(r.ok && r.inArena, '입장');
+  assert.equal(r.n1, 4, '1층 4마리');
+  assert.equal(r.best, 1); assert.equal(r.f2, 2, '2층 시작'); assert.equal(r.n2, 4);
+  assert.ok(r.gold >= 200, `1층 보상 골드 ${r.gold}`);
+  assert.equal(r.mode, ''); assert.ok(r.y < 80, '나가면 마을'); assert.equal(r.left, 0, '전장 몬스터 정리');
+  assert.ok(r.svY < 80, '저장 좌표는 마을');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    const a = AR.enterRift(); S.toggleAuto(); const xp0 = P.xp + P.lv * 1e9;
+    for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const kills = AR.AR.kills, alive = S.mons.filter((m: any) => m.inst && !m.dead).length;
+    P.inv.ret = 1; S.useItem('ret'); S.update(.05);
+    const ended = AR.AR.mode === '', gained = P.xp + P.lv * 1e9 > xp0;
+    const b2 = AR.enterRift(); AR.leave(); const c = AR.enterRift();
+    return { a, b2, c, kills, alive, ended, gained, n: P.rift.n, left: AR.riftLeft() };
+  });
+  assert.ok(r.a && r.b2, '1·2회 입장'); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
+  assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 6, `동시 ${r.alive}`);
+  assert.ok(r.ended, '귀환 주문서로 나가면 균열 종료'); assert.ok(r.gained, '정산 경험치');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 입장', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 8 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
+  const txt = await page.textContent('#panel');
+  assert.match(txt!, /잿불 첨탑/); assert.match(txt!, /잿불 균열/);
+  await page.click('button[data-a=tower]');
+  const r = await page.evaluate(() => { const { S, AR } = (window as any).__game; return { mode: AR.AR.mode, hidden: document.getElementById('panel')!.hidden, bar: document.getElementById('arBar')!.classList.contains('on') || (S.update(.05), true) }; });
+  await page.waitForTimeout(300);
+  const bar = await page.evaluate(() => document.getElementById('arBar')!.className);
+  assert.equal(r.mode, 'tower'); assert.ok(r.hidden, '입장하면 창이 닫힘'); assert.match(bar, /on/, '전장 표시줄');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

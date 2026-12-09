@@ -55,6 +55,9 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .tc { left: 50%; top: calc(10px + var(--st)); transform: translateX(-50%); text-align: center; width: min(380px, 38vw) }
 .zone { display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transition: opacity .9s, transform .9s; transform: translateY(-6px); font: 800 calc(var(--u) * 24px)/1.1 'Nanum Myeongjo', serif; text-shadow: 0 2px 10px #000, 0 0 2px #000 }
 .zone.on { opacity: 1; transform: none }
+.arbar { display: none; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; font: 700 calc(var(--u) * 15px)/1.2 sans-serif; color: #ffd9b0; text-shadow: 0 1px 4px #000; pointer-events: auto }
+.arbar.on { display: flex }
+.arbar button { font: inherit; font-size: .85em; padding: 2px 10px; border-radius: 6px; border: 1px solid #ffb07088; background: #2a1a14cc; color: #ffd9b0 }
 .zone i { flex: 1; max-width: 70px; height: 1px; background: linear-gradient(90deg, transparent, currentColor) }
 .zone i:last-child { background: linear-gradient(90deg, currentColor, transparent) }
 .tgt { margin: 6px auto 0; width: 100%; padding: 4px 10px 6px; background: linear-gradient(#1f1a24ee, #120f16ee); border: 1px solid var(--gold2); border-radius: 6px; box-shadow: 0 4px 14px #000a; display: none }

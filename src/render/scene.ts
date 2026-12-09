@@ -416,6 +416,7 @@ export class Scene {
       }
       e.px = m.x; e.py = m.y; e.s.visible = true; e.sh.visible = true;
       e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > .08 ? 0xffffff : m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
+      if (m.inst && m.rage) { e.s.scale.set(e.s.scale.x * 1.25, e.s.scale.y * 1.25); if (!m.hit) e.s.tint = 0xffa890; }   // 04 첨탑 정예: 크고 붉게
       const wf = !m.dead && m.hit > .08; if (wf !== (e.s.filters != null && (e.s.filters as unknown[]).length > 0)) e.s.filters = wf ? [this.whiteF] : null;   // 맞은 첫 순간 하양 → 붉게 식음
       if (!m.dead && m.hit > 0) { const k = (m.hit / .14) ** 2; e.s.scale.set(e.s.scale.x * (1 + .12 * k), e.s.scale.y * (1 - .1 * k)); }   // 눌림
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha; castOf(e.cs, e.s); e.cs.alpha = CAST_A * e.s.alpha; e.cs.visible = true; e.sh.width *= .6; e.sh.height *= .6;

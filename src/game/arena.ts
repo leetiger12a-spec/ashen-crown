@@ -1,0 +1,80 @@
+// 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
+import { MD, type MonDef } from '../data/defs';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward } from '../data/balance';
+import { ARENA, zoneOf } from '../world/map';
+import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp } from './state';
+import { today } from './progress';
+
+export const AR = { mode: '' as '' | 'tower' | 'rift', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
+const POOL = Object.keys(MD).filter(k => !MD[k].boss);
+/** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
+export const nearKeys = (lv: number) => [...POOL].sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv) || MD[a].lv - MD[b].lv).slice(0, 2);
+/** 원본을 레벨 lv 에 맞춰 늘이거나 줄인 능력치(경험치는 그대로), 전장 몬스터는 모두 선공 */
+export function scaled(k: string, lv: number, elite = false): MonDef {
+  const d = MD[k], r = lv / d.lv;
+  return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '정예 ' : '') + d.n };
+}
+const spot = () => { for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .8, x = ARENA.x + Math.cos(a) * ARENA.rx * r, y = ARENA.y - ARENA.ry * .25 + Math.sin(a) * ARENA.ry * .55 * r; if (Math.hypot(x - ENTRY.x, y - ENTRY.y) > 4) return { x, y }; } return { x: ARENA.x, y: ARENA.y - 2 }; };
+const alive = () => mons.filter(m => m.inst && !m.dead).length;
+const inArena = () => AR.mode !== '';
+function enter() { P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = ENTRY.x; P.y = ENTRY.y; fx.push({ k: 'warp', x: P.x, y: P.y }); P.hp = maxHp(); P.mp = maxMp(); }
+
+/* ---------- 잿불 첨탑 ---------- */
+export const towerNext = () => Math.min(TOWER.floors, P.tower.best + 1);
+export function enterTower(): boolean {
+  if (inArena() || P.dead) return false;
+  if (P.tower.best >= TOWER.floors) { hooks.msg('잿불 첨탑 꼭대기까지 올랐다. 더 오를 층이 없다.', '#a99fae'); return false; }
+  enter(); startFloor(P.tower.best + 1); return true;
+}
+function startFloor(f: number) {
+  clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: TOWER.time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
+  for (let i = 0; i < TOWER.mobs; i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
+  if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
+  hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${TOWER.time}초 안에 모두 쓰러뜨려라${f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
+}
+function clearFloor() {
+  const f = AR.floor, first = f > P.tower.best;
+  if (first) {
+    P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) P.inv[sc] = (P.inv[sc] || 0) + 1;
+    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${sc === 'sw' ? '무기' : '갑옷'} 강화 주문서 1장` : ''}`, '#ffd27a');
+  } else hooks.msg(`${f}층 돌파 (이미 받은 보상)`, '#e8d6a8');
+  fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
+  if (f >= TOWER.floors) { hooks.msg('잿불 첨탑 정상에 섰다!', '#ffb070'); leave(); return; }
+  AR.next = TOWER.next; hooks.dirty();
+}
+
+/* ---------- 잿불 균열 ---------- */
+const riftReset = () => { const t = today(); if (P.rift.date !== t) P.rift = { date: t, n: 0 }; };
+export const riftLeft = () => { riftReset(); return Math.max(0, RIFT.perDay - P.rift.n); };
+export function enterRift(): boolean {
+  if (inArena() || P.dead) return false;
+  if (!riftLeft()) { hooks.msg('오늘의 잿불 균열은 모두 닫혔다. 내일 다시 열린다.', '#a99fae'); return false; }
+  P.rift.n++; save(); enter(); clearInst();
+  Object.assign(AR, { mode: 'rift', floor: 0, t: RIFT.time, kills: 0, next: 0, refill: 0, lv: P.lv, keys: nearKeys(P.lv) });
+  hooks.msg(`잿불 균열이 열렸다 — ${RIFT.time}초 동안 최대한 쓰러뜨려라 (오늘 남은 횟수 ${riftLeft()})`, '#ffb070'); hooks.dirty(); return true;
+}
+function riftFill() { let i = 0; while (alive() < RIFT.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); } }
+function riftEnd() {
+  const r = riftReward(AR.lv, AR.kills); P.gold += r.gold; gainXp(r.xp);
+  hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드`, '#ffd27a'); save();
+}
+
+/* ---------- 공통 ---------- */
+export function leave() { if (!inArena()) return; const m = AR.mode; clearInst(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+/** 전장 몬스터 처치 알림(state.kill 에서 호출) */
+export function arenaKill() { if (inArena()) AR.kills++; }
+export function arenaTick(dt: number) {
+  if (!inArena()) return;
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(`첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); AR.mode = ''; hooks.dirty(); return; }
+  if (AR.mode === 'tower') {
+    if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) { P.hp = maxHp(); P.mp = maxMp(); startFloor(AR.floor + 1); } return; }
+    AR.t -= dt;
+    if (alive() === 0) { clearFloor(); return; }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — 첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); leave(); }
+  } else {
+    AR.t -= dt; AR.refill -= dt;
+    if (AR.refill <= 0) { AR.refill = RIFT.refill; riftFill(); }
+    if (AR.t <= 0) { riftEnd(); leave(); }
+  }
+}

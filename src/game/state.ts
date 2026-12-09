@@ -3,6 +3,7 @@ import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { CAST_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
+import { arenaTick, arenaKill } from './arena';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
 
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
@@ -10,7 +11,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; tmp?: boolean;
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
@@ -36,12 +37,13 @@ export const P = {
   att: { day: 0, date: '' }, ts: 0, kills: 0,
   opt: { hp: .5, ret: true },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
+  tower: { best: 0 }, rift: { date: '', n: 0 },            // 04 첨탑 최고 층, 균열 오늘 입장 수
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0, buffT: 0, buffM: 0,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -85,6 +87,14 @@ function place(m: Mon) {
   Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
+/** 도전 전장 몬스터: 죽은 inst 를 다시 쓰고, 없으면 새로 만든다 */
+export function addInst(key: string, d: MonDef, x: number, y: number, elite = false) {
+  let m = mons.find(o => o.inst && o.dead && o.die > 1);
+  if (!m) { m = { key, id: uid++, inst: true } as Mon; mons.push(m); }
+  Object.assign(m, { key, d, slow: 0, x, y, sx: x, sy: y, hp: d.hp, mhp: d.hp, dead: false, st: 'chase', cd: .6, wt: 0, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10, rage: elite, resp: 1e9 });
+  return m;
+}
+export function clearInst() { for (const m of mons) if (m.inst && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } if (P.tgt?.inst) P.tgt = null; }
 
 export function setPath(wx: number, wy: number) {
   const p = findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(wx), Math.floor(wy));
@@ -120,13 +130,14 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }) {
   if (m.hp <= 0) kill(m);
 }
 function kill(m: Mon) {
-  m.dead = true; m.die = 0; m.resp = m.tmp ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
+  m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  if (!m.tmp) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
+  if (!m.tmp && !m.inst) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.inst) arenaKill();
   hooks.event('kill', m.key);
 }
 const MOB_RNG_CD = 2.4;
@@ -546,6 +557,7 @@ export function update(dt: number) {
     if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c }); else fx.push({ k: 'boom', x: h.x, y: h.y });
   }
   for (const m of mons) upMon(m, dt);
+  arenaTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
     if (!p.enemy) {
@@ -584,6 +596,7 @@ export function save() {
   if (saveLock) return;
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
+  if (zoneOf(P.x, P.y) === 8) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
   try { localStorage.setItem(keyNow(), JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
 }
 export function load() {
