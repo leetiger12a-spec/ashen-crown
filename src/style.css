@@ -3,7 +3,8 @@
   --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px) }
 * { box-sizing: border-box; min-width: 0 }
 html, body { margin: 0; height: 100%; background: #07060a; color: var(--ink); font: 15px/1.5 'Gowun Dodum', sans-serif; overflow: hidden; overscroll-behavior: none }
-#game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none }
+#game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-touch-callout: none }
+#game > canvas, #game .hud { touch-action: none }   /* 게임 화면·HUD 는 브라우저 제스처 금지. #game 전체를 none 으로 두면 아이폰 사파리에서 안쪽 패널 스크롤까지 막힘 */
 #game canvas:first-child { display: block; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M2 2l8 20 3-8 8-3z' fill='%23e8c15a' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") 2 2, pointer }
 #game.atk canvas:first-child { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M3 3l14 14M17 17l-3 3 6 3 3-6z' stroke='%23ff6a5a' stroke-width='3' fill='%23ff6a5a'/%3E%3C/svg%3E") 3 3, crosshair }
 button { font-family: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent }
