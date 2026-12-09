@@ -13,7 +13,7 @@ export const nearKeys = (lv: number) => [...POOL].sort((a, b) => Math.abs(MD[a].
 /** 원본을 레벨 lv 에 맞춰 늘이거나 줄인 능력치(경험치는 그대로), 전장 몬스터는 모두 선공 */
 export function scaled(k: string, lv: number, elite = false): MonDef {
   const d = MD[k], r = lv / d.lv;
-  return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : AR.mode === 'tower' ? TOWER.mobHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '정예 ' : '') + d.n };
+  return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : AR.mode === 'tower' ? TOWER.mobHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : AR.mode === 'rift' ? RIFT.atk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '정예 ' : '') + d.n };
 }
 const spot = () => { for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .8, x = ARENA.x + Math.cos(a) * ARENA.rx * r, y = ARENA.y - ARENA.ry * .25 + Math.sin(a) * ARENA.ry * .55 * r; if (Math.hypot(x - ENTRY.x, y - ENTRY.y) > 4) return { x, y }; } return { x: ARENA.x, y: ARENA.y - 2 }; };
 const alive = () => mons.filter(m => m.inst && !m.dead).length;
