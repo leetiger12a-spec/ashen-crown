@@ -509,7 +509,7 @@ function upMon(m: Mon, dt: number) {
   const d = dist(m, P), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
-    else if (m.d.rng && !m.d.boss && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터: 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
+    else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
       if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = .3; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: 'frost' }); }
     }
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
