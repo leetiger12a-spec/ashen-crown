@@ -16,7 +16,7 @@ export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leathe
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
-  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number;
+  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean;   // cast: 시전 동작(시전 칸이 있는 직업만)
 }
 export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
@@ -25,12 +25,12 @@ export const SK: SkillDef[] = [
   { id: 'heal', cls: 'knight', n: '치유의 빛', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
   { id: 'pierce', cls: 'archer', n: '관통 화살', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 240% 강한 화살', col: '#e8f0a0', kind: 'proj', mul: 2.4, pk: 'arrow' },
   { id: 'volley', cls: 'archer', n: '연발 사격', lv: 3, mp: 12, cd: 7, desc: '가까운 적 3마리에게 공격력 150% 화살', col: '#b8ff7a', kind: 'multi', mul: 1.5, cnt: 3, pk: 'arrow' },
-  { id: 'rain', cls: 'archer', n: '화살비', lv: 6, mp: 16, cd: 10, desc: '대상 주변 2칸에 공격력 170% 화살비', col: '#d8ffb0', kind: 'area', mul: 1.7, r: 2.2 },
-  { id: 'wind', cls: 'archer', n: '숲의 숨결', lv: 10, mp: 18, cd: 20, desc: '최대 체력의 30% 회복', col: '#7fffb0', kind: 'heal', mul: .3 },
-  { id: 'bolt', cls: 'mage', n: '마력 화살', lv: 1, mp: 6, cd: 3, desc: '대상에게 공격력 250% 마력 탄', col: '#c8a0ff', kind: 'proj', mul: 2.5, pk: 'bolt' },
-  { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3 },
-  { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6 },
-  { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4 },
+  { id: 'rain', cls: 'archer', n: '화살비', lv: 6, mp: 16, cd: 10, desc: '대상 주변 2칸에 공격력 170% 화살비', col: '#d8ffb0', kind: 'area', mul: 1.7, r: 2.2, cast: true },
+  { id: 'wind', cls: 'archer', n: '숲의 숨결', lv: 10, mp: 18, cd: 20, desc: '최대 체력의 30% 회복', col: '#7fffb0', kind: 'heal', mul: .3, cast: true },
+  { id: 'bolt', cls: 'mage', n: '마력 화살', lv: 1, mp: 6, cd: 3, desc: '대상에게 공격력 250% 마력 탄', col: '#c8a0ff', kind: 'proj', mul: 2.5, pk: 'bolt', cast: true },
+  { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3, cast: true },
+  { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6, cast: true },
+  { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4, cast: true },
   { id: 'royal', cls: 'lord', n: '왕의 일격', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 260% 일격', col: '#ffcf5a', kind: 'melee', mul: 2.6 },
   { id: 'cry', cls: 'lord', n: '지휘의 함성', lv: 3, mp: 12, cd: 18, desc: '10초간 공격력 25% 증가', col: '#ff6a4a', kind: 'buff', mul: .25, dur: 10 },
   { id: 'gale', cls: 'lord', n: '왕의 칼바람', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 150%', col: '#ffd9a0', kind: 'aoe', mul: 1.5, r: 2.1 },

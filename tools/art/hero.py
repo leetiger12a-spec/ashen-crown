@@ -342,6 +342,13 @@ def pose0(an, t):
     elif an == 'hit':   # 피격 1칸: 상체·머리 뒤로 젖힘, 팔 벌어짐(해골 몬스터와 같은 방식)
         chest.rotation_euler.x = -.35; head.rotation_euler.x = -.3; hip.location.z = .93
         J['sh_l'].rotation_euler.x = -.7; J['sh_r'].rotation_euler.x = .3; J['hp_l'].rotation_euler.x = -.2; J['kn_l'].rotation_euler.x = .25
+    elif an == 'cast':   # 시전 3칸(마법사·궁수): 모으기 → 들어 올리기 → 뻗기. 무기는 팔과 반대로 돌려 세운 채로(공격 자세와 같은 방식)
+        if archer:   # 활을 하늘로 들고 다른 손도 위로(화살비·회복)
+            J['sh_l'].rotation_euler.x = -1.0 - 1.2 * t; J['el_l'].rotation_euler.x = -.1; bw.rotation_euler.x = 1.0 + 1.2 * t
+            J['sh_r'].rotation_euler.x = -.8 - 1.0 * t; J['el_r'].rotation_euler.x = -.3; chest.rotation_euler.x = -.15 * t; head.rotation_euler.x = -.25 * t
+        else:        # 지팡이를 앞으로 세워 들고 왼손을 펴서 앞으로
+            J['sh_r'].rotation_euler.x = -.6 - .8 * t; J['el_r'].rotation_euler.x = -.2; wp.rotation_euler.x = .8 + .8 * t
+            J['sh_l'].rotation_euler.x = -.5 - 1.0 * t; J['el_l'].rotation_euler.x = -.2; chest.rotation_euler.x = -.08 + .16 * t; head.rotation_euler.x = -.1 * (1 - t)
     elif an == 'die':   # 사망 3칸: 무릎이 꺾이며 뒤로 쓰러짐
         FALL = -t * 1.5; hip.location.z = .95 - t * .3; root.location = (0, -.55 * t, 0); b = math.sin(math.pi * t)   # b: 중간에만 무릎 꺾임, 마지막엔 다리 펴고 눕기
         J['kn_l'].rotation_euler.x = J['kn_r'].rotation_euler.x = 1.0 * b + .1
@@ -371,7 +378,8 @@ sc.render.image_settings.file_format = 'PNG'
 bpy.context.view_layer.update(); o = world_to_camera_view(sc, cam, Vector((0, 0, 0)))
 layers = sorted(set(LAYER.values())); WMAX = max([l for l in layers if l.startswith('w')], default='w0')
 json.dump({'size': SIZE, 'ax': o.x, 'ay': 1 - o.y, 'layers': layers}, open(f'{OUT}/meta.json', 'w'))
-ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'atk': [0, .33, .66, 1], 'hit': [0], 'die': [.33, .66, 1]}
+ANIMS = {'idle': [i / 4 for i in range(4)], 'walk': [i / 4 for i in range(4)], 'atk': [0, .33, .66, 1], 'hit': [0], 'die': [.33, .66, 1], 'cast': [0, .5, 1]}
+ANIMS.pop('cast') if not (mage or archer) else None
 if os.environ.get('HANIMS'): ANIMS = {k: v for k, v in ANIMS.items() if k in os.environ['HANIMS'].split(',')}   # 일부 동작만(기존 렌더 폴더에 덧붙이기)
 objs = [ob for ob in sc.objects if ob.name in LAYER]
 for d in DIRS:
