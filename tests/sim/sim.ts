@@ -33,7 +33,7 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; sim: number; calc: number; ratio: number; stuck: number; deaths: number; red: number; why: string[]; errs: number }[] = [];
 try {
-  for (const cls of Object.keys(CLS) as (keyof typeof CLS)[]) for (const [k, lv, w, a, r, n] of BANDS.filter(x => ONLY ? ONLY.includes(x[0]) : !CH2.includes(x[0]))) {
+  for (const cls of (Object.keys(CLS) as (keyof typeof CLS)[]).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) for (const [k, lv, w, a, r, n] of BANDS.filter(x => ONLY ? ONLY.includes(x[0]) : !CH2.includes(x[0]))) {
     const col = colOf(Math.max(TIER[w![0]], TIER[a![0]])), eq = { wep: g(w), arm: g(a), ring: g(r), neck: g(n) };
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
