@@ -348,7 +348,7 @@ test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사�
     return { a, b2, c, kills, alive, ended, gained, n: P.rift.n, left: AR.riftLeft() };
   });
   assert.ok(r.a && r.b2, '1·2회 입장'); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
-  assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 6, `동시 ${r.alive}`);
+  assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 4, `동시 ${r.alive}`);
   assert.ok(r.ended, '귀환 주문서로 나가면 균열 종료'); assert.ok(r.gained, '정산 경험치');
   assert.deepEqual(errs, []);
   await page.context().close();
