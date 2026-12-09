@@ -19,6 +19,11 @@ try {
         const sc = -Math.abs(w / 169 - .4); if (!best || sc > best) { best = sc; x = tx + .5; y = ty + .5; }
       }
     }
+    if (xs.startsWith('find:')) {   // find:lamp | find:torch | find:portal | find:<장식 종류>(bones·vent·deadtree…)  [ys = 몇 번째]
+      const { M } = (window as any).__game, k = xs.slice(5), n = +ys || 0;
+      const L = k === 'lamp' ? M.lamps : k === 'torch' ? M.torches : k === 'portal' ? M.portals : M.decos.filter((d: any) => d.kind === k);
+      const o = L[Math.min(n, L.length - 1)]; x = o.x + (k === 'torch' ? 1.5 : .8); y = o.y + (k === 'torch' ? 1.5 : .8);
+    }
     P.x = x; P.y = y; scene.zoom = +zs; scene.time = +ts;
     const sk = S.mons.filter((m: any) => ks.split(',').includes(m.key)).slice(0, +ns);
     sk.forEach((m: any, i: number) => { const a = i / Math.max(1, sk.length) * Math.PI * 2 + .5; m.x = m.sx = P.x + Math.cos(a) * 2.5; m.y = m.sy = P.y + Math.sin(a) * 2.5; m.st = 'idle'; });
