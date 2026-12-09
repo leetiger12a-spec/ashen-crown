@@ -29,7 +29,7 @@ export function enterTower(): boolean {
 }
 function startFloor(f: number) {
   clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: TOWER.time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
-  for (let i = 0; i < TOWER.mobs; i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
+  for (let i = 0; i < (f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
   if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
   hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${TOWER.time}초 안에 모두 쓰러뜨려라${f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
 }

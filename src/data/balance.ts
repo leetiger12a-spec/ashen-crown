@@ -47,7 +47,7 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 30, time: 90, mobs: 4, eliteHp: 4, eliteAtk: 1.3, goldMin: 2, next: 3 };
+export const TOWER = { floors: 30, time: 90, mobs: 6, eliteMobs: 3, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3 };
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷 */
