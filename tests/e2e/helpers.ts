@@ -1,12 +1,20 @@
 // 브라우저 테스트 공통: 빌드 결과(dist)를 vite preview 로 띄우고 Playwright 로 연다.
 import { spawn, type ChildProcess } from 'node:child_process';
+import { readdirSync, statSync } from 'node:fs';
 import { chromium, devices, type Browser, type Page } from 'playwright';
 
 export const PORT = +(process.env.PORT || 4179), URL = `http://localhost:${PORT}/`;
 export const KEY = 'ashen-crown-iso-v1';
 let server: ChildProcess | null = null;
 
+// dist 가 src 보다 오래되면 바꾼 코드가 시험되지 않음 → 멈춤
+function checkFresh() {
+  const newest = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((m, e) => Math.max(m, e.isDirectory() ? newest(`${d}/${e.name}`) : statSync(`${d}/${e.name}`).mtimeMs), 0);
+  let built = 0; try { built = statSync('dist/index.html').mtimeMs; } catch { /* 빌드 없음 */ }
+  if (newest('src') > built) throw new Error('dist 가 src 보다 오래됨: 먼저 npm run build');
+}
 export async function startServer() {
+  checkFresh();
   server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     try { if ((await fetch(URL)).ok) return; } catch { /* 아직 안 뜸 */ }
