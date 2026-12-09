@@ -10,6 +10,7 @@
       "Bash(convert *)",
       "Bash(montage *)",
       "Bash(identify *)",
+      "Bash(curl *)",
       "Read",
       "Edit",
       "Write",
