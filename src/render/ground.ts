@@ -71,7 +71,11 @@ const hsh = (x: number, y: number) => { let h = Math.imul(x, 374761393) ^ Math.i
 
 const PAL = STYLE.pal;
 
+// 한 번에 굽기(로딩·시험용). 게임 중에는 bakeChunkGen 을 프레임마다 조금씩 진행(한 줄마다 멈춤)
 export function bakeChunk(cx: number, cy: number): Texture | null {
+  const it = bakeChunkGen(cx, cy); let r = it.next(); while (!r.done) r = it.next(); return r.value;
+}
+export function* bakeChunkGen(cx: number, cy: number): Generator<void, Texture | null> {
   const c = document.createElement('canvas'); c.width = CH; c.height = CH;
   const g = c.getContext('2d')!, img = g.createImageData(CH, CH), d = img.data;
   let any = false; const kk = new Uint8Array(CH * CH).fill(255);   // 픽셀별 지형(경계 섞기용)
@@ -169,10 +173,11 @@ export function bakeChunk(cx: number, cy: number): Texture | null {
       if (k !== 2) { const D = STYLE.desat, lm = r * .3 + gg * .59 + b * .11; r += (lm - r) * D; gg += (lm - gg) * D; b += (lm - b) * D; }
       d[o] = r < 0 ? 0 : r > 255 ? 255 : r; d[o + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg; d[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; d[o + 3] = 255;
     }
+    yield;
   }
   if (!any) return null;
-  edgeBlend(d, kk, CH, STYLE.edgeR);
-  for (let i = 0; i < STYLE.soften; i++) soften(d, CH);
+  edgeBlend(d, kk, CH, STYLE.edgeR); yield;
+  for (let i = 0; i < STYLE.soften; i++) { soften(d, CH); yield; }
   g.putImageData(img, 0, 0);
   return new Texture({ source: new CanvasSource({ resource: c, scaleMode: 'linear' }) });
 }

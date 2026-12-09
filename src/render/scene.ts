@@ -21,7 +21,8 @@ let classicOn = true; try { classicOn = localStorage.getItem(CLASSIC_KEY) !== '0
 const qpx = new URLSearchParams(location.search).get('px');
 const PX = qpx !== null ? +qpx : classicOn ? 1 : 0;
 const PAINT = !classicOn && !/[?&]nopaint/.test(location.search);   // 붓질(풍경화) 필터는 고전 화면이 꺼졌을 때만
-import { loadGroundTex, bakeChunk, CH, CX0, CX1, CY0, CY1 } from './ground';
+import { loadGroundTex, bakeChunk, bakeChunkGen, CH, CX0, CX1, CY0, CY1 } from './ground';
+import { chunkPlan, RING } from './chunks';
 import { gp, grect } from '../rot';
 
 export const iso = (x: number, y: number) => ({ x: (x - y) * 32, y: (x + y) * 16 });
@@ -56,7 +57,7 @@ export class Scene {
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
   lights: { x: number; y: number; r: number; c: number; a: number; night?: boolean; flick?: number }[] = [];
   glowS: { s: Sprite; night: number; flick: number; base: number }[] = [];
-  projS: Sprite[] = []; hover: Mon | null = null; chunks: { cx: number; cy: number; done: boolean }[] = [];
+  projS: Sprite[] = []; hover: Mon | null = null; chunks: { cx: number; cy: number; done: boolean; busy?: boolean; gen?: Generator<void, Texture | null>; spr?: Sprite }[] = [];
   zoneTint = 0xffffff; nightK = 0;
   torchP: { x: number; y: number }[] = []; portalP: { x: number; y: number }[] = []; portalT: { t: Text; x: number; y: number }[] = [];
   rings: { s: Sprite; life: number; max: number; s0: number; s1: number; a: number }[] = [];
@@ -95,10 +96,9 @@ export class Scene {
     this.buildStatics();
     // 지면: 플레이어 주변 청크 먼저
     for (let cy = CY0; cy <= CY1; cy++) for (let cx = CX0; cx <= CX1; cx++) this.chunks.push({ cx, cy, done: false });
-    const pp = iso(P.x, P.y); this.cam.x = pp.x; this.cam.y = pp.y - 30; this.chunks.sort((a, b) => Math.hypot((a.cx + .5) * CH - pp.x, (a.cy + .5) * CH - pp.y) - Math.hypot((b.cx + .5) * CH - pp.x, (b.cy + .5) * CH - pp.y));
-    for (let i = 0; i < 6; i++) { this.bakeNextChunk(); progress(.3 + i * .1, '대지를 펼치는 중'); await tick(); }
-    const bg = () => { if (this.bakeNextChunk()) setTimeout(bg, 16); };
-    setTimeout(bg, 200);
+    const pp = iso(P.x, P.y); this.cam.x = pp.x; this.cam.y = pp.y - 30;
+    { const vis = chunkPlan(this.chunks, this.cam.x, this.cam.y, this.app.screen.width / 2 / this.zoom, this.app.screen.height / 2 / this.zoom, CH).visMissing;   // 첫 화면 청크만 로딩 중에 굽고 나머지는 게임 중 조금씩
+      for (let i = 0; i < vis.length; i++) { this.finishChunk(vis[i]); progress(.3 + .6 * (i + 1) / vis.length, '대지를 펼치는 중'); await tick(); } }
     this.setupDynamic();
     this.resize(); this.app.renderer.on('resize', () => this.resize());
     progress(1, '준비 완료');
@@ -115,14 +115,42 @@ export class Scene {
     }
     this.vign.width = w; this.vign.height = h;
   }
-  bakeNextChunk() {
-    let c: { cx: number; cy: number; done: boolean } | null = null, bd = 1e12;
-    for (const k of this.chunks) { if (k.done) continue; const d = Math.hypot((k.cx + .5) * CH - this.cam.x, (k.cy + .5) * CH - this.cam.y); if (d < bd) { bd = d; c = k; } }
-    if (!c) return false;
-    c.done = true; let tex = bakeChunk(c.cx, c.cy);
+  /** 시험용: 바닥 청크 픽셀 해시(FNV, 붓질 전 원본). 굽기 방식을 바꿔도 그림이 같은지 확인 */
+  groundHash(list: [number, number][]) {
+    let h = 2166136261;
+    for (const [cx, cy] of list) { const t = bakeChunk(cx, cy); if (!t) { h = Math.imul(h ^ 7, 16777619); continue; } const cv = t.source.resource as HTMLCanvasElement, d = cv.getContext('2d')!.getImageData(0, 0, CH, CH).data; for (let i = 0; i < d.length; i += 3) h = Math.imul(h ^ d[i], 16777619); t.destroy(true); }
+    return (h >>> 0).toString(16);
+  }
+  /** 측정용: 화면에 걸친 청크 중 아직 안 구운 수(holes), 둘레에 남은 굽기(pending), 바닥 텍스처 수(tex) */
+  chunkStat() {
+    const hw = this.app.screen.width / 2 / this.zoom, hh = this.app.screen.height / 2 / this.zoom;
+    const vis = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH), ring = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw + RING.x * CH, hh + RING.y * CH, CH);
+    return { holes: vis.visMissing.length, pending: ring.visMissing.length, tex: this.ground.children.length, bakeMs: this.bakeMs, forced: this.forced, maxStream: this.maxStream };
+  }
+  // 바닥 청크 스트리밍(chunks.ts): 화면 청크는 바로, 둘레는 프레임 예산 안에서 한 줄씩, 먼 청크는 텍스처 해제
+  placeChunk(c: Scene['chunks'][number], tex: Texture | null) {
+    c.done = true; c.busy = false; c.gen = undefined;
     if (tex && PAINT) { const p = paintBake(this.app.renderer, tex, 1); if (p !== tex) { tex.destroy(true); tex = p; } }
-    if (tex) { const s = new Sprite(tex); s.position.set(c.cx * CH, c.cy * CH); this.ground.addChild(s); }
-    return true;
+    if (tex) { const s = new Sprite(tex); s.position.set(c.cx * CH, c.cy * CH); this.ground.addChild(s); c.spr = s; }
+  }
+  finishChunk(c: Scene['chunks'][number]) {
+    if (!c.gen) { this.placeChunk(c, bakeChunk(c.cx, c.cy)); return; }
+    let r = c.gen.next(); while (!r.done) r = c.gen.next(); this.placeChunk(c, r.value);
+  }
+  bakeMs = 0; forced = 0; maxStream = 0;   // 측정용: 바닥 굽기에 쓴 누적 시간
+  streamGround(sw: number, sh: number, dt = 1 / 60) {
+    const hw = sw / 2 / this.zoom, hh = sh / 2 / this.zoom;
+    let pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH);
+    for (const k of pl.visMissing) { this.finishChunk(k); this.forced++; }   // 순간이동·부활 직후: 멈춤이 있어도 구멍은 안 보이게
+    for (const k of pl.unload) { k.gen = undefined; k.busy = false; k.done = false; if (k.spr) { k.spr.destroy({ texture: true, textureSource: true }); k.spr = undefined; } }
+    const t0 = performance.now(), budget = Math.max(pl.near ? 10 : 4, dt * 1000 * (pl.near ? .3 : .15));   // 느린 기기(프레임이 길면)는 예산도 늘려 둘레를 따라잡음
+    while (pl.next && performance.now() - t0 < budget) {
+      const k = pl.next; k.busy = true; k.gen ||= bakeChunkGen(k.cx, k.cy);
+      const r = k.gen.next();
+      if (r.done) { this.placeChunk(k, r.value); pl = chunkPlan(this.chunks, this.cam.x, this.cam.y, hw, hh, CH); }
+    }
+    for (const k of this.chunks) if (k.busy && k !== pl.next && !k.done) { k.busy = false; k.gen = undefined; }   // 둘레를 벗어난 굽던 청크는 버림
+    this.bakeMs += performance.now() - t0; this.maxStream = Math.max(this.maxStream, performance.now() - t0);
   }
   rebakeKnight() {
     const w = P.wep ? IT[P.wep.id] : null, a = P.arm ? IT[P.arm.id] : null;
@@ -316,6 +344,7 @@ export class Scene {
     // 카메라
     const pp = iso(P.x, P.y);
     this.cam.x += (pp.x - this.cam.x) * Math.min(1, dt * 6); this.cam.y += (pp.y - 30 - this.cam.y) * Math.min(1, dt * 6);
+    this.streamGround(sw, shh, dt);
     this.shake = Math.max(0, this.shake - dt * 20); const sk = this.shake;
     this.world.scale.set(this.zoom);
     this.world.position.set(Math.round(sw / 2 - this.cam.x * this.zoom + (Math.random() - .5) * sk), Math.round(shh / 2 - this.cam.y * this.zoom + (Math.random() - .5) * sk));
