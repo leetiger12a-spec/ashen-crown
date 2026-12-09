@@ -200,11 +200,11 @@ export function findPath(sx: number, sy: number, gx: number, gy: number): { x: n
 }
 // 보스 주변 BOSS_CLEAR칸 안에는 일반 몬스터가 생기지 않음(08: 보스전 피해의 50~90%가 끼어든 일반 몬스터였음)
 export const BOSS_CLEAR = 10;
-const bossSpots = () => [{ x: 73.5, y: 73.5 }, DUNGEON_BOSS, SUNKEN_BOSS];
+const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
 export function spawnPos(z: number) {
   for (let i = 0; i < 800; i++) {
     const x = 1 + Math.floor(Math.random() * (W - 2)), y = 1 + Math.floor(Math.random() * (H - 2));
-    if (zoneAt(x, y) === z && !blocked(x, y) && map[y * W + x] !== Tl.PA && (i > 600 || bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= BOSS_CLEAR))) return { x: x + .5, y: y + .5 };
+    if (zoneAt(x, y) === z && !blocked(x, y) && map[y * W + x] !== Tl.PA && (i > 600 || bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= b.r))) return { x: x + .5, y: y + .5 };
   }
   return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : z >= 6 ? { x: SUNKEN_BOSS.x, y: SUNKEN_BOSS.y - 6 } : { x: 73.5, y: 73.5 };
 }

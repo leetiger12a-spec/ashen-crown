@@ -9,31 +9,35 @@ const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate'
 const N = +(process.env.N || 3), LIMIT = 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();
-const b = await launch(), rows: { cls: string; k: string; t: number; pots: number; deaths: number; kills: number; errs: number; src: string }[] = [];
+const b = await launch(), rows: { cls: string; k: string; t: number; pots: number; deaths: number; kills: number; errs: number; src: string; minHp: string }[] = [];
 try {
-  for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS)) {
-    const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0;
+  for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) {   // CLASS=lord: 일부 직업만
+    const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0, rageLow = 0; const MH: number[] = [];
     for (let i = 0; i < N; i++) {
       const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false } }));
       const r = await page.evaluate(async ([k, LIMIT]) => {
         const { S } = (window as any).__game, P = S.P, boss = S.mons.find((m: any) => m.key === k);
         P.x = boss.x - 3; P.y = boss.y + 3; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true; P.tgt = boss;
-        const red0 = P.inv.red; let t = 0, dead = false; for (const k2 in S.dmgStat) delete S.dmgStat[k2];
+        const red0 = P.inv.red, tr: string[] = []; let t = 0, dead = false, minHp = 1, minRage = false; for (const k2 in S.dmgStat) delete S.dmgStat[k2];
         for (; t < (LIMIT as number); t += .05) {
-          S.update(.05);
+          const h0 = P.hp, r0 = P.inv.red, m0 = P.mp; S.update(.05);
+          if (h0 !== P.hp || r0 !== P.inv.red) tr.push(`${t.toFixed(2)} hp ${Math.round(h0)}→${Math.round(P.hp)}/${S.maxHp()} mp ${Math.round(m0)} pot ${r0 - P.inv.red} bossD ${Math.hypot(boss.x - P.x, boss.y - P.y).toFixed(1)}`);
+          if (P.hp / S.maxHp() < minHp) { minHp = P.hp / S.maxHp(); minRage = !!boss.rage; }
           if (P.dead) { dead = true; break; }
           if (boss.dead) break;
           if (Math.round(t * 20) % 400 === 0) await new Promise(r => setTimeout(r, 0));
         }
         const tot = Object.values(S.dmgStat as Record<string, number>).reduce((a, b) => a + b, 0) || 1;
-        return { t, pots: red0 - P.inv.red, dead, kill: boss.dead, src: Object.fromEntries(Object.entries(S.dmgStat as Record<string, number>).map(([k2, v]) => [k2, v / tot])) as Record<string, number> };
+        return { minHp, minRage, tot, tr: dead ? tr.slice(-25) : [], t, pots: red0 - P.inv.red, dead, kill: boss.dead, src: Object.fromEntries(Object.entries(S.dmgStat as Record<string, number>).map(([k2, v]) => [k2, v / tot])) as Record<string, number> };
       }, [k, LIMIT] as const);
-      T.push(r.t); Pt.push(r.pots); for (const [k2, v] of Object.entries(r.src)) SRC[k2] = (SRC[k2] || 0) + v / N; deaths += +r.dead; kills += +r.kill; errsN += errs.length;
+      if (process.env.DPS) console.error(cls, k, 'taken/s', Math.round(r.tot / r.t), 't', Math.round(r.t), 'pots', r.pots, r.dead ? 'DEAD' : '');
+      if (process.env.TRACE && r.tr.length) console.error(cls, k, '\n' + r.tr.join('\n'));
+      T.push(r.t); Pt.push(r.pots); for (const [k2, v] of Object.entries(r.src)) SRC[k2] = (SRC[k2] || 0) + v / N; deaths += +r.dead; MH.push(r.minHp); rageLow += +r.minRage; kills += +r.kill; errsN += errs.length;
       await page.context().close();
     }
-    rows.push({ cls, k, t: Math.round(median(T)), pots: median(Pt), deaths, kills, errs: errsN, src: Object.entries(SRC).sort((x, y) => y[1] - x[1]).map(([k2, v]) => `${k2} ${Math.round(v * 100)}%`).join(' · ') });
+    rows.push({ minHp: `${Math.round(median(MH) * 100)}% (하위 25% ${Math.round([...MH].sort((x, y) => x - y)[MH.length >> 2] * 100)}%) 분노 ${rageLow}`, cls, k, t: Math.round(median(T)), pots: median(Pt), deaths, kills, errs: errsN, src: Object.entries(SRC).sort((x, y) => y[1] - x[1]).map(([k2, v]) => `${k2} ${Math.round(v * 100)}%`).join(' · ') });
     console.error(JSON.stringify(rows.at(-1)));
   }
 } finally { await b.close(); stopServer(); }
-console.log(`\n| 보스 | 직업 | 처치 시간(초, 중앙값) | 물약 사용(중앙값) | 사망/${N} | 처치/${N} | 오류 | 받은 피해 출처 |\n|---|---|---|---|---|---|---|---|`);
-for (const r of rows) console.log(`| ${MD[r.k].n} | ${CLS[r.cls as 'knight'].n} | ${r.t} | ${r.pots} | ${r.deaths} | ${r.kills} | ${r.errs} | ${r.src} |`);
+console.log(`\n| 보스 | 직업 | 처치 시간(초, 중앙값) | 물약 사용(중앙값) | 사망/${N} | 처치/${N} | 오류 | 받은 피해 출처 | 최저 체력(중앙값·하위 25%, 분노 중 최저 횟수) |\n|---|---|---|---|---|---|---|---|---|`);
+for (const r of rows) console.log(`| ${MD[r.k].n} | ${CLS[r.cls as 'knight'].n} | ${r.t} | ${r.pots} | ${r.deaths} | ${r.kills} | ${r.errs} | ${r.src} | ${r.minHp} |`);
