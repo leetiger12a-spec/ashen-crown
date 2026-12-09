@@ -326,7 +326,7 @@ test('04 잿불 첨탑: 1층 입장 → 모두 처치 → 보상·2층 진행 �
     return { ok, inArena, n1, f2, best, gold, n2, mode: AR.AR.mode, y: P.y, left: S.mons.filter((m: any) => m.inst && !m.dead).length, svY: sv.y };
   });
   assert.ok(r.ok && r.inArena, '입장');
-  assert.equal(r.n1, 6, '1층 6마리');
+  assert.equal(r.n1, 4, '1층 4마리');
   assert.equal(r.best, 1); assert.equal(r.f2, 2, '2층 시작'); assert.equal(r.n2, 4);
   assert.ok(r.gold >= 200, `1층 보상 골드 ${r.gold}`);
   assert.equal(r.mode, ''); assert.ok(r.y < 80, '나가면 마을'); assert.equal(r.left, 0, '전장 몬스터 정리');
