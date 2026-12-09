@@ -1,0 +1,26 @@
+# PR 자동 병합 (사용자 승인 2026-12-09 "PR 자동 병합 워크플로"): 검사(Deploy 워크플로의 build)가 PR 에서 통과하면 병합하고 main 배포를 시작한다.
+# 대상: 이 저장소 안의 브랜치에서 온 열린 PR(포크 제외, 초안 제외, 'hold' 라벨 없음). 멈추려면 PR 에 hold 라벨을 붙이거나 이 파일을 지운다.
+name: Auto merge
+on:
+  workflow_run:
+    workflows: [Deploy to GitHub Pages]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+jobs:
+  merge:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          BR: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr=$(gh api "repos/$R/pulls?state=open&head=${R%%/*}:$BR" --jq '.[0] | select(.draft == false) | select([.labels[].name] | index("hold") | not) | select(.head.sha == env.SHA) | .number')
+          [ -z "$pr" ] && { echo "병합할 PR 없음"; exit 0; }
+          gh api -X PUT "repos/$R/pulls/$pr/merge" -f merge_method=merge -f sha="$SHA" --jq .sha
+          gh workflow run deploy.yml -R "$R" --ref main   # GITHUB_TOKEN 병합은 push 이벤트를 만들지 않으므로 배포를 직접 시작
