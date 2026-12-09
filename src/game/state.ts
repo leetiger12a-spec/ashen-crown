@@ -332,7 +332,7 @@ function autoHunt(dt: number) {
   if (P.tgt?.d.boss) { bossTgt = P.tgt; const mi = nearestMon(2.2, m => !!m.tmp); if (mi) clickMon(mi); }
   // 소환수를 정리했거나 물러나며 대상을 놓쳤으면 싸우던 보스로 돌아감(원거리 직업이 보스를 버리고 떠나던 문제)
   if (bossTgt && (bossTgt.dead || dist(P, bossTgt) > 16)) bossTgt = null;
-  if (P.auto && bossTgt && (!P.tgt || P.tgt.dead) && !nearestMon(2.2, m => !!m.tmp)) clickMon(bossTgt);
+  if (P.auto && bossTgt && (!P.tgt || P.tgt.dead)) clickMon(nearestMon(2.2, m => !!m.tmp) || bossTgt);   // 붙은 소환수 먼저, 없으면 보스
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
