@@ -27,6 +27,9 @@ test('주인공 시트: 방향 변환·열·무기 겹', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(heroDir), [2, 1, 0, 7, 6, 5, 4, 3]);
   assert.equal(heroCol(0, false, 0, 0), 0); assert.equal(heroCol(0, true, .45, 0), 8 - 4);
   assert.equal(heroCol(.35, false, 0, 0), 8); assert.equal(heroCol(.001, false, 0, 0), 11);
+  // 시전: 22열 시트만(6칸 × 0.1초), 사망 다음·공격보다 먼저. 16열 시트는 시전 무시(공격 칸)
+  assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .6), 16); assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .35), 18); assert.equal(heroCol(0, false, 0, 0, 0, 0, 22, .01), 21);
+  assert.equal(heroCol(.35, false, 0, 0, 0, 0, 16, .6), 8); assert.equal(heroCol(0, false, 0, 0, 0, 2, 22, .4), 13 + 2);
   const ly = { w0: 1, w1: 1, w2: 1, w3: 1 };
   assert.equal(wepLayer({ cls: 'knight', wlen: 1 }, ly), null); assert.equal(wepLayer({ cls: 'knight', wlen: 18 }, ly), 'w0');
   assert.equal(wepLayer({ cls: 'knight', wlen: 34 }, ly), 'w3'); assert.equal(wepLayer({ cls: 'mage', wlen: 26 }, { w0: 1 }), 'w0');

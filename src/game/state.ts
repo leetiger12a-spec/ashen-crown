@@ -1,5 +1,6 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
+import { CAST_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
@@ -37,7 +38,7 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0, buffT: 0, buffM: 0,
-  walk: 0, hitT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
+  walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
 const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
@@ -175,6 +176,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
   if (P.mp < sk.mp) return no('마나가 부족하다.');
+  if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5);
   if (sk.kind === 'buff') { P.buffT = sk.dur!; P.buffM = sk.mul; fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '공격 ↑', c: '#ff8a6a', big: true }); }
@@ -380,7 +382,7 @@ function usePortal(po: Portal) {
 function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
-  P.cd -= dt; P.buffT = Math.max(0, P.buffT - dt); P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.cT -= dt; P.mv = false;
+  P.cd -= dt; P.buffT = Math.max(0, P.buffT - dt); P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt; P.cT -= dt; P.mv = false;
   const SPD = 3.9;
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;

@@ -24,11 +24,13 @@ export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, un
   return ly[k] ? k : null;
 }
 
+export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1초 (state.ts 도 사용)
 // 게임 방향(dirOf: 0=동(화면 오른쪽), 2=화면 아래) → 시트 방향(dir8: 0=화면 아래, 2=오른쪽)
 export const heroDir = (p: number) => (10 - p) % 8;
-// 피격·사망 칸이 있는 시트(16열): 피격 12, 사망 13-15. dead = 사망 후 남은 초(4→0)
-export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12): number {
+// 피격·사망 칸이 있는 시트(16열): 피격 12, 사망 13-15. dead = 사망 후 남은 초(4→0). 시전 칸이 있으면(22열) 시전 16-21, castT = 남은 초(CAST_T→0)
+export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12, castT = 0): number {
   if (cols >= 16 && dead > 0) return 13 + Math.min(2, Math.floor((4 - dead) / .25));
+  if (cols >= 22 && castT > 0) return 16 + Math.min(5, Math.max(0, Math.floor((1 - castT / CAST_T) * 6)));
   if (cols >= 16 && hitT > 0 && swing <= 0) return 12;
   if (swing > 0) return 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
   return mv ? 4 + Math.floor(walk * 10) % 4 : Math.floor(time * 2) % 4;

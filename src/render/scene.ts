@@ -338,7 +338,7 @@ export class Scene {
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;
     const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
     const hr = this.hero?.cls === P.cls ? this.hero : null;   // 렌더 시트가 있으면 그것, 없으면 코드 그림
-    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length)]; this.player.anchor.set(HERO.ax, HERO.ay); this.player.scale.set(HERO.scale); }
+    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT)]; this.player.anchor.set(HERO.ax, HERO.ay); this.player.scale.set(HERO.scale); }
     else { const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15); }
     const lu = P.swing > 0 && P.tgt && !P.tgt.dead ? Math.sin(Math.PI * Math.min(1, 1 - P.swing / .35)) : 0;   // 공격 때 앞으로 살짝 내딛기
     let lx = 0, ly = 0; if (lu) { const tp = iso(P.tgt!.x, P.tgt!.y), l = Math.hypot(tp.x - pp.x, tp.y - pp.y) || 1; lx = (tp.x - pp.x) / l * 5 * lu; ly = (tp.y - pp.y) / l * 5 * lu; }
