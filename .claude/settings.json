@@ -17,7 +17,11 @@
       "Glob",
       "Grep",
       "SendUserFile",
-      "mcp__hugging__*"
+      "mcp__hugging__*",
+      "mcp__memory__memory_read",
+      "mcp__memory__memory_list",
+      "mcp__claude-code-remote__read_documentation",
+      "mcp__claude-code-remote__get_environment"
     ]
   }
 }
