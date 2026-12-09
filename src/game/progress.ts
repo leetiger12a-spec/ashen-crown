@@ -4,7 +4,7 @@ import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } 
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin } from '../data/balance';
 import { later, P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
 export const questDone = () => { const q = quest(); return !!q && (q.k === 'level' ? P.lv >= q.c : P.q.c >= q.c); };
 
@@ -62,7 +62,7 @@ export function achVal(a: AchDef): number {
   switch (a.k) {
     case 'kills': return P.kills; case 'lv': return P.lv; case 'boss': return P.boss; case 'maxE': return P.maxE;
     case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
-    case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0;
+    case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best;
   }
 }
 export const achReady = () => ACH.filter(a => !P.ach.includes(a.id) && achVal(a) >= a.c).length;
