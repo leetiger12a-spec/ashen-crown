@@ -11,7 +11,7 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; t: number; pots: number; deaths: number; kills: number; errs: number; src: string }[] = [];
 try {
-  for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS)) {
+  for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) {   // CLASS=lord: 일부 직업만
     const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0;
     for (let i = 0; i < N; i++) {
       const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false } }));
