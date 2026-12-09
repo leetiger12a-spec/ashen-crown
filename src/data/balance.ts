@@ -52,9 +52,11 @@ export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷 */
 export const towerScroll = (f: number) => f % 5 ? null : (f / 5) % 2 ? 'sw' : 'sa';
-/** 04 잿불 균열(일일): 하루 2회, 120초, 동시 6마리. 보상 = 사냥 rewMin분어치 × 처치 비율(기준 par 마리) */
-export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5, par: 24 };
+/** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
+export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5 };
+/** 균열 기준 처치 수: 시뮬(직업 4 × 3회) 평균의 80% 이하. Lv16 22 · Lv28 16 · Lv40 11 */
+export const riftPar = (lv: number) => Math.max(10, Math.floor(29.5 - .45 * lv));
 export const riftReward = (lv: number, kills: number) => {
-  const s = Math.min(1, kills / RIFT.par);
+  const s = Math.min(1, kills / riftPar(lv));
   return { xp: Math.round(huntXpMin(lv) * RIFT.rewMin * s), gold: Math.round(huntGoldMin(lv) * RIFT.rewMin * s) };
 };
