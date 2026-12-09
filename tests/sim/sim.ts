@@ -8,7 +8,7 @@ import { SIM_FACTOR } from '../../src/data/balance.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number] | null;
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5 };
 const colOf = (t: number) => COLS.flatMap((c, i) => c.req.every(([id, g]) => TIER[id] <= t && g <= 1) ? c.req.map((_, j) => `${i}:${j}`) : []);
 const g = (x: G): Gear | null => x && { id: x[0], e: x[1], g: x[2] };
 const BANDS: [string, number, G, G, G, G][] = [
@@ -20,14 +20,18 @@ const BANDS: [string, number, G, G, G, G][] = [
   ['imp', 19, ['great', 4, 1], ['chain', 4, 1], ['ring1', 0, 1], ['neck1', 0, 1]],
   ['ghoul', 22, ['great', 6, 1], ['plate', 3, 1], ['ring2', 0, 0], ['neck2', 0, 0]],
   ['dknight', 25, ['great', 6, 2], ['plate', 4, 1], ['ring2', 0, 1], ['neck2', 0, 1]],
+  // 2장(가라앉은 왕도): tools/balance.ts 구간 가정과 같음. 기본 실행에서는 빠짐(ONLY=drown,priest 로 지정)
+  ['drown', 35, ['ember', 7, 2], ['tidep', 4, 1], ['ring3', 0, 2], ['neck3', 0, 2]],
+  ['priest', 38, ['ember', 8, 2], ['tidep', 5, 2], ['ring4', 0, 1], ['neck4', 0, 1]],
 ];
+const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; sim: number; calc: number; ratio: number; stuck: number; deaths: number; red: number; why: string[]; errs: number }[] = [];
 try {
-  for (const cls of Object.keys(CLS) as (keyof typeof CLS)[]) for (const [k, lv, w, a, r, n] of BANDS) {
+  for (const cls of Object.keys(CLS) as (keyof typeof CLS)[]) for (const [k, lv, w, a, r, n] of BANDS.filter(x => ONLY ? ONLY.includes(x[0]) : !CH2.includes(x[0]))) {
     const col = colOf(Math.max(TIER[w![0]], TIER[a![0]])), eq = { wep: g(w), arm: g(a), ring: g(r), neck: g(n) };
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);

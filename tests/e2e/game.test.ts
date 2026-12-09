@@ -142,6 +142,21 @@ test('2장: 보스방 포털로 가라앉은 왕도에 들어가고, 여왕 세�
   await page.context().close();
 });
 
+test('물의 사제: 4칸 떨어진 주인공에게 멈춰 서서 물 화살을 쏘고 맞으면 피해', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 38, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: 0, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, m = S.mons.find((o: any) => o.key === 'priest' && !o.dead);
+    for (const o of S.mons) if (o !== m && !o.dead) { o.x = o.sx = 5; o.y = o.sy = 5; o.st = 'idle'; }   // 다른 몬스터 치우기
+    P.x = m.x + 4; P.y = m.y; P.hp = S.maxHp(); P.auto = false; m.st = 'chase'; m.cd = 0;
+    const x0 = m.x, y0 = m.y, h0 = P.hp; let shot = false;
+    for (let t = 0; t < 3; t += .05) { S.update(.05); shot ||= S.proj.some((p: any) => p.enemy && p.pk === 'frost'); P.x = m.x + 4; P.y = m.y; }
+    return { shot, moved: Math.hypot(m.x - x0, m.y - y0), hurt: h0 - P.hp };
+  });
+  assert.ok(r.shot, '물 화살 발사'); assert.ok(r.moved < .3, `멈춰 섬 ${r.moved}`); assert.ok(r.hurt > 0, `피해 ${r.hurt}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지 않는다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12 }));
   const r = await page.evaluate(() => {

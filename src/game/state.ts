@@ -129,6 +129,7 @@ function kill(m: Mon) {
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   hooks.event('kill', m.key);
 }
+const MOB_RNG_CD = 2.4;
 export const dmgStat: Record<string, number> = {};   // 시뮬레이션용: 피해 출처별 누적(보스 평타·소환수 평타·일반 몹·장판·투사체)
 function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   dmgStat[src] = (dmgStat[src] || 0) + r.v;
@@ -508,6 +509,9 @@ function upMon(m: Mon, dt: number) {
   const d = dist(m, P), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
+    else if (m.d.rng && !m.d.boss && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터: 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
+      if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = .3; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: 'frost' }); }
+    }
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {

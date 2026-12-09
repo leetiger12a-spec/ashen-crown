@@ -34,7 +34,7 @@ export const SHOP = ['red', 'blue', 'ret', 'sw', 'sa', 'leather', 'sword', 'chai
 
 export interface MonDef {
   n: string; lv: number; hp: number; atk: number; def: number; xp: number; gd: [number, number];
-  spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean; gb?: number;   // gb: 장비 등급 보너스
+  spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean; gb?: number; rng?: number;   // gb: 장비 등급 보너스
 }
 // spd: 타일/초, sz: 화면상 크기(px, 1배율)
 export const MD: Record<string, MonDef> = {
@@ -53,7 +53,7 @@ export const MD: Record<string, MonDef> = {
   leech: { n: '늪 거머리인', lv: 29, hp: 1250, atk: 80, def: 30, xp: 430, gd: [90, 170], spd: 2.2, sz: 16, col: '#5f8a7a', agg: true, z: 6, gb: 1 },
   golem: { n: '이끼 골렘', lv: 32, hp: 1500, atk: 88, def: 44, xp: 520, gd: [110, 200], spd: 1.2, sz: 22, col: '#7d8f6a', agg: true, z: 6, gb: 1 },
   drown: { n: '익사한 근위 기사', lv: 35, hp: 1750, atk: 104, def: 40, xp: 660, gd: [130, 240], spd: 1.6, sz: 18, col: '#4f7f8f', agg: true, z: 7, gb: 2 },
-  priest: { n: '물의 사제', lv: 38, hp: 1800, atk: 118, def: 34, xp: 760, gd: [150, 260], spd: 1.4, sz: 17, col: '#6fb0d0', agg: true, z: 7, gb: 2 },
+  priest: { n: '물의 사제', lv: 38, hp: 1800, atk: 118, def: 34, xp: 760, gd: [150, 260], spd: 1.4, sz: 17, col: '#6fb0d0', agg: true, z: 7, gb: 2, rng: 6 },
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 export const DROP: Record<string, [string, number][]> = {
