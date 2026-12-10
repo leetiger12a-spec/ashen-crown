@@ -359,11 +359,11 @@ test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사�
     for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const kills = AR.AR.kills, alive = S.mons.filter((m: any) => m.inst && !m.dead).length;
     P.inv.ret = 1; S.useItem('ret'); S.update(.05);
-    const ended = AR.AR.mode === '', gained = P.xp + P.lv * 1e9 > xp0;
+    const ended = AR.AR.mode === '', gained = P.xp + P.lv * 1e9 > xp0, dead = P.dead, mode = AR.AR.mode;
     const b2 = AR.enterRift(); AR.leave(); const c = AR.enterRift();
-    return { a, b2, c, kills, alive, ended, gained, n: P.rift.n, left: AR.riftLeft() };
+    return { a, b2, c, kills, alive, ended, gained, dead, mode, n: P.rift.n, left: AR.riftLeft() };
   });
-  assert.ok(r.a && r.b2, '1·2회 입장'); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
+  assert.ok(r.a && r.b2, `1·2회 입장 ${JSON.stringify(r)}`); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
   assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 4, `동시 ${r.alive}`);
   assert.ok(r.ended, '귀환 주문서로 나가면 균열 종료'); assert.ok(r.gained, '정산 경험치');
   assert.deepEqual(errs, []);
