@@ -35,6 +35,7 @@ export function atkProg(swing: number, swT: number): number {
   for (let i = 1; i < WARP.length; i++) if (e <= WARP[i][0]) { const [a0, b0] = WARP[i - 1], [a1, b1] = WARP[i]; return b0 + (b1 - b0) * (e - a0) / (a1 - a0); }
   return 1;
 }
+export const WALK_T = .52;   // 걷기 한 주기(초, 두 걸음) — 이동 속도 SPD 3.5칸/초에서 보폭 약 0.9칸과 맞음(발 미끄러짐 없음)
 export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1초 (state.ts 도 사용)
 // 게임 방향(dirOf: 0=동(화면 오른쪽), 2=화면 아래) → 시트 방향(dir8: 0=화면 아래, 2=오른쪽)
 export const heroDir = (p: number) => (10 - p) % 8;
@@ -45,7 +46,7 @@ export function heroCol(swing: number, mv: boolean, walk: number, time: number, 
   if (cols >= 22 && castT > 0) return 16 + Math.min(5, Math.max(0, Math.floor((1 - castT / CAST_T) * 6)));
   if (cols >= 16 && hitT > 0 && swing <= 0) return 12;
   if (swing > 0) { const q = atkProg(swing, swT); return a >= 0 ? a + Math.min(an - 1, Math.floor(q * an)) : 8 + Math.min(3, Math.floor(q * 4)); }
-  if (mv) return m >= 0 ? m + Math.floor(walk * mn / .4) % mn : 4 + Math.floor(walk * 10) % 4;   // 걷기 한 주기 = walk 0.4
+  if (mv) return m >= 0 ? m + Math.floor(walk * mn / WALK_T) % mn : 4 + Math.floor(walk * 4 / WALK_T) % 4;   // 걷기 한 주기 = WALK_T
   return Math.floor(time * 2) % 4;
 }
 
