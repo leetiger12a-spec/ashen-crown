@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, huntXpMin, huntGoldMin } from '../../src/data/balance.ts';
-import { ARENA, G3, H, W, zoneAt, worldOf, blocked, findPath, torches } from '../../src/world/map.ts';
+import { ARENA, G3, G4, W, zoneAt, worldOf, blocked, findPath, torches } from '../../src/world/map.ts';
 
 test('첨탑: 층 레벨 1층 4 · 10층 16 · 20층 28 · 30층 41, 보상 = 사냥 2분어치 골드', () => {
   assert.deepEqual([1, 10, 20, 30].map(towerLv), [4, 16, 28, 41]);
@@ -21,13 +21,13 @@ test('균열: 처치 비율만큼 보상, 기준 이상이면 사냥 5분어치�
 });
 
 test('도전 전장: 구역 8·세계 3, 입장 지점에서 방 전체로 갈 수 있고 횃불 4개', () => {
-  assert.equal(H, 200); assert.equal(zoneAt(ARENA.x, ARENA.y), 8); assert.equal(worldOf(ARENA.y), 3); assert.equal(worldOf(G3 - 1), 2);
+  assert.equal(G4, 200); assert.equal(zoneAt(ARENA.x, ARENA.y), 8); assert.equal(worldOf(ARENA.y), 3); assert.equal(worldOf(G3 - 1), 2);
   const ex = Math.floor(ARENA.x), ey = Math.floor(ARENA.y + ARENA.ry - 1.6);
   let open = 0, reach = 0;
-  for (let y = G3; y < H; y++) for (let x = 0; x < W; x++) if (!blocked(x, y)) { open++; if (findPath(ex, ey, x, y)) reach++; }
+  for (let y = G3; y < G4; y++) for (let x = 0; x < W; x++) if (!blocked(x, y)) { open++; if (findPath(ex, ey, x, y)) reach++; }
   assert.ok(open >= 150 && open <= 260, `열린 칸 ${open}`);
   assert.equal(reach, open, '모든 칸이 이어짐');
-  assert.equal(torches.filter(t => t.y >= G3).length, 4);
+  assert.equal(torches.filter(t => t.y >= G3 && t.y < G4).length, 4);
 });
 
 test('균열 기준 처치 수: 시뮬 평균의 80% 이하', () => {

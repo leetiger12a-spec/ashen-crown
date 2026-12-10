@@ -94,5 +94,21 @@
 "neck4": [
 "neck",
 "#6fd6e8"
+],
+"ignw": [
+"wep",
+"#ff5a2a"
+],
+"obsp": [
+"arm",
+"#5a4a5e"
+],
+"ring5": [
+"ring",
+"#ff9a3a"
+],
+"neck5": [
+"neck",
+"#ff9a3a"
 ]
 }

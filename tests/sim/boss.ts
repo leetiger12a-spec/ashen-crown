@@ -5,7 +5,7 @@ import { MD } from '../../src/data/defs.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number];
-const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]]];
+const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]]];
 const N = +(process.env.N || 3), LIMIT = 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();

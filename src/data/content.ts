@@ -74,6 +74,8 @@ export const COLS: ColDef[] = [
   // ---- 03 2장에서 추가 (번호 14~15)
   { n: '조류의 부름', req: [['ring4', 0], ['neck4', 0]], b: { atk: 5, hp: 50 } },
   { n: '가라앉은 왕도의 유산', req: [['tide', 0], ['tidep', 0]], b: { atk: 6, def: 3, hp: 60 } },
+  { n: '근원의 불씨', req: [['ring5', 0], ['neck5', 0]], b: { atk: 6, hp: 70 } },
+  { n: '잿불을 꺼뜨린 자', req: [['ignw', 0], ['obsp', 0]], b: { atk: 8, def: 4, hp: 80 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -83,6 +85,7 @@ export const SETS: SetDef[] = [
   { id: 'silver', n: '은빛 맹세', pieces: ['great', 'plate', 'ring2', 'neck2'], b2: { atk: 3, def: 1 }, b4: { atk: 4, def: 3, hp: 60 } },
   { id: 'ashen', n: '잿불', pieces: ['ember', 'ashen', 'ring3', 'neck3'], b2: { atk: 6, def: 2, hp: 40 }, b4: { atk: 12, def: 5, hp: 100 } },
   { id: 'tide', n: '조류', pieces: ['tide', 'tidep', 'ring4', 'neck4'], b2: { atk: 8, def: 3, hp: 60 }, b4: { atk: 16, def: 7, hp: 140 } },
+  { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
 // 메인 퀘스트: kill(몬스터 c마리) / talk(상인) / level(레벨 c 달성)
@@ -111,6 +114,13 @@ export const QUESTS: QuestDef[] = [
   { n: '깊은 곳으로', k: 'level', c: 34, d: '레벨 34 달성', r: { items: { sw: 3 } } },
   { n: '잠긴 맹세', k: 'kill', t: 'drown', c: 15, d: '수몰 왕궁의 익사한 근위 기사 처치', r: { xp: 120000, gear: { id: 'tidep', g: 1 } } },
   { n: '가라앉은 왕관', k: 'kill', t: 'queen', c: 1, d: '가라앉은 여왕 세르벨 처치', r: { xp: 200000, gear: { id: 'tide', g: 2 } } },
+  // ---- 12 3장 잿불의 근원
+  { n: '불타는 문', k: 'level', c: 40, d: '레벨 40 달성 (수몰 왕궁 옥좌 옆 포털 "잿불의 근원으로")', r: { items: { red: 40, blue: 30 } } },
+  { n: '비늘 사냥', k: 'kill', t: 'scale', c: 20, d: '그을린 황무지의 잿비늘 도마뱀인 처치', r: { xp: 120000, gear: { id: 'ring5', g: 0 } } },
+  { n: '검은 유리', k: 'kill', t: 'obsid', c: 15, d: '흑요석 전갈 처치', r: { xp: 160000, items: { sa: 3 } } },
+  { n: '순례의 끝', k: 'kill', t: 'pilgr', c: 15, d: '잿불 심연의 재의 순례자 처치', r: { xp: 200000, gear: { id: 'obsp', g: 1 } } },
+  { n: '불씨 끄기', k: 'kill', t: 'pyre', c: 15, d: '잿불 무녀 처치', r: { xp: 240000, items: { sw: 3 } } },
+  { n: '잿불의 근원', k: 'kill', t: 'ignar', c: 1, d: '잿불의 근원 이그나르 처치', r: { xp: 350000, gear: { id: 'ignw', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }

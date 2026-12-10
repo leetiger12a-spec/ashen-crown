@@ -1,7 +1,7 @@
 // 지도 연결: 2장(가라앉은 왕도) 입구 포털에서 보스 자리와 두 구역까지 걸어갈 수 있어야 함
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, zoneAt, blocked, W, H, G2, worldOf } from '../../src/world/map.ts';
+import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, zoneAt, blocked, W, H, G2, G4, worldOf, routeOf } from '../../src/world/map.ts';
 
 test('2장: 입구 포털 ↔ 지하 성채 보스방 포털, 입구에서 여왕 자리까지 길', () => {
   const into = portals.find(p => p.n === '가라앉은 왕도로'), back = portals.find(p => p.n === '지하 성채로');
@@ -18,6 +18,22 @@ test('2장: 구역 6·7 걸을 수 있는 칸이 충분하고 대부분 입구�
   for (const z of [6, 7]) {
     let open = 0, reach = 0;
     for (let y = G2; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
+    assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
+    assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
+  }
+});
+
+test('3장: 수몰 왕궁 ↔ 잿불의 근원 포털, 입구에서 이그나르까지 길, 구역 9·10 연결', () => {
+  const into = portals.find(p => p.n === '잿불의 근원으로'), back = portals.find(p => p.n === '수몰 왕궁으로');
+  assert.ok(into && back, '포털 2개');
+  assert.equal(routeOf(into!.y), 2); assert.equal(routeOf(back!.y), 3); assert.equal(worldOf(into!.to.y), 4);
+  assert.ok(findPath(Math.floor(SUNKEN_BOSS.x), Math.floor(SUNKEN_BOSS.y), Math.floor(into!.x), Math.floor(into!.y)), '여왕 자리 → 3장 포털');
+  const s = into!.to;
+  assert.ok(findPath(Math.floor(s.x), Math.floor(s.y), Math.floor(IGNAR_BOSS.x), Math.floor(IGNAR_BOSS.y)), '입구 → 이그나르');
+  assert.equal(zoneAt(IGNAR_BOSS.x, IGNAR_BOSS.y), 10);
+  for (const z of [9, 10]) {
+    let open = 0, reach = 0;
+    for (let y = G4; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
     assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
     assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
   }
