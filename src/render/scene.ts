@@ -16,6 +16,7 @@ import { PT, petOn } from '../game/pet';
 const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
 import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
+import { glowOf, ringOf, pulseK, type Glow } from './glow';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
 // 고전 도트 화면(기본 켬): 화면 1px = 그림 1px 해상도로 그리고 계단식 확대 → 옛 PC 게임 질감 + 고해상도 폰에서 가벼움. ?px=0.75 등으로 시험
@@ -53,6 +54,7 @@ export class Scene {
   whiteF = (() => { const f = new ColorMatrixFilter(); f.matrix = [.3, 0, 0, 0, .7, 0, .3, 0, 0, .7, 0, 0, .3, 0, .7, 0, 0, 0, 1, 0]; return f; })();   // 맞은 순간 하얀 실루엣
   statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
+  pGlow = new Sprite(); pRing = new Sprite(); heroGlow: { tex: Texture; fr: Texture[][] } | null = null; glow: Glow = glowOf(0);   // 11 강화 빛
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
   monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][] } | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
@@ -174,7 +176,7 @@ export class Scene {
     const w = P.wep ? IT[P.wep.id] : null, a = P.arm ? IT[P.arm.id] : null;
     const L: KnightLook = {
       armor: a ? a.col : '#6b5340', trim: '#e8c15a', weapon: w ? w.col : '#999999', wlen: w ? (w.atk! >= 20 ? 34 : w.atk! >= 15 ? 31 : w.atk! >= 8 ? 26 : 18) : 0,
-      glow: P.wep && P.wep.e >= 7 ? (P.wep.e >= 9 ? '#ff7a3d' : '#7fd0ff') : (P.wep?.id === 'ember' ? '#ff7a3d' : null), shield: P.cls === 'knight' || P.cls === 'lord', cls: P.cls,
+      glow: glowOf(P.wep?.e || 0, P.wep?.id).c, shield: P.cls === 'knight' || P.cls === 'lord', cls: P.cls,
     };
     const hl = heroLayers(P.cls, this.heroL);
     const key = JSON.stringify(L) + (hl ? '+h' : ''); if (key === this.lookKey) return; this.lookKey = key;
@@ -183,7 +185,9 @@ export class Scene {
     if (P.cls === 'mage') L.weapon = w ? (w.atk! >= 20 ? '#ff7a3d' : w.atk! >= 15 ? '#e8f0ff' : w.atk! >= 8 ? '#b88aff' : '#7fd0ff') : '#7fd0ff';
     if (P.cls !== 'knight' && P.cls !== 'lord' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
     this.knight = bakeKnight(L);
-    if (hl) { this.hero?.tex.destroy(true); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }) }; }
+    this.glow = glowOf(P.wep?.e || 0, P.wep?.id);
+    if (hl) { this.hero?.tex.destroy(true); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls, glow: null }) };
+      this.heroGlow?.tex.destroy(true); this.heroGlow = L.glow ? bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }, true) : null; }
   }
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
@@ -350,7 +354,7 @@ export class Scene {
     let c = 0xffffff; for (let i = 0; i < keys.length - 1; i++) if (ph >= keys[i][0] && ph <= keys[i + 1][0]) { c = lerpC(keys[i][1], keys[i + 1][1], (ph - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); break; }
     this.nightK = ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0;
     this.castL.alpha = 1 - this.nightK * .8;
-    if (P.zone === 5 || P.zone === 7) { this.nightK = P.zone === 7 ? .7 : 1; this.zoneTint = lerpC(this.zoneTint, P.zone === 7 ? 0x3a5870 : 0x4a4060, Math.min(1, dt * 2)); return this.zoneTint; }   // 지하·수몰 왕궁: 늘 어둡게   // 지하: 늘 어둡게
+    const dk = STYLE.dark[P.zone]; if (dk) { this.nightK = dk[1]; this.zoneTint = lerpC(this.zoneTint, dk[0], Math.min(1, dt * 2)); return this.zoneTint; }   // 지하·수몰 왕궁·잿불 전장(11): 늘 어둡게
     const zt = STYLE.zoneTint[Math.max(0, P.zone)];
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
@@ -397,6 +401,14 @@ export class Scene {
     let lx = 0, ly = 0; if (lu) { const tp = iso(P.tgt!.x, P.tgt!.y), l = Math.hypot(tp.x - pp.x, tp.y - pp.y) || 1; lx = (tp.x - pp.x) / l * 5 * lu; ly = (tp.y - pp.y) / l * 5 * lu; }
     this.player.position.set(pp.x + lx, pp.y + ly); this.player.zIndex = P.x + P.y + .01; this.player.tint = P.hitT > 0 ? 0xff9090 : 0xffffff; this.player.alpha = P.dead ? (hr && hr.fr[0].length >= 16 ? Math.min(1, P.dead) : .35) : 1;   // 사망 칸이 있으면 쓰러진 모습을 보이다 마지막 1초에 사라짐
     this.pShadow.position.set(pp.x + 4, pp.y + 2); castOf(this.pCast, this.player); this.pCast.visible = this.player.visible && !P.dead;
+    // 11 강화 빛: 무기 빛 덧씌우기(가산·맥동) + 갑옷 발밑 고리 + 불티
+    { const g = this.glow, lowFx = !!P.opt.lowFx, gf = this.heroGlow && hr ? this.heroGlow : null;
+      if (!this.pGlow.parent) { this.pGlow.blendMode = 'add'; this.objs.addChild(this.pGlow); this.pRing.texture = this.T.light.tex; this.pRing.anchor.set(.5); this.pRing.blendMode = 'add'; this.decal.addChild(this.pRing); }
+      this.pGlow.visible = !!gf && this.player.visible && !P.dead;
+      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT)]; this.pGlow.anchor.set(HERO.ax, HERO.ay); this.pGlow.scale.set(HERO.scale); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
+      const rc = P.arm ? ringOf(P.arm.e) : null; this.pRing.visible = rc !== null && !P.dead;
+      if (rc !== null) { this.pRing.tint = rc; this.pRing.position.set(pp.x, pp.y + 2); this.pRing.width = 64; this.pRing.height = 24; this.pRing.alpha = .35 * (lowFx ? 1 : pulseK(this.time, 3)); }
+      if (g.sparks && !P.dead && Math.random() < dt * (g.sparks === 2 ? 14 : 6)) this.emit(pp.x + (Math.random() - .5) * 26, pp.y - 30 - Math.random() * 20, 4, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 8, up: 30, life: .7, size: .1, g: -10 }); }
     if (P.mv && Math.random() < dt * 8) this.emit(pp.x, pp.y, 2, { c: P.zone === 4 ? 0x6a5048 : 0xb8a888, spd: 14, up: 8, life: .5, size: .18, a: .35 });
     // 몬스터
     const seen = new Set<number>();
@@ -526,6 +538,7 @@ export class Scene {
       const s = ls[i++]; s.visible = true; s.position.set(x, y); s.tint = c; s.alpha = a; s.width = s.height = r * 2 * this.zoom * sc;
     };
     const pp = iso(P.x, P.y); put(pp.x, pp.y - 30, 230 + nk * 40, 0xffe2b8, .35 + nk * .4);
+    if (petOn() && PT.shown && nk > .3) { const q = iso(PT.x, PT.y), [pc, pr, pa] = STYLE.petLight; put(q.x, q.y - 10, pr, pc, pa * nk); }   // 11 동료 잿불빛
     for (const l of this.lights) { const f = l.flick ? .9 + Math.sin(this.time * 11 + l.x) * .05 + Math.random() * .05 : 1; put(l.x, l.y, l.r, l.c, l.a * f * (l.night ? nk : .5 + nk * .5)); }
     for (const p of proj) { if (p.pk === 'arrow') continue; const q = iso(p.x, p.y); put(q.x, q.y - p.z, p.enemy ? 160 : 120, p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40, 1); }
     for (const m of mons) if (!m.dead && (m.key === 'wyrm' || m.key === 'imp' || m.key === 'wraith' || m.key === 'lich')) { const q = iso(m.x, m.y); put(q.x, q.y - 30, m.d.boss ? 260 : 80, m.key === 'wraith' ? 0x8fa8ff : m.key === 'lich' ? 0xb080ff : 0xff6a2a, .8); }

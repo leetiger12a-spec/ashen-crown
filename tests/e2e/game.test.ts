@@ -416,3 +416,42 @@ test('05 동료: 옛 저장본(Lv 20, pet 없음)은 불러올 때 합류 · 스
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('11 연출: 보스 접근 → 이름 띠·검은 막·보스전 곡, 처치 → 토벌 띠·곡 복귀, 60초 안 재접근은 조용, 강화 빛·전장 곡', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'great', e: 9, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S, A, show, scene, AR } = (window as any).__game, P = S.P;
+    const m = S.mons.find((x: any) => x.d.boss && !x.dead);
+    P.x = m.x + 5; P.y = m.y; S.update(.05); show(.05);
+    const b1 = document.getElementById('bossB')!.className, n1 = document.getElementById('bossN')!.textContent, lb = document.getElementById('lbox')!.className, mu1 = A.music().boss;
+    m.dead = true; m.die = 1; show(.05);
+    const b2 = document.getElementById('bossB')!.className, s2 = document.getElementById('bossS')!.textContent, mu2 = A.music().boss;
+    m.dead = false; m.die = 0; document.getElementById('bossB')!.className = 'bossB'; show(5);
+    const b3 = document.getElementById('bossB')!.className;
+    m.dead = true;
+    const glow = scene.glow.c;
+    P.mp = 999; P.rift = { date: '', n: 0 }; AR.enterRift(); S.update(.05); const z = P.zone, mz = A.music().zone; AR.leave();
+    return { name: m.d.n, b1, n1, lb, mu1, b2, s2, mu2, b3, glow, z, mz };
+  });
+  assert.match(r.b1, /on/, '등장 띠'); assert.equal(r.n1, r.name); assert.match(r.lb, /on/, '검은 막'); assert.equal(r.mu1, true, '보스전 곡');
+  assert.match(r.b2, /kill/, '토벌 띠'); assert.equal(r.s2, '토 벌'); assert.equal(r.mu2, false, '곡 복귀');
+  assert.doesNotMatch(r.b3, /on/, '60초 안 재접근은 띠 없음');
+  assert.equal(r.glow, '#ff7a3d', '+9 주황 빛');
+  assert.equal(r.z, 8); assert.equal(r.mz, 9, '전장 곡');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('11 연출 줄이기: 설정에서 켜면 저장되고 검은 막 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.click('button[data-v=sound]'); await page.click('button[data-a=olow]');
+  const r = await page.evaluate(() => {
+    const { S, show } = (window as any).__game, P = S.P;
+    const m = S.mons.find((x: any) => x.d.boss && !x.dead); P.x = m.x + 5; P.y = m.y; S.update(.05); show(.05);
+    return { low: P.opt.lowFx, lb: document.getElementById('lbox')!.className, b: document.getElementById('bossB')!.className, sv: JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!).opt.lowFx };
+  });
+  assert.equal(r.low, true); assert.equal(r.sv, true, '저장'); assert.doesNotMatch(r.lb, /on/, '검은 막 없음'); assert.match(r.b, /on/, '이름 띠는 그대로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

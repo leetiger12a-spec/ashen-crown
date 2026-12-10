@@ -5,6 +5,7 @@ import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } fro
 import { gearText, SLOT_NAME } from './data/stats';
 import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, PET, petMul, petCost, petPick } from './data/balance';
 import * as PE from './game/pet';
+import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize } from './rot';
@@ -60,6 +61,22 @@ function petCard() {
   if (lv < 1) return `<h3>동료</h3><ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}에 합류합니다. 따라다니며 같은 적을 물고 주변 전리품을 대신 줍습니다.`, '')}</ul>`;
   return `<h3>동료</h3><ul>${row('#ffb070', `<b>잿불 새끼늑대</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? ' · 최고 단계' : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>강화 ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
+}
+/** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
+let bossT = 0, lboxT = 0;
+function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
+  const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
+}
+function show(dt: number) {
+  for (const e of showTick(dt)) {
+    const low = !!P.opt.lowFx;
+    if (e.k === 'boss') {
+      banner(e.m.d.n, ZN[Math.max(0, P.zone)] || '', '', 2.5); A.setBoss(true); A.sfx('roar', 0, e.m.key);
+      if (!low) { $('lbox').classList.add('on'); clearTimeout(lboxT); lboxT = window.setTimeout(() => $('lbox').classList.remove('on'), 1500); scene.shake = Math.max(scene.shake, 8); }
+    } else if (e.k === 'kill') { banner(e.m.d.n, '토 벌', 'kill', 2); A.setBoss(false); A.sfx('win'); }
+    else if (e.k === 'end') A.setBoss(false);
+    else if (e.k === 'elite') banner('정예 출현', e.m.d.n, 'elite', 1.5);
+  }
 }
 function renderPanel() {
   let h = '';
@@ -153,7 +170,8 @@ function renderPanel() {
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
-      <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li></ul>
+      <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
+      <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li></ul>
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li></ul>`;
   }
@@ -202,6 +220,7 @@ function act(a: string, v?: string) {
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
+  else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
@@ -408,10 +427,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   let acc = 0;
   scene.app.ticker.add(t => {
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt);
+    S.update(dt); scene.update(dt); show(dt);
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, SH, show, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
