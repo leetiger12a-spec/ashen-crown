@@ -225,7 +225,7 @@ function act(a: string, v?: string) {
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
   else if (a === 'full') toggleFull();
-  else if (a === 'zin') scene.zoom = Math.min(1.9, scene.zoom + .15); else if (a === 'zout') scene.zoom = Math.max(.6, scene.zoom - .15);
+  else if (a === 'zin') scene.zoom = Math.min(3, scene.zoom + .15); else if (a === 'zout') scene.zoom = Math.max(.6, scene.zoom - .15);
   else if (a === 'reset') { if (!resetArm) { resetArm = true; renderPanel(); return; } S.resetSave(); location.reload(); }
   if (pmode) renderPanel();
 }
@@ -371,7 +371,7 @@ addEventListener('blur', () => { for (const k in K) K[k] = false; joy.on = false
 }
 
 /* ---------- 입력: 화면 터치·클릭 ---------- */
-const clampZ = (z: number) => Math.max(.6, Math.min(2, z));
+const clampZ = (z: number) => Math.max(.6, Math.min(3, z));
 function bindCanvas(cv: HTMLCanvasElement) {
   const pts = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; z: number } | null = null;
