@@ -30,7 +30,9 @@ test('주인공 시트: 방향 변환·열·무기 겹', () => {
   // 시전: 22열 시트만(6칸 × 0.1초), 사망 다음·공격보다 먼저. 16열 시트는 시전 무시(공격 칸)
   assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .6), 16); assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .35), 18); assert.equal(heroCol(0, false, 0, 0, 0, 0, 22, .01), 21);
   assert.equal(heroCol(.35, false, 0, 0, 0, 0, 32, 0, 16), 24); assert.equal(heroCol(.001, false, 0, 0, 0, 0, 32, 0, 16), 31); assert.equal(heroCol(0, true, .45, 0, 0, 0, 32, 0, 16), 16 + 1); assert.equal(heroCol(0, false, 0, 0, 0, 2, 32, 0, 16), 13 + 2);   // m겹: 공격 8·걷기 8칸
-  assert.equal(heroCol(.35, false, 0, 0, 0, 0, 16, .6), 8); assert.equal(heroCol(0, false, 0, 0, 0, 2, 22, .4), 13 + 2);
+  assert.equal(heroCol(.35, false, 0, 0, 0, 0, 16, .6), 8);
+  // 3D 궁수·마법사: 기본 12 + x 4 + c 6 + m 16 = 38열, m 은 22부터 (시전 16-21 은 그대로)
+  assert.equal(heroCol(.3, false, 0, 0, 0, 0, 38, .6, 22), 16); assert.equal(heroCol(.35, false, 0, 0, 0, 0, 38, 0, 22), 30); assert.equal(heroCol(0, true, .45, 0, 0, 0, 38, 0, 22), 23); assert.equal(heroCol(0, false, 0, 0, 0, 2, 38, 0, 22), 15); assert.equal(heroCol(0, false, 0, 0, .2, 0, 38, 0, 22), 12); assert.equal(heroCol(0, false, 0, 0, 0, 2, 22, .4), 13 + 2);
   const ly = { w0: 1, w1: 1, w2: 1, w3: 1 };
   assert.equal(wepLayer({ cls: 'knight', wlen: 1 }, ly), null); assert.equal(wepLayer({ cls: 'knight', wlen: 18 }, ly), 'w0');
   assert.equal(wepLayer({ cls: 'knight', wlen: 34 }, ly), 'w3'); assert.equal(wepLayer({ cls: 'mage', wlen: 26 }, { w0: 1 }), 'w0');
