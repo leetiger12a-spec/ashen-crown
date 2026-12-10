@@ -16,3 +16,9 @@
 4. 렌더: `LAYERS=1 OS=3.7 DIRS=0,1,2,3,4,5,6,7 SAMP=24 RES=512 <bpy> rig3d.py -- cfg/<이름>.json <렌더폴더>` (약 35분)
 5. 묶기: `pack3d.sh <렌더폴더> <작업폴더> <저장소> <직업>` → 기본 시트의 걷기·공격 칸 비우기·재압축(기사 PR #93 방식)
 - 사람형 몬스터도 같은 도구. 네발·날개 몬스터용 뼈대 틀은 첫 모델이 생기면 그 모델로 시험하며 추가(시험 없는 코드 안 만듦)
+
+## 컨셉 프롬프트 (FLUX.1-Krea, 640x1152, steps 28, 공통 꼬리: "plain light grey background, even soft lighting, game asset render")
+- 요정 궁수 (seed 3170042, archer_concept.webp): "Full body fantasy MMORPG elf archer 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, fitted forest green and cream leather armor with engraved gold trim, brown leather bracers and knee boots, long blonde hair in a ponytail, pointed elf ears, elegant wooden longbow held in left hand pointing straight down beside left leg, quiver on back, …"
+- 마법사 (미생성): "Full body fantasy MMORPG wizard 3D character model, tall slender heroic proportions, 8 heads tall, small head, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, long ivory robe with deep violet layered panels and gold embroidered trim, high collar, leather belt with small pouches, hood down, silver hair, wooden staff with glowing blue crystal held upright in right hand beside body, …"
+- 군주 (미생성): "Full body fantasy MMORPG lord commander 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, ornate crimson and gold plate armor, dark chainmail, crimson tabard ending above knees, thin golden circlet crown, short dark hair, longsword held in right hand blade pointing straight down beside right leg, …"
+- 4직업 공통 조건: 정면, 팔을 몸에서 띄움(뼈대 가중치), 망토 없음(천 늘어짐 방지), 무기는 몸 옆으로 곧게(무기 상자 분리)
