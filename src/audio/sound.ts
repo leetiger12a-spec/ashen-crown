@@ -49,10 +49,13 @@ const arp = (fs: number[], step: number, o: Partial<ToneO> = {}) => fs.forEach((
 /* ---------- 녹음 소리: 파일 이름 끝 숫자를 뺀 것이 묶음 (hit_f0, hit_f1 → hit_f) ---------- */
 const URLS = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const bufs: Record<string, AudioBuffer[]> = {};
+const lead = new WeakMap<AudioBuffer, number>();   // 녹음 앞 무음(초): 재생 때 건너뛰어 맞는 순간 바로 소리
+/** 첫 소리 시작점: 최대 크기의 8% 넘는 첫 표본 2ms 앞 */
+export function leadOf(d: Float32Array, rate: number): number { let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const th = pk * .08; for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > th) return Math.max(0, i / rate - .002); return 0; }
 function loadSamples() {
   for (const [p, u] of Object.entries(URLS)) {
     const g = p.split('/').pop()!.replace(/\d*\.mp3$/, '');
-    fetch(u).then(r => r.arrayBuffer()).then(a => ac!.decodeAudioData(a)).then(b => { (bufs[g] ||= []).push(b); }).catch(() => { /* 합성으로 대신 */ });
+    fetch(u).then(r => r.arrayBuffer()).then(a => ac!.decodeAudioData(a)).then(b => { lead.set(b, leadOf(b.getChannelData(0), b.sampleRate)); (bufs[g] ||= []).push(b); }).catch(() => { /* 합성으로 대신 */ });
   }
 }
 /** 불러온 녹음 묶음 수 (테스트용) */
@@ -61,7 +64,7 @@ export const loaded = () => Object.keys(bufs).length;
 function smp(g: string, gain = .8, rate = 1, t = 0): boolean {
   const l = bufs[g]; if (!ac || !l?.length) return false;
   const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = l[Math.floor(Math.random() * l.length)];
-  s.playbackRate.value = rate * (1 + (Math.random() - .5) * .14); gn.gain.value = gain; s.connect(gn); gn.connect(sfxG); s.start(ac.currentTime + t); return true;
+  s.playbackRate.value = rate * (1 + (Math.random() - .5) * .14); gn.gain.value = gain; s.connect(gn); gn.connect(sfxG); s.start(ac.currentTime + t, lead.get(s.buffer) || 0); return true;
 }
 /** 몬스터 재질: f 살, b 뼈, s 돌, m 갑옷, j 물렁 */
 const MAT: Record<string, string> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', wraith: 'j', leech: 'j' };

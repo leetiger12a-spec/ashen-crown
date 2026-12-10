@@ -25,14 +25,14 @@ test('sheetCol: 상태별 열', () => {
 test('주인공 시트: 방향 변환·열·무기 겹', () => {
   // dirOf 0=동(화면 오른쪽) → dir8 2, 2=화면 아래 → 0, 6=위 → 4, 4=왼쪽 → 6
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(heroDir), [2, 1, 0, 7, 6, 5, 4, 3]);
-  assert.equal(heroCol(0, false, 0, 0), 0); assert.equal(heroCol(0, true, .45, 0), 8 - 4);
+  assert.equal(heroCol(0, false, 0, 0), 0); assert.equal(heroCol(0, true, .585, 0), 8 - 4);
   assert.equal(heroCol(.35, false, 0, 0), 8); assert.equal(heroCol(.001, false, 0, 0), 11);
   // 시전: 22열 시트만(6칸 × 0.1초), 사망 다음·공격보다 먼저. 16열 시트는 시전 무시(공격 칸)
   assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .6), 16); assert.equal(heroCol(.3, false, 0, 0, 0, 0, 22, .35), 18); assert.equal(heroCol(0, false, 0, 0, 0, 0, 22, .01), 21);
-  assert.equal(heroCol(.35, false, 0, 0, 0, 0, 40, 0, 16, 12, 28, 12), 28); assert.equal(heroCol(.001, false, 0, 0, 0, 0, 40, 0, 16, 12, 28, 12), 39); assert.equal(heroCol(0, true, .45, 0, 0, 0, 40, 0, 16, 12, 28, 12), 16 + 1); assert.equal(heroCol(0, false, 0, 0, 0, 2, 40, 0, 16, 12, 28, 12), 13 + 2);   // 3D 기사: 기본 12 + x 4 + 걷기 12 + 공격 12
+  assert.equal(heroCol(.35, false, 0, 0, 0, 0, 40, 0, 16, 12, 28, 12), 28); assert.equal(heroCol(.001, false, 0, 0, 0, 0, 40, 0, 16, 12, 28, 12), 39); assert.equal(heroCol(0, true, .585, 0, 0, 0, 40, 0, 16, 12, 28, 12), 16 + 1); assert.equal(heroCol(0, false, 0, 0, 0, 2, 40, 0, 16, 12, 28, 12), 13 + 2);   // 3D 기사: 기본 12 + x 4 + 걷기 12 + 공격 12
   assert.equal(heroCol(.35, false, 0, 0, 0, 0, 16, .6), 8);
   // 3D 궁수·마법사: 기본 12 + x 4 + c 6 + m 16 = 38열, m 은 22부터 (시전 16-21 은 그대로)
-  assert.equal(heroCol(.3, false, 0, 0, 0, 0, 46, .6, 22, 12, 34, 12), 16); assert.equal(heroCol(.35, false, 0, 0, 0, 0, 46, 0, 22, 12, 34, 12), 34); assert.equal(heroCol(0, true, .45, 0, 0, 0, 46, 0, 22, 12, 34, 12), 23); assert.equal(heroCol(0, false, 0, 0, 0, 2, 46, 0, 22, 12, 34, 12), 15); assert.equal(heroCol(0, false, 0, 0, .2, 0, 46, 0, 22, 12, 34, 12), 12);
+  assert.equal(heroCol(.3, false, 0, 0, 0, 0, 46, .6, 22, 12, 34, 12), 16); assert.equal(heroCol(.35, false, 0, 0, 0, 0, 46, 0, 22, 12, 34, 12), 34); assert.equal(heroCol(0, true, .585, 0, 0, 0, 46, 0, 22, 12, 34, 12), 23); assert.equal(heroCol(0, false, 0, 0, 0, 2, 46, 0, 22, 12, 34, 12), 15); assert.equal(heroCol(0, false, 0, 0, .2, 0, 46, 0, 22, 12, 34, 12), 12);
   const ly = { w0: 1, w1: 1, w2: 1, w3: 1 };
   assert.equal(wepLayer({ cls: 'knight', wlen: 1 }, ly), null); assert.equal(wepLayer({ cls: 'knight', wlen: 18 }, ly), 'w0');
   assert.equal(wepLayer({ cls: 'knight', wlen: 34 }, ly), 'w3'); assert.equal(wepLayer({ cls: 'mage', wlen: 26 }, { w0: 1 }), 'w0');
@@ -69,4 +69,9 @@ test('640 주인공 시트 조각: 이름 → 시작 방향·열, 조각 크기 
   assert.deepEqual(tileAt('xbody'), { base: 'xbody', d0: 0, c0: 0 });   // 조각 없는 한 장 시트
   assert.ok(TILE.cols * 640 <= MAX_TEX && TILE.rows * 640 <= MAX_TEX);
   assert.equal(wepLayer({ cls: 'knight', wlen: 30 }, { 'w0-r0c0': 1 }), 'w0');
+});
+test('근접 공격: 피해 순간(ATK.HIT)은 12칸 중 가장 낮게 내려친 칸(8)', async () => {
+  const { heroCol, ATK } = await import('../../src/render/dir.ts');
+  assert.equal(heroCol(ATK.T - ATK.HIT - .001, false, 0, 0, 0, 0, 40, 0, -1, 8, 16, 12, ATK.T) - 16, 8);
+  assert.equal(heroCol(ATK.T - .01, false, 0, 0, 0, 0, 40, 0, -1, 8, 16, 12, ATK.T) - 16, 0);
 });

@@ -1,6 +1,6 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
-import { CAST_T, ATK } from '../render/dir';   // pixi 없는 순수 계산 파일
+import { CAST_T, ATK, WALK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
@@ -409,7 +409,7 @@ function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; P.buffT = Math.max(0, P.buffT - dt); P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt; P.cT -= dt; P.mv = false;
-  const SPD = 3.9;
+  const SPD = 3.5;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;
     let wx = input.kx + input.ky, wy = input.ky - input.kx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
@@ -558,8 +558,8 @@ export function update(dt: number) {
   if (feel.stop > 0) { feel.stop -= dt; return; }
   clock += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }
-  const ox = P.x, oy = P.y; upPlayer(dt);
-  const mv = Math.hypot(P.x - ox, P.y - oy); if (mv < 1) { stepD += mv; if (stepD > .62) { stepD = 0; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); } }   // 발소리: 마을·성채·왕도는 돌바닥
+  upPlayer(dt);
+  const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
     hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5), 'haz');
