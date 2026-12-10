@@ -349,8 +349,8 @@ def pose0(an, t):
         else:        # 지팡이를 앞으로 세워 들고 왼손을 펴서 앞으로
             J['sh_r'].rotation_euler.x = -.6 - .8 * t; J['el_r'].rotation_euler.x = -.2; wp.rotation_euler.x = .8 + .8 * t
             J['sh_l'].rotation_euler.x = -.5 - 1.0 * t; J['el_l'].rotation_euler.x = -.2; chest.rotation_euler.x = -.08 + .16 * t; head.rotation_euler.x = -.1 * (1 - t)
-    elif an == 'die':   # 사망 3칸: 무릎이 꺾이며 뒤로 쓰러짐. 35° 비틀어 눕힘(정면·뒷면에서 시선 방향으로 누워 서 있는 듯 보이던 문제)
-        FALL = -t * 1.5; TWIST = R(35) * t; hip.location.z = .95 - t * .3; root.location = (0, -.55 * t, 0); b = math.sin(math.pi * t)   # b: 중간에만 무릎 꺾임, 마지막엔 다리 펴고 눕기
+    elif an == 'die':   # 사망 3칸: 무릎이 꺾이며 뒤로 쓰러짐. 정면(d0)·뒷면(d4)만 30° 비틀어 눕힘(시선 방향으로 누워 서 있는 듯 보이던 문제, 다른 방향은 그대로)
+        FALL = -t * 1.5; TWIST = R(30) * t; hip.location.z = .95 - t * .3; root.location = (0, -.55 * t, 0); b = math.sin(math.pi * t)   # b: 중간에만 무릎 꺾임, 마지막엔 다리 펴고 눕기
         J['kn_l'].rotation_euler.x = J['kn_r'].rotation_euler.x = 1.0 * b + .1
         J['hp_l'].rotation_euler.x = J['hp_r'].rotation_euler.x = -.7 * b
         J['sh_l'].rotation_euler.x = J['sh_r'].rotation_euler.x = -.5 * t; J['el_l'].rotation_euler.x = J['el_r'].rotation_euler.x = -.2; head.rotation_euler.x = -.4 * t   # 팔은 몸 옆에(만세 자세 방지)
@@ -386,7 +386,7 @@ for d in DIRS:
     root.rotation_euler = (0, 0, R(d * 45))
     for an, ts in ANIMS.items():
         for f, t in enumerate(ts):
-            pose(an, t); root.rotation_euler = (FALL, 0, R(d * 45) + TWIST); root.location = Matrix.Rotation(R(d * 45) + TWIST, 3, 'Z') @ Vector(root.location); sc.frame_set(1)   # 쓰러질 때 미끄러짐도 바라보는 방향 기준
+            pose(an, t); tw = TWIST if d % 4 == 0 else 0; root.rotation_euler = (FALL, 0, R(d * 45) + tw); root.location = Matrix.Rotation(R(d * 45) + tw, 3, 'Z') @ Vector(root.location); sc.frame_set(1)   # 쓰러질 때 미끄러짐도 바라보는 방향 기준
             for ly in layers:
                 for ob in objs:
                     l2 = LAYER[ob.name]; ob.is_holdout = l2 != ly
