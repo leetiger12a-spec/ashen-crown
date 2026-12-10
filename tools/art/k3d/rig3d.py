@@ -1,0 +1,137 @@
+# 생성 GLB 기사: 바닥판 제거 → 크기 1.86m → 뼈대(관절 좌표는 정면·측면 격자에서 잰 값) → 대리 메시 열 가중치 → 원본에 복사 → 동작 렌더
+import bpy, bmesh, sys, math, os
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.kdtree import KDTree
+import json
+a = sys.argv[sys.argv.index('--') + 1:]; cfgp, out = a[0], a[1]; os.makedirs(out, exist_ok=True)
+CF = json.load(open(cfgp)); CD = os.path.dirname(os.path.abspath(cfgp)); glb = os.path.join(CD, CF['glb'])
+MS = json.load(open(os.path.join(CD, CF['measure']))); MS['joints'].update(CF.get('joints', {}))   # 자동 측정 + 설정 덮어쓰기
+[bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; sc = bpy.context.scene
+bpy.ops.import_scene.gltf(filepath=glb); ob = [o for o in sc.objects if o.type == 'MESH'][0]
+C0 = Vector((MS['cx'], MS['cy'], MS['floor'])); K = 1.86 / MS['height']
+T0 = lambda p: (Vector(p) - C0) * K
+LEG, HEAD, SLIM = (float(os.environ.get(k, CF.get(k, 1))) for k in ('LEG', 'HEAD', 'SLIM'))
+HZ0 = (MS['joints']['hip'][2] - C0.z) * K; NZ0 = (MS['joints']['neck'][2] - C0.z) * K; CX, CY = 0., 0.   # 엉덩이·목 높이(1.86m 기준)
+def F(p):   # 늘씬하게: 엉덩이 아래 LEG배, 몸 폭 SLIM배, 목 위 HEAD배(목 기준)
+    p = Vector(p); x, y = CX + (p.x - CX) * SLIM, CY + (p.y - CY) * SLIM
+    z = p.z * LEG if p.z < HZ0 else HZ0 * LEG + (p.z - HZ0)
+    if p.z > NZ0:
+        nz = HZ0 * LEG + (NZ0 - HZ0); x = CX + (p.x - CX) * HEAD; y = CY + (p.y - CY) * HEAD; z = nz + (p.z - NZ0) * HEAD
+    return Vector((x, y, z))
+T = lambda p: F(T0(p))
+# 1 바닥판 제거
+bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table(); seen = set(); kill = []
+for v in bm.verts:
+    if v.index in seen: continue
+    st = [v]; seen.add(v.index); grp = []
+    while st:
+        x = st.pop(); grp.append(x)
+        for e in x.link_edges:
+            y = e.other_vert(x)
+            if y.index not in seen: seen.add(y.index); st.append(y)
+    zs = [g.co.z for g in grp]; xs = [g.co.x for g in grp]
+    if max(zs) - min(zs) < .01 and max(xs) - min(xs) > .3: kill += grp; continue
+    if max(zs) < C0.z + .015 * MS['height'] and len(grp) < 40: kill += grp            # 바닥 무늬·그림자 조각
+kill = list(set(kill))
+bmesh.ops.delete(bm, geom=kill, context='VERTS')
+for v in bm.verts: v.co = T(v.co)
+bm.to_mesh(ob.data); bm.free(); ob.data.update(); print('killed', len(kill))
+# 2 뼈대
+J = {k: T(v) for k, v in MS['joints'].items()}
+ad = bpy.data.armatures.new('rig'); arm = bpy.data.objects.new('rig', ad); sc.collection.objects.link(arm)
+bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+BONES = [('hips', 'hip', 'spine', None), ('spine', 'spine', 'chest', 'hips'), ('chest', 'chest', 'neck', 'spine'), ('head', 'neck', 'head', 'chest')]
+for s in 'LR':
+    BONES += [('uarm.' + s, 'sh.' + s, 'el.' + s, 'chest'), ('farm.' + s, 'el.' + s, 'wr.' + s, 'uarm.' + s), ('hand.' + s, 'wr.' + s, 'ha.' + s, 'farm.' + s),
+              ('thigh.' + s, 'hp.' + s, 'kn.' + s, 'hips'), ('shin.' + s, 'kn.' + s, 'an.' + s, 'thigh.' + s), ('foot.' + s, 'an.' + s, 'to.' + s, 'shin.' + s)]
+for n, h, t, p in BONES:
+    e = ad.edit_bones.new(n); e.head = J[h]; e.tail = J[t]; e.roll = 0
+    if p: e.parent = ad.edit_bones[p]; e.use_connect = False
+bpy.ops.object.mode_set(mode='OBJECT')
+# 3 가중치: 생성 메시는 속이 빈 껍질이라 열 가중치가 실패 → 뼈 선분까지 거리 기반(가까운 두 뼈 섞기)
+from mathutils.geometry import intersect_point_line
+SEG = [(n, J[h], J[t]) for n, h, t, p in BONES]
+def dseg(p, a_, b_):
+    q, f = intersect_point_line(p, a_, b_); f = min(1, max(0, f)); return (p - (a_ + (b_ - a_) * f)).length
+for n, *_ in SEG: ob.vertex_groups.new(name=n)
+INB = lambda p, b: all(T(b[0])[i] <= p[i] <= T(b[1])[i] for i in range(3))   # 상자 [최소 xyz, 최대 xyz](GLB 원좌표)
+WB, SB = CF.get('weapon'), CF.get('shield'); PW = float(os.environ.get('PW', 6))
+SWV = []   # 검 정점(무기 겹 분리용)
+for v in ob.data.vertices:
+    p = v.co
+    if WB and any(INB(p, b) for b in WB['boxes']): w = {WB['bone']: 1.}; SWV.append(v.index)   # 무기: 손에 고정, 무기 겹으로 분리
+    elif SB and any(INB(p, b) for b in SB['boxes']): w = {SB['bone']: 1.}   # 방패: 팔에 고정
+    else:
+        TOR = abs(p.x) < CF.get('torso_hw', .072) * K * SLIM and HZ0 * LEG < p.z < (MS['joints']['chest'][2] + .03 - C0.z) * K + HZ0 * (LEG - 1)   # 몸통 안쪽(가슴판·앞천)은 팔 뼈를 따르지 않음
+        ds = sorted((dseg(p, a_, b_), n) for n, a_, b_ in SEG if not (TOR and n[:4] in ('uarm', 'farm', 'hand')))[:2]
+        w = {n: 1 / (d + .01) ** PW for d, n in ds}; s_ = sum(w.values()); w = {k: x / s_ for k, x in w.items()}
+    for k, x in w.items(): ob.vertex_groups[k].add([v.index], x, 'REPLACE')
+ob.parent = arm; md = ob.modifiers.new('a', 'ARMATURE'); md.object = arm
+SWO = None
+if os.environ.get('LAYERS'):   # 무기 겹: 검 정점을 따로 떼어 내 렌더 두 번(몸만 / 검만, 몸은 가림막)
+    SWO = ob.copy(); SWO.data = ob.data.copy(); sc.collection.objects.link(SWO); SS = set(SWV)
+    for o_, keep in ((ob, False), (SWO, True)):   # 몸에선 검을, 검 사본에선 나머지를 지움
+        bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.index in SS) != keep], context='VERTS'); bm.to_mesh(o_.data); bm.free(); o_.data.update()
+    HOLD = bpy.data.materials.new('hold'); HOLD.use_nodes = True; nt = HOLD.node_tree; nt.nodes.clear()
+    nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+    OBM = [m for m in ob.data.materials]
+    print('sword verts', len(SWV))
+# 4 동작: 뼈마다 '선 자세 공간' 회전(축은 세계 x=앞뒤 끄덕, y=좌우 기울기, z=비틀기)
+def setpose(R):
+    for pb in arm.pose.bones:
+        pb.rotation_mode = 'QUATERNION'; B = pb.bone.matrix_local.to_3x3()
+        q = R.get(pb.name, Quaternion()); pb.rotation_quaternion = (B.inverted() @ q.to_matrix() @ B).to_quaternion()
+    bpy.context.view_layer.update()
+X = lambda d: Quaternion((1, 0, 0), math.radians(d)); Y = lambda d: Quaternion((0, 1, 0), math.radians(d)); Z = lambda d: Quaternion((0, 0, 1), math.radians(d))
+FALLX = [0.]
+def pose(an, t):
+    ph = 2 * math.pi * t; R = {}; arm.location.z = 0; FALLX[0] = 0.
+    if an == 'idle':
+        b = math.sin(ph); R = {'chest': X(-1.2 * b), 'uarm.L': X(2 * b), 'uarm.R': X(-2 * b), 'head': X(1 * b)}
+    elif an == 'walk':
+        s, c = math.sin(ph), math.cos(ph)
+        R = {'thigh.L': X(-26 * s), 'thigh.R': X(26 * s), 'shin.L': X(38 * max(0, c)), 'shin.R': X(38 * max(0, -c)),
+             'foot.L': X(-10 * s), 'foot.R': X(10 * s), 'uarm.L': X(16 * s), 'uarm.R': X(-10 * s), 'spine': Z(4 * s), 'chest': Z(-6 * s)}
+        arm.location.z = -.025 * abs(s)
+    elif an == 'atk':   # 큰 내려치기 8칸: 준비 → 크게 치켜들며 몸 뒤로 비틂 → 왼발 내디디며 내려침 → 낮게 마무리 → 복귀 (열쇠 자세 사이 부드럽게 보간)
+        KF = [  # t, 오른팔 들기, 팔꿈치 굽힘, 몸 비틀기(+뒤), 허리 숙임(+앞), 왼다리 내딛기, 왼무릎, 오른다리 뒤로, 왼팔
+            (0.00, -40, 30, 8, 0, -10, 8, 0, -10), (0.30, -175, 75, 24, -10, 0, 5, 5, -35), (0.48, -110, 25, 4, 4, -30, 18, 12, -10),
+            (0.62, -20, 0, -22, 22, -42, 28, 18, 15), (0.80, 0, 5, -18, 16, -38, 24, 16, 10), (1.00, -35, 25, 0, 3, -12, 8, 2, -8)]
+        i = max(j for j in range(len(KF)) if KF[j][0] <= t) if t < 1 else len(KF) - 2
+        p0, p1 = KF[i], KF[min(i + 1, len(KF) - 1)]; u = 0 if p1[0] == p0[0] else (t - p0[0]) / (p1[0] - p0[0]); u = u * u * (3 - 2 * u)
+        k = [a0 + (a1 - a0) * u for a0, a1 in zip(p0[1:], p1[1:])]
+        R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]) @ X(-k[3] * .6), 'spine': Z(k[2] * .4) @ X(-k[3] * .4), 'hips': Z(k[2] * .25),
+             'thigh.L': X(k[4]), 'shin.L': X(k[5]), 'thigh.R': X(k[6]), 'uarm.L': X(k[7]), 'head': X(k[3] * .3)}
+    elif an == 'hit':
+        R = {'chest': X(10), 'spine': X(6), 'head': X(12), 'uarm.R': X(-15), 'uarm.L': X(-10)}
+    elif an == 'die':   # 뒤로 쓰러짐: 무릎 꺾이며 몸 전체가 뒤로
+        a_ = [35, 70, 88][min(2, int(t * 3))]; FALLX[0] = -math.radians(a_)
+        R = {'thigh.L': X(-20 * a_ / 88), 'thigh.R': X(-30 * a_ / 88), 'shin.L': X(30 * a_ / 88), 'shin.R': X(40 * a_ / 88), 'uarm.L': X(-40 * a_ / 88), 'uarm.R': X(-60 * a_ / 88), 'head': X(-15 * a_ / 88)}
+    setpose(R)
+# 5 렌더(게임 카메라: 30도 내려다봄, 정사영 2.9)
+def light(rot, e, col):
+    l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = e; l.data.color = col; l.rotation_euler = [math.radians(v) for v in rot]; sc.collection.objects.link(l)
+light((45, 0, -40), 3.2, (1, .95, .88)); light((60, 0, 150), 1.0, (.8, .88, 1)); light((70, 0, 200), 1.2, (1, 1, 1))
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.55, .62, .75, 1); bg.inputs['Strength'].default_value = .6
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
+BIG = os.environ.get('BIG')
+if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.radians(12)) + .95); cam.rotation_euler = (math.radians(78), 0, 0); sc.render.resolution_x = sc.render.resolution_y = 700
+else:   # OS: 큰 동작이 칸 밖으로 안 나가게 넓힘(게임은 hero.ts 에서 같은 비율로 보정)
+    cam.data.ortho_scale = float(os.environ.get('OS', 2.9)); cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMP', 32)); sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
+AN = {'idle': 4, 'walk': 8, 'atk': 8, 'hit': 1, 'die': 3}
+AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', 'idle,walk,atk,hit,die').split(',')}
+for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
+    for an, nf in AN.items():
+        for f in range(nf):
+            pose(an, f / nf); arm.rotation_euler = (FALLX[0], 0, math.radians(d * 45)); sc.frame_set(1)
+            if SWO:
+                SWO.hide_render = True; sc.render.filepath = f'{out}/body_{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+                SWO.hide_render = False
+                for i in range(len(OBM)): ob.data.materials[i] = HOLD
+                sc.render.filepath = f'{out}/w_{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+                for i, m in enumerate(OBM): ob.data.materials[i] = m
+            else:
+                sc.render.filepath = f'{out}/{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+print('done')

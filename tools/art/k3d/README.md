@@ -7,3 +7,12 @@
 - 뼈대·렌더: `LEG=1.3 HEAD=.82 SLIM=.88 DIRS=0,1,2,3,4,5,6,7 SAMP=20 RES=512 <bpy> rig.py -- knight.glb <out>` (BIG=1 크게 1장 카메라)
 - 새 GLB 는 관절 좌표(rig.py J)를 ortho.py 격자 그림으로 다시 재야 함
 - 게임 시트: `tohero.sh <렌더폴더> <작업폴더> <저장소>` (body=색 전부, armor·w 빈칸, CLEAN=1 packhero+packext). 렌더는 RES=256 DIRS=0..7 (약 1분)
+
+## 일반화 (2026-12-10): 새 캐릭터 = 설정 파일 1개
+1. 컨셉(FLUX) → TRELLIS.2 → `<이름>.glb`
+2. 관절 자동 측정: `<bpy> measure.py -- <이름>.glb cfg/<이름>.measure.json /tmp/m.png` → 정면·측면 확인 그림(빨간 점)
+   - 키 비율로 높이, 단면 정점 분포로 좌우. 오차: 기사 v1 평균 0.013(키 0.69), v2 0.028(큰 어깨갑옷·다리 옆 칼)
+3. `cfg/<이름>.json`: glb, measure, LEG/HEAD/SLIM(비율), joints(틀린 관절만 덮어쓰기, GLB 원좌표), weapon{bone, boxes}(무기 겹으로 분리), shield{bone, boxes}, torso_hw
+4. 렌더: `LAYERS=1 OS=3.7 DIRS=0,1,2,3,4,5,6,7 SAMP=24 RES=512 <bpy> rig3d.py -- cfg/<이름>.json <렌더폴더>` (약 35분)
+5. 묶기: `pack3d.sh <렌더폴더> <작업폴더> <저장소> <직업>` → 기본 시트의 걷기·공격 칸 비우기·재압축(기사 PR #93 방식)
+- 사람형 몬스터도 같은 도구. 네발·날개 몬스터용 뼈대 틀은 첫 모델이 생기면 그 모델로 시험하며 추가(시험 없는 코드 안 만듦)
