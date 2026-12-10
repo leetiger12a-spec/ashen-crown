@@ -422,7 +422,7 @@ function upPlayer(dt: number) {
     // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
     if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
       P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
-      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && (!m.d.boss || Math.hypot(tx - m.sx, ty - m.sy) < 9) && setPath(tx, ty)) { P.kite = .8; break; } }   // 보스: 제자리에서 11.5칸 넘게 끌면 체력이 다시 차므로 9칸 안에서만 물러남(12)
+      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && (!m.d.boss || Math.hypot(tx - m.sx, ty - m.sy) < 13) && setPath(tx, ty)) { P.kite = .8; break; } }   // 보스: 제자리에서 끌림 거리(16칸) 넘기 전, 13칸 안에서만 물러남(12)
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
