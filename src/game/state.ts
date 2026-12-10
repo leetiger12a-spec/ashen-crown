@@ -422,7 +422,7 @@ function upPlayer(dt: number) {
     // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
     if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
       P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
-      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && (!m.d.boss || Math.hypot(tx - m.sx, ty - m.sy) < 13) && setPath(tx, ty)) { P.kite = .8; break; } }
+      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && setPath(tx, ty)) { P.kite = .8; break; } }
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
