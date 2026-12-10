@@ -96,9 +96,15 @@ def pose(an, t):
         R = {'thigh.L': X(-26 * s), 'thigh.R': X(26 * s), 'shin.L': X(38 * max(0, c)), 'shin.R': X(38 * max(0, -c)),
              'foot.L': X(-10 * s), 'foot.R': X(10 * s), 'uarm.L': X(16 * s), 'uarm.R': X(-10 * s), 'spine': Z(4 * s), 'chest': Z(-6 * s)}
         arm.location.z = -.025 * abs(s)
-    elif an == 'atk':   # 내려치기: 들어 올림 → 정점 → 내려침 → 마무리
-        k = [(-40, 30, 10), (-150, 60, 25), (-60, 20, -15), (-25, 10, -5)][int(t * 4) % 4]
-        R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]), 'spine': X(-k[2] * .3), 'thigh.L': X(-15), 'shin.L': X(10)}
+    elif an == 'atk':   # 큰 내려치기 8칸: 준비 → 크게 치켜들며 몸 뒤로 비틂 → 왼발 내디디며 내려침 → 낮게 마무리 → 복귀 (열쇠 자세 사이 부드럽게 보간)
+        KF = [  # t, 오른팔 들기, 팔꿈치 굽힘, 몸 비틀기(+뒤), 허리 숙임(+앞), 왼다리 내딛기, 왼무릎, 오른다리 뒤로, 왼팔
+            (0.00, -40, 30, 8, 0, -10, 8, 0, -10), (0.30, -175, 75, 24, -10, 0, 5, 5, -35), (0.48, -110, 25, 4, 4, -30, 18, 12, -10),
+            (0.62, -20, 0, -22, 22, -42, 28, 18, 15), (0.80, 0, 5, -18, 16, -38, 24, 16, 10), (1.00, -35, 25, 0, 3, -12, 8, 2, -8)]
+        i = max(j for j in range(len(KF)) if KF[j][0] <= t) if t < 1 else len(KF) - 2
+        p0, p1 = KF[i], KF[min(i + 1, len(KF) - 1)]; u = 0 if p1[0] == p0[0] else (t - p0[0]) / (p1[0] - p0[0]); u = u * u * (3 - 2 * u)
+        k = [a0 + (a1 - a0) * u for a0, a1 in zip(p0[1:], p1[1:])]
+        R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]) @ X(-k[3] * .6), 'spine': Z(k[2] * .4) @ X(-k[3] * .4), 'hips': Z(k[2] * .25),
+             'thigh.L': X(k[4]), 'shin.L': X(k[5]), 'thigh.R': X(k[6]), 'uarm.L': X(k[7]), 'head': X(k[3] * .3)}
     elif an == 'hit':
         R = {'chest': X(10), 'spine': X(6), 'head': X(12), 'uarm.R': X(-15), 'uarm.L': X(-10)}
     elif an == 'die':   # 뒤로 쓰러짐: 무릎 꺾이며 몸 전체가 뒤로
@@ -113,9 +119,10 @@ sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.no
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
 BIG = os.environ.get('BIG')
 if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.radians(12)) + .95); cam.rotation_euler = (math.radians(78), 0, 0); sc.render.resolution_x = sc.render.resolution_y = 700
-else: cam.data.ortho_scale = 2.9; cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
+else:   # OS: 큰 동작이 칸 밖으로 안 나가게 넓힘(게임은 hero.ts 에서 같은 비율로 보정)
+    cam.data.ortho_scale = float(os.environ.get('OS', 2.9)); cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMP', 32)); sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
-AN = {'idle': 4, 'walk': 8, 'atk': 4, 'hit': 1, 'die': 3}
+AN = {'idle': 4, 'walk': 8, 'atk': 8, 'hit': 1, 'die': 3}
 AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', 'idle,walk,atk,hit,die').split(',')}
 for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
     for an, nf in AN.items():

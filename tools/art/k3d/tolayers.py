@@ -3,12 +3,12 @@
 import sys, os, glob, json, numpy as np; from PIL import Image
 G, D = sys.argv[1:3]; os.makedirs(D, exist_ok=True)
 AK, WK = float(os.environ.get('AK', 1.12)), float(os.environ.get('WK', 1.35))   # 회색 밝기 배율(판금 색 #dfe3ea·장검 색 #cfdbe6 곱해도 원래 밝기 근처)
-json.dump({'size': 128, 'layers': ['armor', 'body', 'w0', 'w1', 'w2', 'w3']}, open(f'{D}/meta.json', 'w'))
+json.dump({'size': 128, 'layers': ['armor', 'body', 'w0']}, open(f'{D}/meta.json', 'w'))
 def gray(a, k):
     o = a.copy(); l = (a[..., :3] @ [.299, .587, .114]) * k; o[..., 0] = o[..., 1] = o[..., 2] = np.clip(l, 0, 255); return o
 for f in glob.glob(f'{G}/body_*.png'):
     n = os.path.basename(f)[5:-4]; an, d, fr = n.split('_'); fi = int(fr[1:])
-    if an == 'walk':
+    if an == 'walk' and not os.environ.get('RAW'):   # RAW=1: 프레임 번호 그대로(걷기 8·공격 8, pack3d.sh 가 나눔)
         if fi % 2: continue
         fi //= 2
     key = f'{an}_{d}_f{fi}'
@@ -18,5 +18,5 @@ for f in glob.glob(f'{G}/body_*.png'):
     ar = gray(b, AK); ar[..., 3] *= m; bo = b.copy(); bo[..., 3] *= ~m
     for nm, a in (('body', bo), ('armor', ar)): Image.fromarray(a.astype(np.uint8), 'RGBA').save(f'{D}/{nm}_{key}.png')
     wg = Image.fromarray(gray(w, WK).astype(np.uint8), 'RGBA')
-    for t in range(4): wg.save(f'{D}/w{t}_{key}.png')
+    wg.save(f'{D}/w0_{key}.png')
 print('ok', len(glob.glob(f'{D}/body_*.png')))
