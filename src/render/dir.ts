@@ -28,10 +28,12 @@ export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1�
 // 게임 방향(dirOf: 0=동(화면 오른쪽), 2=화면 아래) → 시트 방향(dir8: 0=화면 아래, 2=오른쪽)
 export const heroDir = (p: number) => (10 - p) % 8;
 // 피격·사망 칸이 있는 시트(16열): 피격 12, 사망 13-15. dead = 사망 후 남은 초(4→0). 시전 칸이 있으면(22열) 시전 16-21, castT = 남은 초(CAST_T→0)
-export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12, castT = 0): number {
+// m >= 0: 3D 주인공 움직임 겹(걷기 8칸 m..m+7, 공격 8칸 m+8..m+15)이 시작하는 열
+export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12, castT = 0, m = -1): number {
   if (cols >= 16 && dead > 0) return 13 + Math.min(2, Math.floor((4 - dead) / .25));
   if (cols >= 22 && castT > 0) return 16 + Math.min(5, Math.max(0, Math.floor((1 - castT / CAST_T) * 6)));
   if (cols >= 16 && hitT > 0 && swing <= 0) return 12;
-  if (swing > 0) return 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
-  return mv ? 4 + Math.floor(walk * 10) % 4 : Math.floor(time * 2) % 4;
+  if (swing > 0) return m >= 0 ? m + 8 + Math.min(7, Math.max(0, Math.floor((1 - swing / .35) * 8))) : 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
+  if (mv) return m >= 0 ? m + Math.floor(walk * 20) % 8 : 4 + Math.floor(walk * 10) % 4;
+  return Math.floor(time * 2) % 4;
 }

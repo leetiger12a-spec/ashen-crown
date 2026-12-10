@@ -15,7 +15,7 @@ import { PT, petOn } from '../game/pet';
 /** 05 동료 임시 그림: 늑대 시트 재사용 → 새 시트가 생기면 이 키만 바꾼다 */
 const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
-import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers } from './hero';
+import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
 import { glowOf, ringOf, pulseK, type Glow } from './glow';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
@@ -54,9 +54,9 @@ export class Scene {
   whiteF = (() => { const f = new ColorMatrixFilter(); f.matrix = [.3, 0, 0, 0, .7, 0, .3, 0, 0, .7, 0, 0, .3, 0, .7, 0, 0, 0, 1, 0]; return f; })();   // 맞은 순간 하얀 실루엣
   statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
-  pGlow = new Sprite(); pRing = new Sprite(); heroGlow: { tex: Texture; fr: Texture[][]; k: number } | null = null; glow: Glow = glowOf(0);   // 11 강화 빛
+  pGlow = new Sprite(); pRing = new Sprite(); heroGlow: HeroBake | null = null; glow: Glow = glowOf(0);   // 11 강화 빛
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
-  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: { cls: string; tex: Texture; fr: Texture[][]; k: number } | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
+  monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: (HeroBake & { cls: string }) | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   folkS: { c: Container; say: Text; t: number; i: number }[] = [];
   bars = new Graphics(); tgtRing = new Sprite(); hovRing = new Sprite(); destRing = new Sprite(); tgtName!: Text; npcName!: Text;
@@ -186,8 +186,8 @@ export class Scene {
     if (P.cls !== 'knight' && P.cls !== 'lord' && !a) L.armor = P.cls === 'archer' ? '#6a7a3a' : '#4a3a9a';
     this.knight = bakeKnight(L);
     this.glow = glowOf(P.wep?.e || 0, P.wep?.id);
-    if (hl) { this.hero?.tex.destroy(true); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls, glow: null }) };
-      this.heroGlow?.tex.destroy(true); this.heroGlow = L.glow ? bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }, true) : null; }
+    if (hl) { this.hero?.tex.forEach(t => t.destroy(true)); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls, glow: null }) };
+      this.heroGlow?.tex.forEach(t => t.destroy(true)); this.heroGlow = L.glow ? bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }, true) : null; }
   }
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
@@ -395,7 +395,7 @@ export class Scene {
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;
     const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
     const hr = this.hero?.cls === P.cls ? this.hero : null;   // 렌더 시트가 있으면 그것, 없으면 코드 그림
-    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT)]; this.player.anchor.set(HERO.ax, HERO.ay); this.player.scale.set(HERO.scale * hr.k); }
+    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT, hr.m)]; this.player.anchor.set(HERO.ax, hr.ay); this.player.scale.set(HERO.scale * hr.k); }
     else { const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15); }
     const lu = P.swing > 0 && P.tgt && !P.tgt.dead ? Math.sin(Math.PI * Math.min(1, 1 - P.swing / .35)) : 0;   // 공격 때 앞으로 살짝 내딛기
     let lx = 0, ly = 0; if (lu) { const tp = iso(P.tgt!.x, P.tgt!.y), l = Math.hypot(tp.x - pp.x, tp.y - pp.y) || 1; lx = (tp.x - pp.x) / l * 5 * lu; ly = (tp.y - pp.y) / l * 5 * lu; }
@@ -405,7 +405,7 @@ export class Scene {
     { const g = this.glow, lowFx = !!P.opt.lowFx, gf = this.heroGlow && hr ? this.heroGlow : null;
       if (!this.pGlow.parent) { this.pGlow.blendMode = 'add'; this.objs.addChild(this.pGlow); this.pRing.texture = this.T.light.tex; this.pRing.anchor.set(.5); this.pRing.blendMode = 'add'; this.decal.addChild(this.pRing); }
       this.pGlow.visible = !!gf && this.player.visible && !P.dead;
-      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT)]; this.pGlow.anchor.set(HERO.ax, HERO.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
+      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT, gf.m)]; this.pGlow.anchor.set(HERO.ax, gf.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
       const rc = P.arm ? ringOf(P.arm.e) : null; this.pRing.visible = rc !== null && !P.dead;
       if (rc !== null) { this.pRing.tint = rc; this.pRing.position.set(pp.x, pp.y + 2); this.pRing.width = 64; this.pRing.height = 24; this.pRing.alpha = .35 * (lowFx ? 1 : pulseK(this.time, 3)); }
       if (g.sparks && !P.dead && Math.random() < dt * (g.sparks === 2 ? 14 : 6)) this.emit(pp.x + (Math.random() - .5) * 26, pp.y - 30 - Math.random() * 20, 4, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 8, up: 30, life: .7, size: .1, g: -10 }); }
