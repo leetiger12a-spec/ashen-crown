@@ -314,7 +314,7 @@ test('군주: 지휘의 함성으로 10초간 공격력 25% 증가, 자동 사�
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
     const a0 = S.atk(); P.mp = 999; const ok = S.useSkill('cry'); const a1 = S.atk();
-    for (let t = 0; t < 10.5; t += .05) S.update(.05);
+    for (let t = 0; t < 12; t += .05) S.update(.05);   // 타격 정지 프레임은 update 를 건너뛰므로 여유(PR #88 같은 유형)
     const a2 = S.atk();
     P.x = S.START.x; P.y = S.START.y; P.auto = true; const k0 = P.kills;
     for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
