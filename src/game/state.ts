@@ -1,6 +1,6 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
-import { CAST_T } from '../render/dir';   // pixi 없는 순수 계산 파일
+import { CAST_T, ATK } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
@@ -17,7 +17,7 @@ export interface Mon {
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
-  | { k: 'lvl'; x: number; y: number } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string }
+  | { k: 'lvl'; x: number; y: number } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number } | { k: 'spin'; x: number; y: number } | { k: 'heal'; x: number; y: number } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string };
@@ -40,7 +40,7 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
-  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, dead: 0, buffT: 0, buffM: 0,
+  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, buffT: 0, buffM: 0,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
@@ -124,17 +124,17 @@ export function hitPet(m: Mon, v: number) {
   fx.push({ k: 'num', x: m.x, y: m.y, s: String(v), c: '#ffb070' });
   if (m.hp <= 0) kill(m);
 }
-function hitMon(m: Mon, r: { v: number; cr: boolean }) {
+function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   if (m.dead) return;
   m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) hooks.sfx('roar', 0, m.key); } P.cT = 6;
   if (!m.d.boss) {   // 뒤로 살짝 밀림
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
     if (!blocked(Math.floor(nx), Math.floor(ny)) && zoneOf(nx, ny) > 0) { m.x = nx; m.y = ny; }
   }
-  feel.stop = Math.max(feel.stop, r.cr ? .075 : .035);   // 타격 정지: 일반타도 짧게 멈춰 '박히는' 느낌
+  feel.stop = Math.max(feel.stop, mel ? (r.cr ? .12 : .07) : r.cr ? .075 : .035);   // 근접 내려치기는 더 길게 박힘   // 타격 정지: 일반타도 짧게 멈춰 '박히는' 느낌
   if (r.cr) fx.push({ k: 'flash' });
   fx.push({ k: 'num', x: m.x, y: m.y, s: (r.cr ? '치명 ' : '') + r.v, c: r.cr ? '#ffd24a' : '#ffffff', big: r.cr });
-  fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key });
+  fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key, big: mel });
   if (m.hp <= 0) kill(m);
 }
 function kill(m: Mon) {
@@ -206,24 +206,24 @@ export function useSkill(id: string, quiet = false): boolean {
   else if (sk.kind === 'aoe') {
     const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
-    P.swing = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
+    P.swing = .35; P.swT = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
     near.forEach((x, i) => later(.08 + i * .03, () => hitMon(x, roll(atk() * sk.mul, x.d.def))));
   } else if (sk.kind === 'multi') {
     const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
     if (!list.length) return no('대상이 없다.');
-    P.swing = .3; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
+    P.swing = .3; P.swT = .35; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
     list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul); }));
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
     if (sk.kind === 'melee') {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
-      P.swing = .35; P.cd = cls().cd; P.dir = dirOf(m.x - P.x, m.y - P.y);
-      const t = m; fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir });
-      later(.14, () => hitMon(t, roll(atk() * sk.mul, t.d.def)));
+      P.swing = P.swT = ATK.T; P.cd = cls().cd; P.dir = dirOf(m.x - P.x, m.y - P.y);
+      const t = m; later(ATK.HIT - .07, () => hooks.sfx('swing'));
+      later(ATK.HIT, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul, t.d.def), true); });
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
-      P.swing = .3; P.dir = dirOf(m.x - P.x, m.y - P.y);
+      P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
       if (sk.kind === 'proj') shoot(m, sk.pk!, sk.mul, sk.slow);
       else {   // area: 대상 주변에 잠시 뒤 피해
         const cx = m.x, cy = m.y, st = id === 'meteor' ? 'meteor' : 'rain';
@@ -436,9 +436,9 @@ function upPlayer(dt: number) {
         const c = cls();
         if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
         else if (P.cd <= 0) {
-          P.cd = c.cd; P.swing = .35;
+          P.cd = c.cd; P.swing = P.swT = c.proj ? .35 : ATK.T;
           if (c.proj) { const pk = c.proj; later(.12, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
-          else { hooks.sfx('swing'); later(.15, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def)); }); }
+          else { later(ATK.HIT - .07, () => hooks.sfx('swing')); later(ATK.HIT, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def), true); }); }
         }
       }
     }
