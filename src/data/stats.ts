@@ -2,6 +2,7 @@
 // P(플레이어 상태)에 의존하지 않는 순수 함수만 둔다.
 import { IT, type SlotKind } from './defs.ts';
 import { COLS, GRADE, CLS, SETS, type ClsId } from './content.ts';
+import { HASTE } from './balance.ts';
 
 export interface Gear { id: string; e: number; g: number }
 export type Equip = Partial<Record<SlotKind, Gear | null>>;
@@ -58,5 +59,14 @@ export function gearText(x: Gear): string {
   if (it.k === 'arm') return `방어 +${r(it.def! * m + x.e * 1.5)}`;
   if (it.k === 'ring') return `공격 +${r(it.atk! * m)}`;
   return `방어 +${r((it.def || 0) * m)} · 체력 +${Math.round((it.hp || 0) * m)}`;
+}
+/** 버프 목록: id → 남은 초. h1 1단 가속, h2 2단(공격), h2c 2단(마법사 시전), cry 군주 함성 */
+export type Bufs = Record<string, number>;
+export interface Speed { mv: number; as: number; cs: number }
+/** 속도 배율 단일 함수: 이동 mv, 공격 as(간격·동작을 나눔), 시전 cs. gearHaste = 장비 1단(물약 1단과 안 겹침), slowT = 둔화 남은 초 */
+export function speedOf(b: Bufs, gearHaste = false, slowT = 0): Speed {
+  const t1 = gearHaste || (b.h1 || 0) > 0, t2 = (b.h2 || 0) > 0, c2 = (b.h2c || 0) > 0, k1 = t1 ? HASTE.t1 : 1;
+  const mv = slowT > 0 ? (t1 ? 1 : HASTE.slow) : k1;   // 둔화와 1단 가속은 상쇄
+  return { mv: Math.min(HASTE.mvCap, mv), as: Math.min(HASTE.asCap, k1 * (t2 ? HASTE.t2 : 1)), cs: Math.min(HASTE.asCap, k1 * (c2 ? HASTE.cast2 : 1)) };
 }
 export const SLOT_NAME: Record<SlotKind, string> = { wep: '무기', arm: '방어구', ring: '반지', neck: '목걸이' };

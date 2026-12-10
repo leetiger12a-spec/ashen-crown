@@ -1,0 +1,32 @@
+// 14 속도 체계: 배율 단일 함수, 동작 연동, 상한, 둔화 상쇄, 사냥터 추격 속도 규칙
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { speedOf } from '../../src/data/stats.ts';
+import { MOVE, HASTE } from '../../src/data/balance.ts';
+import { CLS } from '../../src/data/content.ts';
+import { MD } from '../../src/data/defs.ts';
+import { ATK } from '../../src/render/dir.ts';
+
+test('기본 속도: 버프 없으면 배율 1, 이동 3.5', () => {
+  assert.equal(MOVE.base, 3.5);
+  assert.deepEqual(speedOf({}), { mv: 1, as: 1, cs: 1 });
+});
+test('1단 ×1.25, 1단+2단 공격 ×1.4375(상한 1.5 안), 장비 1단은 물약 1단과 안 겹침', () => {
+  assert.deepEqual(speedOf({ h1: 9 }), { mv: 1.25, as: 1.25, cs: 1.25 });
+  assert.equal(speedOf({ h1: 9, h2: 9 }).as, 1.25 * 1.15);
+  assert.equal(speedOf({ h1: 9, h2c: 9 }).cs, 1.5);
+  assert.deepEqual(speedOf({ h1: 9 }, true), speedOf({ h1: 9 }));
+});
+test('둔화 ×0.7, 1단 가속과 상쇄', () => {
+  assert.equal(speedOf({}, false, 2).mv, HASTE.slow);
+  assert.equal(speedOf({ h1: 9 }, false, 2).mv, 1);
+});
+test('어떤 배율에서도 근접 공격 간격 ≥ 공격 동작(동작 안 잘림)', () => {
+  for (const b of [{}, { h1: 1 }, { h2: 1 }, { h1: 1, h2: 1 }]) {
+    const { as } = speedOf(b);
+    for (const c of Object.values(CLS)) if (!c.proj) assert.ok(c.cd / as >= ATK.T / as, `${c.n} ${as}`);
+  }
+});
+test('사냥터 규칙: 일반 몬스터 추격(spd×1.15) ≤ 기본 이동의 80%', () => {
+  for (const [k, m] of Object.entries(MD)) if (!m.boss) assert.ok(m.spd * 1.15 <= MOVE.base * .8, `${k} ${m.spd * 1.15}`);
+});

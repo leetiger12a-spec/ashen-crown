@@ -31,6 +31,8 @@ const BANDS: [string, number, G, G, G, G][] = [
   ['pilgr', 47, ['tide', 7, 2], ['obsp', 4, 1], ['ring5', 0, 1], ['neck5', 0, 1]],
   ['pyre', 49, ['tide', 8, 2], ['obsp', 5, 2], ['ring5', 0, 2], ['neck5', 0, 2]],
 ];
+// 14 이동 속도 A/B: SPD=3.9 (기본 3.5)
+const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';
 const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -43,7 +45,7 @@ try {
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
     // 02 측정(sim24)과 같은 저장본: 물약 500, 일일·출석 미완료 상태, 밸런스 버전 1
-    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false }, pet: PET_SAVE }));
+    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false }, pet: PET_SAVE }), false, SPDQ);
     const res = await page.evaluate(async ([k, MIN]) => {
       const { S } = (window as any).__game, P = S.P, home = () => S.mons.find((m: any) => m.key === k);
       P.x = home().sx; P.y = home().sy; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true;

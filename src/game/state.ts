@@ -2,12 +2,12 @@
 import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
 
-import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
+import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
 export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
@@ -40,11 +40,11 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
-  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, buffT: 0, buffM: 0,
+  dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, bufs: {} as Bufs,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -55,7 +55,10 @@ export const mySkills = () => SK.filter(s => s.cls === P.cls);
 export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
 export { need };
 IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
-export const atk = () => P.buffT > 0 ? stats().atk * (1 + P.buffM) : stats().atk;   // 군주 지휘의 함성
+const CRY = SK.find(s => s.id === 'cry')!.mul;
+export const atk = () => (P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats().atk;   // 군주 지휘의 함성
+/** 지금 속도 배율(14): 이동·공격·시전 */
+export const spd = () => speedOf(P.bufs);
 export const def = () => stats().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
 export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
@@ -201,7 +204,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5);
-  if (sk.kind === 'buff') { P.buffT = sk.dur!; P.buffM = sk.mul; fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '공격 ↑', c: '#ff8a6a', big: true }); }
+  if (sk.kind === 'buff') { P.bufs[sk.id] = sk.dur!; fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '공격 ↑', c: '#ff8a6a', big: true }); }
   else if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
   else if (sk.kind === 'aoe') {
     const near = inR(P as unknown as Mon, sk.r!);
@@ -218,9 +221,9 @@ export function useSkill(id: string, quiet = false): boolean {
     if (!m) return no('대상이 없다.');
     if (sk.kind === 'melee') {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
-      P.swing = P.swT = ATK.T; P.cd = cls().cd; P.dir = dirOf(m.x - P.x, m.y - P.y);
-      const t = m; later(ATK.HIT - .07, () => hooks.sfx('swing'));
-      later(ATK.HIT, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul, t.d.def), true); });
+      const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
+      const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
+      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul, t.d.def), true); });
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
@@ -228,7 +231,7 @@ export function useSkill(id: string, quiet = false): boolean {
       else {   // area: 대상 주변에 잠시 뒤 피해
         const cx = m.x, cy = m.y, st = id === 'meteor' ? 'meteor' : 'rain';
         fx.push({ k: 'area', x: cx, y: cy, r: sk.r!, st }); hooks.sfx(st);
-        later(st === 'meteor' ? .55 : .35, () => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); });
+        later((st === 'meteor' ? .55 : .35) / spd().cs, () => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); });
       }
     }
   }
@@ -241,7 +244,7 @@ function autoSkills() {
   const h = list.find(s => s.kind === 'heal'); if (h && P.hp < maxHp() * .5 && useSkill(h.id, true)) return;
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
-    if (s.kind === 'heal' || (s.kind === 'buff' && P.buffT > 0)) continue;
+    if (s.kind === 'heal' || (s.kind === 'buff' && (P.bufs[s.id] || 0) > 0)) continue;
     if (s.kind === 'aoe' && inR(P as unknown as Mon, s.r!).length < 2) continue;
     if (s.kind === 'area' && inR(m, s.r!).length < 2) continue;
     if (s.kind === 'multi' && inR(P as unknown as Mon, 7).length < 2) continue;
@@ -406,15 +409,16 @@ function usePortal(po: Portal) {
   fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
 }
 function upPlayer(dt: number) {
+  const sp = spd();
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
-  P.cd -= dt; P.buffT = Math.max(0, P.buffT - dt); P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt; P.cT -= dt; P.mv = false;
-  const SPD = 3.5;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도
+  P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) delete P.bufs[k]; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.cT -= dt; P.mv = false;
+  const SPD = MOVE.base * sp.mv;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;
     let wx = input.kx + input.ky, wy = input.ky - input.kx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
-    const sp = Math.min(1, Math.hypot(input.kx, input.ky));
-    step(wx * SPD * sp * dt, wy * SPD * sp * dt); P.dir = dirOf(wx, wy); P.mv = true;
+    const kk = Math.min(1, Math.hypot(input.kx, input.ky));
+    step(wx * SPD * kk * dt, wy * SPD * kk * dt); P.dir = dirOf(wx, wy); P.mv = true;
   } else {
     if (input.hold && !P.tgt) { input.holdT -= dt; if (input.holdT <= 0) { input.holdT = .2; setPath(input.hold.x, input.hold.y); } }
     const m = P.tgt;
@@ -436,9 +440,9 @@ function upPlayer(dt: number) {
         const c = cls();
         if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
         else if (P.cd <= 0) {
-          P.cd = c.cd; P.swing = P.swT = c.proj ? .35 : ATK.T;
-          if (c.proj) { const pk = c.proj; later(.12, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
-          else { later(ATK.HIT - .07, () => hooks.sfx('swing')); later(ATK.HIT, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def), true); }); }
+          P.cd = c.cd / sp.as; P.swing = P.swT = (c.proj ? .35 : ATK.T) / sp.as;
+          if (c.proj) { const pk = c.proj; later(.12 / sp.as, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
+          else { later((ATK.HIT - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def), true); }); }
         }
       }
     }
@@ -448,7 +452,7 @@ function upPlayer(dt: number) {
       if (d > .01) P.dir = dirOf(dx, dy); P.mv = true;
     }
   }
-  if (P.mv) P.walk += dt;
+  if (P.mv) P.walk += dt * sp.mv;
   if (P.auto) autoHunt(dt);
   if (P.npc && dist(P, NPC) < 1.5) { P.npc = false; P.path = []; hooks.event('talk'); if (!P.qAuto) hooks.shop(); }
   for (let i = loots.length - 1; i >= 0; i--) if (dist(P, loots[i]) < .6) pickLoot(i);
