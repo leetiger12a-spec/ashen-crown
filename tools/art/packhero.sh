@@ -4,7 +4,7 @@
 set -e; D=$1; CLS=$2; C=${3:-128}
 # 화풍 보정(herosim 98% 맞춤, herorefine.py 가 찾음, tools/art/herograde.json): BRI 밝기% SAT 채도% CON 대비 GAM 감마 NOI 잔결 NC 색 수. 환경변수가 우선
 eval "$(python3 -c "import json,os;g=json.load(open('$(dirname "$0")/herograde.json')).get('$CLS',{}) if os.path.exists('$(dirname "$0")/herograde.json') else {};print(' '.join(f'G_{k}={v}' for k,v in g.items()))")"
-BRI=${BRI:-${G_BRI:-94}}; SAT=${SAT:-${G_SAT:-80}}; CON=${CON:-${G_CON:-2.5}}; GAM=${GAM:-${G_GAM:-1}}; NOI=${NOI:-${G_NOI:-0}}; NC=${NC:-${G_NC:-256}}; BLR=${BLR:-${G_BLR:-0}}; USH=${USH:-${G_USH:-1.4}}; OLA=${OLA:-${G_OLA:-.6}}; FNC=${FNC:-${G_FNC:-0}}; PCON=${PCON:-${G_PCON:-0}}
+BRI=${BRI:-${G_BRI:-94}}; SAT=${SAT:-${G_SAT:-80}}; CON=${CON:-${G_CON:-2.5}}; GAM=${GAM:-${G_GAM:-1}}; NOI=${NOI:-${G_NOI:-0}}; NC=${NC:-${G_NC:-256}}; BLR=${BLR:-${G_BLR:-0}}; USH=${USH:-${G_USH:-1.4}}; OLA=${OLA:-${G_OLA:-.6}}; FNC=${FNC:-${G_FNC:-0}}; [ -n "$CLEAN" ] && { BRI=100; SAT=100; FNC=0; PCON=0; OLA=.35; }; PCON=${PCON:-${G_PCON:-0}}
 PSG=$(python3 -c "c=$PCON;print('' if c==0 else (('-' if c>0 else '+')+'sigmoidal-contrast '+str(abs(c))+'x50%'))")   # PCON 마지막 대비(윤곽 뒤), 음수=낮춤   # FNC 마지막 색 수 줄이기(0=안 함)   # OLA 윤곽 진하기
 CSG=$(python3 -c "c=$CON;print(('-' if c>=0 else '+')+'sigmoidal-contrast '+str(abs(c) or .01))")   # CON 음수 = 대비 낮춤
 OUT=${OUT:-src/assets/hero}; FAST=${FAST:-}   # FAST=1: 비교에 쓰는 대기 첫 칸(방향 1·2·6·7)만 만듦(보정 시험용)
@@ -14,6 +14,7 @@ for ly in $(python3 -c "import json;print(' '.join(json.load(open('$D/meta.json'
   # 선명하게: 게임 표시 크기(칸×.84)로 상자 축소 + 언샤프 + 명암 대비, 알파 문턱 → 계단식 복원(몬스터 packc 와 같은 방식)
   mkdir -p "$D/_c"; S=$(python3 -c "print(round($C*.84))"); L2=""
   for f in $L; do [ "$f" = null: ] && { L2="$L2 null:"; continue; }
+    if [ -n "$CLEAN" ]; then convert "$f" -filter Lanczos -resize ${C}x${C} -unsharp 0x.5+.6+0 "$D/_c/$(basename "$f")"; L2="$L2 $D/_c/$(basename "$f")"; continue; fi   # CLEAN=1: 고해상 그대로(색 제한·잔결·계단 없음)
     convert "$f" -filter Box -resize ${S}x${S} -unsharp 0x.6+${USH}+0 \( +clone -alpha off -seed 7 -blur 0x$BLR -gamma $GAM $CSG\x50% -attenuate $NOI +noise Uniform -dither FloydSteinberg -colors $NC \) +swap -compose CopyOpacity -composite -channel A -threshold 45% +channel -filter point -resize ${C}x${C} "$D/_c/$(basename "$f")"; L2="$L2 $D/_c/$(basename "$f")"; done; L=$L2
   montage $L -tile 12x8 -geometry ${C}x${C}+0+0 -background none "$D/_s.png"
   cp "$D/_s.png" "$D/_s_$ly.png"
