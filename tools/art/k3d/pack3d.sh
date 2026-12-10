@@ -16,6 +16,16 @@ for ly in ('body', 'armor', 'w0'):
         for i, (an, f) in enumerate([('walk', f) for f in range(8)] + [('atk', f) for f in range(8)]):
             im = Image.open(f'{D}/{ly}_{an}_d{d}_f{f}.png').convert('RGBA').resize((C, C), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.5, 60, 0))
             sh.paste(im, (i * C, d * C))
-    sh.save(f'{O}/{cls}_m{ly}.webp', 'WEBP', quality=82)
+    sh.save(f'{O}/{cls}_m{ly}.webp', 'WEBP', quality=76)
+import os
+if os.path.exists(f'{D}/body_cast_d0_f0.png'):   # 시전 6칸(c겹: 게임은 x겹이 있을 때만 씀)
+    for ly in ('body', 'armor', 'w0'):
+        sh = Image.new('RGBA', (C * 6, C * 8))
+        for d in range(8):
+            for f in range(6): sh.paste(Image.open(f'{D}/{ly}_cast_d{d}_f{f}.png').convert('RGBA').resize((C, C), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.5, 60, 0)), (f * C, d * C))
+        sh.save(f'{O}/{cls}_c{ly}.webp', 'WEBP', quality=76)
+for ly in ('body', 'armor', 'w0'):   # 기본 시트: 걷기·공격 칸은 m겹이 대신하므로 비우고 재압축, x겹도 재압축
+    p = f'{O}/{cls}_{ly}.webp'; im = Image.open(p).convert('RGBA'); im.paste((0, 0, 0, 0), (4 * C, 0, 12 * C, 8 * C)); im.save(p, 'WEBP', quality=80)
+    p = f'{O}/{cls}_x{ly}.webp'; Image.open(p).convert('RGBA').save(p, 'WEBP', quality=76)
 PY
 ls -la $R/src/assets/hero/${CLS}_* | awk '{s+=$5; print $5, $9} END {print "합계", s}'

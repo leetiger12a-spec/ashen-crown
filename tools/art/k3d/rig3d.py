@@ -103,6 +103,11 @@ def pose(an, t):
         k = [a0 + (a1 - a0) * u for a0, a1 in zip(p0[1:], p1[1:])]
         R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]) @ X(-k[3] * .6), 'spine': Z(k[2] * .4) @ X(-k[3] * .4), 'hips': Z(k[2] * .25),
              'thigh.L': X(k[4]), 'shin.L': X(k[5]), 'thigh.R': X(k[6]), 'uarm.L': X(k[7]), 'head': X(k[3] * .3)}
+    elif an == 'cast':   # 시전 6칸(궁수·마법사): 모으기 → 두 팔 들어 올리기 → 앞으로 뻗기, 몸은 살짝 젖힘
+        KF = [(0, -10, -10, 10, 10, 0), (.3, -60, -55, 40, 35, -6), (.6, -150, -140, 20, 20, -12), (1, -85, -80, 5, 5, -4)]   # t, 오른팔, 왼팔, 오른팔꿈치, 왼팔꿈치, 젖힘
+        i = max(j for j in range(len(KF)) if KF[j][0] <= t) if t < 1 else len(KF) - 2
+        p0, p1 = KF[i], KF[i + 1]; u = (t - p0[0]) / (p1[0] - p0[0]); u = u * u * (3 - 2 * u); k = [a0 + (a1 - a0) * u for a0, a1 in zip(p0[1:], p1[1:])]
+        R = {'uarm.R': X(k[0]), 'uarm.L': X(k[1]), 'farm.R': X(-k[2]), 'farm.L': X(-k[3]), 'chest': X(k[4]), 'head': X(k[4] * .8)}
     elif an == 'hit':
         R = {'chest': X(10), 'spine': X(6), 'head': X(12), 'uarm.R': X(-15), 'uarm.L': X(-10)}
     elif an == 'die':   # 뒤로 쓰러짐: 무릎 꺾이며 몸 전체가 뒤로
@@ -120,12 +125,13 @@ if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.r
 else:   # OS: 큰 동작이 칸 밖으로 안 나가게 넓힘(게임은 hero.ts 에서 같은 비율로 보정)
     cam.data.ortho_scale = float(os.environ.get('OS', 2.9)); cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMP', 32)); sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
-AN = {'idle': 4, 'walk': 8, 'atk': 8, 'hit': 1, 'die': 3}
-AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', 'idle,walk,atk,hit,die').split(',')}
+AN = {'idle': 4, 'walk': 8, 'atk': 8, 'hit': 1, 'die': 3, 'cast': 6}
+CT = [0, .1, .3, .6, .85, 1]   # 시전 칸 시각(게임 CAST_T 6칸, 시작·끝 촘촘히)
+AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', CF.get('anims', 'idle,walk,atk,hit,die')).split(',')}
 for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
     for an, nf in AN.items():
         for f in range(nf):
-            pose(an, f / nf); arm.rotation_euler = (FALLX[0], 0, math.radians(d * 45)); sc.frame_set(1)
+            pose(an, CT[f] if an == 'cast' else f / nf); arm.rotation_euler = (FALLX[0], 0, math.radians(d * 45)); sc.frame_set(1)
             if SWO:
                 SWO.hide_render = True; sc.render.filepath = f'{out}/body_{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
                 SWO.hide_render = False
