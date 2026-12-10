@@ -1,0 +1,114 @@
+# 생성 GLB 기사: 바닥판 제거 → 크기 1.86m → 뼈대(관절 좌표는 정면·측면 격자에서 잰 값) → 대리 메시 열 가중치 → 원본에 복사 → 동작 렌더
+import bpy, bmesh, sys, math, os
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.kdtree import KDTree
+a = sys.argv[sys.argv.index('--') + 1:]; glb, out = a[0], a[1]; os.makedirs(out, exist_ok=True)
+[bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; sc = bpy.context.scene
+bpy.ops.import_scene.gltf(filepath=glb); ob = [o for o in sc.objects if o.type == 'MESH'][0]
+C0 = Vector((0, 0, -.355)); K = 1.86 / .71   # v2(8등신 컨셉) GLB, 격자 k3d2/grid.png 에서 잰 값
+T0 = lambda p: (Vector(p) - C0) * K
+LEG, HEAD, SLIM = float(os.environ.get('LEG', 1)), float(os.environ.get('HEAD', 1)), float(os.environ.get('SLIM', 1))
+HZ0 = (.03 - C0.z) * K; NZ0 = (.25 - C0.z) * K; CX, CY = 0., 0.   # 엉덩이·목 높이(1.86m 기준)
+def F(p):   # 늘씬하게: 엉덩이 아래 LEG배, 몸 폭 SLIM배, 목 위 HEAD배(목 기준)
+    p = Vector(p); x, y = CX + (p.x - CX) * SLIM, CY + (p.y - CY) * SLIM
+    z = p.z * LEG if p.z < HZ0 else HZ0 * LEG + (p.z - HZ0)
+    if p.z > NZ0:
+        nz = HZ0 * LEG + (NZ0 - HZ0); x = CX + (p.x - CX) * HEAD; y = CY + (p.y - CY) * HEAD; z = nz + (p.z - NZ0) * HEAD
+    return Vector((x, y, z))
+T = lambda p: F(T0(p))
+# 1 바닥판 제거
+bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table(); seen = set(); kill = []
+for v in bm.verts:
+    if v.index in seen: continue
+    st = [v]; seen.add(v.index); grp = []
+    while st:
+        x = st.pop(); grp.append(x)
+        for e in x.link_edges:
+            y = e.other_vert(x)
+            if y.index not in seen: seen.add(y.index); st.append(y)
+    zs = [g.co.z for g in grp]; xs = [g.co.x for g in grp]
+    if max(zs) - min(zs) < .01 and max(xs) - min(xs) > .3: kill += grp; continue
+    foot = lambda c: (-.2 < c.x < -.05 or .04 < c.x < .18) and -.16 < c.y < .12
+    if max(zs) < -.345 and (not all(foot(g.co) for g in grp) or len(grp) < 40): kill += grp            # 바닥 무늬·그림자 조각
+kill = list(set(kill))
+bmesh.ops.delete(bm, geom=kill, context='VERTS')
+for v in bm.verts: v.co = T(v.co)
+bm.to_mesh(ob.data); bm.free(); ob.data.update(); print('killed', len(kill))
+# 2 뼈대
+J = {k: T(v) for k, v in {
+ 'hip': (0, 0, .03), 'spine': (0, 0, .10), 'chest': (0, 0, .17), 'neck': (0, 0, .25), 'head': (0, 0, .35),
+ 'sh.R': (-.10, 0, .20), 'el.R': (-.145, 0, .10), 'wr.R': (-.185, -.01, .01), 'ha.R': (-.20, -.02, -.03),
+ 'sh.L': (.10, 0, .20), 'el.L': (.145, 0, .11), 'wr.L': (.16, -.02, .03), 'ha.L': (.165, -.03, 0),
+ 'hp.R': (-.05, 0, .03), 'kn.R': (-.085, -.01, -.15), 'an.R': (-.095, 0, -.31), 'to.R': (-.10, -.07, -.345),
+ 'hp.L': (.05, 0, .03), 'kn.L': (.08, -.01, -.15), 'an.L': (.10, 0, -.31), 'to.L': (.105, -.07, -.345)}.items()}
+ad = bpy.data.armatures.new('rig'); arm = bpy.data.objects.new('rig', ad); sc.collection.objects.link(arm)
+bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+BONES = [('hips', 'hip', 'spine', None), ('spine', 'spine', 'chest', 'hips'), ('chest', 'chest', 'neck', 'spine'), ('head', 'neck', 'head', 'chest')]
+for s in 'LR':
+    BONES += [('uarm.' + s, 'sh.' + s, 'el.' + s, 'chest'), ('farm.' + s, 'el.' + s, 'wr.' + s, 'uarm.' + s), ('hand.' + s, 'wr.' + s, 'ha.' + s, 'farm.' + s),
+              ('thigh.' + s, 'hp.' + s, 'kn.' + s, 'hips'), ('shin.' + s, 'kn.' + s, 'an.' + s, 'thigh.' + s), ('foot.' + s, 'an.' + s, 'to.' + s, 'shin.' + s)]
+for n, h, t, p in BONES:
+    e = ad.edit_bones.new(n); e.head = J[h]; e.tail = J[t]; e.roll = 0
+    if p: e.parent = ad.edit_bones[p]; e.use_connect = False
+bpy.ops.object.mode_set(mode='OBJECT')
+# 3 가중치: 생성 메시는 속이 빈 껍질이라 열 가중치가 실패 → 뼈 선분까지 거리 기반(가까운 두 뼈 섞기)
+from mathutils.geometry import intersect_point_line
+SEG = [(n, J[h], J[t]) for n, h, t, p in BONES]
+def dseg(p, a_, b_):
+    q, f = intersect_point_line(p, a_, b_); f = min(1, max(0, f)); return (p - (a_ + (b_ - a_) * f)).length
+for n, *_ in SEG: ob.vertex_groups.new(name=n)
+sw_x = T((-.19, 0, 0)).x; shx = T((.175, 0, 0)).x; PW = float(os.environ.get('PW', 6))
+for v in ob.data.vertices:
+    p = v.co
+    if p.x < sw_x and p.z < T((0, 0, .03)).z: w = {'hand.R': 1.}   # 검(손목 아래만)
+    elif p.x > shx and T((0, 0, -.1)).z < p.z < T((0, 0, .14)).z: w = {'farm.L': 1.}   # 방패
+    else:
+        TOR = abs(p.x) < .072 * K * SLIM and HZ0 * LEG < p.z < (.2 - C0.z) * K + HZ0 * (LEG - 1)   # 몸통 안쪽(가슴판·앞천)은 팔 뼈를 따르지 않음
+        ds = sorted((dseg(p, a_, b_), n) for n, a_, b_ in SEG if not (TOR and n[:4] in ('uarm', 'farm', 'hand')))[:2]
+        w = {n: 1 / (d + .01) ** PW for d, n in ds}; s_ = sum(w.values()); w = {k: x / s_ for k, x in w.items()}
+    for k, x in w.items(): ob.vertex_groups[k].add([v.index], x, 'REPLACE')
+ob.parent = arm; md = ob.modifiers.new('a', 'ARMATURE'); md.object = arm
+# 4 동작: 뼈마다 '선 자세 공간' 회전(축은 세계 x=앞뒤 끄덕, y=좌우 기울기, z=비틀기)
+def setpose(R):
+    for pb in arm.pose.bones:
+        pb.rotation_mode = 'QUATERNION'; B = pb.bone.matrix_local.to_3x3()
+        q = R.get(pb.name, Quaternion()); pb.rotation_quaternion = (B.inverted() @ q.to_matrix() @ B).to_quaternion()
+    bpy.context.view_layer.update()
+X = lambda d: Quaternion((1, 0, 0), math.radians(d)); Y = lambda d: Quaternion((0, 1, 0), math.radians(d)); Z = lambda d: Quaternion((0, 0, 1), math.radians(d))
+FALLX = [0.]
+def pose(an, t):
+    ph = 2 * math.pi * t; R = {}; arm.location.z = 0; FALLX[0] = 0.
+    if an == 'idle':
+        b = math.sin(ph); R = {'chest': X(-1.2 * b), 'uarm.L': X(2 * b), 'uarm.R': X(-2 * b), 'head': X(1 * b)}
+    elif an == 'walk':
+        s, c = math.sin(ph), math.cos(ph)
+        R = {'thigh.L': X(-26 * s), 'thigh.R': X(26 * s), 'shin.L': X(38 * max(0, c)), 'shin.R': X(38 * max(0, -c)),
+             'foot.L': X(-10 * s), 'foot.R': X(10 * s), 'uarm.L': X(16 * s), 'uarm.R': X(-10 * s), 'spine': Z(4 * s), 'chest': Z(-6 * s)}
+        arm.location.z = -.025 * abs(s)
+    elif an == 'atk':   # 내려치기: 들어 올림 → 정점 → 내려침 → 마무리
+        k = [(-40, 30, 10), (-150, 60, 25), (-60, 20, -15), (-25, 10, -5)][int(t * 4) % 4]
+        R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]), 'spine': X(-k[2] * .3), 'thigh.L': X(-15), 'shin.L': X(10)}
+    elif an == 'hit':
+        R = {'chest': X(10), 'spine': X(6), 'head': X(12), 'uarm.R': X(-15), 'uarm.L': X(-10)}
+    elif an == 'die':   # 뒤로 쓰러짐: 무릎 꺾이며 몸 전체가 뒤로
+        a_ = [35, 70, 88][min(2, int(t * 3))]; FALLX[0] = -math.radians(a_)
+        R = {'thigh.L': X(-20 * a_ / 88), 'thigh.R': X(-30 * a_ / 88), 'shin.L': X(30 * a_ / 88), 'shin.R': X(40 * a_ / 88), 'uarm.L': X(-40 * a_ / 88), 'uarm.R': X(-60 * a_ / 88), 'head': X(-15 * a_ / 88)}
+    setpose(R)
+# 5 렌더(게임 카메라: 30도 내려다봄, 정사영 2.9)
+def light(rot, e, col):
+    l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = e; l.data.color = col; l.rotation_euler = [math.radians(v) for v in rot]; sc.collection.objects.link(l)
+light((45, 0, -40), 3.2, (1, .95, .88)); light((60, 0, 150), 1.0, (.8, .88, 1)); light((70, 0, 200), 1.2, (1, 1, 1))
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.55, .62, .75, 1); bg.inputs['Strength'].default_value = .6
+cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
+BIG = os.environ.get('BIG')
+if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.radians(12)) + .95); cam.rotation_euler = (math.radians(78), 0, 0); sc.render.resolution_x = sc.render.resolution_y = 700
+else: cam.data.ortho_scale = 2.9; cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
+sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMP', 32)); sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
+AN = {'idle': 4, 'walk': 8, 'atk': 4, 'hit': 1, 'die': 3}
+AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', 'idle,walk,atk,hit,die').split(',')}
+for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
+    for an, nf in AN.items():
+        for f in range(nf):
+            pose(an, f / nf); arm.rotation_euler = (FALLX[0], 0, math.radians(d * 45)); sc.frame_set(1)
+            sc.render.filepath = f'{out}/{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+print('done')
