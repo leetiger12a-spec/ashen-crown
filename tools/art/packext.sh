@@ -3,7 +3,7 @@
 # 사용: tools/art/packext.sh <렌더폴더(hit·die 프레임 포함)> <직업>   → $OUT/<직업>_x<겹>.webp
 #   렌더: HANIMS=hit,die <bpy> tools/art/hero.py -- <같은 렌더폴더> <직업> 128 (기존 렌더와 같은 조명·재질 환경변수)
 #   보정값은 packhero 와 같음(herograde.json, 환경변수 우선). 마법사는 POST=mage 로 승인된 후처리(지팡이 4색, 몸 채도 115% 후 24색)
-set -e; D=$1; CLS=$2; C=128; A=$(dirname "$0"); OUT=${OUT:-src/assets/hero}
+set -e; D=$1; CLS=$2; C=${C:-128}; A=$(dirname "$0"); OUT=${OUT:-src/assets/hero}
 F=$(mktemp -d); T=$(mktemp -d); cp "$D/meta.json" "$F/"
 convert -size ${C}x${C} xc:none "$F/blank.png"
 for ly in $(python3 -c "import json;print(' '.join(json.load(open('$D/meta.json'))['layers']))"); do
@@ -13,7 +13,7 @@ for ly in $(python3 -c "import json;print(' '.join(json.load(open('$D/meta.json'
     for f in 0 1 2 3; do ln -s "$F/blank.png" "$F/${ly}_walk_d${d}_f$f.png"; ln -s "$F/blank.png" "$F/${ly}_atk_d${d}_f$f.png"; done
   done
 done
-OUT=$T "$A/packhero.sh" "$F" "$CLS" >/dev/null
+OUT=$T "$A/packhero.sh" "$F" "$CLS" $C >/dev/null
 for w in "$T"/${CLS}_*.webp; do ly=${w##*_}; ly=${ly%.webp}
   convert "$w" -crop $((C * 4))x$((C * 8))+0+0 +repage "$T/c.png"
   if [ "$POST" = mage ]; then case $ly in

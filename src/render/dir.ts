@@ -21,7 +21,7 @@ export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, un
   const K = L.cls === 'knight' || L.cls === 'lord';   // 군주도 기사 검 4종
   if (L.wlen <= 1 && K) return null;
   const k = K ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
-  return ly[k] ? k : null;
+  return ly[k] ? k : ly.w0 ? 'w0' : null;   // 3D 주인공은 검 한 장(w0)만
 }
 
 export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1초 (state.ts 도 사용)

@@ -14,7 +14,7 @@ import * as S from './game/state';
 import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
-const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) !== '0'; } catch { return true; } };
+const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
 
 const $ = (id: string) => document.getElementById(id)!;
