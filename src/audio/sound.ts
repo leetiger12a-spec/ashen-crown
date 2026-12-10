@@ -128,6 +128,7 @@ export function sfx(k: string, v = 0, mk = '') {
     case 'close': if (!smp('close', .5)) tone({ f: 800, f2: 600, d: .08, type: 'triangle', g: .07 }); break;
     case 'talk': if (!smp('talk', .5)) tone({ f: 600, d: .06, type: 'triangle', g: .06 }); break;
     case 'portal': smp('portal', .6); tone({ f: 180, f2: 900, d: .8, g: .15, at: .3 }); noise({ d: .9, g: .1, f: 500, f2: 4000, q: 3, at: .4 }); break;
+    case 'win': arp([392, 494, 587, 784], .12, { type: 'triangle', g: .14, d: .9 }); tone({ f: 196, d: 1.6, type: 'sawtooth', g: .05, at: .05, t: .36 }); break;   // 11 토벌 짧은 곡
     case 'roar': voice(mk || 'wyrm', false); voice(mk || 'wyrm', false); noise({ d: 1.2, g: .25, ft: 'lowpass', f: 300, f2: 120, at: .1 }); tone({ f: 55, f2: 40, d: 1.1, type: 'sawtooth', g: .12, at: .1 }); break;
     case 'summon': tone({ f: 110, f2: 330, d: 1, type: 'sawtooth', g: .07, at: .4 }); noise({ d: 1, g: .14, f: 200, f2: 1600, q: 5, at: .5 }); arp([233, 277, 330], .15, { type: 'sine', g: .1, d: .8, t: .2 }); break;
     case 'splash': noise({ d: .5, g: .35, ft: 'lowpass', f: 2500, f2: 300 }); for (let i = 0; i < 4; i++) tone({ f: 500 + Math.random() * 700, f2: 1400, d: .06, g: .06, t: .05 + i * .06 }); break;
@@ -146,10 +147,18 @@ const MOODS: Mood[] = [
   { root: 38, sc: SC.phr, prog: [0, 5, 1, 0], bpm: 56, mel: .18, lead: 'sine', drum: 1, pad: 500 },        // 지하 성채: 느리고 음산하게
   { root: 43, sc: SC.min, prog: [0, 6, 5, 4], bpm: 66, mel: .28, lead: 'sine', drum: 0, pad: 900 },        // 가라앉은 왕도: 물에 잠긴 쓸쓸함
   { root: 41, sc: SC.phr, prog: [0, 1, 5, 0], bpm: 60, mel: .2, lead: 'triangle', drum: 1, pad: 650 },     // 왕궁: 장엄하고 차갑게
+  { root: 38, sc: SC.min, prog: [0, 1, 5, 4], bpm: 118, mel: .4, lead: 'sawtooth', drum: 2, pad: 900 },    // 8 보스전 (11): 빠른 북, 낮은 단조
+  { root: 40, sc: SC.phr, prog: [0, 1, 6, 0], bpm: 104, mel: .3, lead: 'sawtooth', drum: 2, pad: 750 },    // 9 잿불 전장 (11): 긴장된 프리지안
 ];
+/** 구역 → 분위기 번호 (11: 구역 8 전장은 9번 곡, 보스전 중에는 8번 곡) */
+export const MOOD_BOSS = 8;
+export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : Math.max(0, Math.min(7, z));
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
-let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0;
-export function setZone(z: number) { zone = Math.max(0, Math.min(MOODS.length - 1, z)); }
+let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0, area = 0, boss = false;
+export function setZone(z: number) { area = z; zone = moodOf(area, boss); }
+/** 11 보스전 곡 켜기/끄기 */
+export function setBoss(on: boolean) { boss = on; zone = moodOf(area, boss); }
+export const music = () => ({ zone, boss });
 export function setBattle(on: boolean) { battle = on ? 1 : 0; }
 
 function note(md: Mood, deg: number, oct: number) { const n = md.sc.length; const o = Math.floor(deg / n); return md.root + oct * 12 + o * 12 + md.sc[((deg % n) + n) % n]; }
