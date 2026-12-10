@@ -64,7 +64,7 @@ export const MD: Record<string, MonDef> = {
   obsid: { n: '흑요석 전갈', lv: 44, hp: 1950, atk: 140, def: 56, xp: 760, gd: [190, 330], spd: 1.2, sz: 22, col: '#4a3e52', agg: true, z: 9, gb: 2, sh: 'golem', tint: 0x8a7890 },
   pilgr: { n: '재의 순례자', lv: 47, hp: 2150, atk: 152, def: 50, xp: 830, gd: [210, 360], spd: 1.6, sz: 18, col: '#9a5a40', agg: true, z: 10, gb: 3, sh: 'drown', tint: 0xff9070 },
   pyre: { n: '잿불 무녀', lv: 49, hp: 2200, atk: 160, def: 44, xp: 880, gd: [230, 380], spd: 1.4, sz: 17, col: '#ff6a3a', agg: true, z: 10, gb: 3, rng: 6, sh: 'priest', tint: 0xff7050 },
-  ignar: { n: '잿불의 근원 이그나르', lv: 50, hp: 16000, atk: 150, def: 54, xp: 50000, gd: [7000, 10000], spd: 1.4, sz: 30, col: '#ff5a2a', agg: true, z: 10, boss: true, gb: 3, sh: 'wyrm', tint: 0xff8060, sc: 1.2 },   // sz 30 이하: 원거리 물러남 판정(1.3칸)보다 가까이 붙어야 함,
+  ignar: { n: '잿불의 근원 이그나르', lv: 50, hp: 16000, atk: 150, def: 54, xp: 50000, gd: [7000, 10000], spd: 1.4, sz: 30, col: '#ff5a2a', agg: true, z: 10, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xff8060, sc: 1.2 },   // fly: 세르벨과 같이 제자리(이동 판정이 지상 y<79 에서만 열림),
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 export const DROP: Record<string, [string, number][]> = {
