@@ -419,24 +419,24 @@ export class Scene {
       if (!vis) { if (e) { e.s.visible = false; e.sh.visible = false; e.cs.visible = false; } continue; }
       if (!e) { e = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), cs: new Sprite(), d: 0, px: m.x, py: m.y }; e.sh.anchor.set(.5); this.objs.addChild(e.s); this.decal.addChild(e.sh); this.castL.addChild(e.cs); this.monS.set(m.id, e); }
       seen.add(m.id);
-      const sh8 = sheetFor(m.key, this.sheets);
+      const sh8 = sheetFor(m.d.sh ?? m.key, this.sheets), mt = m.d.tint ?? 0xffffff, msc = m.d.sc ?? 1;   // 12 임시 그림: 다른 시트 + 색조
       if (sh8) {   // 8방향 시트: 이동 방향(공격 중엔 플레이어 쪽)으로 방향 고르기
         if (!m.dead) e.d = m.atkA > 0 ? dir8(P.x - m.x, P.y - m.y, e.d) : dir8(m.x - e.px, m.y - e.py, e.d);
-        e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m))]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale);
+        e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m))]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * msc);
         e.s.alpha = m.dead ? (m.die < .35 ? 1 : Math.max(0, 1 - (m.die - .35) * 4)) : 1;
       } else {
-        const fr = this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
+        const fr = this.monTex[m.d.sh ?? m.key] ?? this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
         e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.scale.set(m.f, 1);
         e.s.alpha = m.dead ? Math.max(0, 1 - m.die * 1.8) : 1;
       }
       e.px = m.x; e.py = m.y; e.s.visible = true; e.sh.visible = true;
-      e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > .08 ? 0xffffff : m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : 0xffffff;
+      e.s.position.set(p.x, p.y); e.s.zIndex = m.x + m.y; e.s.tint = m.hit > .08 ? 0xffffff : m.hit > 0 ? 0xff8080 : m.slow > 0 ? 0x9fd8ff : mt;
       if (m.inst && m.rage) { e.s.scale.set(e.s.scale.x * 1.25, e.s.scale.y * 1.25); if (!m.hit) e.s.tint = 0xffa890; }   // 04 첨탑 정예: 크고 붉게
       const wf = !m.dead && m.hit > .08; if (wf !== (e.s.filters != null && (e.s.filters as unknown[]).length > 0)) e.s.filters = wf ? [this.whiteF] : null;   // 맞은 첫 순간 하양 → 붉게 식음
       if (!m.dead && m.hit > 0) { const k = (m.hit / .14) ** 2; e.s.scale.set(e.s.scale.x * (1 + .12 * k), e.s.scale.y * (1 - .1 * k)); }   // 눌림
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha; castOf(e.cs, e.s); e.cs.alpha = CAST_A * e.s.alpha; e.cs.visible = true; e.sh.width *= .6; e.sh.height *= .6;
-      if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
-      if (m.key === 'imp' || m.key === 'wyrm') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
+      if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen' || m.key === 'ignar') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
+      if (m.key === 'imp' || m.key === 'wyrm' || m.key === 'ignar' || m.key === 'pyre') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
     // 05 동료(잿불 새끼늑대)
     if (!this.petE) { this.petE = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), d: 0, px: PT.x, py: PT.y }; this.petE.sh.anchor.set(.5); this.objs.addChild(this.petE.s); this.decal.addChild(this.petE.sh); }

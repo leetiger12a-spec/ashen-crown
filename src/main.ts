@@ -9,7 +9,7 @@ import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize } from './rot';
-import { map, W, H, GH, G2, G3, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import * as AR from './game/arena';
 import * as G from './game/progress';
@@ -298,7 +298,7 @@ function hud() {
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -306,12 +306,12 @@ const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
 // 지상과 지하를 따로 그려 두고, 플레이어가 있는 층을 보여 준다
 const MC: Record<number, string> = { [Tl.G]: '#4e7a3a', [Tl.PA]: '#9a8458', [Tl.WA]: '#2c6a96', [Tl.TR]: '#25461f', [Tl.ST]: '#8a8278', [Tl.WL]: '#5d5751', [Tl.DK]: '#2f4d2c', [Tl.AS]: '#5a4038', [Tl.FO]: '#7cc8ff', [Tl.RK]: '#2a201e', [Tl.HS]: '#a8473a', [Tl.VD]: '', [Tl.DF]: '#6a6080', [Tl.DW]: '#2a2434' };
 function mmBase(y0: number, y1: number) {
-  const c = document.createElement('canvas'); c.width = 320; c.height = 170; const g = c.getContext('2d')!, off = y0 === 0 ? 0 : y0 === GH ? 20 : y0 === G3 ? 40 : 10;
+  const c = document.createElement('canvas'); c.width = 320; c.height = 170; const g = c.getContext('2d')!, off = y0 === 0 ? 0 : y0 === GH ? 20 : y0 === G3 ? 40 : 10;   // G2·G4(60행)는 10
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, H)];
-const Y0 = [0, GH, G2, G3], OFF = [0, 20, 10, 40];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, H)];
+const Y0 = [0, GH, G2, G3, G4], OFF = [0, 20, 10, 40, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];

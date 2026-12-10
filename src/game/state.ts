@@ -5,7 +5,7 @@ import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type Pro
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, DUNGEON_BOSS, SUNKEN_BOSS, type Portal } from '../world/map';
+import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
 
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, SLOTS, type Gear } from '../data/stats';
 export type { Gear };
@@ -84,7 +84,7 @@ const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) 
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 function place(m: Mon) {
-  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
@@ -144,7 +144,7 @@ function kill(m: Mon) {
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
-  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.inst) arenaKill();
   hooks.event('kill', m.key);
 }
@@ -367,9 +367,9 @@ function autoHunt(dt: number) {
     if (!P.path.length) {
       const far = nearestMon(200, m => m.key === want);
       if (far) setPath(far.x, far.y);
-      else {   // 다른 층에 있으면 그 층 쪽으로 가는 포털로 (층 순서: 지상 0 → 지하 1 → 2장 2)
-        const tw = mons.find(m => m.key === want), w = worldOf(P.y), goal = tw ? worldOf(tw.y) : w, step = Math.sign(goal - w);
-        const po = portals.find(q => worldOf(q.y) === w && worldOf(q.to.y) === w + step);
+      else {   // 다른 층에 있으면 그 층 쪽으로 가는 포털로 (층 순서: 지상 0 → 지하 1 → 2장 2 → 3장 3, 전장 제외)
+        const tw = mons.find(m => m.key === want), w = routeOf(P.y), goal = tw ? routeOf(tw.y) : w, step = w < 0 ? 0 : Math.sign(goal - w);
+        const po = portals.find(q => routeOf(q.y) === w && routeOf(q.to.y) === w + step);
         if (po && step && po.lv <= P.lv) setPath(po.x, po.y);
       }
     }
@@ -477,6 +477,7 @@ const minion = (k: string, n: string): MonDef => ({ ...MD[k], n, hp: Math.round(
 const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> = {
   lich: { k: 'ghoul', d: minion('ghoul', '불려 나온 구울'), say: '모르반이 구울을 불러낸다!', c: '#c8a8ff' },
   queen: { k: 'priest', d: minion('priest', '불려 나온 사제'), say: '세르벨이 물의 사제를 불러낸다!', c: '#8fe0f0' },
+  ignar: { k: 'pyre', d: minion('pyre', '불려 나온 무녀'), say: '이그나르가 잿불 무녀를 불러낸다!', c: '#ff9a5a' },
 };
 function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
@@ -518,7 +519,7 @@ function upMon(m: Mon, dt: number) {
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
-      if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = .3; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: 'frost' }); }
+      if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = .3; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: m.key === 'pyre' ? undefined : 'frost' }); }
     }
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }

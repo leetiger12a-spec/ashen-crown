@@ -19,7 +19,7 @@ export const STYLE = {
     shoreMix: .22,       // 물가 회색(젖은 모래) 섞기
   },
   zoneTint: [0xfff2e0, 0xffffff, 0xd6e6c8, 0xccc8cc, 0xffa486, 0x4a4060, 0xc4dce6],   // 지역 조명: 마을, 들판, 숲, 폐허, 화산, 지하(쓰지 않음), 2장 외곽(물빛)
-  dark: { 5: [0x4a4060, 1], 7: [0x3a5870, .7], 8: [0x5a3428, .85] } as Record<number, [number, number]>,   // 11 늘 어두운 구역: [색, 밤 정도] — 지하 성채·수몰 왕궁·잿불 전장
+  dark: { 5: [0x4a4060, 1], 7: [0x3a5870, .7], 8: [0x5a3428, .85], 10: [0x5a3020, .8] } as Record<number, [number, number]>,   // 11 늘 어두운 구역: [색, 밤 정도] — 지하 성채·수몰 왕궁·잿불 전장
   petLight: [0xff9a50, 110, .55] as [number, number, number],   // 11 동료 주변 빛 [색, 반경, 세기]
   veg: { fieldTreeToGrass: .45, forestTreeToGrass: .3, fieldTreeShade: [18, 8, 170, 64] as [number, number, number, number] },
   fade: { alpha: .35, minH: 36, mobRange: 22 },   // 가림 반투명: 투명도, 대상 최소 키(px), 몬스터 판정 거리(칸)

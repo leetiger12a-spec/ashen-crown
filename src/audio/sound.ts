@@ -69,6 +69,7 @@ const MAT: Record<string, string> = { skel: 'b', lich: 'b', golem: 's', dknight:
 const VOICE: Record<string, [number, number, number]> = {
   jelly: [300, 0, .18], rat: [1400, .2, .12], wolf: [180, .8, .35], gob: [420, .5, .22], skel: [0, 0, 0], wraith: [240, .1, .6], imp: [620, .6, .25],
   ghoul: [150, .9, .4], dknight: [110, .7, .35], lich: [90, .6, .8], wyrm: [70, 1, 1], leech: [200, .3, .3], golem: [55, 1, .45], drown: [120, .6, .45], priest: [330, .2, .5], queen: [160, .5, 1],
+  scale: [260, .6, .25], obsid: [80, .9, .35], pilgr: [130, .7, .4], pyre: [380, .3, .45], ignar: [60, 1, 1.1],
 };
 function voice(mk: string, die: boolean) {
   const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }
@@ -149,10 +150,11 @@ const MOODS: Mood[] = [
   { root: 41, sc: SC.phr, prog: [0, 1, 5, 0], bpm: 60, mel: .2, lead: 'triangle', drum: 1, pad: 650 },     // 왕궁: 장엄하고 차갑게
   { root: 38, sc: SC.min, prog: [0, 1, 5, 4], bpm: 118, mel: .4, lead: 'sawtooth', drum: 2, pad: 900 },    // 8 보스전 (11): 빠른 북, 낮은 단조
   { root: 40, sc: SC.phr, prog: [0, 1, 6, 0], bpm: 104, mel: .3, lead: 'sawtooth', drum: 2, pad: 750 },    // 9 잿불 전장 (11): 긴장된 프리지안
+  { root: 37, sc: SC.phr, prog: [0, 6, 1, 0], bpm: 84, mel: .26, lead: 'sawtooth', drum: 1, pad: 600 },    // 10 잿불의 근원 (12): 낮고 뜨거운 맥박
 ];
 /** 구역 → 분위기 번호 (11: 구역 8 전장은 9번 곡, 보스전 중에는 8번 곡) */
 export const MOOD_BOSS = 8;
-export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : Math.max(0, Math.min(7, z));
+export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0, area = 0, boss = false;
 export function setZone(z: number) { area = z; zone = moodOf(area, boss); }
