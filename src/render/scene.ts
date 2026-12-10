@@ -395,7 +395,7 @@ export class Scene {
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;
     const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
     const hr = this.hero?.cls === P.cls ? this.hero : null;   // 렌더 시트가 있으면 그것, 없으면 코드 그림
-    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT, hr.m)]; this.player.anchor.set(HERO.ax, hr.ay); this.player.scale.set(HERO.scale * hr.k); }
+    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT, hr.m, hr.mn, hr.a, hr.an)]; this.player.anchor.set(HERO.ax, hr.ay); this.player.scale.set(HERO.scale * hr.k); }
     else { const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15); }
     const lu = P.swing > 0 && P.tgt && !P.tgt.dead ? Math.sin(Math.PI * Math.min(1, 1 - P.swing / .35)) : 0;   // 공격 때 앞으로 살짝 내딛기
     let lx = 0, ly = 0; if (lu) { const tp = iso(P.tgt!.x, P.tgt!.y), l = Math.hypot(tp.x - pp.x, tp.y - pp.y) || 1; lx = (tp.x - pp.x) / l * 5 * lu; ly = (tp.y - pp.y) / l * 5 * lu; }
@@ -405,7 +405,7 @@ export class Scene {
     { const g = this.glow, lowFx = !!P.opt.lowFx, gf = this.heroGlow && hr ? this.heroGlow : null;
       if (!this.pGlow.parent) { this.pGlow.blendMode = 'add'; this.objs.addChild(this.pGlow); this.pRing.texture = this.T.light.tex; this.pRing.anchor.set(.5); this.pRing.blendMode = 'add'; this.decal.addChild(this.pRing); }
       this.pGlow.visible = !!gf && this.player.visible && !P.dead;
-      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT, gf.m)]; this.pGlow.anchor.set(HERO.ax, gf.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
+      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT, gf.m, gf.mn, gf.a, gf.an)]; this.pGlow.anchor.set(HERO.ax, gf.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
       const rc = P.arm ? ringOf(P.arm.e) : null; this.pRing.visible = rc !== null && !P.dead;
       if (rc !== null) { this.pRing.tint = rc; this.pRing.position.set(pp.x, pp.y + 2); this.pRing.width = 64; this.pRing.height = 24; this.pRing.alpha = .35 * (lowFx ? 1 : pulseK(this.time, 3)); }
       if (g.sparks && !P.dead && Math.random() < dt * (g.sparks === 2 ? 14 : 6)) this.emit(pp.x + (Math.random() - .5) * 26, pp.y - 30 - Math.random() * 20, 4, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 8, up: 30, life: .7, size: .1, g: -10 }); }

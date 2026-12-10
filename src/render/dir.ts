@@ -21,19 +21,28 @@ export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, un
   const K = L.cls === 'knight' || L.cls === 'lord';   // 군주도 기사 검 4종
   if (L.wlen <= 1 && K) return null;
   const k = K ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
-  return ly[k] ? k : ly.w0 ? 'w0' : null;   // 3D 주인공은 검 한 장(w0)만
+  const at = (x: string) => !!ly[x] || !!ly[x + '-r0c0'];   // 큰 칸 시트는 조각(-r0c0…)
+  return at(k) ? k : at('w0') ? 'w0' : null;   // 3D 주인공은 검 한 장(w0)만
 }
 
 export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1초 (state.ts 도 사용)
 // 게임 방향(dirOf: 0=동(화면 오른쪽), 2=화면 아래) → 시트 방향(dir8: 0=화면 아래, 2=오른쪽)
 export const heroDir = (p: number) => (10 - p) % 8;
 // 피격·사망 칸이 있는 시트(16열): 피격 12, 사망 13-15. dead = 사망 후 남은 초(4→0). 시전 칸이 있으면(22열) 시전 16-21, castT = 남은 초(CAST_T→0)
-// m >= 0: 3D 주인공 움직임 겹(걷기 8칸 m..m+7, 공격 8칸 m+8..m+15)이 시작하는 열
-export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12, castT = 0, m = -1): number {
+// 3D 주인공: m·a = 걷기·공격 겹 시작 열(-1 없음), mn·an = 칸 수
+export function heroCol(swing: number, mv: boolean, walk: number, time: number, hitT = 0, dead = 0, cols = 12, castT = 0, m = -1, mn = 8, a = -1, an = 8): number {
   if (cols >= 16 && dead > 0) return 13 + Math.min(2, Math.floor((4 - dead) / .25));
   if (cols >= 22 && castT > 0) return 16 + Math.min(5, Math.max(0, Math.floor((1 - castT / CAST_T) * 6)));
   if (cols >= 16 && hitT > 0 && swing <= 0) return 12;
-  if (swing > 0) return m >= 0 ? m + 8 + Math.min(7, Math.max(0, Math.floor((1 - swing / .35) * 8))) : 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
-  if (mv) return m >= 0 ? m + Math.floor(walk * 20) % 8 : 4 + Math.floor(walk * 10) % 4;
+  if (swing > 0) return a >= 0 ? a + Math.min(an - 1, Math.max(0, Math.floor((1 - swing / .35) * an))) : 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
+  if (mv) return m >= 0 ? m + Math.floor(walk * mn / .4) % mn : 4 + Math.floor(walk * 10) % 4;   // 걷기 한 주기 = walk 0.4
   return Math.floor(time * 2) % 4;
+}
+
+// 큰 칸(640) 주인공 시트 조각: <겹>-r<행>c<열>, 조각 하나 = 4방향 × 6칸(3840×2560, 휴대폰 최대 텍스처 4096 안)
+export const TILE = { rows: 4, cols: 6 }, MAX_TEX = 4096;
+/** 조각 이름 → 시작 방향·열 (조각 없는 한 장 시트는 0,0) */
+export function tileAt(key: string): { base: string; d0: number; c0: number } {
+  const m = /^(.*)-r(\d+)c(\d+)$/.exec(key);
+  return m ? { base: m[1], d0: +m[2] * TILE.rows, c0: +m[3] * TILE.cols } : { base: key, d0: 0, c0: 0 };
 }
