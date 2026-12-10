@@ -58,9 +58,10 @@ def dseg(p, a_, b_):
     q, f = intersect_point_line(p, a_, b_); f = min(1, max(0, f)); return (p - (a_ + (b_ - a_) * f)).length
 for n, *_ in SEG: ob.vertex_groups.new(name=n)
 sw_x = T((-.19, 0, 0)).x; shx = T((.165, 0, 0)).x; PW = float(os.environ.get('PW', 6))
+SWV = []   # 검 정점(무기 겹 분리용)
 for v in ob.data.vertices:
     p = v.co
-    if p.x < sw_x: w = {'hand.R': 1.}
+    if p.x < sw_x: w = {'hand.R': 1.}; SWV.append(v.index)
     elif p.x > shx and T((0, 0, -.1)).z < p.z < T((0, 0, .17)).z: w = {'farm.L': 1.}
     else:
         TOR = abs(p.x) < .072 * K * SLIM and HZ0 * LEG < p.z < (.2 - C0.z) * K + HZ0 * (LEG - 1)   # 몸통 안쪽(가슴판·앞천)은 팔 뼈를 따르지 않음
@@ -68,6 +69,16 @@ for v in ob.data.vertices:
         w = {n: 1 / (d + .01) ** PW for d, n in ds}; s_ = sum(w.values()); w = {k: x / s_ for k, x in w.items()}
     for k, x in w.items(): ob.vertex_groups[k].add([v.index], x, 'REPLACE')
 ob.parent = arm; md = ob.modifiers.new('a', 'ARMATURE'); md.object = arm
+SWO = None
+if os.environ.get('LAYERS'):   # 무기 겹: 검 정점을 따로 떼어 내 렌더 두 번(몸만 / 검만, 몸은 가림막)
+    SWO = ob.copy(); SWO.data = ob.data.copy(); sc.collection.objects.link(SWO); SS = set(SWV)
+    for o_, keep in ((ob, False), (SWO, True)):   # 몸에선 검을, 검 사본에선 나머지를 지움
+        bm = bmesh.new(); bm.from_mesh(o_.data); bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.index in SS) != keep], context='VERTS'); bm.to_mesh(o_.data); bm.free(); o_.data.update()
+    HOLD = bpy.data.materials.new('hold'); HOLD.use_nodes = True; nt = HOLD.node_tree; nt.nodes.clear()
+    nt.links.new(nt.nodes.new('ShaderNodeHoldout').outputs[0], nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+    OBM = [m for m in ob.data.materials]
+    print('sword verts', len(SWV))
 # 4 동작: 뼈마다 '선 자세 공간' 회전(축은 세계 x=앞뒤 끄덕, y=좌우 기울기, z=비틀기)
 def setpose(R):
     for pb in arm.pose.bones:
@@ -110,5 +121,12 @@ for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
     for an, nf in AN.items():
         for f in range(nf):
             pose(an, f / nf); arm.rotation_euler = (FALLX[0], 0, math.radians(d * 45)); sc.frame_set(1)
-            sc.render.filepath = f'{out}/{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+            if SWO:
+                SWO.hide_render = True; sc.render.filepath = f'{out}/body_{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+                SWO.hide_render = False
+                for i in range(len(OBM)): ob.data.materials[i] = HOLD
+                sc.render.filepath = f'{out}/w_{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
+                for i, m in enumerate(OBM): ob.data.materials[i] = m
+            else:
+                sc.render.filepath = f'{out}/{an}_d{d}_f{f}.png'; bpy.ops.render.render(write_still=True)
 print('done')
