@@ -16,6 +16,7 @@ import { PT, petOn } from '../game/pet';
 const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
 import { bakeHero, releaseHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
+import { atkProg } from './dir';
 import { glowOf, ringOf, pulseK, type Glow } from './glow';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
@@ -298,7 +299,7 @@ export class Scene {
     const p = iso(f.x, f.y);
     switch (f.k) {
       case 'num': this.num(p.x + (Math.random() - .5) * 16, p.y - 60, f.s, f.c, f.big); break;
-      case 'hit': this.emit(p.x, p.y, 22, { n: 8, c: hex(f.c), spd: 120, up: 60, life: .35, g: 200, size: .18, spark: true }); break;
+      case 'hit': if (f.big) this.shake = Math.max(this.shake, f.c === '#ffd24a' ? 6 : 3); this.emit(p.x, p.y, 22, { n: f.big ? 14 : 8, c: hex(f.c), spd: 120, up: 60, life: .35, g: 200, size: .18, spark: true }); break;
       case 'boom': this.emit(p.x, p.y, 24, { n: 30, c: 0xff7a2a, spd: 150, up: 80, life: .6, g: 60, size: .5, grow: 1.2 }); this.emit(p.x, p.y, 24, { n: 14, c: 0xffe08a, spd: 220, up: 120, life: .45, g: 300, size: .16, spark: true }); this.shake = Math.max(this.shake, 4); break;
       case 'die': this.emit(p.x, p.y, 16, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(p.x, p.y, 20, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
       case 'lvl': for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 }), i * 120); this.emit(p.x, p.y, 0, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); break;
@@ -395,11 +396,11 @@ export class Scene {
     // 플레이어
     this.rebakeKnight();
     const d = P.dir, md = mirrorOf(d), bd = md ?? d, set = P.swing > 0 ? this.knight.atk : P.mv ? this.knight.walk : this.knight.idle;
-    const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor((1 - P.swing / .35) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
+    const frames = set[bd], fi = P.swing > 0 ? Math.min(frames.length - 1, Math.floor(atkProg(P.swing, P.swT) * frames.length)) : P.mv ? Math.floor(P.walk * 10) % frames.length : Math.floor(this.time * 2) % frames.length;
     const hr = this.hero?.cls === P.cls ? this.hero : null;   // 렌더 시트가 있으면 그것, 없으면 코드 그림
-    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT, hr.m, hr.mn, hr.a, hr.an)]; this.player.anchor.set(HERO.ax, hr.ay); this.player.scale.set(HERO.scale * hr.k); }
+    if (hr) { this.player.texture = hr.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, hr.fr[0].length, P.castT, hr.m, hr.mn, hr.a, hr.an, P.swT)]; this.player.anchor.set(HERO.ax, hr.ay); this.player.scale.set(HERO.scale * hr.k); }
     else { const fa = frames[fi]; this.player.texture = fa.tex; this.player.anchor.set(fa.ax, fa.ay); this.player.scale.set(md !== undefined ? -1.15 : 1.15, 1.15); }
-    const lu = P.swing > 0 && P.tgt && !P.tgt.dead ? Math.sin(Math.PI * Math.min(1, 1 - P.swing / .35)) : 0;   // 공격 때 앞으로 살짝 내딛기
+    const lu = P.swing > 0 && P.tgt && !P.tgt.dead ? (q => q < .73 ? q / .73 : (1 - q) / .27)(atkProg(P.swing, P.swT)) : 0;   // 공격 때 앞으로 내딛기(내려치는 순간 가장 앞)
     let lx = 0, ly = 0; if (lu) { const tp = iso(P.tgt!.x, P.tgt!.y), l = Math.hypot(tp.x - pp.x, tp.y - pp.y) || 1; lx = (tp.x - pp.x) / l * 5 * lu; ly = (tp.y - pp.y) / l * 5 * lu; }
     this.player.position.set(pp.x + lx, pp.y + ly); this.player.zIndex = P.x + P.y + .01; this.player.tint = P.hitT > 0 ? 0xff9090 : 0xffffff; this.player.alpha = P.dead ? (hr && hr.fr[0].length >= 16 ? Math.min(1, P.dead) : .35) : 1;   // 사망 칸이 있으면 쓰러진 모습을 보이다 마지막 1초에 사라짐
     this.pShadow.position.set(pp.x + 4, pp.y + 2); castOf(this.pCast, this.player); this.pCast.visible = this.player.visible && !P.dead;
@@ -407,7 +408,7 @@ export class Scene {
     { const g = this.glow, lowFx = !!P.opt.lowFx, gf = this.heroGlow && hr ? this.heroGlow : null;
       if (!this.pGlow.parent) { this.pGlow.blendMode = 'add'; this.objs.addChild(this.pGlow); this.pRing.texture = this.T.light.tex; this.pRing.anchor.set(.5); this.pRing.blendMode = 'add'; this.decal.addChild(this.pRing); }
       this.pGlow.visible = !!gf && this.player.visible && !P.dead;
-      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT, gf.m, gf.mn, gf.a, gf.an)]; this.pGlow.anchor.set(HERO.ax, gf.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
+      if (gf) { this.pGlow.texture = gf.fr[heroDir(d)][heroCol(P.swing, P.mv, P.walk, this.time, P.hitT, P.dead, gf.fr[0].length, P.castT, gf.m, gf.mn, gf.a, gf.an, P.swT)]; this.pGlow.anchor.set(HERO.ax, gf.ay); this.pGlow.scale.set(HERO.scale * gf.k); this.pGlow.position.copyFrom(this.player.position); this.pGlow.zIndex = this.player.zIndex + .001; this.pGlow.alpha = .55 * (lowFx ? 1 : pulseK(this.time, g.pulse)); }
       const rc = P.arm ? ringOf(P.arm.e) : null; this.pRing.visible = rc !== null && !P.dead;
       if (rc !== null) { this.pRing.tint = rc; this.pRing.position.set(pp.x, pp.y + 2); this.pRing.width = 64; this.pRing.height = 24; this.pRing.alpha = .35 * (lowFx ? 1 : pulseK(this.time, 3)); }
       if (g.sparks && !P.dead && Math.random() < dt * (g.sparks === 2 ? 14 : 6)) this.emit(pp.x + (Math.random() - .5) * 26, pp.y - 30 - Math.random() * 20, 4, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 8, up: 30, life: .7, size: .1, g: -10 }); }
