@@ -5,7 +5,7 @@ export { heroCol, heroDir } from './dir';
 import { Assets, Container, Rectangle, Sprite, Texture, type Renderer } from 'pixi.js';
 
 const URLS = import.meta.glob('../assets/hero/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const BASE = 128, COLS = 12, XCOLS = 4, CCOLS = 6;   // 덧붙임 시트(x겹): 피격 1 + 사망 3, 시전 시트(c겹, 마법사·궁수만): 6
+const BASE = 128, COLS = 12, XCOLS = 4, CCOLS = 6, MCOLS = 16, HI_OS = 3.7;   // HI_OS: 3D 주인공 렌더 카메라 폭(tools/art/k3d rig.py OS, 옛 렌더 2.9)   // 덧붙임 시트(x겹): 피격 1 + 사망 3, 시전 시트(c겹, 마법사·궁수만): 6
 export const HERO = { ax: .5, ay: .7837, scale: .84 };
 export type HeroLayers = Record<string, Texture>;   // body, armor, w0..w3
 export interface HeroLook { cls: string; armor: string; weapon: string; wlen: number; glow: string | null }
@@ -22,24 +22,25 @@ export function heroLayers(cls: string, store: Record<string, HeroLayers>): Hero
   return undefined;
 }
 
-// fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11) + x겹이 있으면 12..15 (피격 12, 사망 13-15) + c겹이 있으면 16..21 (시전)
+// fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11) + x겹이 있으면 12..15 (피격 12, 사망 13-15) + c겹이 있으면 16..21 (시전) + m겹이 있으면 끝 16열(걷기 8·공격 8)
+// 겹마다 텍스처를 따로 구움(256칸 × 16열 = 4096px, 휴대폰 최대 텍스처 크기 안)
+export interface HeroBake { tex: Texture[]; fr: Texture[][]; k: number; m: number; ay: number }
 /** glowOnly: 무기 겹만 빛 색으로 구움(11 맥동 빛 덧씌우기용, 가산 혼합은 그리는 쪽에서) */
-export function bakeHero(r: Renderer, ly: HeroLayers, L: HeroLook, glowOnly = false): { tex: Texture; fr: Texture[][]; k: number } {
-  const c = new Container(), wk = wepLayer(L, ly);
-  const CELL = Math.round(ly.body.width / COLS), hi = CELL > BASE;   // 3D 주인공은 2배 해상도(256칸) → 그릴 때 k 배로 축소. 갑옷 색은 덧칠하지 않음(원래 판금 색 유지)
-  const add = (t: Texture, tint?: string, glow = false, x = 0) => { const s = new Sprite(t); s.x = x; if (tint) s.tint = tint; if (glow) { s.blendMode = 'add'; s.alpha = .55; } c.addChild(s); };
-  const ext = !!ly.xbody, cast = ext && !!ly.cbody, cols = COLS + (ext ? XCOLS : 0) + (cast ? CCOLS : 0);
-  const parts: [string, number][] = [['', 0]]; if (ext) parts.push(['x', CELL * COLS]); if (cast) parts.push(['c', CELL * (COLS + XCOLS)]);
-  for (const [p, x] of parts) {
-    if (glowOnly) { if (wk && ly[p + wk] && L.glow) add(ly[p + wk], L.glow, false, x); continue; }
-    add(ly[p + 'body'], undefined, false, x); if (ly[p + 'armor']) add(ly[p + 'armor'], hi ? undefined : L.armor, false, x);
-    if (wk && ly[p + wk]) add(ly[p + wk], L.weapon, false, x);
+export function bakeHero(r: Renderer, ly: HeroLayers, L: HeroLook, glowOnly = false): HeroBake {
+  const wk = wepLayer(L, ly);
+  const CELL = Math.round(ly.body.width / COLS), hi = CELL > BASE;   // 3D 주인공: 256칸·넓은 카메라(HI_OS) → 그릴 때 축소. 갑옷 색은 덧칠하지 않음(원래 판금 색 유지)
+  const ext = !!ly.xbody, cast = ext && !!ly.cbody, mot = !!ly.mbody;
+  const parts: [string, number][] = [['', COLS]]; if (ext) parts.push(['x', XCOLS]); if (cast) parts.push(['c', CCOLS]); if (mot) parts.push(['m', MCOLS]);
+  const tex: Texture[] = [], fr: Texture[][] = Array.from({ length: 8 }, () => []);
+  for (const [p, n] of parts) {
+    const c = new Container();
+    const add = (t: Texture, tint?: string) => { const s = new Sprite(t); if (tint) s.tint = tint; c.addChild(s); };
+    if (glowOnly) { if (wk && ly[p + wk] && L.glow) add(ly[p + wk], L.glow); }
+    else { add(ly[p + 'body']); if (ly[p + 'armor']) add(ly[p + 'armor'], hi ? undefined : L.armor); if (wk && ly[p + wk]) add(ly[p + wk], L.weapon); }
+    const t = r.generateTexture({ target: c, frame: new Rectangle(0, 0, CELL * n, CELL * 8), resolution: 1 }); c.destroy(); tex.push(t);
+    for (let d = 0; d < 8; d++) for (let k = 0; k < n; k++) fr[d].push(new Texture({ source: t.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) }));
   }
-  const W = CELL * cols, H = CELL * 8;
-  const tex = r.generateTexture({ target: c, frame: new Rectangle(0, 0, W, H), resolution: 1 });
-  c.destroy();
-  const fr: Texture[][] = [];
-  for (let d = 0; d < 8; d++) { fr.push([]); for (let k = 0; k < cols; k++) fr[d].push(new Texture({ source: tex.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) })); }
-  return { tex, fr, k: BASE / CELL };
+  const os = hi ? HI_OS / 2.9 : 1;
+  return { tex, fr, k: BASE / CELL * os, m: mot ? fr[0].length - MCOLS : -1, ay: .5 + (HERO.ay - .5) / os };
 }
 
