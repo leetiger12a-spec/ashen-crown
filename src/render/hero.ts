@@ -22,6 +22,12 @@ export function heroLayers(cls: string, store: Record<string, HeroLayers>): Hero
   return undefined;
 }
 
+/** 구운 뒤 원본 시트를 GPU에서 푼다(다음 heroLayers 가 다시 부름) */
+export function releaseHero(cls: string, store: Record<string, HeroLayers>) {
+  if (!store[cls]) return; delete store[cls]; asked.delete(cls);
+  void Assets.unload(Object.entries(URLS).filter(([p]) => p.includes(`/${cls}_`)).map(([, u]) => u));
+}
+
 // fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11) + x겹이 있으면 12..15 (피격 12, 사망 13-15) + c겹이 있으면 16..21 (시전) + m겹(걷기 N칸)·a겹(공격 N칸, 3D 주인공)
 // 큰 칸(640)은 시트를 조각 파일(<겹>-r<행>c<열>: 4방향 × 6칸 = 3840×2560)로 나눠 휴대폰 최대 텍스처 4096px 안에 둔다. 조각마다 따로 굽는다
 export interface HeroBake { tex: Texture[]; fr: Texture[][]; k: number; ay: number; m: number; mn: number; a: number; an: number }   // m·a: 걷기·공격 겹 시작 열(-1 없음), mn·an: 칸 수

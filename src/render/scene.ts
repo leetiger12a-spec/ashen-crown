@@ -15,7 +15,7 @@ import { PT, petOn } from '../game/pet';
 /** 05 동료 임시 그림: 늑대 시트 재사용 → 새 시트가 생기면 이 키만 바꾼다 */
 const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
-import { bakeHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
+import { bakeHero, releaseHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
 import { glowOf, ringOf, pulseK, type Glow } from './glow';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
@@ -53,7 +53,7 @@ export class Scene {
   lightLayer = new Container(); lightRT!: RenderTexture; lightSpr!: Sprite; vign!: Sprite; ambientG = new Graphics();
   whiteF = (() => { const f = new ColorMatrixFilter(); f.matrix = [.3, 0, 0, 0, .7, 0, .3, 0, 0, .7, 0, 0, .3, 0, .7, 0, 0, 0, 1, 0]; return f; })();   // 맞은 순간 하얀 실루엣
   statics: Obj[] = []; zoom = 1.0; cam = { x: 0, y: 0 }; time = 60; shake = 0;
-  T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; monTex: Record<string, A.Art[]> = {};
+  T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; heroKey = ''; monTex: Record<string, A.Art[]> = {};
   pGlow = new Sprite(); pRing = new Sprite(); heroGlow: HeroBake | null = null; glow: Glow = glowOf(0);   // 11 강화 빛
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
   monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: (HeroBake & { cls: string }) | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
@@ -178,8 +178,9 @@ export class Scene {
       armor: a ? a.col : '#6b5340', trim: '#e8c15a', weapon: w ? w.col : '#999999', wlen: w ? (w.atk! >= 20 ? 34 : w.atk! >= 15 ? 31 : w.atk! >= 8 ? 26 : 18) : 0,
       glow: glowOf(P.wep?.e || 0, P.wep?.id).c, shield: P.cls === 'knight' || P.cls === 'lord', cls: P.cls,
     };
-    const hl = heroLayers(P.cls, this.heroL);
-    const key = JSON.stringify(L) + (hl ? '+h' : ''); if (key === this.lookKey) return; this.lookKey = key;
+    const lk = JSON.stringify(L), keep = this.hero?.cls === P.cls && this.heroKey === lk;   // 구운 주인공이 지금 모습 그대로면 원본 시트 불필요(풀어둔 큰 시트를 다시 부르지 않음)
+    const hl = keep ? undefined : heroLayers(P.cls, this.heroL);
+    const key = lk + (hl ? '+h' : ''); if (key === this.lookKey) return; this.lookKey = key;
     if (!L.wlen) { L.wlen = 1; L.weapon = '#d8c0a0'; }
     if (P.cls === 'archer') L.weapon = w ? (w.atk! >= 20 ? '#ff8a3d' : w.atk! >= 15 ? '#e8eef8' : w.atk! >= 8 ? '#c8a060' : '#8a6438') : '#8a6438';
     if (P.cls === 'mage') L.weapon = w ? (w.atk! >= 20 ? '#ff7a3d' : w.atk! >= 15 ? '#e8f0ff' : w.atk! >= 8 ? '#b88aff' : '#7fd0ff') : '#7fd0ff';
@@ -187,7 +188,8 @@ export class Scene {
     this.knight = bakeKnight(L);
     this.glow = glowOf(P.wep?.e || 0, P.wep?.id);
     if (hl) { this.hero?.tex.forEach(t => t.destroy(true)); this.hero = { cls: P.cls, ...bakeHero(this.app.renderer, hl, { ...L, cls: P.cls, glow: null }) };
-      this.heroGlow?.tex.forEach(t => t.destroy(true)); this.heroGlow = L.glow ? bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }, true) : null; }
+      this.heroGlow?.tex.forEach(t => t.destroy(true)); this.heroGlow = L.glow ? bakeHero(this.app.renderer, hl, { ...L, cls: P.cls }, true) : null;
+      this.heroKey = lk; if (!hl.body) releaseHero(P.cls, this.heroL); }   // 조각 시트(큰 칸)는 구운 뒤 원본을 GPU에서 풀어 메모리 약 1/3로. 장비가 바뀌면 다시 불러 굽고, 그동안 이전 모습 유지
   }
   addStatic(art: A.Art, x: number, y: number, key: number, shadow?: [number, number, number, number]) {
     const s = new Sprite(art.tex); s.anchor.set(art.ax, art.ay); const p = iso(x, y); s.position.set(p.x, p.y); s.zIndex = key;
