@@ -68,7 +68,7 @@ export class Scene {
   rings: { s: Sprite; life: number; max: number; s0: number; s1: number; a: number }[] = [];
 
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
-    await this.app.init({ resizeTo: host, antialias: !PX, backgroundColor: 0x07060a, resolution: PX || Math.min(2, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
+    await this.app.init({ resizeTo: host, antialias: !PX, backgroundColor: 0x07060a, resolution: PX || Math.min(3, devicePixelRatio || 1), autoDensity: true, preference: 'webgl' });
     host.prepend(this.app.canvas); if (PX) this.app.canvas.style.imageRendering = 'pixelated';
     this.app.stage.addChild(this.world, this.lightLayerSpriteHolder(), this.fxw, this.top);
     this.veil.tint = 0x07060a; this.veil.visible = false; this.veil.eventMode = 'none'; this.top.addChild(this.veil);
