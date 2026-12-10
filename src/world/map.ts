@@ -200,7 +200,7 @@ function region3() {
   }
   for (let y = 233; y < 236; y++) for (let x = 2; x < W - 2; x++) set(x, y, Math.abs(x - 40) < 3 ? Tl.AS : Tl.DW);   // 심연 입구 벽과 틈
   for (let y = 236; y < H - 2; y++) for (let x = 4; x < W - 4; x++) {
-    const n = fbm(x / 5, y / 5, 103), clear = Math.hypot(x + .5 - IGNAR_BOSS.x, y + .5 - IGNAR_BOSS.y) < 6 || Math.abs(x - 40) < 2;
+    const n = fbm(x / 5, y / 5, 103), clear = Math.hypot(x + .5 - IGNAR_BOSS.x, y + .5 - IGNAR_BOSS.y) < 10 || Math.abs(x - 40) < 2;
     set(x, y, clear ? Tl.DF : n > .7 ? Tl.HS : n < .22 ? Tl.DW : Tl.DF);
   }
   for (let y = G4; y < H; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
