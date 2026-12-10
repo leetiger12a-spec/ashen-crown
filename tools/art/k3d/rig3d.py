@@ -83,6 +83,7 @@ def setpose(R):
         pb.rotation_mode = 'QUATERNION'; B = pb.bone.matrix_local.to_3x3()
         q = R.get(pb.name, Quaternion()); pb.rotation_quaternion = (B.inverted() @ q.to_matrix() @ B).to_quaternion()
     bpy.context.view_layer.update()
+WR0, WR1, WR2 = (float(os.environ.get(k, v)) for k, v in (('WR0', -60), ('WR1', -100), ('WR2', -85)))
 X = lambda d: Quaternion((1, 0, 0), math.radians(d)); Y = lambda d: Quaternion((0, 1, 0), math.radians(d)); Z = lambda d: Quaternion((0, 0, 1), math.radians(d))
 FALLX = [0.]
 def pose(an, t):
@@ -95,14 +96,14 @@ def pose(an, t):
              'foot.L': X(-10 * s), 'foot.R': X(10 * s), 'uarm.L': X(16 * s), 'uarm.R': X(-10 * s), 'spine': Z(4 * s), 'chest': Z(-6 * s)}
         arm.location.z = -.025 * abs(s)
     elif an == 'atk':   # 큰 내려치기 8칸: 준비 → 크게 치켜들며 몸 뒤로 비틂 → 왼발 내디디며 내려침 → 낮게 마무리 → 복귀 (열쇠 자세 사이 부드럽게 보간)
-        KF = [  # t, 오른팔 들기, 팔꿈치 굽힘, 몸 비틀기(+뒤), 허리 숙임(+앞), 왼다리 내딛기, 왼무릎, 오른다리 뒤로, 왼팔
-            (0.00, -40, 30, 8, 0, -10, 8, 0, -10), (0.30, -175, 75, 24, -10, 0, 5, 5, -35), (0.48, -110, 25, 4, 4, -30, 18, 12, -10),
-            (0.62, -20, 0, -22, 22, -42, 28, 18, 15), (0.80, 0, 5, -18, 16, -38, 24, 16, 10), (1.00, -35, 25, 0, 3, -12, 8, 2, -8)]
+        KF = [  # 위에서 수직 내려치기: t, 오른팔 들기, 팔꿈치 굽힘, 몸 비틀기, 허리 숙임(+앞), 왼다리 내딛기, 왼무릎, 오른다리 뒤로, 왼팔(방패)
+            (0.00, -40, 30, 0, 0, -10, 8, 0, -10, WR0), (0.35, -175, 70, 5, -12, 0, 5, 5, -30, WR1), (0.50, -150, 35, 2, -4, -20, 12, 8, -22, WR1),
+            (0.62, -70, 5, -3, 16, -38, 24, 15, -8, WR2), (0.75, -30, 0, -4, 24, -42, 28, 18, 0, WR2), (1.00, -38, 25, 0, 4, -12, 8, 2, -8, WR0)]   # 끝 값: 손목(칼날이 팔 방향을 따라 위·앞을 향하게)
         i = max(j for j in range(len(KF)) if KF[j][0] <= t) if t < 1 else len(KF) - 2
         p0, p1 = KF[i], KF[min(i + 1, len(KF) - 1)]; u = 0 if p1[0] == p0[0] else (t - p0[0]) / (p1[0] - p0[0]); u = u * u * (3 - 2 * u)
         k = [a0 + (a1 - a0) * u for a0, a1 in zip(p0[1:], p1[1:])]
         R = {'uarm.R': X(k[0]), 'farm.R': X(-k[1]), 'chest': Z(k[2]) @ X(-k[3] * .6), 'spine': Z(k[2] * .4) @ X(-k[3] * .4), 'hips': Z(k[2] * .25),
-             'thigh.L': X(k[4]), 'shin.L': X(k[5]), 'thigh.R': X(k[6]), 'uarm.L': X(k[7]), 'head': X(k[3] * .3)}
+             'thigh.L': X(k[4]), 'shin.L': X(k[5]), 'thigh.R': X(k[6]), 'uarm.L': X(k[7]), 'head': X(k[3] * .3), 'hand.R': X(k[8])}
     elif an == 'cast':   # 시전 6칸(궁수·마법사): 모으기 → 두 팔 들어 올리기 → 앞으로 뻗기, 몸은 살짝 젖힘
         KF = [(0, -10, -10, 10, 10, 0), (.3, -60, -55, 40, 35, -6), (.6, -150, -140, 20, 20, -12), (1, -85, -80, 5, 5, -4)]   # t, 오른팔, 왼팔, 오른팔꿈치, 왼팔꿈치, 젖힘
         i = max(j for j in range(len(KF)) if KF[j][0] <= t) if t < 1 else len(KF) - 2
@@ -125,7 +126,7 @@ if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.r
 else:   # OS: 큰 동작이 칸 밖으로 안 나가게 넓힘(게임은 hero.ts 에서 같은 비율로 보정)
     cam.data.ortho_scale = float(os.environ.get('OS', 2.9)); cam.location = (0, -10, 10 * math.tan(math.radians(30)) + .95); cam.rotation_euler = (math.radians(60), 0, 0); sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('RES', 512))
 sc.render.engine = 'CYCLES'; sc.cycles.samples = int(os.environ.get('SAMP', 32)); sc.cycles.use_denoising = True; sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
-AN = {'idle': 4, 'walk': 8, 'atk': 8, 'hit': 1, 'die': 3, 'cast': 6}
+AN = {'idle': 4, 'walk': int(os.environ.get('NW', 12)), 'atk': int(os.environ.get('NA', 12)), 'hit': 1, 'die': 3, 'cast': 6}   # 걷기·공격 12칸(부드럽게)
 CT = [0, .1, .3, .6, .85, 1]   # 시전 칸 시각(게임 CAST_T 6칸, 시작·끝 촘촘히)
 AN = {k: v for k, v in AN.items() if k in os.environ.get('ANIMS', CF.get('anims', 'idle,walk,atk,hit,die')).split(',')}
 for d in [int(x) for x in os.environ.get('DIRS', '1').split(',')]:
