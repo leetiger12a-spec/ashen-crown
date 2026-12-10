@@ -358,7 +358,7 @@ test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사�
     const a = AR.enterRift(); S.toggleAuto(); const xp0 = P.xp + P.lv * 1e9;
     for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const kills = AR.AR.kills, alive = S.mons.filter((m: any) => m.inst && !m.dead).length;
-    P.inv.ret = 1; S.useItem('ret'); S.update(.05);
+    P.inv.ret = 1; S.useItem('ret'); for (let t = 0; t < .5; t += .05) S.update(.05);   // 처치 직후 타격 정지(feel.stop) 프레임은 update 가 일찍 끝남
     const ended = AR.AR.mode === '', gained = P.xp + P.lv * 1e9 > xp0, dead = P.dead, mode = AR.AR.mode;
     const b2 = AR.enterRift(); AR.leave(); const c = AR.enterRift();
     return { a, b2, c, kills, alive, ended, gained, dead, mode, n: P.rift.n, left: AR.riftLeft() };
@@ -378,7 +378,7 @@ test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 
   assert.match(txt!, /잿불 첨탑/); assert.match(txt!, /잿불 균열/);
   await page.click('button[data-a=tower]');
   const r = await page.evaluate(() => { const { S, AR } = (window as any).__game; return { mode: AR.AR.mode, hidden: document.getElementById('panel')!.hidden, bar: document.getElementById('arBar')!.classList.contains('on') || (S.update(.05), true) }; });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.getElementById('arBar')!.classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
   const bar = await page.evaluate(() => document.getElementById('arBar')!.className);
   assert.equal(r.mode, 'tower'); assert.ok(r.hidden, '입장하면 창이 닫힘'); assert.match(bar, /on/, '전장 표시줄');
   assert.deepEqual(errs, []);
