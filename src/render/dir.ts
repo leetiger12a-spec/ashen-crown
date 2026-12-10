@@ -21,7 +21,8 @@ export function wepLayer(L: { cls: string; wlen: number }, ly: Record<string, un
   const K = L.cls === 'knight' || L.cls === 'lord';   // 군주도 기사 검 4종
   if (L.wlen <= 1 && K) return null;
   const k = K ? 'w' + (L.wlen >= 34 ? 3 : L.wlen >= 31 ? 2 : L.wlen >= 26 ? 1 : 0) : 'w0';
-  return ly[k] ? k : ly.w0 ? 'w0' : null;   // 3D 주인공은 검 한 장(w0)만
+  const at = (x: string) => !!ly[x] || !!ly[x + '-r0c0'];   // 큰 칸 시트는 조각(-r0c0…)
+  return at(k) ? k : at('w0') ? 'w0' : null;   // 3D 주인공은 검 한 장(w0)만
 }
 
 export const CAST_T = .6;   // 주인공 시전 동작 길이(초): 6칸 × 0.1초 (state.ts 도 사용)
@@ -36,4 +37,12 @@ export function heroCol(swing: number, mv: boolean, walk: number, time: number, 
   if (swing > 0) return a >= 0 ? a + Math.min(an - 1, Math.max(0, Math.floor((1 - swing / .35) * an))) : 8 + Math.min(3, Math.max(0, Math.floor((1 - swing / .35) * 4)));
   if (mv) return m >= 0 ? m + Math.floor(walk * mn / .4) % mn : 4 + Math.floor(walk * 10) % 4;   // 걷기 한 주기 = walk 0.4
   return Math.floor(time * 2) % 4;
+}
+
+// 큰 칸(640) 주인공 시트 조각: <겹>-r<행>c<열>, 조각 하나 = 4방향 × 6칸(3840×2560, 휴대폰 최대 텍스처 4096 안)
+export const TILE = { rows: 4, cols: 6 }, MAX_TEX = 4096;
+/** 조각 이름 → 시작 방향·열 (조각 없는 한 장 시트는 0,0) */
+export function tileAt(key: string): { base: string; d0: number; c0: number } {
+  const m = /^(.*)-r(\d+)c(\d+)$/.exec(key);
+  return m ? { base: m[1], d0: +m[2] * TILE.rows, c0: +m[3] * TILE.cols } : { base: key, d0: 0, c0: 0 };
 }

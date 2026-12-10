@@ -1,6 +1,6 @@
 // 주인공 렌더 시트(tools/art/hero.py): 겹(몸·갑옷·무기) 3장을 장비 색으로 물들여 한 장의 그림 모음(아틀라스)으로 굽는다
 // 시트가 없거나 불러오기 실패면 null → 기존 코드 그림(bakeKnight) 사용
-import { wepLayer } from './dir';
+import { wepLayer, tileAt, MAX_TEX, TILE } from './dir';
 export { heroCol, heroDir } from './dir';
 import { Assets, Container, Rectangle, Sprite, Texture, type Renderer } from 'pixi.js';
 
@@ -23,25 +23,33 @@ export function heroLayers(cls: string, store: Record<string, HeroLayers>): Hero
 }
 
 // fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11) + x겹이 있으면 12..15 (피격 12, 사망 13-15) + c겹이 있으면 16..21 (시전) + m겹(걷기 N칸)·a겹(공격 N칸, 3D 주인공)
-// 겹마다 텍스처를 따로 구움(320칸 × 12열 = 3840px, 휴대폰 최대 텍스처 4096px 안)
+// 큰 칸(640)은 시트를 조각 파일(<겹>-r<행>c<열>: 4방향 × 6칸 = 3840×2560)로 나눠 휴대폰 최대 텍스처 4096px 안에 둔다. 조각마다 따로 굽는다
 export interface HeroBake { tex: Texture[]; fr: Texture[][]; k: number; ay: number; m: number; mn: number; a: number; an: number }   // m·a: 걷기·공격 겹 시작 열(-1 없음), mn·an: 칸 수
 /** glowOnly: 무기 겹만 빛 색으로 구움(11 맥동 빛 덧씌우기용, 가산 혼합은 그리는 쪽에서) */
 export function bakeHero(r: Renderer, ly: HeroLayers, L: HeroLook, glowOnly = false): HeroBake {
   const wk = wepLayer(L, ly);
-  const CELL = Math.round(ly.body.width / COLS), hi = CELL > BASE;   // 3D 주인공: 256칸·넓은 카메라(HI_OS) → 그릴 때 축소. 갑옷 색은 덧칠하지 않음(원래 판금 색 유지)
-  const ext = !!ly.xbody, cast = ext && !!ly.cbody, mn = ly.mbody ? Math.round(ly.mbody.width / CELL) : 0, an = ly.abody ? Math.round(ly.abody.width / CELL) : 0;
-  const parts: [string, number][] = [['', COLS]]; if (ext) parts.push(['x', XCOLS]); if (cast) parts.push(['c', CCOLS]); if (mn) parts.push(['m', mn]); if (an) parts.push(['a', an]);
+  const keys = Object.keys(ly), b0 = ly.body ?? ly['body-r0c0'];
+  const CELL = Math.round(ly.body ? b0.height / 8 : b0.height / TILE.rows), hi = CELL > BASE;   // 3D 주인공: 큰 칸·넓은 카메라(HI_OS) → 그릴 때 축소. 갑옷 색은 덧칠하지 않음(원래 판금 색 유지)
+  const has = (p: string) => !!ly[p + 'body'] || !!ly[p + 'body-r0c0'];
+  const parts: [string, number][] = [['', COLS]]; if (has('x')) parts.push(['x', XCOLS]); if (has('x') && has('c')) parts.push(['c', CCOLS]); if (has('m')) parts.push(['m', 0]); if (has('a')) parts.push(['a', 0]);
   const tex: Texture[] = [], fr: Texture[][] = Array.from({ length: 8 }, () => []);
-  for (const [p, n] of parts) {
-    const c = new Container();
-    const add = (t: Texture, tint?: string) => { const s = new Sprite(t); if (tint) s.tint = tint; c.addChild(s); };
-    if (glowOnly) { if (wk && ly[p + wk] && L.glow) add(ly[p + wk], L.glow); }
-    else { add(ly[p + 'body']); if (ly[p + 'armor']) add(ly[p + 'armor'], hi ? undefined : L.armor); if (wk && ly[p + wk]) add(ly[p + wk], L.weapon); }
-    const t = r.generateTexture({ target: c, frame: new Rectangle(0, 0, CELL * n, CELL * 8), resolution: 1 }); c.destroy(); tex.push(t);
-    for (let d = 0; d < 8; d++) for (let k = 0; k < n; k++) fr[d].push(new Texture({ source: t.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) }));
+  let m = -1, mn = 0, a = -1, an = 0;
+  for (const [p, want] of parts) {
+    const f8: Texture[][] = Array.from({ length: 8 }, () => []);
+    for (const bk of keys.filter(k => tileAt(k).base === p + 'body')) {
+      const sfx = bk.slice(p.length + 4), bt = ly[bk], w = bt.width, h = bt.height, { d0, c0 } = tileAt(bk);
+      if (w > MAX_TEX || h > MAX_TEX) console.warn('주인공 시트 조각이 최대 텍스처보다 큼', bk, w, h);
+      const c = new Container();
+      const add = (t: Texture | undefined, tint?: string) => { if (!t) return; const s = new Sprite(t); if (tint) s.tint = tint; c.addChild(s); };
+      if (glowOnly) { if (wk && L.glow) add(ly[p + wk + sfx], L.glow); }
+      else { add(bt); add(ly[p + 'armor' + sfx], hi ? undefined : L.armor); if (wk) add(ly[p + wk + sfx], L.weapon); }
+      const t = r.generateTexture({ target: c, frame: new Rectangle(0, 0, w, h), resolution: 1 }); c.destroy(); tex.push(t);
+      for (let d = 0; d < Math.round(h / CELL); d++) for (let k = 0; k < Math.round(w / CELL); k++) f8[d0 + d][c0 + k] = new Texture({ source: t.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) });
+    }
+    const got = f8[0].length, n = want || got;   // 칸이 모자라면(640 기본 시트는 대기 4칸만) 앞 칸을 되풀이
+    if (p === 'm') { m = fr[0].length; mn = n; } if (p === 'a') { a = fr[0].length; an = n; }
+    for (let d = 0; d < 8; d++) for (let k = 0; k < n; k++) fr[d].push(f8[d][k] ?? f8[d][k % got]);
   }
   const os = hi ? HI_OS / 2.9 : 1;
-  const n = fr[0].length;
-  return { tex, fr, k: BASE / CELL * os, ay: .5 + (HERO.ay - .5) / os, m: mn ? n - an - mn : -1, mn, a: an ? n - an : -1, an };
+  return { tex, fr, k: BASE / CELL * os, ay: .5 + (HERO.ay - .5) / os, m, mn, a, an };
 }
-

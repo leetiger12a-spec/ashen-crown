@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dir8, sheetCol, COL, heroDir, heroCol, wepLayer } from '../../src/render/dir.ts';
+import { dir8, sheetCol, COL, heroDir, heroCol, wepLayer, tileAt, TILE, MAX_TEX } from '../../src/render/dir.ts';
 
 test('dir8: 월드 이동 → 화면 8방향', () => {
   assert.equal(dir8(1, 1, 5), 0);    // 화면 아래
@@ -61,4 +61,12 @@ test('아이템 아이콘: 금화 + 모든 아이템에 렌더 아이콘(64px)�
     const b = fs.readFileSync(`src/assets/icons/${id}.webp`);
     assert.equal(b.toString('ascii', 8, 12), 'WEBP', id);
   }
+});
+
+test('640 주인공 시트 조각: 이름 → 시작 방향·열, 조각 크기 4096 안', () => {
+  assert.deepEqual(tileAt('mbody-r1c1'), { base: 'mbody', d0: 4, c0: 6 });
+  assert.deepEqual(tileAt('aw0-r0c1'), { base: 'aw0', d0: 0, c0: 6 });
+  assert.deepEqual(tileAt('xbody'), { base: 'xbody', d0: 0, c0: 0 });   // 조각 없는 한 장 시트
+  assert.ok(TILE.cols * 640 <= MAX_TEX && TILE.rows * 640 <= MAX_TEX);
+  assert.equal(wepLayer({ cls: 'knight', wlen: 30 }, { 'w0-r0c0': 1 }), 'w0');
 });
