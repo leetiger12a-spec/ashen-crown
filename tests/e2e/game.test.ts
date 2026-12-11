@@ -475,23 +475,28 @@ test('11 연출 줄이기: 설정에서 켜면 저장되고 검은 막 없음', 
 test('14b 가속 물약: 마시면 버프·HUD 표시, 타 직업 물약 거부, 자동 사용은 사냥터에서만', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'archer', inv: { red: 5, blue: 5, haste: 1, haste2: 2, dew: 1, fury: 1 }, opt: { hp: .5, ret: false, haste: true } }));
   const r = await page.evaluate(() => {
-    const { S, show } = (window as any).__game, P = S.P;
+    const { S } = (window as any).__game, P = S.P;
     S.useItem('haste'); const h1 = P.bufs.h1, as1 = S.spd().as, mv1 = S.spd().mv;
     S.useItem('haste2'); const h1b = P.bufs.h1;
     S.useItem('haste'); const keep = P.bufs.h1;   // 더 짧은 1단은 덮어쓰지 않음(수량도 유지)
     S.useItem('fury'); const fury = P.inv.fury, h2a = P.bufs.h2 || 0;
     S.useItem('dew'); const h2 = P.bufs.h2, as2 = S.spd().as;
-    S.update(.05); show(.05); const hud = document.getElementById('hBuf')!.textContent;
+    return { h1, as1, mv1, h1b, keep, fury, h2a, h2, as2 };
+  });
+  await page.waitForTimeout(400);   // HUD 는 0.1초마다 갱신
+  const hud = await page.evaluate(() => document.getElementById('hBuf')!.textContent!);
+  const r2 = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
     P.bufs = {}; S.update(.05); const town = P.bufs.h1 || 0;   // 마을: 자동 사용 안 함
     const m = S.mons.find((x: any) => x.key === 'skel'); P.x = m.sx; P.y = m.sy; P.auto = true; S.update(.05);
-    return { h1, as1, mv1, h1b, keep, inv: P.inv.haste2, fury, h2a, h2, as2, hud, town, auto: P.bufs.h1 || 0 };
+    return { inv: P.inv.haste2, town, auto: P.bufs.h1 || 0 };
   });
   assert.equal(r.h1, 300); assert.equal(r.as1, 1.25); assert.equal(r.mv1, 1.25);
   assert.equal(r.h1b, 1800); assert.equal(r.keep, 1800, '긴 1단 유지');
   assert.equal(r.fury, 1, '기사 물약은 궁수가 못 마심'); assert.equal(r.h2a, 0);
   assert.equal(r.h2, 480); assert.ok(Math.abs(r.as2 - 1.4375) < 1e-9);
-  assert.match(r.hud, /가속 29:5\d/); assert.match(r.hud, /공속 7:5\d/);
-  assert.equal(r.town, 0, '마을에서는 자동 사용 안 함'); assert.equal(r.inv, 0, '진한 물약 2개 다 씀'); assert.ok(r.auto > 0, '사냥터에서 자동 사용');
+  assert.match(hud, /가속 29:5\d/); assert.match(hud, /공속 7:5\d/);
+  assert.equal(r2.town, 0, '마을에서는 자동 사용 안 함'); assert.equal(r2.inv, 0, '진한 물약 2개 다 씀'); assert.ok(r2.auto > 0, '사냥터에서 자동 사용');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
