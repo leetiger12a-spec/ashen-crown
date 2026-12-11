@@ -1,5 +1,5 @@
 // 브라우저 회귀 테스트 (07-test-automation.md 2장)
-import { test, before, after } from 'node:test';
+import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
@@ -9,6 +9,8 @@ import { need, BAL_VER } from '../../src/data/balance.ts';
 let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
 after(async () => { await b?.close(); stopServer(); });
+// 실패한 테스트는 마지막 줄(context.close)까지 못 가서 게임 화면이 뒤에서 계속 돈다 → 다음 테스트가 모두 느려지고 줄줄이 시간 초과. 테스트마다 남은 화면을 닫는다
+afterEach(async () => { for (const c of b?.contexts() ?? []) await c.close().catch(() => {}); });
 
 test('새 게임: 오류 없이 시작하고 몇 초 진행해도 오류 0', async () => {
   const { page, errs } = await open(b, null);
@@ -296,7 +298,7 @@ test('나무 뒤에 들어간 몬스터: 나무가 반투명해져 보임, 벗�
 test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스터 조합을 오류 없이 재생한다', async () => {
   const { page, errs } = await open(b, null);
   await page.mouse.click(5, 5);
-  await page.waitForFunction(() => (window as any).__game.A.loaded() >= 20, null, { timeout: 10000 });
+  await page.waitForFunction(() => (window as any).__game.A.loaded() >= 20, null, { timeout: 20000 });   // 20초: 기사 24칸 시트(40장)를 같은 때 풀어 CI(소프트웨어 GPU)에서 소리 해독이 늦어짐(PR #112)
   await page.evaluate(async () => {
     const { A } = (window as any).__game;
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
