@@ -107,6 +107,8 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .sk.s2 { right: calc(var(--u) * 58px); bottom: calc(var(--u) * 114px) } .sk.s3 { right: calc(var(--u) * -4px); bottom: calc(var(--u) * 124px) }
 .sk i { position: absolute; inset: 18%; border-radius: 50% }
 .sk[data-id=strike] i { border-radius: 0; background: linear-gradient(135deg, transparent 40%, #fff3c0 46%, #ffd27a 54%, transparent 60%); filter: drop-shadow(0 0 5px #ffd27a) }
+.sk[data-id=charge] i { border-radius: 0; background: linear-gradient(90deg, transparent 8%, #ffb070 8% 14%, transparent 14% 22%, #ffb070 22% 28%, transparent 28% 36%, #ffe2b0 36% 70%, transparent 70%) center/100% 18% no-repeat; filter: drop-shadow(0 0 5px #ffb070) }
+.sk[data-id=charge] i::after { content: ''; position: absolute; right: 2%; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-left-color: #ffe2b0 }
 .sk[data-id=fire] i { background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%); filter: drop-shadow(0 0 6px #ff7a2a) }
 .sk[data-id=spin] i { background: conic-gradient(from 0deg, transparent, #9fe8ff, transparent 30%, #9fe8ff 50%, transparent 70%, #9fe8ff); -webkit-mask: radial-gradient(circle, transparent 30%, #000 32%); mask: radial-gradient(circle, transparent 30%, #000 32%) }
 .sk[data-id=heal] i, .sk[data-id=wind] i, .sk[data-id=vow] i { border-radius: 0; background: linear-gradient(#7fffb0, #7fffb0) center/28% 100% no-repeat, linear-gradient(#7fffb0, #7fffb0) center/100% 28% no-repeat; filter: drop-shadow(0 0 5px #7fffb0) }

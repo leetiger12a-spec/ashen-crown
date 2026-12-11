@@ -2,7 +2,7 @@
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
@@ -228,7 +228,13 @@ export function useSkill(id: string, quiet = false): boolean {
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
-    if (sk.kind === 'melee') {
+    if (sk.kind === 'melee' || sk.kind === 'dash') {
+      if (sk.kind === 'dash' && dist(P, m) > reach(m) + .5) {   // 돌진 베기: 5.5칸 안이고 길이 트였으면 대상 앞으로 뛰어듦(아니면 걸어가서 벰)
+        const d = dist(P, m), go = d - reach(m) * .8, ux = (m.x - P.x) / d, uy = (m.y - P.y) / d;
+        let ok = d <= 5.5;
+        for (let s = .25; ok && s <= go; s += .25) if (solidAt(P.x + ux * s, P.y + uy * s)) ok = false;
+        if (ok) { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x += ux * go; P.y += uy * go; P.path = []; feel.stop = Math.max(feel.stop, .05); }
+      }
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
@@ -546,7 +552,7 @@ function upMon(m: Mon, dt: number) {
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
       if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = MON_ATK_T; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: m.key === 'pyre' ? undefined : 'frost', slow: SLOW.t }); }
     }
-    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
+    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = MON_ATK_T; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);

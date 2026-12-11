@@ -287,7 +287,7 @@ function hud() {
   S.mySkills().forEach((s, i) => {
     const b = skBtn[i]; if (!b) return;   // 화면 단추는 4칸(5번째 스킬은 스킬 창·자동 시전)
     const lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
-    if (b.dataset.v !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; }
+    if (b.dataset.id !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; }   // data-id 기준(기사는 index.html data-v 가 처음부터 같아 아이콘이 안 붙던 버그)
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
     b.style.setProperty('--c', (cd / s.cd * 100).toFixed(1) + '%');
     b.querySelector('em')!.textContent = lock ? `Lv${s.lv}` : cd > 0 ? Math.ceil(cd) + '' : '';

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IT, SHOP, CPOT } from '../../src/data/defs.ts';
 import { speedOf } from '../../src/data/stats.ts';
-import { MOVE, HASTE } from '../../src/data/balance.ts';
+import { MOVE, HASTE, CHASE } from '../../src/data/balance.ts';
 import { CLS } from '../../src/data/content.ts';
 import { MD } from '../../src/data/defs.ts';
 import { ATK } from '../../src/render/dir.ts';
@@ -28,8 +28,12 @@ test('어떤 배율에서도 근접 공격 간격 ≥ 공격 동작(동작 안 �
     for (const c of Object.values(CLS)) if (!c.proj) assert.ok(c.cd / as >= ATK.T / as, `${c.n} ${as}`);
   }
 });
-test('사냥터 규칙: 일반 몬스터 추격(spd×1.15) ≤ 기본 이동의 80%', () => {
-  for (const [k, m] of Object.entries(MD)) if (!m.boss) assert.ok(m.spd * 1.15 <= MOVE.base * .8, `${k} ${m.spd * 1.15}`);
+test('14d 사냥터 규칙: 일반 몬스터 추격 ≤ 기본 이동 80%, 빠른 몬스터 ≤ 95%, 1단 가속이면 모두 따돌림', () => {
+  for (const [k, m] of Object.entries(MD)) if (!m.boss) {
+    const c = m.spd * CHASE.k;
+    assert.ok(c <= MOVE.base * (m.fast ? CHASE.fast : CHASE.norm), `${k} ${c}`);
+    assert.ok(c < MOVE.base * HASTE.t1, k);
+  }
 });
 test('14b 가속 물약: 직업마다 2단 물약 1종, 1단 물약은 공용', () => {
   for (const c of Object.keys(CLS)) { const it = IT[CPOT[c]]; assert.ok(it && it.cls === c && (it.buf === 'h2' || it.buf === 'h2c'), c); }

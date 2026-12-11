@@ -16,11 +16,11 @@ export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leathe
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
-  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
+  kind: 'melee' | 'dash' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
 }
 export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
-  { id: 'fire', cls: 'knight', n: '화염구', lv: 3, mp: 12, cd: 6, desc: '원거리 대상에게 공격력 230%', col: '#ff7a2a', kind: 'proj', mul: 2.3, pk: 'fire' },
+  { id: 'charge', cls: 'knight', n: '돌진 베기', lv: 3, mp: 12, cd: 6, desc: '5칸 안의 대상에게 뛰어들어 공격력 230% 일격', col: '#ffb070', kind: 'dash', mul: 2.3 },
   { id: 'spin', cls: 'knight', n: '회오리 베기', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 160%', col: '#9fe8ff', kind: 'aoe', mul: 1.6, r: 2.2 },
   { id: 'heal', cls: 'knight', n: '치유의 빛', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
   { id: 'pierce', cls: 'archer', n: '관통 화살', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 240% 강한 화살', col: '#e8f0a0', kind: 'proj', mul: 2.4, pk: 'arrow' },
