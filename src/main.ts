@@ -19,7 +19,9 @@ const { P } = S;
 
 const $ = (id: string) => document.getElementById(id)!;
 const game = $('game'), panel = $('panel'), logEl = $('log');
-const scene = new Scene();
+// ?3d: 실시간 3D 화면 미리보기(1단계). 없으면 지금 2D 그대로. 3D 는 따로 묶음이라 2D 에서는 받지 않음
+const Q3D = new URLSearchParams(location.search).has('3d');
+let scene: Scene = Q3D ? (null as unknown as Scene) : new Scene();
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
 function fit() { const g = gsize(), u = Math.max(.72, Math.min(1.3, g.h / 440, g.w / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
@@ -417,7 +419,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   const had = S.load();
   off = had ? G.offline() : null;
   G.initProgress();
-  await scene.init(game, (p, m) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; });
+  const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
+  if (Q3D) {
+    try { const s3 = new (await import('./render3d/scene3d')).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
+    catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
+  } else await scene.init(game, prog);
   bindCanvas(scene.app.canvas);
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
