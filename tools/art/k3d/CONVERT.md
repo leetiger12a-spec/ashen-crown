@@ -24,7 +24,7 @@
 
 변환 쪽(클로드 코드, huggingface.co 가 열린 환경). 하루 1번, 새 세션으로 이 절만 읽고 실행:
 1. `git pull` (main) → PRO 기간이면 `PRO-SCHEDULE.md` 의 그날 줄을 본다 → `./xfer.sh next 10` → 오늘 변환할 id 와 seed 목록(우선순위, 판정 대기·재시도 다 쓴 것은 빠짐).
-2. id 마다: 컨셉이 없으면 FLUX(`convert-list.json` 의 `flux`, `prompt` + `tail`) 2~4장 → 조건(정면, 팔 띄움, 망토 없음, 무기 몸 옆) 맞는 1장 → TRELLIS.2(`trellis` 설정, 위 seed) → GLB 받기.
+2. id 마다: 컨셉이 없으면 FLUX(`convert-list.json` 의 `flux`, `prompt` + `tail`) 2~4장(`ref` + `edit` 가 있는 갑옷 단계는 FLUX 대신 `kontext` 로 기본 컨셉을 고침) → 조건(정면, 팔 띄움, 망토 없음, 무기 몸 옆) 맞는 1장 → TRELLIS.2(`trellis` 설정, 위 seed) → GLB 받기.
 3. 성공: `SEED=<seed> CONCEPT=<컨셉 주소> ./xfer.sh push <id> <받은.glb>` (질감 WebP·직업 빼고 8만 면으로 줄여 커밋·푸시. 블렌더 파이썬은 `BPY`).
    실패(오류·시간 초과): `SEED=<seed> ./xfer.sh fail <id> "<이유>"`. 한도 소진 메시지가 나오면 그날은 멈춘다(다음 날 `next` 가 이어 줌).
 4. 렌더·게임 반영은 하지 않는다. main 에는 아무것도 올리지 않는다.
