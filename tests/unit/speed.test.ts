@@ -1,6 +1,7 @@
 // 14 속도 체계: 배율 단일 함수, 동작 연동, 상한, 둔화 상쇄, 사냥터 추격 속도 규칙
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { IT, SHOP, CPOT } from '../../src/data/defs.ts';
 import { speedOf } from '../../src/data/stats.ts';
 import { MOVE, HASTE } from '../../src/data/balance.ts';
 import { CLS } from '../../src/data/content.ts';
@@ -29,4 +30,17 @@ test('어떤 배율에서도 근접 공격 간격 ≥ 공격 동작(동작 안 �
 });
 test('사냥터 규칙: 일반 몬스터 추격(spd×1.15) ≤ 기본 이동의 80%', () => {
   for (const [k, m] of Object.entries(MD)) if (!m.boss) assert.ok(m.spd * 1.15 <= MOVE.base * .8, `${k} ${m.spd * 1.15}`);
+});
+test('14b 가속 물약: 직업마다 2단 물약 1종, 1단 물약은 공용', () => {
+  for (const c of Object.keys(CLS)) { const it = IT[CPOT[c]]; assert.ok(it && it.cls === c && (it.buf === 'h2' || it.buf === 'h2c'), c); }
+  assert.equal(IT[CPOT.mage].buf, 'h2c');
+  for (const id of ['haste', 'haste2']) assert.ok(IT[id].buf === 'h1' && !IT[id].cls && SHOP.includes(id));
+  for (const id of Object.values(CPOT)) assert.ok(SHOP.includes(id));
+  // 300초당 유지비: 진한 물약이 더 싸다(설계 3-6)
+  assert.ok(IT.haste2.price / IT.haste2.dur! * 300 < IT.haste.price);
+});
+test('14b 1단+2단 공격 ×1.44(상한 1.5 안), 마법사 시전 상한 1.5', () => {
+  assert.ok(Math.abs(speedOf({ h1: 1, h2: 1 }).as - 1.4375) < 1e-9);
+  assert.ok(speedOf({ h1: 1, h2c: 1 }).cs <= HASTE.asCap);
+  assert.equal(speedOf({ h2c: 1 }).as, 1);   // 명상은 공격 간격에 영향 없음
 });

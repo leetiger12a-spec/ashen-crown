@@ -23,6 +23,30 @@
 "use",
 "#7fd0e8"
 ],
+"haste": [
+"pot1",
+"#c9d6a0"
+],
+"haste2": [
+"pot1",
+"#a8c070"
+],
+"fury": [
+"use",
+"#e0704a"
+],
+"dew": [
+"use",
+"#7fe0a0"
+],
+"blood": [
+"use",
+"#c0304a"
+],
+"calm": [
+"use",
+"#9a8ae0"
+],
 "dagger": [
 "wep",
 "#b8a9a0"

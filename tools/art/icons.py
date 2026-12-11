@@ -88,7 +88,13 @@ def build(id_, kind, col):
         for k, (x, z, rx) in enumerate([(-.12, 0, 0), (.1, 0, 0), (0, .02, 0), (-.05, .1, .3), (.07, .12, -.2), (0, .2, .5)]):
             lathe((x, 0, z), (x, 0, z + .035), [(0, .1), (.035, .1)], GOLD, n=28, lv=1).rotation_quaternion = Euler((R(70) + rx, 0, k), 'XYZ').to_quaternion()
         return (0, .08), .62
-    if id_ in ('red', 'blue'):   # 둥근 병 + 코르크
+    if kind == 'pot1':   # 14b 잿바람 물약: 목이 긴 가는 병 + 코르크(진한 것은 더 큼)
+        g = mat('glass', tuple(x * .45 for x in c), c, .08, scale=4, bump=.05); g.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 1
+        k = 1.12 if id_ == 'haste2' else 1.
+        lathe((0, 0, 0), (0, 0, .62 * k), [(0, .02), (.03, .11 * k), (.2, .12 * k), (.32, .08 * k), (.42, .035), (.54, .035), (.58, .04)], g, n=28)
+        lathe((0, 0, .54), (0, 0, .64), [(0, .04), (.1, .042)], mat('cork', (.35, .22, .12), (.55, .38, .22), .9, scale=30), lv=1)
+        return (0, .3 * k), .7
+    if id_ in ('red', 'blue', 'fury', 'dew', 'blood', 'calm'):   # 둥근 병 + 코르크(14b 직업 물약도 같은 병, 색만 다름)
         g = mat('glass', tuple(x * .45 for x in c), c, .08, scale=4, bump=.05); g.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 1
         lathe((0, 0, 0), (0, 0, .5), [(0, .02), (.03, .14), (.12, .19), (.22, .17), (.3, .07), (.36, .05), (.42, .055)], g, n=28)
         lathe((0, 0, .4), (0, 0, .5), [(0, .05), (.1, .052)], mat('cork', (.35, .22, .12), (.55, .38, .22), .9, scale=30), lv=1)

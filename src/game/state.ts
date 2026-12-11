@@ -1,8 +1,8 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
-import { IT, MD, DROP, COUNTS, type MonDef } from '../data/defs';
+import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
@@ -36,7 +36,7 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, kills: 0,
-  opt: { hp: .5, ret: true, lowFx: false },                             // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  opt: { hp: .5, ret: true, lowFx: false, haste: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
@@ -145,7 +145,7 @@ function kill(m: Mon) {
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  if (!m.tmp && !m.inst) for (const [id, p] of DROP[m.key]) if (Math.random() < p) loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ });
+  if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.inst) arenaKill();
@@ -172,6 +172,12 @@ export function useItem(id: string) {
   if ((id === 'red' && P.potCd > 0) || (id === 'blue' && P.bpCd > 0)) return;
   if (id === 'red') { if (P.hp >= maxHp()) return; P.potCd = POT.redCd; const v = Math.round(maxHp() * POT.redPct); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
   else if (id === 'blue') { if (P.mp >= maxMp()) return; P.bpCd = POT.blueCd; P.mp = Math.min(maxMp(), P.mp + POT.blueMp); hooks.event('pot'); hooks.sfx('potion'); }
+  else if (IT[id].buf) {   // 14b 가속 물약: 1단끼리는 긴 쪽 하나, 직업 물약은 자기 직업만
+    const it = IT[id], b = it.buf!;
+    if (it.cls && it.cls !== P.cls) { hooks.msg(`${it.n}은(는) ${CLS[it.cls as ClsId].n} 전용이다.`, '#a99fae'); return; }
+    if ((P.bufs[b] || 0) >= it.dur!) return;
+    P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
+  }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa') {
     const slot = id === 'sw' ? 'wep' : 'arm', safe = id === 'sw' ? 6 : 4, it = P[slot];
@@ -235,7 +241,7 @@ export function useSkill(id: string, quiet = false): boolean {
       }
     }
   }
-  P.mp -= sk.mp; P.scd[id] = sk.cd; P.queued = ''; hooks.event('skill'); return true;
+  P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
 }
 // 자동 시전: 회복(체력 50% 미만) → 범위기(적 2마리 이상) → 나머지 공격기(마나 여유 있을 때)
 function autoSkills() {
@@ -347,10 +353,22 @@ function dodge() {
   }
   return false;
 }
+// 14b 가속 물약 자동 사용(옵션, 기본 끔): 1단은 진한 것부터, 2단은 자기 직업 물약. 다 떨어지면 알림 1회
+let hasteWarn = false;
+function autoHaste() {
+  const use = (ids: string[]) => { const id = ids.find(i => P.inv[i] > 0); if (id) useItem(id); return !!id; };
+  let out = false;
+  if (!((P.bufs.h1 || 0) > 0)) out = !use(['haste2', 'haste']) || out;
+  const c = CPOT[P.cls], b = IT[c].buf!;
+  if (!((P.bufs[b] || 0) > 0)) out = !use([c]) || out;
+  if (out && !hasteWarn) { hasteWarn = true; hooks.msg('가속 물약이 떨어졌다. 상인에게서 살 수 있다.', '#ffb070'); }
+  if (!out) hasteWarn = false;
+}
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
   if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
+  if (P.opt.haste && zoneOf(P.x, P.y) > 0) autoHaste();
   unstick();
   if (dodge()) return;
   // 보스를 치는 중 소환수가 붙으면 소환수부터 정리
