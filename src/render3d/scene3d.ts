@@ -14,6 +14,8 @@ import { upright } from './upright';
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const UG = new Set([5, 7, 8, 10]);   // 지하 지역(어둡게)
+/** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
+const V3D = 3;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -66,6 +68,7 @@ export class Scene3D {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
     this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
+    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;text-shadow:0 1px 2px #000'; this.over.append(tag); }
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
@@ -79,7 +82,7 @@ export class Scene3D {
       return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
     };
     let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
-    const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb`).then(g => (tick(), g))]);
+    const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb?v=${V3D}`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb?v=${V3D}`).then(g => (tick(), g))]);
     this.KN = prep(k); this.DK = prep(d);
     this.me = this.make(this.KN, 1, null, 'hero'); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
