@@ -66,6 +66,11 @@ export class Fx3D {
     (r.m.material as THREE.MeshBasicMaterial).color.setHex(c); r.m.position.set(x, h, y); r.m.visible = true; Object.assign(r, { t: 0, max, s0, s1, a });
   }
   private after(sec: number, f: () => void) { this.later.push({ t: sec, f }); }
+  /** 부활 빛기둥: 금빛 고리 + 위로 오르는 빛 알갱이 */
+  rise(x: number, y: number) {
+    this.ring(x, y, 0xffe08a, .2, 1.6, .8, .9);
+    for (let i = 0; i < 6; i++) this.after(i * .12, () => this.emit(x, y, .1, { n: 16, c: i % 2 ? 0xfff2c4 : 0xffd060, spd: 20, up: 200, life: 1.1, size: .28, spread: 18, g: -30 }));
+  }
 
   handle(f: Fx) {
     if (f.k === 'num' || f.k === 'flash') return;
