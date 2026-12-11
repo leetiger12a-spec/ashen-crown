@@ -17,7 +17,7 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, atkStart, SWORD_X } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
@@ -34,7 +34,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 10;
+const V3D = 11;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -42,7 +42,7 @@ interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationCli
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
-  base?: THREE.Color; rg?: boolean;   // 몬스터 빛깔·성남(정예 붉게) 상태
+  base?: THREE.Color; rg?: boolean; sw?: Swing;   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
@@ -197,6 +197,11 @@ export class Scene3D {
     const want = aimYaw(dx, dy, SWORD_X * u.o.scale.x); if (want === null) return;
     let d = want - u.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); u.yaw += snap ? d : d * Math.min(1, dt * 20); u.o.rotation.y = u.yaw;
   }
+  /** 칼질 시작: 판정 순간에 닿고, 닿은 뒤는 다음 공격까지 천천히 마무리 */
+  private swing(u: Unit, hitIn: number, total: number, maxSkip: number) {
+    const sw = swingPlan(this.clipLen(u, 'atk'), hitIn, total, maxSkip); u.sw = sw; this.play(u, 'atk', .08, true, sw.ts1, sw.start);
+  }
+  private slowTail(u: Unit) { const a = u.ac.atk; if (u.cur === 'atk' && a && u.sw && a.time >= this.clipLen(u, 'atk') * ATK_CONTACT) a.timeScale = u.sw.ts2; }
   private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c); }
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
@@ -207,12 +212,13 @@ export class Scene3D {
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.o.position.x, mdz = z - me.o.position.z; me.o.position.set(x, 0, z);
     if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }
-    else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { this.play(me, 'atk', .08, true, this.clipLen(me, 'atk') / Math.max(.2, P.swT)); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
+    else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { this.swing(me, P.swT * ATK_CONTACT, Math.max(P.swT, P.cd), .25); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
+    else if (me.cur === 'atk' && !P.mv && me.ac.atk && me.ac.atk.time < this.clipLen(me, 'atk') - .02) { /* 칼질 마무리 */ }
     else if (P.mv) this.play(me, 'walk', .15, false, Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv)));
     else this.play(me, 'idle');
     this.pDead = P.dead; this.pSwing = P.swing;
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(me, mdx, mdz, dt);
-    this.flash(me, P.hitT > 0 ? 0x601010 : 0);
+    this.slowTail(me); this.flash(me, P.hitT > 0 ? 0x601010 : 0);
     me.mx.update(dt);
     // 상인: 가까우면 주인공을 봄
     { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }
@@ -229,11 +235,11 @@ export class Scene3D {
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
       u.o.position.set(m.x * TS, (m.d.fly ? .35 + Math.sin(this.time * 3 + m.id) * .08 : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
       if (m.dead) this.play(u, 'die', .1);
-      else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.play(u, 'atk', .05, true, 1.4, atkStart(this.clipLen(u, 'atk'), MON_HIT, 1.4)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }
+      else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, .4); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
       else if (moving(m)) { this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2, m.d.spd * (m.slow > 0 ? .5 : 1) / 1.8))); this.face(u, dx, dy, dt); }
       else this.play(u, 'idle');
-      u.atkA = m.atkA;
+      u.atkA = m.atkA; this.slowTail(u);
       this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
       u.mx.update(dt);
     }

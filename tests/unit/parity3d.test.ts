@@ -1,7 +1,7 @@
 // 3D 를 2D 와 맞추는 규칙: 지역 알갱이, 화질 단계, 30 FPS 제한, 순간이동 판정
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, atkStart, SWORD_X, ATK_CONTACT } from '../../src/render3d/parity3d.ts';
+import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, swingPlan, SWORD_X, ATK_CONTACT } from '../../src/render3d/parity3d.ts';
 
 test('지역 알갱이: 2D 와 같은 지역에만', () => {
   assert.equal(envOf(4, 0)[0].rate, 30);
@@ -46,8 +46,13 @@ test('공격 방향: 오른손 칼날이 대상 한가운데로 떨어지게 돈
   assert.ok(Math.abs(aimYaw(0, 1, 0)!) < 1e-12);
 });
 
-test('공격 동작은 게임 판정 순간에 칼이 닿게 시작', () => {
-  assert.equal(atkStart(.917, .6 * ATK_CONTACT, .917 / .6), 0);   // 주인공: 동작을 휘두르기 길이에 맞춰 늘림 → 처음부터
-  const st = atkStart(.917, .16, 1.4); assert.ok(Math.abs(st + .16 * 1.4 - .917 * ATK_CONTACT) < 1e-9);   // 몬스터: .16초 뒤 닿게 앞부분 건너뜀
-  assert.equal(atkStart(.3, 1, 1), 0);
+test('칼질: 판정 순간에 닿고, 앞부분은 조금만 건너뛰고, 닿은 뒤는 다음 공격까지 천천히', () => {
+  const L = .917, c = L * ATK_CONTACT;
+  for (const [hit, total, skip] of [[.39, .85, .25], [.26, .57, .25], [.16, 1.4, .4], [.16, 1, .4]]) {
+    const s = swingPlan(L, hit, total, skip);
+    assert.ok(Math.abs(s.start + hit * s.ts1 - c) < 1e-9, '판정 순간에 칼이 닿음');
+    assert.ok(s.start <= L * skip + 1e-9, '들어 올리기를 너무 많이 건너뛰지 않음');
+    assert.ok(s.ts1 >= 1 && s.ts2 >= .5 && s.ts2 <= 1.5);
+  }
+  const k = swingPlan(L, .39, .85, .25); assert.equal(k.ts1, 1); assert.ok(k.ts2 < 1, '기본 공격속도에선 원래 빠르기, 마무리는 더 느리게');
 });
