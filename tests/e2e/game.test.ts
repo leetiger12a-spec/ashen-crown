@@ -483,8 +483,7 @@ test('14b 가속 물약: 마시면 버프·HUD 표시, 타 직업 물약 거부,
     S.useItem('dew'); const h2 = P.bufs.h2, as2 = S.spd().as;
     return { h1, as1, mv1, h1b, keep, fury, h2a, h2, as2 };
   });
-  await page.waitForTimeout(400);   // HUD 는 0.1초마다 갱신
-  const hud = await page.evaluate(() => document.getElementById('hBuf')!.textContent!);
+  const hud = await page.evaluate(() => { (window as any).__game.hud(); return document.getElementById('hBuf')!.textContent!; });   // HUD 는 화면 갱신 주기라 직접 호출
   const r2 = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
     P.bufs = {}; S.update(.05); const town = P.bufs.h1 || 0;   // 마을: 자동 사용 안 함
