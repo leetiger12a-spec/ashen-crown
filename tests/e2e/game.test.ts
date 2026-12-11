@@ -14,7 +14,6 @@ afterEach(async () => { for (const c of b?.contexts() ?? []) await c.close().cat
 
 test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 채 굳지 않음, 사용자 12-12)', async t => {
   const { page, errs } = await open(b, saveOf({ wep: { id: 'sword', e: 0, g: 0 } }), false, '?3d');
-  const warns: string[] = []; page.on('console', m => { if (m.type() === 'warning' || m.type() === 'error') warns.push(m.text().slice(0, 160)); });
   if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); return; }
   await page.waitForFunction(() => !!(window as any).__game.scene.me && !!(window as any).__game.scene.MX, null, { timeout: 120000 });
   const r = await page.evaluate(() => {
@@ -23,26 +22,15 @@ test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 �
     const run = (n: number, set: () => void) => { const a: number[] = []; for (let i = 0; i < n; i++) { set(); scene.update(.05); a.push(sig()); } return Math.max(...a) - Math.min(...a); };
     try {
       run(3, () => { P.mv = false; });
-      const log: string[] = [], op = scene.play.bind(scene); scene.play = (u: any, k: string, f?: number, r?: boolean) => { if (u === scene.me) log.push(k + (r ? '!' : '')); return op(u, k, f, r, ...[].slice.call(arguments, 4)); };
-      const me0 = scene.me, tr: string[] = [];
-      for (let i = 0; i < 4; i++) { P.mv = true; scene.update(.05); tr.push([scene.me === me0, scene.me.cur, (+scene.me.ac.walk.time).toFixed(3), (+scene.me.mx.time).toFixed(3), scene.pSwing].join('/')); }
-      (globalThis as any).__tr = JSON.stringify({ tr, log: log.slice(0, 12) });
       const walk = run(12, () => { P.mv = true; }), wc = scene.me.cur;
       P.mv = false; P.swing = P.swT = .5; P.cd = .7;
       const atk = run(8, () => {}), ac = scene.me.cur;
-      const st = (k: string) => { const x = scene.me.ac[k]; return x ? [k, x.timeScale, +x.time.toFixed(3), +x.getEffectiveWeight().toFixed(3), x.enabled, x.isRunning(), x.getClip().name, x.getClip().tracks.length, x.getClip().duration] : [k, 'none']; };
-      const dbg = JSON.stringify({ st: ['idle', 'walk', 'atk'].map(st), mxt: scene.me.mx.time, wsp: scene.me.wsp, mk: scene.me.mk, ms: scene.me.ms, mt: scene.me.mt, root: scene.me.mx.getRoot() === scene.me.o, bones: (() => { const a: string[] = []; scene.me.o.traverse((n: any) => { if (n.isBone && a.length < 4) a.push(n.name); }); return a; })(), tr: scene.me.ac.walk?.getClip().tracks.slice(0, 3).map((t: any) => t.name) });
-      const o = scene.me.o, hips: any[] = []; o.traverse((n: any) => { if (n.name === 'hips') hips.push(n); });
-      let sk: any = null; o.traverse((n: any) => { if (n.isSkinnedMesh && !n.userData.xr && !sk) sk = n; });
-      const M = new (scene.me.mx.constructor)(o), h0 = hips[0].quaternion.toArray().join(','); M.clipAction(scene.MX.mx_walk_1h).play(); M.update(.3); const h1 = hips[0].quaternion.toArray().join(',');
-      scene.update(.05); const h2 = hips[0].quaternion.toArray().join(',');
-      const dbg2 = JSON.stringify({ nh: hips.length, hipsTypes: hips.map(x => x.type), skUsesTreeBone: sk ? sk.skeleton.bones.includes(hips[0]) : 'nosk', h0, h1, h2, mxRoot: scene.me.mx.getRoot() === o, nb: sk?.skeleton.bones.length });
-      return { wk: scene.me.wk, wc, ac, walk, atk, err: '', dbg: dbg + dbg2 + (globalThis as any).__tr };
+      return { wk: scene.me.wk, wc, ac, walk, atk, err: '' };
     } catch (e) { return { err: String((e as Error).stack || e) }; }
   });
   assert.equal(r.err, '', '3D 화면 갱신 중 오류');
   assert.equal(r.wk, 'sword', '새 동작(Mixamo) 입힘');
-  assert.equal(r.wc, 'walk', '걸을 때 걷기 동작'); assert.ok(r.walk! > 1e-3, '걷는 동안 뼈가 움직임 ' + r.walk + ' ' + r.dbg + ' W:' + warns.slice(0, 6).join(' | '));
+  assert.equal(r.wc, 'walk', '걸을 때 걷기 동작'); assert.ok(r.walk! > 1e-3, '걷는 동안 뼈가 움직임 ' + r.walk);
   assert.equal(r.ac, 'atk', '칼질 동작'); assert.ok(r.atk! > 1e-3, '칼질 동안 뼈가 움직임 ' + r.atk);
   assert.deepEqual(errs, []);
 });
