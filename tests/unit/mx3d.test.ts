@@ -121,3 +121,9 @@ test('활은 화살 쏘는 직업만, 활 쏠 때는 앞으로 내딛지 않음(
   assert.equal(CLS.archer.proj, 'arrow'); assert.ok(CLS.archer.range! >= 4, '궁수 사거리 ' + CLS.archer.range);
   assert.match(readFileSync('src/game/state.ts', 'utf8'), /const reach = \(m: Mon\) => cls\(\)\.range \|\|/, '공격 거리가 직업 사거리를 따름');
 });
+
+test('주인공 옷 입히기는 무기가 바뀔 때만(매 프레임 다시 입히면 대기 동작이 처음으로 돌아가 굳음, 3D v26)', () => {
+  const s = readFileSync('src/render3d/scene3d.ts', 'utf8'), line = s.split('\n').find(l => l.includes('const knight = hid === \'knight\', kind ='))!;
+  const code = line.split('//')[0];
+  assert.match(code, /if \(u\.wk === kind\) return;/, '같은 무기면 바로 돌아가는 줄이 주석 뒤로 밀려 꺼짐');
+});
