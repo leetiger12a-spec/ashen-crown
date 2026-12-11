@@ -2,7 +2,7 @@
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
@@ -546,7 +546,7 @@ function upMon(m: Mon, dt: number) {
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
       if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = .3; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: m.key === 'pyre' ? undefined : 'frost', slow: SLOW.t }); }
     }
-    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * 1.15 * dt * (m.slow > 0 ? .45 : 1));
+    else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = .3; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);

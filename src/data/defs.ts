@@ -51,7 +51,7 @@ export const CPOT: Record<string, string> = { knight: 'fury', archer: 'dew', lor
 export interface MonDef {
   n: string; lv: number; hp: number; atk: number; def: number; xp: number; gd: [number, number];
   spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean; gb?: number; rng?: number;   // gb: 장비 등급 보너스
-  sh?: string; tint?: number; sc?: number;   // 12 임시 그림: 다른 몬스터 시트(sh)를 색조(tint)·크기(sc)만 바꿔 씀
+  sh?: string; tint?: number; sc?: number; fast?: boolean;   // 12 임시 그림: 다른 몬스터 시트(sh)를 색조(tint)·크기(sc)만 바꿔 씀. fast: 14d 빠른 몬스터(추격 ≤ 기본 이동 95%)
 }
 // spd: 타일/초, sz: 화면상 크기(px, 1배율)
 export const MD: Record<string, MonDef> = {
