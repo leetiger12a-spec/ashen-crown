@@ -45,8 +45,8 @@ test('해골·근위병 크기 = 주인공 기준(±3%)', async () => {
   const hero = readFileSync(new URL('../../src/render/hero.ts', import.meta.url), 'utf8');
   const hs = +hero.match(/HERO = \{[^}]*scale: ([\d.]+)/)![1], heroPx = 128 / 2.9 * hs;
   for (const k of ['skel', 'dknight']) {
-    const m = src.match(new RegExp(`${k}: \\{[^}]*cell: (\\d+)[^}]*scale: ([\\d.]+)`))!;
-    const px = +m[1] / 2.9 * +m[2];
+    const m = src.match(new RegExp(`${k}: \\{[^}]*cell: (\\d+)[^}]*scale: ([\\d.]+)(, lay)?`))!;
+    const px = +m[1] / (m[3] ? 3.7 : 2.9) * +m[2];   // lay 가 있으면 3D 시트(카메라 폭 3.7m, tools/art/k3d swapmon.py), 없으면 옛 시트(2.9m)
     assert.ok(Math.abs(px / heroPx - 1) < .03, `${k}: ${px.toFixed(1)} px/단위, 주인공 ${heroPx.toFixed(1)}`);
   }
 });

@@ -16,6 +16,16 @@
  },
  "items": [
   {
+   "id": "knight",
+   "kind": "hero",
+   "prio": 0,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 0,
+   "done": true,
+   "note": "완료(knight.glb, exp/clean). 다시 렌더할 때만 씀"
+  },
+  {
    "id": "archer",
    "kind": "hero",
    "prio": 1,

@@ -52,6 +52,7 @@ for v in bm.verts:
     zs = [g.co.z for g in grp]; xs = [g.co.x for g in grp]
     if max(zs) - min(zs) < .01 and max(xs) - min(xs) > .3: kill += grp; continue
     if max(zs) < C0.z + .015 * MS['height'] and len(grp) < 40: kill += grp            # 바닥 무늬·그림자 조각
+    elif max(zs) < C0.z + .03 * MS['height']: kill += grp                              # 바닥판 테두리·조각(몸과 떨어진 낮은 덩어리, 크기 상관없이). 발은 몸에 붙어 있어 안 지워짐
 kill = list(set(kill))
 bmesh.ops.delete(bm, geom=kill, context='VERTS')
 for v in bm.verts: v.co = T(v.co)
