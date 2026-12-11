@@ -1,9 +1,7 @@
 // 15 동작 비교 페이지 도우미: 동작 옮기기(retarget.py) 결과를 three 동작으로 바꿨을 때 원래 동작과 같은지, 발 속도 재기
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -24,10 +22,10 @@ const pose = (base: THREE.Object3D, clip: THREE.AnimationClip, t: number) => {
   return (n: string) => o.getObjectByName(SAN(n))!.getWorldPosition(new THREE.Vector3());
 };
 
+// 고정 자료: retarget.py 로 기사 → 기사를 옮긴 결과(GitHub 시험에는 numpy 가 없어 미리 만들어 둠).
+// retarget.py 를 고치면 다시 만들 것: python3 tools/art/k3d/retarget.py public/lab/3d/knight_lo.glb public/lab/3d/knight_lo.glb tests/fixtures/motion-self (walk·atk 만 남김)
+const out = 'tests/fixtures/motion-self';
 test('기사 → 기사 옮기기: 같은 동작이 나오고(손·발 1cm 안), 발 속도가 파이썬 어림값(30칸 표본)과 15% 안', async () => {
-  const out = mkdtempSync(tmpdir() + '/rt-');
-  const r = spawnSync('python3', ['tools/art/k3d/retarget.py', KN, KN, out], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
   const g = await load(KN), old = Object.fromEntries(g.animations.map(c => [c.name, c]));
   for (const n of ['walk', 'atk']) {
     const d = JSON.parse(readFileSync(`${out}/${n}.json`, 'utf8')), c = clipOf(d);
