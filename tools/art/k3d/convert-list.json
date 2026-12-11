@@ -630,6 +630,66 @@
    "prompt": "Fantasy MMORPG weapon 3D model, ember staff, blackened twisted shaft with glowing orange ember cracks, burning ember crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
+   "id": "wep_tide",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.2,
+   "retry": 1,
+   "note": "세르벨의 조류검(기사·군주 5단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, tide sword, sea-steel blade with a teal sheen and wave-shaped edge, coral and pearl crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_ignw",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.3,
+   "retry": 1,
+   "note": "이그나르의 불꽃검(기사·군주 6단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, flame sword, black-red blade wreathed in glowing orange fire patterns, molten gold crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow4",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.4,
+   "retry": 1,
+   "note": "조류 활(궁수 5단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, tide bow, curved sea-steel limbs with a teal sheen, coral tips and pearl grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow5",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.4,
+   "retry": 1,
+   "note": "불꽃 활(궁수 6단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, flame bow, black-red limbs with glowing orange fire patterns and molten gold tips, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff4",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.8,
+   "retry": 1,
+   "note": "조류 지팡이(마법사 5단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, tide staff, sea-steel shaft wrapped in coral with a glowing teal water orb at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff5",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.8,
+   "retry": 1,
+   "note": "불꽃 지팡이(마법사 6단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, flame staff, black-red shaft with molten gold bands and a burning fire crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
    "id": "arm_knight1",
    "kind": "hero",
    "prio": 11,
@@ -760,6 +820,94 @@
    "note": "잿불 판갑(lord 4단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
    "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened royal plate armor with glowing orange ember cracks, gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_knight5",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "조류 판금(knight 5단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "knight 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel plate armor with wave engravings, coral and pearl trim, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_knight6",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "흑요석 판금(knight 6단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "knight 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian plate armor, glossy black-purple stone-like plates with sharp edges and faint violet glints, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_archer5",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "조류 판금(archer 5단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "archer 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light teal sea-steel scale armor over a dark green tunic, coral trim, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_archer6",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "흑요석 판금(archer 6단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "archer 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light dark obsidian scale armor over a black tunic, faint violet glints, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_mage5",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "조류 판금(mage 5단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "mage 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep teal robe with flowing wave-pattern silver embroidery and pearl clasps, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_mage6",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "흑요석 판금(mage 6단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "mage 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a black-purple robe with glossy obsidian shoulder pieces and faint violet runes, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_lord5",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "조류 판금(lord 5단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "lord 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_lord6",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "흑요석 판금(lord 6단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "lord 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
   }
  ],
  "kontext": {
