@@ -1,4 +1,5 @@
 // 05 동료(잿불 새끼늑대): 주인 뒤 따라가기 · 주인 대상 공격 · 주변 전리품 줍기. 무적(적이 노리지 않음)
+import { MON_ATK_T } from '../render/dir';
 import { PET, petMul, petCost, petPick, MOVE } from '../data/balance';
 import { P, loots, fx, hooks, atk, spd, save, pickLoot, hitPet, type Mon } from './state';
 
@@ -37,7 +38,7 @@ export function petTick(dt: number) {
   const t: Mon | null = P.tgt && !P.tgt.dead && near(P.tgt, P) < PET.reach ? P.tgt : null;
   if (t) {
     if (moveTo(t.x, t.y, .9, ms, dt) && PT.cd <= 0) {
-      PT.cd = PET.atkT; PT.atkA = .3;
+      PT.cd = PET.atkT; PT.atkA = MON_ATK_T;
       const v = Math.max(1, Math.round(atk() * petMul(P.pet.lv) * (.9 + Math.random() * .2) - t.d.def * .5));
       hitPet(t, v);
     }
