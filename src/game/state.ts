@@ -228,7 +228,13 @@ export function useSkill(id: string, quiet = false): boolean {
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
-    if (sk.kind === 'melee') {
+    if (sk.kind === 'melee' || sk.kind === 'dash') {
+      if (sk.kind === 'dash' && dist(P, m) > reach(m) + .5) {   // 돌진 베기: 5.5칸 안이고 길이 트였으면 대상 앞으로 뛰어듦(아니면 걸어가서 벰)
+        const d = dist(P, m), go = d - reach(m) * .8, ux = (m.x - P.x) / d, uy = (m.y - P.y) / d;
+        let ok = d <= 5.5;
+        for (let s = .25; ok && s <= go; s += .25) if (solidAt(P.x + ux * s, P.y + uy * s)) ok = false;
+        if (ok) { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x += ux * go; P.y += uy * go; P.path = []; feel.stop = Math.max(feel.stop, .05); }
+      }
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
