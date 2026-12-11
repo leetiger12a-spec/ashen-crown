@@ -1,29 +1,9 @@
 // 장비 특성 → 몸 동작 수치 (설계 docs/design/15-motion.md). 그림·three 와 분리된 순수 함수.
 // 새 장비는 WEP·ARM 표에 무게·길이·손잡이·갑옷 등급만 넣으면 칼질 빠르기·멈춤·흔들림·걸음이 저절로 정해진다.
-// lab/3d/motion/motion3d.js 는 이 파일에서 타입만 지운 사본(tools/art/k3d/labjs.mjs, 단위 시험이 같은지 확인).
+// lab/3d/motion/motion3d.js 는 src/data/heft.ts + 이 파일에서 타입만 지운 사본(tools/art/k3d/labjs.mjs, 단위 시험이 같은지 확인).
 
-/** 무기 특성: kg 무게, len 길이(m, 손잡이 포함), grip 1 한손 · 2 양손 */
-export interface WepProps { kg: number; len: number; grip: 1 | 2 }
-/** 갑옷 등급: 0 천·없음, 1 가죽, 2 사슬, 3 판금 */
-export interface ArmProps { cls: 0 | 1 | 2 | 3 }
-
-/** defs.ts 무기 id → 특성(잿불검·조류검은 한손, 불꽃검은 양손: 15 설계서 3장 제안) */
-export const WEP: Record<string, WepProps> = {
-  none: { kg: .2, len: .1, grip: 1 },
-  dagger: { kg: .45, len: .35, grip: 1 },
-  sword: { kg: 1.4, len: .95, grip: 1 },
-  great: { kg: 3.2, len: 1.45, grip: 2 },
-  ember: { kg: 1.6, len: 1.0, grip: 1 },
-  tide: { kg: 1.5, len: 1.0, grip: 1 },
-  ignw: { kg: 3.4, len: 1.5, grip: 2 },
-};
-/** defs.ts 갑옷 id → 등급 */
-export const ARM: Record<string, ArmProps> = {
-  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 },
-};
-
-/** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */
-export const heftOf = (w: WepProps) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7 : 1);
+import { WEP, ARM, heftOf, armMove, armClass, ARM_MOVE, type WepProps, type ArmProps } from '../data/heft.ts';
+export { WEP, ARM, heftOf, armMove, armClass, ARM_MOVE, type WepProps, type ArmProps };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -77,11 +57,11 @@ export function swingPhase(s: Swing, m: AtkMarks, t: number): number {
 /** 닿는 순간(초) */
 export const contactAt = (s: Swing) => s.wind + s.strike;
 
-/** 갑옷 등급 → 걸음 느낌. moveMul 은 게임 이동 속도 제안값(게임 규칙이라 승인 전에는 화면에만 씀) */
+/** 갑옷 등급 → 걸음 느낌. moveMul 은 게임 이동 속도 배율(heft.ts ARM_MOVE, 게임과 같은 값) */
 export interface Gait { bob: number; armSwing: number; lean: number; turn: number; moveMul: number }
 export function gaitOf(a: ArmProps): Gait {
   const c = a.cls;
-  return { bob: 1 + .22 * c, armSwing: 1 - .15 * c, lean: 1.8 * c, turn: 1 - .12 * c, moveMul: 1 - .04 * c };
+  return { bob: 1 + .22 * c, armSwing: 1 - .15 * c, lean: 1.8 * c, turn: 1 - .12 * c, moveMul: ARM_MOVE[c] };
 }
 
 /** 발 미끄러짐 없는 재생 배율: 게임 이동 속도 ÷ 동작이 배율 1 일 때 발이 땅을 미는 속도 */

@@ -1,13 +1,12 @@
-// 장비 특성 → 몸 동작 수치 (설계 docs/design/15-motion.md). 그림·three 와 분리된 순수 함수.
-// 새 장비는 WEP·ARM 표에 무게·길이·손잡이·갑옷 등급만 넣으면 칼질 빠르기·멈춤·흔들림·걸음이 저절로 정해진다.
-// lab/3d/motion/motion3d.js 는 이 파일에서 타입만 지운 사본(tools/art/k3d/labjs.mjs, 단위 시험이 같은지 확인).
+// 장비 무게감 → 게임 속도 규칙 (설계 docs/design/15-motion.md 3장). 그림과 게임이 같은 표를 쓴다.
+// 새 장비는 WEP·ARM 표에 무게·길이·손잡이·갑옷 등급만 넣으면 공격 빠르기·이동 빠르기·동작이 저절로 정해진다.
 
 /** 무기 특성: kg 무게, len 길이(m, 손잡이 포함), grip 1 한손 · 2 양손 */
                                                                   
 /** 갑옷 등급: 0 천·없음, 1 가죽, 2 사슬, 3 판금 */
                                                 
 
-/** defs.ts 무기 id → 특성(잿불검·조류검은 한손, 불꽃검은 양손: 15 설계서 3장 제안) */
+/** defs.ts 무기 id → 특성(잿불검·조류검은 한손, 불꽃검은 양손: 15 설계서 3장) */
 export const WEP                           = {
   none: { kg: .2, len: .1, grip: 1 },
   dagger: { kg: .45, len: .35, grip: 1 },
@@ -24,6 +23,27 @@ export const ARM                           = {
 
 /** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */
 export const heftOf = (w          ) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7 : 1);
+/** 무게감 h 인 무기의 칼질 한 번 자연 길이(초) = 들기+내려치기+멈춤+돌아오기 (motion3d.swingOf 합과 같음) */
+export const natSwingT = (h        ) => .332 + .259 * h;
+
+/** 근접 기본 공격 빠르기: 장검 = 1(지금 게임 값 그대로). 자연 길이 비율을 0.7 제곱으로 눌러 차이를 조금 줄임 */
+export const TEMPO = { ref: 'sword', exp: .7 };
+/** 무기 id → 공격 주기 배율 k (재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 지금과 같게 */
+export function wepTempo(id         )         {
+  const w = WEP[id || 'none'] ?? WEP.sword;
+  return Math.pow(natSwingT(heftOf(w)) / natSwingT(heftOf(WEP[TEMPO.ref])), TEMPO.exp);
+}
+/** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
+export const ARM_MOVE = [1.04, 1.02, 1, .97]         ;
+/** 직업별 갑옷 등급 상한: 같은 칸이라도 궁수는 경갑, 마법사는 로브(content.ts CLS.arm 이름) */
+export const ARM_CAP                         = { archer: 1, mage: 0 };
+export const armClass = (id         , cls         ) => Math.min((ARM[id || 'none'] ?? ARM.none).cls, ARM_CAP[cls || ''] ?? 3)                   ;
+export const armMove = (id         , cls         ) => ARM_MOVE[armClass(id, cls)];
+
+// 장비 특성 → 몸 동작 수치 (설계 docs/design/15-motion.md). 그림·three 와 분리된 순수 함수.
+// 새 장비는 WEP·ARM 표에 무게·길이·손잡이·갑옷 등급만 넣으면 칼질 빠르기·멈춤·흔들림·걸음이 저절로 정해진다.
+// lab/3d/motion/motion3d.js 는 src/data/heft.ts + 이 파일에서 타입만 지운 사본(tools/art/k3d/labjs.mjs, 단위 시험이 같은지 확인).
+
 
 const clamp = (v        , a        , b        ) => Math.max(a, Math.min(b, v));
 
@@ -77,11 +97,11 @@ export function swingPhase(s       , m          , t        )         {
 /** 닿는 순간(초) */
 export const contactAt = (s       ) => s.wind + s.strike;
 
-/** 갑옷 등급 → 걸음 느낌. moveMul 은 게임 이동 속도 제안값(게임 규칙이라 승인 전에는 화면에만 씀) */
+/** 갑옷 등급 → 걸음 느낌. moveMul 은 게임 이동 속도 배율(heft.ts ARM_MOVE, 게임과 같은 값) */
                                                                                                     
 export function gaitOf(a          )       {
   const c = a.cls;
-  return { bob: 1 + .22 * c, armSwing: 1 - .15 * c, lean: 1.8 * c, turn: 1 - .12 * c, moveMul: 1 - .04 * c };
+  return { bob: 1 + .22 * c, armSwing: 1 - .15 * c, lean: 1.8 * c, turn: 1 - .12 * c, moveMul: ARM_MOVE[c] };
 }
 
 /** 발 미끄러짐 없는 재생 배율: 게임 이동 속도 ÷ 동작이 배율 1 일 때 발이 땅을 미는 속도 */

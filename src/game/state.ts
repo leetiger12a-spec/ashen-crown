@@ -2,6 +2,7 @@
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
+import { wepTempo, armMove } from '../data/heft';
 import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
@@ -61,6 +62,10 @@ export const atk = () => (P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats
 /** 14c 장비 1단 가속(질풍 반지·물결 목걸이) */
 export const gearHaste = () => SLOTS.some(k => P[k] && IT[P[k]!.id].haste);
 export const spd = () => speedOf(P.bufs, gearHaste(), P.slowT);
+/** 갑옷 무게로 정한 이동 배율(15 설계서 3-3). 가속·둔화(spd().mv)와 곱한다 */
+export const armMv = () => armMove(P.arm?.id, P.cls);
+/** 근접 기본 공격 주기 배율: 단검 빠르게·대검 느리게, 한 번 피해에도 같은 배율을 곱해 초당 피해는 그대로(15 설계서 3-2) */
+export const wepK = () => cls().proj ? 1 : wepTempo(P.wep?.id);
 export const def = () => stats().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
 export function applyClass() { WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
@@ -85,6 +90,8 @@ export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | nu
 let uid = 1;
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+/** 방어를 뺀 뒤 피해에 배율(무기 빠르기 보정) */
+const scaleHit = (r: { v: number; cr: boolean }, k: number) => k === 1 ? r : { v: Math.max(1, Math.round(r.v * k)), cr: r.cr };
 const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) - d; const cr = Math.random() < .1; if (cr) v *= 1.6; return { v: Math.max(1, Math.round(v)), cr }; };
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
@@ -440,7 +447,7 @@ function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) delete P.bufs[k]; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
-  const SPD = MOVE.base * sp.mv;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
+  const mvK = sp.mv * armMv(), SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;
     let wx = input.kx + input.ky, wy = input.ky - input.kx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
@@ -467,9 +474,10 @@ function upPlayer(dt: number) {
         const c = cls();
         if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
         else if (P.cd <= 0) {
-          P.cd = c.cd / sp.as; P.swing = P.swT = (c.proj ? .35 : ATK.T) / sp.as;
+          const k = wepK();
+          P.cd = c.cd * k / sp.as; P.swing = P.swT = (c.proj ? .35 : ATK.T * k) / sp.as;
           if (c.proj) { const pk = c.proj; later(.12 / sp.as, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
-          else { later((ATK.HIT - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, roll(atk(), m.d.def), true); }); }
+          else { later(Math.max(0, ATK.HIT * k - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT * k / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, scaleHit(roll(atk(), m.d.def), k), true); }); }
         }
       }
     }
@@ -479,7 +487,7 @@ function upPlayer(dt: number) {
       if (d > .01) P.dir = dirOf(dx, dy); P.mv = true;
     }
   }
-  if (P.mv) P.walk += dt * sp.mv;
+  if (P.mv) P.walk += dt * mvK;
   if (P.auto) autoHunt(dt);
   if (P.npc && dist(P, NPC) < 1.5) { P.npc = false; P.path = []; hooks.event('talk'); if (!P.qAuto) hooks.shop(); }
   for (let i = loots.length - 1; i >= 0; i--) if (dist(P, loots[i]) < .6) pickLoot(i);

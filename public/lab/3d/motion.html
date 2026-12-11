@@ -34,7 +34,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { SAN, clipOf, footSpeed as footSpeed0 } from './motion/lab.js';
 const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
 const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), FS.get(c));
-import { WEP, ARM, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js';
+import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js';
 
 const P = new URLSearchParams(location.search);
 const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'code' };
@@ -129,7 +129,7 @@ let tick = () => {};
 
 if (S.mode === 'atk') {
   // 지금(v11 재생 규칙) + 단검·장검·대검. 앞에 허수아비, 칼이 닿는 순간 번쩍·흔들림·먼지
-  const W8 = [['old', '지금 동작', 'sword'], ['dagger', '단검', 'dagger'], ['sword', '장검(한손)', 'sword'], ['great', '대검(양손)', 'great']];
+  const W8 = [['old', '예전 동작', 'sword'], ['dagger', '단검', 'dagger'], ['sword', '장검(한손)', 'sword'], ['great', '대검(양손)', 'great']];
   const yaw = .9;   // 오른쪽 앞을 보게(칼 궤적이 잘 보임)
   W8.forEach(([k, t, w], i) => {
     const [x, z] = grid(W8.length, i), u = unit(x, z, yaw, t); u.k = k; u.w = w; u.t = -.4 - i * .15;
@@ -142,7 +142,7 @@ if (S.mode === 'atk') {
       sw = { old: true, L, c, h, ts1, st, ts2, total: h + (L - c) / ts2 };
       u.line = `일정한 빠르기 · 닿기 ${h.toFixed(2)}초 · 멈춤 없음`;
     } else {
-      sw = swingOf(WEP[w]); if (S.fit) sw = fitSwing(sw, GAME.swT * GAME.contact, Math.max(GAME.swT, GAME.cd));
+      sw = swingOf(WEP[w]); if (S.fit) { const k = wepTempo(w); sw = fitSwing(sw, GAME.swT * GAME.contact * k, Math.max(GAME.swT, GAME.cd) * k); }   // 게임: 무기 빠르기 배율 k
       u.line = `들기 ${sw.wind.toFixed(2)} · 내려치기 ${sw.strike.toFixed(2)}\n멈춤 ${sw.hold.toFixed(2)} · 회수 ${sw.rec.toFixed(2)}초`;
     }
     u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', OLD.idle, 0);
@@ -167,15 +167,15 @@ if (S.mode === 'atk') {
 } else if (S.mode === 'walk') {
   // 지금(WALK_T 로 고정한 배율) vs 발 맞춤(가죽·판금). 땅이 게임 이동 속도로 흐르고, 미끄러짐을 cm 로 잰다
   const oldF = footSpeed(base, OLD.walk, SkeletonUtils), wc = walkNew(), newF = wc === OLD.walk ? oldF : footSpeed(base, wc, SkeletonUtils);
-  const L3 = [['old', '지금 동작', 'leather'], ['leather', '가죽 갑옷', 'leather'], ['plate', '판금 갑옷', 'plate']];
+  const L3 = [['old', '예전 동작', 'leather'], ['leather', '가죽 갑옷', 'leather'], ['plate', '판금 갑옷', 'plate']];
   const strips = [];
   L3.forEach(([k, t, a], i) => {
     const x = (i - 1) * 2.4, u = unit(x, 0, 0, t); u.k = k; u.g = gaitOf(ARM[a]);
-    const sp = GAME.move * (k === 'plate' ? u.g.moveMul : 1), F = k === 'old' ? oldF : newF, clip = k === 'old' ? OLD.walk : wc;
+    const sp = GAME.move * (k === 'old' ? 1 : u.g.moveMul), F = k === 'old' ? oldF : newF, clip = k === 'old' ? OLD.walk : wc;
     const ts = k === 'old' ? Math.max(.6, Math.min(2.2, clip.duration / GAME.walkT)) : strideRate(sp, F.speed) * (1 - (u.g.bob - 1) * .15);   // 무거우면 같은 속도를 조금 더 큰 보폭·느린 발놀림으로
     const slip = Math.abs(sp - ts * F.speed), stepT = clip.duration / ts / 2, cm = slip * stepT * F.stance * 2 * 100;
     u.sp = sp; to(u, 'walk', clip, 0, false, ts);
-    u.line = `속도 ${sp.toFixed(2)} m/초${k === 'plate' ? '(제안)' : ''} · 걸음 ${stepT.toFixed(2)}초\n발 미끄러짐 약 ${cm.toFixed(0)}cm/걸음`;
+    u.line = `속도 ${sp.toFixed(2)} m/초 · 걸음 ${stepT.toFixed(2)}초\n발 미끄러짐 약 ${cm.toFixed(0)}cm/걸음`;
     // 이 사람 밑에서만 흐르는 땅 띠
     const t2 = tex.clone(); t2.needsUpdate = true; t2.repeat.set(1, 8);
     const st = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 12), new THREE.MeshStandardMaterial({ map: t2, roughness: 1, color: 0xd8d0c0 })); st.rotation.x = -Math.PI / 2; st.position.set(x, .01, 0); st.receiveShadow = true; scene.add(st);
@@ -194,7 +194,7 @@ if (S.mode === 'atk') {
 } else {
   // 이어짐: 대기 → 걷기 → 칼질 → 걷기 → 대기 → 맞음 → 대기 → 쓰러짐. 지금(모두 .15초 섞기·일정한 칼질) vs 새(상황별 섞기 + 장검 칼질)
   const PLAN = [['idle', 1], ['walk', 1.6], ['atk', 0], ['walk', 1.2], ['idle', .8], ['hit', .5], ['idle', 1], ['die', 1.6], ['idle', .6]];
-  [['old', '지금 동작'], ['new', '새 이어짐']].forEach(([k, t], i) => { const u = unit((i - .5) * 2.6, 0, .5, t); u.k = k; u.i = 0; u.t = 0; u.d = 0; U.push(u); });
+  [['old', '예전 동작'], ['new', '새 이어짐']].forEach(([k, t], i) => { const u = unit((i - .5) * 2.6, 0, .5, t); u.k = k; u.i = 0; u.t = 0; u.d = 0; U.push(u); });
   const swd = swingOf(WEP.sword);
   tick = dt => {
     for (const u of U) {
@@ -223,7 +223,7 @@ msg.textContent = '';
 
 // FPS·정보
 const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
-infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '모두 게임 시간(판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초)에 맞춤' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (S.src === 'data' ? '\n새 동작: 옮긴 자료' : '\n새 동작: 지금 동작 + 새 시간표');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (S.src === 'data' ? '\n새 동작: 옮긴 자료' : '\n새 동작: 지금 동작 + 새 시간표');
 let frames = 0, acc = 0, last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;
