@@ -92,7 +92,7 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m2`)).json()); })); } } catch { DATA = null; }
+try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m3`)).json()); })); } } catch { DATA = null; }
 if (DATA) grp('새 동작', 'src', [['data', 'KayKit 옮김'], ['code', '지금 동작 다듬기']], opts);
 if (!DATA) S.src = 'code';
 const NEW = S.src === 'data' && DATA ? DATA : OLD;

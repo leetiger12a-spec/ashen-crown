@@ -53,19 +53,19 @@
  "atk_1h": {
   "name": "atk_1h",
   "src": "Melee_1H_Attack_Chop",
-  "fps": 30.0,
-  "n": 33,
+  "fps": 30.48066,
+  "n": 27,
   "loop": false,
-  "raise": 0.5,
-  "contact": 0.625
+  "raise": 0.625,
+  "contact": 0.781
  },
  "atk_2h": {
   "name": "atk_2h",
   "src": "Melee_2H_Attack_Chop",
-  "fps": 30.0,
-  "n": 50,
+  "fps": 29.7619,
+  "n": 36,
   "loop": false,
-  "raise": 0.367,
-  "contact": 0.531
+  "raise": 0.51,
+  "contact": 0.737
  }
 }
