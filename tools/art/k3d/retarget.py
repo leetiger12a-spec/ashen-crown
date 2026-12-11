@@ -216,6 +216,10 @@ def run(src_p, tgt_p, out, cfg):
             elif b in M:
                 D = qmul(qmul(yaw[None], qmul(GR[M[b]], qinv(SR[M[b]][0])[None])), qinv(yaw)[None])
                 G[b] = qmul(D, qmul(O[b], TR[i][0])[None])
+                gc = cfg.get('grip', {}).get(b)
+                if gc and 'src_bone' in gc:   # 사람 비율 원본(Mixamo): 칸마다 기사 칼날 축을 원본 손이 쥔 칼날 방향(src_axis)에 맞춘다
+                    want = qrot(yaw[None], qrot(GR[S.idx[gc['src_bone']]], np.repeat(np.array(gc['src_axis'], float)[None], n, 0)))
+                    G[b] = qmul(qbetween_n(qrot(G[b], np.repeat(np.array(gc['axis'], float)[None], n, 0)), want), G[b])
             else: G[b] = qmul(pw, Tg.r0[i][None])
             l = qmul(qinv(pw), G[b]); l *= np.sign(l[:, 3:4] + 1e-12); L[b] = l / np.linalg.norm(l, axis=1, keepdims=True)
         # 엉덩이 위치: 원본 변화 × 키 비율, 대상 부모 공간으로

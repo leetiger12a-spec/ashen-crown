@@ -19,7 +19,8 @@ const load = async (f: string): Promise<{ root: THREE.Object3D, clips: THREE.Ani
 };
 let root: THREE.Object3D | null = null; const clips: THREE.AnimationClip[] = [];
 for (const f of ins) {
-  const r = await load(f); root ??= r.root;
+  let r; try { r = await load(f); } catch (e) { console.warn(f, '읽기 실패, 건너뜀:', (e as Error).message); continue; }  // 몇몇 Mixamo FBX 는 FBXLoader 가 못 읽는다
+  root ??= r.root;
   const nm = basename(f, extname(f)).replace(/[^\p{L}\p{N}_ -]/gu, '').trim();
   r.clips.forEach((c, i) => { c.name = r.clips.length > 1 ? `${nm}_${c.name || i}` : nm; clips.push(c); });
   console.log(f, '동작', r.clips.map(c => `${c.name} ${c.duration.toFixed(2)}초`).join(', '));
