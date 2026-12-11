@@ -41,10 +41,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m6';
+import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m7';
 const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
 const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), FS.get(c));
-import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m6';
+import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m7';
 
 const P = new URLSearchParams(location.search);
 const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
@@ -94,13 +94,15 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json?v=m6', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m6`)).json()); })); } } catch { DATA = null; }
+try { const r = await fetch('motion/clips/index.json?v=m7', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m7`)).json()); })); } } catch { DATA = null; }
 if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
 // 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
 if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
 if (S.src.startsWith('mx') && !DATA?.mx_atk_2h_a) S.src = 'data';
 // Mixamo 고르면 걷기·달리기도 그 무기의 Mixamo 동작으로(대검 달리기는 앞뒤가 어긋나 아직 뺌)
 const MX = { mx: '2h', mx1: '1h' }[S.src];
+// 사용자가 고른 칼질(12-11): 장검 2번 = Mixamo 1, 대검 4번 = Mixamo 3. 이어짐에서 같은 묶음의 대기·걷기·맞음·쓰러짐과 함께 씀
+const PICK = { '1h': 'mx_atk_1h_a', '2h': 'mx_atk_2h_c' };
 if (MX && DATA) { DATA.kkIdle = DATA.idle; DATA.walk = DATA['mx_walk_' + MX] ?? DATA.walk; DATA.run = MX === '1h' ? DATA.mx_run_1h : null; }
 if (!DATA) S.src = 'code';
 const NEW = S.src !== 'code' && DATA ? DATA : OLD;
@@ -178,8 +180,8 @@ let tick = () => {};
 if (S.mode === 'atk') {
   // 지금(v11 재생 규칙) + 단검·장검·대검. 앞에 허수아비, 칼이 닿는 순간 번쩍·흔들림·먼지
   // Mixamo 고르면: KayKit 한 가지 + Mixamo 다섯 가지(사람 동작 잡기 자료)
-  const W8 = S.src === 'mx' ? [['kk', '대검 KayKit', 'great'], ...['a', 'b', 'c', 'd', 'f'].map((x, i) => ['mx_atk_2h_' + x, '대검 Mixamo ' + (i + 1), 'great'])]
-    : S.src === 'mx1' ? [['kk', '장검 KayKit', 'sword'], ...['a', 'b', 'c', 'e', 'f'].map((x, i) => ['mx_atk_1h_' + x, '장검 Mixamo ' + (i + 1), 'sword'])]
+  const W8 = S.src === 'mx' ? [['kk', '대검 KayKit', 'great'], ...['a', 'b', 'c', 'd', 'f'].map((x, i) => ['mx_atk_2h_' + x, '대검 Mixamo ' + (i + 1) + (x === 'c' ? ' (고름)' : ''), 'great'])]
+    : S.src === 'mx1' ? [['kk', '장검 KayKit', 'sword'], ...['a', 'b', 'c', 'e', 'f'].map((x, i) => ['mx_atk_1h_' + x, '장검 Mixamo ' + (i + 1) + (x === 'a' ? ' (고름)' : ''), 'sword'])]
     : [['old', '예전 동작', 'sword'], ['dagger', '단검', 'dagger'], ['sword', '장검(한손)', 'sword'], ['great', '대검(양손)', 'great']];
   const MXC = k => k === 'kk' ? atkOf(S.src === 'mx' ? 'great' : 'sword') : DATA?.[k];
   const yaw = .9;   // 허수아비 쪽(오른쪽 앞, 칼 궤적이 잘 보임)
@@ -248,15 +250,18 @@ if (S.mode === 'atk') {
 } else {
   // 이어짐: 대기 → 걷기 → 칼질 → 걷기 → 대기 → 맞음 → 대기 → 쓰러짐. 지금(모두 .15초 섞기·일정한 칼질) vs 새(상황별 섞기 + 장검 칼질)
   const PLAN = [['idle', 1], ['walk', 1.6], ['atk', 0], ['walk', 1.2], ['idle', .8], ['hit', .5], ['idle', 1], ['die', 1.6], ['idle', .6]];
-  [['old', '예전 동작'], ['new', '새 이어짐']].forEach(([k, t], i) => { const u = unit((i - .5) * 2.6, 0, .5, t); u.k = k; u.i = 0; u.t = 0; u.d = 0; U.push(u); });
-  const swd = swingOf(WEP.sword);
+  // Mixamo 고르면 새 쪽은 고른 칼질 + 같은 묶음(장검=칼·방패, 대검=대검)의 대기·걷기·맞음·쓰러짐
+  const mxOf = st => MX && DATA?.[st === 'atk' ? PICK[MX] : 'mx_' + st + '_' + MX];
+  const ww = MX === '2h' ? 'great' : 'sword';
+  [['old', '예전 동작', 'sword'], ['new', MX ? `Mixamo ${MX === '2h' ? '대검' : '장검'} 묶음` : '새 이어짐', ww]].forEach(([k, t, w], i) => { const u = unit((i - .5) * 2.6, 0, .5, t, baseOf(w)); u.k = k; u.i = 0; u.t = 0; u.d = 0; U.push(u); });
+  const swd = swingOf(WEP[ww]);
   tick = dt => {
     for (const u of U) {
-      const [st, dur] = PLAN[u.i], clip = st === 'walk' ? (u.k === 'new' ? walkNew() : OLD.walk) : st === 'atk' ? (u.k === 'new' ? atkOf('sword') : OLD.atk) : (u.k === 'new' ? clipNew(st) : OLD[st]);
+      const [st, dur] = PLAN[u.i], clip = (u.k === 'new' && mxOf(st)) || (st === 'walk' ? (u.k === 'new' ? walkNew() : OLD.walk) : st === 'atk' ? (u.k === 'new' ? atkOf(ww) : OLD.atk) : (u.k === 'new' ? clipNew(st) : OLD[st]));
       if (u.t === 0) {
         const once = st !== 'idle' && st !== 'walk', fade = u.k === 'old' ? (st === 'atk' ? .08 : .15) : fadeOf(u.cur || 'idle', st);
         const ts = st === 'walk' ? (u.k === 'old' ? clip.duration / GAME.walkT : strideRate(GAME.move, footSpeed(base, clip, SkeletonUtils).speed)) : st === 'atk' && u.k === 'new' ? 0 : 1;
-        to(u, st, clip, fade, once, ts); u.d = st === 'atk' ? (u.k === 'new' ? swingTotal(swd) : clip.duration) : dur; u.hit = false;
+        to(u, st, clip, fade, once, ts); u.d = st === 'atk' ? (u.k === 'new' ? swingTotal(swd) : clip.duration) : once && u.k === 'new' && MX ? Math.max(dur, clip.duration + .3) : dur; u.hit = false;
       }
       u.t += dt;
       if (st === 'atk' && u.k === 'new') u.curA.time = swingPhase(swd, marksOf(clip), u.t) * clip.duration;
