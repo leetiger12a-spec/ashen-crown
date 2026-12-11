@@ -86,7 +86,7 @@
      "note": "지금처럼 색조만"
     }
    ],
-   "note": "날개 뼈대 틀 새로 필요"
+   "note": "날개 틀 있음(rigmon.py wing, fly 동작 포함)"
   },
   {
    "id": "skel",
@@ -192,7 +192,7 @@
    "height": 1.86,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, castle wraith, translucent pale blue ghost in tattered hooded shroud, skeletal hands, lower body fading into mist, floating above ground, full body front view, arms hanging slightly away from body, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "다리 없는 뜬 몸: 사람 뼈대에서 다리 빼고 위아래 흔들기"
+   "note": "뜬 몸 틀 있음(rigmon.py float)"
   },
   {
    "id": "wolf",
@@ -209,7 +209,7 @@
      "note": "잿불 새끼늑대(동료): 작게 + 색조"
     }
    ],
-   "note": "네발 뼈대 틀 새로 필요"
+   "note": "네발 틀 있음(rigmon.py quad)"
   },
   {
    "id": "rat",
@@ -228,7 +228,7 @@
    "height": 0.6,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, green jelly slime, glossy translucent green blob with small bubbles inside, simple dome shape, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "뼈대 없이 늘었다 줄었다(눌림) 동작"
+   "note": "젤리 틀 있음(rigmon.py blob: 늘었다 줄었다)"
   },
   {
    "id": "obsid",
@@ -238,7 +238,7 @@
    "height": 1.4,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, obsidian scorpion, giant scorpion made of black volcanic glass with glowing orange cracks, raised stinger tail, big pincers, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "지금은 골렘 시트 공유. 전갈 뼈대 틀 필요, 맨 나중"
+   "note": "지금은 골렘 시트 공유. 전갈 틀 있음(rigmon.py scorp)"
   },
   {
    "id": "merchant",
