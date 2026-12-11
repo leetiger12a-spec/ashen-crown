@@ -1,0 +1,71 @@
+{
+ "idle": {
+  "name": "idle",
+  "src": "Idle_A",
+  "fps": 30.0,
+  "n": 33,
+  "loop": true,
+  "speed": -0.0
+ },
+ "hit": {
+  "name": "hit",
+  "src": "Hit_A",
+  "fps": 30.0,
+  "n": 21,
+  "loop": false,
+  "raise": 0.15,
+  "contact": 0.3
+ },
+ "die": {
+  "name": "die",
+  "src": "Death_A",
+  "fps": 30.0,
+  "n": 25,
+  "loop": false,
+  "raise": 0.333,
+  "contact": 0.625
+ },
+ "walk": {
+  "name": "walk",
+  "src": "Walking_A",
+  "fps": 30.0,
+  "n": 33,
+  "loop": true,
+  "speed": 3.512
+ },
+ "run": {
+  "name": "run",
+  "src": "Running_A",
+  "fps": 30.0,
+  "n": 25,
+  "loop": true,
+  "speed": 8.21
+ },
+ "atk_dagger": {
+  "name": "atk_dagger",
+  "src": "Melee_1H_Attack_Stab",
+  "fps": 30.0,
+  "n": 49,
+  "loop": false,
+  "raise": 0.18,
+  "contact": 0.3
+ },
+ "atk_1h": {
+  "name": "atk_1h",
+  "src": "Melee_1H_Attack_Chop",
+  "fps": 30.0,
+  "n": 33,
+  "loop": false,
+  "raise": 0.5,
+  "contact": 0.625
+ },
+ "atk_2h": {
+  "name": "atk_2h",
+  "src": "Melee_2H_Attack_Chop",
+  "fps": 30.0,
+  "n": 50,
+  "loop": false,
+  "raise": 0.367,
+  "contact": 0.531
+ }
+}

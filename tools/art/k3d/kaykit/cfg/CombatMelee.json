@@ -1,0 +1,1 @@
+{"clips": {"Melee_1H_Attack_Stab": {"as": "atk_dagger", "loop": false, "raise": 0.18, "contact": 0.3}, "Melee_1H_Attack_Chop": {"as": "atk_1h", "loop": false}, "Melee_2H_Attack_Chop": {"as": "atk_2h", "loop": false}}}
