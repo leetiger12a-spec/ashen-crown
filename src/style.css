@@ -78,6 +78,7 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .m-mis::after { content: '✓'; position: absolute; inset: 0; text-align: center; font: 700 calc(var(--u) * 16px)/calc(var(--u) * 22px) sans-serif; color: #2a6a3a }
 .m-col { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e9d0ff, #8a4ad0 60%, #3a1a5a); box-shadow: 0 0 10px #c77dff88 }
 .m-sk { border-radius: 50%; background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%) }
+.m-chr { background: radial-gradient(circle at 50% 30%, #e8c98a 21%, transparent 23%), radial-gradient(ellipse 48% 34% at 50% 100%, #c8975a 97%, transparent 100%) }   /* 캐릭터 선택: 머리·어깨 */
 .m-bag { border-radius: 40% 40% 30% 30%; background: radial-gradient(circle at 40% 35%, #c8975a, #5a3a20) }
 .m-help::after { content: '?'; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--gold); text-align: center; font: 400 calc(var(--u) * 16px)/calc(var(--u) * 20px) 'Black Han Sans', sans-serif; color: var(--gold) }
 .mmrow { display: flex; align-items: flex-start; gap: 6px }

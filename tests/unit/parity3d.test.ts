@@ -1,6 +1,7 @@
 // 3D 를 2D 와 맞추는 규칙: 지역 알갱이, 화질 단계, 30 FPS 제한, 순간이동 판정
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, swingPlan, SWORD_X, ATK_CONTACT, lungeOf } from '../../src/render3d/parity3d.ts';
 
 test('지역 알갱이: 2D 와 같은 지역에만', () => {
@@ -79,4 +80,10 @@ test('가림 실루엣: 범위 안 가까운 몬스터 n 마리', async () => {
   assert.deepEqual([...xrayPick([5, 30, 1, Infinity, 3, 21], 22, 3)].sort(), [0, 2, 4]);
   assert.deepEqual([...xrayPick([5, 1], 22, 0)], []);
   assert.deepEqual([...xrayPick([25, 40], 22, 6)], []);
+});
+
+test('오른쪽 위 메뉴에 가방·캐릭터 선택 단추(3D·2D 공용, 사용자 12-12 "캐릭터 바꾸는게 없는거 같은데")', () => {
+  const h = readFileSync('index.html', 'utf8'), menu = h.slice(h.indexOf('<div class="menu">'), h.indexOf('</div>', h.indexOf('<div class="menu">')));
+  for (const v of ['inv', 'slot', 'sound']) assert.match(menu, new RegExp(`data-a="p" data-v="${v}"`), v + ' 단추 없음');
+  assert.match(readFileSync('src/main.ts', 'utf8'), /if \(pmode === 'slot'\)/, '캐릭터 선택 창');
 });
