@@ -1,5 +1,5 @@
 // 브라우저 회귀 테스트 (07-test-automation.md 2장)
-import { test, before, after } from 'node:test';
+import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
@@ -9,6 +9,8 @@ import { need, BAL_VER } from '../../src/data/balance.ts';
 let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
 after(async () => { await b?.close(); stopServer(); });
+// 실패한 테스트는 마지막 줄(context.close)까지 못 가서 게임 화면이 뒤에서 계속 돈다 → 다음 테스트가 모두 느려지고 줄줄이 시간 초과. 테스트마다 남은 화면을 닫는다
+afterEach(async () => { for (const c of b?.contexts() ?? []) await c.close().catch(() => {}); });
 
 test('새 게임: 오류 없이 시작하고 몇 초 진행해도 오류 0', async () => {
   const { page, errs } = await open(b, null);
