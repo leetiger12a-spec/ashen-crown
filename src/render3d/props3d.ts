@@ -1,0 +1,101 @@
+// 실시간 3D 마을·소품(2단계): 집(지붕·문·밤에 켜지는 창), 분수, 화로, 가로등, 지하 횃불, 포털, 마을 사람.
+// 모양은 고유(오마쥬 원칙). 마을 사람은 3단계 모델 전까지 2D 그림을 세운 판(늘 카메라를 봄).
+import * as THREE from 'three';
+import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } from '../world/map';
+import { HERO } from '../render/hero';
+import { PX, type Fx3D } from './fx3d';
+import type { Src } from './light3d';
+
+const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+export interface Folk3 { s: THREE.Sprite; i: number }
+
+export class Props3D {
+  srcs: Src[] = [];
+  folk: Folk3[] = [];
+  private win: THREE.MeshStandardMaterial;
+  private flames: { x: number; y: number; h: number; big: boolean }[] = [];
+  private gates: { x: number; y: number; m: THREE.Mesh }[] = [];
+  private fount: { x: number; y: number }[] = [];
+  private acc = 0;
+
+  private sc: THREE.Scene;
+  constructor(sc: THREE.Scene) {
+    this.sc = sc;
+    const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
+    this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
+    const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0x7a3b2a, .8), stone = std(0x8f877b), dark = std(0x2a1e16);
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
+      const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = shadow; o.receiveShadow = true; this.sc.add(o); return o;
+    };
+    // 집: 2x2 칸(x..x+1, y..y+1) → 회벽 + 기둥 + 네모뿔 지붕 + 문 + 창(밤에 불빛)
+    for (const h of houses) {
+      const cx = h.x + 1, cy = h.y + 1, v = h.v;
+      add(new THREE.BoxGeometry(1.9, 1.7, 1.9).translate(0, .85, 0), plaster, cx, 0, cy);
+      for (const [ox, oy] of [[-.95, -.95], [.95, -.95], [-.95, .95], [.95, .95]]) add(new THREE.BoxGeometry(.16, 1.75, .16).translate(0, .875, 0), timber, cx + ox, 0, cy + oy);
+      add(new THREE.BoxGeometry(2.0, .14, 2.0), timber, cx, 1.74, cy);
+      add(new THREE.ConeGeometry(1.75, 1.25 + (v % 2) * .25, 4).translate(0, .62, 0), roof, cx, 1.8, cy, Math.PI / 4);
+      add(new THREE.BoxGeometry(.5, .95, .06), dark, cx + .3, .48, cy + .96, 0, false);   // 문(카메라 쪽 남면)
+      add(new THREE.BoxGeometry(.4, .34, .06), this.win, cx - .45, 1.05, cy + .96, 0, false);
+      add(new THREE.BoxGeometry(.06, .34, .4), this.win, cx + .96, 1.05, cy, 0, false);
+      add(new THREE.CylinderGeometry(.12, .14, .7, 6).translate(0, .35, 0), stone, cx + .55, 2.1, cy - .45);   // 굴뚝
+      this.srcs.push({ x: cx + .2, y: cy + 1.4, h: 1.2, c: 0xffa848, r: 5, a: .6, night: true, flick: 0 });
+    }
+    // 분수(FO 칸)
+    for (let i = 0; i < map.length; i++) if (map[i] === Tl.FO) {
+      const x = i % W + .5, y = Math.floor(i / W) + .5;
+      add(new THREE.CylinderGeometry(1.05, 1.15, .4, 20).translate(0, .2, 0), stone, x, 0, y);
+      add(new THREE.CylinderGeometry(.95, .95, .05, 20), new THREE.MeshStandardMaterial({ color: 0x3f7890, roughness: .15, metalness: .2, transparent: true, opacity: .85 }), x, .37, y, 0, false);
+      add(new THREE.CylinderGeometry(.12, .2, 1.1, 8).translate(0, .55, 0), stone, x, 0, y);
+      add(new THREE.CylinderGeometry(.42, .2, .18, 12), stone, x, 1.1, y);
+      this.fount.push({ x, y });
+    }
+    // 화로(늘 켜짐), 가로등(밤), 지하 벽 횃불(늘)
+    for (const p of townProps) if (p.k === 'brazier') {
+      add(new THREE.CylinderGeometry(.09, .14, .55, 6).translate(0, .27, 0), timber, p.x, 0, p.y);
+      add(new THREE.CylinderGeometry(.32, .18, .22, 10).translate(0, .11, 0), std(0x3a3430, .5), p.x, .55, p.y);
+      add(new THREE.SphereGeometry(.18, 8, 6), std(0xff7a2a, .5, 2), p.x, .78, p.y, 0, false);
+      this.srcs.push({ x: p.x, y: p.y, h: 1.1, c: 0xff9040, r: 7, a: 1, night: false, flick: 1 }); this.flames.push({ x: p.x, y: p.y, h: .8, big: true });
+    } else {   // 화단
+      add(new THREE.BoxGeometry(1.4, .25, .9).translate(0, .12, 0), stone, p.x, 0, p.y);
+      for (let k = 0; k < 6; k++) add(new THREE.SphereGeometry(.16, 6, 5), std([0xd85a6a, 0xe8c15a, 0xb07ad8][k % 3], .8), p.x - .5 + k * .2, .3, p.y + (k % 2 - .5) * .3, 0, false);
+    }
+    const lampHead = std(0xffc070, .4, 1.6);
+    for (const l of lamps) {
+      add(new THREE.CylinderGeometry(.05, .07, 2.2, 6).translate(0, 1.1, 0), std(0x2a2826, .5), l.x, 0, l.y);
+      add(new THREE.BoxGeometry(.2, .26, .2), lampHead, l.x, 2.25, l.y, 0, false);
+      this.srcs.push({ x: l.x, y: l.y, h: 2.2, c: 0xffa848, r: 6, a: .9, night: true, flick: 0 });
+    }
+    for (const t of torches) {
+      const x = t.x + .5, y = t.y + 1.06;   // 벽(칸 전체) 남쪽 면에 붙임
+      add(new THREE.CylinderGeometry(.04, .05, .5, 5).translate(0, .25, 0), timber, x, 1.2, y, 0, false);
+      this.srcs.push({ x, y, h: 2.0, c: 0xff8a3a, r: 6, a: .9, night: false, flick: 1 }); this.flames.push({ x, y, h: 1.75, big: false });
+    }
+    // 포털: 빛나는 고리 + 올라가는 빛
+    for (const p of portals) {
+      const m = add(new THREE.TorusGeometry(.7, .06, 8, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }), p.x, .08, p.y, 0, false);
+      this.gates.push({ x: p.x, y: p.y, m }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: 0x7fc8ff, r: 5, a: .7, night: false, flick: 0 });
+    }
+    // 마을 사람: 2D 그림을 세운 판(그림 128px 중 발 위치 HERO.ay)
+    const tl = new THREE.TextureLoader();
+    folk.forEach((f, i) => {
+      const u = NPCS[`../assets/npc/${f.k}.webp`]; if (!u) return;
+      const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: .3 }); const s = new THREE.Sprite(mat);
+      s.center.set(HERO.ax, 1 - HERO.ay); s.scale.setScalar(128 * HERO.scale * PX * 1.15); s.position.set(f.x, 0, f.y); this.sc.add(s); this.folk.push({ s, i });
+      tl.loadAsync(u).then(t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }).catch(() => {});
+      const sh = add(new THREE.CircleGeometry(.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }), f.x, .02, f.y, 0, false); sh.receiveShadow = false;
+    });
+  }
+
+  /** 밤 정도로 창 밝기·판 밝기를 맞추고, 가까운 불꽃·분수·포털 알갱이를 뿜음 */
+  update(dt: number, time: number, night: number, light: number, fx: Fx3D, px: number, py: number) {
+    this.win.emissiveIntensity = .15 + night * 1.6;
+    for (const f of this.folk) (f.s.material as THREE.SpriteMaterial).color.setScalar(light);
+    for (const g of this.gates) { g.m.rotation.y = time * .8; g.m.scale.setScalar(1 + Math.sin(time * 3) * .05); }
+    this.acc += dt; if (this.acc < .05) return; this.acc = 0;
+    const near = (x: number, y: number) => Math.abs(x - px) < 16 && Math.abs(y - py) < 16;
+    for (const f of this.flames) if (near(f.x, f.y)) fx.emit(f.x, f.y, f.h, { n: f.big ? 2 : 1, c: hash(Math.floor(time * 20), f.x | 0, 3) > .5 ? 0xffb040 : 0xff6a20, spd: 8, up: 40, life: .5, size: f.big ? .3 : .2, grow: -.6, spread: f.big ? 8 : 3 });
+    for (const f of this.fount) if (near(f.x, f.y)) fx.emit(f.x, f.y, 1.2, { n: 2, c: 0x9fd8ff, spd: 40, up: 50, life: .7, g: 160, size: .1, spark: true });
+    for (const g of this.gates) if (near(g.x, g.y)) fx.emit(g.x, g.y, .1, { c: 0xbfe4ff, spd: 20, up: 70, life: 1, size: .16, spread: 30, spark: true });
+  }
+}

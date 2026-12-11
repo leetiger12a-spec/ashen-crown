@@ -1,0 +1,44 @@
+// 실시간 3D 효과·낮밤: 게임 효과 종류마다 3D 에서 무언가 보이고(알갱이·고리), 3초 안에 다 사라지는지. 투사체 표시. 낮밤 단계.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { Fx3D, FX_KINDS } from '../../src/render3d/fx3d.ts';
+import { dayPhase } from '../../src/render3d/daynight.ts';
+
+const sample: Record<string, object> = {
+  num: { s: '12', c: '#fff' }, hit: { c: '#ffffff', big: true }, die: { c: '#88aa66' }, enchant: { ok: true }, slash: { dir: 1 },
+  area: { r: 2.5, st: 'meteor' }, warn: { r: 2, t: .8, c: '#ff4040' }, zap: { c: '#c8a0ff' },
+};
+
+test('효과 종류마다 3D 에서 보이고 3초 안에 사라짐', () => {
+  for (const k of FX_KINDS) {
+    if (k === 'num' || k === 'flash') continue;   // 숫자는 글자층, flash 는 화면 전체(main.ts)
+    const fx = new Fx3D(new THREE.Scene());
+    fx.handle({ k, x: 10, y: 10, ...sample[k] } as never);
+    let seen = 0; for (let i = 0; i < 12; i++) { fx.update(1 / 60, []); const a = fx.active(); seen = Math.max(seen, a.parts + a.rings); }
+    assert.ok(seen > 0, `${k}: 아무것도 안 보임`);
+    for (let i = 0; i < 180; i++) fx.update(1 / 60, []);
+    const a = fx.active(); assert.equal(a.parts + a.rings + a.later, 0, `${k}: 3초 뒤에도 남음`);
+  }
+});
+
+test('area(화살비·운석) 은 시간차로 터짐', () => {
+  for (const st of ['rain', 'meteor']) {
+    const fx = new Fx3D(new THREE.Scene()); fx.handle({ k: 'area', x: 0, y: 0, r: 2, st } as never);
+    fx.update(.01, []); assert.ok(fx.active().later > 0, st);
+  }
+});
+
+test('투사체는 화면에 보이고 없어지면 숨음', () => {
+  const fx = new Fx3D(new THREE.Scene());
+  fx.update(1 / 60, [{ x: 1, y: 1, z: 40, t: 0, pk: 'fire' }, { x: 2, y: 2, z: 34, vx: 1, vy: 0, t: 0, pk: 'arrow' }, { x: 3, y: 3, z: 40, vx: 0, vy: 1, t: 0, enemy: true }]);
+  assert.equal(fx.active().proj, 3);
+  fx.update(1 / 60, []); assert.equal(fx.active().proj, 0);
+});
+
+test('낮밤: 2D 와 같은 240초 주기(낮 0, 한밤 1)', () => {
+  assert.equal(dayPhase(60).night, 0);
+  assert.equal(dayPhase(180).night, 1);
+  assert.equal(dayPhase(240 + 60).night, 0);
+  const dusk = dayPhase(240 * .59).night; assert.ok(dusk > 0 && dusk < 1);
+});
