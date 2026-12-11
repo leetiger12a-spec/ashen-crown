@@ -17,7 +17,7 @@
 ## 2. 범위
 - **한다**: 무기·갑옷 속성표, 칼질 4토막 공식, 걸음 보정 공식, 동작 사이 섞기 시간표, 발 미끄러짐 계산, 다른 뼈대 동작을 기사 뼈대로 옮기는 도구(`tools/art/k3d/retarget.py`), 비교 페이지, 단위 시험.
 - **한다(게임 규칙)**: 근접 기본 공격 주기·동작 길이·판정 순간에 무기 배율 k, 한 번 피해에 k(방어를 뺀 뒤), 이동 속도와 걷기 재생에 갑옷 배율, 동료도 주인 걸음을 따름, `tools/balance.ts` 에 같은 배율.
-- **안 한다**: `scene3d.ts` 수정(렌더 핵심 몫), 스킬 공격(돌진 베기·회오리 등) 빠르기, 원거리 직업 공격 빠르기, 발 IK(발을 땅에 고정하는 역운동학, 비용 대비 효과는 끼운 뒤 다시 본다), 유료·계정 필요한 동작 자료(Mixamo 등).
+- **안 한다**: `scene3d.ts` 수정(렌더 핵심 몫), 스킬 공격(돌진 베기·회오리 등) 빠르기, 원거리 직업 공격 빠르기, 발 IK(발을 땅에 고정하는 역운동학, 비용 대비 효과는 끼운 뒤 다시 본다), 원본 Mixamo FBX 를 저장소에 넣는 일(우리 동작 자료로 구운 것만 넣음).
 
 ## 2-1. 오마쥬 요소 / 고유 요소
 - 참고한 감성(장르 공통): 무거운 무기의 예비 동작·타격 정지(hit-stop)·화면 흔들림은 액션 게임 공통 기법.
@@ -27,6 +27,14 @@
 - 동작 자료(쓸 때): KayKit Character Animations(Kay Lousberg, **CC0**, [자료 페이지](https://kaylousberg.itch.io/kaykit-character-animations), 2026-12-11 확인). 애니메이터가 손으로 만든 게임용 동작이고, 동작 촬영(mocap)본은 아니다. 대안 Quaternius Universal Animation Library 1·2(**CC0**, [UAL](https://quaternius.com/packs/universalanimationlibrary.html), [UAL2](https://quaternius.com/packs/universalanimationlibrary2.html)).
 - 옮긴 동작은 `public/lab/3d/motion/clips/<역할>.json`(회전 int16 압축). 역할: idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die.
 - 모델·질감 변화 없음 → `V3D` 그대로.
+
+## 2-3. Mixamo 동작 옮기기(2026-12-11, 승인자 위임)
+- 이유: 사용자 "사람이 하는것 같지가 않아"(KayKit 칼질). 사람 몸으로 찍은 Mixamo 대검·검과 방패 묶음으로 바꿔 본다. 사용자가 받아 드라이브에 올림(대검 52, 검과 방패 51).
+- 원본 FBX 는 `/mnt/project-files/mixamo/{src,ss}`(비공개 작업 폴더)에만 두고 저장소에는 옮긴 동작 JSON(`mx_*.json`)만 넣는다. Mixamo 는 게임 속 사용 무료(약관), 원본 재배포는 안 됨.
+- 도구: `tools/art/k3d/mixamo/build.sh` → `fbx2glb.ts`(FBX 모으기, 긴 꼬리말 FBX 는 `fbxTrim` 으로 잘라 읽음) → `retarget.py`(뼈 방향 맞춤 + 매 프레임 칼날 방향 맞춤, 대검은 두 손 쥐기 0.14) → `public/lab/3d/motion/clips/`. 고를 동작과 이름은 `cfg.json` 한 곳.
+- 비교 화면: `motion.html?src=mx`(대검), `?src=mx1`(장검). 무기마다 KayKit 1 + Mixamo 5.
+- 남은 일: 대검 달리기 앞뒤 뒤집힘(화면에서 뺌), 닿는 순간(contact)·몸 돌림은 게임 넣을 때 동작마다 손으로 정함.
+- 궁수·군주: 3D 모델은 아직 없음. `rig3d.py` 로 만들면 기사와 같은 16뼈라 `build.sh` 의 대상 GLB 만 바꾸면 된다. 군주(장검)는 검과 방패 동작 그대로, 궁수는 왼손 활 쥐기·오른손 시위 당기기가 달라 활 묶음과 `grip` 설정이 따로 필요.
 
 ## 3. 수치표
 기준 파일 `src/render3d/motion3d.ts`. 게임 값: 근접 공격 동작 `ATK.T` **0.6초**, 판정 **0.65**(0.39초), 기사 재사용 **0.85초**, 이동 **3.5칸/초**, 걷기 주기 **0.52초**.
