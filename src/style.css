@@ -176,7 +176,8 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .rotate b { font: 800 22px 'Nanum Myeongjo', serif; color: #f4e4c0 } .rotate small { color: var(--mute) }
 .phone { width: 46px; height: 80px; border: 3px solid var(--gold); border-radius: 9px; animation: turn 2.2s ease-in-out infinite }
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 100% { transform: rotate(-90deg) } }
-/* 세로 휴대폰은 안내 대신 화면 자체를 돌림 (src/rot.ts) */
+/* 세로 휴대폰은 안내 대신 화면 자체를 돌림 (src/rot.ts). 돌린 창은 브라우저 끌기 대신 rotScroll 이 굴림 */
+html.rot .panel { touch-action: none }
 html.rot #game { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg) }
 
 /* 낮은 가로 화면: 로그 줄 수 줄이기 */

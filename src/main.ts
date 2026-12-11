@@ -8,7 +8,7 @@ import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
-import { gp, grect, gsize } from './rot';
+import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import * as AR from './game/arena';
@@ -20,6 +20,7 @@ const { P } = S;
 
 const $ = (id: string) => document.getElementById(id)!;
 const game = $('game'), panel = $('panel'), logEl = $('log');
+rotScroll(panel);
 // ?3d: 실시간 3D 화면 미리보기(1단계). 없으면 지금 2D 그대로. 3D 는 따로 묶음이라 2D 에서는 받지 않음
 const Q3D = new URLSearchParams(location.search).has('3d');
 let scene: Scene = Q3D ? (null as unknown as Scene) : new Scene();
@@ -171,6 +172,7 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100);
     h = `<div class="ph"><h2>설정</h2>${X}</div>
+      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li></ul>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
@@ -178,8 +180,7 @@ function renderPanel() {
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
       <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>` : ''}</ul>
 ${Q3D ? '' : `
-      <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}
-      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li></ul>`;
+      <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
   }
   if (pmode === 'slot') {
     h = `<div class="ph"><h2>캐릭터 선택</h2>${slotPicked ? X : ''}</div><div class="clsrow">${[0, 1, 2].map(i => {
