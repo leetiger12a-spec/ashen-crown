@@ -52,6 +52,7 @@
 | 하늘·먼 산 | 지상 배경 | 코드 | 배경 | (없음) |
 | 땅 높이·절벽 | 전체 | 코드(`height3d.ts`) | 배경 | 평평함 |
 | 땅 그림 섞기 | 전체 | 코드 + `src/assets/ground` 질감 | 렌더 핵심(`terrain3d.ts`), 높이 줄은 배경(`terrainmix.ts`) | 코드 |
+| 땅 질감 그림 만들기 | 전체 | Colab SDXL 노트북 (`tools/art/ground/colab_ground_tiles.ipynb`) | 사용자 실행 → 고른 그림을 `src/assets/ground` 로 | 그림 |
 | 물 표면 | WA 타일 | 코드(`water3d.ts`) | 배경 | 땅 질감 물 |
 | 다리·울타리·성문 | 길·마을 | 코드 | 배경 | (없음) |
 | 던전 바닥·계단·천장 | 던전 | 코드 | 배경 | (없음) |
