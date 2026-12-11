@@ -9,6 +9,7 @@ import { IT } from '../data/defs';
 import { P, NPC, mons, loots, moving, spd, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
+import { upright } from './upright';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
@@ -73,6 +74,7 @@ export class Scene3D {
     await this.buildWorld();
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
+      upright(g.scene);
       g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
       return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
     };
