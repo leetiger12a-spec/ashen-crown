@@ -1,0 +1,156 @@
+// 실시간 3D 효과(2단계): 불꽃 알갱이·고리·투사체. 2D Scene.handleFx 의 종류를 같은 느낌으로 옮김.
+// 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
+import * as THREE from 'three';
+import type { Fx, Proj } from '../game/state';
+
+export const PX = 1 / 32;   // 2D 화면 1픽셀 ≈ 3D 1/32 m(2D 기사 키 약 60px ≈ 1.86m)
+const N = 2400;   // 알갱이 최대 개수(돌려 씀)
+const RINGS = 24;
+
+export interface Emit { n?: number; c: number; spd?: number; up?: number; life?: number; g?: number; size?: number; grow?: number; spark?: boolean; spread?: number }
+const hex = (s: string) => new THREE.Color(s).getHex();
+
+/** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
+export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp'] as const;
+
+const VS = `
+attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
+void main() { vC = color; vA = al; vS = sp; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = sz * scale / -mv.z; gl_Position = projectionMatrix * mv; }`;
+const FS = `
+varying vec3 vC; varying float vA; varying float vS;
+void main() { float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0) discard; float a = vS > .5 ? pow(1.0 - d, 2.5) * 1.6 : (1.0 - d * d); gl_FragColor = vec4(vC * (1.0 + vS * .6), a * vA); }`;
+
+export class Fx3D {
+  shake = 0;
+  private pos = new Float32Array(N * 3); private col = new Float32Array(N * 3); private sz = new Float32Array(N); private al = new Float32Array(N); private sp = new Float32Array(N);
+  private vel = new Float32Array(N * 3); private life = new Float32Array(N); private max = new Float32Array(N); private g = new Float32Array(N); private grow = new Float32Array(N); private s0 = new Float32Array(N);
+  private next = 0; private geo = new THREE.BufferGeometry(); private mat: THREE.ShaderMaterial; private pts: THREE.Points;
+  private rings: { m: THREE.Mesh; t: number; max: number; s0: number; s1: number; a: number }[] = [];
+  private later: { t: number; f: () => void }[] = [];
+  private pm: THREE.Mesh[] = []; private c = new THREE.Color();
+  private ball = new THREE.SphereGeometry(1, 10, 8); private stick = new THREE.BoxGeometry(.035, .035, .6);
+
+  private sc: THREE.Scene;
+  constructor(sc: THREE.Scene) {
+    this.sc = sc;
+    const a = (b: Float32Array, n: number) => new THREE.BufferAttribute(b, n).setUsage(THREE.DynamicDrawUsage);
+    this.geo.setAttribute('position', a(this.pos, 3)); this.geo.setAttribute('color', a(this.col, 3)); this.geo.setAttribute('sz', a(this.sz, 1)); this.geo.setAttribute('al', a(this.al, 1)); this.geo.setAttribute('sp', a(this.sp, 1));
+    this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { scale: { value: 400 } }, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.pts = new THREE.Points(this.geo, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 10; sc.add(this.pts);
+    const rg = new THREE.RingGeometry(.86, 1, 48).rotateX(-Math.PI / 2);
+    for (let i = 0; i < RINGS; i++) {
+      const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      m.visible = false; m.renderOrder = 9; sc.add(m); this.rings.push({ m, t: 0, max: 0, s0: 0, s1: 0, a: 0 });
+    }
+  }
+  /** 화면 높이(px)·시야각 → 알갱이 크기 비율 */
+  resize(h: number, fovDeg: number) { this.mat.uniforms.scale.value = h / (2 * Math.tan(fovDeg * Math.PI / 360)); }
+
+  /** x,y = 지도 칸, h = 땅 위 높이(m). 속도·높이는 2D 픽셀 값 */
+  emit(x: number, y: number, h: number, o: Emit) {
+    const n = o.n ?? 1, sd = (o.spread ?? 0) * PX;
+    for (let k = 0; k < n; k++) {
+      const i = this.next; this.next = (this.next + 1) % N;
+      const a = Math.random() * Math.PI * 2, s = (o.spd ?? 30) * (.4 + Math.random() * .6) * PX;
+      this.pos[i * 3] = x + (Math.random() - .5) * sd; this.pos[i * 3 + 1] = h; this.pos[i * 3 + 2] = y + (Math.random() - .5) * sd;
+      this.vel[i * 3] = Math.cos(a) * s; this.vel[i * 3 + 1] = (o.up ?? 20) * (.5 + Math.random() * .7) * PX; this.vel[i * 3 + 2] = Math.sin(a) * s;
+      this.c.setHex(o.c); this.col[i * 3] = this.c.r; this.col[i * 3 + 1] = this.c.g; this.col[i * 3 + 2] = this.c.b;
+      this.life[i] = 0; this.max[i] = (o.life ?? .8) * (.6 + Math.random() * .6); this.g[i] = (o.g ?? 0) * PX; this.grow[i] = o.grow ?? 0;
+      this.s0[i] = (o.size ?? .25) * (.6 + Math.random() * .7) * (o.spark ? .55 : 1); this.sp[i] = o.spark ? 1 : 0; this.al[i] = 1; this.sz[i] = this.s0[i];
+    }
+  }
+  /** 땅에 퍼지는 고리. s = 반지름(m), max = 초, a = 밝기 */
+  ring(x: number, y: number, c: number, s0: number, s1: number, max: number, a: number, h = .04) {
+    const r = this.rings.find(q => !q.m.visible) ?? this.rings.reduce((p, q) => (q.t / q.max > p.t / p.max ? q : p));
+    (r.m.material as THREE.MeshBasicMaterial).color.setHex(c); r.m.position.set(x, h, y); r.m.visible = true; Object.assign(r, { t: 0, max, s0, s1, a });
+  }
+  private after(sec: number, f: () => void) { this.later.push({ t: sec, f }); }
+
+  handle(f: Fx) {
+    if (f.k === 'num' || f.k === 'flash') return;
+    const { x, y } = f;
+    switch (f.k) {
+      case 'hit': if (f.big) this.shake = Math.max(this.shake, f.c === '#ffd24a' ? 6 : 3); this.emit(x, y, 1.0, { n: f.big ? 14 : 8, c: hex(f.c), spd: 120, up: 60, life: .35, g: 200, size: .18, spark: true }); break;
+      case 'boom': this.emit(x, y, .8, { n: 30, c: 0xff7a2a, spd: 150, up: 80, life: .6, g: 60, size: .5, grow: 1.2 }); this.emit(x, y, .8, { n: 14, c: 0xffe08a, spd: 220, up: 120, life: .45, g: 300, size: .16, spark: true }); this.ring(x, y, 0xff9a50, .2, 1.6, .4, .8); this.shake = Math.max(this.shake, 4); break;
+      case 'die': this.emit(x, y, .5, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(x, y, .7, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
+      case 'lvl': for (let i = 0; i < 4; i++) this.after(i * .12, () => this.emit(x, y, .1, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 })); this.emit(x, y, .1, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); this.ring(x, y, 0x5fffc8, .3, 2.4, .8, 1); break;
+      case 'enchant': this.emit(x, y, 1.0, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
+      case 'slash': {   // 몸 앞 대각선 칼날 궤적 + 섬광
+        for (let i = 0; i < 18; i++) { const t = i / 17 - .5; this.emit(x + t * 1.2, y - t * 1.2 * (f.dir % 2 ? -1 : 1), .9 + t * .8, { c: i % 3 ? 0xffe6a0 : 0xffffff, spd: 20, up: 6, life: .3, size: .22, spark: true }); }
+        this.ring(x, y, 0xffd27a, .2, 1.1, .35, .9); this.shake = Math.max(this.shake, 5); break;
+      }
+      case 'spin':
+        this.ring(x, y, 0x9fe8ff, .3, 2.6, .45, 1); this.ring(x, y, 0xffffff, .2, 2, .3, .6);
+        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; this.emit(x + Math.cos(a) * 1.8, y + Math.sin(a) * 1.8, .6, { c: 0xbff4ff, spd: 40, up: 30, life: .45, size: .2, spark: true }); }
+        this.shake = Math.max(this.shake, 6); break;
+      case 'heal':
+        this.ring(x, y, 0x7fffb0, .2, 1.4, .6, .9);
+        for (let i = 0; i < 4; i++) this.after(i * .1, () => this.emit(x, y, .1, { n: 14, c: 0x7fffb0, spd: 30, up: 120, life: 1, size: .26, spread: 34, g: -20 })); break;
+      case 'quest':
+        this.ring(x, y, 0xffd27a, .3, 3, .9, 1);
+        for (let i = 0; i < 6; i++) this.after(i * .09, () => this.emit(x, y, .1, { n: 20, c: i % 2 ? 0xffd27a : 0xffffff, spd: 24, up: 220, life: 1.2, size: .24, spread: 20, spark: true })); break;
+      case 'zap': this.emit(x, y, .9, { n: 16, c: hex(f.c), spd: 110, up: 50, life: .45, g: 80, size: .22, spark: true }); this.ring(x, y, hex(f.c), .15, .7, .3, .8); break;
+      case 'area':
+        if (f.st === 'meteor') {   // 하늘에서 떨어지는 불덩이 → 0.55초 뒤 폭발
+          this.ring(x, y, 0xff6a2a, f.r * .9, f.r * .9, .55, .9);
+          for (let i = 0; i < 10; i++) this.after(i * .05, () => this.emit(x - 1.5 + i * .15, y - 1.5 + i * .15, 7 - i * .7, { n: 6, c: i % 2 ? 0xffd27a : 0xff6a2a, spd: 20, up: 0, life: .35, size: .6 - i * .03 }));
+          this.after(.55, () => { this.emit(x, y, .2, { n: 50, c: 0xff7a2a, spd: 260, up: 120, life: .7, g: 200, size: .4, spark: true }); this.ring(x, y, 0xffb070, .3, f.r * 1.3, .5, 1); this.shake = Math.max(this.shake, 10); });
+        } else {   // 화살비: 위에서 떨어지는 빛줄기
+          this.ring(x, y, 0xd8ffb0, f.r * .9, f.r * .9, .45, .7);
+          for (let i = 0; i < 26; i++) this.after(i * .014, () => { const a = Math.random() * Math.PI * 2, rr = Math.random() * f.r; this.emit(x + Math.cos(a) * rr, y + Math.sin(a) * rr, 4, { c: 0xf0ffd0, spd: 4, up: -360, life: .32, size: .18, spark: true }); });
+          this.after(.35, () => this.emit(x, y, .1, { n: 24, c: 0xd8ffb0, spd: 120, up: 30, life: .4, g: 120, size: .16, spark: true }));
+        }
+        break;
+      case 'warn': { const c = hex(f.c); this.ring(x, y, c, f.r * .9, f.r * .9, f.t, .55); this.ring(x, y, c, .05, f.r * .9, f.t, .8); break; }
+      case 'warp': this.emit(x, y, .1, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); this.ring(x, y, 0xbfe4ff, .3, 1.4, .6, .9); break;
+    }
+  }
+
+  /** 살아 있는 알갱이·고리·남은 예약 수(시험용) */
+  active() { let n = 0; for (let i = 0; i < N; i++) if (this.al[i] > 0) n++; return { parts: n, rings: this.rings.filter(r => r.m.visible).length, later: this.later.length, proj: this.pm.filter(m => m.visible).length }; }
+
+  update(dt: number, proj: readonly Proj[]) {
+    for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; l.t -= dt; if (l.t <= 0) { this.later.splice(i, 1); l.f(); } }
+    for (let i = 0; i < N; i++) {
+      if (this.al[i] <= 0) continue;
+      const L = (this.life[i] += dt), k = L / this.max[i];
+      if (k >= 1) { this.al[i] = 0; this.sz[i] = 0; continue; }
+      const j = i * 3; this.vel[j + 1] -= this.g[i] * dt;
+      this.pos[j] += this.vel[j] * dt; this.pos[j + 1] = Math.max(.02, this.pos[j + 1] + this.vel[j + 1] * dt); this.pos[j + 2] += this.vel[j + 2] * dt;
+      this.al[i] = k < .15 ? 1 : 1 - (k - .15) / .85; this.sz[i] = this.s0[i] * (1 + this.grow[i] * k);
+    }
+    for (const n of ['position', 'color', 'sz', 'al', 'sp']) (this.geo.getAttribute(n) as THREE.BufferAttribute).needsUpdate = true;
+    for (const r of this.rings) {
+      if (!r.m.visible) continue; r.t += dt; const k = r.t / r.max;
+      if (k >= 1) { r.m.visible = false; continue; }
+      r.m.scale.setScalar(Math.max(.01, r.s0 + (r.s1 - r.s0) * (1 - (1 - k) * (1 - k)))); (r.m.material as THREE.MeshBasicMaterial).opacity = r.a * (1 - k);
+    }
+    this.updProj(proj);
+  }
+
+  /** 투사체: 불덩이·마법은 빛나는 공 + 꼬리 알갱이, 화살·얼음은 진행 방향 막대 */
+  private updProj(proj: readonly Proj[]) {
+    while (this.pm.length < proj.length) {
+      const m = new THREE.Mesh(this.ball, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      m.renderOrder = 11; this.sc.add(m); this.pm.push(m);
+    }
+    this.pm.forEach((m, i) => {
+      const p = proj[i]; m.visible = !!p; if (!p) return;
+      const pk = p.enemy ? (p.pk === 'bolt' || p.pk === 'frost' ? p.pk : 'enemy') : p.pk || 'fire';
+      const C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
+      const h = p.z * PX; m.position.set(p.x, h, p.y); (m.material as THREE.MeshBasicMaterial).color.setHex(C);
+      if (pk === 'arrow' || pk === 'frost') {
+        m.geometry = this.stick; m.scale.setScalar(pk === 'arrow' ? 1 : 1.4);
+        const tx = p.m ? p.m.x : p.x + (p.vx || 0), ty = p.m ? p.m.y : p.y + (p.vy || 0); m.lookAt(tx, h, ty);
+        if (pk === 'frost') this.emit(p.x, p.y, h, { c: 0xbff4ff, spd: 10, up: 4, life: .3, size: .14 });
+      } else {
+        m.geometry = this.ball; m.scale.setScalar(pk === 'enemy' ? .2 : pk === 'bolt' ? .1 : .14);
+        this.emit(p.x, p.y, h, { n: 2, c: pk === 'enemy' ? 0xff4a1a : pk === 'bolt' ? 0xa070ff : 0xff8a2a, spd: 20, up: 10, life: .35, size: pk === 'enemy' ? .4 : .26, grow: -.5 });
+      }
+    });
+  }
+}
+// 게임에 효과 종류가 늘면 여기서 형 검사가 깨져 3D 쪽도 같이 고치게 함
+type Missing = Exclude<Fx['k'], typeof FX_KINDS[number]>;
+const _allFx: [Missing] extends [never] ? true : never = true; void _allFx;

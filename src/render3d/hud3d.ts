@@ -1,0 +1,81 @@
+// 실시간 3D 화면 위 글자층(2단계): 피해 숫자, 몬스터 체력바, 대상 이름·레벨, 상인·마을 사람 이름, 말풍선.
+// 3D 위치를 화면 좌표로 바꿔 DOM 으로 그림(글자가 선명하고 한글 글꼴을 그대로 씀).
+import type { Mon } from '../game/state';
+
+type Scr = (x: number, h: number, y: number) => { x: number; y: number; z: number };
+const css = (e: HTMLElement, s: string) => (e.style.cssText = s, e);
+const place = (e: HTMLElement, x: number, y: number, extra = '') => { e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-100%)${extra}`; };
+const NAME = 'position:absolute;left:0;top:0;font:700 13px "Nanum Myeongjo",serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform';
+
+export interface Label { x: number; y: number; h: number; text: string; color: string }
+
+export class Hud3D {
+  private nums: { e: HTMLDivElement; x: number; y: number; t: number }[] = [];
+  private bars: { o: HTMLDivElement; i: HTMLDivElement }[] = [];
+  private labels: HTMLDivElement[] = [];
+  private tgt: HTMLDivElement;
+  private says: { e: HTMLDivElement; x: number; y: number; h: number; t: number }[] = [];
+
+  private over: HTMLElement; private scr: Scr;
+  constructor(over: HTMLElement, scr: Scr) {
+    this.over = over; this.scr = scr;
+    this.tgt = css(document.createElement('div'), NAME + ';display:none') as HTMLDivElement; over.append(this.tgt);
+  }
+
+  num(x: number, y: number, s: string, c: string, big?: boolean) {
+    const e = document.createElement('div');
+    e.textContent = s; css(e, `position:absolute;left:0;top:0;font:800 ${big ? 26 : 18}px "Nanum Myeongjo",serif;color:${c};text-shadow:0 2px 3px #000,0 0 2px #000;white-space:nowrap;will-change:transform`);
+    this.over.append(e); this.nums.push({ e, x: x + (Math.random() - .5) * .3, y, t: 0 });
+    if (this.nums.length > 40) this.nums.shift()!.e.remove();
+  }
+
+  /** 머리 위 말풍선 4초(마을 사람에게 말 걸기) */
+  say(x: number, y: number, h: number, text: string) {
+    for (const s of this.says) s.e.remove(); this.says.length = 0;
+    const e = css(document.createElement('div'), 'position:absolute;left:0;top:0;max-width:200px;padding:4px 8px;border-radius:8px;background:#1a1410e0;border:1px solid #c8a86a;color:#fff4d0;font:12px sans-serif;text-align:center;will-change:transform') as HTMLDivElement;
+    e.textContent = text; this.over.append(e); this.says.push({ e, x, y, h, t: 4 });
+  }
+
+  /** mons = 화면에 있는 몬스터와 머리 높이(m), tg = 대상, plv = 주인공 레벨, labels = 늘 보이는 이름(상인 등) */
+  update(dt: number, mons: { m: Mon; h: number }[], tg: Mon | null, plv: number, labels: Label[]) {
+    for (let i = this.nums.length - 1; i >= 0; i--) {
+      const n = this.nums[i]; n.t += dt;
+      if (n.t > .9) { n.e.remove(); this.nums.splice(i, 1); continue; }
+      const p = this.scr(n.x, 2 + n.t * 1.2, n.y);
+      n.e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%) scale(${n.t < .1 ? 1.4 - n.t * 4 : 1})`; n.e.style.opacity = String(n.t > .6 ? (.9 - n.t) / .3 : 1);
+    }
+    // 체력바: 대상이거나 다친 몬스터만(2D 와 같음)
+    let b = 0;
+    for (const { m, h } of mons) {
+      if (m.dead || (m !== tg && m.hp >= m.mhp)) continue;
+      const p = this.scr(m.x, h + .25, m.y); if (p.z > 1) continue;
+      if (!this.bars[b]) {
+        const o = css(document.createElement('div'), 'position:absolute;left:0;top:0;height:5px;background:#000b;border:1px solid #000;will-change:transform') as HTMLDivElement;
+        const i = css(document.createElement('div'), 'height:100%;background:linear-gradient(#ff8a8a 0 30%,#d8343e 30%)') as HTMLDivElement;
+        o.append(i); this.over.append(o); this.bars[b] = { o, i };
+      }
+      const bar = this.bars[b++]; bar.o.style.display = ''; bar.o.style.width = `${Math.max(36, m.d.sz * 1.8) | 0}px`;
+      bar.i.style.width = `${Math.max(0, m.hp / m.mhp) * 100}%`; place(bar.o, p.x, p.y);
+    }
+    for (; b < this.bars.length; b++) this.bars[b].o.style.display = 'none';
+    // 대상 이름·레벨(레벨 차이로 색)
+    const th = tg && mons.find(q => q.m === tg);
+    if (tg && th) {
+      const p = this.scr(tg.x, th.h + .25, tg.y), df = tg.d.lv - plv;
+      this.tgt.textContent = `${tg.d.n}  Lv${tg.d.lv}`; this.tgt.style.color = df >= 3 ? '#ff7a6a' : df <= -3 ? '#a8a2ae' : '#ffffff';
+      this.tgt.style.display = ''; place(this.tgt, p.x, p.y - 10);
+    } else this.tgt.style.display = 'none';
+    // 늘 보이는 이름
+    labels.forEach((l, i) => {
+      const e = this.labels[i] ?? (this.labels[i] = this.over.appendChild(css(document.createElement('div'), NAME) as HTMLDivElement));
+      const p = this.scr(l.x, l.h, l.y), on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < this.over.clientWidth + 60 && p.y < this.over.clientHeight + 40;
+      e.style.display = on ? '' : 'none'; if (!on) return;
+      if (e.textContent !== l.text) e.textContent = l.text; e.style.color = l.color; place(e, p.x, p.y);
+    });
+    for (let i = labels.length; i < this.labels.length; i++) this.labels[i].style.display = 'none';
+    for (let i = this.says.length - 1; i >= 0; i--) {
+      const s = this.says[i]; s.t -= dt; if (s.t <= 0) { s.e.remove(); this.says.splice(i, 1); continue; }
+      const p = this.scr(s.x, s.h, s.y); place(s.e, p.x, p.y - 22);
+    }
+  }
+}

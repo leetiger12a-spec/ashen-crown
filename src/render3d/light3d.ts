@@ -1,0 +1,45 @@
+// 실시간 3D 조명(2단계): 2D 와 같은 240초 낮밤, 지역 빛깔, 늘 어두운 지하, 가까운 불빛(가로등·화로·횃불·주인공 등불).
+import * as THREE from 'three';
+import { STYLE } from '../render/style';
+import { dayPhase } from './daynight';
+
+const LIGHTS = 4;   // 늘 같은 개수(켜고 끄면 셰이더를 다시 만들어 끊김) → 안 쓰는 건 밝기 0
+
+export interface Src { x: number; y: number; h: number; c: number; r: number; a: number; night: boolean; flick: number }
+
+export class Light3D {
+  nightK = 0;
+  private pool: THREE.PointLight[] = [];
+  private tint = new THREE.Color(0xffffff); private tmp = new THREE.Color(); private fogDay = new THREE.Color(0x6f7f94); private fogNight = new THREE.Color(0x0c1020);
+  private skyDay = new THREE.Color(0xbfd0ff); private skyNight = new THREE.Color(0x3a4878);
+
+  private sc: THREE.Scene; private sun: THREE.DirectionalLight; private hemi: THREE.HemisphereLight; srcs: Src[];
+  constructor(sc: THREE.Scene, sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight, srcs: Src[]) {
+    this.sc = sc; this.sun = sun; this.hemi = hemi; this.srcs = srcs;
+    for (let i = 0; i < LIGHTS; i++) { const l = new THREE.PointLight(0xffa848, 0, 8, 1.3); this.pool.push(l); sc.add(l); }
+  }
+
+  /** 밤 정도·지역에 맞춰 해·하늘·안개·불빛을 바꿈. 반환: 지금 쓰는 불빛 목록(불꽃 알갱이용) */
+  update(dt: number, time: number, zone: number, px: number, py: number) {
+    const { c, night } = dayPhase(time), dk = STYLE.dark[zone], k = Math.min(1, dt * 1.5);
+    let nk = night, target = this.tmp.copy(c);
+    if (dk) { nk = dk[1]; target.setHex(dk[0]).lerp(new THREE.Color(0xffffff), .35); }
+    else target.multiply(new THREE.Color(STYLE.zoneTint[Math.max(0, zone)] ?? 0xffffff));
+    this.tint.lerp(target, k); this.nightK += (nk - this.nightK) * k;
+    const n = this.nightK, ug = !!dk;
+    this.sun.color.copy(this.tint); this.sun.intensity = (ug ? .55 : 2.4) * (1 - n * .72);
+    this.hemi.color.copy(this.skyDay).lerp(this.skyNight, n).multiply(this.tint); this.hemi.intensity = (ug ? .5 : 1.1) * (1 - n * .45);
+    const fog = this.sc.fog as THREE.Fog, bg = this.sc.background as THREE.Color;
+    fog.color.copy(this.fogDay).lerp(this.fogNight, ug ? .85 : n).multiply(this.tint); bg.copy(fog.color);
+    // 가까운 불빛 4개 고르기(밤에만 켜는 것은 낮엔 뺌) + 밤·지하엔 주인공 등불
+    const on = this.srcs.filter(s => (!s.night || n > .05) && Math.abs(s.x - px) < 14 && Math.abs(s.y - py) < 14)
+      .map(s => ({ s, d: Math.hypot(s.x - px, s.y - py) })).sort((a, b) => a.d - b.d).slice(0, LIGHTS - 1).map(q => q.s);
+    if (n > .2) on.unshift({ x: px, y: py, h: 2.2, c: 0xffd8a0, r: 7, a: .55 * n, night: true, flick: 0 });
+    this.pool.forEach((l, i) => {
+      const s = on[i]; if (!s) { l.intensity = 0; return; }
+      const f = s.flick ? .88 + Math.sin(time * 11 + s.x * 3) * .06 + Math.random() * .06 : 1;
+      l.color.setHex(s.c); l.distance = s.r; l.position.set(s.x, s.h, s.y); l.intensity = 7 * s.a * f * (s.night ? n : .45 + n * .55);
+    });
+    return on;
+  }
+}
