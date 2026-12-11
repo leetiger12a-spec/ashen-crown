@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { decos, hash } from '../world/map.ts';
 import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
+import { slot, type StillId } from './assets3d.ts';
 
 const merge = (parts: THREE.BufferGeometry[]) => {
   // 같은 속성(위치·법선·색)을 가진 조각들을 하나로(BufferGeometryUtils 없이)
@@ -40,6 +41,7 @@ export function shapes(): Record<string, THREE.BufferGeometry> {
   };
 }
 const TINT: Record<string, number> = { mush: 0xc8a070 };
+const HF = new Set(['mush', 'rubble', 'bones', 'deadtree']);
 
 export class Deco3D {
   srcs: Src[] = [];
@@ -64,7 +66,9 @@ export class Deco3D {
           im.setMatrixAt(i, m4.compose(v.set(d.x, 0, d.y), q.setFromAxisAngle(up, r * 6.28 + d.v), s.set(k, k * (.8 + hash(Math.floor(d.x * 5), 1, 62) * .4), k)));
           if (TINT[kind] && mat === base) im.setColorAt(i, c.setHex(TINT[kind]).lerp(new THREE.Color(0xa04030), (d.v % 1) * .6));
         });
-        im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent'; sc.add(im);
+        im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent';
+        // HF 변환 대상(버섯·돌무더기·뼈·죽은 나무)은 모델 자리로: 모델이 오면 바꿔 끼움. 땅 덮개·용암 틈은 코드 고정(docs/ASSETS.md)
+        if (HF.has(kind)) { const ms = L.map((_, i) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }); slot(sc, `deco_${kind}` as StillId, ms, g => g.add(im), im.castShadow); } else sc.add(im);
       }
     }
     for (const d of by.vent ?? []) { this.vents.push({ x: d.x, y: d.y }); this.srcs.push({ x: d.x, y: d.y, h: .6, c: 0xff5a1a, r: 5, a: .8, night: false, flick: 1 }); }

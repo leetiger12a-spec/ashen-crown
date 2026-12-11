@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { map, W, H, Tl, hash, folk } from '../world/map';
+import { map, W, H, Tl, hash, folk, zoneAt } from '../world/map';
 import { IT } from '../data/defs';
 import { P, NPC, mons, loots, proj, moving, spd, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
@@ -17,14 +17,21 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
+import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
+import { Sky3D, camPitch } from './sky3d';
+import { Struct3D } from './struct3d';
+import { Dungeon3D } from './dungeon3d';
+import { Water3D } from './water3d';
+import { Cliff3D } from './cliff3d';
+import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 6;
+const V3D = 7;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -57,7 +64,7 @@ export class Scene3D {
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
-  private pDead = 0; private pSwing = 0;
+  private pDead = 0; private pSwing = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
 
@@ -78,6 +85,7 @@ export class Scene3D {
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
+    new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
@@ -113,35 +121,38 @@ export class Scene3D {
 
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
   private async buildWorld() {
-    this.terr = await buildTerrain(this.sc);
-    const trees: THREE.Matrix4[] = [], tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [];
+    setAssetVer(V3D); this.terr = await buildTerrain(this.sc);
+    const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [];
     const m4 = (x: number, y: number, z: number, s: number, sy: number, rot: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, sy, s));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = map[y * W + x]; if (t === Tl.VD) continue;
       const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
-      if (t === Tl.TR) trees.push(m4(cx + (hr - .5) * .3, 0, cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
       else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
-      else if (t === Tl.RK) rocks.push(m4(cx, .15, cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
+      else if (t === Tl.RK) rocks.push(m4(cx, .15 + tileH(x, y), cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
       else if (t === Tl.WL) walls.push(m4(cx, 0, cy, 1, 1, 0));
       else if (t === Tl.DW) dwalls.push(m4(cx, 0, cy, 1, 1, 0));
     }
-    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0) => {
+    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc) => {
       if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
       if (tint) { const c = new THREE.Color(); list.forEach((_, i) => im.setColorAt(i, c.setHSL(.27 + (hash(i, 3, 9) - .5) * tint, .38, .17 + hash(i, 5, 9) * .08, THREE.SRGBColorSpace))); }
-      im.castShadow = shadow; im.receiveShadow = true; this.sc.add(im);
+      im.castShadow = shadow; im.receiveShadow = true; to.add(im);
     };
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
-    inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08);
-    inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08);
+    // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 원뿔 두 겹 잎 + 줄기 대체물(더 다듬지 않음, docs/ASSETS.md)
+    for (const [id, trees] of Object.entries(treeOf)) slot(this.sc, id as StillId, trees, g => {
+      inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08, g);
+      inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08, g);
+      inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false, 0, g);
+    });
     // 풀포기: 가는 잎 3장(그림자 없음, 바람 없이 고정)
     { const P_: number[] = [], C: number[] = [], lo = new THREE.Color(0x3a5220), hi = new THREE.Color(0x9ab85a);
       for (let k = 0; k < 3; k++) { const a = k * 2.1, dx = Math.cos(a) * .05, dz = Math.sin(a) * .05, tx = Math.cos(a + .8) * .12, tz = Math.sin(a + .8) * .12;
         P_.push(-dx, 0, -dz, dx, 0, dz, tx, .32, tz); C.push(lo.r, lo.g, lo.b, lo.r, lo.g, lo.b, hi.r, hi.g, hi.b); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
       inst(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), tufts, false); }
-    inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false);
-    inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks);
+    slot(this.sc, 'rock', rocks, g => inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks, true, 0, g));
     const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
     inst(box(1.6), new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }), walls);
     inst(box(2.2), new THREE.MeshStandardMaterial({ color: 0x3e3848, roughness: .9 }), dwalls);
@@ -220,9 +231,11 @@ export class Scene3D {
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
     const dist = 17 / this.zoom; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
-    this.cam.position.set(this.camT.x + dist * .55 + (Math.random() - .5) * s, this.camT.y + dist * .78, this.camT.z + dist * .55 + (Math.random() - .5) * s);
+    // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
+    const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
+    this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
     this.cam.lookAt(this.camT);
-    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; }
+    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     this.updHud(dt, t);
   }

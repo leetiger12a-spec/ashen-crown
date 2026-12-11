@@ -1,0 +1,60 @@
+// 3D 자산 한 곳: 움직이지 않는 소품·장식은 "모델이 있으면 GLB, 없으면 코드 대체물".
+// 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+/** id = tools/art/k3d/convert-list.json 의 id. h = 게임 안 높이(m), 모델을 이 키로 맞춤 */
+export interface StillDef { url: string; h: number }
+export const STILL: Record<string, StillDef> = {
+  // 예) house: { url: 'lab/3d/house.glb', h: 3.4 },
+};
+/** GLB 가 들어와야 하는 소품·장식 id(HF 변환 대상). 대체물만 있는 동안에도 자리는 이 이름으로 잡는다 */
+export const STILL_IDS = ['house', 'oak', 'pine', 'doak', 'rock', 'fountain', 'portal', 'lamp', 'torch', 'brazier', 'deco_mush', 'deco_rubble', 'deco_bones', 'deco_deadtree'] as const;
+export type StillId = typeof STILL_IDS[number];
+
+let ver = 0;
+/** glb 주소에 붙일 3D 판 번호(서비스 워커 캐시 넘기기) */
+export const setAssetVer = (v: number) => { ver = v; };
+
+/** 모델의 메쉬를 한 덩어리로 굽고, 바닥 가운데를 원점에 두고 키를 h 로 맞춤 → 재질별 조각 */
+export function fitStill(root: THREE.Object3D, h: number): { geo: THREE.BufferGeometry; mat: THREE.Material }[] {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
+  const k = size.y > 0 ? h / size.y : 1, c = box.getCenter(new THREE.Vector3());
+  const fix = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+  const out: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+  root.traverse(o => {
+    const m = o as THREE.Mesh; if (!m.isMesh) return;
+    const geo = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(fix, m.matrixWorld));
+    out.push({ geo, mat: Array.isArray(m.material) ? m.material[0] : m.material });
+  });
+  return out;
+}
+
+const cache = new Map<string, Promise<ReturnType<typeof fitStill>>>();
+async function loadStill(d: StillDef) {
+  let p = cache.get(d.url);
+  if (!p) {
+    p = new GLTFLoader().loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h));
+    cache.set(d.url, p);
+  }
+  return p;
+}
+
+/** 자리 하나: 대체물을 바로 그리고, 모델이 있으면 받아서 같은 자리에 한 번에(인스턴스) 바꿔 끼움. 받기 실패하면 대체물 유지 */
+export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true): THREE.Group {
+  const g = new THREE.Group(); g.name = id; parent.add(g); placeholder(g);
+  const d = STILL[id];
+  if (d && at.length) loadStill(d).then(parts => {
+    g.clear();
+    for (const p of parts) {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, at.length); at.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = shadow; im.receiveShadow = true; g.add(im);
+    }
+  }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));
+  return g;
+}
+
+/** 자리 행렬 하나(바닥 x,y 칸 좌표, 회전, 배율) */
+export const at = (x: number, y: number, ry = 0, s = 1, h = 0) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, h, y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(s, s, s));

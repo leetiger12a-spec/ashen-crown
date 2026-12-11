@@ -13,7 +13,7 @@ test('모든 장식 종류에 3D 모양이 있음', () => {
 
 test('장식이 한 번에 그려지고 불빛이 생김', () => {
   const sc = new THREE.Scene(), d = new Deco3D(sc);
-  const ims = sc.children.filter(o => (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
+  const ims: THREE.InstancedMesh[] = []; sc.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) ims.push(o as THREE.InstancedMesh); });
   assert.equal(ims.reduce((a, m) => a + m.count, 0), decos.length);
   assert.ok(ims.length <= 12, `그리기 묶음 ${ims.length}`);
   const vents = decos.filter(x => x.kind === 'vent').length, glow = decos.filter(x => x.kind === 'mush' && x.v % 2 > 1).length;
