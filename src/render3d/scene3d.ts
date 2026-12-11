@@ -17,7 +17,7 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
@@ -36,7 +36,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 14;
+const V3D = 15;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
@@ -44,7 +44,7 @@ interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationCli
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
-  base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh;   // bl: 무기 강화 빛(주인공만)
+  base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -83,7 +83,7 @@ export class Scene3D {
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
     this.host = host;
     progress(.05, '3D 화면을 켜는 중');
-    try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: true, powerPreference: 'high-performance' }); }
+    try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: true, powerPreference: 'high-performance', stencil: true }); }
     catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
     const r = this.r;
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
@@ -202,6 +202,7 @@ export class Scene3D {
     this.sc.add(o);
     const u: Unit = { o, mx, ac, cur: '', mats, px: 0, py: 0, yaw: 0, atkA: 0, key };
     if (key === 'hero') u.bl = this.bladeGlow(M, o);
+    u.xr = this.xray(o, key === 'hero');
     this.play(u, 'idle', 0); return u;
   }
   /** 무기 강화 빛(2D 11장 "무기 빛 덧씌우기"): 손뼈에 묶인 칼날을 따라 가산 혼합 원통. 칼이 손에 안 묶인 모델은 없음 */
@@ -225,6 +226,21 @@ export class Scene3D {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(bd.r * .6, bd.r, L, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     mesh.position.copy(a).add(b).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
     mesh.visible = false; mesh.renderOrder = 2; bone.add(mesh); return mesh;
+  }
+  /** 가림 실루엣: 몸은 그릴 때 스텐실 1, 실루엣은 더 먼 깊이(가려진 곳)이면서 스텐실 1 이 아닌 곳에만 → 나무·집·벽 뒤 몸만 보이고 제 몸 위엔 안 겹침 */
+  private xrM: Record<'hero' | 'mon', THREE.MeshBasicMaterial> | null = null;
+  private xray(o: THREE.Object3D, hero: boolean): THREE.Object3D[] {
+    const mk = (c: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: XRAY.a, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp });
+    this.xrM ??= { hero: mk(XRAY.hero), mon: mk(XRAY.mon) };
+    const out: THREE.Object3D[] = [], sk: THREE.SkinnedMesh[] = [];
+    o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.geometry.attributes.position.count > 500) sk.push(m); });
+    for (const m of sk) {
+      m.renderOrder = 1;   // 몸은 나무·집·벽(묶음 그리기라 거리 정렬이 안 맞음)보다 뒤에 그려야 가려진 곳에 스텐실이 안 찍힘
+      for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) Object.assign(mt, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+      const x = new THREE.SkinnedMesh(m.geometry, this.xrM[hero ? 'hero' : 'mon']); x.bind(m.skeleton, m.bindMatrix); x.renderOrder = 3; x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.visible = hero;
+      m.add(x); out.push(x);
+    }
+    return out;
   }
   private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1, at = 0) {
     const a = u.ac[k]; if (!a) return;
@@ -291,6 +307,9 @@ export class Scene3D {
       this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
       u.mx.update(dt);
     }
+    { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
+      us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
+      for (const x of this.me.xr ?? []) x.visible = !P.dead; }
     { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
       for (const s of this.mglow) { const m = gl[i++]; const g = m && monGlow(m.key, !!m.d.boss); if (!m || !g) { s.a = 0; continue; } s.x = m.x; s.y = m.y; s.c = g.c; s.r = g.r; s.a = g.a; s.h = m.d.fly ? 1.6 : 1.2; } }
     // 대상·마우스 위 표시

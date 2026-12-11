@@ -89,3 +89,9 @@ export function bladeAxis(p: ArrayLike<number>, boneLen: number, minN = 60): { a
   if (Math.hypot(...a) > Math.hypot(...b)) [a, b] = [b, a];
   return { a, b, r: Math.max(rs[Math.floor(rs.length * .75)] * 1.3, (t1 - t0) * .015) };
 }
+/** 가림(2D 18-4 반투명의 3D 판): 나무·집·벽 뒤에 들어간 몸은 가려진 부분만 실루엣으로 보임.
+ *  주인공은 늘, 몬스터는 range 칸 안에서 가까운 n 마리만(휴대폰 그리기 부담). ds = 몬스터 거리(죽은 것은 Infinity) → 보일 번호 */
+export const XRAY = { n: 6, nLow: 0, hero: 0x9fd8ff, mon: 0xff7a5c, a: .42 };
+export function xrayPick(ds: number[], range: number, n: number): Set<number> {
+  return new Set(ds.map((d, i) => [d, i]).filter(([d]) => d <= range).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, i]) => i));
+}

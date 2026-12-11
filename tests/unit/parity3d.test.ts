@@ -73,3 +73,10 @@ test('무기 강화 빛: 손뼈 정점에서 칼날 축', async () => {
   assert.ok(b.r > .03 && b.r < .08, `굵기 ${b.r}`);
   assert.equal(bladeAxis(p.slice(0, 120), .3), null, '칼 없는 손');
 });
+
+test('가림 실루엣: 범위 안 가까운 몬스터 n 마리', async () => {
+  const { xrayPick } = await import('../../src/render3d/parity3d.ts');
+  assert.deepEqual([...xrayPick([5, 30, 1, Infinity, 3, 21], 22, 3)].sort(), [0, 2, 4]);
+  assert.deepEqual([...xrayPick([5, 1], 22, 0)], []);
+  assert.deepEqual([...xrayPick([25, 40], 22, 6)], []);
+});
