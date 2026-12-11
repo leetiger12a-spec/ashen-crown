@@ -1,0 +1,277 @@
+// 실시간 3D 화면(1단계 미리보기, 주소에 ?3d). 2D Scene 과 같은 겉모양(init·update·pick·talk·handleFx·zoom·shake·time·hover·app)이라 main.ts 는 그대로 씀.
+// 1단계 범위: 땅(지도 타일 색)·나무·바위·벽 덩어리, 주인공 기사(3D 모델), 모든 몬스터는 흑기사 대역(종류별 색만 살짝), 상인, 전리품, 피해 숫자, 클릭 이동·공격.
+// 2단계에서 건물·조명(낮밤)·스킬 효과·이름표/체력바, 3단계에서 몬스터별 3D 모델로 바꿈(docs/design 의 실시간 3D 계획).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { map, W, H, Tl, hash } from '../world/map';
+import { IT } from '../data/defs';
+import { P, NPC, mons, loots, moving, spd, type Mon, type Fx } from '../game/state';
+import { WALK_T } from '../render/dir';
+import { gp, grect } from '../rot';
+
+const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
+const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
+const UG = new Set([5, 7, 8, 10]);   // 지하 지역(어둡게)
+const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
+
+type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
+interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
+interface Unit {
+  o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
+  px: number; py: number; yaw: number; atkA: number; key: string;
+}
+
+/** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
+class Ticker {
+  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {};
+  add(fn: (t: { deltaMS: number }) => void) { this.fns.push(fn); }
+  start() {
+    const loop = (now: number) => { const d = this.last ? now - this.last : 16; this.last = now; for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+  }
+}
+
+// 타일 바닥색(지역 분위기만 맞춤, 2단계에서 2D 바닥 그림을 씌움)
+const TCOL: Record<number, number> = {
+  [Tl.G]: 0x6f8c45, [Tl.PA]: 0x9b8565, [Tl.WA]: 0x2c5873, [Tl.TR]: 0x58733a, [Tl.ST]: 0x8e897f, [Tl.WL]: 0x7d776d, [Tl.DK]: 0x46542f,
+  [Tl.AS]: 0x6b625b, [Tl.FO]: 0x4a6232, [Tl.RK]: 0x6d675f, [Tl.HS]: 0x8e897f, [Tl.DF]: 0x4b4653, [Tl.DW]: 0x36303f,
+};
+const GRASSY = new Set<number>([Tl.G, Tl.TR, Tl.DK, Tl.FO]);
+
+export class Scene3D {
+  zoom = 1.0; time = 60; shake = 0; hover: Mon | null = null; hero = false;
+  app: { canvas: HTMLCanvasElement; ticker: Ticker };
+  private r!: THREE.WebGLRenderer; private sc = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(32, 1, .1, 120);
+  private sun = new THREE.DirectionalLight(0xfff0dc, 2.4); private hemi = new THREE.HemisphereLight(0xbfd0ff, 0x3a3020, 1.1);
+  private host!: HTMLElement; private over = document.createElement('div');
+  private KN!: Model; private DK!: Model;
+  private me!: Unit; private npc!: Unit;
+  private mu = new Map<Mon, Unit>(); private free: Unit[] = [];
+  private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh;
+  private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private nums: { e: HTMLDivElement; x: number; y: number; t: number }[] = [];
+  private pDead = 0; private pSwing = 0;
+
+  constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
+
+  async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
+    this.host = host;
+    progress(.05, '3D 화면을 켜는 중');
+    try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: true, powerPreference: 'high-performance' }); }
+    catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
+    const r = this.r;
+    r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
+    this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
+    const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
+    this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
+    const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
+    sc.add(this.hemi, this.sun, this.sun.target, rim);
+    progress(.15, '대지를 펼치는 중');
+    await this.buildWorld();
+    progress(.4, '기사와 흑기사를 깨우는 중');
+    const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
+      g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+      return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
+    };
+    let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
+    const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb`).then(g => (tick(), g))]);
+    this.KN = prep(k); this.DK = prep(d);
+    this.me = this.make(this.KN, 1, null, 'hero'); this.hero = true;
+    this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
+    const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
+    this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
+    this.hring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }));
+    this.ring.position.y = this.hring.position.y = .03; sc.add(this.ring, this.hring);
+    const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
+    this.app.ticker.draw = () => this.r.render(this.sc, this.cam);
+    this.app.ticker.start();
+    progress(1, '준비 완료');
+  }
+
+  private resize() {
+    const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
+    this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+  }
+
+  /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
+  private async buildWorld() {
+    const gp: number[] = [], gc: number[] = [], gu: number[] = [], pp: number[] = [], pc: number[] = [];
+    const c = new THREE.Color(), quad = (P_: number[], C: number[], U: number[] | null, x: number, y: number, h: number) => {
+      const xs = [x, x + 1, x + 1, x, x, x + 1], ys = [y, y, y + 1, y, y + 1, y + 1];
+      for (let i = 0; i < 6; i++) { P_.push(xs[i] * TS, h, ys[i] * TS); C.push(c.r, c.g, c.b); if (U) U.push(xs[i] * .25, ys[i] * .25); }
+    };
+    const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [], homes: THREE.Matrix4[] = [];
+    const m4 = (x: number, y: number, z: number, s: number, sy: number, rot: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, sy, s));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = map[y * W + x]; if (t === Tl.VD) continue;
+      const j = .9 + hash(x, y, 7) * .2; c.setHex(TCOL[t] ?? 0x555555).multiplyScalar(j);
+      if (GRASSY.has(t)) { c.multiplyScalar(1.7); quad(gp, gc, gu, x, y, 0); } else quad(pp, pc, null, x, y, t === Tl.WA ? -.08 : 0);
+      const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
+      if (t === Tl.TR) trees.push(m4(cx + (hr - .5) * .3, 0, cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      else if (t === Tl.RK) rocks.push(m4(cx, .15, cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
+      else if (t === Tl.WL) walls.push(m4(cx, 0, cy, 1, 1, 0));
+      else if (t === Tl.DW) dwalls.push(m4(cx, 0, cy, 1, 1, 0));
+      else if (t === Tl.HS) homes.push(m4(cx, 0, cy, 1, 1, 0));
+    }
+    const geo = (P_: number[], C: number[], U: number[] | null) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
+    const tex = await new THREE.TextureLoader().loadAsync('lab/3d/grass.webp').catch(() => null);
+    if (tex) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+    const ground = new THREE.Mesh(geo(gp, gc, gu), new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 1 }));
+    const plain = new THREE.Mesh(geo(pp, pc, null), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }));
+    ground.receiveShadow = plain.receiveShadow = true; this.sc.add(ground, plain);
+    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true) => {
+      if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.castShadow = shadow; im.receiveShadow = true; this.sc.add(im);
+    };
+    const leaf = new THREE.MeshStandardMaterial({ color: 0x2f4a22, roughness: .9 }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
+    inst(new THREE.ConeGeometry(.55, 1.9, 7).translate(0, 1.45, 0), leaf, trees);
+    inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false);
+    inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks);
+    const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
+    inst(box(1.6), new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }), walls);
+    inst(box(2.2), new THREE.MeshStandardMaterial({ color: 0x3e3848, roughness: .9 }), dwalls);
+    inst(box(2.0), new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: .9 }), homes);
+  }
+
+  /** 모델 하나 복제(뼈대째) + 동작 */
+  private make(M: Model, sc: number, tint: number | null, key: string): Unit {
+    const o = SkeletonUtils.clone(M.base); o.scale.setScalar(sc);
+    const mats: THREE.MeshStandardMaterial[] = [];
+    o.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { const mt = (m.material as THREE.MeshStandardMaterial).clone(); if (tint !== null) mt.color = new THREE.Color(tint); m.material = mt; mats.push(mt); } });
+    const mx = new THREE.AnimationMixer(o), ac: Unit['ac'] = {};
+    for (const k of ['idle', 'walk', 'atk', 'hit', 'die'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
+    this.sc.add(o);
+    const u: Unit = { o, mx, ac, cur: '', mats, px: 0, py: 0, yaw: 0, atkA: 0, key };
+    this.play(u, 'idle', 0); return u;
+  }
+  private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1) {
+    const a = u.ac[k]; if (!a) return;
+    a.timeScale = ts;
+    if (u.cur === k && !restart) return;
+    a.reset().fadeIn(fade).play(); const o = u.cur ? u.ac[u.cur] : null; if (o && o !== a) o.fadeOut(fade); u.cur = k;
+  }
+  private face(u: Unit, dx: number, dy: number, dt: number) {
+    if (Math.abs(dx) + Math.abs(dy) < 1e-4) return;
+    const want = Math.atan2(dx, dy); let d = want - u.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); u.yaw += d * Math.min(1, dt * 12); u.o.rotation.y = u.yaw;
+  }
+  private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c); }
+  private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
+
+  update(dt: number) {
+    if (!this.me) return;
+    this.time += dt;
+    // 주인공
+    const me = this.me, x = P.x * TS, z = P.y * TS;
+    const mdx = x - me.o.position.x, mdz = z - me.o.position.z; me.o.position.set(x, 0, z);
+    if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }
+    else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') this.play(me, 'atk', .08, true, this.clipLen(me, 'atk') / Math.max(.2, P.swT)); }
+    else if (P.mv) this.play(me, 'walk', .15, false, Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv)));
+    else this.play(me, 'idle');
+    this.pDead = P.dead; this.pSwing = P.swing;
+    if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.face(me, P.tgt.x - P.x, P.tgt.y - P.y, dt); else this.face(me, mdx, mdz, dt);
+    this.flash(me, P.hitT > 0 ? 0x601010 : 0);
+    me.mx.update(dt);
+    // 상인: 가까우면 주인공을 봄
+    { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }
+    // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)
+    for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); this.free.push(u); }
+    for (const m of mons) {
+      if ((m.dead && m.die > 1.6) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR) continue;
+      let u = this.mu.get(m);
+      if (!u) { u = this.free.pop() ?? this.make(this.DK, 1, null, ''); u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
+      const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
+      u.o.scale.setScalar(k);
+      const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
+      u.o.position.set(m.x * TS, (m.d.fly ? .35 + Math.sin(this.time * 3 + m.id) * .08 : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
+      if (m.dead) this.play(u, 'die', .1);
+      else if (m.atkA > 0) { if (m.atkA > u.atkA + 1e-4) this.play(u, 'atk', .08, true, 1.4); this.face(u, P.x - m.x, P.y - m.y, dt); }
+      else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
+      else if (moving(m)) { this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2, m.d.spd * (m.slow > 0 ? .5 : 1) / 1.8))); this.face(u, dx, dy, dt); }
+      else this.play(u, 'idle');
+      u.atkA = m.atkA;
+      this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
+      u.mx.update(dt);
+    }
+    // 대상·마우스 위 표시
+    const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18)); }
+    const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
+    this.updLoot();
+    // 지하는 어둡게
+    const ug = UG.has(P.zone), k = Math.min(1, dt * 2);
+    this.sun.intensity += ((ug ? .5 : 2.4) - this.sun.intensity) * k; this.hemi.intensity += ((ug ? .45 : 1.1) - this.hemi.intensity) * k;
+    // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
+    this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
+    const dist = 17 / this.zoom; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
+    this.cam.position.set(this.camT.x + dist * .55 + (Math.random() - .5) * s, this.camT.y + dist * .78, this.camT.z + dist * .55 + (Math.random() - .5) * s);
+    this.cam.lookAt(this.camT);
+    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; }
+    this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
+    this.updNums(dt);
+  }
+
+  /** 대역 흑기사에 몬스터 종류 색을 살짝 섞음(종류 구분용) */
+  private dress(u: Unit, m: Mon) {
+    if (u.key === m.key) return; u.key = m.key;
+    const c = new THREE.Color(m.d.col), w = new THREE.Color(1, 1, 1).lerp(c, m.d.boss ? .15 : .35);
+    for (const mt of u.mats) mt.color.copy(w);
+  }
+
+  private updLoot() {
+    const seen = new Set<number>();
+    for (const l of loots) {
+      if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
+      let o = this.lu.get(l.uid);
+      if (!o) {
+        const gold = !l.id, col = gold ? 0xe8c15a : new THREE.Color(IT[l.id!]?.col ?? '#cccccc').getHex();
+        o = new THREE.Mesh(gold ? new THREE.CylinderGeometry(.14, .14, .05, 12) : new THREE.OctahedronGeometry(.16), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, metalness: .5, roughness: .4 }));
+        o.castShadow = true; this.sc.add(o); this.lu.set(l.uid, o);
+      }
+      o.position.set(l.x * TS, .25 + Math.sin(this.time * 3 + l.uid) * .06, l.y * TS); o.rotation.y = this.time * 2 + l.uid;
+    }
+    for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); this.lu.delete(id); }
+  }
+
+  /** 화면 좌표 → 3D 위치(픽셀) */
+  private toScreen(x: number, h: number, y: number) {
+    this.v.set(x * TS, h, y * TS).project(this.cam);
+    const w = this.app.canvas.clientWidth, hh = this.app.canvas.clientHeight;
+    return { x: (this.v.x + 1) / 2 * w, y: (1 - this.v.y) / 2 * hh, z: this.v.z };
+  }
+
+  handleFx(f: Fx) {
+    if (f.k === 'num') {
+      const e = document.createElement('div');
+      e.textContent = f.s; e.style.cssText = `position:absolute;left:0;top:0;font:800 ${f.big ? 26 : 18}px "Nanum Myeongjo",serif;color:${f.c};text-shadow:0 2px 3px #000,0 0 2px #000;white-space:nowrap;will-change:transform`;
+      this.over.append(e); this.nums.push({ e, x: f.x + (Math.random() - .5) * .3, y: f.y, t: 0 });
+      if (this.nums.length > 40) this.nums.shift()!.e.remove();
+    }
+  }
+  private updNums(dt: number) {
+    for (let i = this.nums.length - 1; i >= 0; i--) {
+      const n = this.nums[i]; n.t += dt;
+      if (n.t > .9) { n.e.remove(); this.nums.splice(i, 1); continue; }
+      const p = this.toScreen(n.x, 2 + n.t * 1.2, n.y);
+      n.e.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-50%) scale(${n.t < .1 ? 1.4 - n.t * 4 : 1})`; n.e.style.opacity = String(n.t > .6 ? (.9 - n.t) / .3 : 1);
+    }
+  }
+
+  talk(_i: number) { /* 1단계: 마을 사람 없음 */ }
+
+  pick(clientX: number, clientY: number, touch = false) {
+    const r = grect(this.app.canvas), q = gp(clientX, clientY), sx = q.x - r.left, sy = q.y - r.top;
+    this.ray.setFromCamera(new THREE.Vector2(sx / r.width * 2 - 1, -(sy / r.height) * 2 + 1), this.cam);
+    const hit = this.ray.ray.intersectPlane(this.plane, new THREE.Vector3());
+    const tile = hit ? { x: hit.x / TS, y: hit.z / TS } : { x: P.x, y: P.y };
+    let best: Mon | null = null, bd = 1e9;
+    for (const [m, u] of this.mu) {
+      if (m.dead) continue;
+      const k = u.o.scale.x, p = this.toScreen(m.x, .9 * k, m.y), d = Math.hypot(p.x - sx, p.y - sy);
+      if (d < (touch ? 46 : 30) * Math.max(1, k) && d < bd) { bd = d; best = m; }
+    }
+    const np = this.toScreen(NPC.x, .9, NPC.y), npc = Math.hypot(np.x - sx, np.y - sy) < (touch ? 46 : 30);
+    return { mon: best, npc, folk: -1, tile };
+  }
+}
