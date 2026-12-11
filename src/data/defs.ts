@@ -14,7 +14,7 @@ export const IT: Record<string, ItemDef> = {
   haste: { n: '잿바람 물약', k: 'use', col: '#c9d6a0', price: 180, desc: '5분간 이동·공격 속도 +25%', buf: 'h1', dur: 300 },
   haste2: { n: '진한 잿바람 물약', k: 'use', col: '#a8c070', price: 950, desc: '30분간 이동·공격 속도 +25%', buf: 'h1', dur: 1800 },
   fury: { n: '투지의 물약', k: 'use', col: '#e0704a', price: 260, desc: '기사 전용 · 5분간 공격 속도 +15%', buf: 'h2', dur: 300, cls: 'knight' },
-  dew: { n: '숲의 이슬', k: 'use', col: '#7fe0a0', price: 300, desc: '요정 궁수 전용 · 8분간 공격 속도 +15%', buf: 'h2', dur: 480, cls: 'archer' },
+  dew: { n: '숲의 이슬', k: 'use', col: '#7fe0a0', price: 300, desc: '엘프 전용 · 8분간 공격 속도 +15%', buf: 'h2', dur: 480, cls: 'archer' },
   blood: { n: '왕가의 피', k: 'use', col: '#c0304a', price: 380, desc: '군주 전용 · 10분간 공격 속도 +15%', buf: 'h2', dur: 600, cls: 'lord' },
   calm: { n: '명상의 물약', k: 'use', col: '#9a8ae0', price: 260, desc: '마법사 전용 · 5분간 시전 속도 +20%, 스킬 재사용 -10%', buf: 'h2c', dur: 300, cls: 'mage' },
   dagger: { n: '녹슨 단검', k: 'wep', atk: 3, col: '#b8a9a0', price: 60 },

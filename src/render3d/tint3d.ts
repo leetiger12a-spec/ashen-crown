@@ -6,6 +6,9 @@ import * as THREE from 'three';
 /** 섞는 정도·채도 경계(선형 색 공간). k: 최대 섞임, s0~s1: 이 채도 사이에서 갑옷 색이 빠짐, gain: 밝기 배율(sRGB 1.6 ≈ 선형 2.8) */
 export const ARM_TINT = { k: .55, s0: .13, s1: .4, gain: 2.8 };
 export const WEP_TINT = { k: .6, minSat: .35, gain: 2.6 };
+/** 머리뼈에 가장 크게 묶인 정점(얼굴·머리카락)의 금속성을 이만큼 뺌: 변환 모델이 기사 얼굴을 금속(0.97)으로 칠해 놓아
+ *  하늘빛(반구광)을 못 받아 얼굴이 어둡게 묻혔음(2026-12-12 사용자 "확대하면 얼굴이 안 나온다") */
+export const HEAD_METAL_CUT = .9;
 
 export interface HeroTint { arm: { value: THREE.Color }; armK: { value: number }; wep: { value: THREE.Color }; wepK: { value: number } }
 
@@ -20,30 +23,34 @@ export function tintVals(armCol?: string, wepCol?: string) {
 }
 
 /** 주인공 재질에 장비 색 섞기를 붙임. 모든 재질이 같은 값(uniform)을 씀 */
-export function heroTint(o: THREE.Object3D): HeroTint {
+/** headCut: 머리 금속성 빼기(주인공만, 몬스터 대역은 투구라 그대로) */
+export function heroTint(o: THREE.Object3D, headCut = true): HeroTint {
   const U: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 } };
   o.traverse(n => {
     const m = n as THREE.SkinnedMesh; if (!m.isMesh || m.userData.xr) return;
-    const hand = m.isSkinnedMesh ? m.skeleton.bones.findIndex(b => b.name.replace(/[._]/g, '') === 'handR') : -1;
+    const bi = (k: string) => m.isSkinnedMesh ? m.skeleton.bones.findIndex(b => b.name.replace(/[._]/g, '') === k) : -1, hand = bi('handR'), head = headCut ? bi('head') : -1;
     const mt = m.material as THREE.MeshStandardMaterial; if (!mt.isMeshStandardMaterial) return;   // 강화 빛(가산 원통)은 빼고
     mt.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uArm: U.arm, uArmK: U.armK, uWep: U.wep, uWepK: U.wepK, uHand: { value: hand } });
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uHand;\nvarying float vBlade;')
+      Object.assign(sh.uniforms, { uArm: U.arm, uArmK: U.armK, uWep: U.wep, uWepK: U.wepK, uHand: { value: hand }, uHead: { value: head } });
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uHand; uniform float uHead;\nvarying float vBlade; varying float vHead;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vBlade = 0.0;
+  vBlade = 0.0; vHead = 0.0;
   #ifdef USE_SKINNING
   { float w = skinWeight.x, j = skinIndex.x;
     if (skinWeight.y > w) { w = skinWeight.y; j = skinIndex.y; }
     if (skinWeight.z > w) { w = skinWeight.z; j = skinIndex.z; }
     if (skinWeight.w > w) { w = skinWeight.w; j = skinIndex.w; }
-    vBlade = uHand >= 0.0 && abs(j - uHand) < 0.5 ? 1.0 : 0.0; }
+    vBlade = uHand >= 0.0 && abs(j - uHand) < 0.5 ? 1.0 : 0.0;
+    vHead = uHead >= 0.0 && abs(j - uHead) < 0.5 ? 1.0 : 0.0; }
   #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uArm; uniform float uArmK; uniform vec3 uWep; uniform float uWepK;\nvarying float vBlade;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uArm; uniform float uArmK; uniform vec3 uWep; uniform float uWepK;\nvarying float vBlade; varying float vHead;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn) / max(mx, 1e-3), lum = dot(c, vec3(.299, .587, .114));
     c = mix(c, min(uArm * lum * ${ARM_TINT.gain.toFixed(2)}, vec3(1.0)), uArmK * (1.0 - smoothstep(${ARM_TINT.s0.toFixed(2)}, ${ARM_TINT.s1.toFixed(2)}, sat)) * (1.0 - vBlade));
     c = mix(c, min(uWep * lum * ${WEP_TINT.gain.toFixed(2)}, vec3(1.0)), uWepK * vBlade);
-    diffuseColor.rgb = c; }`);
+    diffuseColor.rgb = c; }`)
+        .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  metalnessFactor *= 1.0 - ${HEAD_METAL_CUT.toFixed(2)} * vHead;`);
     };
     mt.customProgramCacheKey = () => 'herotint'; mt.needsUpdate = true;
   });

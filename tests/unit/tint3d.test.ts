@@ -28,12 +28,16 @@ function webpSize(b: Buffer): [number, number] {
   if (f === 'VP8L') { const v = b.readUInt32LE(21); return [1 + (v & 0x3fff), 1 + ((v >> 14) & 0x3fff)]; }
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-test('첫 로딩: 기본 화질(_lo) 모델 그림은 1024 이하, _mid 는 원래 크기', () => {
+test('첫 로딩: 몬스터(_lo) 그림은 1024 이하, 주인공(_lo)은 색 그림만 2048(확대 시 얼굴), _mid 는 원래 크기', () => {
   for (const n of ['knight_lo', 'dknight_lo', 'archer_lo', 'knight_mid']) {
     const b = readFileSync(`public/lab/3d/${n}.glb`), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
-    for (const im of j.images) {
+    const src = (t?: { index: number }) => { const x = t && j.textures[t.index]; return x ? (x.extensions?.EXT_texture_webp?.source ?? x.source) : -1; };
+    const bc = src(j.materials[0].pbrMetallicRoughness.baseColorTexture);
+    j.images.forEach((im: { bufferView: number }, i: number) => {
       const v = j.bufferViews[im.bufferView], [w, h] = webpSize(bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength));
-      if (n.endsWith('_lo')) assert.ok(w <= 1024 && h <= 1024, `${n} ${w}x${h}`); else assert.ok(w > 1024, `${n} ${w}`);
-    }
+      if (!n.endsWith('_lo')) assert.ok(w > 1024, `${n} ${w}`);
+      else if (n !== 'dknight_lo' && i === bc) assert.ok(w === 2048 && h === 2048, `${n} 색 ${w}x${h}`);
+      else assert.ok(w <= 1024 && h <= 1024, `${n} ${w}x${h}`);
+    });
   }
 });
