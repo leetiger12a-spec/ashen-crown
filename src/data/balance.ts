@@ -19,6 +19,8 @@ export const MOVE = { base: +(typeof location !== 'undefined' && new URLSearchPa
 export const HASTE = { t1: 1.25, t2: 1.15, cast2: 1.2, cdM: .9, slow: .7, mvCap: 1.4, asCap: 1.5 };
 /** 14c 둔화: 물의 사제·잿불 무녀 원거리 공격이 맞으면 확률 p 로 t 초 이동 ×HASTE.slow (1단 가속과 상쇄) */
 export const SLOW = { p: .25, t: 3 };
+/** 14d 사냥터 속도 규칙: 추격 속도 = spd × k. 일반 몬스터는 기본 이동의 norm 이하(카이팅 가능), fast 표시 몬스터(4장부터)는 fast 이하 → 1단 가속의 가치 */
+export const CHASE = { k: 1.15, norm: .8, fast: .95 };
 
 /** 물약 */
 export const POT = {
