@@ -1,7 +1,7 @@
 // 3D 를 2D 와 맞추는 규칙: 지역 알갱이, 화질 단계, 30 FPS 제한, 순간이동 판정
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { envOf, qualityOf, readQ, frameDue, isJump } from '../../src/render3d/parity3d.ts';
+import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf } from '../../src/render3d/parity3d.ts';
 
 test('지역 알갱이: 2D 와 같은 지역에만', () => {
   assert.equal(envOf(4, 0)[0].rate, 30);
@@ -24,3 +24,13 @@ test('30 FPS 제한: 60Hz 화면에서 한 칸 건너 그림', () => {
 });
 
 test('순간이동 판정: 8칸 넘게 옮기면', () => { assert.ok(!isJump(3, 4)); assert.ok(isJump(6, 6)); });
+
+test('몬스터 몸빛·불티·눌림은 2D 와 같은 규칙', () => {
+  assert.equal(monGlow('slime', false), null);
+  assert.equal(monGlow('wraith', false)!.c, 0x8fa8ff);
+  assert.ok(monGlow('wyrm', true)!.r > monGlow('wyrm', false)!.r);
+  assert.equal(emberRate('imp', false), 3); assert.equal(emberRate('pyre', true), 14); assert.equal(emberRate('wraith', false), 0);
+  assert.deepEqual(squashOf(0, false), [1, 1]); assert.deepEqual(squashOf(.14, true), [1, 1]);
+  const [x, y] = squashOf(.14, false); assert.ok(Math.abs(x - 1.12) < 1e-9 && Math.abs(y - .9) < 1e-9);
+  const [x2] = squashOf(.05, false); assert.ok(x2 > 1 && x2 < x);
+});
