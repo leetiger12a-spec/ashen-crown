@@ -17,8 +17,9 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
   const r = await page.evaluate(() => {
     const { S, scene } = (window as any).__game, P = S.P;
     S.fx.push({ k: 'num', x: P.x, y: P.y, s: '12', c: '#ffffff' }, { k: 'hit', x: P.x, y: P.y, c: '#ffffff', big: true }, { k: 'warn', x: P.x, y: P.y, r: 1, t: .5, c: '#ff4040' });
-    S.loots.push({ x: P.x + 3, y: P.y, id: 'sword', g: 3, t: 0, uid: 999999 });
     for (let i = 0; i < 20; i++) { S.update(.05); scene.update(.05); }
+    S.loots.push({ x: P.x + 3, y: P.y, id: 'sword', g: 3, t: 0, uid: 999999 });   // 게임 진행(자동 줍기)과 떼어 3D 만 돌림
+    for (let i = 0; i < 3; i++) scene.update(.05);
     return { fx: S.fx.length, bl: !!scene.me.bl, blv: !!scene.me.bl?.visible, xr: scene.me.xr?.length ?? 0, xrv: !!scene.me.xr?.[0]?.visible, loot: scene.lu.has(999999) };
   });
   assert.equal(r.fx, 0, '효과 대기열을 비움');
