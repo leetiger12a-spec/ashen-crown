@@ -122,6 +122,10 @@ def bdir(rig, GR, GP, i, kids):   # 뼈 방향(세계): 대응 자식 쪽, 없�
 
 def run(src_p, tgt_p, out, cfg):
     S, Tg = Rig(src_p), Rig(tgt_p)
+    # 기사 GLB 의 'rig' 마디에는 쓰러짐 동작이 남긴 기울기(-35°)가 박혀 있고, 게임은 이를 없애고 쓴다(src/render3d/upright.ts).
+    # 대상 쉬는 자세도 똑같이 세워서 맞춘다(원본이 기사 자신이면 원본도)
+    for R_ in (S, Tg):
+        if cfg.get('upright', True) and 'rig' in R_.idx: R_.r0[R_.idx['rig']] = np.array([0, 0, 0, 1.])
     TB = [Tg.name[i] for i in Tg.joints]; tj = {Tg.name[i]: i for i in Tg.joints}
     M = {**automap(S, TB), **{k: S.idx[v] for k, v in cfg.get('map', {}).items()}}
     miss = [b for b in TB if b not in M]; print('뼈 짝', {k: S.name[v] for k, v in M.items()}, '없음', miss)
@@ -190,4 +194,6 @@ def run(src_p, tgt_p, out, cfg):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; cfg = json.load(open(a[3])) if len(a) > 3 else {}
-    r = run(a[0], a[1], a[2], cfg)[0]; json.dump(r, open(os.path.join(a[2], 'index.json'), 'w'), ensure_ascii=False, indent=1)
+    r = run(a[0], a[1], a[2], cfg)[0]; ix = os.path.join(a[2], 'index.json')   # 여러 원본 파일을 같은 곳에 옮기면 목록을 합친다
+    old = json.load(open(ix)) if os.path.exists(ix) else {}
+    json.dump({**old, **r}, open(ix, 'w'), ensure_ascii=False, indent=1)

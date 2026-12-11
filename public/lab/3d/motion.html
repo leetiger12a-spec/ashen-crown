@@ -27,7 +27,8 @@
 </script>
 <script type="module">
 // 동작 비교(15 설계서): 지금 코드 동작 vs 장비 특성으로 정한 새 동작. 게임과 별개 페이지, 게임 코드(scene3d.ts)는 건드리지 않는다.
-// 수치는 motion/motion3d.js(= src/render3d/motion3d.ts 사본). 옮긴 동작 자료가 motion/clips/index.json 에 있으면 "자료" 칸이 생긴다.
+// 수치는 motion/motion3d.js(= src/render3d/motion3d.ts 사본). 새 동작 자료는 motion/clips/(KayKit CC0 를 기사 뼈에 옮김, tools/art/k3d/retarget.py).
+// 자료가 있으면 기본으로 쓰고, ?src=code 로 "지금 동작 + 새 시간표"만 볼 수 있다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -37,7 +38,7 @@ const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), F
 import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js';
 
 const P = new URLSearchParams(location.search);
-const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'code' };
+const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
 const GAME = { swT: .6, cd: .85, contact: .65, walkT: .52, move: 3.5 };   // 게임 기본값(dir.ts ATK·WALK_T, balance.ts MOVE, 기사 cd)
 
 const bar = document.getElementById('bar');
@@ -70,16 +71,25 @@ ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
 
 const ldr = new GLTFLoader();
 const gl = await ldr.loadAsync('knight_lo.glb?v=m1');
-const base = gl.scene; base.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 게임과 같이 세움(src/render3d/upright.ts)
+ base.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
 try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json`)).json()); })); } } catch { DATA = null; }
-if (DATA) grp('새 동작', 'src', [['code', '지금 동작 다듬기'], ['data', '옮긴 자료']]);
+if (DATA) grp('새 동작', 'src', [['data', 'KayKit 옮김'], ['code', '지금 동작 다듬기']]);
+if (!DATA) S.src = 'code';
 const NEW = S.src === 'data' && DATA ? DATA : OLD;
 const atkOf = w => (S.src === 'data' && DATA) ? (DATA[{ dagger: 'atk_dagger', great: 'atk_2h' }[w]] ?? DATA.atk_1h ?? OLD.atk) : OLD.atk;
 const marksOf = c => c.userData?.contact ? { raise: c.userData.raise, contact: c.userData.contact } : OLD_MARKS;
-const walkNew = () => (S.src === 'data' && DATA) ? (DATA.run ?? DATA.walk ?? OLD.walk) : OLD.walk;
+const clipNew = st => (S.src === 'data' && DATA?.[st]) || OLD[st];
+// 걷기·달리기 고르기: 이동 속도가 두 동작의 발 속도 사이 기하평균보다 빠르면 달리기(재생 배율이 1 에 더 가까운 쪽)
+const walkNew = (sp = GAME.move) => {
+  if (!(S.src === 'data' && DATA?.walk)) return OLD.walk;
+  if (!DATA.run) return DATA.walk;
+  const w = footSpeed(base, DATA.walk, SkeletonUtils).speed, r = footSpeed(base, DATA.run, SkeletonUtils).speed;
+  return sp > Math.sqrt(w * r) ? DATA.run : DATA.walk;
+};
 
 // 효과: 화면 흔들림, 먼지 고리, 불꽃
 let shake = 0;
@@ -145,14 +155,14 @@ if (S.mode === 'atk') {
       sw = swingOf(WEP[w]); if (S.fit) { const k = wepTempo(w); sw = fitSwing(sw, GAME.swT * GAME.contact * k, Math.max(GAME.swT, GAME.cd) * k); }   // 게임: 무기 빠르기 배율 k
       u.line = `들기 ${sw.wind.toFixed(2)} · 내려치기 ${sw.strike.toFixed(2)}\n멈춤 ${sw.hold.toFixed(2)} · 회수 ${sw.rec.toFixed(2)}초`;
     }
-    u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', OLD.idle, 0);
+    u.idle = k === 'old' ? OLD.idle : clipNew('idle'); u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', u.idle, 0);
     U.push(u);
   });
   const gap = .7;   // 칼질 사이 쉬는 시간
   tick = dt => {
     for (const u of U) {
       u.t += dt; const sw = u.sw, tot = sw.old ? sw.total : swingTotal(sw);
-      if (u.t < 0) { if (u.cur !== 'idle') to(u, 'idle', OLD.idle, fadeOf('atk', 'idle')); }
+      if (u.t < 0) { if (u.cur !== 'idle') to(u, 'idle', u.idle, fadeOf('atk', 'idle')); }
       else if (u.t < tot) {
         if (u.cur !== 'atk') { const a = to(u, 'atk', u.clip, u.k === 'old' ? .08 : fadeOf('idle', 'atk'), true, 0); a.time = 0; u.hit = false; }
         const a = u.curA, L = u.clip.duration;
@@ -166,12 +176,12 @@ if (S.mode === 'atk') {
   };
 } else if (S.mode === 'walk') {
   // 지금(WALK_T 로 고정한 배율) vs 발 맞춤(가죽·판금). 땅이 게임 이동 속도로 흐르고, 미끄러짐을 cm 로 잰다
-  const oldF = footSpeed(base, OLD.walk, SkeletonUtils), wc = walkNew(), newF = wc === OLD.walk ? oldF : footSpeed(base, wc, SkeletonUtils);
+  const oldF = footSpeed(base, OLD.walk, SkeletonUtils);
   const L3 = [['old', '예전 동작', 'leather'], ['leather', '가죽 갑옷', 'leather'], ['plate', '판금 갑옷', 'plate']];
   const strips = [];
   L3.forEach(([k, t, a], i) => {
     const x = (i - 1) * 2.4, u = unit(x, 0, 0, t); u.k = k; u.g = gaitOf(ARM[a]);
-    const sp = GAME.move * (k === 'old' ? 1 : u.g.moveMul), F = k === 'old' ? oldF : newF, clip = k === 'old' ? OLD.walk : wc;
+    const sp = GAME.move * (k === 'old' ? 1 : u.g.moveMul), clip = k === 'old' ? OLD.walk : walkNew(sp), F = k === 'old' ? oldF : footSpeed(base, clip, SkeletonUtils);
     const ts = k === 'old' ? Math.max(.6, Math.min(2.2, clip.duration / GAME.walkT)) : strideRate(sp, F.speed) * (1 - (u.g.bob - 1) * .15);   // 무거우면 같은 속도를 조금 더 큰 보폭·느린 발놀림으로
     const slip = Math.abs(sp - ts * F.speed), stepT = clip.duration / ts / 2, cm = slip * stepT * F.stance * 2 * 100;
     u.sp = sp; to(u, 'walk', clip, 0, false, ts);
@@ -198,7 +208,7 @@ if (S.mode === 'atk') {
   const swd = swingOf(WEP.sword);
   tick = dt => {
     for (const u of U) {
-      const [st, dur] = PLAN[u.i], clip = st === 'walk' ? (u.k === 'new' ? walkNew() : OLD.walk) : st === 'atk' ? (u.k === 'new' ? atkOf('sword') : OLD.atk) : OLD[st];
+      const [st, dur] = PLAN[u.i], clip = st === 'walk' ? (u.k === 'new' ? walkNew() : OLD.walk) : st === 'atk' ? (u.k === 'new' ? atkOf('sword') : OLD.atk) : (u.k === 'new' ? clipNew(st) : OLD[st]);
       if (u.t === 0) {
         const once = st !== 'idle' && st !== 'walk', fade = u.k === 'old' ? (st === 'atk' ? .08 : .15) : fadeOf(u.cur || 'idle', st);
         const ts = st === 'walk' ? (u.k === 'old' ? clip.duration / GAME.walkT : strideRate(GAME.move, footSpeed(base, clip, SkeletonUtils).speed)) : st === 'atk' && u.k === 'new' ? 0 : 1;
@@ -223,7 +233,7 @@ msg.textContent = '';
 
 // FPS·정보
 const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
-infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (S.src === 'data' ? '\n새 동작: 옮긴 자료' : '\n새 동작: 지금 동작 + 새 시간표');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
 let frames = 0, acc = 0, last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;

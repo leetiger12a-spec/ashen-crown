@@ -3,3 +3,5 @@ work/
 *.npy
 *.npz
 cfg/.run-*
+# KayKit 동작 원본(CC0, 사용자가 넘겨 줌)은 보관: 다시 옮길 때 씀
+!kaykit/src/*.glb

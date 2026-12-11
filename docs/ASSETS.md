@@ -28,7 +28,7 @@
 | 자산 | 지도·게임에서 쓰는 곳 | 방법 | 맡은 곳 | 지금 화면 |
 |---|---|---|---|---|
 | 기사·흑기사 | 주인공·몬스터 | HF 완료 | 렌더 핵심 | GLB |
-| 동작(대기·걷기·달리기·칼질 3종·피격·사망) | 주인공·사람형 몬스터 | CC0 자료(KayKit) → `tools/art/k3d/retarget.py` 로 기사 뼈대에 옮김, 장비별 곡선은 `motion3d.ts`(15 설계서) | 동작 다듬기 스레드 → 렌더 핵심(끼우기) | 기사 GLB 안의 손 만든 동작 |
+| 동작(대기·걷기·달리기·칼질 3종·피격·사망) | 주인공·사람형 몬스터 | KayKit Character Animations 1.1(Kay Lousberg, www.kaylousberg.com, **CC0** — 꾸러미의 `License.txt`, 출처 표기는 선택). 원본 `tools/art/k3d/kaykit/src/`(중간·큰 체형, 배포 안 됨) → `tools/art/k3d/retarget.py` 로 기사 뼈대에 옮김 → `public/lab/3d/motion/clips/`(옆에 `License.txt`). 장비별 곡선은 `motion3d.ts`(15 설계서 3-6) | 동작 다듬기 스레드 → 렌더 핵심(끼우기) | 기사 GLB 안의 손 만든 동작 |
 | 궁수·마법사·군주 | 주인공 직업 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | 사람형 몬스터 13(lich·queen·skel·gob·ghoul·priest·leech·golem·imp 등) | 몬스터 | HF + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | wyrm·wraith·wolf·rat·jelly·obsid | 몬스터 | HF + 전용 뼈대 | 변환 실행 → 뼈대 → 렌더 핵심 | 기사·흑기사 대신 씀 |
