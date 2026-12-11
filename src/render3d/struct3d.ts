@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hash } from '../world/map';
 import { bridges, gates, fenceEdges } from './envmap';
 
-const DECK = .07;   // 다리 판 윗면 높이(유닛 발이 땅 높이 0 근처라 낮게, 가운데만 살짝 솟음)
+const DECK = .04;   // 다리 판 윗면 높이(유닛 발이 땅 높이 0 근처라 낮게, 가운데만 살짝 솟음)
 
 export class Struct3D {
   constructor(sc: THREE.Scene) {
@@ -23,7 +23,7 @@ export class Struct3D {
       const put = (k: string, w: number, h: number, d: number, u: number, y: number, v: number, rz = 0) => {   // u: 건너는 축, v: 폭 축
         const [x, z] = b.horiz ? [cx + u, cz + v] : [cx + v, cz + u]; box(k, w, h, d, x, y, z, ry, b.horiz ? rz : -rz);
       };
-      const arch = (u: number) => DECK + .16 * Math.max(0, 1 - (2 * u / L) ** 2);
+      const arch = (u: number) => DECK + .08 * Math.max(0, 1 - (2 * u / L) ** 2);
       for (let u = -L / 2 + .11; u < L / 2; u += .23) {
         const y = arch(u), s = Math.atan2(arch(u + .1) - arch(u - .1), .2);
         put(hash(Math.round(u * 9), b.x0, 41) < .25 ? 'dark' : 'wood', .21, .05, Wd + (hash(Math.round(u * 9), b.y0, 42) - .5) * .12, u, y - .025, 0, s);
