@@ -35,13 +35,13 @@ import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
 import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, loadMx, weaponGeo, tipIndex, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, type BladeKind } from './mx3d';
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 22;
+const V3D = 23;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -53,7 +53,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
-  wk?: BladeKind; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
+  held?: { o: THREE.Group; tip: THREE.Vector3 }; wk?: BladeKind; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -78,7 +78,7 @@ export class Scene3D {
   private me!: Unit; private npc!: Unit;
   private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
-  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null;   // 주인공 새 동작(mx3d), 받기 전·실패면 null
+  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
   private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
@@ -210,7 +210,7 @@ export class Scene3D {
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, 'knight'); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
-    const old = this.me; this.me = this.make(M, 1, null, 'hero'); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;
   }
 
@@ -289,19 +289,34 @@ export class Scene3D {
   private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c); }
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
-  /** 주인공 기사에 새 동작·칼 길이 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았거나 기사 아닌 직업 모델이면 예전 그대로 */
+  /** 주인공에 새 동작·칼 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았으면 예전 그대로.
+   *  기사: 몸에 붙은 칼 길이를 바꿈. 다른 직업 모델(궁수 등): 기사 동작을 뼈 비틀림 맞춰 옮기고(retarget), 든 것(활)을 접고 따로 만든 칼을 쥐여 줌 */
   private dressHero() {
-    const u = this.me; if (!this.MX || this.heroId !== 'knight') return;
-    const kind = bladeKind(P.wep?.id); if (u.wk === kind) return;
-    const st = MX_SET[setOf(kind)], MX = this.MX;
-    // 칼 길이: 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양
-    u.o.traverse(n => {
-      const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
-      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
-      if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
-      m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
-    });
-    u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o);
+    const u = this.me, MX0 = this.MX, hid = this.heroId; if (!MX0) return;
+    const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;
+    let MX = MX0;
+    if (!knight) {
+      const M = this.models.get(hid); if (!M || M === 'loading') return;
+      if (!M.base.getObjectByName('handR')) return;   // 뼈 이름이 다른 모델은 옮기지 않음
+      let R = this.MXR.get(hid); if (!R) { R = {}; for (const [n, c] of Object.entries(MX0)) R[n] = retarget(c, this.KN.base, M.base); this.MXR.set(hid, R); }
+      MX = R;
+      u.o.traverse(n => {   // 든 것 접기(한 번 만들어 둠). 가림 실루엣도 같은 모양
+        const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
+        const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry; if (!g0.userData.empty) { const cur = m.geometry; m.geometry = g0; g0.userData.empty = emptyHandGeo(m); m.geometry = cur; }
+        m.geometry = g0.userData.empty as THREE.BufferGeometry; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
+      });
+      u.held?.o.removeFromParent(); u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o);
+    } else {
+      // 칼 길이: 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양
+      u.o.traverse(n => {
+        const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
+        const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
+        if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
+        m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
+      });
+      u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o);
+    }
+    const st = MX_SET[setOf(kind)];
     // 동작: 같은 묶음의 대기·걷기·칼질·맞음·쓰러짐
     u.mx.stopAllAction();
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die'] as const) { const c = MX[st[k]]; if (!c) continue; const a = u.mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
@@ -315,7 +330,7 @@ export class Scene3D {
     u.o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!sk || m.geometry.attributes.position.count > sk.geometry.attributes.position.count)) sk = m; });
     const s = sk as THREE.SkinnedMesh | null; if (!a || !s || !u.mk) return 0;
     a.reset().play(); a.timeScale = 0; a.time = u.mk.contact * a.getClip().duration; u.mx.update(0); u.o.updateMatrixWorld(true);
-    const v = s.getVertexPosition(tipIndex(s), new THREE.Vector3()); s.localToWorld(v); u.o.worldToLocal(v); a.stop();
+    const v = u.held ? u.held.o.localToWorld(u.held.tip.clone()) : s.localToWorld(s.getVertexPosition(tipIndex(s), new THREE.Vector3())); u.o.worldToLocal(v); a.stop();
     return Math.hypot(v.x, v.z) > .1 ? Math.atan2(v.x, v.z) : 0;
   }
 

@@ -46,3 +46,31 @@ test('칼 줄이기는 주인공이 맵 어디에 있든 같은 길이(3D v19 �
     assert.ok(Math.abs(r - BLADE[k]) < .04, `${k} 칼 ${r.toFixed(2)}`); assert.ok(far < 3, `${k} 정점이 ${far.toFixed(1)}m 밖`);
   }
 });
+
+test('궁수: 기사 동작을 뼈 비틀림 맞춰 옮기면 뼈마다 기사와 같이 돌고, 쥐여 준 칼도 기사 칼과 같은 쪽을 향함(12-11)', async () => {
+  const THREE = await import('three'), { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js'), SU = await import('three/examples/jsm/utils/SkeletonUtils.js');
+  const { retarget, heldBlade, emptyHandGeo, heroBlade, tipIndex } = await import('../../src/render3d/mx3d.ts'), { upright } = await import('../../src/render3d/upright.ts');
+  (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
+  const load = async (f: string) => { const b = readFileSync(f), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
+    delete j.images; delete j.textures; delete j.samplers; delete j.extensionsUsed; delete j.extensionsRequired; j.buffers = [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }];
+    for (const m of j.materials ?? []) { delete m.pbrMetallicRoughness?.baseColorTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; delete m.normalTexture; delete m.emissiveTexture; delete m.occlusionTexture; }
+    const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene); return g.scene; };
+  const K0 = await load('public/lab/3d/knight_lo.glb'), A0 = await load('public/lab/3d/archer_lo.glb');
+  const names = ['hips', 'spine', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
+  const W = (o: InstanceType<typeof THREE.Object3D>) => { o.updateMatrixWorld(true); return Object.fromEntries(names.map(n => [n, o.getObjectByName(n)!.getWorldQuaternion(new THREE.Quaternion())])); };
+  const RK = W(K0), RA = W(A0);
+  const skin = (o: InstanceType<typeof THREE.Object3D>) => { let s: InstanceType<typeof THREE.SkinnedMesh> | null = null; o.traverse(n => { if ((n as { isSkinnedMesh?: boolean }).isSkinnedMesh) s = n as InstanceType<typeof THREE.SkinnedMesh>; }); return s!; };
+  const c = clipOf(J('mx_atk_1h_a')), c2 = retarget(c, K0, A0), t = (c.userData.contact as number) * c.duration;
+  const K = SU.clone(K0), A = SU.clone(A0), mk = new THREE.AnimationMixer(K), ma = new THREE.AnimationMixer(A), a1 = mk.clipAction(c).play(), a2 = ma.clipAction(c2).play();
+  a1.time = a2.time = t; mk.update(0); ma.update(0);
+  const HB = heldBlade(K0, A0, 'sword'); A.getObjectByName('handR')!.add(HB.o);
+  const PK = W(K), PA = W(A);
+  for (const n of names) { const dk = PK[n].clone().multiply(RK[n].clone().invert()), da = PA[n].clone().multiply(RA[n].clone().invert()); assert.ok(dk.angleTo(da) < .02, `${n} ${(dk.angleTo(da) * 57.3).toFixed(1)}°`); }
+  const ks = skin(K), kh = K.getObjectByName('handR')!.getWorldPosition(new THREE.Vector3()), kd = ks.getVertexPosition(tipIndex(ks), new THREE.Vector3()).applyMatrix4(ks.matrixWorld).sub(kh).normalize();
+  const ah = A.getObjectByName('handR')!.getWorldPosition(new THREE.Vector3()), ad = HB.o.localToWorld(HB.tip.clone()).sub(ah);
+  assert.ok(kd.angleTo(ad.clone().normalize()) < .1, `칼 방향 ${(kd.angleTo(ad) * 57.3).toFixed(1)}°`);
+  assert.ok(ad.length() > .7 && ad.length() < 1.2, `장검 길이 ${ad.length().toFixed(2)} m`);
+  const g = emptyHandGeo(skin(A0)), hp = A0.getObjectByName('handR')!.getWorldPosition(new THREE.Vector3()), box = new THREE.Box3().setFromBufferAttribute(g.attributes.position as InstanceType<typeof THREE.BufferAttribute>);
+  assert.ok(box.max.x - box.min.x < 2 && hp.y > .5, '활 접은 몸이 제자리');
+  assert.equal(heroBlade('archer', 'dagger'), 'dagger'); assert.equal(heroBlade('archer', 'great'), 'sword'); assert.equal(heroBlade('archer', undefined), 'sword'); assert.equal(heroBlade('knight', 'great'), 'great');
+});

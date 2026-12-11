@@ -18,6 +18,11 @@ export function bladeKind(id?: string): BladeKind {
 }
 /** 칼 모양 → 동작 묶음(1h 칼·방패, 2h 대검) */
 export const setOf = (k: BladeKind) => k === 'great' ? '2h' : '1h';
+/** 기사 아닌 주인공 모델이 쥘 수 있는 칼(사용자 12-11: 궁수는 단검·장검 2개만). 그 밖의 무기(활 등)는 마지막 것으로 */
+export const HERO_BLADES: Record<string, BladeKind[]> = { archer: ['dagger', 'sword'] };
+export function heroBlade(hero: string, id?: string): BladeKind {
+  const k = bladeKind(id), L = HERO_BLADES[hero]; return !L || L.includes(k) ? k : L[L.length - 1];
+}
 /** 동작 묶음별 파일 이름(대기·걷기·칼질·맞음·쓰러짐) */
 export const MX_SET = {
   '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', atk: 'mx_atk_1h_a', hit: 'mx_hit_1h', die: 'mx_die_1h' },
@@ -44,6 +49,22 @@ export function clipOf(d: MxData): THREE.AnimationClip {
   });
   tr.push(new THREE.VectorKeyframeTrack(SAN('hips') + '.position', times as unknown as number[], p as unknown as number[]));
   const c = new THREE.AnimationClip(d.name, (d.n - 1) / d.fps, tr); c.userData = { speed: d.speed, raise: d.raise, contact: d.contact }; return c;
+}
+/** 다른 모델(같은 16뼈 이름, 궁수 등)에 기사용 동작 옮기기: 뼈의 쉴 때 방향이 모델마다 달라(비틀림 25~57°) 그대로 쓰면 팔다리가 꼬임.
+ *  뼈마다 C = (기사 쉴 때 세계 회전)⁻¹·(대상 쉴 때 세계 회전) 로 q' = C(부모)⁻¹·q·C(뼈). 엉덩이 위치는 엉덩이 높이 비로 줄임 */
+export function retarget(c: THREE.AnimationClip, src: THREE.Object3D, dst: THREE.Object3D): THREE.AnimationClip {
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
+  const W = (o: THREE.Object3D, n: string) => o.getObjectByName(n)?.getWorldQuaternion(new THREE.Quaternion());
+  const C: Record<string, THREE.Quaternion> = {}, par: Record<string, string | undefined> = {};
+  for (const t of c.tracks) { const n = t.name.split('.')[0]; if (C[n]) continue; const a = W(src, n), b = W(dst, n); if (!a || !b) continue; C[n] = a.invert().multiply(b); par[n] = dst.getObjectByName(n)!.parent?.name; }
+  const hy = (o: THREE.Object3D) => o.getObjectByName(SAN('hips'))!.getWorldPosition(new THREE.Vector3()).y, k = hy(dst) / Math.max(1e-3, hy(src));
+  const q = new THREE.Quaternion(), tr = c.tracks.map(t => {
+    const n = t.name.split('.')[0], v = Float32Array.from(t.values);
+    if (t.name.endsWith('.quaternion') && C[n]) { const cp = C[par[n] ?? ''] ? C[par[n]!].clone().invert() : new THREE.Quaternion(); for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); q.premultiply(cp).multiply(C[n]).toArray(v, i); } }
+    else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i++) v[i] *= k;
+    const T = t.clone(); T.values = v; return T;
+  });
+  const out = new THREE.AnimationClip(c.name, c.duration, tr); out.userData = { ...c.userData, speed: (c.userData.speed as number | undefined) && (c.userData.speed as number) * k }; return out;
 }
 /** 묶음 동작 모두 받기. 하나라도 못 받으면 예외(부르는 쪽이 예전 동작으로 둠) */
 export async function loadMx(base: string, ver: string | number): Promise<Record<string, THREE.AnimationClip>> {
@@ -94,4 +115,40 @@ export function bladeRatio(m: THREE.SkinnedMesh): number {
   const ys: number[] = []; for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) !== h) ys.push(P.getY(i));
   ys.sort((a, b) => a - b); const H = ys[Math.floor(ys.length * .99)] - ys[Math.floor(ys.length * .01)];
   return new THREE.Vector3().fromBufferAttribute(P, tipIndex(m)).distanceTo(bindPos(m, 'hand.R')) / H;
+}
+
+/** 오른손에 든 것(궁수의 활 등)을 손·팔로 접어 숨긴 몸 모양. 손 둘레 .12 m 안(손가락)은 그대로 */
+export function emptyHandGeo(m: THREE.SkinnedMesh): THREE.BufferGeometry {
+  const g = m.geometry.clone(), P = g.attributes.position, sk = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
+  const h = m.skeleton.bones.findIndex(b => b.name === SAN('hand.R')); if (h < 0) return g;
+  const hp = bindPos(m, 'hand.R'), v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h && v.fromBufferAttribute(P, i).distanceTo(hp) > .12) P.setXYZ(i, hp.x, hp.y, hp.z);
+  // 팔에 묶인 활 줄기: 위팔·아래팔 정점 중 팔뼈 줄기에서 .15 m 넘게 떨어진 것 → 줄기로 접음(방패 접기와 같은 방법)
+  const q = new THREE.Vector3();
+  for (const [bn, a, b] of [['uarm.R', 'uarm.R', 'farm.R'], ['farm.R', 'farm.R', 'hand.R']] as const) {
+    const j = m.skeleton.bones.findIndex(x => x.name === SAN(bn)); if (j < 0) continue;
+    const pa = bindPos(m, a), ab = bindPos(m, b).sub(pa), L2 = ab.lengthSq(); if (!L2) continue;
+    for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === j) { v.fromBufferAttribute(P, i); const t = Math.min(1, Math.max(0, v.clone().sub(pa).dot(ab) / L2)); q.copy(pa).addScaledVector(ab, t); if (v.distanceTo(q) > .15) P.setXYZ(i, q.x, q.y, q.z); }
+  }
+  P.needsUpdate = true; g.computeBoundingSphere(); g.userData = {}; return g;
+}
+const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; }); return s as THREE.SkinnedMesh | null; };
+/** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
+ *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
+export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind): { o: THREE.Group; tip: THREE.Vector3 } {
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
+  const k = bigSkin(src)!, hk = src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3());
+  const d = k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(hk).normalize();
+  const hb = dst.getObjectByName(SAN('hand.R'))!, s = hb.getWorldScale(new THREE.Vector3()).x || 1;
+  const l = d.applyQuaternion(hb.getWorldQuaternion(new THREE.Quaternion()).invert()), H = new THREE.Box3().setFromObject(dst).getSize(new THREE.Vector3()).y;
+  const L = BLADE[kind] * H, w = WIDTH[kind];
+  const blade = new THREE.CylinderGeometry(.004, .04 * w, L, 4); blade.scale(1, 1, .3); blade.translate(0, .08 + L / 2, 0);
+  const guard = new THREE.BoxGeometry(.13 * w, .022, .03); guard.translate(0, .075, 0);
+  const grip = new THREE.CylinderGeometry(.014, .014, .14, 6); grip.translate(0, .01, 0);
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(blade, new THREE.MeshStandardMaterial({ color: 0xd0d4dc, metalness: .85, roughness: .3 })));
+  o.add(new THREE.Mesh(guard, new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .6, roughness: .5 })));
+  o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l); o.scale.setScalar(1 / s);
+  return { o, tip: new THREE.Vector3(0, .08 + L, 0) };
 }
