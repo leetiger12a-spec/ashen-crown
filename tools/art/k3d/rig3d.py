@@ -8,6 +8,22 @@ CF = json.load(open(cfgp)); CD = os.path.dirname(os.path.abspath(cfgp)); glb = o
 MS = json.load(open(os.path.join(CD, CF['measure']))); MS['joints'].update(CF.get('joints', {}))   # 자동 측정 + 설정 덮어쓰기
 [bpy.data.objects.remove(x) for x in list(bpy.data.objects)]; sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=glb); ob = [o for o in sc.objects if o.type == 'MESH'][0]
+if CF.get('shield') and os.environ.get('FILL', '1') == '1':   # 방패 구멍 메우기(TRELLIS 생성 구멍 → 배경이 비침). 새 면 UV 는 꼭짓점이 원래 가진 UV
+    _bm = bmesh.new(); _bm.from_mesh(ob.data); _uv = _bm.loops.layers.uv.active
+    (_lo, _hi) = CF['shield']['boxes'][0]
+    _in = lambda v: all(_lo[i] <= v.co[i] <= _hi[i] for i in range(3))
+    _vuv = {}
+    for f in _bm.faces:
+        for l in f.loops: _vuv.setdefault(l.vert.index, l[_uv].uv.copy())
+    _ed = [e for e in _bm.edges if e.is_boundary and _in(e.verts[0]) and _in(e.verts[1])]
+    _r = bmesh.ops.holes_fill(_bm, edges=_ed, sides=400)
+    for f in _r['faces']:
+        for l in f.loops: l[_uv].uv = _vuv.get(l.vert.index, l[_uv].uv)
+    print('shield holes filled', len(_r['faces'])); _bm.to_mesh(ob.data); _bm.free()
+if os.environ.get('TEX'):   # 질감 교체(컨셉 투영 결과, tp/proj.py 의 newtex.npy: 높이×폭×4 float, 블렌더 픽셀 순서)
+    import numpy as _np
+    _b = next(n for n in ob.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and any(l.to_socket.name == 'Base Color' for l in n.outputs[0].links)).image
+    _b.pixels.foreach_set(_np.load(os.environ['TEX']).astype(_np.float32).ravel()); _b.update()
 C0 = Vector((MS['cx'], MS['cy'], MS['floor'])); K = 1.86 / MS['height']
 T0 = lambda p: (Vector(p) - C0) * K
 LEG, HEAD, SLIM = (float(os.environ.get(k, CF.get(k, 1))) for k in ('LEG', 'HEAD', 'SLIM'))
@@ -118,8 +134,11 @@ def pose(an, t):
 # 5 렌더(게임 카메라: 30도 내려다봄, 정사영 2.9)
 def light(rot, e, col):
     l = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN')); l.data.energy = e; l.data.color = col; l.rotation_euler = [math.radians(v) for v in rot]; sc.collection.objects.link(l)
-light((45, 0, -40), 3.2, (1, .95, .88)); light((60, 0, 150), 1.0, (.8, .88, 1)); light((70, 0, 200), 1.2, (1, 1, 1))
-sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.55, .62, .75, 1); bg.inputs['Strength'].default_value = .6
+LIT = os.environ.get('LIGHT', '1')
+if LIT == '2':   # 입체감: 주광 강하게·보조광 약하게 + 뒤에서 테두리 빛 2개(카메라 쪽으로 비춤), 하늘빛 약하게
+    light((45, 0, -40), 3.8, (1, .94, .85)); light((60, 0, 150), .55, (.75, .85, 1)); light((-58, 0, 35), 4.5, (1, .93, .8)); light((-58, 0, -35), 3.0, (.8, .9, 1))
+else: light((45, 0, -40), 3.2, (1, .95, .88)); light((60, 0, 150), 1.0, (.8, .88, 1)); light((70, 0, 200), 1.2, (1, 1, 1))
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (.55, .62, .75, 1); bg.inputs['Strength'].default_value = .35 if LIT == '2' else .6
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'
 BIG = os.environ.get('BIG')
 if BIG: cam.data.ortho_scale = 2.3; cam.location = (0, -10, 10 * math.tan(math.radians(12)) + .95); cam.rotation_euler = (math.radians(78), 0, 0); sc.render.resolution_x = sc.render.resolution_y = 700
