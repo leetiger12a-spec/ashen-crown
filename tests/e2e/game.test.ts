@@ -12,6 +12,29 @@ after(async () => { await b?.close(); stopServer(); });
 // 실패한 테스트는 마지막 줄(context.close)까지 못 가서 게임 화면이 뒤에서 계속 돈다 → 다음 테스트가 모두 느려지고 줄줄이 시간 초과. 테스트마다 남은 화면을 닫는다
 afterEach(async () => { for (const c of b?.contexts() ?? []) await c.close().catch(() => {}); });
 
+test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 채 굳지 않음, 사용자 12-12)', async t => {
+  const { page, errs } = await open(b, saveOf({ wep: { id: 'sword', e: 0, g: 0 } }), false, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); return; }
+  await page.waitForFunction(() => !!(window as any).__game.scene.me && !!(window as any).__game.scene.MX, null, { timeout: 120000 });
+  const r = await page.evaluate(() => {
+    const { S, scene } = (window as any).__game, P = S.P;
+    const sig = () => { let v = 0; scene.me.o.traverse((n: any) => { if (n.isBone) v += n.quaternion.x * 1.3 + n.quaternion.y * 1.7 + n.quaternion.z * 2.1 + n.position.y; }); return v; };
+    const run = (n: number, set: () => void) => { const a: number[] = []; for (let i = 0; i < n; i++) { set(); scene.update(.05); a.push(sig()); } return Math.max(...a) - Math.min(...a); };
+    try {
+      run(3, () => { P.mv = false; });
+      const walk = run(12, () => { P.mv = true; }), wc = scene.me.cur;
+      P.mv = false; P.swing = P.swT = .5; P.cd = .7;
+      const atk = run(8, () => {}), ac = scene.me.cur;
+      return { wk: scene.me.wk, wc, ac, walk, atk, err: '' };
+    } catch (e) { return { err: String((e as Error).stack || e) }; }
+  });
+  assert.equal(r.err, '', '3D 화면 갱신 중 오류');
+  assert.equal(r.wk, 'sword', '새 동작(Mixamo) 입힘');
+  assert.equal(r.wc, 'walk', '걸을 때 걷기 동작'); assert.ok(r.walk! > 1e-3, '걷는 동안 뼈가 움직임 ' + r.walk);
+  assert.equal(r.ac, 'atk', '칼질 동작'); assert.ok(r.atk! > 1e-3, '칼질 동안 뼈가 움직임 ' + r.atk);
+  assert.deepEqual(errs, []);
+});
+
 test('새 게임: 오류 없이 시작하고 몇 초 진행해도 오류 0', async () => {
   const { page, errs } = await open(b, null);
   await page.evaluate(() => { const { S } = (window as any).__game; for (let i = 0; i < 200; i++) S.update(.05); });
