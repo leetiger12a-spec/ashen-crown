@@ -20,7 +20,9 @@
   #bar button { background: #2a2f3a; color: #e8e2d4; border: 1px solid #4a5160; border-radius: 6px; padding: 7px 8px; font-size: 13px; }
   #bar button.on { background: #8a6a2a; border-color: #d8b060; }
   #bar span { align-self: center; font-size: 12px; opacity: .7; }
-  .tag { position: fixed; transform: translate(-50%, 0); background: #0006; color: #ffd98a; border-radius: 4px; padding: 1px 5px; font: 11px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; white-space: nowrap; opacity: .8; z-index: 1; }
+  #srcRow { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  #srcRow:empty { display: none; }
+  .tag { position: fixed; transform: translate(-50%, 0); background: #0006; color: #ffd98a; border-radius: 4px; padding: 1px 5px; font: 700 13px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; white-space: nowrap; opacity: .9; z-index: 1; }
   body.notext .tag, body.notext #hud { display: none; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; pointer-events: none; }
 </style>
@@ -28,7 +30,7 @@
 <body>
 <div id="hud"><button id="hudBtn"><span id="fps">--</span> · 설명 ▾</button><div id="panel"><div id="info"></div><div id="units"></div><div id="opts"></div></div></div>
 <div id="msg">불러오는 중…</div>
-<div id="bar"></div>
+<div id="bar"><div id="srcRow"></div></div>
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
 </script>
@@ -52,7 +54,7 @@ const bar = document.getElementById('bar');
 const go = (k, v) => { const p = new URLSearchParams(location.search); p.set(k, v); location.search = p.toString(); };
 const opts = document.getElementById('opts');
 const grp = (label, k, opts_, box = bar) => {
-  const w = box === bar ? box : box.appendChild(document.createElement('div'));
+  const w = box === bar || box.id === 'srcRow' ? box : box.appendChild(document.createElement('div'));
   if (label) { const s = document.createElement('span'); s.textContent = label; w.append(s); }
   for (const [v, t] of opts_) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'fit' ? +S.fit : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); w.append(b); }
 };
@@ -93,7 +95,9 @@ const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
 try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m5`)).json()); })); } } catch { DATA = null; }
-if (DATA) grp('새 동작', 'src', [['data', 'KayKit 옮김'], ...(DATA.mx_atk_2h_a ? [['mx', 'Mixamo 대검'], ['mx1', 'Mixamo 장검']] : []), ['code', '지금 동작 다듬기']], opts);
+if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
+// 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
+if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
 if (S.src.startsWith('mx') && !DATA?.mx_atk_2h_a) S.src = 'data';
 // Mixamo 고르면 걷기·달리기도 그 무기의 Mixamo 동작으로(대검 달리기는 앞뒤가 어긋나 아직 뺌)
 const MX = { mx: '2h', mx1: '1h' }[S.src];
@@ -183,7 +187,7 @@ if (S.mode === 'atk') {
     // 닿는 순간 칼끝이 몸 어느 쪽에 있는지 재서, 그쪽이 허수아비를 보게 몸을 돌리고 칼끝 닿는 거리에 세움
     const src = k === 'old' ? base : baseOf(w), clip = k === 'old' ? OLD.atk : MX ? MXC(k) : atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
     const s = strikeOf(src, clip, k === 'old' ? GAME.contact : m.contact, SkeletonUtils), r = Math.min(1.6, Math.max(.75, s.reach * .8));
-    const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, t, src); u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));
+    const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, `${i + 1}. ${t}`, src);   // 번호로 고를 수 있게 u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 }));
     post.position.set(x + Math.sin(yaw) * r, .75, z + Math.cos(yaw) * r); post.castShadow = true; scene.add(post); u.post = post; u.px = post.position.x; u.pz = post.position.z;
     let sw;
