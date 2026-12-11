@@ -37,3 +37,7 @@
 ## 5. 확인할 것
 - 게임에 넣은 뒤 `test:unit`, `npm run build && npm run test:e2e`(게임 로직·UI 변경 시).
 - 이 환경에서는 WebGL 화면을 볼 수 없어 사용자 휴대폰 확인이 최종.
+
+## 6. 게임에 넣음 (2026-12-11, 3D v19)
+- `src/render3d/mx3d.ts`(동작 읽기·칼 모양) + `scene3d.ts` `dressHero`·`tipFace`. 점검 `node tools/art/k3d/mxcheck.ts`: 칼 길이 단검 22%·장검 51%·대검 71%, 닿을 때 칼끝은 몸 정면에서 -3~8°.
+- 결정 기록 `decisions.md` 같은 날 "3D 주인공 새 동작".
