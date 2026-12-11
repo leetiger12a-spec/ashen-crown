@@ -35,14 +35,15 @@ import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
 import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, HERO_BOW, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, HERO_BOW, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
+import { heroTint, tintVals, type HeroTint } from './tint3d';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 26;
+const V3D = 27;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -54,7 +55,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
-  held?: { o: THREE.Group; tip: THREE.Vector3 }; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
+  held?: ReturnType<typeof heldBlade>; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -76,7 +77,7 @@ export class Scene3D {
   private sun = new THREE.DirectionalLight(0xfff0dc, 2.4); private hemi = new THREE.HemisphereLight(0xbfd0ff, 0x3a3020, 1.1);
   private host!: HTMLElement; private over = document.createElement('div');
   private KN!: Model; private DK!: Model;
-  private me!: Unit; private npc!: Unit;
+  private me!: Unit; private npc!: Unit; private tcol = new THREE.Color();
   private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
   private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
@@ -121,7 +122,7 @@ export class Scene3D {
     const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb?v=${V3D}`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb?v=${V3D}`).then(g => (tick(), g))]);
     loadMx('lab/3d/motion/clips/', V3D).then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
     this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
-    this.me = this.make(this.KN, 1, null, 'hero'); this.hero = true;
+    this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
     this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
@@ -211,7 +212,7 @@ export class Scene3D {
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, 'knight'); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
-    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = heroTint(this.me.o); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;
   }
 
@@ -310,6 +311,7 @@ export class Scene3D {
       u.held?.o.removeFromParent(); u.held = undefined; u.bow?.g.removeFromParent(); u.bow = undefined;
       if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
       else { u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o); }
+      u.bl?.removeFromParent(); u.bl = u.bow?.gl ?? u.held?.gl;   // 강화 빛: 활 줄기·쥔 칼날(기사는 몸에 붙은 칼)
     } else { this.bladeTo(u.o, kind as BladeKind); u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o); }
     const st = kind === 'bow' ? MX_SET.bow : MX_SET[setOf(kind)];
     // 동작: 같은 묶음의 대기·걷기·칼질(쏘기)·맞음·쓰러짐. 활은 기사 대기와 섞지 않게 한 묶음(15 설계서 7장). 활 주인공의 주문 동작도 쏘기
@@ -449,6 +451,10 @@ export class Scene3D {
       const g = glowOf(P.wep?.e || 0, P.wep?.id);
       if (g.sparks && !P.dead && Math.random() < step * (g.sparks === 2 ? 14 : 6)) this.fx.emit(P.x + (Math.random() - .5) * .8, P.y + (Math.random() - .5) * .8, .9 + Math.random() * .7, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 10, up: 30, life: .7, size: .1, spark: true });
     }
+    { const me = this.me, wc = P.wep ? IT[P.wep.id]?.col : undefined, ac = P.arm ? IT[P.arm.id]?.col : undefined;   // 장비 색(2D 갑옷 색·무기 색 단계, tint3d.ts)
+      if (me?.ht) { const tv = tintVals(ac, wc); me.ht.armK.value = tv.armK; me.ht.wepK.value = tv.wepK; if (ac) me.ht.arm.value.set(ac); if (wc) me.ht.wep.value.set(wc); }
+      if (me?.held) me.held.bm.color.setHex(BLADE_STEEL).lerp(this.tcol.set(wc ?? BLADE_STEEL), WEP_MIX.blade);
+      if (me?.bow) me.bow.wm.color.setHex(BOW_WOOD).lerp(this.tcol.set(wc ?? BOW_WOOD), WEP_MIX.bow); }
     { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
       if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }
     const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;
