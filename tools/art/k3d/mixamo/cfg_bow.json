@@ -1,0 +1,42 @@
+{
+ "_note": "Mixamo Pro Longbow 묶음(활) → 기사 뼈(게임은 mx3d retarget 으로 궁수에 입힘). 활은 왼손에 들고 오른손이 시위를 당기므로 칼날 맞춤(grip)은 쓰지 않는다. 원본 FBX 는 /mnt/project-files/mixamo/bow 에만 둔다. 쏘기(mx_bow_atk)는 굽은 뒤 join.py 로 당기기(draw)+놓기(shoot)를 잇는다: build.sh 끝에 적힌 명령.",
+ "inplace": "drift",
+ "clips": {
+  "standing_idle_01": {
+   "as": "mx_bow_idle",
+   "loop": true
+  },
+  "standing_walk_forward": {
+   "as": "mx_bow_walk",
+   "loop": true
+  },
+  "standing_run_forward": {
+   "as": "mx_bow_run",
+   "loop": true
+  },
+  "standing_draw_arrow": {
+   "as": "mx_bow_draw",
+   "loop": false
+  },
+  "standing_aim_recoil": {
+   "as": "mx_bow_shoot",
+   "loop": false
+  },
+  "standing_react_small_from_front": {
+   "as": "mx_bow_hit",
+   "loop": false
+  },
+  "standing_death_backward_01": {
+   "as": "mx_bow_die",
+   "loop": false
+  },
+  "standing_death_forward_01": {
+   "as": "mx_bow_die_b",
+   "loop": false
+  },
+  "standing_equip_bow": {
+   "as": "mx_bow_equip",
+   "loop": false
+  }
+ }
+}

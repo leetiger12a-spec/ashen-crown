@@ -41,10 +41,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m7';
+import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize, retarget, emptyHand, bowRig, drawPose } from './motion/lab.js?v=m8';
 const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
 const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), FS.get(c));
-import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m7';
+import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m8';
 
 const P = new URLSearchParams(location.search);
 const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
@@ -58,7 +58,7 @@ const grp = (label, k, opts_, box = bar) => {
   if (label) { const s = document.createElement('span'); s.textContent = label; w.append(s); }
   for (const [v, t] of opts_) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'fit' ? +S.fit : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); w.append(b); }
 };
-grp('', 'mode', [['atk', '칼질'], ['walk', '걷기'], ['flow', '이어짐']]);
+grp('', 'mode', [['atk', '칼질'], ['walk', '걷기'], ['flow', '이어짐'], ['bow', '활 쏘기']]);
 grp('', 'slow', [[1, '1x'], [.5, '0.5x'], [.25, '0.25x']]);
 // 글자 끄기(기기에 기억): 이름표·설명을 모두 숨겨 동작만 본다
 {
@@ -94,7 +94,7 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json?v=m7', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m7`)).json()); })); } } catch { DATA = null; }
+try { const r = await fetch('motion/clips/index.json?v=m8', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m8`)).json()); })); } } catch { DATA = null; }
 if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
 // 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
 if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
@@ -247,6 +247,62 @@ if (S.mode === 'atk') {
     for (const n of ['uarm.L', 'uarm.R']) b[n].quaternion.slerp(u.arm0[n], 1 - g.armSwing);
   };
   for (const u of U) { u.hy0 = u.bones.hips.position.y; u.arm0 = Object.fromEntries(['uarm.L', 'uarm.R'].map(n => [n, u.bones[n].quaternion.clone()])); u.post = post; }
+} else if (S.mode === 'bow') {
+  // 활 쏘기(12-11 Mixamo Pro Longbow): 기사 뼈에 구운 활 동작을 궁수 모델에 옮겨 입힘(게임 mx3d retarget 과 같은 계산).
+  // 궁수 모델의 오른손 활은 접고, 왼손에 활을 따로 쥐여 줌(Mixamo 활 동작은 왼손에 활, 오른손이 시위를 당김)
+  const ag = await ldr.loadAsync('archer_lo.glb?v=m8'); ag.scene.getObjectByName('rig')?.quaternion.identity();
+  ag.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); emptyHand(ag.scene);
+  const A = n => DATA?.[n] && retarget(DATA[n], base, ag.scene);
+  const B = { idle: A('mx_bow_idle'), walk: A('mx_bow_walk'), atk: A('mx_bow_atk'), hit: A('mx_bow_hit'), die: A('mx_bow_die') };
+  if (!B.atk) throw new Error('활 동작 자료 없음(motion/clips/mx_bow_*)');
+  const H = new THREE.Box3().setFromObject(ag.scene).getSize(new THREE.Vector3()).y, am = B.atk.userData, full = (am.contact - .04) * B.atk.duration;
+  const d0 = drawPose(ag.scene, B.atk, full, SkeletonUtils), face = Math.atan2(d0.arrow.x, d0.arrow.z);   // 화살이 몸 앞에서 얼마나 비껴 나가나
+  const GT = { cd: .7, contact: GAME.contact };   // 게임 궁수 공격 간격(content.ts archer cd .7초)
+  // 세 줄: 이어짐(대기·걷기·쏘기 두 번·맞음·쓰러짐) / 쏘기 제 빠르기 / 쏘기 게임 간격 .7초. 모두 오른쪽 과녁을 봄
+  const ROWS = [['flow', '1. 활 묶음 이어짐'], ['nat', `2. 쏘기 제 빠르기 ${B.atk.duration.toFixed(1)}초`], ['game', '3. 쏘기 게임 간격 0.7초']];
+  const arrows = [], arrowGeo = new THREE.CylinderGeometry(.008, .008, .75, 5).rotateX(Math.PI / 2), arrowMat = new THREE.MeshStandardMaterial({ color: 0xc8b890 });
+  ROWS.forEach(([k, t], i) => {
+    const z = (i - 1) * 2.3, u = unit(-2.2, z, Math.PI / 2 - face, t, ag.scene); u.k = k; u.i = 0; u.t = 0; u.d = 0;
+    const r = bowRig(ag.scene, B.atk, full, H, SkeletonUtils); u.o.getObjectByName(SAN('hand.L')).add(r.g); u.bow = r;
+    if (k !== 'flow') { const post = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, 1.7, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 })); post.position.set(2.6, .85, z); post.castShadow = true; scene.add(post); u.post = post; }
+    U.push(u);
+  });
+  const PLAN = [['idle', 1], ['walk', 1.6], ['atk', 0], ['atk', 0], ['idle', .8], ['hit', 0], ['idle', 1], ['die', 0], ['idle', .6]];
+  // 게임 간격에 맞추기: 놓는 순간(contact)을 게임 판정 시각(.65 × .7초)에 두고, 앞뒤를 따로 늘이고 줄임
+  const phase = (u, t) => { if (u.k !== 'game') return Math.min(1, t / B.atk.duration); const tc = GT.cd * GT.contact; return t < tc ? t / tc * am.contact : Math.min(1, am.contact + (t - tc) / (GT.cd - tc) * (1 - am.contact)); };
+  const shoot = u => {   // 놓는 순간: 왼손에서 화살이 오른손→왼손 방향으로 날아감
+    const L = u.o.getObjectByName(SAN('hand.L')).getWorldPosition(new THREE.Vector3()), R = u.o.getObjectByName(SAN('hand.R')).getWorldPosition(new THREE.Vector3()), dir = L.clone().sub(R).normalize();
+    const m = new THREE.Mesh(arrowGeo, arrowMat); m.position.copy(L); m.lookAt(L.clone().add(dir)); scene.add(m); arrows.push({ m, dir, u, life: 0 });
+  };
+  tick = dt => {
+    for (const u of U) {
+      u.o.updateMatrixWorld(true);
+      if (u.k === 'flow') {
+        const [st, dur] = PLAN[u.i], clip = B[st];
+        if (u.t === 0) {
+          const once = st !== 'idle' && st !== 'walk', ts = st === 'walk' ? strideRate(GAME.move, footSpeed(ag.scene, clip, SkeletonUtils).speed) : 1;
+          to(u, st + u.i, clip, u.curA?.getClip() === clip ? 0 : fadeOf(u.cur ? u.cur.replace(/\d+$/, '') : 'idle', st), once, ts);   // 같은 동작을 잇달아(쏘기 두 번)는 섞지 않음: 끝·처음 자세 차이 .5° u.d = once ? Math.max(dur, clip.duration + (st === 'atk' ? 0 : .3)) : dur; u.shot = false;
+        }
+        u.t += dt; const p = st === 'atk' ? u.t / clip.duration : 0;
+        u.bow.pull(u.o, st === 'atk' && p > .35 && p < am.contact);
+        if (st === 'atk' && !u.shot && p >= am.contact) { u.shot = true; shoot(u); }
+        u.line = st; if (u.t >= u.d) { u.t = 0; u.i = (u.i + 1) % PLAN.length; }
+      } else {
+        const tot = u.k === 'game' ? GT.cd : B.atk.duration;
+        if (u.t === 0) { const a = to(u, 'atk' + (u.n = (u.n || 0) + 1), B.atk, 0, true, 0); a.time = 0; u.shot = false; }
+        u.t += dt; const p = phase(u, u.t); u.curA.time = p * B.atk.duration;
+        u.bow.pull(u.o, p > .35 && p < am.contact);
+        if (!u.shot && p >= am.contact) { u.shot = true; shoot(u); }
+        u.line = `놓는 순간 ${(u.k === 'game' ? GT.cd * GT.contact : am.contact * B.atk.duration).toFixed(2)}초`;
+        if (u.t >= tot) u.t = 0;
+      }
+    }
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i], step = 28 * dt; a.m.position.addScaledVector(a.dir, step); a.life += dt;
+      const hitPost = a.u.post && a.m.position.x >= a.u.post.position.x - .15;
+      if (hitPost || a.life > .6) { if (hitPost) impact(a.m.position.clone(), { shake: .08, dust: false }); scene.remove(a.m); arrows.splice(i, 1); }
+    }
+  };
 } else {
   // 이어짐: 대기 → 걷기 → 칼질 → 걷기 → 대기 → 맞음 → 대기 → 쓰러짐. 지금(모두 .15초 섞기·일정한 칼질) vs 새(상황별 섞기 + 장검 칼질)
   const PLAN = [['idle', 1], ['walk', 1.6], ['atk', 0], ['walk', 1.2], ['idle', .8], ['hit', .5], ['idle', 1], ['die', 1.6], ['idle', .6]];
@@ -274,7 +330,7 @@ if (S.mode === 'atk') {
 
 // 카메라: 모두 들어오게
 {
-  const n = U.length, w = portrait ? { atk: 5.6, walk: 6.4, flow: 4.6 }[S.mode] : n * 2.6 + 1.5, d = w / (2 * Math.tan(THREE.MathUtils.degToRad(17)) * Math.min(1.6, cam.aspect)) + 2;
+  const n = U.length, w = S.mode === 'bow' ? 7 : portrait ? { atk: 5.6, walk: 6.4, flow: 4.6 }[S.mode] : n * 2.6 + 1.5, d = w / (2 * Math.tan(THREE.MathUtils.degToRad(17)) * Math.min(1.6, cam.aspect)) + 2;
   cam.position.set(0, d * .55, d * .9); cam.lookAt(0, .9, portrait && n > 2 ? .3 : 0);
 }
 const camBase = cam.position.clone();
@@ -282,7 +338,7 @@ msg.textContent = '';
 
 // FPS·정보
 const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
-infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간', bow: '활 쏘기: Mixamo 활 동작을 궁수 모델에 옮김\n왼손에 활, 오른손이 시위를 당김(게임 궁수는 지금 오른손에 활이 붙어 있음)' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
 let frames = 0, acc = 0, last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;

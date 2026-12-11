@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 // @ts-ignore 시험 페이지용 JS
-import { clipOf, footSpeed, SAN, strikeOf, tipWorld, weaponize } from '../../public/lab/3d/motion/lab.js';
+import { clipOf, footSpeed, SAN, strikeOf, tipWorld, weaponize, retarget, emptyHand, bowRig, drawPose } from '../../public/lab/3d/motion/lab.js';
 
 (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
 const KN = 'public/lab/3d/knight_lo.glb';
@@ -82,4 +82,28 @@ test('KayKit 옮긴 동작: 서기·걷기 팔이 내려옴, 칼질 칼끝이 �
     return mx; };
   const s0 = spread(reach('sword').o), s1 = spread(gr.o);
   assert.ok(s1 < s0 * .8, `대검: 방패 접힘 ${s0.toFixed(2)} → ${s1.toFixed(2)}`);
+});
+
+// 궁수 활 쏘기(12-11 Mixamo Pro Longbow → 기사 뼈 → 궁수 모델). 활은 왼손, 오른손이 시위를 당김
+test('활 동작: 쏘기(당기기+놓기)가 이어 반복돼도 튀지 않고, 다 당긴 순간 왼손 앞·오른손 얼굴 옆, 활이 서 있음', async () => {
+  const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
+  for (const n of ['mx_bow_idle', 'mx_bow_walk', 'mx_bow_atk', 'mx_bow_hit', 'mx_bow_die']) assert.ok(ix[n], n);
+  assert.ok(ix.mx_bow_atk.raise < ix.mx_bow_atk.contact && ix.mx_bow_atk.contact < .8, '쏘기 표지');
+  const kn = await load(KN), ar = await load('public/lab/3d/archer_lo.glb');
+  for (const g of [kn, ar]) g.scene.getObjectByName('rig')?.quaternion.identity();
+  const C = (n: string) => retarget(clipOf(JSON.parse(readFileSync(`${D}/${n}.json`, 'utf8'))), kn.scene, ar.scene);
+  const atk = C('mx_bow_atk'), H = new THREE.Box3().setFromObject(ar.scene).getSize(new THREE.Vector3()).y;
+  const full = (ix.mx_bow_atk.contact - .04) * atk.duration, d = drawPose(ar.scene, atk, full, SkeletonUtils);
+  assert.ok(d.L.z - d.chest.z > .4, `왼손 앞 ${d.L.z - d.chest.z}`); assert.ok(d.R.distanceTo(d.head) < .35, `오른손-머리 ${d.R.distanceTo(d.head)}`);
+  assert.ok(Math.abs(d.arrow.y) < .2 && d.arrow.z > .9, `화살 방향 ${d.arrow.toArray()}`); assert.ok(d.span > .35 * H, `당긴 폭 ${d.span / H}`);
+  const a = pose(ar.scene, atk, 0), b = pose(ar.scene, atk, atk.duration - 1e-3);
+  for (const n of ['hand.L', 'hand.R', 'head']) assert.ok(a(n).distanceTo(b(n)) < .05, `처음-끝 ${n} ${a(n).distanceTo(b(n))}`);
+  const id = pose(ar.scene, C('mx_bow_idle'), 0); for (const n of ['hand.L', 'hand.R']) assert.ok(id(n).distanceTo(a(n)) < .05, `대기→쏘기 ${n}`);
+  // 왼손 활: 다 당긴 자세에서 줄기가 위아래(세계 y)로 섬, 시위 당기기가 오른손을 따라감
+  const o = SkeletonUtils.clone(ar.scene); emptyHand(o); const r = bowRig(ar.scene, atk, full, H, SkeletonUtils); o.getObjectByName(SAN('hand.L'))!.add(r.g);
+  const mx = new THREE.AnimationMixer(o), ac = mx.clipAction(atk).play(); ac.time = full; mx.update(0); o.updateMatrixWorld(true);
+  const [t0, t1] = r.tips.map((p: THREE.Vector3) => p.clone().applyMatrix4(r.g.matrixWorld)), ax = t0.clone().sub(t1);
+  assert.ok(ax.length() > .6 * H && Math.abs(ax.normalize().y) > .9, `활 줄기 ${ax.toArray()}`);
+  r.pull(o, true); const s = (r.g.children[1] as THREE.Line).geometry.attributes.position, w = new THREE.Vector3(s.getX(1), s.getY(1), s.getZ(1)).applyMatrix4(r.g.matrixWorld);
+  assert.ok(w.distanceTo(o.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())) < .01, '시위가 오른손에');
 });
