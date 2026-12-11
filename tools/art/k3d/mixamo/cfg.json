@@ -1,0 +1,6 @@
+{
+  "_note": "clips 키 = FBX 파일 이름(확장자 뺌). 파일이 오면 채운다. as 는 mx_ 로 시작해 KayKit 동작과 나란히 비교. grip.src_axis 는 칼 든 대기 동작에서 칼날 방향을 재서 정한다.",
+  "clips": {},
+  "ref": {"anim": "", "tgt": "idle"},
+  "grip": {"hand.R": {"axis": [-0.1847, 0.5244, 0.8312], "src_bone": "mixamorigRightHand", "src_axis": [0, 0, 1]}}
+}
