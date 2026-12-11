@@ -7,6 +7,7 @@
 - TRELLIS.2 1회 = 약 **4분**(240초 요청) → PRO 하루 약 **10회**. 컨셉(FLUX) 1장은 1분 이하(추정).
 - 목록(`convert-list.json`): 변환 대상 **43개**(직업 3 · 몬스터 16 · NPC 7 · 소품 17), 질감만 바꾸는 변형 **7개**(변환 0회), 절차 생성 1개(벽). 땅 덮개 5개·용암 틈 1개는 코드 고정으로 목록에서 뺌(`docs/ASSETS.md`, 2026-12-11).
 - 재시도 여유: 직업·보스 2회, 나머지 1회, 작은 장식 0회 → 최악 **88회**, 예상 약 **59회**(추정) → PRO 기준 **약 6~9일**. 한 달 안에 여유 있게 끝남.
+- PRO 기간 하루 분량과 진행 기록은 [PRO-SCHEDULE.md](PRO-SCHEDULE.md)(1일차 = 결제한 날).
 
 ## 2. 줄인 방법
 - 이미 쓰던 색조 공유(`sh` + `tint`): 잿비늘 도마뱀인·흑요석 전갈·재의 순례자·잿불 무녀·이그나르는 지금처럼 기반 모델 공유.
@@ -22,7 +23,7 @@
 두 쪽은 전달 브랜치 `xfer/glb`(고아 브랜치, **main 에 합치지 않음**)와 main 의 `status.json` 으로만 주고받는다. 명령은 모두 `tools/art/k3d/xfer.sh`.
 
 변환 쪽(클로드 코드, huggingface.co 가 열린 환경). 하루 1번, 새 세션으로 이 절만 읽고 실행:
-1. `git pull` (main) → `./xfer.sh next 10` → 오늘 변환할 id 와 seed 목록(우선순위, 판정 대기·재시도 다 쓴 것은 빠짐).
+1. `git pull` (main) → PRO 기간이면 `PRO-SCHEDULE.md` 의 그날 줄을 본다 → `./xfer.sh next 10` → 오늘 변환할 id 와 seed 목록(우선순위, 판정 대기·재시도 다 쓴 것은 빠짐).
 2. id 마다: 컨셉이 없으면 FLUX(`convert-list.json` 의 `flux`, `prompt` + `tail`) 2~4장 → 조건(정면, 팔 띄움, 망토 없음, 무기 몸 옆) 맞는 1장 → TRELLIS.2(`trellis` 설정, 위 seed) → GLB 받기.
 3. 성공: `SEED=<seed> CONCEPT=<컨셉 주소> ./xfer.sh push <id> <받은.glb>` (질감 WebP·직업 빼고 8만 면으로 줄여 커밋·푸시. 블렌더 파이썬은 `BPY`).
    실패(오류·시간 초과): `SEED=<seed> ./xfer.sh fail <id> "<이유>"`. 한도 소진 메시지가 나오면 그날은 멈춘다(다음 날 `next` 가 이어 줌).
