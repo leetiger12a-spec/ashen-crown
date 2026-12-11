@@ -16,6 +16,7 @@
 - 화풍 값은 `src/render/style.ts` 한 곳. 바꾸면 `npm run build && npm run style:check` (기준 06-graphics.md 19장). 원작 참고 화면은 `docs/design/ref-needs.md` 보고 작업 시작 때 요청
 - PR·CI: `tools/gh.sh pr <제목> <본문파일>`, `tools/gh.sh merge <번호>`, `tools/gh.sh ci <브랜치>`
 - 자동 병합: `.github/workflows/automerge.yml` 이 CI 통과한 PR 을 병합하고 배포(2026-12-09 승인). 멈추려면 PR 에 `hold` 라벨
+- 시험 나눔(2026-12-11 사용자 결정): PR·배포는 `test:smoke`(새 게임 1개)까지만, 전체 `test:e2e` 는 `.github/workflows/nightly.yml` 매일 01:00 KST. 게임 로직·UI 를 바꾸면 PR 전에 로컬에서 `test:e2e` 를 돌릴 것
 
 ## 규칙
 - 덩어리 번호 고정, 실행 순서는 `00-long-term.md`. 설계서 → PR → 개발 → 테스트 → 배포 → 로드맵 갱신
