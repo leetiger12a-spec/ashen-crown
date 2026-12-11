@@ -113,7 +113,8 @@
 
 ## 6-1. 렌더 핵심에 넘길 끼우기 순서(사용자 확인 뒤)
 1. 동작 JSON 을 `clipOf`(`public/lab/3d/motion/lab.js` 와 같은 방식)로 읽어 역할별로 기사에 붙인다.
-2. 걷기·달리기 재생 배율을 `clipLen÷WALK_T` 대신 `strideRate(이동 속도, 발 속도)` 로.
+2. 걷기·달리기 재생 배율을 `clipLen÷WALK_T` 대신 `strideRate(이동 속도, 발 속도)` 로. 이동 속도는 `MOVE.base × spd().mv × armMv()`(갑옷 배율 포함, `state.ts`). 지금 `scene3d.ts` 걷기는 `spd().mv` 만 써서 갑옷 배율(±4% 안)이 빠져 있다.
+   - 공격은 이미 `P.swT × ATK_CONTACT` 를 따르므로 무기 빠르기는 3D 에도 저절로 맞는다.
 3. 공격은 `action.time = swingPhase(fitSwing(swingOf(무기), swT×0.65, max(swT, cd)), 표시, t) × 길이` 로 직접 몬다.
 4. 섞기 시간은 `fadeOf(이전, 다음)`.
 5. 닿는 순간 `s.hold` 동안 멈춤, `s.shake` 만큼 화면 흔들림(`fx3d.ts`), `s.dust` 면 먼지.
