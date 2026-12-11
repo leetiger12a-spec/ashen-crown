@@ -1,0 +1,66 @@
+# 변환본 자동 연결 (사용자 2026-12-11 "할 수 있는 거 해", 자동 병합은 2026-12-09 승인과 같은 기준):
+# 클로드 코드 세션이 xfer/glb 전달 브랜치에 GLB 를 올리면 → 뼈대·동작 입힘(hookup.sh) → 단위·빌드·첫 화면 시험 → PR → 병합 → 배포.
+# 멈추려면 저장소 변수 HOOKUP_HOLD=1 (PR 만 만들고 병합 안 함) 또는 이 파일을 지운다.
+# 손으로: Actions → Hookup → Run workflow (ids: 쉼표로, 비우면 새로 온 것 전부 / dry: PR 없이 시험만)
+name: Hookup
+on:
+  push:
+    branches: [xfer/glb]
+  workflow_dispatch:
+    inputs:
+      ids: { description: '모델 id (쉼표, 비우면 새 것 전부)', required: false, default: '' }
+      src: { description: '대역 시험용 GLB 경로(저장소 안), ids 하나와 함께', required: false, default: '' }
+      dry: { description: 'PR 없이 시험만', type: boolean, default: true }
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: hookup
+  cancel-in-progress: false
+jobs:
+  hookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: 블렌더(bpy)
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 >/dev/null
+          python -m venv ~/bpyenv && ~/bpyenv/bin/pip install -q bpy==5.3.0 numpy
+          ~/bpyenv/bin/python -c "import bpy; print('bpy', bpy.app.version_string)"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - id: run
+        name: 연결
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IDS: ${{ inputs.ids }}
+          SRC: ${{ inputs.src }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry }}
+        run: |
+          git config user.name ashen-crown-bot; git config user.email bot@users.noreply.github.com
+          [ "$DRY" = true ] || export PR=1
+          [ -n "$SRC" ] || unset SRC
+          tools/art/k3d/hookup.sh ${IDS//,/ } 2>&1 | tee /tmp/hookup.log
+          grep -q "^넣음:" /tmp/hookup.log && echo "added=1" >> "$GITHUB_OUTPUT" || true
+      - name: 시험(단위·빌드·첫 화면)
+        if: steps.run.outputs.added == '1'
+        run: npm run -s test:unit && npm run -s build && npm run -s test:smoke
+      - name: 병합·배포
+        if: steps.run.outputs.added == '1' && steps.run.outputs.branch != '' && vars.HOOKUP_HOLD != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+          BR: ${{ steps.run.outputs.branch }}
+        run: |
+          # GITHUB_TOKEN 으로 만든 PR 은 PR 시험이 돌지 않으므로 위 단계가 그 시험을 대신한다
+          pr=$(gh api "repos/$R/pulls?state=open&head=${R%%/*}:$BR" --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then gh api -X PUT "repos/$R/pulls/$pr/merge" -f merge_method=merge --jq .sha
+          else gh api "repos/$R/merges" -f base=main -f head="$BR" -f commit_message="3D 모델 자동 연결 병합 ($BR)" --jq .sha; fi
+          gh workflow run deploy.yml -R "$R" --ref main

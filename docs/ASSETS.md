@@ -12,7 +12,8 @@
 1. 받은 GLB 를 줄여(면 수·질감 크기) `public/lab/3d/<id>.glb` 로 둔다.
 2. `src/render3d/assets3d.ts` 의 `STILL` 에 `<id>: { url: 'lab/3d/<id>.glb', h: <게임 안 높이 m> }` 한 줄. 자리 이름은 `STILL_IDS`(변환 목록 id 와 같음).
 3. 3D 판 번호를 올리고 PR. 모델 앞면은 +z(화면 아래쪽)로 둔다(집 문이 카메라 쪽).
-몬스터·직업·NPC(움직이는 모델)는 지금처럼 `scene3d.ts` 가 불러 뼈대를 붙인다.
+변환 목록에 있는 것은 `xfer/glb` 에 오면 `Hookup` 워크플로가 1~3 을 저절로 한다(`tools/art/k3d/CONVERT.md` 4장).
+움직이는 모델(직업·몬스터)은 `src/render3d/models3d.ts` 의 `RIGGED` 에 id 한 줄 + `public/lab/3d/<id>_lo.glb`·`<id>_mid.glb`(동작 idle·walk·atk·hit·die, 활·마법 직업은 cast). 없거나 불러오는 중이면 기사·흑기사 대역이 나온다.
 
 ## 맡은 곳
 | 이름 | 하는 일 |

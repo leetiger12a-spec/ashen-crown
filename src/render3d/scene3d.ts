@@ -29,20 +29,22 @@ import { Water3D } from './water3d';
 import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
+import { modelOf } from './models3d';
+import { CLS } from '../data/content';
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 12;
+const V3D = 13;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
-type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
+type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
-  base?: THREE.Color; rg?: boolean; sw?: Swing;   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
+  base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string;   // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
@@ -64,7 +66,9 @@ export class Scene3D {
   private host!: HTMLElement; private over = document.createElement('div');
   private KN!: Model; private DK!: Model;
   private me!: Unit; private npc!: Unit;
-  private mu = new Map<Mon, Unit>(); private free: Unit[] = [];
+  private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
+  // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
+  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight';
   private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
@@ -98,14 +102,10 @@ export class Scene3D {
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
-    const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
-      upright(g.scene);
-      g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
-      return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
-    };
+    const ldr = this.ldr, prep = Scene3D.prep;
     let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
     const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb?v=${V3D}`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb?v=${V3D}`).then(g => (tick(), g))]);
-    this.KN = prep(k); this.DK = prep(d);
+    this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
     this.me = this.make(this.KN, 1, null, 'hero'); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
@@ -171,13 +171,33 @@ export class Scene3D {
     inst(box(2.2), new THREE.MeshStandardMaterial({ color: 0x3e3848, roughness: .9 }), dwalls);
   }
 
+  private static prep(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model {
+    upright(g.scene);
+    g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+    return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
+  }
+  /** 변환 모델 꺼내기: 있으면 바로, 처음이면 받기 시작하고 null(그동안 대역) */
+  private model(id: string): Model | null {
+    const v = this.models.get(id); if (v && v !== 'loading') return v; if (v === 'loading' || v === null) return null;
+    this.models.set(id, 'loading');
+    this.ldr.loadAsync(`lab/3d/${id}_${Q}.glb?v=${V3D}`).then(g => this.models.set(id, Scene3D.prep(g)), e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); });
+    return null;
+  }
+  /** 주인공 모델: 직업 모델이 들어와 있으면 그것(models3d.ts), 아니면 기사 */
+  private heroModel() {
+    const want = modelOf(P.cls, 'knight'); if (want === this.heroId) return;
+    const M = this.model(want); if (!M) return;
+    const old = this.me; this.me = this.make(M, 1, null, 'hero'); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    this.sc.remove(old.o); this.heroId = want;
+  }
+
   /** 모델 하나 복제(뼈대째) + 동작 */
   private make(M: Model, sc: number, tint: number | null, key: string): Unit {
     const o = SkeletonUtils.clone(M.base); o.scale.setScalar(sc);
     const mats: THREE.MeshStandardMaterial[] = [];
     o.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { const mt = (m.material as THREE.MeshStandardMaterial).clone(); if (tint !== null) mt.color = new THREE.Color(tint); m.material = mt; mats.push(mt); } });
     const mx = new THREE.AnimationMixer(o), ac: Unit['ac'] = {};
-    for (const k of ['idle', 'walk', 'atk', 'hit', 'die'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
+    for (const k of ['idle', 'walk', 'atk', 'hit', 'die', 'cast'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
     this.sc.add(o);
     const u: Unit = { o, mx, ac, cur: '', mats, px: 0, py: 0, yaw: 0, atkA: 0, key };
     this.play(u, 'idle', 0); return u;
@@ -209,10 +229,12 @@ export class Scene3D {
     if (!this.me) return;
     this.time += dt;
     // 주인공
+    this.heroModel();
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기
     if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }
+    else if (P.swing > 0 && CLS[P.cls]?.proj && me.ac.cast) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.swT)); }   // 활·마법: 시전 동작으로 쏨
     else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { this.swing(me, P.swT * ATK_CONTACT, Math.max(P.swT, P.cd), .25); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
     else if (me.cur === 'atk' && !P.mv && me.ac.atk && me.ac.atk.time < this.clipLen(me, 'atk') - .02) { /* 칼질 마무리 */ }
     else if (P.mv) this.play(me, 'walk', .15, false, Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv)));
@@ -224,11 +246,11 @@ export class Scene3D {
     // 상인: 가까우면 주인공을 봄
     { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }
     // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)
-    for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); this.free.push(u); }
+    for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
     for (const m of mons) {
       if ((m.dead && m.die > 1.6) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR) continue;
       let u = this.mu.get(m);
-      if (!u) { u = this.free.pop() ?? this.make(this.DK, 1, null, ''); u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
+      if (!u) { const mid0 = modelOf(m.key, 'dknight'), M = this.model(mid0), mid = M ? mid0 : 'dknight'; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
       const [sx, sy] = squashOf(m.hit, m.dead); u.o.scale.set(k * sx, k * sy, k * sx);   // 맞으면 눌림
       const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
@@ -316,7 +338,7 @@ export class Scene3D {
   /** 대역 흑기사에 몬스터 종류 색을 살짝 섞음(종류 구분용) */
   private dress(u: Unit, m: Mon) {
     if (u.key === m.key) return; u.key = m.key;
-    const c = new THREE.Color(m.d.col), w = new THREE.Color(1, 1, 1).lerp(c, m.d.boss ? .15 : .35);
+    const c = new THREE.Color(m.d.col), w = u.mid !== 'dknight' && u.mid !== undefined ? new THREE.Color(1, 1, 1) : new THREE.Color(1, 1, 1).lerp(c, m.d.boss ? .15 : .35);   // 제 모델은 제 색 그대로, 대역만 몬스터 색을 입힘
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
   }
 
