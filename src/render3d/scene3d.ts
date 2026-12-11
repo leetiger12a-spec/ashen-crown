@@ -29,7 +29,7 @@ import { Water3D } from './water3d';
 import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
-import { modelOf } from './models3d';
+import { modelOf, RIGGED } from './models3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
@@ -41,8 +41,10 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 21;
+const V3D = 22;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
+/** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
+const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
@@ -206,7 +208,7 @@ export class Scene3D {
   }
   /** 주인공 모델: 직업 모델이 들어와 있으면 그것(models3d.ts), 아니면 기사 */
   private heroModel() {
-    const want = modelOf(P.cls, 'knight'); if (want === this.heroId) return;
+    const want = HERO_PEEK ?? modelOf(P.cls, 'knight'); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
     const old = this.me; this.me = this.make(M, 1, null, 'hero'); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;

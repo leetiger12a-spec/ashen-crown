@@ -108,6 +108,23 @@ test('세로로 든 휴대폰: 화면이 자동으로 가로로 돌아가고 터
   await page.context().close();
 });
 
+test('세로로 든 휴대폰: 돌린 창을 손가락으로 내릴 수 있고, 끌고 뗀 손가락은 버튼 누름이 아니다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 5 }), 'portrait');
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.tap('button[data-v="col"]'); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => {
+    const p = document.getElementById('panel')!, r = p.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t0 = p.scrollTop, room = p.scrollHeight - p.clientHeight;
+    const ev = (type: string, cx: number, cy: number, ts: number) => p.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: cx, clientY: cy, bubbles: true, isPrimary: true, timeStamp: ts } as PointerEventInit));
+    ev('pointerdown', x, y, 0); for (let i = 1; i <= 10; i++) ev('pointermove', x + i * 12, y, i * 16); ev('pointerup', x + 120, y, 400);   // 화면 오른쪽 = 돌린 창의 아래로 넘기기
+    return { room, moved: p.scrollTop - t0, open: !p.hidden, ta: getComputedStyle(p).touchAction };
+  });
+  assert.equal(r.ta, 'none', '돌린 창은 브라우저 끌기 대신 직접 굴림');
+  if (r.room > 20) assert.ok(r.moved > 20, `창이 내려가야 함 (내려간 ${r.moved}px / 여유 ${r.room}px)`);
+  assert.ok(r.open, '끌기 뒤에도 창이 열려 있음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('보스(모르반): 30초 전투에서 장판·소환이 나오고 소환수는 3마리를 넘지 않는다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 28, wep: { id: 'great', e: 7, g: 2 }, arm: { id: 'plate', e: 4, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
