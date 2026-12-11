@@ -14,7 +14,9 @@ print(e['kind'], e['rig'], e.get('height',1.86), e.get('base','-'))")
 [ -f "$GLB" ] || { echo "GLB 없음: $GLB (먼저 TRELLIS 변환)"; exit 2; }
 DIRS=0,1,2,3,4,5,6,7; [ -n "${FAST:-}" ] && DIRS=1,3 && SAMP=${SAMP:-6}
 case $RIG in
-  biped|float)
+  quad|wing|float|blob|scorp)   # 사람 모양 아닌 몬스터: 실시간 3D GLB(뼈대 + 동작) 바로 내보냄(RIGMON.md)
+    "$BPY" rigmon.py -- fit $RIG "$GLB" $W/${ID}_rt.glb $H 2>&1 | grep -E "^(faces|leg|exported)|rror" || true ;;
+  biped)
     [ -f cfg/$ID.measure.json ] || "$BPY" measure.py -- "$GLB" cfg/$ID.measure.json $W/measure.png 2>&1 | grep -iE "error|err " || true
     [ -f cfg/$ID.json ] || python3 -c "
 import json,os; json.dump({'glb': os.path.relpath('$GLB','cfg'), 'measure': '$ID.measure.json', 'anims': 'idle,walk,atk,hit,die'}, open('cfg/$ID.json','w'))"

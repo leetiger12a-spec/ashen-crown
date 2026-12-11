@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>잿빛 왕관 · 몬스터 뼈대 틀 시험</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #11141a; overflow: hidden; font-family: system-ui, sans-serif; color: #e8e2d4; touch-action: none; }
+  #hud { position: fixed; left: 8px; top: calc(8px + env(safe-area-inset-top)); background: #000a; padding: 6px 9px; border-radius: 8px; font: 13px/1.45 ui-monospace, monospace; pointer-events: none; white-space: pre; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #000b; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  #bar button { background: #2a2f3a; color: #e8e2d4; border: 1px solid #4a5160; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  #bar button.on { background: #8a6a2a; border-color: #d8b060; }
+</style>
+</head>
+<body>
+<div id="hud">불러오는 중…</div>
+<div id="bar"></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<script type="module">
+// 사람 모양 아닌 몬스터 뼈대 틀(tools/art/k3d/rigmon.py) 5종을 대역 모형으로 나란히 보여 주고 동작을 바꿔 본다. 게임과 별개 페이지.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const T = [['quad', '네발(늑대·쥐)'], ['wing', '날개(와이번)'], ['float', '뜬 몸(망령)'], ['blob', '젤리'], ['scorp', '전갈']];
+const SC = { quad: 1.6, wing: .55, float: .9, blob: 2.2, scorp: 1 };   // 한 화면에 들어오게 크기만 맞춤
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1f28);
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 100); cam.position.set(0, 5, 11); cam.lookAt(0, .9, 0);
+scene.add(new THREE.HemisphereLight(0xdde6ff, 0x3a3020, 1.6)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(4, 8, 6); scene.add(sun);
+const g = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshLambertMaterial({ color: 0x3c4a32 })); g.rotation.x = -Math.PI / 2; scene.add(g);
+const U = [], hud = document.getElementById('hud'), bar = document.getElementById('bar'), ldr = new GLTFLoader();
+let cur = 'idle', spin = true;
+Promise.all(T.map(([t]) => ldr.loadAsync(`mon/${t}.glb`))).then(gs => {
+  gs.forEach((gl, i) => {
+    const o = gl.scene; o.scale.setScalar(SC[T[i][0]]); o.position.x = (i - 2) * 2.6; o.traverse(m => { if (m.isMesh) m.frustumCulled = false; }); scene.add(o);
+    const mx = new THREE.AnimationMixer(o), ac = Object.fromEntries(gl.animations.map(c => [c.name, mx.clipAction(c)]));
+    for (const k of ['atk', 'hit', 'die']) if (ac[k]) { ac[k].setLoop(THREE.LoopOnce); ac[k].clampWhenFinished = true; }
+    U.push({ o, mx, ac, t: T[i][0] });
+  });
+  for (const k of ['idle', 'walk', 'atk', 'hit', 'die', 'fly']) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => play(k); bar.append(b); }
+  const r = document.createElement('button'); r.textContent = '돌리기'; r.className = 'on'; r.onclick = () => { spin = !spin; r.classList.toggle('on', spin); }; bar.append(r);
+  play('idle');
+}).catch(e => { hud.textContent = '불러오지 못함: ' + e.message; });
+function play(k) {
+  cur = k; [...bar.children].forEach(b => b.classList.toggle('on', b.textContent === k || (b.textContent === '돌리기' && spin)));
+  for (const u of U) { u.mx.stopAllAction(); (u.ac[k] || u.ac.idle).reset().play(); }
+}
+const clock = new THREE.Clock(); let fr = 0, acc = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .1); acc += dt; fr++;
+  for (const u of U) { u.mx.update(dt); if (spin) u.o.rotation.y += dt * .5; }
+  renderer.render(scene, cam);
+  if (acc > 1) { hud.textContent = `${(fr / acc).toFixed(0)} FPS · 동작 ${cur}\n${T.map(t => t[1]).join(' · ')}\n대역 모형(진짜 모델 오기 전 시험용)`; acc = 0; fr = 0; }
+});
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
