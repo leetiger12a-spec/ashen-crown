@@ -1,0 +1,32 @@
+// 실시간 3D 를 2D 와 맞추는 작은 규칙들(시험에서 바로 부를 수 있게 three 도 안 불러옴):
+// 지역 공기 알갱이, 화질 단계, 순간이동 판정.
+import type { Emit } from './fx3d';
+
+/** 지역마다 화면 주변에 떠다니는 알갱이(2D ambient 와 같은 지역·빈도). rate = 초당 개수, h = 높이 범위(m) */
+export interface EnvP { rate: number; h: [number, number]; cs: number[]; o: Omit<Emit, 'c'> }
+export function envOf(zone: number, night: number): EnvP[] {
+  const z = Math.max(0, zone), out: EnvP[] = [];
+  if (z <= 1) out.push({ rate: 4, h: [1, 2.2], cs: [0xfff3c0], o: { spd: 20, up: 4, life: 3, size: .1 } });   // 꽃가루
+  if (z === 2 && night > .3) out.push({ rate: 8, h: [.3, 1.6], cs: [0xd8ff7a], o: { spd: 14, up: 6, life: 3, size: .14, spark: true } });   // 반딧불
+  if (z === 3) out.push({ rate: 6, h: [.1, .4], cs: [0x9fb6ff], o: { spd: 8, up: 18, life: 3, size: .2 } });   // 물안개 빛
+  if (z === 4) out.push({ rate: 30, h: [0, .2], cs: [0xff7a2a, 0xffc04a], o: { spd: 12, up: 50, life: 2.2, size: .12, g: -6, spark: true } });   // 재·불티
+  if (z === 5) out.push({ rate: 10, h: [.3, 1.5], cs: [0xb8a0ff], o: { spd: 6, up: 5, life: 3.5, size: .12 } });   // 지하 빛먼지
+  return out;
+}
+
+/** 화질 단계: 0 높음(지금 그대로), 1 보통, 2 절약(약한 폰: 30 FPS·그림자 끔). 기기마다 따로(저장본과 무관) */
+export const Q3D_KEY = 'ac3d.q';
+export const Q3D_NAMES = ['높음', '보통', '절약'] as const;
+export interface QSet { ratio: number; shadow: boolean; fpsCap: number; fx: number }
+export function qualityOf(q: number, dpr: number): QSet {
+  if (q >= 2) return { ratio: 1, shadow: false, fpsCap: 30, fx: .5 };
+  if (q === 1) return { ratio: Math.min(1.5, dpr), shadow: true, fpsCap: 0, fx: .75 };
+  return { ratio: Math.min(2, dpr), shadow: true, fpsCap: 0, fx: 1 };
+}
+export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= 2 ? Math.floor(v) : 0; };
+
+/** 프레임 제한: 지난 그림 뒤 충분히 지났나(브라우저 프레임 간격 오차 2ms 허용) */
+export const frameDue = (now: number, lastDraw: number, cap: number) => !cap || now - lastDraw >= 1000 / cap - 2;
+
+/** 카메라가 따라가기엔 너무 멀리 옮겼나(순간이동·귀환·사망 부활) → 바로 옮기고 화면 잠깐 어둡게 */
+export const isJump = (dx: number, dz: number) => dx * dx + dz * dz > 8 * 8;

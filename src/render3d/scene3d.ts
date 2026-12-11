@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { map, W, H, Tl, hash, folk, zoneAt } from '../world/map';
+import { map, W, H, Tl, hash, folk, zoneAt, portals } from '../world/map';
 import { IT } from '../data/defs';
 import { P, NPC, mons, loots, proj, moving, spd, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
@@ -17,6 +17,8 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES } from './parity3d';
+import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
@@ -31,7 +33,7 @@ import { STYLE } from '../render/style';
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 7;
+const V3D = 8;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -44,9 +46,10 @@ interface Unit {
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
 class Ticker {
   fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {};
+  cap = 0;   // 0 = 제한 없음, 30 = 절약 화질(약한 폰)
   add(fn: (t: { deltaMS: number }) => void) { this.fns.push(fn); }
   start() {
-    const loop = (now: number) => { const d = this.last ? now - this.last : 16; this.last = now; this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
+    const loop = (now: number) => { if (this.last && !frameDue(now, this.last, this.cap)) { requestAnimationFrame(loop); return; } const d = this.last ? now - this.last : 16; this.last = now; this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 }
@@ -64,7 +67,7 @@ export class Scene3D {
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
-  private pDead = 0; private pSwing = 0; private sky!: Sky3D; private water!: Water3D;
+  private pDead = 0; private pSwing = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
 
@@ -78,9 +81,12 @@ export class Scene3D {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
     this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
-    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.app.ticker.onFps = f => { tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size}`; }; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:12px sans-serif;color:#fffc;text-shadow:0 1px 2px #000'; this.over.append(tag); }
+    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.app.ticker.onFps = f => { tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size}${this.q ? ` · 화질 ${Q3D_NAMES[this.q]}` : ''}`; }; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:12px sans-serif;color:#fffc;text-shadow:0 1px 2px #000'; this.over.append(tag); }
+    // 순간이동·귀환 때 잠깐 어둡게(카메라가 지도를 가로질러 날지 않게)
+    this.fade = document.createElement('div'); this.fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s'; this.over.append(this.fade);
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
+    this.setQuality(readQ(globalThis.localStorage), false);
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
@@ -108,6 +114,9 @@ export class Scene3D {
     this.pet = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc890 }));
     this.pet.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: STYLE.petLight[0], transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.pet.visible = false; sc.add(this.pet);
+    // 갑옷 강화 고리(2D pRing: +5 흰빛, +7 푸른빛)
+    this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
     this.app.ticker.draw = () => this.r.render(this.sc, this.cam);
     this.app.ticker.start();
@@ -229,7 +238,9 @@ export class Scene3D {
     this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
-    this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
+    if (isJump(x - this.camT.x, z - this.camT.z)) { this.camT.set(x, 1, z); this.fade.style.transition = 'none'; this.fade.style.opacity = '1'; requestAnimationFrame(() => { this.fade.style.transition = 'opacity .35s'; this.fade.style.opacity = '0'; }); }
+    else this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
+    this.updAmb(dt);
     const dist = 17 / this.zoom; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
     // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
@@ -248,11 +259,37 @@ export class Scene3D {
     this.petAcc += dt; if (this.petAcc > .07) { this.petAcc = 0; this.fx.emit(PT.x, PT.y, bob - .1, { c: Math.random() < .5 ? 0xffb070 : 0xffe0a0, spd: 8, up: 30, life: .6, size: .12, spark: true, spread: 6 }); }
   }
 
+  /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
+  setQuality(q: number, save = true) {
+    this.q = q; const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
+    if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
+  }
+
+  /** 2D 에 있던 분위기·장비 표시: 지역 공기 알갱이, 걸음 먼지, 갑옷 강화 고리, 무기 강화 불티 */
+  private updAmb(dt: number) {
+    const k = qualityOf(this.q, 1).fx, low = !!P.opt.lowFx;
+    this.envAcc += dt;
+    if (this.envAcc > .05) {
+      const step = this.envAcc; this.envAcc = 0;
+      for (const e of envOf(P.zone, this.light.nightK)) {
+        let n = e.rate * step * k; while (n > 0) { if (n < 1 && Math.random() > n) break; n--;
+          this.fx.emit(P.x + (Math.random() - .5) * 18, P.y + (Math.random() - .5) * 18, e.h[0] + Math.random() * (e.h[1] - e.h[0]), { ...e.o, c: e.cs[(Math.random() * e.cs.length) | 0] }); }
+      }
+      if (P.mv && !P.dead && Math.random() < step * 8) this.fx.emit(P.x, P.y, .05, { c: P.zone === 4 ? 0x6a5048 : 0xb8a888, spd: 14, up: 8, life: .5, size: .18 });
+      const g = glowOf(P.wep?.e || 0, P.wep?.id);
+      if (g.sparks && !P.dead && Math.random() < step * (g.sparks === 2 ? 14 : 6)) this.fx.emit(P.x + (Math.random() - .5) * .8, P.y + (Math.random() - .5) * .8, .9 + Math.random() * .7, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 10, up: 30, life: .7, size: .1, spark: true });
+    }
+    const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;
+    if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
+  }
+
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + 1.95 * u.o.scale.y });
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '상인 오르덴', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
+    for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
     this.hud.update(dt, ms, tg, P.lv, L);
   }
 
