@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>잿빛 왕관 · 실시간 3D 시험</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #11141a; overflow: hidden; font-family: system-ui, sans-serif; color: #e8e2d4; touch-action: none; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 8px; top: calc(8px + env(safe-area-inset-top)); background: #000a; padding: 6px 9px; border-radius: 8px; font: 13px/1.45 ui-monospace, monospace; pointer-events: none; white-space: pre; }
+  #fps { font-size: 22px; font-weight: 700; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #000b; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  #bar button { background: #2a2f3a; color: #e8e2d4; border: 1px solid #4a5160; border-radius: 6px; padding: 7px 9px; font-size: 13px; }
+  #bar button.on { background: #8a6a2a; border-color: #d8b060; }
+  #bar span { align-self: center; font-size: 12px; opacity: .7; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="hud"><div id="fps">--</div><div id="info"></div></div>
+<div id="msg">불러오는 중…</div>
+<div id="bar"></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js",
+               "three/addons/": "./vendor/addons/" } }
+</script>
+<script type="module">
+// 실시간 3D 시험: 기사 GLB(뼈대 + 동작 5개)를 실시간으로 그리고, 몬스터 자리에 같은 모델을 색만 바꿔 여러 개 띄워 부하를 잰다.
+// 게임과 별개 페이지. 설정은 주소 뒤 ?m=10&q=lo&sh=1&pr=1 로도 바꿀 수 있다.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+
+const P = new URLSearchParams(location.search);
+const S = { m: +(P.get('m') ?? 10), q: P.get('q') || 'lo', sh: P.get('sh') !== '0', pr: +(P.get('pr') || 0), cam: P.get('cam') || 'p' };
+const DPR = S.pr ? S.pr : Math.min(window.devicePixelRatio, 3);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = S.sh; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c2230); scene.fog = new THREE.Fog(0x1c2230, 22, 46);
+const aspect = innerWidth / innerHeight;
+const camP = new THREE.PerspectiveCamera(40, aspect, .1, 120);
+const camO = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 120);
+let cam = S.cam === 'o' ? camO : camP;
+function fitO() { const h = 9; camO.left = -h * aspect / 2; camO.right = h * aspect / 2; camO.top = h / 2; camO.bottom = -h / 2; camO.updateProjectionMatrix(); }
+fitO();
+
+scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x3a3020, 1.1));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.position.set(6, 12, 5); sun.castShadow = S.sh;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 40 }); sun.shadow.bias = -.0005;
+scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight(0x9fb8ff, 1.2); rim.position.set(-6, 6, -8); scene.add(rim);
+
+const tex = new THREE.TextureLoader().load('grass.webp'); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(24, 24); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+// 돌·기둥 몇 개(배경 부하 조금)
+const rockM = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: .9 });
+for (let i = 0; i < 24; i++) {
+  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(.3 + Math.random() * .6, 1), rockM);
+  const a = Math.random() * 6.28, d = 6 + Math.random() * 16; r.position.set(Math.cos(a) * d, .2, Math.sin(a) * d); r.castShadow = r.receiveShadow = true; scene.add(r);
+}
+
+const ACT = ['idle', 'walk', 'atk', 'hit', 'die'];
+const R = 12;   // 돌아다니는 범위(반지름 m)
+const units = [];
+let hero = null;
+const msg = document.getElementById('msg');
+
+new GLTFLoader().load(`knight_${S.q}.glb`, g => {
+  msg.remove();
+  const base = g.scene; base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
+  const clips = Object.fromEntries(g.animations.map(c => [c.name, c]));
+  const make = (tint, sc) => {
+    const o = SkeletonUtils.clone(base); o.scale.setScalar(sc);
+    if (tint !== null) o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color = new THREE.Color(tint); } });
+    const mx = new THREE.AnimationMixer(o); const ac = {};
+    for (const k of ACT) if (clips[k]) { ac[k] = mx.clipAction(clips[k]); if (k === 'atk' || k === 'hit' || k === 'die') { ac[k].setLoop(THREE.LoopOnce); ac[k].clampWhenFinished = true; } }
+    scene.add(o);
+    const u = { o, mx, ac, cur: null, tx: 0, tz: 0, sp: 1.6, t: 0, cd: 0 };
+    play(u, 'idle'); return u;
+  };
+  hero = make(null, 1); hero.sp = 3.5;
+  const tints = [0xff8a7a, 0x9fe08a, 0x9fb6ff, 0xffd27a, 0xc8a0ff, 0x80e0e0];
+  for (let i = 0; i < S.m; i++) {
+    const u = make(tints[i % tints.length], .85 + Math.random() * .35);
+    const a = Math.random() * 6.28, d = 3 + Math.random() * (R - 3); u.o.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); u.sp = 1.2 + Math.random() * .8;
+    u.mx.update(Math.random() * 2); units.push(u);
+  }
+  pick(hero);
+}, undefined, e => { msg.textContent = '모델을 불러오지 못했습니다: ' + e.message; });
+
+function play(u, k, fade = .18) {
+  if (u.cur === k && k !== 'atk') return;
+  const n = u.ac[k]; if (!n) return;
+  n.reset().fadeIn(fade).play(); if (u.cur && u.ac[u.cur] !== n) u.ac[u.cur].fadeOut(fade); u.cur = k;
+}
+function pick(u) { const a = Math.random() * 6.28, d = Math.random() * R; u.tx = Math.cos(a) * d; u.tz = Math.sin(a) * d; }
+function face(u, dx, dz, dt) { const want = Math.atan2(dx, dz); let d = want - u.o.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); u.o.rotation.y += d * Math.min(1, dt * 10); }
+function step(u, dt) {
+  u.mx.update(dt); u.cd -= dt;
+  if (u.cur === 'atk') { if (u.ac.atk.time >= u.ac.atk.getClip().duration - .02) play(u, 'idle'); return; }
+  const dx = u.tx - u.o.position.x, dz = u.tz - u.o.position.z, d = Math.hypot(dx, dz);
+  if (d > .15) { play(u, 'walk'); face(u, dx, dz, dt); const s = Math.min(d, u.sp * dt); u.o.position.x += dx / d * s; u.o.position.z += dz / d * s; }
+  else if (u.cd <= 0) { play(u, Math.random() < .5 ? 'atk' : 'idle'); u.cd = 1 + Math.random() * 2; if (u !== hero || !tapped) pick(u); }
+  else play(u, 'idle');
+}
+
+// 화면을 누르면 기사가 그 자리로 이동(누른 뒤 4초간 자동 이동 멈춤)
+let tapped = 0; const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!hero) return; v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(v2, cam);
+  const h = ray.intersectObject(ground)[0]; if (h) { hero.tx = h.point.x; hero.tz = h.point.z; tapped = 4; hero.cd = 0; if (hero.cur === 'atk') play(hero, 'walk'); }
+});
+
+// 화면 위 정보: 1초 평균 FPS, 최근 5초 최저 FPS, 그리기 호출 수, 삼각형 수
+const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
+let acc = 0, frames = 0, worst = [], last = performance.now(), sec = 0;
+const clock = new THREE.Clock();
+const off = new THREE.Vector3(0, 6.2, 7.6);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .1);
+  if (hero) {
+    if (tapped > 0) tapped -= dt;
+    step(hero, dt); for (const u of units) step(u, dt);
+    const hp = hero.o.position; camP.position.set(hp.x + off.x, hp.y + off.y, hp.z + off.z); camP.lookAt(hp.x, hp.y + .9, hp.z);
+    camO.position.set(hp.x, hp.y + 10 * Math.tan(Math.PI / 6) + .95, hp.z + 10); camO.lookAt(hp.x, hp.y + .95 - 0, hp.z);
+    sun.position.set(hp.x + 6, 12, hp.z + 5); sun.target.position.copy(hp);
+  }
+  renderer.render(scene, cam);
+  const now = performance.now(), ft = now - last; last = now; acc += ft; frames++; sec += ft;
+  worst.push([now, ft]); while (worst.length && now - worst[0][0] > 5000) worst.shift();
+  if (sec >= 1000) {
+    const fps = frames * 1000 / acc, mx = Math.max(...worst.map(w => w[1]));
+    fpsEl.textContent = fps.toFixed(0) + ' FPS'; fpsEl.style.color = fps >= 55 ? '#8f8' : fps >= 30 ? '#fd6' : '#f77';
+    const ri = renderer.info.render;
+    infoEl.textContent = `최저(5초) ${(1000 / mx).toFixed(0)} FPS · 프레임 ${(acc / frames).toFixed(1)}ms\n캐릭터 ${units.length + 1} · 삼각형 ${(ri.triangles / 1000).toFixed(0)}k · 호출 ${ri.calls}\n해상도 ${DPR}x · 그림자 ${S.sh ? '켬' : '끔'} · 품질 ${S.q === 'lo' ? '낮음(1.4만 면)' : '중간(4.1만 면)'}`;
+    acc = 0; frames = 0; sec = 0;
+  }
+});
+addEventListener('resize', () => { const a = innerWidth / innerHeight; camP.aspect = a; camP.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fitO(); });
+
+// 아래 단추: 바꾸면 주소가 바뀌고 다시 불러옴(같은 조건으로 다시 재기 쉬움)
+const bar = document.getElementById('bar');
+const go = (k, v) => { const p = new URLSearchParams(location.search); p.set(k, v); location.search = p.toString(); };
+const grp = (label, k, opts) => {
+  const s = document.createElement('span'); s.textContent = label; bar.append(s);
+  for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'sh' ? +S.sh : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); bar.append(b); }
+};
+grp('몬스터', 'm', [[0, '0'], [5, '5'], [10, '10'], [20, '20'], [40, '40']]);
+grp('품질', 'q', [['lo', '낮음'], ['mid', '중간']]);
+grp('그림자', 'sh', [[1, '켬'], [0, '끔']]);
+grp('해상도', 'pr', [[1, '1x'], [2, '2x'], [0, '기기']]);
+grp('시점', 'cam', [['p', '원근'], ['o', '게임']]);
+</script>
+</body>
+</html>
