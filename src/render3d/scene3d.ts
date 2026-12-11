@@ -31,10 +31,10 @@ interface Unit {
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
 class Ticker {
-  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {};
+  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {};
   add(fn: (t: { deltaMS: number }) => void) { this.fns.push(fn); }
   start() {
-    const loop = (now: number) => { const d = this.last ? now - this.last : 16; this.last = now; for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
+    const loop = (now: number) => { const d = this.last ? now - this.last : 16; this.last = now; this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 }
@@ -72,7 +72,7 @@ export class Scene3D {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
     this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
-    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:11px sans-serif;color:#fff8;text-shadow:0 1px 2px #000'; this.over.append(tag); }
+    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.app.ticker.onFps = f => { tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size}`; }; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:12px sans-serif;color:#fffc;text-shadow:0 1px 2px #000'; this.over.append(tag); }
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
