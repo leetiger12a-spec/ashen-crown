@@ -85,8 +85,8 @@
 ### 3-4. 발 미끄러짐
 - 기사 GLB 의 `rig` 마디에는 쓰러짐 동작이 남긴 **-35°** 기울기가 박혀 있고 게임은 이를 세워서 쓴다(`upright.ts`). 아래 값은 모두 **세운 자세** 기준(2026-12-11 다시 잼, 처음 잰 1.07~1.22 m/초는 기울어진 채 잰 값이라 버림).
 - 지금 걷기 동작: 재생 속도 1에서 디딘 발이 **3.13 m/초**로 뒤로 간다(`footSpeed`). 게임은 `clipLen÷WALK_T` = **2.0배**로 돌리므로 발은 약 6.3 m/초, 몸은 **3.5칸/초** → 디딘 발이 앞으로 미끄러진다(계산 값).
-- KayKit 걷기 **3.90 m/초**, 달리기 **7.33 m/초**(재생 속도 1, `footSpeed`). 게임 3.5칸/초는 걷기를 **0.90배**로 돌리면 맞는다. 판금 3.40 → 0.87배, 가죽 3.64 → 0.93배.
-- 새 규칙: 재생 배율 = 이동 속도 ÷ 동작의 발 속도(`strideRate`). 걷기↔달리기 경계는 두 발 속도의 기하평균 **약 5.35 m/초**(비교 페이지 `walkNew`). 섞을 때는 `runWeight(속도, 4.6, 6.2)` 처럼 잰 값 근처를 넘긴다(기본값 2.0·3.0 은 예전 동작 기준이라 KayKit 에는 맞지 않음).
+- KayKit 걷기 **2.81 m/초**, 달리기 **4.76 m/초**(재생 속도 1, `footSpeed`, 12-11 다시 옮긴 뒤). 게임 3.5칸/초는 걷기를 **1.25배**로 돌리면 맞는다. 판금 3.40 → 1.21배, 가죽 3.64 → 1.30배.
+- 새 규칙: 재생 배율 = 이동 속도 ÷ 동작의 발 속도(`strideRate`). 걷기↔달리기 경계는 두 발 속도의 기하평균 **약 3.66 m/초**(비교 페이지 `walkNew`). 섞을 때는 `runWeight(속도, 4.6, 6.2)` 처럼 잰 값 근처를 넘긴다(기본값 2.0·3.0 은 예전 동작 기준이라 KayKit 에는 맞지 않음).
 
 ### 3-5. 동작 사이 섞기(초)
 | 넘어감 | 지금 | 새 값 |
@@ -111,8 +111,14 @@
 | atk_2h | CombatMelee `Melee_2H_Attack_Chop` | 1.63 | 0.367 / 0.531 |
 | hit | General `Hit_A` | 0.67 | — |
 | die | General `Death_A` | 0.80 | — |
-- 뼈 16개 모두 이름으로 자동 짝지음(빠진 뼈 없음). 키 비율 2.93. 파일 하나 4~10KB, 모두 84KB.
-- 다시 만들기: `python3 -I tools/art/k3d/retarget.py tools/art/k3d/kaykit/src/Rig_Medium_<묶음>.glb public/lab/3d/knight_lo.glb public/lab/3d/motion/clips tools/art/k3d/kaykit/cfg/<묶음>.json` (General·MovementBasic·CombatMelee).
+- 뼈 16개 모두 이름으로 자동 짝지음(빠진 뼈 없음). 키 비율 3.03. 파일 하나 4~10KB.
+- 다시 만들기: `sh tools/art/k3d/kaykit/build.sh` (General·MovementBasic·CombatMelee 세 묶음). 그림 확인(브라우저 없이): `node --experimental-strip-types tools/art/k3d/motionshot.ts 출력.png public/lab/3d/motion/clips idle,walk,atk_2h@great,die`.
+- 옮기는 방법(12-11 "동작이 이상해" 뒤 고침):
+  - 기준 자세 맞춤: KayKit `Idle_A` 첫 칸 ↔ 기사 대기 첫 칸을 같은 자세로 보고 그 차이만 옮긴다. T자 쉬는 자세끼리 맞추면 팔을 넓게 벌린 KayKit 팔 각도가 와서 날개처럼 들렸다.
+  - 팔다리(위팔·아래팔·허벅지·정강이)는 방향만 옮기고 비틀림은 버린다. 몸통 큰 KayKit 은 팔다리를 크게 휘둘러 동작마다 줄임(`arm_gain`·`leg_gain`, 걷기 팔 0.45·다리 0.6).
+  - 쥐는 방향(`grip`): 기사는 칼을 손 뒤로 늘어뜨려 쥐고 KayKit 무기 자리(`handslot.r`)는 앞으로 세워 쥔다. 기사 칼날 축(손 기준 -0.18, 0.52, 0.83)을 KayKit 칼날 축에 맞춰 칼이 앞을 친다. 서기·걷기는 칼끝을 40~50도 숙임(`grip_tilt`).
+  - 닿는 순간 칼끝 위치(`strikeOf`): 단검 앞 1.2m·가슴 높이, 장검 앞 1.3m·아래로 내려친 끝, 대검(늘인 칼) 2.2m. 비교 페이지는 이 방향으로 몸을 돌려 허수아비를 친다.
+- 무기 모양(비교 페이지, `weaponize`): 기사 메시 하나에서 단검은 칼날 0.42배, 대검은 1.45배·두께 1.35배, 대검은 방패를 아래팔로 접는다. 게임은 무기 모델(장비 3)이 들어오면 그것을 쓴다.
 - 칼질 길이는 원본 그대로 두고, 게임에서는 `swingPhase` 가 들기·닿기 표지에 맞춰 무기 시간표로 몬다(원본 길이와 무관).
 
 ## 4. 저장 데이터 영향
@@ -130,7 +136,7 @@
 - 큰 체형(Rig_Large) 동작은 흑기사 같은 큰 사람형 몬스터·보스용으로 저장만 해 두었다. 기사 동작이 확정된 뒤 옮긴다. 사람형이 아닌 몬스터 뼈대(PR 126)는 그대로 둔다.
 
 ## 6-1. 렌더 핵심에 넘길 끼우기 순서(사용자 확인 뒤)
-1. 동작 JSON(`public/lab/3d/motion/clips/`)을 `clipOf`(`public/lab/3d/motion/lab.js` 와 같은 방식)로 읽어 역할별로 기사에 붙인다. 무기 종류 → `atk_dagger`·`atk_1h`·`atk_2h`(대검·양손 무기는 2h). 기사는 이미 `upright` 로 세워 쓰므로 그대로 맞는다.
+1. 동작 JSON(`public/lab/3d/motion/clips/`)을 `clipOf`(`public/lab/3d/motion/lab.js` 와 같은 방식)로 읽어 역할별로 기사에 붙인다. 공격 방향은 `strikeOf` 의 `face` 만큼 몸을 돌려 칼끝이 대상에 닿게 한다. 무기 종류 → `atk_dagger`·`atk_1h`·`atk_2h`(대검·양손 무기는 2h). 기사는 이미 `upright` 로 세워 쓰므로 그대로 맞는다.
 2. 걷기·달리기 재생 배율을 `clipLen÷WALK_T` 대신 `strideRate(이동 속도, 발 속도)` 로. 이동 속도는 `MOVE.base × spd().mv × armMv()`(갑옷 배율 포함, `state.ts`). 지금 `scene3d.ts` 걷기는 `spd().mv` 만 써서 갑옷 배율(±4% 안)이 빠져 있다.
    - 공격은 이미 `P.swT × ATK_CONTACT` 를 따르므로 무기 빠르기는 3D 에도 저절로 맞는다.
 3. 공격은 `action.time = swingPhase(fitSwing(swingOf(무기), swT×0.65, max(swT, cd)), 표시, t) × 길이` 로 직접 몬다.

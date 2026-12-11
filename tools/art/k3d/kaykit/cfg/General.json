@@ -1,1 +1,38 @@
-{"clips": {"Idle_A": {"as": "idle", "loop": true}, "Hit_A": {"as": "hit", "loop": false}, "Death_A": {"as": "die", "loop": false}}}
+{
+ "clips": {
+  "Idle_A": {
+   "as": "idle",
+   "loop": true,
+   "grip_tilt": 50
+  },
+  "Hit_A": {
+   "as": "hit",
+   "loop": false,
+   "arm_gain": 0.7,
+   "leg_gain": 0.7,
+   "grip_tilt": 40
+  },
+  "Death_A": {
+   "as": "die",
+   "loop": false,
+   "arm_gain": 0.8,
+   "leg_gain": 0.75,
+   "grip_tilt": 30
+  }
+ },
+ "ref": {
+  "src": "tools/art/k3d/kaykit/src/Rig_Medium_General.glb",
+  "anim": "Idle_A",
+  "tgt": "idle"
+ },
+ "grip": {
+  "hand.R": {
+   "axis": [
+    -0.1847,
+    0.5244,
+    0.8312
+   ],
+   "slot": "handslot.r"
+  }
+ }
+}

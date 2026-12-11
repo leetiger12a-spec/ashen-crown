@@ -37,6 +37,12 @@ def qbetween(a, b):
     if d < -.9999:
         ax = np.cross(a, [1, 0, 0]); ax = ax if np.linalg.norm(ax) > 1e-6 else np.cross(a, [0, 1, 0]); ax /= np.linalg.norm(ax); return np.array([*ax, 0.])
     q = np.array([*c, 1 + d]); return q / np.linalg.norm(q)
+def qbetween_n(a, b):   # 여러 개: (F,3),(F,3) → (F,4) 가장 짧은 돌림
+    a = a / np.linalg.norm(a, axis=-1, keepdims=True); b = b / np.linalg.norm(b, axis=-1, keepdims=True)
+    c = np.cross(a, b); d = np.sum(a * b, -1, keepdims=True); q = np.concatenate([c, 1 + d], -1)
+    bad = d[:, 0] < -.9999
+    if bad.any(): q[bad] = np.array([1., 0, 0, 0])
+    return q / np.linalg.norm(q, axis=-1, keepdims=True)
 def slerp(a, b, u):
     d = np.dot(a, b)
     if d < 0: b = -b; d = -d
@@ -116,6 +122,7 @@ def automap(src, tgt_names):
             if key(c) in k: m[t] = k[key(c)]; break
     return m
 
+SWING = re.compile(r'^(uarm|farm|thigh|shin)\.')
 def bdir(rig, GR, GP, i, kids):   # 뼈 방향(세계): 대응 자식 쪽, 없으면 지역 +Y
     if kids: return GP[kids[0]][0] - GP[i][0]
     return qrot(GR[i][0], np.array([0, 1., 0]))
@@ -136,10 +143,27 @@ def run(src_p, tgt_p, out, cfg):
         sx = SP[M['uarm.L']][0] - SP[M['uarm.R']][0]; tx = TP[tj['uarm.L']][0] - TP[tj['uarm.R']][0]
         sx[1] = tx[1] = 0; yaw = qbetween(sx, tx)
     # 원본 뼈 방향의 자식은 "대상 자식에 짝지어진 원본 뼈" (중간 뼈를 건너뛰어도 방향이 맞게)
-    tkids = {b: [Tg.name[c] for c in Tg.N[tj[b]].get('children', []) if c in tj] for b in TB}
+    tkids = {b: [Tg.name[c] for c in Tg.N[tj[b]].get("children", []) if Tg.name[c] in tj] for b in TB}
     O = {}
+    # 기준 자세 맞춤(cfg 'ref'): 원본 대기 첫 칸 ↔ 기사 대기 첫 칸을 같은 자세로 보고, 그 차이만 옮긴다.
+    # 쉬는 자세(T자)끼리 맞추면 KayKit 처럼 팔을 넓게 벌린 몸통 큰 캐릭터의 팔 각도가 그대로 와서 사람 비율 기사에서는 날개처럼 들린다.
+    ref = cfg.get('ref')
+    if ref:
+        Sr = Rig(ref['src']) if ref.get('src') else S; rn = {a.get('name'): i for i, a in enumerate(Sr.j['animations'])}
+        R_, T_, _, _ = Sr.sample(rn[ref['anim']], 30, 0, 0); g1, p1 = Sr.world(R_, T_)
+        SR = {i: g1[Sr.idx[S.name[i]]][:1] for i in S.r0 if S.name[i] in Sr.idx}; SP = {i: p1[Sr.idx[S.name[i]]][:1] for i in S.r0 if S.name[i] in Sr.idx}
+        tn = {a.get('name'): i for i, a in enumerate(Tg.j['animations'])}
+        R_, T_, _, _ = Tg.sample(tn[ref.get('tgt', 'idle')], 30, 0, 0); TR, TP = Tg.world(R_, T_)
+        TR = {i: v[:1] for i, v in TR.items()}; TP = {i: v[:1] for i, v in TP.items()}; hip0 = T_[[i for i in Tg.joints if Tg.name[i] == 'hips'][0]][0]
+        # 쥐는 방향(cfg 'grip'): 기사 칼날 축(손 지역)을 KayKit 무기 자리(handslot) 칼날 축(+Y)에 맞춘다.
+        # 기사는 칼을 손 뒤로 늘어뜨려 쥐고 KayKit 은 앞으로 세워 쥐어서, 손 회전만 옮기면 칼이 뒤나 옆을 친다
+        GQ = {}
+        for tb, gc in cfg.get('grip', {}).items():
+            si = Sr.idx[gc['slot']]; pi = [k for k, nd in enumerate(Sr.N) if si in nd.get('children', [])][0]
+            sq = qmul(g1[pi][0], np.array(Sr.N[si].get('rotation', [0, 0, 0, 1.]), float)); dk = qrot(yaw, qrot(sq, np.array([0, 1., 0])))
+            GQ[tb] = (qrot(TR[tj[tb]][0], np.array(gc['axis'], float)), dk); print('쥐는 방향', tb, '칼날 세계', np.round(dk, 2))
     for b in TB:
-        if b not in M or b == 'hips': O[b] = np.array([0, 0, 0, 1.]); continue
+        if b not in M or b == 'hips' or ref: O[b] = np.array([0, 0, 0, 1.]); continue
         kk = [k for k in tkids[b] if k in M]
         dt = bdir(Tg, TR, TP, tj[b], [tj[k] for k in kk]); ds = qrot(yaw, bdir(S, SR, SP, M[b], [M[k] for k in kk]))
         O[b] = qbetween(dt, ds)
@@ -154,10 +178,36 @@ def run(src_p, tgt_p, out, cfg):
         GR, GP = S.world(R, T)
         # 대상 세계 회전 = (원본 변화) × 방향맞춤 × 대상 쉬는 자세. 짝 없는 뼈는 부모를 따라감(지역값 = 쉬는 자세)
         G = {}; L = {}
+        # 동작마다 칼끝 숙이기(grip_tilt 도): 서기·걷기는 칼을 앞으로 겨누지 않고 비스듬히 내려 든다
+        GQc = {}
+        for tb, (cur, dk) in (GQ.items() if ref else []):
+            th = np.radians(c.get('grip_tilt', 0)); ax = np.cross([0, 1., 0], dk); ax /= np.linalg.norm(ax)
+            dt_ = dk * np.cos(th) + np.cross(ax, dk) * np.sin(th) + ax * np.dot(ax, dk) * (1 - np.cos(th))
+            GQc[tb] = qbetween(cur, dt_)
         rigp = Tg.par.get(tj['hips']); PR = TR[rigp][0] if rigp is not None else np.array([0, 0, 0, 1.])
-        for b in TB:
+        depth = lambda b: len(Tg.chain(tj[b]))
+        for b in sorted(TB, key=depth):
             i = tj[b]; p = Tg.name.get(Tg.par.get(i)); pw = G[p] if p in G else np.repeat(PR[None], n, 0)
-            if b in M:
+            if ref and b in M:
+                # 부모를 따라 기준 자세에서 움직인 만큼 + 원본이 부모에 대해 바뀐 만큼(팔다리는 방향만, 비틀림은 버림:
+                # 원본 뼈축 둘레 비틀림을 축이 다른 기사 뼈에 그대로 주면 팔이 옆으로 들린다)
+                Y = lambda q: qmul(qmul(yaw[None], q), qinv(yaw)[None])
+                if p in M and p in G:
+                    base = qmul(pw, qinv(TR[tj[p]][0])[None]); A = qmul(SR[M[p]][0][None], qinv(GR[M[p]]))   # 원본 부모 지금 → 기준
+                else: base = np.repeat(np.array([0, 0, 0, 1.])[None], n, 0); A = None
+                kk = [k for k in tkids[b] if k in M]
+                if SWING.search(b) and kk:
+                    d0 = SP[M[kk[0]]][0] - SP[M[b]][0]; d1 = GP[M[kk[0]]] - GP[M[b]]
+                    if A is not None: d1 = qrot(A, d1)
+                    Dl = qbetween_n(np.repeat(qrot(yaw, d0)[None], n, 0), qrot(yaw[None], d1))
+                    gain = c.get('arm_gain' if b[0] in 'uf' else 'leg_gain', 1)   # 몸통 큰 KayKit 은 팔다리를 크게 휘둘러, 사람 비율에서는 줄여야 자연스럽다
+                    if gain != 1: Dl = np.stack([slerp(np.array([0, 0, 0, 1.]), q, gain) for q in Dl])
+                else:
+                    Dl = qmul(GR[M[b]], qinv(SR[M[b]][0])[None])
+                    if A is not None: Dl = qmul(A, Dl)
+                    Dl = Y(Dl)
+                G[b] = qmul(base, qmul(Dl, qmul(GQc[b], TR[i][0])[None] if b in GQc else TR[i][0][None]))
+            elif b in M:
                 D = qmul(qmul(yaw[None], qmul(GR[M[b]], qinv(SR[M[b]][0])[None])), qinv(yaw)[None])
                 G[b] = qmul(D, qmul(O[b], TR[i][0])[None])
             else: G[b] = qmul(pw, Tg.r0[i][None])
@@ -169,7 +219,7 @@ def run(src_p, tgt_p, out, cfg):
             tt = np.linspace(0, 1, n)[:, None]; drift = dp[-1] - dp[0]; drift[1] = 0; dp = dp - drift * tt; dp[:, [0, 2]] -= dp[0, [0, 2]]
         elif c.get('inplace', True): dp[:, [0, 2]] = 0
         hip_local = qrot(qinv(PR)[None], dp) / Tg.scl(rigp) if rigp is not None else dp
-        hp = Tg.t0[tj['hips']][None] + hip_local
+        hp = (hip0 if ref else Tg.t0[tj['hips']])[None] + hip_local
         # 대상 세계 위치로 다시 계산해 발 속도·칼 손 높이 재기
         RR = {**{i: np.repeat(Tg.r0[i][None], n, 0) for i in Tg.r0}, **{tj[b]: L[b] for b in TB}}
         TT = {**{i: np.repeat(Tg.t0[i][None], n, 0) for i in Tg.t0}, tj['hips']: hp}

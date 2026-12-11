@@ -23,3 +23,48 @@ export function footSpeed(base, clip, SkeletonUtils) {
   for (const ps of pos) { const lo = Math.min(...ps.map(p => p[0])); for (let i = 1; i < ps.length - 1; i++) if (ps[i][0] < lo + .03) { v.push(-(ps[i + 1][1] - ps[i - 1][1]) / (2 * dt)); n++; } }
   v.sort((x, y) => x - y); return { speed: v.length ? v[v.length >> 1] : 0, stance: n / (2 * (N - 1)) };
 }
+const skinOf = o => { let s = null; o.traverse(m => { if (m.isSkinnedMesh && !s) s = m; }); return s; };
+const domJoint = (sk, sw, i) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = sk.getComponent(i, k); } } return b; };
+/** 뼈의 묶을 때 위치(메시 정점과 같은 좌표) */
+function bindPos(m, name) {
+  const i = m.skeleton.bones.findIndex(b => b.name === SAN(name));
+  return new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(m.skeleton.boneInverses[i]).invert()).applyMatrix4(m.bindMatrixInverse);
+}
+/** 칼(오른손에 묶인 정점) 중 손에서 먼 쪽 끝 = 칼끝. 정점 번호 */
+function tipIndex(m) {
+  const g = m.geometry, P = g.attributes.position, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight, h = m.skeleton.bones.findIndex(b => b.name === SAN('hand.R')), hp = bindPos(m, 'hand.R'), v = new THREE.Vector3();
+  const L = []; for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h) L.push([v.fromBufferAttribute(P, i).distanceTo(hp), i]);
+  L.sort((a, b) => a[0] - b[0]); return L[Math.floor(L.length * .95)][1];   // 맨 끝 5% 는 떨어져 나간 점이 섞여 있음
+}
+/** 닿는 순간 칼끝이 몸(뿌리) 기준 어느 쪽에 있나: face(라디안, 앞=0, 오른쪽+), reach(가로 거리 m), y(높이) */
+export function strikeOf(base, clip, contact, SkeletonUtils) {
+  const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip).play();
+  a.time = Math.min(contact * clip.duration, clip.duration - 1e-4); mx.update(0); o.updateMatrixWorld(true);
+  const v = o.worldToLocal(tipWorld(o));
+  return { face: Math.atan2(v.x, v.z), reach: Math.hypot(v.x, v.z), y: v.y };
+}
+/** 지금 자세의 칼끝 세계 위치(불꽃 자리). 칼끝 정점 번호는 메시마다 한 번만 찾음 */
+export function tipWorld(o, v = new THREE.Vector3()) {
+  const m = skinOf(o), g = m.geometry; g.userData.tip ??= tipIndex(m);
+  o.updateMatrixWorld(true); m.getVertexPosition(g.userData.tip, v); return m.localToWorld(v);
+}
+/** 무기 모양 바꾸기(기사 메시 복제본): dagger 칼날 짧게, great 길고 두껍게 + 방패 접기. 원본은 그대로 */
+export function weaponize(o, kind) {
+  if (kind !== 'dagger' && kind !== 'great') return o;
+  const m = skinOf(o), g = m.geometry.clone(); m.geometry = g;
+  const P = g.attributes.position, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = m.skeleton.bones, J = n => B.findIndex(b => b.name === SAN(n));
+  const h = J('hand.R'), hp = bindPos(m, 'hand.R'), tip = new THREE.Vector3().fromBufferAttribute(P, tipIndex(m)), ax = tip.clone().sub(hp).normalize();
+  const [len, wid] = kind === 'dagger' ? [.42, .8] : [1.45, 1.35], v = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h) {
+    v.fromBufferAttribute(P, i).sub(hp); const t = v.dot(ax); if (t < .08) continue;   // 손잡이·손은 그대로
+    q.copy(ax).multiplyScalar(t); v.sub(q).multiplyScalar(wid); v.addScaledVector(ax, .08 + (t - .08) * len).add(hp); P.setXYZ(i, v.x, v.y, v.z);
+  }
+  if (kind === 'great') {   // 방패: 왼쪽 아래팔에 묶인 정점 중 팔뼈 줄기에서 먼 것 → 줄기로 접어 숨김
+    const f = J('farm.L'), a = bindPos(m, 'farm.L'), b = bindPos(m, 'hand.L'), ab = b.clone().sub(a), L2 = ab.lengthSq();
+    for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === f) {
+      v.fromBufferAttribute(P, i); const t = Math.min(1, Math.max(0, v.clone().sub(a).dot(ab) / L2)); q.copy(a).addScaledVector(ab, t);
+      if (v.distanceTo(q) > .13) P.setXYZ(i, q.x, q.y, q.z);
+    }
+  }
+  P.needsUpdate = true; g.computeBoundingSphere(); return o;
+}
