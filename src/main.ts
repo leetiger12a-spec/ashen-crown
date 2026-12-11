@@ -21,8 +21,8 @@ const { P } = S;
 const $ = (id: string) => document.getElementById(id)!;
 const game = $('game'), panel = $('panel'), logEl = $('log');
 rotScroll(panel);
-// ?3d: 실시간 3D 화면 미리보기(1단계). 없으면 지금 2D 그대로. 3D 는 따로 묶음이라 2D 에서는 받지 않음
-const Q3D = new URLSearchParams(location.search).has('3d');
+// 기본은 실시간 3D(사용자 12-11 "바꿔이제"). ?2d 면 예전 2D. 3D 는 따로 묶음이라 2D 에서는 받지 않음
+const Q3D = !new URLSearchParams(location.search).has('2d');
 let scene: Scene = Q3D ? (null as unknown as Scene) : new Scene();
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
