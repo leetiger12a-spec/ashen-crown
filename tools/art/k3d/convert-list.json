@@ -498,6 +498,268 @@
    "height": 1.86,
    "retry": 1,
    "note": "twall·dwall 은 이어 붙이는 벽 조각이라 변환 대신 블렌더에서 상자 + 질감으로 직접 만듦(한도 0)"
+  },
+  {
+   "id": "wep_dagger",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 0.45,
+   "retry": 1,
+   "note": "녹슨 단검(기사·군주 1단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, rusty short dagger with worn leather-wrapped grip and simple iron crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_sword",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.1,
+   "retry": 1,
+   "note": "기사의 장검(기사 2단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, knight's longsword, polished steel straight blade, blue leather-wrapped grip, simple steel crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_lsword",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.1,
+   "retry": 1,
+   "note": "군주의 장검(군주 2단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, royal longsword, polished steel blade, gold crossguard, crimson leather grip, ruby pommel, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_great",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.5,
+   "retry": 1,
+   "note": "은빛 대검(기사·군주 3단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, silver greatsword, long broad shining silver blade with engraved fuller, ornate silver crossguard, long two-handed grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_ember",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.2,
+   "retry": 1,
+   "note": "카르각의 잿불검(기사·군주 4단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, ember sword, blackened jagged blade with glowing orange ember cracks, obsidian crossguard, faint smoke, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow0",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.0,
+   "retry": 1,
+   "note": "낡은 단궁(궁수 1단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, worn simple short bow of plain wood with a frayed string, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow1",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.5,
+   "retry": 1,
+   "note": "요정의 장궁(궁수 2단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, elegant elven longbow of pale wood with leaf carvings and green silk grip wrap, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow2",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.4,
+   "retry": 1,
+   "note": "은빛 활(궁수 3단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, silver recurve bow with engraved silver limbs and white leather grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_bow3",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.4,
+   "retry": 1,
+   "note": "카르각의 잿불활(궁수 4단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, ember bow, blackened curved limbs with glowing orange ember veins, obsidian grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff0",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.6,
+   "retry": 1,
+   "note": "견습 지팡이(마법사 1단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, plain apprentice wooden staff, straight oak shaft with a simple knotted top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff1",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.7,
+   "retry": 1,
+   "note": "마력의 지팡이(마법사 2단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, magic staff, dark wood shaft with silver bands, glowing blue crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff2",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.8,
+   "retry": 1,
+   "note": "은빛 지팡이(마법사 3단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, silver staff with an ornate silver filigree head holding a white glowing orb, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wep_staff3",
+   "kind": "weapon",
+   "prio": 10,
+   "rig": "still",
+   "height": 1.8,
+   "retry": 1,
+   "note": "카르각의 잿불 지팡이(마법사 4단계). 손 뼈에 붙임",
+   "prompt": "Fantasy MMORPG weapon 3D model, ember staff, blackened twisted shaft with glowing orange ember cracks, burning ember crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_knight1",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "가죽 갑옷(knight 1단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "knight 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor: studded leather jerkin, leather bracers and boots, plain cloth trousers, no helmet, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_knight2",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "사슬 갑옷(knight 2단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "knight 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to grey chainmail hauberk over a padded gambeson, leather belt, steel gorget, steel-rimmed boots, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_knight4",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "잿불 판갑(knight 4단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "knight 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened steel plate armor with glowing orange ember cracks, ash-grey trim, small smoldering runes on the breastplate, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_archer1",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "가죽 조끼(archer 1단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "archer 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a light brown leather vest over a green tunic, leather bracers, soft leather boots, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_archer2",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "요정 사슬옷(archer 2단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "archer 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a fine silver-green elven mail shirt with leaf-shaped scales over a green tunic, leather bracers, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_archer4",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "잿불 경갑(archer 4단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "archer 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light ember armor: dark leather with slim blackened plates and glowing orange ember veins, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_mage1",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "견습 로브(mage 1단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "mage 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a plain undyed grey-brown apprentice robe with a rope belt and simple hem, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_mage2",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "마력의 로브(mage 2단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "mage 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep blue layered robe with faintly glowing silver rune trim, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_mage4",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "잿불 로브(mage 4단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "mage 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a charcoal black robe with glowing orange ember embroidery and ash-grey layered panels, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_lord1",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "가죽 갑옷(lord 1단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "lord 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor with a plain crimson sash, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_lord2",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "사슬 갑옷(lord 2단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "lord 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a grey chainmail hauberk with a short crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "arm_lord4",
+   "kind": "hero",
+   "prio": 11,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "note": "잿불 판갑(lord 4단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
+   "ref": "lord 컨셉",
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened royal plate armor with glowing orange ember cracks, gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
   }
  ],
  "kontext": {

@@ -31,6 +31,8 @@
 | 사람형 몬스터 13(lich·queen·skel·gob·ghoul·priest·leech·golem·imp 등) | 몬스터 | HF + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | wyrm·wraith·wolf·rat·jelly·obsid | 몬스터 | HF + 전용 뼈대 | 변환 실행 → 뼈대 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | 동료 늑대 | 동료 | HF(wolf 재사용, 색만 바꿈) | 렌더 핵심 | 빛 구슬(대체물) |
+| 무기 단계 13(wep_dagger·wep_sword·wep_lsword·wep_great·wep_ember·wep_bow0~3·wep_staff0~3) | 직업 무기 4단계 | HF(움직임 없음, 손 뼈에 붙임) | 변환 실행 → 렌더 핵심 | 기사 검 하나 |
+| 갑옷 단계 12(arm_<직업>1·2·4) | 직업 갑옷 4단계(기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | (없음) |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF(움직임 없음) | 변환 실행 → 렌더 핵심 | 상인 = 기사 색, 주민 = 2D 그림 판 |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | oak·pine·doak | 나무(TR 타일) | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물) |
@@ -54,4 +56,4 @@
 | 효과·이름표·체력바·조명·낮밤·갈 곳 고리 | 전체 | 코드 | 렌더 핵심 | 코드 |
 
 ## 줄어든 변환 수
-HF 목록 52개(완료 1 포함) 중 땅 덮개 5개(grass·bush·fern·flower·weed)와 vent 1개를 빼서 **46개**. 목록 파일 수정은 변환 준비 쪽이 한다.
+HF 목록 52개(완료 1 포함) 중 땅 덮개 5개(grass·bush·fern·flower·weed)와 vent 1개를 빼서 **46개**. 장비 단계 25개(2026-12-11 결정 ③)를 더해 **71개**(변환 68개). 목록 파일 수정은 변환 준비 쪽이 한다.

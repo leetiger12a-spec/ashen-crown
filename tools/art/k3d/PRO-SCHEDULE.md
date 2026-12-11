@@ -12,6 +12,8 @@
 - TRELLIS.2 1회 약 **4분**(`CONVERT.md` 1장) → 하루 10회.
 - 컨셉 그림(FLUX) 1장 약 **30초**(추정), 모델당 2~4장(평균 3장).
 - 43개 변환: 컨셉 약 130장(약 65분) + 첫 시도 43회 + 재시도 예상 16회(최악 45회) → **8~11일**.
+- 장비 단계(2026-12-11 사용자 결정 ③ 무기·갑옷 모두 단계별 모형): 무기 **13개**(기사·군주 공유 3) + 갑옷 **12개**(4직업 × 1·2·4단계, 기본 모델 = 3단계) = **25개**. 컨셉 약 75장(약 38분) + 첫 시도 25회 + 재시도 최대 25회.
+- 합계: 첫 시도 **68회**, 30일 한도 약 **300회분**(1,200분 ÷ 4). 남는 칸은 비교용 seed·새 자산으로 채운다.
 
 ## 규칙
 1. 매일 같은 시각에 시작한다. 늦게 시작하면 다음 한도도 그만큼 늦게 찬다. 건너뛴 날 한도는 넘어가지 않는다(추정).
@@ -19,41 +21,56 @@
 3. 그날 못 한 것은 다음 날 맨 앞으로 넘긴다("넘김" 칸).
 4. 쓴 분은 `변환 시도 수 × 4 + 컨셉 장수 × 0.5` 로 적는다(추정). 실제 사용량을 알게 되면 그 값으로 고친다.
 5. 변환 순서와 seed 는 `./xfer.sh next` 가 정한다(우선순위 = `convert-list.json` 의 `prio`). 이 표는 하루 분량을 정한다.
+6. **매일 40분을 다 쓴다**(2026-12-11 사용자: 30일 안에 다 끝낼 필요는 없지만 낭비하는 날이 없게). 하루 채우는 순서: ① 전날 실패 재시도 → ② 그날 계획 → ③ 아래 "대기 작업" 위에서부터, 한도 소진 메시지가 날 때까지.
+7. 비교용 seed(B·E): 그 id 의 `retry` 를 1 올리고 `./xfer.sh judge <id> redo` → `next` 가 다음 seed 를 준다. 휴대폰에서 둘 중 나은 것을 `ok`.
 
 ## 일정
-단계: A 43개 변환(1~11일) → B 품질 보강 → C 무기 단계 → D 다음 사냥터. A 가 일찍 끝나면 B 부터 앞당긴다.
+단계: A 43개 변환 → C 장비 단계 25개 → B 품질 보강 → D 3장 고유 모델 → E 비교용 seed → F 새 자산. 앞 단계가 일찍 끝나면 다음 단계를 당기고, 늦으면 뒤를 민다(넘김 칸).
 
 | 일차 | 날짜 | 계획 | 한 일 | 쓴 분 | 넘김 |
 |---|---|---|---|---|---|
-| 1 | | 컨셉 13개(mage·lord·lich·queen·wyrm·skel·gob·ghoul·dknight·priest·leech·golem·imp, 약 39장) + 변환 archer·mage·lord·lich(4회). 약 36분 | | | |
-| 2 | | 컨셉 12개(wraith·wolf·rat·jelly·obsid·NPC 7) + 질감 변형 5개 편집(drown·pyre·scale·woman2·guard) + 변환 queen·wyrm·skel(3회). 약 35분 | | | |
-| 3 | | 컨셉 17개(소품 13·장식 4, 약 51장) + 변환 gob·ghoul·dknight(3회). 약 38분 | | | |
-| 4 | | 변환 priest·leech·golem·imp·wraith·wolf·rat·jelly·obsid(9회) + 재시도 1 | | | |
-| 5 | | 변환 merchant·smith·keeper·scholar·dwarf·villager·woman(7회) + 재시도 3 | | | |
-| 6 | | 변환 house·oak·pine·doak·pillar·ruin·rock·fountain·portal·lamp(10회) | | | |
-| 7 | | 변환 torch·brazier·bed·deco_mush·deco_rubble·deco_bones·deco_deadtree(7회) + 재시도 3 | | | |
-| 8 | | 재시도(예상은 이날 A 끝) | | | |
-| 9 | | 재시도 여유(최악일 때) | | | |
-| 10 | | 재시도 여유(최악일 때) | | | |
-| 11 | | 재시도 여유(최악일 때) | | | |
-| 12 | | B: 직업 3·보스 3을 seed 2개씩 더(12회) 중 10회 | | | |
-| 13 | | B: 남은 2회 + 휴대폰 판정 `redo` 재변환 | | | |
-| 14 | | B: 판정 `redo` 재변환 | | | |
-| 15 | | C: 무기 컨셉 16개(4직업 × 4단계, 약 48장) | | | |
-| 16 | | C: 무기 변환 10회 | | | |
-| 17 | | C: 무기 변환 10회 | | | |
-| 18 | | C: 무기 재시도 + 갑옷 단계(장비 결정에 따라, [확인필요]) | | | |
-| 19 | | C: 갑옷 단계 | | | |
-| 20 | | C: 갑옷 단계 | | | |
-| 21 | | C: 갑옷 단계 재시도 | | | |
-| 22 | | C: 남은 것 정리 | | | |
-| 23 | | D: 다음 사냥터 목록 확정(`docs/design/00-long-term.md`) + 컨셉 | | | |
-| 24 | | D: 변환 | | | |
-| 25 | | D: 변환 | | | |
-| 26 | | D: 변환 | | | |
-| 27 | | D: 변환 | | | |
-| 28 | | D: 변환 | | | |
-| 29 | | D: 재시도 | | | |
-| 30 | | D: 재시도·남은 것. 다음 날 PRO 를 이어 갈지 정함 | | | |
+| 1 | | A: 컨셉 13개(mage·lord·lich·queen·wyrm·skel·gob·ghoul·dknight·priest·leech·golem·imp, 약 39장) + 변환 archer·mage·lord·lich(4회). 약 36분 | | | |
+| 2 | | A: 컨셉 12개(wraith·wolf·rat·jelly·obsid·NPC 7) + 질감 변형 5개 편집(drown·pyre·scale·woman2·guard) + 변환 queen·wyrm·skel(3회). 약 35분 | | | |
+| 3 | | A: 컨셉 17개(소품 13·장식 4, 약 51장) + 변환 gob·ghoul·dknight(3회). 약 38분 | | | |
+| 4 | | A: 변환 priest·leech·golem·imp·wraith·wolf·rat·jelly·obsid(9회) + 재시도 1 | | | |
+| 5 | | A: 변환 merchant·smith·keeper·scholar·dwarf·villager·woman(7회) + 재시도 3 | | | |
+| 6 | | A: 변환 house·oak·pine·doak·pillar·ruin·rock·fountain·portal·lamp(10회) | | | |
+| 7 | | A: 변환 torch·brazier·bed·deco_mush·deco_rubble·deco_bones·deco_deadtree(7회) + 재시도 3 | | | |
+| 8 | | A: 재시도(예상 9회) + 남는 칸은 C 컨셉 앞당김 | | | |
+| 9 | | C: 무기 컨셉 13개(39장, 약 20분) + 갑옷 컨셉 12개(kontext, 36장, 약 18분) | | | |
+| 10 | | C: 변환 wep_dagger·wep_sword·wep_lsword·wep_great·wep_ember·wep_bow0~3·wep_staff0(10회) | | | |
+| 11 | | C: 변환 wep_staff1~3·arm_knight1·2·4·arm_archer1·2·4·arm_mage1(10회) | | | |
+| 12 | | C: 변환 arm_mage2·4·arm_lord1·2·4(5회) + A·C 재시도 5 | | | |
+| 13 | | C: 재시도 5 + B: 직업 3·보스 3 비교용 seed 5회 | | | |
+| 14 | | B: 비교용 seed 7회 + 휴대폰 판정 `redo` 재변환 3 | | | |
+| 15 | | D: ignar 컨셉(3장) + 변환 ignar(seed 3개) · scale·pyre·pilgr·drown 고유 모델(2일차 편집 그림을 컨셉으로, 4회) + 재시도 3 | | | |
+| 16 | | E: 비교용 seed — 몬스터 skel·gob·ghoul·dknight·priest·leech·golem·imp·wraith·wolf(10회) | | | |
+| 17 | | E: rat·jelly·obsid + NPC 7(10회) | | | |
+| 18 | | E: 소품 house·oak·pine·doak·pillar·ruin·rock·fountain·portal·lamp(10회) | | | |
+| 19 | | E: torch·brazier·bed·장식 4 + 무기 3(10회) | | | |
+| 20 | | E: 무기 10회. **F 새 자산 목록 확정 마감**(아래) | | | |
+| 21 | | E: 갑옷 10회 | | | |
+| 22 | | E: 갑옷 2 + 휴대폰 판정 `redo` 재변환 8 | | | |
+| 23 | | F: 새 자산 컨셉 약 25개(75장, 약 38분) | | | |
+| 24 | | F: 변환 10회 | | | |
+| 25 | | F: 변환 10회 | | | |
+| 26 | | F: 변환 5회 + 재시도 5 | | | |
+| 27 | | F: 새 자산 컨셉 약 25개(2차) | | | |
+| 28 | | F: 변환 10회 | | | |
+| 29 | | F: 변환 10회 | | | |
+| 30 | | F: 변환 5회 + 재시도 5. 다음 날 PRO 를 이어 갈지 정함 | | | |
 
-틀릴 수 있는 조건: TRELLIS Space 가 1회에 4분보다 오래 쓰거나 멈추면 하루 10회가 안 돼 일정이 뒤로 밀린다.
+## F 새 자산 (목록 [확인필요], 20일차까지 확정)
+리니지2풍 화면에 더 필요한 HF 대상 약 50개. 렌더 핵심·배경 쪽과 `docs/ASSETS.md` 에 행을 먼저 넣고(코드 담당과 겹치지 않게) `convert-list.json` 에 프롬프트를 넣는다. 후보: 마을 소품(우물·수레·통·상자·천막·좌판·모루·표지판·석상·묘비), 나무·바위 두 번째 모양, 보스 소환 몬스터, 3장 마을 NPC.
+
+## 대기 작업 (계획한 일을 못 할 때 위에서부터 채움)
+1. 휴대폰 판정 `redo` 재변환
+2. 다음 날 계획을 앞당기기(컨셉이 있는 것부터)
+3. E 비교용 seed 다음 차례
+4. 다음 단계 컨셉 그림만 미리 만들기
+5. 직업 초상화 컨셉 4장(FLUX 만, 덩어리 09)
+
+## 30일 뒤로 넘길 목록 (다음 달 후보)
+- F 에서 못 한 새 자산, 4장 지역 몬스터(설계 전), 판정이 끝나지 않은 재시도.
+
+틀릴 수 있는 조건: TRELLIS Space 가 1회에 4분보다 오래 쓰거나 멈추면 하루 10회가 안 돼 일정이 뒤로 밀린다(대신 넘김 칸으로 이어 가므로 낭비일은 생기지 않음).
