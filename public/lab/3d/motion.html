@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>잿빛 왕관 · 동작 비교</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #161b24; overflow: hidden; font-family: system-ui, sans-serif; color: #e8e2d4; touch-action: none; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 6px; top: calc(6px + env(safe-area-inset-top)); z-index: 3; max-width: calc(100vw - 12px); }
+  #hudBtn { background: #0008; color: #e8e2d4; border: 1px solid #fff3; border-radius: 14px; padding: 3px 10px; font: 12px ui-monospace, monospace; }
+  #fps { font-weight: 700; }
+  #panel { display: none; margin-top: 5px; background: #000c; padding: 8px 10px; border-radius: 8px; font: 12px/1.5 system-ui, sans-serif; white-space: pre-wrap; max-height: 60vh; overflow: auto; }
+  #hud.open #panel { display: block; }
+  #panel button { background: #2a2f3a; color: #e8e2d4; border: 1px solid #4a5160; border-radius: 6px; padding: 5px 8px; font-size: 12px; margin: 2px; }
+  #panel button.on { background: #8a6a2a; border-color: #d8b060; }
+  #panel span { font-size: 12px; opacity: .7; margin-right: 4px; }
+  #units b { color: #ffd98a; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: #000b; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; z-index: 2; }
+  #bar button { background: #2a2f3a; color: #e8e2d4; border: 1px solid #4a5160; border-radius: 6px; padding: 7px 8px; font-size: 13px; }
+  #bar button.on { background: #8a6a2a; border-color: #d8b060; }
+  #bar span { align-self: center; font-size: 12px; opacity: .7; }
+  #srcRow { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+  #srcRow:empty { display: none; }
+  .tag { position: fixed; transform: translate(-50%, 0); background: #0006; color: #ffd98a; border-radius: 4px; padding: 1px 5px; font: 700 13px/1.3 system-ui, sans-serif; text-align: center; pointer-events: none; white-space: nowrap; opacity: .9; z-index: 1; }
+  body.notext .tag, body.notext #hud { display: none; }
+  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="hud"><button id="hudBtn"><span id="fps">--</span> · 설명 ▾</button><div id="panel"><div id="info"></div><div id="units"></div><div id="opts"></div></div></div>
+<div id="msg">불러오는 중…</div>
+<div id="bar"><div id="srcRow"></div></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+</script>
+<script type="module">
+// 동작 비교(15 설계서): 지금 코드 동작 vs 장비 특성으로 정한 새 동작. 게임과 별개 페이지, 게임 코드(scene3d.ts)는 건드리지 않는다.
+// 수치는 motion/motion3d.js(= src/render3d/motion3d.ts 사본). 새 동작 자료는 motion/clips/(KayKit CC0 를 기사 뼈에 옮김, tools/art/k3d/retarget.py).
+// 자료가 있으면 기본으로 쓰고, ?src=code 로 "지금 동작 + 새 시간표"만 볼 수 있다.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m7';
+const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
+const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), FS.get(c));
+import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m7';
+
+const P = new URLSearchParams(location.search);
+const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
+const GAME = { swT: .6, cd: .85, contact: .65, walkT: .52, move: 3.5 };   // 게임 기본값(dir.ts ATK·WALK_T, balance.ts MOVE, 기사 cd)
+
+const bar = document.getElementById('bar');
+const go = (k, v) => { const p = new URLSearchParams(location.search); p.set(k, v); location.search = p.toString(); };
+const opts = document.getElementById('opts');
+const grp = (label, k, opts_, box = bar) => {
+  const w = box === bar || box.id === 'srcRow' ? box : box.appendChild(document.createElement('div'));
+  if (label) { const s = document.createElement('span'); s.textContent = label; w.append(s); }
+  for (const [v, t] of opts_) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'fit' ? +S.fit : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); w.append(b); }
+};
+grp('', 'mode', [['atk', '칼질'], ['walk', '걷기'], ['flow', '이어짐']]);
+grp('', 'slow', [[1, '1x'], [.5, '0.5x'], [.25, '0.25x']]);
+// 글자 끄기(기기에 기억): 이름표·설명을 모두 숨겨 동작만 본다
+{
+  const b = document.createElement('button'), set = on => { document.body.classList.toggle('notext', !on); b.textContent = on ? '글자 끄기' : '글자 켜기'; localStorage.setItem('motionText', on ? '1' : '0'); };
+  b.onclick = () => set(document.body.classList.contains('notext')); bar.append(b); set(localStorage.getItem('motionText') !== '0');
+}
+const hud = document.getElementById('hud');
+document.getElementById('hudBtn').onclick = () => hud.classList.toggle('open');   // 설명·설정은 접힌 채 시작
+if (S.mode === 'atk') grp('시간', 'fit', [[0, '무기 그대로'], [1, '게임 시간']], opts);
+
+const msg = document.getElementById('msg');
+const showErr = t => { msg.style.color = '#f99'; msg.textContent = t; };
+addEventListener('error', e => showErr('오류: ' + (e.message || e.error)));
+addEventListener('unhandledrejection', e => showErr('오류: ' + (e.reason?.message || e.reason)));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1c2230); scene.fog = new THREE.Fog(0x1c2230, 18, 40);
+const cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .1, 100);
+scene.add(new THREE.HemisphereLight(0xdde6ff, 0x3a3020, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.4); sun.position.set(5, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); scene.add(sun);
+const tex = new THREE.TextureLoader().load('grass.webp'); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(20, 20); tex.colorSpace = THREE.SRGBColorSpace;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const ldr = new GLTFLoader();
+const gl = await ldr.loadAsync('knight_lo.glb?v=m1');
+const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 게임과 같이 세움(src/render3d/upright.ts)
+ base.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
+const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
+// 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
+let DATA = null;
+try { const r = await fetch('motion/clips/index.json?v=m7', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m7`)).json()); })); } } catch { DATA = null; }
+if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
+// 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
+if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
+if (S.src.startsWith('mx') && !DATA?.mx_atk_2h_a) S.src = 'data';
+// Mixamo 고르면 걷기·달리기도 그 무기의 Mixamo 동작으로(대검 달리기는 앞뒤가 어긋나 아직 뺌)
+const MX = { mx: '2h', mx1: '1h' }[S.src];
+// 사용자가 고른 칼질(12-11): 장검 2번 = Mixamo 1, 대검 4번 = Mixamo 3. 이어짐에서 같은 묶음의 대기·걷기·맞음·쓰러짐과 함께 씀
+const PICK = { '1h': 'mx_atk_1h_a', '2h': 'mx_atk_2h_c' };
+if (MX && DATA) { DATA.kkIdle = DATA.idle; DATA.walk = DATA['mx_walk_' + MX] ?? DATA.walk; DATA.run = MX === '1h' ? DATA.mx_run_1h : null; }
+if (!DATA) S.src = 'code';
+const NEW = S.src !== 'code' && DATA ? DATA : OLD;
+const atkOf = w => (S.src !== 'code' && DATA) ? (DATA[{ dagger: 'atk_dagger', great: 'atk_2h' }[w]] ?? DATA.atk_1h ?? OLD.atk) : OLD.atk;
+const marksOf = c => c.userData?.contact ? { raise: c.userData.raise, contact: c.userData.contact } : OLD_MARKS;
+const clipNew = st => (S.src !== 'code' && DATA?.[st]) || OLD[st];
+// 걷기·달리기 고르기: 이동 속도가 두 동작의 발 속도 사이 기하평균보다 빠르면 달리기(재생 배율이 1 에 더 가까운 쪽)
+const walkNew = (sp = GAME.move) => {
+  if (!(S.src !== 'code' && DATA?.walk)) return OLD.walk;
+  if (!DATA.run) return DATA.walk;
+  const w = footSpeed(base, DATA.walk, SkeletonUtils).speed, r = footSpeed(base, DATA.run, SkeletonUtils).speed;
+  return sp > Math.sqrt(w * r) ? DATA.run : DATA.walk;
+};
+
+// 효과: 화면 흔들림, 먼지 고리, 불꽃
+let shake = 0;
+const fx = [];
+const dustMat = new THREE.MeshBasicMaterial({ color: 0xb8a890, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+// 불꽃 그림: 가운데 흰빛 → 노랑 → 투명 + 네 갈래 빛줄기 (그림 없는 Sprite 는 노란 네모로 보였음)
+const sparkTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(.18, 'rgba(255,230,140,.9)'); g.addColorStop(.45, 'rgba(255,160,40,.35)'); g.addColorStop(1, 'rgba(255,120,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.globalCompositeOperation = 'lighter';
+  for (const a of [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4]) { x.save(); x.translate(64, 64); x.rotate(a); const l = a % (Math.PI / 2) ? 34 : 60, s = x.createLinearGradient(-l, 0, l, 0); s.addColorStop(0, 'rgba(255,220,120,0)'); s.addColorStop(.5, 'rgba(255,255,230,.95)'); s.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = s; x.beginPath(); x.moveTo(-l, 0); x.lineTo(0, -3); x.lineTo(l, 0); x.lineTo(0, 3); x.fill(); x.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const sparkMat = new THREE.SpriteMaterial({ map: sparkTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+function impact(p, sw) {
+  shake = Math.max(shake, sw.shake);
+  const sp = new THREE.Sprite(sparkMat.clone()); sp.position.copy(p); sp.scale.setScalar(.5 + sw.shake * .6); sp.material.rotation = Math.random() * Math.PI; scene.add(sp); fx.push({ o: sp, t: 0, life: .18, k: 'spark' });
+  if (sw.dust) for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(new THREE.RingGeometry(.15, .32, 32), dustMat.clone()); r.rotation.x = -Math.PI / 2; r.position.set(p.x, .03 + i * .02, p.z); scene.add(r); fx.push({ o: r, t: -i * .06, life: .55, k: 'dust' }); }
+}
+function stepFx(dt) {
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const f = fx[i]; f.t += dt; const u = Math.max(0, f.t / f.life);
+    if (f.k === 'spark') { f.o.material.opacity = 1 - u; f.o.scale.multiplyScalar(1 + dt * 3); }
+    else { f.o.scale.setScalar(1 + u * 5); f.o.material.opacity = .55 * (1 - u) * (f.t > 0 ? 1 : 0); }
+    if (u >= 1) { scene.remove(f.o); fx.splice(i, 1); }
+  }
+}
+
+// 한 명: 기사 복제 + 섞개 + 이름표
+const tagBox = document.body;
+// 무기 모양: 단검은 칼날 짧게, 대검은 길고 두껍게 + 방패 접기(기사 메시 하나로)
+const wbase = {}, baseOf = w => wbase[w] ??= weaponize(SkeletonUtils.clone(base), w);   // 장검도 칼 길이를 줄인 복제본(lab.js BLADE)
+function unit(x, z, yaw, title, src = baseOf('sword')) {
+  const o = SkeletonUtils.clone(src); o.position.set(x, 0, z); o.rotation.y = yaw; scene.add(o);
+  const mx = new THREE.AnimationMixer(o), tag = document.createElement('div'); tag.className = 'tag'; tagBox.append(tag);
+  const bones = Object.fromEntries(['hips', 'spine', 'chest', 'uarm.L', 'uarm.R'].map(n => [n, o.getObjectByName(SAN(n))]));
+  return { o, mx, tag, title, bones, acts: new Map(), cur: '', line: '' };
+}
+function act(u, clip, once) {
+  let a = u.acts.get(clip); if (!a) { a = u.mx.clipAction(clip); if (once) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.acts.set(clip, a); }
+  return a;
+}
+/** 섞어 넘기기: fade 초 동안 이전 동작을 내리고 새 동작을 올림 */
+function to(u, name, clip, fade, once = false, ts = 1) {
+  const a = act(u, clip, once); a.timeScale = ts;
+  if (u.cur === name && !once) return a;
+  const prev = u.curA; a.reset().setEffectiveWeight(1).fadeIn(fade).play(); if (prev && prev !== a) prev.fadeOut(fade);
+  u.cur = name; u.curA = a; return a;
+}
+const W = new THREE.Vector3();
+// 이름표: 발밑에 짧은 한 줄(몸을 가리지 않게). 자세한 수치는 접힌 설명 칸에
+function place(u) { u.o.getWorldPosition(W); W.project(cam); u.tag.style.left = ((W.x + 1) / 2 * innerWidth) + 'px'; u.tag.style.top = ((1 - W.y) / 2 * innerHeight + 6) + 'px'; if (u.tag.textContent !== u.title) u.tag.textContent = u.title; }
+const unitsEl = document.getElementById('units');
+const showUnits = () => { if (hud.classList.contains('open')) unitsEl.innerHTML = U.map(u => `<b>${u.title}</b> ${u.line.replace(/\n/g, ' · ')}`).join('\n'); };
+
+// ── 보기별 설정 ─────────────────────────────────────────────
+const U = [], portrait = innerWidth < innerHeight;
+const ROW = 4.4;   // 세로 화면 2줄: 뒷줄 발이 앞줄 머리에 겹치지 않게
+const grid = (n, i) => portrait ? [((i % 2) - .5) * 2.8, Math.floor(i / 2) * ROW - (n > 2 ? ROW / 2 : 0)] : [(i - (n - 1) / 2) * 2.5, 0];
+let tick = () => {};
+
+if (S.mode === 'atk') {
+  // 지금(v11 재생 규칙) + 단검·장검·대검. 앞에 허수아비, 칼이 닿는 순간 번쩍·흔들림·먼지
+  // Mixamo 고르면: KayKit 한 가지 + Mixamo 다섯 가지(사람 동작 잡기 자료)
+  const W8 = S.src === 'mx' ? [['kk', '대검 KayKit', 'great'], ...['a', 'b', 'c', 'd', 'f'].map((x, i) => ['mx_atk_2h_' + x, '대검 Mixamo ' + (i + 1) + (x === 'c' ? ' (고름)' : ''), 'great'])]
+    : S.src === 'mx1' ? [['kk', '장검 KayKit', 'sword'], ...['a', 'b', 'c', 'e', 'f'].map((x, i) => ['mx_atk_1h_' + x, '장검 Mixamo ' + (i + 1) + (x === 'a' ? ' (고름)' : ''), 'sword'])]
+    : [['old', '예전 동작', 'sword'], ['dagger', '단검', 'dagger'], ['sword', '장검(한손)', 'sword'], ['great', '대검(양손)', 'great']];
+  const MXC = k => k === 'kk' ? atkOf(S.src === 'mx' ? 'great' : 'sword') : DATA?.[k];
+  const yaw = .9;   // 허수아비 쪽(오른쪽 앞, 칼 궤적이 잘 보임)
+  W8.forEach(([k, t, w], i) => {
+    // 닿는 순간 칼끝이 몸 어느 쪽에 있는지 재서, 그쪽이 허수아비를 보게 몸을 돌리고 칼끝 닿는 거리에 세움
+    const src = baseOf(w), clip = k === 'old' ? OLD.atk : MX ? MXC(k) : atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
+    const s = strikeOf(src, clip, k === 'old' ? GAME.contact : m.contact, SkeletonUtils), r = Math.min(1.6, Math.max(.75, s.reach * .8));
+    const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, `${i + 1}. ${t}`, src); u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));   // 이름표 앞 번호로 고를 수 있게
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 }));
+    post.position.set(x + Math.sin(yaw) * r, .75, z + Math.cos(yaw) * r); post.castShadow = true; scene.add(post); u.post = post; u.px = post.position.x; u.pz = post.position.z;
+    let sw;
+    if (k === 'old') {   // scene3d.ts swingPlan 과 같은 재생: 닿기 전 ts1, 닿은 뒤 ts2 (일정한 빠르기)
+      const L = clip.duration, c = L * GAME.contact, h = GAME.swT * GAME.contact, ts1 = Math.max(1, (c - L * .25) / h), st = Math.max(0, c - h * ts1), tot = Math.max(GAME.swT, GAME.cd), ts2 = Math.min(1.5, Math.max(.5, (L - c) / Math.max(.05, tot - h)));
+      sw = { old: true, L, c, h, ts1, st, ts2, total: h + (L - c) / ts2 };
+      u.line = `일정한 빠르기 · 닿기 ${h.toFixed(2)}초 · 멈춤 없음`;
+    } else {
+      sw = swingOf(WEP[w]); if (S.fit) { const k = wepTempo(w); sw = fitSwing(sw, GAME.swT * GAME.contact * k, Math.max(GAME.swT, GAME.cd) * k); }   // 게임: 무기 빠르기 배율 k
+      u.line = `들기 ${sw.wind.toFixed(2)} · 내려치기 ${sw.strike.toFixed(2)}\n멈춤 ${sw.hold.toFixed(2)} · 회수 ${sw.rec.toFixed(2)}초`;
+    }
+    u.idle = k === 'old' ? OLD.idle : k.startsWith('mx') ? DATA['mx_idle_' + MX] : MX ? DATA.kkIdle : clipNew('idle'); u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', u.idle, 0);
+    U.push(u);
+  });
+  const gap = .7;   // 칼질 사이 쉬는 시간
+  tick = dt => {
+    for (const u of U) {
+      u.t += dt; const sw = u.sw, tot = sw.old ? sw.total : swingTotal(sw);
+      if (u.t < 0) { if (u.cur !== 'idle') to(u, 'idle', u.idle, fadeOf('atk', 'idle')); }
+      else if (u.t < tot) {
+        if (u.cur !== 'atk') { const a = to(u, 'atk', u.clip, u.k === 'old' ? .08 : fadeOf('idle', 'atk'), true, 0); a.time = 0; u.hit = false; }
+        const a = u.curA, L = u.clip.duration;
+        if (sw.old) a.time = Math.min(L, u.t < sw.h ? sw.st + u.t * sw.ts1 : sw.c + (u.t - sw.h) * sw.ts2);
+        else a.time = swingPhase(sw, u.m, u.t) * L;
+        const ct = sw.old ? sw.h : contactAt(sw);
+        if (!u.hit && u.t >= ct) { u.hit = true; impact(new THREE.Vector3(u.px, u.hy, u.pz), sw.old ? { shake: .25, dust: false } : sw); u.wob = 1; }
+      } else u.t = -gap;
+      if (u.wob) { u.wob = Math.max(0, u.wob - dt * 4); u.post.rotation.z = Math.sin(u.wob * 18) * u.wob * .12 * (u.k === 'old' ? 1 : .5 + u.sw.shake); }
+    }
+  };
+} else if (S.mode === 'walk') {
+  // 지금(WALK_T 로 고정한 배율) vs 발 맞춤(가죽·판금). 땅이 게임 이동 속도로 흐르고, 미끄러짐을 cm 로 잰다
+  const oldF = footSpeed(base, OLD.walk, SkeletonUtils);
+  const L3 = [['old', '예전 동작', 'leather'], ['leather', '가죽 갑옷', 'leather'], ['plate', '판금 갑옷', 'plate']];
+  const strips = [];
+  L3.forEach(([k, t, a], i) => {
+    const x = (i - 1) * 2.4, u = unit(x, 0, 0, t); u.k = k; u.g = gaitOf(ARM[a]);
+    const sp = GAME.move * (k === 'old' ? 1 : u.g.moveMul), clip = k === 'old' ? OLD.walk : walkNew(sp), F = k === 'old' ? oldF : footSpeed(base, clip, SkeletonUtils);
+    const ts = k === 'old' ? Math.max(.6, Math.min(2.2, clip.duration / GAME.walkT)) : strideRate(sp, F.speed) * (1 - (u.g.bob - 1) * .15);   // 무거우면 같은 속도를 조금 더 큰 보폭·느린 발놀림으로
+    const slip = Math.abs(sp - ts * F.speed), stepT = clip.duration / ts / 2, cm = slip * stepT * F.stance * 2 * 100;
+    u.sp = sp; to(u, 'walk', clip, 0, false, ts);
+    u.line = `속도 ${sp.toFixed(2)} m/초 · 걸음 ${stepT.toFixed(2)}초\n발 미끄러짐 약 ${cm.toFixed(0)}cm/걸음`;
+    // 이 사람 밑에서만 흐르는 땅 띠
+    const t2 = tex.clone(); t2.needsUpdate = true; t2.repeat.set(1, 8);
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 12), new THREE.MeshStandardMaterial({ map: t2, roughness: 1, color: 0xd8d0c0 })); st.rotation.x = -Math.PI / 2; st.position.set(x, .01, 0); st.receiveShadow = true; scene.add(st);
+    strips.push([t2, sp]); U.push(u);
+  });
+  tick = dt => {
+    for (const [t2, sp] of strips) t2.offset.y += dt * sp / 12 * 8;   // 띠 12m 에 무늬 8번 → 1m 당 8/12
+  };
+  const post = (u, dt) => {   // 갑옷 무게: 출렁임·팔 흔들림·숙임(지금 동작 칸은 그대로)
+    if (u.k === 'old') return; const g = u.g, b = u.bones;
+    b.hips.position.y = u.hy0 + (b.hips.position.y - u.hy0) * g.bob;
+    b.spine.rotateX(THREE.MathUtils.degToRad(g.lean));
+    for (const n of ['uarm.L', 'uarm.R']) b[n].quaternion.slerp(u.arm0[n], 1 - g.armSwing);
+  };
+  for (const u of U) { u.hy0 = u.bones.hips.position.y; u.arm0 = Object.fromEntries(['uarm.L', 'uarm.R'].map(n => [n, u.bones[n].quaternion.clone()])); u.post = post; }
+} else {
+  // 이어짐: 대기 → 걷기 → 칼질 → 걷기 → 대기 → 맞음 → 대기 → 쓰러짐. 지금(모두 .15초 섞기·일정한 칼질) vs 새(상황별 섞기 + 장검 칼질)
+  const PLAN = [['idle', 1], ['walk', 1.6], ['atk', 0], ['walk', 1.2], ['idle', .8], ['hit', .5], ['idle', 1], ['die', 1.6], ['idle', .6]];
+  // Mixamo 고르면 새 쪽은 고른 칼질 + 같은 묶음(장검=칼·방패, 대검=대검)의 대기·걷기·맞음·쓰러짐
+  const mxOf = st => MX && DATA?.[st === 'atk' ? PICK[MX] : 'mx_' + st + '_' + MX];
+  const ww = MX === '2h' ? 'great' : 'sword';
+  [['old', '예전 동작', 'sword'], ['new', MX ? `Mixamo ${MX === '2h' ? '대검' : '장검'} 묶음` : '새 이어짐', ww]].forEach(([k, t, w], i) => { const u = unit((i - .5) * 2.6, 0, .5, t, baseOf(w)); u.k = k; u.i = 0; u.t = 0; u.d = 0; U.push(u); });
+  const swd = swingOf(WEP[ww]);
+  tick = dt => {
+    for (const u of U) {
+      const [st, dur] = PLAN[u.i], clip = (u.k === 'new' && mxOf(st)) || (st === 'walk' ? (u.k === 'new' ? walkNew() : OLD.walk) : st === 'atk' ? (u.k === 'new' ? atkOf(ww) : OLD.atk) : (u.k === 'new' ? clipNew(st) : OLD[st]));
+      if (u.t === 0) {
+        const once = st !== 'idle' && st !== 'walk', fade = u.k === 'old' ? (st === 'atk' ? .08 : .15) : fadeOf(u.cur || 'idle', st);
+        const ts = st === 'walk' ? (u.k === 'old' ? clip.duration / GAME.walkT : strideRate(GAME.move, footSpeed(base, clip, SkeletonUtils).speed)) : st === 'atk' && u.k === 'new' ? 0 : 1;
+        to(u, st, clip, fade, once, ts); u.d = st === 'atk' ? (u.k === 'new' ? swingTotal(swd) : clip.duration) : once && u.k === 'new' && MX ? Math.max(dur, clip.duration + .3) : dur; u.hit = false;
+      }
+      u.t += dt;
+      if (st === 'atk' && u.k === 'new') u.curA.time = swingPhase(swd, marksOf(clip), u.t) * clip.duration;
+      if (st === 'atk' && !u.hit && u.t >= (u.k === 'new' ? contactAt(swd) : clip.duration * GAME.contact)) { u.hit = true; impact(tipWorld(u.o), u.k === 'new' ? swd : { shake: .25, dust: false }); }
+      u.line = st;
+      if (u.t >= u.d) { u.t = 0; u.i = (u.i + 1) % PLAN.length; }
+    }
+  };
+}
+
+// 카메라: 모두 들어오게
+{
+  const n = U.length, w = portrait ? { atk: 5.6, walk: 6.4, flow: 4.6 }[S.mode] : n * 2.6 + 1.5, d = w / (2 * Math.tan(THREE.MathUtils.degToRad(17)) * Math.min(1.6, cam.aspect)) + 2;
+  cam.position.set(0, d * .55, d * .9); cam.lookAt(0, .9, portrait && n > 2 ? .3 : 0);
+}
+const camBase = cam.position.clone();
+msg.textContent = '';
+
+// FPS·정보
+const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
+let frames = 0, acc = 0, last = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;
+  tick(dt);
+  for (const u of U) { u.mx.update(dt); if (u.post && typeof u.post === 'function') u.post(u, dt); place(u); }
+  stepFx(dt);
+  if (shake > 0) { shake = Math.max(0, shake - rdt * 5); const a = shake * .07; cam.position.set(camBase.x + (Math.random() - .5) * a, camBase.y + (Math.random() - .5) * a, camBase.z); } else cam.position.copy(camBase);
+  renderer.render(scene, cam);
+  frames++; acc += rdt * 1000; if (acc >= 500) { const f = frames * 1000 / acc; fpsEl.textContent = f.toFixed(0) + ' FPS'; fpsEl.style.color = f >= 55 ? '#8f8' : f >= 30 ? '#fd6' : '#f77'; frames = 0; acc = 0; showUnits(); }
+});
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+</script>
+</body>
+</html>

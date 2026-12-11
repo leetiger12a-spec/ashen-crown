@@ -1,0 +1,43 @@
+# 기사 Mixamo 동작 게임 넣기 인수인계 (2026-12-11, 사용자 "넣기")
+
+받는 쪽: 잿빛왕관 작업 Claude. 이 문서를 쓴 쪽은 게임 화면 파일(`src/render3d/*`)을 고치지 않았음.
+배경·잰 값의 근거는 `15-motion.md` 2-3장, 결정은 `decisions.md` 12-11 두 항목.
+
+## 1. 동작 파일
+- 위치: `public/lab/3d/motion/clips/<이름>.json` + 목록 `index.json`. 모양: int16 쿼터니언(뼈 16개, `bones` 순서) + 엉덩이 위치 float32, 30fps.
+- 읽는 법: `public/lab/3d/motion/lab.js` 의 `clipOf(d)` → `THREE.AnimationClip`(뼈 이름은 `SAN()` 으로 바꿈, `userData` 에 raise·contact).
+- 다시 굽기: `sh tools/art/k3d/mixamo/build.sh` (원본 FBX 는 `/mnt/project-files/mixamo/{src,ss}`, 저장소에 올리지 않음). 설정 `tools/art/k3d/mixamo/cfg.json`.
+
+| 쓰임 | 장검(칼·방패 묶음) | 대검 |
+|---|---|---|
+| 칼질(사용자 고름) | `mx_atk_1h_a` (장검 2번, 1.50초) | `mx_atk_2h_c` (대검 4번, 1.27초) |
+| 대기 | `mx_idle_1h` | `mx_idle_2h` |
+| 걷기 | `mx_walk_1h` | `mx_walk_2h` |
+| 달리기 | `mx_run_1h` | 없음(`great_sword_run` 앞뒤 뒤집힘, 뺌) |
+| 맞음 | `mx_hit_1h` (impact_3) | `mx_hit_2h` (impact_2) |
+| 쓰러짐 | `mx_die_1h` | `mx_die_2h` |
+| 막기 | `mx_block_1h`, `mx_guard_1h` | `mx_block_2h` |
+
+이음매(`tools/art/k3d/posegap.py`): 칼질·맞음·쓰러짐 시작이 대기와 평균 1.5~4.4°, 칼질·맞음 끝은 대기로 0~3.6°. 쓰러짐 끝 → 대기는 53~68°(되살아날 때만, 섞기 시간 길게).
+
+## 2. 칼질 시간
+- 동작 안 기준점(동작 길이 비율): 장검 raise **0.289** · contact **0.43**, 대검 raise **0.395** · contact **0.53** (`index.json`, 칼끝이 몸 정면을 지나는 칸, `tools/art/k3d/swingcheck.ts`).
+- 게임 판정 `ATK_CONTACT = .65`(`parity3d.ts`)는 그대로. `motion3d.ts` 의 `swingPhase(swing, marks, t)` 가 동작의 contact 칸을 게임의 닿는 시각에 맞춰 늘이고 줄임. 즉 `OLD_MARKS` 대신 위 marks 를 넘기면 됨.
+- 섞기 시간은 `fadeOf(앞, 뒤)`. 비교 화면 이어짐(`public/lab/3d/motion.html` 의 `flow` 부분, `PICK`·`mxOf`)이 실제로 쓰는 본보기.
+- 걷기 재생 배율: `strideRate(이동 속도, footSpeed(...).speed)` 로 발 미끄러짐 없게.
+
+## 3. 칼 길이
+- 지금 게임 기사 모델의 칼은 손~칼끝이 키의 약 **85%**. 비교 화면은 `lab.js` 의 `weaponize()` 로 키 대비 단검 **22%**, 장검 **50%**, 대검 **70%** 로 줄여 보여 줌(`BLADE`).
+- 게임에 넣을 때는 모델(GLB) 쪽에서 칼을 줄이고 `scene3d.ts` 의 `V3D` 를 올릴 것(CLAUDE.md 규칙). `weaponize` 를 그대로 옮겨 실행 중에 늘이는 방법도 되지만 칼날 축 계산(`blade`)과 같이 맞춰야 함.
+- 대검은 아직 방패가 접힌 채 보임(방패 뼈 따로 없음).
+
+## 4. 단검
+- 단검용 Mixamo 동작은 없음(나중에 PC 로 받을 예정). 그때까지 장검 칼질 `mx_atk_1h_a` 를 단검 시간(합 약 0.42초)에 맞춰 약 **3.6배** 빠르게 돌림. 급해 보일 수 있음(추정, 화면 확인 안 함). 이상하면 사용자에게 보여 주고 단검 팩을 기다릴지 물을 것.
+
+## 5. 확인할 것
+- 게임에 넣은 뒤 `test:unit`, `npm run build && npm run test:e2e`(게임 로직·UI 변경 시).
+- 이 환경에서는 WebGL 화면을 볼 수 없어 사용자 휴대폰 확인이 최종.
+
+## 6. 게임에 넣음 (2026-12-11, 3D v19)
+- `src/render3d/mx3d.ts`(동작 읽기·칼 모양) + `scene3d.ts` `dressHero`·`tipFace`. 점검 `node tools/art/k3d/mxcheck.ts`: 칼 길이 단검 22%·장검 51%·대검 71%, 닿을 때 칼끝은 몸 정면에서 -3~8°.
+- 결정 기록 `decisions.md` 같은 날 "3D 주인공 새 동작".

@@ -42,3 +42,14 @@ test('낮밤: 2D 와 같은 240초 주기(낮 0, 한밤 1)', () => {
   assert.equal(dayPhase(240 + 60).night, 0);
   const dusk = dayPhase(240 * .59).night; assert.ok(dusk > 0 && dusk < 1);
 });
+
+test('게임이 넣는 효과 종류는 모두 3D 가 알고, 3D 화면이 대기열을 비움', async () => {
+  const { readFileSync } = await import('node:fs');
+  const st = readFileSync(new URL('../../src/game/state.ts', import.meta.url), 'utf8');
+  const kinds = new Set([...st.matchAll(/fx\.push\(\{ k: '(\w+)'/g)].map(m => m[1]));
+  assert.ok(kinds.size >= 10, `효과 종류 ${kinds.size}`);
+  for (const k of kinds) assert.ok((FX_KINDS as readonly string[]).includes(k), `3D 가 모르는 효과: ${k}`);
+  const sc = readFileSync(new URL('../../src/render3d/scene3d.ts', import.meta.url), 'utf8');
+  const up = sc.slice(sc.indexOf('  update(dt: number)'), sc.indexOf('  update(dt: number)') + 600);
+  assert.match(up, /for \(const f of fx\) this\.handleFx\(f\); fx\.length = 0;/, 'scene3d update 에서 fx 대기열 처리');
+});

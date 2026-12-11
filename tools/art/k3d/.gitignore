@@ -3,3 +3,9 @@ work/
 *.npy
 *.npz
 cfg/.run-*
+# KayKit 동작 원본(CC0, 사용자가 넘겨 줌)은 보관: 다시 옮길 때 씀
+!kaykit/src/*.glb
+
+# Mixamo 원본(FBX·GLB)은 저장소에 올리지 않는다(약관: 동작은 우리 자료로 구워서만). 원본은 /mnt/project-files/mixamo/
+mixamo/src/
+*.fbx

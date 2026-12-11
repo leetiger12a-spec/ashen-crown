@@ -1,0 +1,41 @@
+// 장비 무게감 → 게임 속도 규칙 (설계 docs/design/15-motion.md 3장). 그림과 게임이 같은 표를 쓴다.
+// 새 장비는 WEP·ARM 표에 무게·길이·손잡이·갑옷 등급만 넣으면 공격 빠르기·이동 빠르기·동작이 저절로 정해진다.
+
+/** 무기 특성: kg 무게, len 길이(m, 손잡이 포함), grip 1 한손 · 2 양손 */
+export interface WepProps { kg: number; len: number; grip: 1 | 2 }
+/** 갑옷 등급: 0 천·없음, 1 가죽, 2 사슬, 3 판금 */
+export interface ArmProps { cls: 0 | 1 | 2 | 3 }
+
+/** defs.ts 무기 id → 특성(잿불검·조류검은 한손, 불꽃검은 양손: 15 설계서 3장) */
+export const WEP: Record<string, WepProps> = {
+  none: { kg: .2, len: .1, grip: 1 },
+  dagger: { kg: .45, len: .35, grip: 1 },
+  sword: { kg: 1.4, len: .95, grip: 1 },
+  great: { kg: 3.2, len: 1.45, grip: 2 },
+  ember: { kg: 1.6, len: 1.0, grip: 1 },
+  tide: { kg: 1.5, len: 1.0, grip: 1 },
+  ignw: { kg: 3.4, len: 1.5, grip: 2 },
+};
+/** defs.ts 갑옷 id → 등급 */
+export const ARM: Record<string, ArmProps> = {
+  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 },
+};
+
+/** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */
+export const heftOf = (w: WepProps) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7 : 1);
+/** 무게감 h 인 무기의 칼질 한 번 자연 길이(초) = 들기+내려치기+멈춤+돌아오기 (motion3d.swingOf 합과 같음) */
+export const natSwingT = (h: number) => .332 + .259 * h;
+
+/** 근접 기본 공격 빠르기: 장검 = 1(지금 게임 값 그대로). 자연 길이 비율을 0.7 제곱으로 눌러 차이를 조금 줄임 */
+export const TEMPO = { ref: 'sword', exp: .7 };
+/** 무기 id → 공격 주기 배율 k (재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 지금과 같게 */
+export function wepTempo(id?: string): number {
+  const w = WEP[id || 'none'] ?? WEP.sword;
+  return Math.pow(natSwingT(heftOf(w)) / natSwingT(heftOf(WEP[TEMPO.ref])), TEMPO.exp);
+}
+/** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
+export const ARM_MOVE = [1.04, 1.02, 1, .97] as const;
+/** 직업별 갑옷 등급 상한: 같은 칸이라도 궁수는 경갑, 마법사는 로브(content.ts CLS.arm 이름) */
+export const ARM_CAP: Record<string, number> = { archer: 1, mage: 0 };
+export const armClass = (id?: string, cls?: string) => Math.min((ARM[id || 'none'] ?? ARM.none).cls, ARM_CAP[cls || ''] ?? 3) as ArmProps['cls'];
+export const armMove = (id?: string, cls?: string) => ARM_MOVE[armClass(id, cls)];

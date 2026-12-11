@@ -12,7 +12,8 @@
 1. 받은 GLB 를 줄여(면 수·질감 크기) `public/lab/3d/<id>.glb` 로 둔다.
 2. `src/render3d/assets3d.ts` 의 `STILL` 에 `<id>: { url: 'lab/3d/<id>.glb', h: <게임 안 높이 m> }` 한 줄. 자리 이름은 `STILL_IDS`(변환 목록 id 와 같음).
 3. 3D 판 번호를 올리고 PR. 모델 앞면은 +z(화면 아래쪽)로 둔다(집 문이 카메라 쪽).
-몬스터·직업·NPC(움직이는 모델)는 지금처럼 `scene3d.ts` 가 불러 뼈대를 붙인다.
+변환 목록에 있는 것은 `xfer/glb` 에 오면 `Hookup` 워크플로가 1~3 을 저절로 한다(`tools/art/k3d/CONVERT.md` 4장).
+움직이는 모델(직업·몬스터)은 `src/render3d/models3d.ts` 의 `RIGGED` 에 id 한 줄 + `public/lab/3d/<id>_lo.glb`·`<id>_mid.glb`(동작 idle·walk·atk·hit·die, 활·마법 직업은 cast). 없거나 불러오는 중이면 기사·흑기사 대역이 나온다.
 
 ## 맡은 곳
 | 이름 | 하는 일 |
@@ -27,9 +28,11 @@
 | 자산 | 지도·게임에서 쓰는 곳 | 방법 | 맡은 곳 | 지금 화면 |
 |---|---|---|---|---|
 | 기사·흑기사 | 주인공·몬스터 | HF 완료 | 렌더 핵심 | GLB |
+| 동작(대기·걷기·달리기·칼질 3종·피격·사망) | 주인공·사람형 몬스터 | KayKit Character Animations 1.1(Kay Lousberg, www.kaylousberg.com, **CC0** — 꾸러미의 `License.txt`, 출처 표기는 선택). 원본 `tools/art/k3d/kaykit/src/`(중간·큰 체형, 배포 안 됨) → `tools/art/k3d/retarget.py` 로 기사 뼈대에 옮김 → `public/lab/3d/motion/clips/`(옆에 `License.txt`). 장비별 곡선은 `motion3d.ts`(15 설계서 3-6) | 동작 다듬기 스레드 → 렌더 핵심(끼우기) | 기사 GLB 안의 손 만든 동작 |
 | 궁수·마법사·군주 | 주인공 직업 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | 사람형 몬스터 13(lich·queen·skel·gob·ghoul·priest·leech·golem·imp 등) | 몬스터 | HF + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | wyrm·wraith·wolf·rat·jelly·obsid | 몬스터 | HF + 전용 뼈대 | 변환 실행 → 뼈대 → 렌더 핵심 | 기사·흑기사 대신 씀 |
+| 무기 6·갑옷 6 단계별 모형 | 장비 착용 겉모습(`defs.ts` wep·arm) | HF (2026-12-11 결정, 13 설계서 6장) | 변환 준비(목록·직업별 맞춤 수) → 변환 실행 → 렌더 핵심(끼우기) | 모든 단계 같은 검·갑옷 |
 | 동료 늑대 | 동료 | HF(wolf 재사용, 색만 바꿈) | 렌더 핵심 | 빛 구슬(대체물) |
 | 무기 단계 13(wep_dagger·wep_sword·wep_lsword·wep_great·wep_ember·wep_bow0~3·wep_staff0~3) | 직업 무기 4단계 | HF(움직임 없음, 손 뼈에 붙임) | 변환 실행 → 렌더 핵심 | 기사 검 하나 |
 | 갑옷 단계 12(arm_<직업>1·2·4) | 직업 갑옷 4단계(기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | (없음) |

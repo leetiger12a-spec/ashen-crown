@@ -1,0 +1,156 @@
+{
+ "_note": "Mixamo 동작(사람 비율, mixamorig 뼈)을 기사 뼈에 옮기는 설정. 기준 자세 없이 뼈 방향을 그대로 맞추고, 칼날 축 src_axis(원본 오른손 기준, 대검 걷기·베기에서 두 손 사이 방향)에 칸마다 기사 칼날을 맞춘다. 원본 FBX 는 /mnt/project-files/mixamo 아래에만 두고 저장소에 넣지 않는다. 같은 16뼈 기사형 GLB(궁수·군주도 rig3d.py 로 같은 뼈)면 대상 GLB 만 바꿔 쓴다. inplace \"drift\": 칼질 동안 엉덩이 앞뒤·옆 이동(내딛기·몸 싣기)을 살리고 끝에는 처음 자리로 돌아오게 이동 추세만 뺀다(12-11 사용자 \"몸이 다 움직여야지\"). 맞음은 대기 자세에서 시작·끝나는 것으로 고름(12-11: 장검 impact_3, 대검 impact_2. 원래 impact 는 방패 든 자세·웅크린 자세에서 시작해 대기와 26°·42° 어긋남).",
+ "inplace": "drift",
+ "clips": {
+  "great_sword_idle_4": {
+   "as": "mx_idle_2h",
+   "loop": true,
+   "two_hand": 0.14
+  },
+  "great_sword_walk": {
+   "as": "mx_walk_2h",
+   "loop": true,
+   "two_hand": 0.14
+  },
+  "great_sword_run": {
+   "as": "mx_run_2h",
+   "loop": true,
+   "two_hand": 0.14
+  },
+  "great_sword_strafe": {
+   "as": "mx_strafe_2h",
+   "loop": true,
+   "two_hand": 0.14
+  },
+  "great_sword_blocking": {
+   "as": "mx_block_2h",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_impact_2": {
+   "as": "mx_hit_2h",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "two_handed_sword_death": {
+   "as": "mx_die_2h",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_slash_3": {
+   "as": "mx_atk_2h_a",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_slash_4": {
+   "as": "mx_atk_2h_b",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_slash": {
+   "as": "mx_atk_2h_c",
+   "loop": false,
+   "contact": 0.53,
+   "two_hand": 0.14
+  },
+  "great_sword_slash_2": {
+   "as": "mx_atk_2h_d",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_slash_5": {
+   "as": "mx_atk_2h_e",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "great_sword_attack": {
+   "as": "mx_atk_2h_f",
+   "loop": false,
+   "two_hand": 0.14
+  },
+  "sword_and_shield_idle": {
+   "as": "mx_idle_1h",
+   "loop": true
+  },
+  "sword_and_shield_walk": {
+   "as": "mx_walk_1h",
+   "loop": true
+  },
+  "sword_and_shield_run": {
+   "as": "mx_run_1h",
+   "loop": true
+  },
+  "sword_and_shield_strafe": {
+   "as": "mx_strafe_1h",
+   "loop": true
+  },
+  "sword_and_shield_block": {
+   "as": "mx_block_1h",
+   "loop": false
+  },
+  "sword_and_shield_block_idle": {
+   "as": "mx_guard_1h",
+   "loop": true
+  },
+  "sword_and_shield_impact_3": {
+   "as": "mx_hit_1h",
+   "loop": false
+  },
+  "sword_and_shield_death": {
+   "as": "mx_die_1h",
+   "loop": false
+  },
+  "sword_and_shield_slash": {
+   "as": "mx_atk_1h_a",
+   "loop": false,
+   "contact": 0.43
+  },
+  "sword_and_shield_slash_5": {
+   "as": "mx_atk_1h_b",
+   "loop": false
+  },
+  "sword_and_shield_attack_4": {
+   "as": "mx_atk_1h_c",
+   "loop": false
+  },
+  "sword_and_shield_slash_2": {
+   "as": "mx_atk_1h_d",
+   "loop": false
+  },
+  "sword_and_shield_slash_3": {
+   "as": "mx_atk_1h_e",
+   "loop": false
+  },
+  "sword_and_shield_slash_4": {
+   "as": "mx_atk_1h_f",
+   "loop": false
+  },
+  "sword_and_shield_attack": {
+   "as": "mx_atk_1h_g",
+   "loop": false
+  },
+  "sword_and_shield_attack_2": {
+   "as": "mx_atk_1h_h",
+   "loop": false
+  },
+  "sword_and_shield_attack_3": {
+   "as": "mx_atk_1h_i",
+   "loop": false
+  }
+ },
+ "grip": {
+  "hand.R": {
+   "axis": [
+    -0.1847,
+    0.5244,
+    0.8312
+   ],
+   "src_bone": "mixamorigRightHand",
+   "src_axis": [
+    0.64,
+    0.29,
+    -0.71
+   ]
+  }
+ }
+}

@@ -1,0 +1,332 @@
+{
+ "idle": {
+  "name": "idle",
+  "src": "Idle_A",
+  "fps": 30.0,
+  "n": 33,
+  "loop": true,
+  "speed": -0.0
+ },
+ "hit": {
+  "name": "hit",
+  "src": "Hit_A",
+  "fps": 30.0,
+  "n": 21,
+  "loop": false,
+  "raise": 0.15,
+  "contact": 0.45
+ },
+ "die": {
+  "name": "die",
+  "src": "Death_A",
+  "fps": 30.0,
+  "n": 25,
+  "loop": false,
+  "raise": 0.333,
+  "contact": 0.625
+ },
+ "walk": {
+  "name": "walk",
+  "src": "Walking_A",
+  "fps": 30.0,
+  "n": 33,
+  "loop": true,
+  "speed": 2.808
+ },
+ "run": {
+  "name": "run",
+  "src": "Running_A",
+  "fps": 30.0,
+  "n": 25,
+  "loop": true,
+  "speed": 4.763
+ },
+ "atk_dagger": {
+  "name": "atk_dagger",
+  "src": "Melee_1H_Attack_Stab",
+  "fps": 30.0,
+  "n": 49,
+  "loop": false,
+  "raise": 0.18,
+  "contact": 0.3
+ },
+ "atk_1h": {
+  "name": "atk_1h",
+  "src": "Melee_1H_Attack_Chop",
+  "fps": 30.48066,
+  "n": 27,
+  "loop": false,
+  "raise": 0.625,
+  "contact": 0.781
+ },
+ "atk_2h": {
+  "name": "atk_2h",
+  "src": "Melee_2H_Attack_Chop",
+  "fps": 29.7619,
+  "n": 36,
+  "loop": false,
+  "raise": 0.51,
+  "contact": 0.737
+ },
+ "mx_idle_2h": {
+  "name": "mx_idle_2h",
+  "src": "great_sword_idle_4",
+  "fps": 30.0,
+  "n": 112,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_walk_2h": {
+  "name": "mx_walk_2h",
+  "src": "great_sword_walk",
+  "fps": 30.0,
+  "n": 42,
+  "loop": true,
+  "speed": 1.431
+ },
+ "mx_atk_2h_a": {
+  "name": "mx_atk_2h_a",
+  "src": "great_sword_slash_3",
+  "fps": 30.0,
+  "n": 56,
+  "loop": false,
+  "raise": 0.255,
+  "contact": 0.655
+ },
+ "mx_atk_2h_b": {
+  "name": "mx_atk_2h_b",
+  "src": "great_sword_slash_4",
+  "fps": 30.0,
+  "n": 55,
+  "loop": false,
+  "raise": 0.537,
+  "contact": 0.852
+ },
+ "mx_run_2h": {
+  "name": "mx_run_2h",
+  "src": "great_sword_run",
+  "fps": 30.0,
+  "n": 23,
+  "loop": true,
+  "speed": -3.139
+ },
+ "mx_strafe_2h": {
+  "name": "mx_strafe_2h",
+  "src": "great_sword_strafe",
+  "fps": 30.0,
+  "n": 34,
+  "loop": true,
+  "speed": 0.022
+ },
+ "mx_block_2h": {
+  "name": "mx_block_2h",
+  "src": "great_sword_blocking",
+  "fps": 30.0,
+  "n": 16,
+  "loop": false,
+  "raise": 0.667,
+  "contact": 1.0
+ },
+ "mx_hit_2h": {
+  "name": "mx_hit_2h",
+  "src": "great_sword_impact_2",
+  "fps": 30.0,
+  "n": 37,
+  "loop": false,
+  "raise": 0.222,
+  "contact": 0.472
+ },
+ "mx_die_2h": {
+  "name": "mx_die_2h",
+  "src": "two_handed_sword_death",
+  "fps": 30.0,
+  "n": 73,
+  "loop": false,
+  "raise": 0.014,
+  "contact": 0.75
+ },
+ "mx_atk_2h_c": {
+  "name": "mx_atk_2h_c",
+  "src": "great_sword_slash",
+  "fps": 30.0,
+  "n": 39,
+  "loop": false,
+  "raise": 0.395,
+  "contact": 0.53
+ },
+ "mx_atk_2h_d": {
+  "name": "mx_atk_2h_d",
+  "src": "great_sword_slash_2",
+  "fps": 30.0,
+  "n": 107,
+  "loop": false,
+  "raise": 0.651,
+  "contact": 0.802
+ },
+ "mx_atk_2h_e": {
+  "name": "mx_atk_2h_e",
+  "src": "great_sword_slash_5",
+  "fps": 30.0,
+  "n": 44,
+  "loop": false,
+  "raise": 0.744,
+  "contact": 0.977
+ },
+ "mx_atk_2h_f": {
+  "name": "mx_atk_2h_f",
+  "src": "great_sword_attack",
+  "fps": 30.0,
+  "n": 37,
+  "loop": false,
+  "raise": 0.389,
+  "contact": 0.444
+ },
+ "mx_idle_1h": {
+  "name": "mx_idle_1h",
+  "src": "sword_and_shield_idle",
+  "fps": 30.0,
+  "n": 109,
+  "loop": true,
+  "speed": -0.005
+ },
+ "mx_walk_1h": {
+  "name": "mx_walk_1h",
+  "src": "sword_and_shield_walk",
+  "fps": 30.0,
+  "n": 34,
+  "loop": true,
+  "speed": 1.992
+ },
+ "mx_run_1h": {
+  "name": "mx_run_1h",
+  "src": "sword_and_shield_run",
+  "fps": 30.0,
+  "n": 22,
+  "loop": true,
+  "speed": 5.436
+ },
+ "mx_strafe_1h": {
+  "name": "mx_strafe_1h",
+  "src": "sword_and_shield_strafe",
+  "fps": 30.0,
+  "n": 35,
+  "loop": true,
+  "speed": 0.006
+ },
+ "mx_block_1h": {
+  "name": "mx_block_1h",
+  "src": "sword_and_shield_block",
+  "fps": 30.0,
+  "n": 18,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.588
+ },
+ "mx_guard_1h": {
+  "name": "mx_guard_1h",
+  "src": "sword_and_shield_block_idle",
+  "fps": 8.78049,
+  "n": 13,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_hit_1h": {
+  "name": "mx_hit_1h",
+  "src": "sword_and_shield_impact_3",
+  "fps": 30.0,
+  "n": 22,
+  "loop": false,
+  "raise": 0.619,
+  "contact": 1.0
+ },
+ "mx_die_1h": {
+  "name": "mx_die_1h",
+  "src": "sword_and_shield_death",
+  "fps": 30.0,
+  "n": 70,
+  "loop": false,
+  "raise": 0.203,
+  "contact": 0.725
+ },
+ "mx_atk_1h_a": {
+  "name": "mx_atk_1h_a",
+  "src": "sword_and_shield_slash",
+  "fps": 30.0,
+  "n": 46,
+  "loop": false,
+  "raise": 0.289,
+  "contact": 0.43
+ },
+ "mx_atk_1h_b": {
+  "name": "mx_atk_1h_b",
+  "src": "sword_and_shield_slash_5",
+  "fps": 30.0,
+  "n": 42,
+  "loop": false,
+  "raise": 0.366,
+  "contact": 0.488
+ },
+ "mx_atk_1h_c": {
+  "name": "mx_atk_1h_c",
+  "src": "sword_and_shield_attack_4",
+  "fps": 30.0,
+  "n": 31,
+  "loop": false,
+  "raise": 0.433,
+  "contact": 0.5
+ },
+ "mx_atk_1h_d": {
+  "name": "mx_atk_1h_d",
+  "src": "sword_and_shield_slash_2",
+  "fps": 30.0,
+  "n": 107,
+  "loop": false,
+  "raise": 0.604,
+  "contact": 0.717
+ },
+ "mx_atk_1h_e": {
+  "name": "mx_atk_1h_e",
+  "src": "sword_and_shield_slash_3",
+  "fps": 30.0,
+  "n": 48,
+  "loop": false,
+  "raise": 0.66,
+  "contact": 0.894
+ },
+ "mx_atk_1h_f": {
+  "name": "mx_atk_1h_f",
+  "src": "sword_and_shield_slash_4",
+  "fps": 30.0,
+  "n": 70,
+  "loop": false,
+  "raise": 0.435,
+  "contact": 0.623
+ },
+ "mx_atk_1h_g": {
+  "name": "mx_atk_1h_g",
+  "src": "sword_and_shield_attack",
+  "fps": 30.0,
+  "n": 71,
+  "loop": false,
+  "raise": 0.371,
+  "contact": 0.543
+ },
+ "mx_atk_1h_h": {
+  "name": "mx_atk_1h_h",
+  "src": "sword_and_shield_attack_2",
+  "fps": 30.0,
+  "n": 40,
+  "loop": false,
+  "raise": 0.385,
+  "contact": 0.59
+ },
+ "mx_atk_1h_i": {
+  "name": "mx_atk_1h_i",
+  "src": "sword_and_shield_attack_3",
+  "fps": 30.0,
+  "n": 53,
+  "loop": false,
+  "raise": 0.288,
+  "contact": 0.538
+ }
+}
