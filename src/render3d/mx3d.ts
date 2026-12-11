@@ -137,9 +137,13 @@ export function emptyHandGeo(m: THREE.SkinnedMesh): THREE.BufferGeometry {
   P.needsUpdate = true; g.computeBoundingSphere(); g.userData = {}; return g;
 }
 const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; }); return s as THREE.SkinnedMesh | null; };
+/** 강화 빛 재질(가산 혼합, 색·밝기는 매 칸 scene3d 가 glowOf 로 정함) */
+export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+/** 쥔 칼날·활 줄기 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
+export const BLADE_STEEL = 0xd0d4dc, BOW_WOOD = 0x5a3a1e, WEP_MIX = { blade: .6, bow: .45 };
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
-export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind): { o: THREE.Group; tip: THREE.Vector3 } {
+export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind) {
   src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
   const k = bigSkin(src)!, hk = src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3());
   const d = k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(hk).normalize();
@@ -150,11 +154,13 @@ export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeK
   const guard = new THREE.BoxGeometry(.13 * w, .022, .03); guard.translate(0, .075, 0);
   const grip = new THREE.CylinderGeometry(.014, .014, .14, 6); grip.translate(0, .01, 0);
   const o = new THREE.Group();
-  o.add(new THREE.Mesh(blade, new THREE.MeshStandardMaterial({ color: 0xd0d4dc, metalness: .85, roughness: .3 })));
+  o.add(new THREE.Mesh(blade, new THREE.MeshStandardMaterial({ color: BLADE_STEEL, metalness: .85, roughness: .3 })));
   o.add(new THREE.Mesh(guard, new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .6, roughness: .5 })));
   o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
+  const bm = (o.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.012 * w, .06 * w, L, 8, 1, true), glowMat()); gl.position.y = .08 + L / 2; gl.visible = false; gl.renderOrder = 2; o.add(gl);   // 강화 빛(기사 칼 빛과 같은 가산 원통)
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l); o.scale.setScalar(1 / s);
-  return { o, tip: new THREE.Vector3(0, .08 + L, 0) };
+  return { o, tip: new THREE.Vector3(0, .08 + L, 0), gl, bm };
 }
 
 /** 다 당긴 순간(t 초)의 두 손: 화살 방향(오른손→왼손), 활 줄기(위쪽을 화살 방향에 수직으로). 비교 화면 lab.js drawPose 와 같음 */
@@ -172,12 +178,14 @@ export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: numbe
   const H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y, len = .78 * H, bend = .1 * len, s = hb.getWorldScale(new THREE.Vector3()).x || 1, pts: THREE.Vector3[] = [];
   for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1; pts.push(ax.clone().multiplyScalar(u * len / 2).addScaledVector(bk, u * u * bend - bend * .35)); }
   const g = new THREE.Group(); g.scale.setScalar(1 / s);
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .016, 5), new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: .7 })));
+  const curve = new THREE.CatmullRomCurve3(pts), wm = new THREE.MeshStandardMaterial({ color: BOW_WOOD, roughness: .7 });
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .016, 5), wm));
   const top = pts[0], bot = pts[16], mid = top.clone().lerp(bot, .5), sg = new THREE.BufferGeometry().setFromPoints([top, mid.clone(), bot]);
   g.add(new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xe8e2d4 })));
+  const gl = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .045, 6), glowMat()); gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 활 줄기를 감싼 가산 관
   const w = new THREE.Vector3();
   return {
-    g, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
+    g, gl, wm, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
     pull(o: THREE.Object3D, on: boolean) {
       const P = sg.attributes.position as THREE.BufferAttribute;
       if (on) { o.getObjectByName(SAN('hand.R'))!.getWorldPosition(w); g.worldToLocal(w); P.setXYZ(1, w.x, w.y, w.z); } else P.setXYZ(1, mid.x, mid.y, mid.z);

@@ -25,7 +25,9 @@ test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 �
       const walk = run(12, () => { P.mv = true; }), wc = scene.me.cur;
       P.mv = false; P.swing = P.swT = .5; P.cd = .7;
       const atk = run(8, () => {}), ac = scene.me.cur;
-      return { wk: scene.me.wk, wc, ac, walk, atk, err: '' };
+      P.arm = { id: 'leather', e: 5, g: 0 }; scene.update(.05); scene.r.compile(scene.sc, scene.cam);   // 장비 색 섞는 셰이더(tint3d.ts)가 컴파일되는지
+      const bad = (scene.r.info.programs || []).filter((p: any) => p.diagnostics && !p.diagnostics.runnable).map((p: any) => p.name);
+      return { wk: scene.me.wk, wc, ac, walk, atk, err: bad.length ? '셰이더 컴파일 실패 ' + bad.join(',') : '' };
     } catch (e) { return { err: String((e as Error).stack || e) }; }
   });
   assert.equal(r.err, '', '3D 화면 갱신 중 오류');
