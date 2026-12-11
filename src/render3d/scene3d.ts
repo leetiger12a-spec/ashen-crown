@@ -16,11 +16,15 @@ import { Hud3D, type Label } from './hud3d';
 import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
+import { Deco3D } from './deco3d';
+import type { Src } from './light3d';
+import { PT, petOn } from '../game/pet';
+import { STYLE } from '../render/style';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 5;
+const V3D = 6;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -49,7 +53,8 @@ export class Scene3D {
   private KN!: Model; private DK!: Model;
   private me!: Unit; private npc!: Unit;
   private mu = new Map<Mon, Unit>(); private free: Unit[] = [];
-  private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh;
+  private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
+  private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
   private pDead = 0; private pSwing = 0;
@@ -73,7 +78,7 @@ export class Scene3D {
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
-    this.props = new Props3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, this.props.srcs); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
+    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
       upright(g.scene);
@@ -89,6 +94,12 @@ export class Scene3D {
     this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
     this.hring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }));
     this.ring.position.y = this.hring.position.y = .03; sc.add(this.ring, this.hring);
+    // 갈 곳 표시(대상 없이 걸을 때, 2D destRing) · 동료 불씨(2D 늑대 대신 임시: 떠다니는 빛 구슬)
+    this.dring = new THREE.Mesh(new THREE.RingGeometry(.28, .36, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: .8, depthWrite: false }));
+    this.dring.position.y = .035; this.dring.visible = false; sc.add(this.dring);
+    this.pet = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc890 }));
+    this.pet.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: STYLE.petLight[0], transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
+    this.pet.visible = false; sc.add(this.pet);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
     this.app.ticker.draw = () => this.r.render(this.sc, this.cam);
     this.app.ticker.start();
@@ -198,10 +209,13 @@ export class Scene3D {
     // 대상·마우스 위 표시
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
+    { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
+    this.updPet(dt);
     this.updLoot();
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
+    this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
@@ -214,6 +228,13 @@ export class Scene3D {
   }
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
+  private updPet(dt: number) {
+    const on = petOn() && PT.shown; this.pet.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
+    const bob = .9 + Math.sin(this.time * 3) * .12 + PT.atkA * .3;
+    this.pet.position.set(PT.x * TS, bob, PT.y * TS); this.petSrc.x = PT.x; this.petSrc.y = PT.y;
+    this.petAcc += dt; if (this.petAcc > .07) { this.petAcc = 0; this.fx.emit(PT.x, PT.y, bob - .1, { c: Math.random() < .5 ? 0xffb070 : 0xffe0a0, spd: 8, up: 30, life: .6, size: .12, spark: true, spread: 6 }); }
+  }
+
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + 1.95 * u.o.scale.y });
