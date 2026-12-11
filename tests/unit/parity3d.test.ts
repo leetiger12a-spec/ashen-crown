@@ -1,7 +1,7 @@
 // 3D 를 2D 와 맞추는 규칙: 지역 알갱이, 화질 단계, 30 FPS 제한, 순간이동 판정
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, swingPlan, SWORD_X, ATK_CONTACT } from '../../src/render3d/parity3d.ts';
+import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, swingPlan, SWORD_X, ATK_CONTACT, lungeOf } from '../../src/render3d/parity3d.ts';
 
 test('지역 알갱이: 2D 와 같은 지역에만', () => {
   assert.equal(envOf(4, 0)[0].rate, 30);
@@ -55,4 +55,9 @@ test('칼질: 판정 순간에 닿고, 앞부분은 조금만 건너뛰고, 닿�
     assert.ok(s.ts1 >= 1 && s.ts2 >= .5 && s.ts2 <= 1.5);
   }
   const k = swingPlan(L, .39, .85, .25); assert.equal(k.ts1, 1); assert.ok(k.ts2 < 1, '기본 공격속도에선 원래 빠르기, 마무리는 더 느리게');
+});
+
+test('공격 내딛기: 칼 닿는 순간 가장 앞, 처음·끝은 제자리', () => {
+  assert.equal(lungeOf(0), 0); assert.equal(lungeOf(1), 0); assert.equal(lungeOf(ATK_CONTACT), 1);
+  assert.ok(lungeOf(.3) > 0 && lungeOf(.3) < 1 && lungeOf(.9) > 0 && lungeOf(.9) < 1);
 });

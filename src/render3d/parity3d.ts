@@ -65,3 +65,6 @@ export function swingPlan(clipLen: number, hitIn: number, total: number, maxSkip
   const ts2 = Math.min(1.5, Math.max(.5, (clipLen - c) / Math.max(.05, total - h)));
   return { start, ts1, ts2 };
 }
+/** 공격 때 앞으로 내딛기(2D 와 같음): 칼이 닿는 순간 가장 앞, 0~1. p = 동작 진행(0~1) */
+export const lungeOf = (p: number) => p <= 0 || p >= 1 ? 0 : p < ATK_CONTACT ? p / ATK_CONTACT : (1 - p) / (1 - ATK_CONTACT);
+export const LUNGE_M = .15;   // 가장 앞일 때 내딛는 거리(m)
