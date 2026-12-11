@@ -32,8 +32,8 @@
    "rig": "biped",
    "height": 1.86,
    "retry": 2,
-   "seed": 3170042,
-   "note": "컨셉 있음(archer_concept.webp). 오늘 무료 한도 시도 여부는 사용자 답 대기"
+   "note": "컨셉 있음(archer_concept.webp, 컨셉 seed). 3D 변환 seed는 기본 42",
+   "concept_seed": 3170042
   },
   {
    "id": "mage",
@@ -126,7 +126,9 @@
    "variants": [
     {
      "id": "drown",
-     "tex": "컨셉 1장(같은 자세, 물에 젖은 청록 녹슨 갑옷·따개비) → tp/proj 질감만 교체"
+     "tex": "컨셉 1장(같은 자세, 물에 젖은 청록 녹슨 갑옷·따개비) → tp/proj 질감만 교체",
+     "ref": "dknight 컨셉(변환 날 생성). 색 참고: src/assets/drown.webp",
+     "edit": "Keep the exact same pose, silhouette, framing, camera angle and armor shapes. Repaint only the surface as a drowned royal guard: waterlogged plate armor in teal-green with orange rust streaks, barnacles and small shells on shoulders and helmet, wet dripping sheen, faded sea-green tabard. plain light grey background, even soft lighting, game asset render"
     },
     {
      "id": "pilgr",
@@ -147,7 +149,9 @@
    "variants": [
     {
      "id": "pyre",
-     "tex": "컨셉 1장(잿불 무녀: 붉은·검은 옷) → 질감만 교체"
+     "tex": "컨셉 1장(잿불 무녀: 붉은·검은 옷) → 질감만 교체",
+     "ref": "priest 컨셉(변환 날 생성). 색 참고: defs.ts pyre tint",
+     "edit": "Keep the exact same pose, silhouette, framing, camera angle and robe shapes. Repaint only the surface as an ember priestess: robes in crimson and charcoal black with ember-orange trim, ash-smudged hem, the staff orb keeps its shape but glows orange like a live ember. plain light grey background, even soft lighting, game asset render"
     }
    ]
   },
@@ -162,7 +166,9 @@
    "variants": [
     {
      "id": "scale",
-     "tex": "컨셉 1장(잿비늘 도마뱀인: 주황 비늘) → 질감만 교체"
+     "tex": "컨셉 1장(잿비늘 도마뱀인: 주황 비늘) → 질감만 교체",
+     "ref": "leech 컨셉(변환 날 생성). 색 참고: defs.ts scale tint",
+     "edit": "Keep the exact same pose, silhouette, framing, camera angle and body shape. Repaint only the skin as overlapping orange-amber scales with dark brown edges and an ash-grey belly, dry matte finish instead of slime. plain light grey background, even soft lighting, game asset render"
     }
    ]
   },
@@ -305,7 +311,9 @@
    "variants": [
     {
      "id": "woman2",
-     "tex": "컨셉 1장(다른 옷 색) → 질감만 교체"
+     "tex": "컨셉 1장(다른 옷 색) → 질감만 교체",
+     "ref": "woman 컨셉(변환 날 생성). 색 참고: src/assets/npc/woman2.webp",
+     "edit": "Keep the exact same pose, silhouette, framing, camera angle and clothing shapes. Repaint only the colors: dress in muted forest green, cream apron, brown headscarf. plain light grey background, even soft lighting, game asset render"
     }
    ]
   },
@@ -317,7 +325,9 @@
    "height": 1.86,
    "retry": 1,
    "base": "knight",
-   "note": "기사 모델 + 경비병 질감(컨셉 1장) → 변환 0회"
+   "note": "기사 모델 + 경비병 질감(컨셉 1장) → 변환 0회",
+   "ref": "knight 컨셉(exp/clean docs/exp/k3d/knight_concept.webp). 색 참고: src/assets/npc/guard.webp",
+   "edit": "Keep the exact same pose, silhouette, framing, camera angle and armor shapes. Repaint only the surface as a town guard: plain steel grey armor with light wear, dark navy blue tabard without emblems, brown leather straps. plain light grey background, even soft lighting, game asset render"
   },
   {
    "id": "house",
@@ -441,46 +451,6 @@
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, simple wooden bed with linen blanket, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "deco_bush",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small round green bush, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
-   "id": "deco_fern",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small fern plant, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
-   "id": "deco_flower",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small cluster of wild flowers, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
-   "id": "deco_grass",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, tuft of tall grass, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
    "id": "deco_mush",
    "kind": "prop",
    "prio": 8,
@@ -521,26 +491,6 @@
    "note": "4변형 = 1모델 돌려 찍기"
   },
   {
-   "id": "deco_vent",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small volcanic ash vent with glowing cracks, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
-   "id": "deco_weed",
-   "kind": "prop",
-   "prio": 8,
-   "rig": "still",
-   "height": 0.6,
-   "retry": 0,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small swamp weed clump, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
-  },
-  {
    "id": "walls",
    "kind": "prop",
    "prio": 9,
@@ -549,5 +499,9 @@
    "retry": 1,
    "note": "twall·dwall 은 이어 붙이는 벽 조각이라 변환 대신 블렌더에서 상자 + 질감으로 직접 만듦(한도 0)"
   }
- ]
+ ],
+ "kontext": {
+  "tool": "gr3_flux_1_kontext_dev_infer",
+  "note": "질감만 바꾸는 변형: 기본 모델 컨셉 그림(ref)을 이 지시문(edit)으로 고쳐 자세를 맞춘다. 3D 변환은 안 함. 그림에 라벨 넣지 않음"
+ }
 }
