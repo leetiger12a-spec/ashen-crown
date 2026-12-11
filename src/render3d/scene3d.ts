@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals } from '../world/map';
 import { IT } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, type Mon, type Fx } from '../game/state';
+import { P, NPC, mons, loots, proj, moving, spd, fx, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -17,7 +17,7 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
@@ -36,15 +36,16 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 13;
+const V3D = 14;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
-interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
+interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip>; blade?: { hi: number; a: number[]; b: number[]; r: number } | null }   // blade: 손뼈 기준 칼날 축(강화 빛), 한 번만 계산
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
-  base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string;   // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
+  base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh;   // bl: 무기 강화 빛(주인공만)
+    // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
@@ -200,7 +201,30 @@ export class Scene3D {
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die', 'cast'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
     this.sc.add(o);
     const u: Unit = { o, mx, ac, cur: '', mats, px: 0, py: 0, yaw: 0, atkA: 0, key };
+    if (key === 'hero') u.bl = this.bladeGlow(M, o);
     this.play(u, 'idle', 0); return u;
+  }
+  /** 무기 강화 빛(2D 11장 "무기 빛 덧씌우기"): 손뼈에 묶인 칼날을 따라 가산 혼합 원통. 칼이 손에 안 묶인 모델은 없음 */
+  private bladeGlow(M: Model, o: THREE.Object3D): THREE.Mesh | undefined {
+    if (M.blade === undefined) {
+      M.blade = null; let sk: THREE.SkinnedMesh | null = null;
+      M.base.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && (!sk || m.geometry.attributes.position.count > sk.geometry.attributes.position.count)) sk = m; });
+      const s = sk as THREE.SkinnedMesh | null, bones = s ? s.skeleton.bones : [], hi = bones.findIndex(b => b.name.replace(/[._]/g, '') === 'handR');
+      if (s && hi >= 0) {
+        const g = s.geometry.attributes, pos = g.position, si = g.skinIndex, sw = g.skinWeight, m = new THREE.Matrix4().multiplyMatrices(s.skeleton.boneInverses[hi], s.bindMatrix), v = new THREE.Vector3(), pts: number[] = [];
+        const ix = [si.getX.bind(si), si.getY.bind(si), si.getZ.bind(si), si.getW.bind(si)], wx = [sw.getX.bind(sw), sw.getY.bind(sw), sw.getZ.bind(sw), sw.getW.bind(sw)];
+        for (let i = 0; i < pos.count; i++) for (let j = 0; j < 4; j++) if (ix[j](i) === hi && wx[j](i) > .95) { v.fromBufferAttribute(pos, i).applyMatrix4(m); pts.push(v.x, v.y, v.z); }
+        const ax = bladeAxis(pts, Math.max(1e-3, bones[hi].position.length()));
+        if (ax) M.blade = { hi, ...ax };
+      }
+    }
+    const bd = M.blade; if (!bd) return undefined;
+    let bone: THREE.Object3D | undefined; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!bone && m.isSkinnedMesh && m.skeleton.bones[bd.hi]) bone = m.skeleton.bones[bd.hi]; });
+    if (!bone) return undefined;
+    const a = new THREE.Vector3(...bd.a), b = new THREE.Vector3(...bd.b), L = a.distanceTo(b);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(bd.r * .6, bd.r, L, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    mesh.position.copy(a).add(b).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    mesh.visible = false; mesh.renderOrder = 2; bone.add(mesh); return mesh;
   }
   private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1, at = 0) {
     const a = u.ac[k]; if (!a) return;
@@ -226,8 +250,9 @@ export class Scene3D {
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
   update(dt: number) {
-    if (!this.me) return;
+    if (!this.me) { fx.length = 0; return; }   // 불러오는 중 쌓인 효과는 버림(한꺼번에 터지지 않게)
     this.time += dt;
+    if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
     // 주인공
     this.heroModel();
     const me = this.me, x = P.x * TS, z = P.y * TS;
@@ -322,6 +347,8 @@ export class Scene3D {
       const g = glowOf(P.wep?.e || 0, P.wep?.id);
       if (g.sparks && !P.dead && Math.random() < step * (g.sparks === 2 ? 14 : 6)) this.fx.emit(P.x + (Math.random() - .5) * .8, P.y + (Math.random() - .5) * .8, .9 + Math.random() * .7, { c: g.sparks === 2 ? 0xffc060 : 0xff8a3d, spd: 10, up: 30, life: .7, size: .1, spark: true });
     }
+    { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
+      if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }
     const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }

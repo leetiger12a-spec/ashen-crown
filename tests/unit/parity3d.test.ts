@@ -61,3 +61,15 @@ test('공격 내딛기: 칼 닿는 순간 가장 앞, 처음·끝은 제자리',
   assert.equal(lungeOf(0), 0); assert.equal(lungeOf(1), 0); assert.equal(lungeOf(ATK_CONTACT), 1);
   assert.ok(lungeOf(.3) > 0 && lungeOf(.3) < 1 && lungeOf(.9) > 0 && lungeOf(.9) < 1);
 });
+
+test('무기 강화 빛: 손뼈 정점에서 칼날 축', async () => {
+  const { bladeAxis } = await import('../../src/render3d/parity3d.ts');
+  const p: number[] = [];
+  for (let i = 0; i < 40; i++) p.push(Math.cos(i) * .05, Math.sin(i) * .05, .1);   // 손(뼈 길이 .3 안)
+  for (let i = 0; i < 200; i++) { const t = .5 + i / 199 * 1.5; p.push(.03 * Math.cos(i), t, .03 * Math.sin(i)); }   // y 축 칼날 .5~2
+  const b = bladeAxis(p, .3)!;
+  assert.ok(b, '칼 찾음');
+  assert.ok(Math.abs(b.b[1] - 2) < .05 && Math.abs(b.a[1] - .5) < .05, `축 ${b.a} → ${b.b}`);
+  assert.ok(b.r > .03 && b.r < .08, `굵기 ${b.r}`);
+  assert.equal(bladeAxis(p.slice(0, 120), .3), null, '칼 없는 손');
+});
