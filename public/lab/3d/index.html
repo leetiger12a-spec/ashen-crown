@@ -26,13 +26,13 @@
 </script>
 <script type="module">
 // 실시간 3D 시험: 기사 GLB(뼈대 + 동작 5개)를 실시간으로 그리고, 몬스터 자리에 같은 모델을 색만 바꿔 여러 개 띄워 부하를 잰다.
-// 게임과 별개 페이지. 설정은 주소 뒤 ?m=10&q=lo&sh=1&pr=1 로도 바꿀 수 있다.
+// 게임과 별개 페이지. 설정은 주소 뒤 ?m=10&dk=50&q=lo&sh=1&pr=1 로도 바꿀 수 있다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const P = new URLSearchParams(location.search);
-const S = { m: +(P.get('m') ?? 10), q: P.get('q') || 'lo', sh: P.get('sh') !== '0', pr: +(P.get('pr') || 0), cam: P.get('cam') || 'p' };
+const S = { m: +(P.get('m') ?? 10), q: P.get('q') || 'lo', sh: P.get('sh') !== '0', pr: +(P.get('pr') || 0), cam: P.get('cam') || 'p', dk: +(P.get('dk') ?? 50) };
 const DPR = S.pr ? S.pr : Math.min(window.devicePixelRatio, 3);
 
 // 아래 단추: 바꾸면 주소가 바뀌고 다시 불러옴(같은 조건으로 다시 재기 쉬움)
@@ -43,6 +43,7 @@ const grp = (label, k, opts) => {
   for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'sh' ? +S.sh : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); bar.append(b); }
 };
 grp('몬스터', 'm', [[0, '0'], [5, '5'], [10, '10'], [20, '20'], [40, '40']]);
+grp('흑기사', 'dk', [[0, '0%'], [50, '50%'], [100, '100%']]);   // 몬스터 중 실제 흑기사 모델 비율(나머지는 기사에 색만 입힌 대역)
 grp('품질', 'q', [['lo', '낮음'], ['mid', '중간']]);
 grp('그림자', 'sh', [[1, '켬'], [0, '끔']]);
 grp('해상도', 'pr', [[1, '1x'], [2, '2x'], [0, '기기']]);
@@ -92,11 +93,14 @@ const R = 12;   // 돌아다니는 범위(반지름 m)
 const units = [];
 let hero = null;
 
-new GLTFLoader().load(`knight_${S.q}.glb`, g => {
+const ldr = new GLTFLoader(), load = f => new Promise((ok, no) => ldr.load(f, ok, undefined, no));
+let nDk = 0;
+Promise.all([load(`knight_${S.q}.glb`), S.m && S.dk ? load(`dknight_${S.q}.glb`) : null]).then(([g, gd]) => {
   msg.remove();
-  const base = g.scene; base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } });
-  const clips = Object.fromEntries(g.animations.map(c => [c.name, c]));
-  const make = (tint, sc) => {
+  const prep = g => { if (!g) return null; g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } }); return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) }; };
+  const KN = prep(g), DK = prep(gd);
+  const make = (tint, sc, M = KN) => {
+    const { base, clips } = M;
     const o = SkeletonUtils.clone(base); o.scale.setScalar(sc);
     if (tint !== null) o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.color = new THREE.Color(tint); } });
     const mx = new THREE.AnimationMixer(o); const ac = {};
@@ -108,12 +112,13 @@ new GLTFLoader().load(`knight_${S.q}.glb`, g => {
   hero = make(null, 1); hero.sp = 3.5;
   const tints = [0xff8a7a, 0x9fe08a, 0x9fb6ff, 0xffd27a, 0xc8a0ff, 0x80e0e0];
   for (let i = 0; i < S.m; i++) {
-    const u = make(tints[i % tints.length], .85 + Math.random() * .35);
+    const dk = DK && (i + .5) / S.m < S.dk / 100; if (dk) nDk++;   // 앞쪽 S.dk% 는 실제 흑기사(색 그대로)
+    const u = dk ? make(null, .95 + Math.random() * .15, DK) : make(tints[i % tints.length], .85 + Math.random() * .35);
     const a = Math.random() * 6.28, d = 3 + Math.random() * (R - 3); u.o.position.set(Math.cos(a) * d, 0, Math.sin(a) * d); u.sp = 1.2 + Math.random() * .8;
     u.mx.update(Math.random() * 2); units.push(u);
   }
   pick(hero);
-}, undefined, e => { msg.textContent = '모델을 불러오지 못했습니다: ' + e.message; });
+}).catch(e => { msg.textContent = '모델을 불러오지 못했습니다: ' + e.message; });
 
 function play(u, k, fade = .18) {
   if (u.cur === k && k !== 'atk') return;
@@ -159,7 +164,7 @@ renderer.setAnimationLoop(() => {
     const fps = frames * 1000 / acc, mx = Math.max(...worst.map(w => w[1]));
     fpsEl.textContent = fps.toFixed(0) + ' FPS'; fpsEl.style.color = fps >= 55 ? '#8f8' : fps >= 30 ? '#fd6' : '#f77';
     const ri = renderer.info.render;
-    infoEl.textContent = `최저(5초) ${(1000 / mx).toFixed(0)} FPS · 프레임 ${(acc / frames).toFixed(1)}ms\n캐릭터 ${units.length + 1} · 삼각형 ${(ri.triangles / 1000).toFixed(0)}k · 호출 ${ri.calls}\n해상도 ${DPR}x · 그림자 ${S.sh ? '켬' : '끔'} · 품질 ${S.q === 'lo' ? '낮음(1.4만 면)' : '중간(4.1만 면)'}`;
+    infoEl.textContent = `최저(5초) ${(1000 / mx).toFixed(0)} FPS · 프레임 ${(acc / frames).toFixed(1)}ms\n캐릭터 ${units.length + 1}(흑기사 ${nDk}) · 삼각형 ${(ri.triangles / 1000).toFixed(0)}k · 호출 ${ri.calls}\n해상도 ${DPR}x · 그림자 ${S.sh ? '켬' : '끔'} · 품질 ${S.q === 'lo' ? '낮음(기사 1.4만·흑기사 1.2만 면)' : '중간(기사 4.1만·흑기사 3.4만 면)'}`;
     acc = 0; frames = 0; sec = 0;
   }
 });
