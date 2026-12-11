@@ -63,3 +63,19 @@ export function stairs() {
   }
   return out;
 }
+
+const SOLID = (x: number, y: number) => { if (x < 0 || y < 0 || x >= W) return y < GH; if (y >= GH) return false; const t = map[y * W + x]; return t === Tl.TR || t === Tl.RK; };
+const allSolid = (gx: number, gy: number, r: number) => { for (let y = gy - r; y < gy + r; y++) for (let x = gx - r; x < gx + r; x++) if (!SOLID(x, y)) return false; return true; };
+/** 절벽·언덕 높이(지상 꼭짓점 gx,gy). 걸을 수 있는 칸에 닿은 꼭짓점은 늘 0(유닛 발·클릭 그대로), 숲·바위 덩어리 안쪽일수록 솟고 지도 밖은 산등성이 */
+export function cliffH(gx: number, gy: number) {
+  if (gy > GH - 1) return 0;
+  const out = Math.max(-gx, gx - W, -gy, 0);
+  if (out > 0) return 1.6 + out * .9 + noise(gx / 4, gy / 4, 121) * 2.2;
+  const r = allSolid(gx, gy, 3) ? 3 : allSolid(gx, gy, 2) ? 2 : allSolid(gx, gy, 1) ? 1 : 0;
+  if (!r) return 0;
+  let rock = false; for (const [x, y] of [[gx - 1, gy - 1], [gx, gy - 1], [gx - 1, gy], [gx, gy]]) if (x >= 0 && y >= 0 && x < W && map[y * W + x] === Tl.RK) rock = true;
+  const n = noise(gx / 3, gy / 3, rock ? 122 : 123), amp = rock ? 1.4 + n * 2.4 : .5 + n * 1.1;
+  return amp * [0, .4, .75, 1][r] + (gx <= 0 || gx >= W || gy <= 0 ? 1.6 : 0);
+}
+/** 칸 가운데 높이(나무·바위 세울 때) */
+export const tileH = (x: number, y: number) => (cliffH(x, y) + cliffH(x + 1, y) + cliffH(x, y + 1) + cliffH(x + 1, y + 1)) / 4;

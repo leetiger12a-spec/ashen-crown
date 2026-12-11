@@ -26,7 +26,7 @@ export class Sky3D {
   constructor(sc: THREE.Scene, q: 'lo' | 'mid') {
     const oct = q === 'mid' ? 4 : 2;
     const domeM = new THREE.ShaderMaterial({
-      uniforms: this.U, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      uniforms: this.U, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform vec3 uHor; uniform vec3 uZen; uniform float uNight; uniform float uT; varying vec3 vD;
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -49,7 +49,7 @@ export class Sky3D {
         }`,
     });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(R_SKY, 24, 12), domeM);
-    this.dome.renderOrder = -10; this.dome.frustumCulled = false;
+    this.dome.renderOrder = 10;   // 땅·산 뒤에 그려 가려진 곳은 계산 안 함(휴대폰 부담 줄임) this.dome.frustumCulled = false;
     // 먼 산: 원통 띠 두 겹(가까운 쪽 진하게). 꼭짓점 a = 흐림 정도(0 진함 ~ 1 하늘색)
     const N = q === 'mid' ? 320 : 160, pos: number[] = [], haze: number[] = [], idx: number[] = [];
     R_M.forEach((r, k) => {
@@ -62,7 +62,7 @@ export class Sky3D {
     });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('haze', new THREE.Float32BufferAttribute(haze, 1)); g.setIndex(idx);
     const mM = new THREE.ShaderMaterial({
-      uniforms: this.U, side: THREE.DoubleSide, depthWrite: false, depthTest: false, fog: false,
+      uniforms: this.U, side: THREE.DoubleSide, fog: false,
       vertexShader: 'attribute float haze; varying float vH; varying float vY; void main(){ vH = haze; vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform vec3 uHor; uniform float uNight; varying float vH; varying float vY;
         void main(){
@@ -74,7 +74,7 @@ export class Sky3D {
           #include <colorspace_fragment>
         }`,
     });
-    this.mtn = new THREE.Mesh(g, mM); this.mtn.renderOrder = -9; this.mtn.frustumCulled = false;
+    this.mtn = new THREE.Mesh(g, mM); this.mtn.renderOrder = 9; this.mtn.frustumCulled = false;
     sc.add(this.dome, this.mtn);
   }
 

@@ -58,3 +58,16 @@ test('물면 깊이: 땅 0, 물가 물 1, 물 한가운데 3, 다리 밑도 물'
   assert.ok(edge > 50 && deep > 10, `물가 ${edge} 깊은 곳 ${deep}`);
   for (const b of bridges()) { let w = 0; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (wet(x, y)) w++; assert.ok(w > 0); }
 });
+
+test('절벽·언덕: 걸을 수 있는 칸에 닿은 꼭짓점은 높이 0, 숲·바위 안쪽은 솟음, 지하는 0', async () => {
+  const { cliffH } = await import('../../src/render3d/envmap.ts');
+  let up = 0;
+  for (let gy = 0; gy <= 80; gy++) for (let gx = 0; gx <= W; gx++) {
+    const walk = [[gx - 1, gy - 1], [gx, gy - 1], [gx - 1, gy], [gx, gy]].some(([x, y]) => x >= 0 && y >= 0 && x < W && y < 80 && !blocked(x, y));
+    const h = cliffH(gx, gy); if (walk) assert.equal(h, 0, `(${gx},${gy}) 걷는 곳 ${h}`); else if (h > .3) up++;
+    assert.ok(h >= 0 && h < 8);
+  }
+  assert.ok(up > 300, `솟은 꼭짓점 ${up}`);
+  for (let gx = 0; gx <= W; gx += 7) assert.equal(cliffH(gx, 120), 0);
+  assert.ok(cliffH(-3, 30) > 3 && cliffH(40, -3) > 3);
+});
