@@ -9,11 +9,19 @@ export function dir8(dx: number, dy: number, prev: number): number {
 }
 
 // 몬스터 상태 → 시트 열 번호
-export function sheetCol(m: { dead: boolean; die: number; atkA: number; hit: number; anim: number }, mov: boolean): number {
-  if (m.dead) return COL.die + Math.min(2, Math.floor(m.die * 6));
-  if (m.atkA > 0) return m.atkA > .15 ? COL.atk : COL.atk + 1;
-  if (m.hit > 0) return COL.hit;
-  return mov ? COL.walk + Math.floor(m.anim * 8) % 4 : COL.idle + Math.floor(m.anim * 3) % 4;
+/** 몬스터 시트 열 배치: 동작별 칸 수(대기→걷기→공격→피격→사망 순서). 지금 2D 시트 = LAY14(14열). 3D 몬스터 시트는 칸을 늘려 같은 함수로 씀
+ *  walkT 걷기 한 주기(초), idleT 대기 한 주기(초) */
+export interface Lay { idle: number; walk: number; atk: number; hit: number; die: number; walkT?: number; idleT?: number }
+export const LAY14: Lay = { idle: 4, walk: 4, atk: 2, hit: 1, die: 3 };
+export const layCols = (L: Lay) => L.idle + L.walk + L.atk + L.hit + L.die;
+/** 몬스터 공격 표시 시간(초): state.ts 가 공격 때 atkA 에 넣는 값 */
+export const MON_ATK_T = .3;
+export function sheetCol(m: { dead: boolean; die: number; atkA: number; hit: number; anim: number }, mov: boolean, L: Lay = LAY14): number {
+  const walk = L.idle, atk = walk + L.walk, hit = atk + L.atk, die = hit + L.hit;
+  if (m.dead) return die + Math.min(L.die - 1, Math.floor(m.die * 2 * L.die));
+  if (m.atkA > 0) return atk + Math.min(L.atk - 1, Math.floor((1 - m.atkA / MON_ATK_T) * L.atk));
+  if (m.hit > 0) return hit + Math.max(0, Math.min(L.hit - 1, Math.floor((1 - m.hit / .14) * L.hit)));   // 피격 표시 0.1~0.14초(state.ts)
+  return mov ? walk + Math.floor(m.anim * L.walk / (L.walkT ?? .5)) % L.walk : Math.floor(m.anim * L.idle / (L.idleT ?? 4 / 3)) % L.idle;
 }
 
 // 무기 겹 고르기: 기사는 칼 길이 단계(18/26/31/34), 그 외는 w0. 맨손(wlen<=1)이면 없음

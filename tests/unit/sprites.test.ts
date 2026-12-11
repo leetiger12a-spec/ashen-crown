@@ -75,3 +75,17 @@ test('근접 공격: 피해 순간(ATK.HIT)은 12칸 중 가장 낮게 내려친
   assert.equal(heroCol(ATK.T - ATK.HIT - .001, false, 0, 0, 0, 0, 40, 0, -1, 8, 16, 12, ATK.T) - 16, 8);
   assert.equal(heroCol(ATK.T - .01, false, 0, 0, 0, 0, 40, 0, -1, 8, 16, 12, ATK.T) - 16, 0);
 });
+
+test('몬스터 열 배치(Lay): 기본 14열은 예전 결과와 같고, 3D용 큰 배치도 범위 안', async () => {
+  const { LAY14, layCols, MON_ATK_T } = await import('../../src/render/dir.ts');
+  assert.equal(layCols(LAY14), 14);
+  const m = { dead: false, die: 0, atkA: 0, hit: 0, anim: 0 };
+  const old = (x: typeof m, mov: boolean) => x.dead ? 11 + Math.min(2, Math.floor(x.die * 6)) : x.atkA > 0 ? (x.atkA > .15 ? 8 : 9) : x.hit > 0 ? 10 : mov ? 4 + Math.floor(x.anim * 8) % 4 : Math.floor(x.anim * 3) % 4;
+  for (let a = 0; a < 3; a += .013) for (const mov of [true, false]) assert.equal(sheetCol({ ...m, anim: a }, mov), old({ ...m, anim: a }, mov));
+  for (let t = .01; t <= MON_ATK_T; t += .01) assert.equal(sheetCol({ ...m, atkA: t }, false), old({ ...m, atkA: t }, false));
+  for (let d = 0; d < 2; d += .01) assert.equal(sheetCol({ ...m, dead: true, die: d }, false), old({ ...m, dead: true, die: d }, false));
+  const L = { idle: 8, walk: 12, atk: 10, hit: 2, die: 6 }, n = layCols(L);
+  const seen = new Set<number>();
+  for (let a = 0; a < 3; a += .01) for (const x of [{ ...m, anim: a }, { ...m, atkA: Math.max(.001, MON_ATK_T - a / 10) }, { ...m, dead: true, die: a }, { ...m, hit: .14 - a / 25 }]) for (const mov of [true, false]) { const c = sheetCol(x, mov, L); assert.ok(c >= 0 && c < n); seen.add(c); }
+  assert.equal(seen.size, n, '모든 칸이 쓰임');
+});

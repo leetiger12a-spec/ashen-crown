@@ -425,7 +425,7 @@ export class Scene {
       const sh8 = sheetFor(m.d.sh ?? m.key, this.sheets), mt = m.d.tint ?? 0xffffff, msc = m.d.sc ?? 1;   // 12 임시 그림: 다른 시트 + 색조
       if (sh8) {   // 8방향 시트: 이동 방향(공격 중엔 플레이어 쪽)으로 방향 고르기
         if (!m.dead) e.d = m.atkA > 0 ? dir8(P.x - m.x, P.y - m.y, e.d) : dir8(m.x - e.px, m.y - e.py, e.d);
-        e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m))]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * msc);
+        e.s.texture = sh8.fr[e.d][sheetCol(m, moving(m), sh8.lay)]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * msc);
         e.s.alpha = m.dead ? (m.die < .35 ? 1 : Math.max(0, 1 - (m.die - .35) * 4)) : 1;
       } else {
         const fr = this.monTex[m.d.sh ?? m.key] ?? this.monTex[m.key], f = m.atkA > 0 ? (m.atkA > .15 ? 4 : 5) : moving(m) ? Math.floor(m.anim * 8) % 4 : Math.floor(m.anim * 3) % 4, art = fr[f];
@@ -446,7 +446,7 @@ export class Scene {
     { const e = this.petE, on = petOn() && PT.shown; e.s.visible = on; e.sh.visible = on;
       if (on) {
         const p = iso(PT.x, PT.y), sh8 = sheetFor(PET_SHEET, this.sheets), mv = Math.hypot(PT.x - e.px, PT.y - e.py) > .001;
-        if (sh8) { e.d = PT.atkA > 0 && P.tgt ? dir8(P.tgt.x - PT.x, P.tgt.y - PT.y, e.d) : mv ? dir8(PT.x - e.px, PT.y - e.py, e.d) : e.d; e.s.texture = sh8.fr[e.d][sheetCol(PT, mv)]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * PET_SCALE); }
+        if (sh8) { e.d = PT.atkA > 0 && P.tgt ? dir8(P.tgt.x - PT.x, P.tgt.y - PT.y, e.d) : mv ? dir8(PT.x - e.px, PT.y - e.py, e.d) : e.d; e.s.texture = sh8.fr[e.d][sheetCol(PT, mv, sh8.lay)]; e.s.anchor.set(sh8.ax, sh8.ay); e.s.scale.set(sh8.scale * PET_SCALE); }
         else { const fr = this.monTex[PET_SHEET], art = fr[PT.atkA > 0 ? 4 : mv ? Math.floor(PT.anim * 8) % 4 : Math.floor(PT.anim * 3) % 4]; e.s.texture = art.tex; e.s.anchor.set(art.ax, art.ay); e.s.scale.set(PET_SCALE * (PT.x > e.px ? 1 : -1), PET_SCALE); }
         e.s.tint = PET_TINT; e.s.position.set(p.x, p.y); e.s.zIndex = PT.x + PT.y; e.px = PT.x; e.py = PT.y;
         const ss = MD.wolf.sz * 2.6 * PET_SCALE * .6; e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2);
