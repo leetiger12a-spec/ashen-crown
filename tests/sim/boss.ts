@@ -1,11 +1,13 @@
 // 보스 시뮬레이션(08 직업 밸런스): 직업 4 × 보스 3, 실제 게임 로직으로 자동 전투 → 처치 시간·물약 사용·사망
 // 장비 가정은 tools/balance.ts 보스 표와 같다. 사용: npm run build && node tests/sim/boss.ts   (환경 변수 N=시행 횟수, 기본 3)
 import { CLS } from '../../src/data/content.ts';
-import { MD } from '../../src/data/defs.ts';
+import { MD, IT, CPOT } from '../../src/data/defs.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number];
 const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]]];
+// 14c 가속 A/B: HASTE=0(없음) · 1(1단 상시) · 2(1단+직업 2단 상시)
+const HST = +(process.env.HASTE || 0), bufsOf = (cls: string): Record<string, number> => HST ? { h1: 1e5, ...(HST > 1 ? { [IT[CPOT[cls]].buf!]: 1e5 } : {}) } : {};
 const N = +(process.env.N || 3), LIMIT = 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();
@@ -14,7 +16,7 @@ try {
   for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) {   // CLASS=lord: 일부 직업만
     const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0, rageLow = 0; const MH: number[] = [];
     for (let i = 0; i < N; i++) {
-      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false } }));
+      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, bufs: bufsOf(cls) }));
       const r = await page.evaluate(async ([k, LIMIT]) => {
         const { S } = (window as any).__game, P = S.P, boss = S.mons.find((m: any) => m.key === k);
         P.x = boss.x - 3; P.y = boss.y + 3; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true; P.tgt = boss;

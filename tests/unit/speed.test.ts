@@ -44,3 +44,17 @@ test('14b 1단+2단 공격 ×1.44(상한 1.5 안), 마법사 시전 상한 1.5',
   assert.ok(speedOf({ h1: 1, h2c: 1 }).cs <= HASTE.asCap);
   assert.equal(speedOf({ h2c: 1 }).as, 1);   // 명상은 공격 간격에 영향 없음
 });
+
+test('14c 장비 가속: 질풍 반지·물결 목걸이는 1단 상시, 능력치 점수 ×1.3, 설명에 가속', async () => {
+  const { IT } = await import('../../src/data/defs.ts');
+  const { gearValue, gearText } = await import('../../src/data/stats.ts');
+  assert.ok(IT.gale.haste && IT.wave.haste);
+  assert.equal(gearValue({ id: 'gale', e: 0, g: 0 }), 8 * 1.3);
+  assert.match(gearText({ id: 'wave', e: 0, g: 0 }), /가속$/);
+  assert.deepEqual(speedOf({}, true), speedOf({ h1: 1 }));
+});
+test('14c 마법사 바람걸음: Lv 15, 1단 가속 300초 버프', async () => {
+  const { SK } = await import('../../src/data/content.ts');
+  const s = SK.find(x => x.id === 'swift')!;
+  assert.equal(s.cls, 'mage'); assert.equal(s.buf, 'h1'); assert.equal(s.dur, 300);
+});

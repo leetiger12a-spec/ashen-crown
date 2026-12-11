@@ -43,6 +43,10 @@ export function calcStats(lv: number, cls: ClsId, eq: Equip, col: string[]): Sta
 }
 /** 장비 한 개의 능력치 점수(더 좋은 장비 판정용) */
 export function gearValue(x: Gear): number {
+  if (IT[x.id].haste) return gearValue0(x) * 1.3;   // 14c 상시 1단 가속 ≈ 효율 +14% → 능력치 ×1.3 로 비교
+  return gearValue0(x);
+}
+function gearValue0(x: Gear): number {
   const it = IT[x.id], m = GRADE[x.g || 0].m;
   switch (it.k) {
     case 'wep': return it.atk! * m + x.e * 2;
@@ -54,6 +58,9 @@ export function gearValue(x: Gear): number {
 }
 /** 장비 한 줄 설명 */
 export function gearText(x: Gear): string {
+  return gearText0(x) + (IT[x.id].haste ? ' · 가속' : '');
+}
+function gearText0(x: Gear): string {
   const it = IT[x.id], m = GRADE[x.g || 0].m, r = (v: number) => +v.toFixed(1);
   if (it.k === 'wep') return `공격 +${Math.round(it.atk! * m + x.e * 2)}`;
   if (it.k === 'arm') return `방어 +${r(it.def! * m + x.e * 1.5)}`;

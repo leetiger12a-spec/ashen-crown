@@ -499,3 +499,19 @@ test('14b 가속 물약: 마시면 버프·HUD 표시, 타 직업 물약 거부,
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+test('14c 장비 가속·바람걸음·둔화: 장비 1단이면 물약 1단 거부, 둔화는 1단과 상쇄', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 15, mp: 200, inv: { red: 5, blue: 5, haste: 1 }, ring: { id: 'gale', e: 0, g: 0 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    const gear = S.spd().mv; S.useItem('haste'); const inv = P.inv.haste;
+    P.slowT = 3; const slowGear = S.spd().mv;
+    P.ring = null; const slow = S.spd().mv; P.slowT = 0;
+    P.mp = 200; P.scd = {}; const ok = S.useSkill('swift'); const h1 = P.bufs.h1, mv = S.spd().mv;
+    return { gear, inv, slowGear, slow, ok, h1, mv };
+  });
+  assert.equal(r.gear, 1.25); assert.equal(r.inv, 1, '장비 가속 중엔 물약 안 마심');
+  assert.equal(r.slowGear, 1, '둔화 ↔ 1단 상쇄'); assert.equal(r.slow, .7);
+  assert.ok(r.ok); assert.equal(r.h1, 300); assert.equal(r.mv, 1.25);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
