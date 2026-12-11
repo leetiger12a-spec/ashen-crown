@@ -1,6 +1,6 @@
 # 3D 일괄 변환 준비 (2026-12-11)
 
-목표: Hugging Face PRO(한 달) 동안 남은 그림을 모두 3D(컨셉 → TRELLIS.2 → 뼈대 → 렌더 → 시트)로 바꾼다. 옛 그림은 그대로 두고 새 시트는 따로 넣어, 문제가 생기면 되돌릴 수 있게 한다.
+목표: Hugging Face PRO(한 달) 동안 남은 그림을 모두 3D(컨셉 → TRELLIS.2 → 뼈대·동작 → **GLB**)로 바꾼다. 2026-12-11부터 게임은 실시간 3D 로 옮기므로 스프라이트 시트 렌더는 하지 않는다([13-realtime-3d.md](../../../docs/design/13-realtime-3d.md)). 2D 화면은 예전 시트 그대로 두어 되돌리기용으로 남긴다. 무엇을 변환하고 누가 맡는지는 [ASSETS.md](../../../docs/ASSETS.md).
 
 ## 1. 한도 계산
 - ZeroGPU 하루 한도(공식 문서 https://huggingface.co/docs/hub/spaces-zerogpu): 무료 **5분**, PRO **40분**. PRO 는 한도를 넘으면 선불 크레딧 **10분당 $1** 로 계속 쓸 수 있음.
@@ -28,7 +28,13 @@
    실패(오류·시간 초과): `SEED=<seed> ./xfer.sh fail <id> "<이유>"`. 한도 소진 메시지가 나오면 그날은 멈춘다(다음 날 `next` 가 이어 줌).
 4. 렌더·게임 반영은 하지 않는다. main 에는 아무것도 올리지 않는다.
 
-렌더 쪽(Duet thread):
+렌더 쪽(Duet thread) — **2026-12-11 실시간 3D 기준**:
+1. `./xfer.sh pull` → `work/<id>/<id>.glb`.
+2. 움직이는 모델(직업·몬스터·NPC): `measure.py` → `rig3d.py` 에 `EXPORT=<id>_lo.glb DEC=<비율>` (뼈대·동작 5개 GLB, 렌더 없음) → `public/lab/3d/` → `scene3d.ts` 에서 불러옴. 사람형이 아닌 몬스터는 `RIGMON.md` 뼈대 틀.
+3. 움직이지 않는 소품·장식: 면 수·질감을 줄여 `public/lab/3d/<id>.glb` → `assets3d.ts` 의 `STILL` 한 줄(ASSETS.md "모델 넣는 법").
+4. 휴대폰 화면 확인 → `./xfer.sh judge <id> ok|redo` → 몇 개씩 묶어 PR(GLB + 코드 + `status.json`), `V3D` 올림. 면 수·용량 예산은 13 6장.
+
+아래 1~4 는 **예전(2D 시트) 기준 기록**으로, 2D 화면을 다시 만들 때만 쓴다.
 1. `./xfer.sh pull` → 새로 온 id 가 `work/<id>/<id>.glb` 로 나옴(해시 확인).
 2. `FAST=1 ./batch.sh <id>` 로 뼈대 확인(2방향) → 전체 `./batch.sh <id> <저장소>` (몬스터 256px 8방향, 직업 640px 약 2시간: 백그라운드).
    몬스터는 `swapmon.py` 가 `sprites.ts` 의 칸 크기·발 위치·배율·`lay` 를 예전 그림의 화면 키에 맞춰 고치고 `src/assets/<id>.webp` 를 바꾼다. 직업은 `pack640.py` 가 `src/assets/hero` 를 바꾼다. 질감 투영이 필요한 모델은 `TEX=<png>` 를 붙여 렌더.

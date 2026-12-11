@@ -1,6 +1,6 @@
 # 잿빛 왕관 (ashen-crown) — 작업 메모
 
-브라우저 2.5D 아이소메트릭 MMORPG풍 게임. Vite 8 + TypeScript 7 + PixiJS 8, 그림은 전부 코드(Canvas2D). 배포: GitHub Pages (main 푸시 → 테스트 통과 시 자동 배포).
+브라우저 2.5D 아이소메트릭 MMORPG풍 게임. Vite 8 + TypeScript 7. 그래픽은 실시간 3D(Three.js, `src/render3d/`, 주소 `?3d` 미리보기)로 옮기는 중이고 기본 화면은 아직 2D(PixiJS 8, `src/render/`). 설계 `docs/design/13-realtime-3d.md`, 자산 담당 `docs/ASSETS.md`. 배포: GitHub Pages (main 푸시 → 테스트 통과 시 자동 배포).
 
 ## 구조 (먼저 읽을 곳만)
 - `src/data/` 수치·정의: `balance.ts`(성장·경제·보스 상수), `stats.ts`(능력치 단일 함수), `defs.ts`(아이템·몬스터·드롭), `content.ts`(직업·스킬·컬렉션·세트)
@@ -13,7 +13,8 @@
 - `npm run build && npm run test:e2e` (약 30초) → 게임 로직·UI 변경 시
 - `npm run balance -- --check` 밸런스 기준, `npm run sim` (10분, 밸런스 덩어리에서만, 백그라운드로)
 - `npm run metrics` 용량·로딩 → `docs/metrics.md`
-- 화풍 값은 `src/render/style.ts` 한 곳. 바꾸면 `npm run build && npm run style:check` (기준 06-graphics.md 19장). 원작 참고 화면은 `docs/design/ref-needs.md` 보고 작업 시작 때 요청
+- 화풍 값(지역 빛깔·불빛)은 `src/render/style.ts` 한 곳, 2D·3D 공용. 2D 바닥 색을 바꾸면 `npm run build && npm run style:check` (06-graphics.md 19장, 2D 기록). 화풍 지표 95%·원작 도트 화면 비교(`ref-needs.md`)는 3D 기준이 아님
+- 3D 자산을 만들거나 고치기 전에 `docs/ASSETS.md` 의 방법·맡은 곳을 확인. 3D 모델을 바꾸면 `scene3d.ts` 의 `V3D`(판 번호)를 올림
 - PR·CI: `tools/gh.sh pr <제목> <본문파일>`, `tools/gh.sh merge <번호>`, `tools/gh.sh ci <브랜치>`
 - 자동 병합: `.github/workflows/automerge.yml` 이 CI 통과한 PR 을 병합하고 배포(2026-12-09 승인). 멈추려면 PR 에 `hold` 라벨
 - 시험 나눔(2026-12-11 사용자 결정): PR·배포는 `test:smoke`(새 게임 1개)까지만, 전체 `test:e2e` 는 `.github/workflows/nightly.yml` 매일 01:00 KST. 게임 로직·UI 를 바꾸면 PR 전에 로컬에서 `test:e2e` 를 돌릴 것
