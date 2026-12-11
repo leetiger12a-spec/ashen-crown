@@ -159,15 +159,19 @@ def run(src_p, tgt_p, out, cfg):
         # 기사는 칼을 손 뒤로 늘어뜨려 쥐고 KayKit 은 앞으로 세워 쥐어서, 손 회전만 옮기면 칼이 뒤나 옆을 친다
         GQ = {}
         for tb, gc in cfg.get('grip', {}).items():
-            si = Sr.idx[gc['slot']]; pi = [k for k, nd in enumerate(Sr.N) if si in nd.get('children', [])][0]
-            sq = qmul(g1[pi][0], np.array(Sr.N[si].get('rotation', [0, 0, 0, 1.]), float)); dk = qrot(yaw, qrot(sq, np.array([0, 1., 0])))
+            if 'slot' in gc:  # KayKit: 무기 자리(handslot) 의 +Y 가 칼날
+                si = Sr.idx[gc['slot']]; pi = [k for k, nd in enumerate(Sr.N) if si in nd.get('children', [])][0]
+                sq = qmul(g1[pi][0], np.array(Sr.N[si].get('rotation', [0, 0, 0, 1.]), float)); sa = [0, 1., 0]
+            else:  # Mixamo 등 무기 자리가 없는 뼈대: 원본 손 뼈 지역 축(src_axis)을 칼날로 본다
+                sq = g1[Sr.idx[gc['src_bone']]][0]; sa = gc.get('src_axis', [0, 0, 1.])
+            dk = qrot(yaw, qrot(sq, np.array(sa, float)))
             GQ[tb] = (qrot(TR[tj[tb]][0], np.array(gc['axis'], float)), dk); print('쥐는 방향', tb, '칼날 세계', np.round(dk, 2))
     for b in TB:
         if b not in M or b == 'hips' or ref: O[b] = np.array([0, 0, 0, 1.]); continue
         kk = [k for k in tkids[b] if k in M]
         dt = bdir(Tg, TR, TP, tj[b], [tj[k] for k in kk]); ds = qrot(yaw, bdir(S, SR, SP, M[b], [M[k] for k in kk]))
         O[b] = qbetween(dt, ds)
-    hs, ht = SP[M['hips']][0][1] - min(SP[i][0][1] for i in S.joints), TP[tj['hips']][0][1] - min(TP[i][0][1] for i in Tg.joints)
+    hs, ht = SP[M['hips']][0][1] - min(SP[i][0][1] for i in S.joints if i in SP), TP[tj['hips']][0][1] - min(TP[i][0][1] for i in Tg.joints)
     K = ht / hs; print('키 비율', round(K, 3))
     names = {a.get('name', f'anim{i}'): i for i, a in enumerate(S.j.get('animations', []))}
     clips = cfg.get('clips') or {n: {} for n in names}
@@ -212,6 +216,10 @@ def run(src_p, tgt_p, out, cfg):
             elif b in M:
                 D = qmul(qmul(yaw[None], qmul(GR[M[b]], qinv(SR[M[b]][0])[None])), qinv(yaw)[None])
                 G[b] = qmul(D, qmul(O[b], TR[i][0])[None])
+                gc = cfg.get('grip', {}).get(b)
+                if gc and 'src_bone' in gc:   # 사람 비율 원본(Mixamo): 칸마다 기사 칼날 축을 원본 손이 쥔 칼날 방향(src_axis)에 맞춘다
+                    want = qrot(yaw[None], qrot(GR[S.idx[gc['src_bone']]], np.repeat(np.array(gc['src_axis'], float)[None], n, 0)))
+                    G[b] = qmul(qbetween_n(qrot(G[b], np.repeat(np.array(gc['axis'], float)[None], n, 0)), want), G[b])
             else: G[b] = qmul(pw, Tg.r0[i][None])
             l = qmul(qinv(pw), G[b]); l *= np.sign(l[:, 3:4] + 1e-12); L[b] = l / np.linalg.norm(l, axis=1, keepdims=True)
         # 엉덩이 위치: 원본 변화 × 키 비율, 대상 부모 공간으로

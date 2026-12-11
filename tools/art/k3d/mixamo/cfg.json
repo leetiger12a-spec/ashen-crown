@@ -1,0 +1,10 @@
+{
+  "_note": "clips 키 = FBX 파일 이름(확장자 뺌). 사람 비율 원본이라 기준 자세(ref) 없이 뼈 방향을 그대로 맞춘다. 칼날 축 src_axis 는 대검 걷기·베기에서 두 손 사이 방향(오른손→왼손 반대)을 오른손 지역 축으로 잰 값.",
+  "clips": {
+    "great_sword_idle_4": {"as": "mx_idle_2h", "loop": true, "two_hand": 0.14},
+    "great_sword_walk": {"as": "mx_walk_2h", "loop": true, "two_hand": 0.14},
+    "great_sword_slash_3": {"as": "mx_atk_2h_a", "loop": false, "two_hand": 0.14},
+    "great_sword_slash_4": {"as": "mx_atk_2h_b", "loop": false, "two_hand": 0.14}
+  },
+  "grip": {"hand.R": {"axis": [-0.1847, 0.5244, 0.8312], "src_bone": "mixamorigRightHand", "src_axis": [0.64, 0.29, -0.71]}}
+}

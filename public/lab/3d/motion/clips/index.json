@@ -67,5 +67,39 @@
   "loop": false,
   "raise": 0.51,
   "contact": 0.737
+ },
+ "mx_idle_2h": {
+  "name": "mx_idle_2h",
+  "src": "great_sword_idle_4",
+  "fps": 30.0,
+  "n": 112,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_walk_2h": {
+  "name": "mx_walk_2h",
+  "src": "great_sword_walk",
+  "fps": 30.0,
+  "n": 42,
+  "loop": true,
+  "speed": 1.431
+ },
+ "mx_atk_2h_a": {
+  "name": "mx_atk_2h_a",
+  "src": "great_sword_slash_3",
+  "fps": 30.0,
+  "n": 56,
+  "loop": false,
+  "raise": 0.255,
+  "contact": 0.636
+ },
+ "mx_atk_2h_b": {
+  "name": "mx_atk_2h_b",
+  "src": "great_sword_slash_4",
+  "fps": 30.0,
+  "n": 55,
+  "loop": false,
+  "raise": 0.537,
+  "contact": 0.852
  }
 }
