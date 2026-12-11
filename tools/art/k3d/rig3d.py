@@ -23,7 +23,11 @@ if CF.get('shield') and os.environ.get('FILL', '1') == '1':   # 방패 구멍 �
 if os.environ.get('TEX'):   # 질감 교체(컨셉 투영 결과, tp/proj.py 의 newtex.npy: 높이×폭×4 float, 블렌더 픽셀 순서)
     import numpy as _np
     _b = next(n for n in ob.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and any(l.to_socket.name == 'Base Color' for l in n.outputs[0].links)).image
-    _b.pixels.foreach_set(_np.load(os.environ['TEX']).astype(_np.float32).ravel()); _b.update()
+    if os.environ['TEX'].endswith('.png'):   # 저장소 보관본(tp/knight_tex.png, 8비트·위아래 정상 방향) → 블렌더 픽셀 순서
+        _im = bpy.data.images.load(os.environ['TEX']); _im.colorspace_settings.name = 'Non-Color'
+        _px = _np.empty(len(_im.pixels), _np.float32); _im.pixels.foreach_get(_px)
+    else: _px = _np.load(os.environ['TEX']).astype(_np.float32).ravel()
+    _b.pixels.foreach_set(_px); _b.update()
 C0 = Vector((MS['cx'], MS['cy'], MS['floor'])); K = 1.86 / MS['height']
 T0 = lambda p: (Vector(p) - C0) * K
 LEG, HEAD, SLIM = (float(os.environ.get(k, CF.get(k, 1))) for k in ('LEG', 'HEAD', 'SLIM'))
