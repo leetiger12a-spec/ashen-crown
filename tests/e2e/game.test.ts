@@ -515,3 +515,11 @@ test('14c 장비 가속·바람걸음·둔화: 장비 1단이면 물약 1단 거
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('스킬 단추 아이콘: 기사도 data-id 가 붙는다(옛 버그)', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'knight', lv: 30 }));
+  const ids = await page.evaluate(() => { (window as any).__game.hud(); return [...document.querySelectorAll<HTMLElement>('.sk')].map(e => e.dataset.id).join(','); });
+  assert.equal(ids, 'strike,fire,spin,heal');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
