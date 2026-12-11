@@ -46,3 +46,15 @@ export function squashOf(hit: number, dead: boolean): [number, number] {
 }
 /** 04 첨탑 정예가 성났을 때 붉은 빛깔(2D 와 같은 값) */
 export const RAGE_TINT = 0xffa890;
+
+/** 칼이 닿는 순간: 내려치기 동작(rig3d.py atk 열쇠 자세)의 62~75% 사이 → 65% (게임 판정 ATK.HIT/ATK.T 와 같음) */
+export const ATK_CONTACT = .65;
+/** 칼 든 오른손이 몸 가운데서 옆으로 떨어진 거리(m, 키 1.86m 기준, knight.measure.json 손 위치) */
+export const SWORD_X = .45;
+/** 칼날이 대상 한가운데로 내려오게 돌릴 방향. 모델 앞 +z, 오른손은 -x 쪽에서 앞으로 내려침 → 그만큼 더 돌림 */
+export function aimYaw(dx: number, dz: number, side: number): number | null {
+  const d = Math.hypot(dx, dz); if (d < 1e-4) return null;
+  return Math.atan2(dx, dz) + Math.asin(Math.max(-.9, Math.min(.9, side / d)));
+}
+/** 동작을 어디서부터 틀어야 게임 판정(hitIn 초 뒤)에 칼이 닿나(ts = 재생 배속) */
+export const atkStart = (clipLen: number, hitIn: number, ts: number) => Math.max(0, clipLen * ATK_CONTACT - hitIn * ts);
