@@ -1,7 +1,7 @@
 // 3D 를 2D 와 맞추는 규칙: 지역 알갱이, 화질 단계, 30 FPS 제한, 순간이동 판정
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf } from '../../src/render3d/parity3d.ts';
+import { envOf, qualityOf, readQ, frameDue, isJump, monGlow, emberRate, squashOf, aimYaw, atkStart, SWORD_X, ATK_CONTACT } from '../../src/render3d/parity3d.ts';
 
 test('지역 알갱이: 2D 와 같은 지역에만', () => {
   assert.equal(envOf(4, 0)[0].rate, 30);
@@ -33,4 +33,21 @@ test('몬스터 몸빛·불티·눌림은 2D 와 같은 규칙', () => {
   assert.deepEqual(squashOf(0, false), [1, 1]); assert.deepEqual(squashOf(.14, true), [1, 1]);
   const [x, y] = squashOf(.14, false); assert.ok(Math.abs(x - 1.12) < 1e-9 && Math.abs(y - .9) < 1e-9);
   const [x2] = squashOf(.05, false); assert.ok(x2 > 1 && x2 < x);
+});
+
+test('공격 방향: 오른손 칼날이 대상 한가운데로 떨어지게 돈다', () => {
+  for (const [dx, dz] of [[1, 0], [0, 1], [-.7, .7], [-1.2, -.3], [.2, -1.5]]) {
+    const yaw = aimYaw(dx, dz, SWORD_X)!;
+    const lx = dx * Math.cos(yaw) - dz * Math.sin(yaw), lz = dx * Math.sin(yaw) + dz * Math.cos(yaw);   // 대상을 몸 기준으로
+    assert.ok(Math.abs(lx + SWORD_X) < 1e-9, `오른손 줄(-x) 위에 있어야: ${lx}`);
+    assert.ok(lz > 0, '대상은 앞쪽');
+  }
+  assert.equal(aimYaw(0, 0, SWORD_X), null);
+  assert.ok(Math.abs(aimYaw(0, 1, 0)!) < 1e-12);
+});
+
+test('공격 동작은 게임 판정 순간에 칼이 닿게 시작', () => {
+  assert.equal(atkStart(.917, .6 * ATK_CONTACT, .917 / .6), 0);   // 주인공: 동작을 휘두르기 길이에 맞춰 늘림 → 처음부터
+  const st = atkStart(.917, .16, 1.4); assert.ok(Math.abs(st + .16 * 1.4 - .917 * ATK_CONTACT) < 1e-9);   // 몬스터: .16초 뒤 닿게 앞부분 건너뜀
+  assert.equal(atkStart(.3, 1, 1), 0);
 });
