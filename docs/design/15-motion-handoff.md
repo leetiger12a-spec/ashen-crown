@@ -41,3 +41,9 @@
 ## 6. 게임에 넣음 (2026-12-11, 3D v19)
 - `src/render3d/mx3d.ts`(동작 읽기·칼 모양) + `scene3d.ts` `dressHero`·`tipFace`. 점검 `node tools/art/k3d/mxcheck.ts`: 칼 길이 단검 22%·장검 51%·대검 71%, 닿을 때 칼끝은 몸 정면에서 -3~8°.
 - 결정 기록 `decisions.md` 같은 날 "3D 주인공 새 동작".
+
+## 7. 궁수 활 동작 (2026-12-11, 사용자 확인 뒤 넘김)
+- 동작 파일(`public/lab/3d/motion/clips/`): 대기 `mx_bow_idle`, 걷기 `mx_bow_walk`(1.53m/초), 뛰기 `mx_bow_run`(4.83m/초), 쏘기 `mx_bow_atk`(52칸, 들기 .59 · 놓기 .71), 맞음 `mx_bow_hit`, 쓰러짐 `mx_bow_die`·`mx_bow_die_b`, 꺼내기 `mx_bow_equip`. 쏘기 조각 `mx_bow_draw`·`mx_bow_shoot` 도 있음.
+- 활은 왼손(hand.L). 궁수 GLB 의 활(오른손에 묶인 점 1467개)은 지금처럼 접고, 비교 화면 `lab.js` 의 `bowRig`(활대+시위, `pull` 로 시위를 오른손에 붙임) 같은 활을 왼손에 붙임. 방향은 `drawPose` 로 다 당긴 순간 화살 방향에서 잡음.
+- 쏘기 중에는 기사 대기·걷기와 섞지 말 것(기사 대기→쏘기 28°). 활 대기·걷기·맞음·쓰러짐을 한 묶음으로.
+- 시간: 원래 약 1.7초, 궁수 공격 간격 .7초면 약 2.4배 빠름(급해 보일 수 있음, 사용자 판단). 화살은 놓기 표지 .71 에 왼손에서 출발.

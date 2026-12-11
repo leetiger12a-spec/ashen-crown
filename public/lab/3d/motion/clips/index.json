@@ -328,5 +328,92 @@
   "loop": false,
   "raise": 0.288,
   "contact": 0.538
+ },
+ "mx_bow_idle": {
+  "name": "mx_bow_idle",
+  "src": "standing_idle_01",
+  "fps": 14.90196,
+  "n": 77,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_bow_walk": {
+  "name": "mx_bow_walk",
+  "src": "standing_walk_forward",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": 1.528
+ },
+ "mx_bow_run": {
+  "name": "mx_bow_run",
+  "src": "standing_run_forward",
+  "fps": 30.0,
+  "n": 27,
+  "loop": true,
+  "speed": 4.827
+ },
+ "mx_bow_draw": {
+  "name": "mx_bow_draw",
+  "src": "standing_draw_arrow",
+  "fps": 30.0,
+  "n": 31,
+  "loop": false,
+  "raise": 0.367,
+  "contact": 0.533
+ },
+ "mx_bow_shoot": {
+  "name": "mx_bow_shoot",
+  "src": "standing_aim_recoil",
+  "fps": 30.0,
+  "n": 22,
+  "loop": false,
+  "raise": 0.333,
+  "contact": 0.714
+ },
+ "mx_bow_hit": {
+  "name": "mx_bow_hit",
+  "src": "standing_react_small_from_front",
+  "fps": 30.0,
+  "n": 39,
+  "loop": false,
+  "raise": 0.184,
+  "contact": 0.289
+ },
+ "mx_bow_die": {
+  "name": "mx_bow_die",
+  "src": "standing_death_backward_01",
+  "fps": 30.0,
+  "n": 93,
+  "loop": false,
+  "raise": 0.207,
+  "contact": 0.565
+ },
+ "mx_bow_die_b": {
+  "name": "mx_bow_die_b",
+  "src": "standing_death_forward_01",
+  "fps": 30.0,
+  "n": 96,
+  "loop": false,
+  "raise": 0.211,
+  "contact": 0.463
+ },
+ "mx_bow_equip": {
+  "name": "mx_bow_equip",
+  "src": "standing_equip_bow",
+  "fps": 30.0,
+  "n": 28,
+  "loop": false,
+  "raise": 0.333,
+  "contact": 0.667
+ },
+ "mx_bow_atk": {
+  "name": "mx_bow_atk",
+  "src": "standing_draw_arrow+standing_aim_recoil",
+  "fps": 30.0,
+  "n": 52,
+  "loop": false,
+  "raise": 0.59,
+  "contact": 0.71
  }
 }

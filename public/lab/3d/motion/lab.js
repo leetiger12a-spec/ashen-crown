@@ -74,3 +74,60 @@ export function weaponize(o, kind) {
   }
   P.needsUpdate = true; g.computeBoundingSphere(); return o;
 }
+
+// ── 궁수(12-11 Mixamo 활 묶음): 기사 뼈 동작을 다른 모델에 입히기 + 왼손 활 ──
+/** src/render3d/mx3d.ts retarget 과 같은 계산: 뼈마다 쉬는 자세 차이를 보정, 엉덩이 위치는 엉덩이 높이 비율 */
+export function retarget(c, src, dst) {
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
+  const W = (o, n) => o.getObjectByName(n)?.getWorldQuaternion(new THREE.Quaternion()), C = {}, par = {};
+  for (const t of c.tracks) { const n = t.name.split('.')[0]; if (C[n]) continue; const a = W(src, n), b = W(dst, n); if (!a || !b) continue; C[n] = a.invert().multiply(b); par[n] = dst.getObjectByName(n).parent?.name; }
+  const hy = o => o.getObjectByName(SAN('hips')).getWorldPosition(new THREE.Vector3()).y, k = hy(dst) / Math.max(1e-3, hy(src));
+  const q = new THREE.Quaternion(), tr = c.tracks.map(t => {
+    const n = t.name.split('.')[0], v = Float32Array.from(t.values);
+    if (t.name.endsWith('.quaternion') && C[n]) { const cp = C[par[n]] ? C[par[n]].clone().invert() : new THREE.Quaternion(); for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); q.premultiply(cp).multiply(C[n]).toArray(v, i); } }
+    else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i++) v[i] *= k;
+    const T = t.clone(); T.values = v; return T;
+  });
+  const out = new THREE.AnimationClip(c.name, c.duration, tr); out.userData = { ...c.userData, speed: c.userData.speed && c.userData.speed * k }; return out;
+}
+const bigSkin = o => { let s = null; o.traverse(m => { if (m.isSkinnedMesh && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; }); return s; };
+/** 궁수 모델의 오른손에 묶인 활(손에서 .12 m 넘는 정점)과 팔에 묶인 활 줄기를 접어 숨김(mx3d.ts emptyHandGeo 와 같은 방법) */
+export function emptyHand(o) {
+  const m = bigSkin(o), g = m.geometry.clone(); m.geometry = g;
+  const P = g.attributes.position, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = m.skeleton.bones, J = n => B.findIndex(b => b.name === SAN(n));
+  const h = J('hand.R'), hp = bindPos(m, 'hand.R'), v = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h && v.fromBufferAttribute(P, i).distanceTo(hp) > .12) P.setXYZ(i, hp.x, hp.y, hp.z);
+  for (const [bn, a, b] of [['uarm.R', 'uarm.R', 'farm.R'], ['farm.R', 'farm.R', 'hand.R']]) {
+    const j = J(bn), pa = bindPos(m, a), ab = bindPos(m, b).sub(pa), L2 = ab.lengthSq();
+    for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === j) { v.fromBufferAttribute(P, i); const t = Math.min(1, Math.max(0, v.clone().sub(pa).dot(ab) / L2)); q.copy(pa).addScaledVector(ab, t); if (v.distanceTo(q) > .15) P.setXYZ(i, q.x, q.y, q.z); }
+  }
+  P.needsUpdate = true; g.computeBoundingSphere(); return o;
+}
+/** 다 당긴 순간(t 초)의 두 손: 화살 방향(오른손→왼손), 활 줄기(위쪽을 화살 방향에 수직으로) */
+export function drawPose(base, clip, t, SkeletonUtils) {
+  const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip).play(); a.time = t; mx.update(0); o.updateMatrixWorld(true);
+  const P = n => o.getObjectByName(SAN(n)).getWorldPosition(new THREE.Vector3()), L = P('hand.L'), R = P('hand.R'), arrow = L.clone().sub(R), span = arrow.length(); arrow.normalize();
+  const up = new THREE.Vector3(0, 1, 0), axis = up.clone().addScaledVector(arrow, -up.dot(arrow)).normalize();
+  return { o, L, R, arrow, axis, span, head: P('head'), chest: P('chest') };
+}
+/** 왼손 활(줄기 호 + 시위). 다 당긴 자세에서 줄기가 위아래로 서고 시위가 오른손 쪽에 오도록 왼손뼈 좌표로 맞춤.
+ *  pull(o, on): 매 칸 시위 가운데를 오른손(on) 또는 제자리로 */
+export function bowRig(base, clip, t, H, SkeletonUtils) {
+  const d = drawPose(base, clip, t, SkeletonUtils), hb = d.o.getObjectByName(SAN('hand.L')), iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const ax = d.axis.clone().applyQuaternion(iq), bk = d.arrow.clone().negate().applyQuaternion(iq);   // 손뼈 좌표: 줄기 방향, 시위 쪽(뒤)
+  const len = .78 * H, bend = .1 * len, s = hb.getWorldScale(new THREE.Vector3()).x || 1, pts = [];
+  for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1; pts.push(ax.clone().multiplyScalar(u * len / 2).addScaledVector(bk, (u * u) * bend - bend * .35)); }   // 끝이 시위 쪽으로 휜 호, 손은 줄기 가운데 조금 앞
+  const g = new THREE.Group(); g.scale.setScalar(1 / s);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .016, 5), new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: .7 })));
+  const top = pts[0], bot = pts[16], sg = new THREE.BufferGeometry().setFromPoints([top, top.clone().lerp(bot, .5), bot]);
+  const str = new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xe8e2d4 })); g.add(str); hb.updateMatrixWorld(true);
+  const mid = top.clone().lerp(bot, .5), w = new THREE.Vector3();
+  return {
+    g, tips: [top, bot],
+    pull(o, on) {   // on: 오른손 세계 위치를 시위 가운데로
+      const P = sg.attributes.position;
+      if (on) { o.getObjectByName(SAN('hand.R')).getWorldPosition(w); g.worldToLocal(w); P.setXYZ(1, w.x, w.y, w.z); } else P.setXYZ(1, mid.x, mid.y, mid.z);
+      P.needsUpdate = true;
+    },
+  };
+}
