@@ -14,9 +14,17 @@ G.FileReader ??= class { result: unknown = null; onloadend: (() => void) | null 
 const [out, ...ins] = process.argv.slice(2);
 const load = async (f: string): Promise<{ root: THREE.Object3D, clips: THREE.AnimationClip[] }> => {
   const b = readFileSync(f), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-  if (extname(f).toLowerCase() === '.fbx') { const o = new FBXLoader().parse(ab, ''); return { root: o, clips: o.animations }; }
+  if (extname(f).toLowerCase() === '.fbx') { const o = new FBXLoader().parse(fbxTrim(ab), ''); return { root: o, clips: o.animations }; }
   const g = await new GLTFLoader().parseAsync(ab, ''); return { root: g.scene, clips: g.animations };
 };
+// FBXLoader 는 꼬리말 길이를 어림해서 끝을 찾는데, 몇몇 Mixamo 파일은 꼬리말이 길어 꼬리말을 마디로 읽다 멈춘다.
+// 맨 위 마디를 끝 표시(빈 마디)까지 걸어 본문 끝을 찾고, 그 뒤를 어림 길이(176바이트)에 맞춰 자른다.
+function fbxTrim(ab: ArrayBuffer): ArrayBuffer {
+  const v = new DataView(ab); if (new TextDecoder().decode(new Uint8Array(ab, 0, 18)) !== 'Kaydara FBX Binary') return ab;
+  const big = v.getUint32(23, true) >= 7500, rd = (o: number) => big ? Number(v.getBigUint64(o, true)) : v.getUint32(o, true);
+  let o = 27; for (let e; o < ab.byteLength && (e = rd(o)) > o; o = e);
+  return o + 176 < ab.byteLength ? ab.slice(0, o + 176) : ab;
+}
 let root: THREE.Object3D | null = null; const clips: THREE.AnimationClip[] = [];
 for (const f of ins) {
   let r; try { r = await load(f); } catch (e) { console.warn(f, '읽기 실패, 건너뜀:', (e as Error).message); continue; }  // 몇몇 Mixamo FBX 는 FBXLoader 가 못 읽는다
