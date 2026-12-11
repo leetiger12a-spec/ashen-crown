@@ -494,7 +494,7 @@ test('14b 가속 물약: 마시면 버프·HUD 표시, 타 직업 물약 거부,
   assert.equal(r.h1b, 1800); assert.equal(r.keep, 1800, '긴 1단 유지');
   assert.equal(r.fury, 1, '기사 물약은 궁수가 못 마심'); assert.equal(r.h2a, 0);
   assert.equal(r.h2, 480); assert.ok(Math.abs(r.as2 - 1.4375) < 1e-9);
-  assert.match(hud, /가속 29:5\d/); assert.match(hud, /공속 7:5\d/);
+  assert.match(hud, /가속 (30:00|29:5\d)/); assert.match(hud, /공속 (8:00|7:5\d)/);   // 화면 루프가 도는 정도에 따라 0~몇 초 흐름
   assert.equal(r2.town, 0, '마을에서는 자동 사용 안 함'); assert.equal(r2.inv, 0, '진한 물약 2개 다 씀'); assert.ok(r2.auto > 0, '사냥터에서 자동 사용');
   assert.deepEqual(errs, []);
   await page.context().close();
