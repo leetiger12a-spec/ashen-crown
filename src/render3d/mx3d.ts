@@ -53,10 +53,11 @@ export async function loadMx(base: string, ver: string | number): Promise<Record
 }
 
 const domJoint = (sk: THREE.BufferAttribute, sw: THREE.BufferAttribute, i: number) => { let b = 0, w = -1; for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > w) { w = x; b = sk.getComponent(i, k); } } return b; };
-/** 뼈의 묶을 때 위치(메시 정점과 같은 좌표) */
+/** 뼈의 묶을 때 위치(메시 정점과 같은 좌표). bindMatrixInverse 는 'attached' 묶음에서 그릴 때마다 지금 세계 위치의 역으로 바뀌므로
+ *  (주인공이 맵 원점에서 멀면 수백 m 어긋나 칼이 길게 늘어났음, 3D v19) 묶을 때 그대로인 bindMatrix 를 뒤집어 씀 */
 function bindPos(m: THREE.SkinnedMesh, name: string) {
   const i = m.skeleton.bones.findIndex(b => b.name === SAN(name));
-  return new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(m.skeleton.boneInverses[i]).invert()).applyMatrix4(m.bindMatrixInverse);
+  return new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(m.skeleton.boneInverses[i]).invert()).applyMatrix4(new THREE.Matrix4().copy(m.bindMatrix).invert());
 }
 /** 칼끝 정점 번호: 오른손에 묶인 정점 중 손에서 먼 쪽(맨 끝 5% 는 떨어져 나간 점이라 뺌) */
 export function tipIndex(m: THREE.SkinnedMesh): number {
@@ -73,7 +74,7 @@ export function weaponGeo(m: THREE.SkinnedMesh, kind: BladeKind): THREE.BufferGe
   const v = new THREE.Vector3(), q = new THREE.Vector3(), wid = WIDTH[kind], ys: number[] = [];
   for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) !== h) ys.push(P.getY(i));   // 키: 칼을 뺀 정점의 높이 폭(1%~99%)
   ys.sort((a, b) => a - b); const lo = ys[Math.floor(ys.length * .01)], hi = ys[Math.floor(ys.length * .99)];
-  const tt = tip.clone().sub(hp).dot(ax), len = Math.max(.05, (BLADE[kind] * (hi - lo) - .08) / Math.max(.1, tt - .08));
+  const tt = tip.clone().sub(hp).dot(ax), len = Math.min(1, Math.max(.05, (BLADE[kind] * (hi - lo) - .08) / Math.max(.1, tt - .08)));   // 줄이기만(늘이지 않음)
   for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h) {
     v.fromBufferAttribute(P, i).sub(hp); const t = v.dot(ax); if (t < .08) continue;   // 손잡이·손은 그대로
     q.copy(ax).multiplyScalar(t); v.sub(q).multiplyScalar(wid); v.addScaledVector(ax, .08 + (t - .08) * len).add(hp); P.setXYZ(i, v.x, v.y, v.z);

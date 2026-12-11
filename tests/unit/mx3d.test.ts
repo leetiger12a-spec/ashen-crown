@@ -27,3 +27,22 @@ test('scene3d 가 새 동작을 주인공에 입힘', () => {
   assert.match(s, /loadMx\('lab\/3d\/motion\/clips\/'/);
   assert.match(s, /swingPhase\(me\.ms, me\.mk!/);
 });
+
+test('칼 줄이기는 주인공이 맵 어디에 있든 같은 길이(3D v19 휴대폰에서 칼이 수백 m 로 늘었던 것)', async () => {
+  const THREE = await import('three'), { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js'), SU = await import('three/examples/jsm/utils/SkeletonUtils.js');
+  const { weaponGeo, bladeRatio, BLADE } = await import('../../src/render3d/mx3d.ts'), { upright } = await import('../../src/render3d/upright.ts'), { readFileSync } = await import('node:fs');
+  (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
+  const b = readFileSync('public/lab/3d/knight_lo.glb'), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
+  delete j.images; delete j.textures; delete j.samplers; delete j.extensionsUsed; delete j.extensionsRequired; j.buffers = [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }];
+  for (const m of j.materials ?? []) { delete m.pbrMetallicRoughness?.baseColorTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; delete m.normalTexture; delete m.emissiveTexture; delete m.occlusionTexture; }
+  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene);
+  const o = SU.clone(g.scene); o.position.set(120, 0, 260); o.rotation.y = 1.2; o.updateMatrixWorld(true);   // 게임처럼 원점에서 멀리, 돌려 둠
+  let m: InstanceType<typeof THREE.SkinnedMesh> | null = null; o.traverse(n => { if ((n as { isSkinnedMesh?: boolean }).isSkinnedMesh) m = n as InstanceType<typeof THREE.SkinnedMesh>; });
+  const s = m as unknown as InstanceType<typeof THREE.SkinnedMesh>, g0 = s.geometry;
+  for (const k of ['dagger', 'sword', 'great'] as const) {
+    s.geometry = weaponGeo(s, k); const r = bladeRatio(s), P = s.geometry.attributes.position, v = new THREE.Vector3(); let far = 0;
+    for (let i = 0; i < P.count; i++) far = Math.max(far, v.fromBufferAttribute(P, i).length());
+    s.geometry = g0;
+    assert.ok(Math.abs(r - BLADE[k]) < .04, `${k} 칼 ${r.toFixed(2)}`); assert.ok(far < 3, `${k} 정점이 ${far.toFixed(1)}m 밖`);
+  }
+});

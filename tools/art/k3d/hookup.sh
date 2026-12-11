@@ -14,7 +14,7 @@ set -euo pipefail
 BPY=${BPY:-$HOME/bpyenv/bin/python}; LO=${LO:-14000}; MID=${MID:-42000}; OUT=$REPO/public/lab/3d
 # 이미 넣은 모델(hooked.json: id → 해시)은 다시 받지 않는다(GitHub 시험 컴퓨터는 매번 빈 상태라 work/ 가 없음)
 [ -f hooked.json ] && python3 -c "import json,os;[os.makedirs('work/'+i,exist_ok=True) or open('work/'+i+'/.sha','w').write(h+'\n') for i,h in json.load(open('hooked.json')).items()]"
-if [ $# -eq 0 ]; then mapfile -t IDS < <(./xfer.sh pull); else IDS=("$@"); fi
+if [ $# -eq 0 ]; then mapfile -t IDS < <(./xfer.sh pull); else ./xfer.sh pull >/dev/null; IDS=("$@"); fi   # id 를 줘도 전달 브랜치에서 먼저 받음(12-11 궁수: 손으로 돌렸는데 GLB 없음)
 [ ${#IDS[@]} -gt 0 ] || { echo "새 모델 없음"; exit 0; }
 info() { python3 -c "import json,sys;L={e['id']:e for e in json.load(open('convert-list.json'))['items']};e=L.get(sys.argv[1]) or sys.exit('목록에 없음: '+sys.argv[1]);print(e['kind'],e['rig'],e.get('height',1.86))" "$1"; }
 faces() { "$BPY" - "$1" <<'P' 2>/dev/null | sed -n 's/^faces //p'
