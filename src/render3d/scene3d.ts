@@ -30,6 +30,7 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, RIGGED } from './models3d';
+import { lookOf, partOf, type MobLook, type MobWep } from './mob3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
@@ -43,7 +44,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 27;
+const V3D = 28;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -55,6 +56,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
+  look?: MobLook; parts?: THREE.Object3D[]; glow?: number; lb?: THREE.Bone[]; lq?: THREE.Quaternion[];   // 몬스터 임시 겉모습(mob3d): 조각·스스로 빛·숙임 뼈(허리·가슴·머리)와 숙이기 전 자세
   held?: ReturnType<typeof heldBlade>; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
@@ -289,7 +291,7 @@ export class Scene3D {
     const sw = swingPlan(this.clipLen(u, 'atk'), hitIn, total, maxSkip); u.sw = sw; this.play(u, 'atk', .08, true, sw.ts1, sw.start);
   }
   private slowTail(u: Unit) { const a = u.ac.atk; if (!u.ms && u.cur === 'atk' && a && u.sw && a.time >= this.clipLen(u, 'atk') * ATK_CONTACT) a.timeScale = u.sw.ts2; }
-  private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c); }
+  private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c || (u.glow ?? 0)); }
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
   /** 주인공에 새 동작·칼 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았으면 예전 그대로.
@@ -323,11 +325,13 @@ export class Scene3D {
     u.face = u.bow ? u.bow.face : this.tipFace(u); u.cur = ''; this.play(u, P.dead > 0 ? 'die' : 'idle', 0, true);
   }
   /** 몸에 붙은 칼 길이 바꾸기(기사 모델: 주인공·상인·흑기사). 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양 */
-  private bladeTo(o: THREE.Object3D, kind: BladeKind) {
+  private bladeTo(o: THREE.Object3D, kind: MobWep) {
     o.traverse(n => {
       const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
-      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
-      if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
+      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<MobWep, THREE.BufferGeometry>>;
+      const mk = (k: BladeKind) => { if (!wg[k]) { const cur = m.geometry; m.geometry = g0; wg[k] = weaponGeo(m, k); m.geometry = cur; } };
+      if (kind === 'none') { mk('great'); if (!wg.none) { const cur = m.geometry; m.geometry = wg.great!; wg.none = emptyHandGeo(m); m.geometry = cur; } }   // 빈손: 방패 접은 대검 모양에서 칼까지 접음
+      else mk(kind);
       m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
     });
   }
@@ -375,7 +379,7 @@ export class Scene3D {
       let u = this.mu.get(m);
       if (!u) { const mid0 = modelOf(m.key, 'dknight'), M = this.model(mid0), mid = M ? mid0 : 'dknight'; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
-      const [sx, sy] = squashOf(m.hit, m.dead); u.o.scale.set(k * sx, k * sy, k * sx);   // 맞으면 눌림
+      const [sx, sy] = squashOf(m.hit, m.dead), wd = u.look?.wide ?? 1, tl = u.look?.tall ?? 1; u.o.scale.set(k * sx * wd, k * sy * tl, k * sx * wd);   // 맞으면 눌림, 종마다 몸 비율
       const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
@@ -387,7 +391,9 @@ export class Scene3D {
       else this.play(u, 'idle');
       u.atkA = m.atkA; this.slowTail(u);
       this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
+      if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));   // 숙이기 전 자세로(동작이 안 움직이는 뼈에 숙임이 쌓이지 않게)
       u.mx.update(dt);
+      if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
     }
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
@@ -470,11 +476,27 @@ export class Scene3D {
     this.hud.update(dt, ms, tg, P.lv, L);
   }
 
-  /** 대역 흑기사에 몬스터 종류 색을 살짝 섞음(종류 구분용) */
+  /** 대역 흑기사를 몬스터 종류마다 다르게(mob3d 표): 색·무기·스스로 빛·조각. 몸 비율·숙임은 매 칸. 전용 모델은 제 모습 그대로 */
   private dress(u: Unit, m: Mon) {
     if (u.key === m.key) return; u.key = m.key;
-    const c = new THREE.Color(m.d.col), w = u.mid !== 'dknight' && u.mid !== undefined ? new THREE.Color(1, 1, 1) : new THREE.Color(1, 1, 1).lerp(c, m.d.boss ? .15 : .35);   // 제 모델은 제 색 그대로, 대역만 몬스터 색을 입힘
+    for (const p of u.parts ?? []) p.removeFromParent(); u.parts = undefined; u.look = undefined; u.glow = 0;
+    const own = u.mid !== 'dknight' && u.mid !== undefined, L = own ? null : lookOf(m.key, m.d);
+    const w = new THREE.Color(1, 1, 1); if (L) w.lerp(new THREE.Color(m.d.col), L.k);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
+    if (!L) return;
+    u.look = L; this.bladeTo(u.o, L.w);
+    if (L.wc !== undefined || u.ht) { u.ht ??= heroTint(u.o, false); u.ht.wep.value.setHex(L.wc ?? 0xffffff); u.ht.wepK.value = L.wc !== undefined ? .7 : 0; }
+    if (L.glow) u.glow = new THREE.Color(L.glow[0]).multiplyScalar(L.glow[1]).getHex();
+    const bone = (k: string) => { let b: THREE.Bone | undefined; u.o.traverse(n => { const s = n as THREE.SkinnedMesh; if (!b && s.isSkinnedMesh && !s.userData.xr) b = s.skeleton.bones.find(x => x.name.replace(/[._]/g, '') === k); }); return b; };
+    for (const p of L.parts ?? []) { const [bn, o] = partOf(p, w), b = bone(bn); if (b) { b.add(o); (u.parts ??= []).push(o); } }
+    if (L.lean && !u.lb) u.lb = (['spine', 'chest', 'head'] as const).map(bone).filter((b): b is THREE.Bone => !!b);
+  }
+  /** 허리·가슴을 앞으로 숙이고 머리는 들어 앞을 보게(동작이 정한 자세 위에 덧씀). 몸 앞 +Z, 오른쪽 -X 라 +X 축으로 돌리면 앞으로 숙음 */
+  private leanQ = new THREE.Quaternion(); private static X = new THREE.Vector3(1, 0, 0);
+  private lean(u: Unit, a: number) {
+    const bs = u.lb; if (!bs || bs.length < 3) return;
+    u.lq = bs.map((b, i) => (u.lq?.[i] ?? new THREE.Quaternion()).copy(b.quaternion));
+    bs.forEach((b, i) => b.quaternion.premultiply(this.leanQ.setFromAxisAngle(Scene3D.X, i < 2 ? a * .5 : -a * .7)));
   }
 
   /** 바닥 전리품(2D 와 같게): 렌더 아이콘 그림을 세운 판(없으면 금화 원기둥·팔면체), 위에서 내려앉기, 생길 때 반짝, 장비는 등급 빛깔 알갱이(높을수록 많고 높게) */
