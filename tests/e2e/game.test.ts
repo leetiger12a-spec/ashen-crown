@@ -519,7 +519,22 @@ test('14c 장비 가속·바람걸음·둔화: 장비 1단이면 물약 1단 거
 test('스킬 단추 아이콘: 기사도 data-id 가 붙는다(옛 버그)', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'knight', lv: 30 }));
   const ids = await page.evaluate(() => { (window as any).__game.hud(); return [...document.querySelectorAll<HTMLElement>('.sk')].map(e => e.dataset.id).join(','); });
-  assert.equal(ids, 'strike,fire,spin,heal');
+  assert.equal(ids, 'strike,charge,spin,heal');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('기사 돌진 베기: 5칸 안 대상에게 뛰어들어 벤다(원거리 화염구 대체)', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'knight', lv: 10, mp: 200 }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    const m = S.mons.find((x: any) => x.key === 'jelly' && !x.dead); P.x = m.x - 3.5; P.y = m.y; m.st = 'idle';
+    for (let i = 0; i < 6 && S.M?.solidAt?.(P.x, P.y); i++) P.y += .5;
+    P.tgt = m; P.scd = {}; P.mp = 200;
+    const d0 = Math.hypot(m.x - P.x, m.y - P.y), ok = S.useSkill('charge');
+    return { d0, ok, d1: Math.hypot(m.x - P.x, m.y - P.y) };
+  });
+  assert.ok(r.ok, '돌진 성공'); assert.ok(r.d1 < 1.2 && r.d1 < r.d0, `거리 ${r.d0} → ${r.d1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
