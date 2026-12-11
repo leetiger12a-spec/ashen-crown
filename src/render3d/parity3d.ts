@@ -30,3 +30,19 @@ export const frameDue = (now: number, lastDraw: number, cap: number) => !cap || 
 
 /** 카메라가 따라가기엔 너무 멀리 옮겼나(순간이동·귀환·사망 부활) → 바로 옮기고 화면 잠깐 어둡게 */
 export const isJump = (dx: number, dz: number) => dx * dx + dz * dz > 8 * 8;
+
+/** 몬스터 몸빛(2D 빛 층과 같은 종류·빛깔). 없으면 null. r = 닿는 거리(m) */
+export function monGlow(key: string, boss: boolean): { c: number; r: number; a: number } | null {
+  if (key !== 'wyrm' && key !== 'imp' && key !== 'wraith' && key !== 'lich') return null;
+  return { c: key === 'wraith' ? 0x8fa8ff : key === 'lich' ? 0xb080ff : 0xff6a2a, r: boss ? 7 : 3, a: boss ? .9 : .6 };
+}
+/** 불 몬스터는 불티를 흘림(초당 개수, 2D 와 같음) */
+export const FIRE_MON = new Set(['imp', 'wyrm', 'ignar', 'pyre']);
+export const emberRate = (key: string, boss: boolean) => FIRE_MON.has(key) ? (boss ? 14 : 3) : 0;
+/** 맞은 순간 눌림(2D: 옆으로 12% 늘고 위로 10% 줄었다 돌아옴). [가로, 세로] 배율 */
+export function squashOf(hit: number, dead: boolean): [number, number] {
+  if (dead || hit <= 0) return [1, 1];
+  const k = Math.min(1, hit / .14) ** 2; return [1 + .12 * k, 1 - .1 * k];
+}
+/** 04 첨탑 정예가 성났을 때 붉은 빛깔(2D 와 같은 값) */
+export const RAGE_TINT = 0xffa890;
