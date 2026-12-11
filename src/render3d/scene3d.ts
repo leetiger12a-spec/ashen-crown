@@ -15,11 +15,12 @@ import { Fx3D } from './fx3d';
 import { Hud3D, type Label } from './hud3d';
 import { Light3D } from './light3d';
 import { Props3D } from './props3d';
+import { buildTerrain } from './terrain3d';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 4;
+const V3D = 5;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -39,13 +40,6 @@ class Ticker {
   }
 }
 
-// 타일 바닥색(지역 분위기만 맞춤, 2단계에서 2D 바닥 그림을 씌움)
-const TCOL: Record<number, number> = {
-  [Tl.G]: 0x6f8c45, [Tl.PA]: 0x9b8565, [Tl.WA]: 0x2c5873, [Tl.TR]: 0x58733a, [Tl.ST]: 0x8e897f, [Tl.WL]: 0x7d776d, [Tl.DK]: 0x46542f,
-  [Tl.AS]: 0x6b625b, [Tl.FO]: 0x4a6232, [Tl.RK]: 0x6d675f, [Tl.HS]: 0x8e897f, [Tl.DF]: 0x4b4653, [Tl.DW]: 0x36303f,
-};
-const GRASSY = new Set<number>([Tl.G, Tl.TR, Tl.DK, Tl.FO]);
-
 export class Scene3D {
   zoom = 1.0; time = 60; shake = 0; hover: Mon | null = null; hero = false;
   app: { canvas: HTMLCanvasElement; ticker: Ticker };
@@ -57,7 +51,7 @@ export class Scene3D {
   private mu = new Map<Mon, Unit>(); private free: Unit[] = [];
   private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
+  private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
   private pDead = 0; private pSwing = 0;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
@@ -108,35 +102,33 @@ export class Scene3D {
 
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
   private async buildWorld() {
-    const gp: number[] = [], gc: number[] = [], gu: number[] = [], pp: number[] = [], pc: number[] = [];
-    const c = new THREE.Color(), quad = (P_: number[], C: number[], U: number[] | null, x: number, y: number, h: number) => {
-      const xs = [x, x + 1, x + 1, x, x, x + 1], ys = [y, y, y + 1, y, y + 1, y + 1];
-      for (let i = 0; i < 6; i++) { P_.push(xs[i] * TS, h, ys[i] * TS); C.push(c.r, c.g, c.b); if (U) U.push(xs[i] * .25, ys[i] * .25); }
-    };
-    const trees: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [];
+    this.terr = await buildTerrain(this.sc);
+    const trees: THREE.Matrix4[] = [], tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [];
     const m4 = (x: number, y: number, z: number, s: number, sy: number, rot: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, sy, s));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = map[y * W + x]; if (t === Tl.VD) continue;
-      const j = .9 + hash(x, y, 7) * .2; c.setHex(TCOL[t] ?? 0x555555).multiplyScalar(j);
-      if (GRASSY.has(t)) { c.multiplyScalar(1.7); quad(gp, gc, gu, x, y, 0); } else quad(pp, pc, null, x, y, t === Tl.WA ? -.08 : 0);
       const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
       if (t === Tl.TR) trees.push(m4(cx + (hr - .5) * .3, 0, cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
       else if (t === Tl.RK) rocks.push(m4(cx, .15, cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
       else if (t === Tl.WL) walls.push(m4(cx, 0, cy, 1, 1, 0));
       else if (t === Tl.DW) dwalls.push(m4(cx, 0, cy, 1, 1, 0));
     }
-    const geo = (P_: number[], C: number[], U: number[] | null) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; };
-    const tex = await new THREE.TextureLoader().loadAsync('lab/3d/grass.webp').catch(() => null);
-    if (tex) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
-    const ground = new THREE.Mesh(geo(gp, gc, gu), new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 1 }));
-    const plain = new THREE.Mesh(geo(pp, pc, null), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }));
-    ground.receiveShadow = plain.receiveShadow = true; this.sc.add(ground, plain);
-    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true) => {
+    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0) => {
       if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
+      if (tint) { const c = new THREE.Color(); list.forEach((_, i) => im.setColorAt(i, c.setHSL(.27 + (hash(i, 3, 9) - .5) * tint, .38, .17 + hash(i, 5, 9) * .08, THREE.SRGBColorSpace))); }
       im.castShadow = shadow; im.receiveShadow = true; this.sc.add(im);
     };
-    const leaf = new THREE.MeshStandardMaterial({ color: 0x2f4a22, roughness: .9 }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
-    inst(new THREE.ConeGeometry(.55, 1.9, 7).translate(0, 1.45, 0), leaf, trees);
+    const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
+    // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
+    inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08);
+    inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08);
+    // 풀포기: 가는 잎 3장(그림자 없음, 바람 없이 고정)
+    { const P_: number[] = [], C: number[] = [], lo = new THREE.Color(0x3a5220), hi = new THREE.Color(0x9ab85a);
+      for (let k = 0; k < 3; k++) { const a = k * 2.1, dx = Math.cos(a) * .05, dz = Math.sin(a) * .05, tx = Math.cos(a + .8) * .12, tz = Math.sin(a + .8) * .12;
+        P_.push(-dx, 0, -dz, dx, 0, dz, tx, .32, tz); C.push(lo.r, lo.g, lo.b, lo.r, lo.g, lo.b, hi.r, hi.g, hi.b); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+      inst(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), tufts, false); }
     inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false);
     inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks);
     const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
@@ -208,7 +200,7 @@ export class Scene3D {
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
     this.updLoot();
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
-    this.light.update(dt, this.time, P.zone, P.x, P.y);
+    this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄

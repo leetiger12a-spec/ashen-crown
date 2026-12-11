@@ -1,0 +1,23 @@
+// 3D 땅 꼭짓점 섞기 계산(시험에서 바로 부를 수 있게 지도·three 만 불러옴)
+import * as THREE from 'three';
+import { map, W, H, Tl, hash } from '../world/map.ts';
+
+/** 칸 종류 → [바닥 그림 번호(0 풀, 1 모래, 2 흙, 3 물, 4 그림 없음), 색] */
+export const KIND: Record<number, [number, number]> = {
+  [Tl.G]: [0, 0xb2c49a], [Tl.TR]: [0, 0x94aa78], [Tl.DK]: [0, 0x7f9a66], [Tl.FO]: [4, 0x8e897f],
+  [Tl.PA]: [1, 0xa88e6a], [Tl.WA]: [3, 0x3d7090], [Tl.AS]: [2, 0x6b625b], [Tl.RK]: [2, 0x7a7266],
+  [Tl.ST]: [4, 0x8e897f], [Tl.WL]: [4, 0x7d776d], [Tl.HS]: [4, 0x8a8276], [Tl.DF]: [2, 0x55505e], [Tl.DW]: [4, 0x36303f],
+};
+
+/** 꼭짓점(gx,gy) 둘레 칸 4개의 섞임 비율·색·높이(시험에서 씀) */
+export function vertexMix(gx: number, gy: number) {
+  const w = [0, 0, 0, 0, 0], c = new THREE.Color(), col = new THREE.Color(0, 0, 0); let n = 0, h = 0;
+  for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
+    const x = gx + dx, y = gy + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const t = map[y * W + x]; if (t === Tl.VD) continue;
+    const [k, hx] = KIND[t] ?? [4, 0x555555];
+    w[k]++; c.setHex(hx).multiplyScalar(.92 + hash(x, y, 7) * .16); col.add(c); h += t === Tl.WA ? -.1 : 0; n++;
+  }
+  if (n) { for (let i = 0; i < 5; i++) w[i] /= n; col.multiplyScalar(1 / n); h /= n; }
+  return { w, col, h, n };
+}
