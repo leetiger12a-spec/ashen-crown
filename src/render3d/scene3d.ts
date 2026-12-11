@@ -35,13 +35,14 @@ import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
 import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, HERO_BOW, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, type BladeKind } from './mx3d';
+const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 23;
+const V3D = 24;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -53,7 +54,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
-  held?: { o: THREE.Group; tip: THREE.Vector3 }; wk?: BladeKind; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
+  held?: { o: THREE.Group; tip: THREE.Vector3 }; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -219,6 +220,7 @@ export class Scene3D {
     const o = SkeletonUtils.clone(M.base); o.scale.setScalar(sc);
     const mats: THREE.MeshStandardMaterial[] = [];
     o.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { const mt = (m.material as THREE.MeshStandardMaterial).clone(); if (tint !== null) mt.color = new THREE.Color(tint); m.material = mt; mats.push(mt); } });
+    if (key !== 'hero' && (M === this.KN || M === this.DK)) this.bladeTo(o, 'sword');   // 상인·흑기사 칼도 장검 길이로(사용자 12-11, 기사 칼 기준과 같음)
     const mx = new THREE.AnimationMixer(o), ac: Unit['ac'] = {};
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die', 'cast'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
     this.sc.add(o);
@@ -293,7 +295,7 @@ export class Scene3D {
    *  기사: 몸에 붙은 칼 길이를 바꿈. 다른 직업 모델(궁수 등): 기사 동작을 뼈 비틀림 맞춰 옮기고(retarget), 든 것(활)을 접고 따로 만든 칼을 쥐여 줌 */
   private dressHero() {
     const u = this.me, MX0 = this.MX, hid = this.heroId; if (!MX0) return;
-    const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;
+    const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : HERO_BOW[hid] ? 'bow' : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;
     let MX = MX0;
     if (!knight) {
       const M = this.models.get(hid); if (!M || M === 'loading') return;
@@ -305,24 +307,27 @@ export class Scene3D {
         const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry; if (!g0.userData.empty) { const cur = m.geometry; m.geometry = g0; g0.userData.empty = emptyHandGeo(m); m.geometry = cur; }
         m.geometry = g0.userData.empty as THREE.BufferGeometry; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
       });
-      u.held?.o.removeFromParent(); u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o);
-    } else {
-      // 칼 길이: 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양
-      u.o.traverse(n => {
-        const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
-        const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
-        if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
-        m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
-      });
-      u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o);
-    }
-    const st = MX_SET[setOf(kind)];
-    // 동작: 같은 묶음의 대기·걷기·칼질·맞음·쓰러짐
+      u.held?.o.removeFromParent(); u.held = undefined; u.bow?.g.removeFromParent(); u.bow = undefined;
+      if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
+      else { u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o); }
+    } else { this.bladeTo(u.o, kind as BladeKind); u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o); }
+    const st = kind === 'bow' ? MX_SET.bow : MX_SET[setOf(kind)];
+    // 동작: 같은 묶음의 대기·걷기·칼질(쏘기)·맞음·쓰러짐. 활은 기사 대기와 섞지 않게 한 묶음(15 설계서 7장). 활 주인공의 주문 동작도 쏘기
     u.mx.stopAllAction();
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die'] as const) { const c = MX[st[k]]; if (!c) continue; const a = u.mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
+    if (u.bow) { const a = u.mx.clipAction(MX[st.atk].clone()); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.cast = a; }
     const ad = MX[st.atk].userData as { raise?: number; contact?: number };
-    u.mk = { raise: ad.raise ?? .3, contact: ad.contact ?? .5 }; u.wsp = (MX[st.walk].userData as { speed?: number }).speed; u.wk = kind; u.ms = undefined; u.sw = undefined;
-    u.face = this.tipFace(u); u.cur = ''; this.play(u, P.dead > 0 ? 'die' : 'idle', 0, true);
+    u.mk = { raise: ad.raise ?? .3, contact: ad.contact ?? .5 }; u.wsp = (MX[st.walk].userData as { speed?: number }).speed; u.wk = kind; u.ms = undefined; u.sw = undefined; u.bs = undefined;
+    u.face = u.bow ? u.bow.face : this.tipFace(u); u.cur = ''; this.play(u, P.dead > 0 ? 'die' : 'idle', 0, true);
+  }
+  /** 몸에 붙은 칼 길이 바꾸기(기사 모델: 주인공·상인·흑기사). 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양 */
+  private bladeTo(o: THREE.Object3D, kind: BladeKind) {
+    o.traverse(n => {
+      const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
+      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
+      if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
+      m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
+    });
   }
   /** 칼질 닿는 순간 칼끝이 몸 기준 어느 쪽인지(라디안, 앞 0, 오른쪽 +). 몸을 그만큼 덜 돌려 칼끝이 대상에 닿게 */
   private tipFace(u: Unit): number {
@@ -344,6 +349,7 @@ export class Scene3D {
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (!me.mk && me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기
     if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }
+    else if (P.swing > 0 && me.bow) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { me.bs = { tc: P.swT * BOW_SHOT, tot: Math.max(P.swT, P.cd) }; me.bt = 0; this.play(me, 'atk', .1, true, 0, 0); } if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); }   // 활: 든 자세에서 시작해 게임 화살이 나가는 순간에 놓음
     else if (P.swing > 0 && CLS[P.cls]?.proj && me.ac.cast) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.swT)); }   // 활·마법: 시전 동작으로 쏨
     else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { if (me.mk) { me.ms = fitSwing(swingOf(WEP[P.wep?.id || 'none'] ?? WEP.sword), P.swT * ATK_CONTACT, Math.max(P.swT, P.cd)); me.mt = 0; this.play(me, 'atk', fadeOf(me.cur || 'idle', 'atk'), true, 0, 0); } else this.swing(me, P.swT * ATK_CONTACT, Math.max(P.swT, P.cd), .25); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
     else if (P.castT > 0 && me.ac.cast && !P.mv) { if (P.castT > this.pCast + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.castT)); }   // 주문(치유·강화): 시전 동작이 있는 모델만
@@ -352,10 +358,12 @@ export class Scene3D {
     else if (P.mv) this.play(me, 'walk', me.mk ? fadeOf(me.cur || 'idle', 'walk') : .15, false, me.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * spd().mv * armMv() * TS, me.wsp))) : Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv * armMv())));   // 새 동작은 발 속도로 맞춤(15 설계서 3-3)   // 갑옷 무게 이동 배율(15 설계서 3-3)도 곱해 발이 미끄러지지 않게
     else this.play(me, 'idle', me.mk ? fadeOf(me.cur || 'idle', 'idle') : .15);
     if (me.ms && me.cur === 'atk' && me.ac.atk) { me.mt = (me.mt ?? 0) + dt; me.ac.atk.time = swingPhase(me.ms, me.mk!, me.mt) * this.clipLen(me, 'atk'); }   // 새 칼질: 천천히 들고·빠르게 내려치고·닿는 순간 멈춤(게임 판정 시각에 닿음)
+    if (me.bow && me.bs && me.cur === 'atk' && me.ac.atk) { me.bt = (me.bt ?? 0) + dt; me.ac.atk.time = bowPhase(me.bt, me.bs.tc, me.bs.tot, me.mk!.raise, me.mk!.contact) * this.clipLen(me, 'atk'); }
     this.pDead = P.dead; this.pSwing = P.swing; this.pHit = P.hitT; this.pCast = P.castT;
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(me, mdx, mdz, dt);
     this.slowTail(me); this.flash(me, P.hitT > 0 ? 0x601010 : 0);
     me.mx.update(dt);
+    if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
     // 상인: 가까우면 주인공을 봄
     { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }
     // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)

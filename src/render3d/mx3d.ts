@@ -3,6 +3,7 @@
 // 동작 JSON 은 public/lab/3d/motion/clips/ (retarget.py 출력), 읽는 법은 lab/3d/motion/lab.js clipOf 와 같다.
 // 칼 길이: 변환한 기사 모델의 칼은 손에서 칼끝이 키의 약 85%라 무기마다 BLADE(키 비율)로 줄인다(lab.js weaponize 와 같은 방법).
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { WEP } from '../data/heft.ts';
 
 export type BladeKind = 'dagger' | 'sword' | 'great';
@@ -27,7 +28,10 @@ export function heroBlade(hero: string, id?: string): BladeKind {
 export const MX_SET = {
   '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', atk: 'mx_atk_1h_a', hit: 'mx_hit_1h', die: 'mx_die_1h' },
   '2h': { idle: 'mx_idle_2h', walk: 'mx_walk_2h', atk: 'mx_atk_2h_c', hit: 'mx_hit_2h', die: 'mx_die_2h' },
+  bow: { idle: 'mx_bow_idle', walk: 'mx_bow_walk', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71
 } as const;
+/** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
+export const HERO_BOW: Record<string, true> = { archer: true };
 export const MX_FILES = [...new Set(Object.values(MX_SET).flatMap(s => Object.values(s)))];
 
 /** 옮긴 동작 JSON(retarget.py) 한 개 */
@@ -151,4 +155,39 @@ export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeK
   o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l); o.scale.setScalar(1 / s);
   return { o, tip: new THREE.Vector3(0, .08 + L, 0) };
+}
+
+/** 다 당긴 순간(t 초)의 두 손: 화살 방향(오른손→왼손), 활 줄기(위쪽을 화살 방향에 수직으로). 비교 화면 lab.js drawPose 와 같음 */
+export function drawPose(base: THREE.Object3D, clip: THREE.AnimationClip, t: number) {
+  const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip).play(); a.time = t; mx.update(0); o.updateMatrixWorld(true);
+  const P = (n: string) => o.getObjectByName(SAN(n))!.getWorldPosition(new THREE.Vector3()), L = P('hand.L'), R = P('hand.R'), arrow = L.clone().sub(R); arrow.normalize();
+  const up = new THREE.Vector3(0, 1, 0), axis = up.clone().addScaledVector(arrow, -up.dot(arrow)).normalize();
+  return { o, arrow, axis };
+}
+/** 왼손 활(줄기 호 + 시위). 다 당긴 자세에서 줄기가 서고 시위가 오른손 쪽에 오도록 왼손뼈 좌표로 맞춤(lab.js bowRig 와 같음).
+ *  g 는 왼손뼈에 붙이고, pull(o, on) 은 매 칸 시위 가운데를 오른손(on) 또는 제자리로. face 는 다 당겼을 때 화살이 몸 앞에서 비껴 나가는 각(라디안, 오른쪽 +) */
+export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: number) {
+  const d = drawPose(base, clip, t), hb = d.o.getObjectByName(SAN('hand.L'))!, iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const ax = d.axis.clone().applyQuaternion(iq), bk = d.arrow.clone().negate().applyQuaternion(iq);
+  const H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y, len = .78 * H, bend = .1 * len, s = hb.getWorldScale(new THREE.Vector3()).x || 1, pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1; pts.push(ax.clone().multiplyScalar(u * len / 2).addScaledVector(bk, u * u * bend - bend * .35)); }
+  const g = new THREE.Group(); g.scale.setScalar(1 / s);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .016, 5), new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: .7 })));
+  const top = pts[0], bot = pts[16], mid = top.clone().lerp(bot, .5), sg = new THREE.BufferGeometry().setFromPoints([top, mid.clone(), bot]);
+  g.add(new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xe8e2d4 })));
+  const w = new THREE.Vector3();
+  return {
+    g, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
+    pull(o: THREE.Object3D, on: boolean) {
+      const P = sg.attributes.position as THREE.BufferAttribute;
+      if (on) { o.getObjectByName(SAN('hand.R'))!.getWorldPosition(w); g.worldToLocal(w); P.setXYZ(1, w.x, w.y, w.z); } else P.setXYZ(1, mid.x, mid.y, mid.z);
+      P.needsUpdate = true;
+    },
+  };
+}
+/** 활 쏘기 시간표: 게임은 쏘기 시작 tc 초 뒤 화살이 나감(state.ts 궁수 .12초), 다음 쏘기까지 tot 초.
+ *  활을 든 자세(raise)에서 시작해 tc 에 놓기(contact), 남은 시간에 마무리. 반환: 동작 진행(0~1) */
+export function bowPhase(t: number, tc: number, tot: number, raise: number, contact: number): number {
+  if (t < tc) return raise + t / Math.max(1e-3, tc) * (contact - raise);
+  return Math.min(1, contact + (t - tc) / Math.max(1e-3, tot - tc) * (1 - contact));
 }
