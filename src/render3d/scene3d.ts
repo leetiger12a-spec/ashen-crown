@@ -23,6 +23,9 @@ import { PT, petOn } from '../game/pet';
 import { Sky3D, camPitch } from './sky3d';
 import { Struct3D } from './struct3d';
 import { Dungeon3D } from './dungeon3d';
+import { Water3D } from './water3d';
+import { Cliff3D } from './cliff3d';
+import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
@@ -61,7 +64,7 @@ export class Scene3D {
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
-  private pDead = 0; private pSwing = 0; private sky!: Sky3D;
+  private pDead = 0; private pSwing = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
 
@@ -82,7 +85,7 @@ export class Scene3D {
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
-    new Struct3D(sc); new Dungeon3D(sc, Q); this.sky = new Sky3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산
+    new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
@@ -124,9 +127,9 @@ export class Scene3D {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = map[y * W + x]; if (t === Tl.VD) continue;
       const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
-      if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, 0, cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
       else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
-      else if (t === Tl.RK) rocks.push(m4(cx, .15, cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
+      else if (t === Tl.RK) rocks.push(m4(cx, .15 + tileH(x, y), cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
       else if (t === Tl.WL) walls.push(m4(cx, 0, cy, 1, 1, 0));
       else if (t === Tl.DW) dwalls.push(m4(cx, 0, cy, 1, 1, 0));
     }
@@ -232,7 +235,7 @@ export class Scene3D {
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
     this.cam.lookAt(this.camT);
-    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); }
+    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     this.updHud(dt, t);
   }
