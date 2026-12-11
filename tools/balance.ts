@@ -3,6 +3,7 @@
 // 가정은 docs/design/01-balance.md, 02-equipment.md 0장 참고.
 import { MD, IT, DROP } from '../src/data/defs.ts';
 import { CLS, COLS } from '../src/data/content.ts';
+import { wepTempo } from '../src/data/heft.ts';
 import { calcStats, setBonusOf, type Equip, type Gear as GearObj } from '../src/data/stats.ts';
 import { need, needV0, POT, OFFLINE, BOSS, SIM_FACTOR, huntXpMin, huntGoldMin } from '../src/data/balance.ts';
 
@@ -50,7 +51,8 @@ function statsOf(c: C, lv: number, eq: Equip, col: string[], noSet = false) {
 }
 function hunt(c: C, key: string, lv: number, eq: Equip, col: string[], noSet = false) {
   const m = MD[key], s = statsOf(c, lv, eq, col, noSet), k = CLS[c], ranged = !!k.range;
-  const hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT)), ttk = hits * k.cd;
+  const t = ranged ? 1 : wepTempo(eq.wep?.id);   // 근접은 무기 빠르기 배율: 주기 ×t, 한 번 피해 ×t (15 설계서)
+  const hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT * t)), ttk = hits * k.cd * t;
   const taken = Math.max(1, m.atk - s.def) * CRIT * (ttk / 1.4) * (ranged ? RANGED_HIT : 1);
   const per = ttk + MOVE;
   return { ttk, takenPct: taken / s.hp, xpMin: m.xp * 60 / per, goldMin: (m.gd[0] + m.gd[1]) / 2 * 60 / per, killMin: 60 / per, atk: s.atk };

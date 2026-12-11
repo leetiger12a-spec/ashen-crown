@@ -1,0 +1,1 @@
+{"walk": {"name": "walk", "src": "walk", "fps": 24.0, "n": 26, "loop": true, "speed": 1.169}, "atk": {"name": "atk", "src": "atk", "fps": 24.0, "n": 23, "loop": false, "raise": 0.545, "contact": 0.727}}
