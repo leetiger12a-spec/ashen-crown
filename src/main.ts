@@ -273,6 +273,7 @@ const skBtn = [0, 1, 2, 3].map(i => document.querySelector<HTMLElement>(`.sk.s${
 let lastQ = '', lastBuf = '';
 /** 14b 버프 표시(남은 분:초) */
 const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'] };
+const slowTxt = () => P.slowT > 0 ? `<span style="color:#9fe8ff">둔화 ${Math.ceil(P.slowT)}</span>` : '';
 function hud() {
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
@@ -280,11 +281,12 @@ function hud() {
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
   $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
-  const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('');
+  const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; }
   $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
   S.mySkills().forEach((s, i) => {
-    const b = skBtn[i], lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
+    const b = skBtn[i]; if (!b) return;   // 화면 단추는 4칸(5번째 스킬은 스킬 창·자동 시전)
+    const lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
     if (b.dataset.v !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; }
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
     b.style.setProperty('--c', (cd / s.cd * 100).toFixed(1) + '%');

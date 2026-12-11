@@ -2,7 +2,7 @@
 // k: 소모품(use) 또는 장착 칸 종류. 새 장착 칸은 여기에 추가한다 (wep 무기 · arm 방어구 · ring 반지 · neck 목걸이)
 export type ItemKind = 'use' | 'wep' | 'arm' | 'ring' | 'neck';
 export type SlotKind = Exclude<ItemKind, 'use'>;
-export interface ItemDef { n: string; k: ItemKind; col: string; price: number; desc?: string; atk?: number; def?: number; hp?: number; buf?: 'h1' | 'h2' | 'h2c'; dur?: number; cls?: string }
+export interface ItemDef { n: string; k: ItemKind; col: string; price: number; desc?: string; atk?: number; def?: number; hp?: number; buf?: 'h1' | 'h2' | 'h2c'; haste?: boolean; dur?: number; cls?: string }
 
 export const IT: Record<string, ItemDef> = {
   red: { n: '붉은 물약', k: 'use', col: '#e04848', price: 25, desc: '체력 회복' },
@@ -30,6 +30,8 @@ export const IT: Record<string, ItemDef> = {
   ring2: { n: '은빛 맹세의 반지', k: 'ring', atk: 6, col: '#eef2ff', price: 4500 },
   neck2: { n: '은빛 맹세의 목걸이', k: 'neck', def: 2, hp: 50, col: '#eef2ff', price: 3600 },
   ring3: { n: '잿불 반지', k: 'ring', atk: 10, col: '#ff7a3d', price: 12000 },
+  gale: { n: '카르각의 질풍 반지', k: 'ring', atk: 8, haste: true, col: '#ffb08a', price: 15000, desc: '1단 가속 상시' },
+  wave: { n: '세르벨의 물결 목걸이', k: 'neck', def: 5, hp: 112, haste: true, col: '#9fe8f0', price: 20000, desc: '1단 가속 상시' },
   neck3: { n: '잿불 목걸이', k: 'neck', def: 4, hp: 90, col: '#ff7a3d', price: 9600 },
   // ---- 03 2장 (드롭·퀘스트 전용, 상점 판매 안 함)
   tide: { n: '세르벨의 조류검', k: 'wep', atk: 34, col: '#6fd6e8', price: 16000 },
@@ -82,7 +84,7 @@ export const DROP: Record<string, [string, number][]> = {
   wolf: [['red', .35], ['blue', .15], ['leather', .05], ['ret', .06]], gob: [['red', .35], ['blue', .2], ['sword', .03], ['sw', .02]],
   skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05], ['ring1', .0022], ['neck1', .0022], ['haste2', .004], ['cpot', .006]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05], ['ring1', .0022], ['neck1', .0022], ['haste2', .004], ['cpot', .006]],
   imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
-  wyrm: [['ember', 1], ['sw', 1], ['sw', .6], ['sa', 1], ['plate', .4], ['ashen', .4], ['ring3', .3], ['neck3', .3]],
+  wyrm: [['ember', 1], ['sw', 1], ['sw', .6], ['sa', 1], ['plate', .4], ['ashen', .4], ['ring3', .3], ['neck3', .3], ['gale', .08]],
   ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
   dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
   lich: [['great', 1], ['plate', 1], ['ember', .5], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', .6], ['ashen', .5], ['ring3', .5], ['neck3', .5]],
@@ -95,7 +97,7 @@ export const DROP: Record<string, [string, number][]> = {
   pilgr: [['red', .55], ['blue', .4], ['tide', .02], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0024], ['neck5', .0024], ['haste2', .004], ['cpot', .006]],
   pyre: [['red', .55], ['blue', .5], ['ignw', .004], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0026], ['neck5', .0026], ['haste2', .004], ['cpot', .006]],
   ignar: [['ignw', .6], ['obsp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring5', .5], ['neck5', .5], ['tide', .5]],
-  queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5]],
+  queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5], ['wave', .08]],
 };
 export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1 };
 export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연'];

@@ -17,6 +17,8 @@ export const BAL_VER = 3;
  *  base 이동 칸/초(?spd= 로 시뮬 A/B 덮어쓰기). 1단 이동·공격 ×t1, 2단 공격 ×t2, 마법사 시전 ×cast2, 둔화 이동 ×slow(1단과 상쇄) */
 export const MOVE = { base: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('spd') || 0) || 3.5 };
 export const HASTE = { t1: 1.25, t2: 1.15, cast2: 1.2, cdM: .9, slow: .7, mvCap: 1.4, asCap: 1.5 };
+/** 14c 둔화: 물의 사제·잿불 무녀 원거리 공격이 맞으면 확률 p 로 t 초 이동 ×HASTE.slow (1단 가속과 상쇄) */
+export const SLOW = { p: .25, t: 3 };
 
 /** 물약 */
 export const POT = {

@@ -1,6 +1,6 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
-import { MD, type MonDef } from '../data/defs';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward } from '../data/balance';
+import { MD, IT, CPOT, type MonDef } from '../data/defs';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp } from './state';
 import { today } from './progress';
@@ -36,8 +36,8 @@ function startFloor(f: number) {
 function clearFloor() {
   const f = AR.floor, first = f > P.tower.best;
   if (first) {
-    P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) P.inv[sc] = (P.inv[sc] || 0) + 1;
-    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${sc === 'sw' ? '무기' : '갑옷'} 강화 주문서 1장` : ''}`, '#ffd27a');
+    P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) { P.inv[sc] = (P.inv[sc] || 0) + 1; P.inv[CPOT[P.cls]] = (P.inv[CPOT[P.cls]] || 0) + 1; }   // 14c: 5층마다 직업 물약 1개
+    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${sc === 'sw' ? '무기' : '갑옷'} 강화 주문서 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}`, '#ffd27a');
   } else hooks.msg(`${f}층 돌파 (이미 받은 보상)`, '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
   if (f >= TOWER.floors) { hooks.msg('잿불 첨탑 정상에 섰다!', '#ffb070'); leave(); return; }
@@ -57,7 +57,8 @@ export function enterRift(): boolean {
 function riftFill() { let i = 0; while (alive() < RIFT.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); } }
 function riftEnd() {
   const r = riftReward(AR.lv, AR.kills); P.gold += r.gold; gainXp(r.xp);
-  hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드`, '#ffd27a'); save();
+  const pot = AR.kills >= riftPar(AR.lv); if (pot) P.inv.haste = (P.inv.haste || 0) + 1;   // 14c: 기준 처치 달성 시 잿바람 물약 1개
+  hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드${pot ? ' · 잿바람 물약 1개' : ''}`, '#ffd27a'); save();
 }
 
 /* ---------- 공통 ---------- */

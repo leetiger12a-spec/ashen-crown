@@ -16,7 +16,7 @@ export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leathe
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
-  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean;   // cast: 시전 동작(시전 칸이 있는 직업만)
+  kind: 'melee' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
 }
 export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
@@ -31,6 +31,7 @@ export const SK: SkillDef[] = [
   { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3, cast: true },
   { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6, cast: true },
   { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4, cast: true },
+  { id: 'swift', cls: 'mage', n: '바람걸음', lv: 15, mp: 20, cd: 30, desc: '300초간 이동·공격·시전 가속(1단, 가속 물약과 겹치지 않음)', col: '#b8ffd0', kind: 'buff', mul: 0, dur: 300, buf: 'h1' },
   { id: 'royal', cls: 'lord', n: '왕의 일격', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 260% 일격', col: '#ffcf5a', kind: 'melee', mul: 2.6 },
   { id: 'cry', cls: 'lord', n: '지휘의 함성', lv: 3, mp: 12, cd: 18, desc: '10초간 공격력 25% 증가', col: '#ff6a4a', kind: 'buff', mul: .25, dur: 10 },
   { id: 'gale', cls: 'lord', n: '왕의 칼바람', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 150%', col: '#ffd9a0', kind: 'aoe', mul: 1.5, r: 2.1 },
