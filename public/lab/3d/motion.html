@@ -92,9 +92,12 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m4`)).json()); })); } } catch { DATA = null; }
-if (DATA) grp('새 동작', 'src', [['data', 'KayKit 옮김'], ...(DATA.mx_atk_2h_a ? [['mx', 'Mixamo 대검']] : []), ['code', '지금 동작 다듬기']], opts);
-if (S.src === 'mx' && !DATA?.mx_atk_2h_a) S.src = 'data';
+try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m5`)).json()); })); } } catch { DATA = null; }
+if (DATA) grp('새 동작', 'src', [['data', 'KayKit 옮김'], ...(DATA.mx_atk_2h_a ? [['mx', 'Mixamo 대검'], ['mx1', 'Mixamo 장검']] : []), ['code', '지금 동작 다듬기']], opts);
+if (S.src.startsWith('mx') && !DATA?.mx_atk_2h_a) S.src = 'data';
+// Mixamo 고르면 걷기·달리기도 그 무기의 Mixamo 동작으로(대검 달리기는 앞뒤가 어긋나 아직 뺌)
+const MX = { mx: '2h', mx1: '1h' }[S.src];
+if (MX && DATA) { DATA.kkIdle = DATA.idle; DATA.walk = DATA['mx_walk_' + MX] ?? DATA.walk; DATA.run = MX === '1h' ? DATA.mx_run_1h : null; }
 if (!DATA) S.src = 'code';
 const NEW = S.src !== 'code' && DATA ? DATA : OLD;
 const atkOf = w => (S.src !== 'code' && DATA) ? (DATA[{ dagger: 'atk_dagger', great: 'atk_2h' }[w]] ?? DATA.atk_1h ?? OLD.atk) : OLD.atk;
@@ -170,14 +173,15 @@ let tick = () => {};
 
 if (S.mode === 'atk') {
   // 지금(v11 재생 규칙) + 단검·장검·대검. 앞에 허수아비, 칼이 닿는 순간 번쩍·흔들림·먼지
-  // Mixamo 고르면: 예전 · 대검 KayKit · 대검 Mixamo 두 가지(사람 동작 잡기 자료)
-  const W8 = S.src === 'mx' ? [['old', '예전 동작', 'sword'], ['kk', '대검 KayKit', 'great'], ['mxa', '대검 Mixamo 1', 'great'], ['mxb', '대검 Mixamo 2', 'great']]
+  // Mixamo 고르면: KayKit 한 가지 + Mixamo 다섯 가지(사람 동작 잡기 자료)
+  const W8 = S.src === 'mx' ? [['kk', '대검 KayKit', 'great'], ...['a', 'b', 'c', 'd', 'f'].map((x, i) => ['mx_atk_2h_' + x, '대검 Mixamo ' + (i + 1), 'great'])]
+    : S.src === 'mx1' ? [['kk', '장검 KayKit', 'sword'], ...['a', 'b', 'c', 'e', 'f'].map((x, i) => ['mx_atk_1h_' + x, '장검 Mixamo ' + (i + 1), 'sword'])]
     : [['old', '예전 동작', 'sword'], ['dagger', '단검', 'dagger'], ['sword', '장검(한손)', 'sword'], ['great', '대검(양손)', 'great']];
-  const MXC = { kk: DATA?.atk_2h, mxa: DATA?.mx_atk_2h_a, mxb: DATA?.mx_atk_2h_b };
+  const MXC = k => k === 'kk' ? atkOf(S.src === 'mx' ? 'great' : 'sword') : DATA?.[k];
   const yaw = .9;   // 허수아비 쪽(오른쪽 앞, 칼 궤적이 잘 보임)
   W8.forEach(([k, t, w], i) => {
     // 닿는 순간 칼끝이 몸 어느 쪽에 있는지 재서, 그쪽이 허수아비를 보게 몸을 돌리고 칼끝 닿는 거리에 세움
-    const src = k === 'old' ? base : baseOf(w), clip = k === 'old' ? OLD.atk : MXC[k] ?? atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
+    const src = k === 'old' ? base : baseOf(w), clip = k === 'old' ? OLD.atk : MX ? MXC(k) : atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
     const s = strikeOf(src, clip, k === 'old' ? GAME.contact : m.contact, SkeletonUtils), r = Math.min(1.6, Math.max(.75, s.reach * .8));
     const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, t, src); u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 }));
@@ -191,7 +195,7 @@ if (S.mode === 'atk') {
       sw = swingOf(WEP[w]); if (S.fit) { const k = wepTempo(w); sw = fitSwing(sw, GAME.swT * GAME.contact * k, Math.max(GAME.swT, GAME.cd) * k); }   // 게임: 무기 빠르기 배율 k
       u.line = `들기 ${sw.wind.toFixed(2)} · 내려치기 ${sw.strike.toFixed(2)}\n멈춤 ${sw.hold.toFixed(2)} · 회수 ${sw.rec.toFixed(2)}초`;
     }
-    u.idle = k === 'old' ? OLD.idle : k.startsWith('mx') ? DATA.mx_idle_2h ?? clipNew('idle') : clipNew('idle'); u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', u.idle, 0);
+    u.idle = k === 'old' ? OLD.idle : k.startsWith('mx') ? DATA['mx_idle_' + MX] : MX ? DATA.kkIdle : clipNew('idle'); u.clip = clip; u.m = m; u.sw = sw; u.hit = false; to(u, 'idle', u.idle, 0);
     U.push(u);
   });
   const gap = .7;   // 칼질 사이 쉬는 시간
@@ -269,7 +273,7 @@ msg.textContent = '';
 
 // FPS·정보
 const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
-infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (S.src === 'mx' ? '\n새 동작: Mixamo 사람 동작(대검)을 기사 뼈에 옮김' : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
 let frames = 0, acc = 0, last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;
