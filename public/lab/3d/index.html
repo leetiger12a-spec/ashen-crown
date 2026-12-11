@@ -35,7 +35,29 @@ const P = new URLSearchParams(location.search);
 const S = { m: +(P.get('m') ?? 10), q: P.get('q') || 'lo', sh: P.get('sh') !== '0', pr: +(P.get('pr') || 0), cam: P.get('cam') || 'p' };
 const DPR = S.pr ? S.pr : Math.min(window.devicePixelRatio, 3);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// 아래 단추: 바꾸면 주소가 바뀌고 다시 불러옴(같은 조건으로 다시 재기 쉬움)
+const bar = document.getElementById('bar');
+const go = (k, v) => { const p = new URLSearchParams(location.search); p.set(k, v); location.search = p.toString(); };
+const grp = (label, k, opts) => {
+  const s = document.createElement('span'); s.textContent = label; bar.append(s);
+  for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'sh' ? +S.sh : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); bar.append(b); }
+};
+grp('몬스터', 'm', [[0, '0'], [5, '5'], [10, '10'], [20, '20'], [40, '40']]);
+grp('품질', 'q', [['lo', '낮음'], ['mid', '중간']]);
+grp('그림자', 'sh', [[1, '켬'], [0, '끔']]);
+grp('해상도', 'pr', [[1, '1x'], [2, '2x'], [0, '기기']]);
+grp('시점', 'cam', [['p', '원근'], ['o', '게임']]);
+
+const msg = document.getElementById('msg');
+// 오류가 나면 화면에 바로 보이게(휴대폰에서는 콘솔을 볼 수 없음)
+const showErr = t => { msg.style.color = '#f99'; msg.textContent = t; };
+addEventListener('error', e => showErr('오류: ' + (e.message || e.error)));
+addEventListener('unhandledrejection', e => showErr('오류: ' + (e.reason?.message || e.reason)));
+
+
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { showErr('이 브라우저에서 WebGL(3D 그리기)을 켤 수 없습니다: ' + e.message); throw e; }
 renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = S.sh; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -69,7 +91,6 @@ const ACT = ['idle', 'walk', 'atk', 'hit', 'die'];
 const R = 12;   // 돌아다니는 범위(반지름 m)
 const units = [];
 let hero = null;
-const msg = document.getElementById('msg');
 
 new GLTFLoader().load(`knight_${S.q}.glb`, g => {
   msg.remove();
@@ -144,18 +165,6 @@ renderer.setAnimationLoop(() => {
 });
 addEventListener('resize', () => { const a = innerWidth / innerHeight; camP.aspect = a; camP.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fitO(); });
 
-// 아래 단추: 바꾸면 주소가 바뀌고 다시 불러옴(같은 조건으로 다시 재기 쉬움)
-const bar = document.getElementById('bar');
-const go = (k, v) => { const p = new URLSearchParams(location.search); p.set(k, v); location.search = p.toString(); };
-const grp = (label, k, opts) => {
-  const s = document.createElement('span'); s.textContent = label; bar.append(s);
-  for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'sh' ? +S.sh : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); bar.append(b); }
-};
-grp('몬스터', 'm', [[0, '0'], [5, '5'], [10, '10'], [20, '20'], [40, '40']]);
-grp('품질', 'q', [['lo', '낮음'], ['mid', '중간']]);
-grp('그림자', 'sh', [[1, '켬'], [0, '끔']]);
-grp('해상도', 'pr', [[1, '1x'], [2, '2x'], [0, '기기']]);
-grp('시점', 'cam', [['p', '원근'], ['o', '게임']]);
 </script>
 </body>
 </html>
