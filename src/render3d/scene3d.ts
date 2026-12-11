@@ -31,6 +31,7 @@ import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, RIGGED } from './models3d';
 import { lookOf, partOf, type MobLook, type MobWep } from './mob3d';
+import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
 import { MOVE } from '../data/balance';
@@ -44,7 +45,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 28;
+const V3D = 29;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -91,6 +92,7 @@ export class Scene3D {
   private vign!: HTMLDivElement;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
+  private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
   private pDead = 0; private pSwing = 0; private pHit = 0; private pCast = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
@@ -109,6 +111,7 @@ export class Scene3D {
     // 순간이동·귀환 때 잠깐 어둡게(카메라가 지도를 가로질러 날지 않게)
     this.vign = document.createElement('div'); this.vign.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%);opacity:.55'; this.over.append(this.vign);   // 화면 가장자리 어둡게(2D 와 같게 밤엔 더 짙게)
     this.fade = document.createElement('div'); this.fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s'; this.over.append(this.fade);
+    this.banner = document.createElement('div'); this.banner.style.cssText = 'position:absolute;left:0;right:0;top:17%;text-align:center;font:700 26px serif;letter-spacing:.18em;color:#f3d9a0;text-shadow:0 0 12px #000,0 2px 4px #000;opacity:0;pointer-events:none'; this.over.append(this.banner);   // 보스 등장 이름
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
     this.setQuality(readQ(globalThis.localStorage), false);
@@ -354,7 +357,9 @@ export class Scene3D {
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (!me.mk && !me.bow && me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기
-    if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }
+    if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }   // 사망: Mixamo 사망 동작으로 쓰러져 누운 채 머묾
+    else if (this.pDead > 0 && me.ac.die) { const L = this.clipLen(me, 'die'); this.play(me, 'die', 0, true, riseRate(L), L); this.rise = RISE_T; this.fx.rise(P.x, P.y); }   // 부활: 같은 동작을 거꾸로 재생해 일어섬 + 빛기둥
+    else if (this.rise > 0 && me.cur === 'die' && !P.mv && !(P.swing > 0) && !(P.castT > 0)) this.rise -= dt;   // 일어서는 중(움직이거나 공격하면 바로 끊음)
     else if (P.swing > 0 && me.bow) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { me.bs = { tc: P.swT * BOW_SHOT, tot: Math.max(P.swT, P.cd) }; me.bt = 0; this.play(me, 'atk', .1, true, 0, 0); } if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); }   // 활: 든 자세에서 시작해 게임 화살이 나가는 순간에 놓음
     else if (P.swing > 0 && CLS[P.cls]?.proj && me.ac.cast) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.swT)); }   // 활·마법: 시전 동작으로 쏨
     else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { if (me.mk) { me.ms = fitSwing(swingOf(WEP[P.wep?.id || 'none'] ?? WEP.sword), P.swT * ATK_CONTACT, Math.max(P.swT, P.cd)); me.mt = 0; this.play(me, 'atk', fadeOf(me.cur || 'idle', 'atk'), true, 0, 0); } else this.swing(me, P.swT * ATK_CONTACT, Math.max(P.swT, P.cd), .25); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
@@ -376,6 +381,7 @@ export class Scene3D {
     for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
     for (const m of mons) {
       if ((m.dead && m.die > 1.6) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR) continue;
+      if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase', done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = m.d.n; } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
       let u = this.mu.get(m);
       if (!u) { const mid0 = modelOf(m.key, 'dknight'), M = this.model(mid0), mid = M ? mid0 : 'dknight'; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
@@ -415,10 +421,13 @@ export class Scene3D {
     this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
-    if (isJump(x - this.camT.x, z - this.camT.z)) { this.camT.set(x, 1, z); this.fade.style.transition = 'none'; this.fade.style.opacity = '1'; requestAnimationFrame(() => { this.fade.style.transition = 'opacity .35s'; this.fade.style.opacity = '0'; }); }
-    else this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
+    this.clk += dt; let tx = x, tz = z, back = 1;
+    if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + BOSS_CAM.back * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
+    this.bk += (back - this.bk) * Math.min(1, dt * 5);
+    if (isJump(tx - this.camT.x, tz - this.camT.z)) { this.camT.set(tx, 1, tz); this.fade.style.transition = 'none'; this.fade.style.opacity = '1'; requestAnimationFrame(() => { this.fade.style.transition = 'opacity .35s'; this.fade.style.opacity = '0'; }); }
+    else this.camT.lerp(this.v.set(tx, 1, tz), Math.min(1, dt * 8));
     this.updAmb(dt);
-    const dist = 17 / this.zoom; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
+    const dist = 17 / this.zoom * this.bk; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
     // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
