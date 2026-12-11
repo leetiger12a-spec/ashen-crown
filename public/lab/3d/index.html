@@ -97,7 +97,7 @@ const ldr = new GLTFLoader(), load = f => new Promise((ok, no) => ldr.load(f, ok
 let nDk = 0;
 Promise.all([load(`knight_${S.q}.glb`), S.m && S.dk ? load(`dknight_${S.q}.glb`) : null]).then(([g, gd]) => {
   msg.remove();
-  const prep = g => { if (!g) return null; g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } }); return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) }; };
+  const prep = g => { if (!g) return null; g.scene.getObjectByName('rig')?.quaternion.identity(); /* 뿌리에 남은 die 기울기(-35°) 제거(src/render3d/upright.ts) */ g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; o.frustumCulled = false; } }); return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) }; };
   const KN = prep(g), DK = prep(gd);
   const make = (tint, sc, M = KN) => {
     const { base, clips } = M;
