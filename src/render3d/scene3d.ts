@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals } from '../world/map';
 import { IT } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, type Mon, type Fx } from '../game/state';
+import { P, NPC, mons, loots, proj, moving, spd, fx, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -36,7 +36,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 13;
+const V3D = 14;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
@@ -226,8 +226,9 @@ export class Scene3D {
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
   update(dt: number) {
-    if (!this.me) return;
+    if (!this.me) { fx.length = 0; return; }   // 불러오는 중 쌓인 효과는 버림(한꺼번에 터지지 않게)
     this.time += dt;
+    if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
     // 주인공
     this.heroModel();
     const me = this.me, x = P.x * TS, z = P.y * TS;
