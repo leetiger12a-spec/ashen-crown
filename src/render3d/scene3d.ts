@@ -30,13 +30,14 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf } from './models3d';
-import { CLS } from '../data/content';
+import { CLS, GRADE } from '../data/content';
+import { iconUrl } from '../render/icons';
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 15;
+const V3D = 16;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
@@ -70,7 +71,7 @@ export class Scene3D {
   private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
   private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight';
-  private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
+  private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
   private mglow: Src[] = [0, 1, 2].map(() => ({ x: 0, y: 0, h: 1.2, c: 0, r: 3, a: 0, night: false, flick: 0 }));
@@ -136,16 +137,23 @@ export class Scene3D {
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
   private async buildWorld() {
     setAssetVer(V3D); this.terr = await buildTerrain(this.sc);
-    const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [];
+    const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [], ruins: THREE.Matrix4[] = [], pillars: THREE.Matrix4[] = [];
     const m4 = (x: number, y: number, z: number, s: number, sy: number, rot: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, sy, s));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = map[y * W + x]; if (t === Tl.VD) continue;
       const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
-      if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      const zz = t === Tl.TR ? zoneAt(x, y) : -1, toGrass = t === Tl.TR && (zz < 2 ? hash(x, y, 33) < STYLE.veg.fieldTreeToGrass : zz === 2 && hash(x, y, 33) < STYLE.veg.forestTreeToGrass);   // 2D 와 같게 나무 칸 일부는 풀 덤불(들판 45%·숲 30%)
+      if (toGrass) for (let k = 0; k < 3; k++) tufts.push(m4(x + .1 + hash(x, y, 11 + k) * .8, tileH(x, y), y + .1 + hash(x, y, 21 + k) * .8, .9 + hash(x, y, 31 + k) * .6, .8 + hash(x, y, 41 + k) * .9, hash(x, y, 51 + k) * 6.28));
+      else if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
       else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
       else if (t === Tl.RK) rocks.push(m4(cx, .15 + tileH(x, y), cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
-      else if (t === Tl.WL) walls.push(m4(cx, 0, cy, 1, 1, 0));
-      else if (t === Tl.DW) dwalls.push(m4(cx, 0, cy, 1, 1, 0));
+      else if (t === Tl.WL || t === Tl.DW) {   // 벽 종류(2D 와 같은 구분): 마을 성벽 / 2장 외곽 무너진 기둥 / 폐허 6종 높이 / 수몰 왕궁 홀 기둥 / 던전 벽 4종 높이
+        const z = zoneAt(x, y), h = hash(x, y, 31);
+        if (t === Tl.WL && z === 0) walls.push(m4(cx, 0, cy, 1, 1.7, 0));
+        else if ((t === Tl.WL && z === 6) || (t === Tl.DW && z === 7 && y >= 158 && x > 6 && x < W - 7)) pillars.push(m4(cx, 0, cy, 1, t === Tl.DW ? 2.7 : 1.1 + h * 1.4, h * 6.28));
+        else if (t === Tl.WL) ruins.push(m4(cx + (h - .5) * .12, 0, cy + (hash(x, y, 32) - .5) * .12, .82 + h * .18, [.55, .8, 1.05, 1.3, 1.55, .7][Math.floor(h * 6)], (h - .5) * .5));
+        else dwalls.push(m4(cx, 0, cy, 1, [2.0, 2.2, 2.4, 2.6][Math.floor(h * 4)], 0));
+      }
     }
     const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc) => {
       if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
@@ -168,8 +176,10 @@ export class Scene3D {
       inst(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), tufts, false); }
     slot(this.sc, 'rock', rocks, g => inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks, true, 0, g));
     const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
-    inst(box(1.6), new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }), walls);
-    inst(box(2.2), new THREE.MeshStandardMaterial({ color: 0x3e3848, roughness: .9 }), dwalls);
+    inst(box(1), new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }), walls);
+    inst(box(1), new THREE.MeshStandardMaterial({ color: 0x7d766c, roughness: 1, flatShading: true }), ruins);
+    inst(new THREE.CylinderGeometry(.3, .38, 1, 10).translate(0, .5, 0), new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: .9 }), pillars);
+    inst(box(1), new THREE.MeshStandardMaterial({ color: 0x3e3848, roughness: .9 }), dwalls);
   }
 
   private static prep(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model {
@@ -317,7 +327,7 @@ export class Scene3D {
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
     this.updPet(dt);
-    this.updLoot();
+    this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
@@ -388,19 +398,32 @@ export class Scene3D {
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
   }
 
-  private updLoot() {
+  /** 바닥 전리품(2D 와 같게): 렌더 아이콘 그림을 세운 판(없으면 금화 원기둥·팔면체), 위에서 내려앉기, 생길 때 반짝, 장비는 등급 빛깔 알갱이(높을수록 많고 높게) */
+  private updLoot(dt: number) {
     const seen = new Set<number>();
     for (const l of loots) {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const gold = !l.id, col = gold ? 0xe8c15a : new THREE.Color(IT[l.id!]?.col ?? '#cccccc').getHex();
-        o = new THREE.Mesh(gold ? new THREE.CylinderGeometry(.14, .14, .05, 12) : new THREE.OctahedronGeometry(.16), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, metalness: .5, roughness: .4 }));
-        o.castShadow = true; this.sc.add(o); this.lu.set(l.uid, o);
+        const id = l.id ?? 'gold', url = iconUrl(id);
+        if (url) {
+          let t = this.icoT.get(id); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(id, t); }
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .3, transparent: true })); sp.center.set(.5, .15); sp.scale.setScalar(l.id ? .62 : .5); o = sp;
+        } else {
+          const gold = !l.id, col = gold ? 0xe8c15a : new THREE.Color(IT[l.id!]?.col ?? '#cccccc').getHex();
+          const m = new THREE.Mesh(gold ? new THREE.CylinderGeometry(.14, .14, .05, 12) : new THREE.OctahedronGeometry(.16), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .35, metalness: .5, roughness: .4 }));
+          m.castShadow = true; m.userData.spin = true; o = m;
+        }
+        this.sc.add(o); this.lu.set(l.uid, o);
+        this.fx.emit(l.x, l.y, .3, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true });
       }
-      o.position.set(l.x * TS, .25 + Math.sin(this.time * 3 + l.uid) * .06, l.y * TS); o.rotation.y = this.time * 2 + l.uid;
+      const drop = Math.max(0, 1 - l.t * 3) * .9;   // 떨어질 때 위에서 내려앉기(2D 20px)
+      o.position.set(l.x * TS, (o.userData.spin ? .25 : .02) + drop + Math.sin(this.time * 4 + l.uid) * .03, l.y * TS);
+      if (o.userData.spin) o.rotation.y = this.time * 2 + l.uid;
+      const g = l.g || 0;
+      if (l.id && IT[l.id]?.k !== 'use' && Math.random() < dt * (3 + g * 4)) this.fx.emit(l.x + (Math.random() - .5) * .3, l.y + (Math.random() - .5) * .3, .2, { c: new THREE.Color(GRADE[g].c).getHex(), spd: 6, up: 20 + g * 12, life: .8, size: .12 + g * .03 });
     }
-    for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); this.lu.delete(id); }
+    for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); const m = o as THREE.Mesh; if (!(o as THREE.Sprite).isSprite) m.geometry.dispose(); (m.material as THREE.Material).dispose(); this.lu.delete(id); }
   }
 
   /** 화면 좌표 → 3D 위치(픽셀) */
