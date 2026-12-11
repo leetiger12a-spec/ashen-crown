@@ -33,7 +33,9 @@ export class Water3D {
       if (!near) continue;   // 물 칸 + 둘레 1칸(물가 밑까지 이어지게)
       const b = pos.length / 3;
       for (const [vx, vy] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) {
-        pos.push(vx, WATER_Y, vy); deep.push((dep(vx - 1, vy - 1) + dep(vx, vy - 1) + dep(vx - 1, vy) + dep(vx, vy)) / 12);
+        // 다리 밑(길이 물을 지나는 칸)은 땅 그물이 모래 높이 0 이라 물면을 다리 판 바로 아래(0.012)로 올려 물이 보이게
+        const br = [[vx - 1, vy - 1], [vx, vy - 1], [vx - 1, vy], [vx, vy]].some(([tx, ty]) => tx >= 0 && ty >= 0 && tx < W && ty < H && map[ty * W + tx] === Tl.PA && origWater(tx, ty));
+        pos.push(vx, br ? .012 : WATER_Y, vy); deep.push((dep(vx - 1, vy - 1) + dep(vx, vy - 1) + dep(vx - 1, vy) + dep(vx, vy)) / 12);
       }
       idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
     }
