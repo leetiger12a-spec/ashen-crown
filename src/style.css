@@ -130,6 +130,8 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .ic.scroll { inset: 14px 7px; border-radius: 3px; background: linear-gradient(90deg, #a8946a, #f4e9cc 30%, #f4e9cc 70%, #a8946a); transform: rotate(-20deg) }
 
 /* ---- 경험치(맨 아래) ---- */
+.bufs { display: flex; gap: 6px; min-height: 0; font: 400 calc(var(--u) * 11px) 'Black Han Sans', sans-serif; text-shadow: 0 1px 2px #000 }
+.bufs:empty { display: none }
 .expb { left: 0; right: 0; bottom: 0; height: calc(5px + var(--sb) * 0); background: #000c }
 .expb i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe48a, #b8862a); box-shadow: 0 0 8px #ffd27a88; transition: width .3s }
 .expb span { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font: 400 11px 'Black Han Sans', sans-serif; color: #ffe9b0; text-shadow: 0 1px 2px #000, 0 0 4px #000 }

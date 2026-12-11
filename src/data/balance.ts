@@ -16,7 +16,7 @@ export const BAL_VER = 3;
 /** 14 속도 체계(docs/design/14-speed.md): 기본은 느리게, 빠름은 물약·장비·스킬로.
  *  base 이동 칸/초(?spd= 로 시뮬 A/B 덮어쓰기). 1단 이동·공격 ×t1, 2단 공격 ×t2, 마법사 시전 ×cast2, 둔화 이동 ×slow(1단과 상쇄) */
 export const MOVE = { base: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('spd') || 0) || 3.5 };
-export const HASTE = { t1: 1.25, t2: 1.15, cast2: 1.2, slow: .7, mvCap: 1.4, asCap: 1.5 };
+export const HASTE = { t1: 1.25, t2: 1.15, cast2: 1.2, cdM: .9, slow: .7, mvCap: 1.4, asCap: 1.5 };
 
 /** 물약 */
 export const POT = {

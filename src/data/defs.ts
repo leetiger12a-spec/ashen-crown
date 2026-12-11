@@ -2,7 +2,7 @@
 // k: 소모품(use) 또는 장착 칸 종류. 새 장착 칸은 여기에 추가한다 (wep 무기 · arm 방어구 · ring 반지 · neck 목걸이)
 export type ItemKind = 'use' | 'wep' | 'arm' | 'ring' | 'neck';
 export type SlotKind = Exclude<ItemKind, 'use'>;
-export interface ItemDef { n: string; k: ItemKind; col: string; price: number; desc?: string; atk?: number; def?: number; hp?: number }
+export interface ItemDef { n: string; k: ItemKind; col: string; price: number; desc?: string; atk?: number; def?: number; hp?: number; buf?: 'h1' | 'h2' | 'h2c'; dur?: number; cls?: string }
 
 export const IT: Record<string, ItemDef> = {
   red: { n: '붉은 물약', k: 'use', col: '#e04848', price: 25, desc: '체력 회복' },
@@ -10,6 +10,13 @@ export const IT: Record<string, ItemDef> = {
   ret: { n: '귀환 주문서', k: 'use', col: '#d8c8a0', price: 60, desc: '즉시 마을로 귀환' },
   sw: { n: '무기 강화 주문서', k: 'use', col: '#e8c15a', price: 320, desc: '무기 +1 · +6부터는 실패 시 증발' },
   sa: { n: '갑옷 강화 주문서', k: 'use', col: '#7fd0e8', price: 260, desc: '갑옷 +1 · +4부터는 실패 시 증발' },
+  // ---- 14b 가속 물약(docs/design/14-speed.md 3-2·3-4·3-6). 1단(h1) 이동·공격 ×1.25, 2단(h2) 공격 ×1.15, 마법사(h2c) 시전 ×1.2·재사용 ×0.9
+  haste: { n: '잿바람 물약', k: 'use', col: '#c9d6a0', price: 180, desc: '5분간 이동·공격 속도 +25%', buf: 'h1', dur: 300 },
+  haste2: { n: '진한 잿바람 물약', k: 'use', col: '#a8c070', price: 950, desc: '30분간 이동·공격 속도 +25%', buf: 'h1', dur: 1800 },
+  fury: { n: '투지의 물약', k: 'use', col: '#e0704a', price: 260, desc: '기사 전용 · 5분간 공격 속도 +15%', buf: 'h2', dur: 300, cls: 'knight' },
+  dew: { n: '숲의 이슬', k: 'use', col: '#7fe0a0', price: 300, desc: '요정 궁수 전용 · 8분간 공격 속도 +15%', buf: 'h2', dur: 480, cls: 'archer' },
+  blood: { n: '왕가의 피', k: 'use', col: '#c0304a', price: 380, desc: '군주 전용 · 10분간 공격 속도 +15%', buf: 'h2', dur: 600, cls: 'lord' },
+  calm: { n: '명상의 물약', k: 'use', col: '#9a8ae0', price: 260, desc: '마법사 전용 · 5분간 시전 속도 +20%, 스킬 재사용 -10%', buf: 'h2c', dur: 300, cls: 'mage' },
   dagger: { n: '녹슨 단검', k: 'wep', atk: 3, col: '#b8a9a0', price: 60 },
   sword: { n: '기사의 장검', k: 'wep', atk: 8, col: '#cfdbe6', price: 900 },
   great: { n: '은빛 대검', k: 'wep', atk: 15, col: '#eef2ff', price: 3000 },
@@ -35,7 +42,9 @@ export const IT: Record<string, ItemDef> = {
   ring5: { n: '근원의 반지', k: 'ring', atk: 18, col: '#ff9a3a', price: 32000 },
   neck5: { n: '근원의 목걸이', k: 'neck', def: 8, hp: 180, col: '#ff9a3a', price: 26000 },
 };
-export const SHOP = ['red', 'blue', 'ret', 'sw', 'sa', 'leather', 'sword', 'chain'];
+export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'leather', 'sword', 'chain'];
+/** 직업 2단 물약(14b) */
+export const CPOT: Record<string, string> = { knight: 'fury', archer: 'dew', lord: 'blood', mage: 'calm' };
 
 export interface MonDef {
   n: string; lv: number; hp: number; atk: number; def: number; xp: number; gd: [number, number];
@@ -67,23 +76,24 @@ export const MD: Record<string, MonDef> = {
   ignar: { n: '잿불의 근원 이그나르', lv: 50, hp: 16000, atk: 150, def: 54, xp: 50000, gd: [7000, 10000], spd: 1.4, sz: 30, col: '#ff5a2a', agg: true, z: 10, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xff8060, sc: 1.2 },   // fly: 세르벨과 같이 제자리(이동 판정이 지상 y<79 에서만 열림),
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
+/** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
 export const DROP: Record<string, [string, number][]> = {
   jelly: [['red', .25]], rat: [['red', .3], ['dagger', .04], ['ret', .04]],
   wolf: [['red', .35], ['blue', .15], ['leather', .05], ['ret', .06]], gob: [['red', .35], ['blue', .2], ['sword', .03], ['sw', .02]],
-  skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05], ['ring1', .0022], ['neck1', .0022]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05], ['ring1', .0022], ['neck1', .0022]],
-  imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06], ['ring2', .0026], ['neck2', .0026]],
+  skel: [['red', .4], ['blue', .25], ['chain', .03], ['sw', .04], ['sa', .05], ['ring1', .0022], ['neck1', .0022], ['haste2', .004], ['cpot', .006]], wraith: [['blue', .35], ['red', .3], ['great', .02], ['sw', .05], ['sa', .05], ['ring1', .0022], ['neck1', .0022], ['haste2', .004], ['cpot', .006]],
+  imp: [['red', .4], ['blue', .3], ['plate', .02], ['sw', .06], ['sa', .06], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
   wyrm: [['ember', 1], ['sw', 1], ['sw', .6], ['sa', 1], ['plate', .4], ['ashen', .4], ['ring3', .3], ['neck3', .3]],
-  ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .0026], ['neck2', .0026]],
-  dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .0026], ['neck2', .0026]],
+  ghoul: [['red', .45], ['blue', .3], ['great', .03], ['plate', .025], ['sw', .07], ['sa', .07], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
+  dknight: [['red', .45], ['blue', .35], ['great', .04], ['plate', .04], ['chain', .05], ['sw', .08], ['sa', .08], ['ring2', .0026], ['neck2', .0026], ['haste2', .004], ['cpot', .006]],
   lich: [['great', 1], ['plate', 1], ['ember', .5], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', .6], ['ashen', .5], ['ring3', .5], ['neck3', .5]],
-  leech: [['red', .45], ['blue', .35], ['sw', .08], ['sa', .08], ['ring3', .0022], ['neck3', .0022]],
-  golem: [['red', .45], ['blue', .35], ['ashen', .02], ['sw', .09], ['sa', .1], ['ring3', .0024], ['neck3', .0024]],
-  drown: [['red', .5], ['blue', .35], ['ember', .02], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0024], ['neck4', .0024]],
-  priest: [['red', .5], ['blue', .45], ['tide', .004], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0026], ['neck4', .0026]],
-  scale: [['red', .5], ['blue', .4], ['sw', .1], ['sa', .1], ['ring5', .0022], ['neck5', .0022]],
-  obsid: [['red', .5], ['blue', .4], ['tidep', .02], ['sw', .1], ['sa', .11], ['ring5', .0024], ['neck5', .0024]],
-  pilgr: [['red', .55], ['blue', .4], ['tide', .02], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0024], ['neck5', .0024]],
-  pyre: [['red', .55], ['blue', .5], ['ignw', .004], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0026], ['neck5', .0026]],
+  leech: [['red', .45], ['blue', .35], ['sw', .08], ['sa', .08], ['ring3', .0022], ['neck3', .0022], ['haste2', .004], ['cpot', .006]],
+  golem: [['red', .45], ['blue', .35], ['ashen', .02], ['sw', .09], ['sa', .1], ['ring3', .0024], ['neck3', .0024], ['haste2', .004], ['cpot', .006]],
+  drown: [['red', .5], ['blue', .35], ['ember', .02], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0024], ['neck4', .0024], ['haste2', .004], ['cpot', .006]],
+  priest: [['red', .5], ['blue', .45], ['tide', .004], ['tidep', .006], ['sw', .1], ['sa', .1], ['ring4', .0026], ['neck4', .0026], ['haste2', .004], ['cpot', .006]],
+  scale: [['red', .5], ['blue', .4], ['sw', .1], ['sa', .1], ['ring5', .0022], ['neck5', .0022], ['haste2', .004], ['cpot', .006]],
+  obsid: [['red', .5], ['blue', .4], ['tidep', .02], ['sw', .1], ['sa', .11], ['ring5', .0024], ['neck5', .0024], ['haste2', .004], ['cpot', .006]],
+  pilgr: [['red', .55], ['blue', .4], ['tide', .02], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0024], ['neck5', .0024], ['haste2', .004], ['cpot', .006]],
+  pyre: [['red', .55], ['blue', .5], ['ignw', .004], ['obsp', .006], ['sw', .11], ['sa', .11], ['ring5', .0026], ['neck5', .0026], ['haste2', .004], ['cpot', .006]],
   ignar: [['ignw', .6], ['obsp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring5', .5], ['neck5', .5], ['tide', .5]],
   queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5]],
 };

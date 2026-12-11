@@ -1,7 +1,7 @@
 // 사냥 시뮬레이션: 직업 3 × 사냥터 8 = 24조합, 각 MIN분(게임 시간) 자동 사냥 → 분당 경험치 ÷ 계산값의 중앙값 = SIM_FACTOR 후보
 // 사용: npm run build && npm run sim   (환경 변수 MIN=5 기본, 약 10분 소요)
 // 장비·컬렉션 가정은 tools/balance.ts 의 구간별 가정과 같다. 02-equipment.md 8-2 의 측정 방법.
-import { MD } from '../../src/data/defs.ts';
+import { MD, CPOT } from '../../src/data/defs.ts';
 import { CLS, COLS } from '../../src/data/content.ts';
 import { calcStats, type Gear } from '../../src/data/stats.ts';
 import { SIM_FACTOR } from '../../src/data/balance.ts';
@@ -33,6 +33,8 @@ const BANDS: [string, number, G, G, G, G][] = [
 ];
 // 14 이동 속도 A/B: SPD=3.9 (기본 3.5)
 const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';
+// 14b 가속 A/B: HASTE=0(없음) · 1(1단 물약 자동) · 2(1단+직업 2단 자동)
+const HST = +(process.env.HASTE || 0), hasteInv = (cls: string): Record<string, number> => HST ? { haste2: 20, ...(HST > 1 ? { [CPOT[cls]]: 40 } : {}) } : {};
 const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -45,7 +47,7 @@ try {
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
     // 02 측정(sim24)과 같은 저장본: 물약 500, 일일·출석 미완료 상태, 밸런스 버전 1
-    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500 }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false }, pet: PET_SAVE }), false, SPDQ);
+    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500, ...hasteInv(cls) }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false, haste: HST > 0 }, pet: PET_SAVE }), false, SPDQ);
     const res = await page.evaluate(async ([k, MIN]) => {
       const { S } = (window as any).__game, P = S.P, home = () => S.mons.find((m: any) => m.key === k);
       P.x = home().sx; P.y = home().sy; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true;
