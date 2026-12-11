@@ -29,11 +29,15 @@
    실패(오류·시간 초과): `SEED=<seed> ./xfer.sh fail <id> "<이유>"`. 한도 소진 메시지가 나오면 그날은 멈춘다(다음 날 `next` 가 이어 줌).
 4. 렌더·게임 반영은 하지 않는다. main 에는 아무것도 올리지 않는다.
 
-렌더 쪽(Duet thread) — **2026-12-11 실시간 3D 기준**:
-1. `./xfer.sh pull` → `work/<id>/<id>.glb`.
-2. 움직이는 모델(직업·몬스터·NPC): `measure.py` → `rig3d.py` 에 `EXPORT=<id>_lo.glb DEC=<비율>` (뼈대·동작 5개 GLB, 렌더 없음) → `public/lab/3d/` → `scene3d.ts` 에서 불러옴. 사람형이 아닌 몬스터는 `RIGMON.md` 뼈대 틀.
-3. 움직이지 않는 소품·장식: 면 수·질감을 줄여 `public/lab/3d/<id>.glb` → `assets3d.ts` 의 `STILL` 한 줄(ASSETS.md "모델 넣는 법").
-4. 휴대폰 화면 확인 → `./xfer.sh judge <id> ok|redo` → 몇 개씩 묶어 PR(GLB + 코드 + `status.json`), `V3D` 올림. 면 수·용량 예산은 13 6장.
+렌더 쪽 — **2026-12-11 실시간 3D 기준, 자동**: 변환 쪽이 `xfer/glb` 에 푸시하면 GitHub 의 `Hookup` 워크플로(`.github/workflows/hookup.yml`)가 저절로 돈다.
+1. `hookup.sh` 가 `./xfer.sh pull` 로 새 GLB 를 받고(이미 넣은 것은 `hooked.json` 해시로 건너뜀), `convert-list.json` 의 `rig` 대로 처리한다.
+   - `biped`(직업·사람형 몬스터): `measure.py` → `rig3d.py` `EXPORT` 로 뼈대·동작 GLB 2벌(`<id>_lo` 1.4만·`<id>_mid` 4.2만 면, 직업은 `cast` 동작 추가) → `models3d.ts` 의 `RIGGED` 한 줄.
+   - `quad·wing·float·blob·scorp`: `rigmon.py fit`(RIGMON.md) → 같은 2벌.
+   - `still`(소품·NPC): `towebp.py` 1벌 → `assets3d.ts` 의 `STILL` 한 줄.
+2. `V3D` 올림 → 단위·빌드·첫 화면 시험 → PR → 병합 → 배포. 멈추려면 저장소 변수 `HOOKUP_HOLD=1`.
+3. 휴대폰 화면 확인 → `./xfer.sh judge <id> ok|redo` (redo 면 변환 쪽 `next` 가 seed 를 바꿔 다시 줌). 되돌리기 = 그 PR 되돌리기.
+손으로 돌리기: `tools/art/k3d/hookup.sh [id ...]` (`PR=1` 이면 PR 까지). 대역 시험: `SRC=public/lab/3d/dknight_mid.glb tools/art/k3d/hookup.sh archer` (약 15초, 결과는 지울 것). Actions → Hookup → Run workflow 도 같은 입력(`dry` 기본 켜짐).
+면 수·용량 예산은 13 6장.
 
 아래 1~4 는 **예전(2D 시트) 기준 기록**으로, 2D 화면을 다시 만들 때만 쓴다.
 1. `./xfer.sh pull` → 새로 온 id 가 `work/<id>/<id>.glb` 로 나옴(해시 확인).
