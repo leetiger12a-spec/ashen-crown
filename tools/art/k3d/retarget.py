@@ -180,10 +180,12 @@ def run(src_p, tgt_p, out, cfg):
         G = {}; L = {}
         # 동작마다 칼끝 숙이기(grip_tilt 도): 서기·걷기는 칼을 앞으로 겨누지 않고 비스듬히 내려 든다
         GQc = {}
+        # 숫자 하나면 내내 같은 각도, [[비율, 도], ...] 면 칸마다 이어 붙임(손목 꺾기: 들 때 칼끝을 머리 뒤로, 내려칠 때 앞 아래로)
         for tb, (cur, dk) in (GQ.items() if ref else []):
-            th = np.radians(c.get('grip_tilt', 0)); ax = np.cross([0, 1., 0], dk); ax /= np.linalg.norm(ax)
+            gt = c.get('grip_tilt', 0); kt = np.array(gt if isinstance(gt, list) else [[0, gt], [1, gt]], float)
+            th = np.radians(np.interp(np.linspace(0, 1, n), kt[:, 0], kt[:, 1]))[:, None]; ax = np.cross([0, 1., 0], dk); ax /= np.linalg.norm(ax)
             dt_ = dk * np.cos(th) + np.cross(ax, dk) * np.sin(th) + ax * np.dot(ax, dk) * (1 - np.cos(th))
-            GQc[tb] = qbetween(cur, dt_)
+            GQc[tb] = qbetween_n(np.repeat(cur[None], n, 0), dt_)
         rigp = Tg.par.get(tj['hips']); PR = TR[rigp][0] if rigp is not None else np.array([0, 0, 0, 1.])
         depth = lambda b: len(Tg.chain(tj[b]))
         for b in sorted(TB, key=depth):
@@ -206,7 +208,7 @@ def run(src_p, tgt_p, out, cfg):
                     Dl = qmul(GR[M[b]], qinv(SR[M[b]][0])[None])
                     if A is not None: Dl = qmul(A, Dl)
                     Dl = Y(Dl)
-                G[b] = qmul(base, qmul(Dl, qmul(GQc[b], TR[i][0])[None] if b in GQc else TR[i][0][None]))
+                G[b] = qmul(base, qmul(Dl, qmul(GQc[b], TR[i][0][None]) if b in GQc else TR[i][0][None]))
             elif b in M:
                 D = qmul(qmul(yaw[None], qmul(GR[M[b]], qinv(SR[M[b]][0])[None])), qinv(yaw)[None])
                 G[b] = qmul(D, qmul(O[b], TR[i][0])[None])
@@ -224,6 +226,27 @@ def run(src_p, tgt_p, out, cfg):
         RR = {**{i: np.repeat(Tg.r0[i][None], n, 0) for i in Tg.r0}, **{tj[b]: L[b] for b in TB}}
         TT = {**{i: np.repeat(Tg.t0[i][None], n, 0) for i in Tg.t0}, tj['hips']: hp}
         WR, WP = Tg.world(RR, TT); info = {}
+        th = c.get('two_hand')
+        if th and 'hand.R' in cfg.get('grip', {}):
+            # 두 손 쥐기: 왼손을 오른손 아래 칼자루(칼날 반대쪽 th m)로. 사람 비율 기사는 어깨가 넓어 왼팔만으로는 닿지 않아
+            # 오른손도 몸 가운데 쪽으로 남은 거리의 반씩 당긴다(칼 방향은 그대로). 두 마디 IK, 팔꿈치는 원래 굽는 쪽
+            ax = np.array(cfg['grip']['hand.R']['axis'], float)
+            def ik(side, tgt, keep_hand):
+                u_, f_, h_ = tj['uarm.' + side], tj['farm.' + side], tj['hand.' + side]; S_, E_, W_ = WP[u_], WP[f_], WP[h_]
+                a_ = np.linalg.norm(E_ - S_, axis=1, keepdims=True); b_ = np.linalg.norm(W_ - E_, axis=1, keepdims=True)
+                dv = tgt - S_; d_ = np.clip(np.linalg.norm(dv, axis=1, keepdims=True), 1e-4, (a_ + b_) * .999); uu = dv / np.linalg.norm(dv, axis=1, keepdims=True)
+                pe = (E_ - S_) - uu * np.sum((E_ - S_) * uu, 1, keepdims=True) + np.array([0, -.02, 0]); nn = pe / np.maximum(np.linalg.norm(pe, axis=1, keepdims=True), 1e-6)
+                ca = np.clip((a_ ** 2 + d_ ** 2 - b_ ** 2) / (2 * a_ * d_), -1, 1); E2 = S_ + a_ * (ca * uu + np.sqrt(1 - ca ** 2) * nn); T2 = S_ + uu * d_
+                q1 = qbetween_n(E_ - S_, E2 - S_); q2 = qbetween_n(qrot(q1, W_ - E_), T2 - E2); q12 = qmul(q2, q1)
+                nu, nf = qmul(q1, WR[u_]), qmul(q12, WR[f_]); nh = WR[h_] if keep_hand else qmul(q12, WR[h_])
+                for b_n, lq in (('uarm.' + side, qmul(qinv(WR[Tg.par[u_]]), nu)), ('farm.' + side, qmul(qinv(nu), nf)), ('hand.' + side, qmul(qinv(nf), nh))):
+                    lq = lq * np.sign(lq[:, 3:4] + 1e-12); L[b_n] = lq / np.linalg.norm(lq, axis=1, keepdims=True)
+                RR.update({tj[b]: L[b] for b in TB})
+            for it in range(3):
+                WR, WP = Tg.world(RR, TT); bl = qrot(WR[tj['hand.R']], np.repeat(ax[None], n, 0)); tgt = WP[tj['hand.R']] - bl * th
+                ik('L', tgt, False); WR, WP = Tg.world(RR, TT); gap = WP[tj['hand.L']] - tgt
+                if it < 2: ik('R', WP[tj['hand.R']] + gap * .6, True)
+            gl = np.linalg.norm(gap, axis=1); print('두 손 쥐기: 왼손-칼자루 거리 중앙', round(float(np.median(gl)), 3), '최대', round(float(gl.max()), 3), 'm')
         if loop:   # 배율 1 에서 디딘 발이 뒤로 밀리는 속도(제자리 동작) = 이 속도로 앞으로 가면 미끄러짐 없음
             v = []
             for f_ in ('foot.L', 'foot.R'):
