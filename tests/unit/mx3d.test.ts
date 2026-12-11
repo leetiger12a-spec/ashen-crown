@@ -112,3 +112,12 @@ test('궁수 활: 쏘기 시간표·왼손 활·시위가 오른손을 따라감
   assert.ok(Math.abs(top.y - bot.y) > .9, `다 당겼을 때 활이 섬 ${(top.y - bot.y).toFixed(2)}`);
   r.pull(A, false); const m2 = new THREE.Vector3().fromBufferAttribute(P as InstanceType<typeof THREE.BufferAttribute>, 1); assert.ok(m2.distanceTo(r.mid) < 1e-6, '놓으면 시위 제자리');
 });
+
+test('활은 화살 쏘는 직업만, 활 쏠 때는 앞으로 내딛지 않음(사용자 12-11 "원거리인데 왜 붙어서 쏴")', async () => {
+  const s = readFileSync('src/render3d/scene3d.ts', 'utf8');
+  assert.match(s, /HERO_BOW\[hid\] && CLS\[P\.cls\]\?\.proj === 'arrow' \? 'bow'/, '겉모습만 궁수인 근접 직업에 활을 쥐어 주면 붙어서 쏘는 것처럼 보임');
+  assert.match(s, /!me\.mk && !me\.bow && me\.cur === 'atk'/, '활 쏠 때 칼질처럼 앞으로 내딛음');
+  const { CLS } = await import('../../src/data/content.ts');
+  assert.equal(CLS.archer.proj, 'arrow'); assert.ok(CLS.archer.range! >= 4, '궁수 사거리 ' + CLS.archer.range);
+  assert.match(readFileSync('src/game/state.ts', 'utf8'), /const reach = \(m: Mon\) => cls\(\)\.range \|\|/, '공격 거리가 직업 사거리를 따름');
+});
