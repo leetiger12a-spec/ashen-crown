@@ -13,6 +13,11 @@ export const needOf = (ver: number, l: number) => ver >= 2 ? needV2(l) : ver >= 
 /** 저장본 밸런스 버전. 바꾸면 load() 에서 진행 경험치를 비율로 변환 (2 = 02 장비 확장: XP_RAMP 13.5, 3 = 자동 사냥 멈춤 수정 후 재측정: XP_RAMP 15) */
 export const BAL_VER = 3;
 
+/** 14 속도 체계(docs/design/14-speed.md): 기본은 느리게, 빠름은 물약·장비·스킬로.
+ *  base 이동 칸/초(?spd= 로 시뮬 A/B 덮어쓰기). 1단 이동·공격 ×t1, 2단 공격 ×t2, 마법사 시전 ×cast2, 둔화 이동 ×slow(1단과 상쇄) */
+export const MOVE = { base: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('spd') || 0) || 3.5 };
+export const HASTE = { t1: 1.25, t2: 1.15, cast2: 1.2, slow: .7, mvCap: 1.4, asCap: 1.5 };
+
 /** 물약 */
 export const POT = {
   redCd: 2,        // 붉은 물약 재사용 대기(초)

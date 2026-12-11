@@ -1,6 +1,6 @@
 // 05 동료(잿불 새끼늑대): 주인 뒤 따라가기 · 주인 대상 공격 · 주변 전리품 줍기. 무적(적이 노리지 않음)
-import { PET, petMul, petCost, petPick } from '../data/balance';
-import { P, loots, fx, hooks, atk, save, pickLoot, hitPet, type Mon } from './state';
+import { PET, petMul, petCost, petPick, MOVE } from '../data/balance';
+import { P, loots, fx, hooks, atk, spd, save, pickLoot, hitPet, type Mon } from './state';
 
 export const PT = { x: 0, y: 0, cd: 0, atkA: 0, anim: 0, mv: false, dir: 0, hit: 0, dead: false, die: 0, loot: -1, shown: false };
 export const petOn = () => P.pet.lv > 0 && P.pet.on && !P.dead;
@@ -32,11 +32,11 @@ export function petTick(dt: number) {
   if (!petOn()) { PT.shown = false; return; }
   if (!PT.shown || near(PT, P) > PET.warp) { place(); fx.push({ k: 'warp', x: PT.x, y: PT.y }); }
   PT.mv = false; PT.anim += dt; PT.cd -= dt; if (PT.atkA > 0) PT.atkA -= dt;
-  const spd = 3.9 * PET.speed;   // 주인 걸음(state.ts SPD 3.9) × 1.25
+  const ms = MOVE.base * spd().mv * PET.speed;   // 주인 걸음(가속 포함) × 1.25
   // 1) 주인의 대상 공격
   const t: Mon | null = P.tgt && !P.tgt.dead && near(P.tgt, P) < PET.reach ? P.tgt : null;
   if (t) {
-    if (moveTo(t.x, t.y, .9, spd, dt) && PT.cd <= 0) {
+    if (moveTo(t.x, t.y, .9, ms, dt) && PT.cd <= 0) {
       PT.cd = PET.atkT; PT.atkA = .3;
       const v = Math.max(1, Math.round(atk() * petMul(P.pet.lv) * (.9 + Math.random() * .2) - t.d.def * .5));
       hitPet(t, v);
@@ -50,10 +50,10 @@ export function petTick(dt: number) {
   if (li >= 0) {
     const l = loots[li];
     if (near(l, P) > R + 1) { PT.loot = -1; return; }
-    if (moveTo(l.x, l.y, .3, spd, dt)) { pickLoot(li); PT.loot = -1; }
+    if (moveTo(l.x, l.y, .3, ms, dt)) { pickLoot(li); PT.loot = -1; }
     return;
   }
   // 3) 주인 뒤 따라가기
-  moveTo(P.x, P.y, PET.follow, spd, dt);
+  moveTo(P.x, P.y, PET.follow, ms, dt);
 }
 export { petCost, petMul, petPick };
