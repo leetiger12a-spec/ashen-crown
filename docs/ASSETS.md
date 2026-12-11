@@ -30,6 +30,7 @@
 | 궁수·마법사·군주 | 주인공 직업 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | 사람형 몬스터 13(lich·queen·skel·gob·ghoul·priest·leech·golem·imp 등) | 몬스터 | HF + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | wyrm·wraith·wolf·rat·jelly·obsid | 몬스터 | HF + 전용 뼈대 | 변환 실행 → 뼈대 → 렌더 핵심 | 기사·흑기사 대신 씀 |
+| 무기 6·갑옷 6 단계별 모형 | 장비 착용 겉모습(`defs.ts` wep·arm) | HF (2026-12-11 결정, 13 설계서 6장) | 변환 준비(목록·직업별 맞춤 수) → 변환 실행 → 렌더 핵심(끼우기) | 모든 단계 같은 검·갑옷 |
 | 동료 늑대 | 동료 | HF(wolf 재사용, 색만 바꿈) | 렌더 핵심 | 빛 구슬(대체물) |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF(움직임 없음) | 변환 실행 → 렌더 핵심 | 상인 = 기사 색, 주민 = 2D 그림 판 |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
