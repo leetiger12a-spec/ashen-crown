@@ -2,3 +2,4 @@ work/
 *.glb
 *.npy
 *.npz
+cfg/.run-*
