@@ -1,0 +1,543 @@
+{
+ "tail": "plain light grey background, even soft lighting, game asset render",
+ "flux": {
+  "tool": "gr2_flux_1_krea_dev_infer",
+  "w": 640,
+  "h": 1152,
+  "steps": 28
+ },
+ "trellis": {
+  "space": "prithivMLmods/TRELLIS.2-Text-to-3D",
+  "tool": "TRELLIS_2_Text_to_3D_generate_3d",
+  "seed": 42,
+  "resolution": "1024",
+  "decimation_target": 150000,
+  "texture_size": 2048
+ },
+ "items": [
+  {
+   "id": "archer",
+   "kind": "hero",
+   "prio": 1,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 2,
+   "seed": 3170042,
+   "note": "컨셉 있음(archer_concept.webp). 오늘 무료 한도 시도 여부는 사용자 답 대기"
+  },
+  {
+   "id": "mage",
+   "kind": "hero",
+   "prio": 1,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 2,
+   "prompt": "Full body fantasy MMORPG wizard 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, long ivory robe with deep violet layered panels and gold embroidered trim, high collar, leather belt with small pouches, hood down, silver hair, wooden staff with glowing blue crystal held upright in right hand beside body, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "lord",
+   "kind": "hero",
+   "prio": 1,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 2,
+   "prompt": "Full body fantasy MMORPG lord commander 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, ornate crimson and gold plate armor, dark chainmail, crimson tabard ending above knees, thin golden circlet crown, short dark hair, longsword held in right hand blade pointing straight down beside right leg, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "lich",
+   "kind": "monster",
+   "prio": 2,
+   "rig": "biped",
+   "height": 2.6,
+   "retry": 2,
+   "prompt": "Dark fantasy MMORPG monster 3D model, undead ash king, tall gaunt skeletal lord in tattered grey and violet royal robes, cracked bone crown, glowing violet eyes, skeletal hands, ornate bone staff held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "queen",
+   "kind": "monster",
+   "prio": 2,
+   "rig": "biped",
+   "height": 2.6,
+   "retry": 2,
+   "prompt": "Dark fantasy MMORPG monster 3D model, drowned sunken queen, pale blue-green skin, flowing wet teal gown with coral and pearl ornaments, seaweed hair, trident held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wyrm",
+   "kind": "monster",
+   "prio": 2,
+   "rig": "wing",
+   "height": 3.2,
+   "retry": 2,
+   "prompt": "Dark fantasy MMORPG monster 3D model, ember wyvern, slender body, long neck, very wide thin membrane wings with finger bones spread open, long thin tail, dark brown scales with glowing lava cracks, full body front three-quarter view, wings spread wide, standing on two hind legs, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "ignar",
+     "tint": "0xff8060",
+     "note": "지금처럼 색조만"
+    }
+   ],
+   "note": "날개 뼈대 틀 새로 필요"
+  },
+  {
+   "id": "skel",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, skeleton soldier, yellowed bones, rusty iron helmet and broken breastplate, round wooden shield strapped on left forearm, notched short sword held in right hand pointing down beside right leg, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "gob",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.3,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, forest goblin, short wiry green-skinned creature with long pointed ears, leather scraps and bone necklace, crude wooden club held in right hand pointing down, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "ghoul",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.8,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, hungry ghoul, emaciated grey-green undead with long claws, hunched shoulders, torn burial rags, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "dknight",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, fallen royal guard, corrupted dark purple plate armor with cracked gold trim, closed helmet with glowing eye slit, tattered dark tabard, longsword held in right hand pointing down beside right leg, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "drown",
+     "tex": "컨셉 1장(같은 자세, 물에 젖은 청록 녹슨 갑옷·따개비) → tp/proj 질감만 교체"
+    },
+    {
+     "id": "pilgr",
+     "tint": "0xff9070",
+     "note": "drown 질감 + 색조(지금처럼)"
+    }
+   ],
+   "note": "같은 모델을 질감만 바꿔 3종"
+  },
+  {
+   "id": "priest",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, water priest, robed caster in flowing blue and white layered robes with shell ornaments, hood up shading face, staff with water orb held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "pyre",
+     "tex": "컨셉 1장(잿불 무녀: 붉은·검은 옷) → 질감만 교체"
+    }
+   ]
+  },
+  {
+   "id": "leech",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.86,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, swamp leech-man, slimy dark green humanoid with segmented leech head and round toothed mouth, webbed hands, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "scale",
+     "tex": "컨셉 1장(잿비늘 도마뱀인: 주황 비늘) → 질감만 교체"
+    }
+   ]
+  },
+  {
+   "id": "golem",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 2.4,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, moss golem, massive stone body covered in thick green moss and small ferns, glowing green cracks, huge fists, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "imp",
+   "kind": "monster",
+   "prio": 3,
+   "rig": "biped",
+   "height": 1.2,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, ember imp, small horned demon with bat wings folded on back, red-orange skin with glowing cracks, long thin tail, claws, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "wraith",
+   "kind": "monster",
+   "prio": 4,
+   "rig": "float",
+   "height": 1.86,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, castle wraith, translucent pale blue ghost in tattered hooded shroud, skeletal hands, lower body fading into mist, floating above ground, full body front view, arms hanging slightly away from body, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "note": "다리 없는 뜬 몸: 사람 뼈대에서 다리 빼고 위아래 흔들기"
+  },
+  {
+   "id": "wolf",
+   "kind": "monster",
+   "prio": 4,
+   "rig": "quad",
+   "height": 1.0,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, grey wolf, thick low body, short legs, head held low, bushy tail, dark grey-brown back fur and light grey belly, full body side three-quarter view standing on four legs, tail straight back, mouth closed, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "pet",
+     "tint": "불씨 색",
+     "note": "잿불 새끼늑대(동료): 작게 + 색조"
+    }
+   ],
+   "note": "네발 뼈대 틀 새로 필요"
+  },
+  {
+   "id": "rat",
+   "kind": "monster",
+   "prio": 4,
+   "rig": "quad",
+   "height": 0.6,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, hill rat, giant round-bodied rat, long bare tail, pink ears, brown fur, full body side three-quarter view standing on four legs, tail straight back, mouth closed, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "jelly",
+   "kind": "monster",
+   "prio": 4,
+   "rig": "blob",
+   "height": 0.6,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, green jelly slime, glossy translucent green blob with small bubbles inside, simple dome shape, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "note": "뼈대 없이 늘었다 줄었다(눌림) 동작"
+  },
+  {
+   "id": "obsid",
+   "kind": "monster",
+   "prio": 5,
+   "rig": "scorp",
+   "height": 1.4,
+   "retry": 1,
+   "prompt": "Dark fantasy MMORPG monster 3D model, obsidian scorpion, giant scorpion made of black volcanic glass with glowing orange cracks, raised stinger tail, big pincers, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "note": "지금은 골렘 시트 공유. 전갈 뼈대 틀 필요, 맨 나중"
+  },
+  {
+   "id": "merchant",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG friendly town merchant, green tunic, leather apron, felt cap 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "smith",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG burly blacksmith, leather apron over bare arms, hammer hanging from belt 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "keeper",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG old warehouse keeper, brown coat, big ring of keys on belt 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "scholar",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG refugee scholar, worn blue robe, satchel of scrolls 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "dwarf",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.3,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG stout dwarf traveler, braided beard, travel cloak tied back 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "villager",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG male villager, simple linen shirt and trousers, straw hat 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "woman",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.75,
+   "retry": 1,
+   "prompt": "Full body fantasy MMORPG village woman, long dress with apron, headscarf 3D character model, standing straight front view, arms relaxed at sides, plain light grey background, even soft lighting, game asset render",
+   "variants": [
+    {
+     "id": "woman2",
+     "tex": "컨셉 1장(다른 옷 색) → 질감만 교체"
+    }
+   ]
+  },
+  {
+   "id": "guard",
+   "kind": "npc",
+   "prio": 6,
+   "rig": "still",
+   "height": 1.86,
+   "retry": 1,
+   "base": "knight",
+   "note": "기사 모델 + 경비병 질감(컨셉 1장) → 변환 0회"
+  },
+  {
+   "id": "house",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 6.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, medieval timber-frame village house with red clay tile roof, plain light grey background, even soft lighting, game asset render",
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+  },
+  {
+   "id": "oak",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 7.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, large broad oak tree with dense summer foliage, plain light grey background, even soft lighting, game asset render",
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+  },
+  {
+   "id": "pine",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 8.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, tall dark green pine tree, plain light grey background, even soft lighting, game asset render",
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+  },
+  {
+   "id": "doak",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 6.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, dead leafless twisted oak tree, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "pillar",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 4.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ruined carved stone pillar, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "ruin",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 4.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, crumbling ruined stone wall fragment with arch, plain light grey background, even soft lighting, game asset render",
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+  },
+  {
+   "id": "rock",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 1.5,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, mossy grey boulder, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "fountain",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 2.5,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, round stone town fountain with water, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "portal",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 4.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ancient stone teleport gate with glowing blue runes, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "lamp",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 3.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron street lamp post, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "torch",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 1.2,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, wall torch on iron bracket, burning, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "brazier",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 1.4,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron brazier bowl on tripod with burning coals, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "bed",
+   "kind": "prop",
+   "prio": 7,
+   "rig": "still",
+   "height": 1.0,
+   "retry": 1,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, simple wooden bed with linen blanket, plain light grey background, even soft lighting, game asset render"
+  },
+  {
+   "id": "deco_bush",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small round green bush, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_fern",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small fern plant, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_flower",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small cluster of wild flowers, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_grass",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, tuft of tall grass, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_mush",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, cluster of forest mushrooms, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_rubble",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small pile of stone rubble, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_bones",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, scattered old bones and skull, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_deadtree",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small dead tree stump with bare branches, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_vent",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small volcanic ash vent with glowing cracks, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "deco_weed",
+   "kind": "prop",
+   "prio": 8,
+   "rig": "still",
+   "height": 0.6,
+   "retry": 0,
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small swamp weed clump, plain light grey background, even soft lighting, game asset render",
+   "note": "4변형 = 1모델 돌려 찍기"
+  },
+  {
+   "id": "walls",
+   "kind": "prop",
+   "prio": 9,
+   "rig": "proc",
+   "height": 1.86,
+   "retry": 1,
+   "note": "twall·dwall 은 이어 붙이는 벽 조각이라 변환 대신 블렌더에서 상자 + 질감으로 직접 만듦(한도 0)"
+  }
+ ]
+}
