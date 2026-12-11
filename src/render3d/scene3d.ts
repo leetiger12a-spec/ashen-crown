@@ -19,12 +19,15 @@ import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
+import { Sky3D, camPitch } from './sky3d';
+import { Struct3D } from './struct3d';
+import { Dungeon3D } from './dungeon3d';
 import { STYLE } from '../render/style';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 6;
+const V3D = 7;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 
 type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die';
@@ -57,7 +60,7 @@ export class Scene3D {
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
-  private pDead = 0; private pSwing = 0;
+  private pDead = 0; private pSwing = 0; private sky!: Sky3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
 
@@ -78,6 +81,7 @@ export class Scene3D {
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
+    new Struct3D(sc); new Dungeon3D(sc, Q); this.sky = new Sky3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
@@ -220,9 +224,11 @@ export class Scene3D {
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.camT.lerp(this.v.set(x, 1, z), Math.min(1, dt * 8));
     const dist = 17 / this.zoom; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
-    this.cam.position.set(this.camT.x + dist * .55 + (Math.random() - .5) * s, this.camT.y + dist * .78, this.camT.z + dist * .55 + (Math.random() - .5) * s);
+    // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
+    const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
+    this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
     this.cam.lookAt(this.camT);
-    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; }
+    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     this.updHud(dt, t);
   }
