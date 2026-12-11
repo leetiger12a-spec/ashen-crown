@@ -44,8 +44,8 @@ P
   push) ID=$1 SRC=$2 NOTE=${3:-}; KD=$(kind "$ID"); F=${FACES:-$([ "$KD" = hero ] && echo 0 || echo 80000)}
     mkdir -p work/$ID; OUT=work/$ID/$ID.xfer.glb; "$BPY" towebp.py -- "$SRC" "$OUT" "${Q:-90}" "$F" 2>&1 | grep towebp
     SHA=$(sha256sum "$OUT" | cut -c1-16); BY=$(stat -c %s "$OUT"); prep; mkdir -p "$WT/glb"; cp "$OUT" "$WT/glb/$ID.glb"
-    line id=$ID status=ok sha=$SHA bytes=$BY seed=${SEED:-} concept=${CONCEPT:-} note="$NOTE" >> "$WT/manifest.jsonl"; send "xfer: $ID ok $SHA" && echo "보냄: $ID $BY 바이트 $SHA" ;;
-  fail) ID=$1; prep; line id=$ID status=fail seed=${SEED:-} note="${2:-}" >> "$WT/manifest.jsonl"; send "xfer: $ID fail" && echo "실패 기록: $ID" ;;
+    line id="$ID" status=ok sha="$SHA" bytes="$BY" seed="${SEED:-}" concept="${CONCEPT:-}" note="$NOTE" >> "$WT/manifest.jsonl"; send "xfer: $ID ok $SHA" && echo "보냄: $ID $BY 바이트 $SHA" ;;
+  fail) ID=$1; prep; line id="$ID" status=fail seed="${SEED:-}" note="${2:-}" >> "$WT/manifest.jsonl"; send "xfer: $ID fail" && echo "실패 기록: $ID" ;;
   pull) remote_has || { echo "전달 브랜치 없음: $R $B" >&2; exit 0; }; git fetch -q "$R" "$B"
     git show FETCH_HEAD:manifest.jsonl | python3 -c "
 import json,sys; last={}
