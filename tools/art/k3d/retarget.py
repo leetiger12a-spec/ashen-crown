@@ -227,7 +227,9 @@ def run(src_p, tgt_p, out, cfg):
         loop = c.get('loop', bool(re.search(r'idle|walk|run|jog|sprint', sname, re.I)))
         if loop:   # 제자리: 수평 이동 추세 빼서 처음·끝이 이어지게
             tt = np.linspace(0, 1, n)[:, None]; drift = dp[-1] - dp[0]; drift[1] = 0; dp = dp - drift * tt; dp[:, [0, 2]] -= dp[0, [0, 2]]
-        elif c.get('inplace', True): dp[:, [0, 2]] = 0
+        elif (ip := c.get('inplace', cfg.get('inplace', True))) == 'drift':   # 몸 싣기·내딛기는 살리고, 끝에는 처음 자리로(앞뒤 이동 추세만 뺌)
+            tt = np.linspace(0, 1, n)[:, None]; drift = dp[-1] - dp[0]; drift[1] = 0; dp = dp - drift * tt; dp[:, [0, 2]] -= dp[0, [0, 2]]
+        elif ip: dp[:, [0, 2]] = 0
         hip_local = qrot(qinv(PR)[None], dp) / Tg.scl(rigp) if rigp is not None else dp
         hp = (hip0 if ref else Tg.t0[tj['hips']])[None] + hip_local
         # 대상 세계 위치로 다시 계산해 발 속도·칼 손 높이 재기

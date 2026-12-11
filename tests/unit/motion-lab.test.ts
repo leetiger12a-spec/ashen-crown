@@ -73,6 +73,7 @@ test('KayKit 옮긴 동작: 서기·걷기 팔이 내려옴, 칼질 칼끝이 �
   const reach = (w: string) => { const o = weaponize(SkeletonUtils.clone(g.scene), w); return { tip: tipWorld(o).distanceTo(o.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())), o }; };
   const d = reach('dagger').tip, s = reach('sword').tip, gr = reach('great');
   assert.ok(d < s * .6 && gr.tip > s * 1.25, `칼 길이 단검 ${d.toFixed(2)} 장검 ${s.toFixed(2)} 대검 ${gr.tip.toFixed(2)}`);
+  assert.ok(s > .8 && s < 1.25 && gr.tip < 1.7, `장검 손~칼끝 ${s.toFixed(2)}m 대검 ${gr.tip.toFixed(2)}m (키 약 2.1m, 원래 칼은 키만큼 길었음)`);
   // 방패: 왼쪽 아래팔에 묶인 정점이 팔뼈에서 15cm 안으로 접힘(원래 방패는 40cm 넘게 펼쳐짐)
   const spread = (o: THREE.Object3D) => { let sm!: THREE.SkinnedMesh; o.traverse(m => { if ((m as THREE.SkinnedMesh).isSkinnedMesh) sm = m as THREE.SkinnedMesh; });
     const g2 = sm.geometry, P = g2.attributes.position, K = g2.attributes.skinIndex, W2 = g2.attributes.skinWeight, f = sm.skeleton.bones.findIndex(b => b.name === SAN('farm.L'));

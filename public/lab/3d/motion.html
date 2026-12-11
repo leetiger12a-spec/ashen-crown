@@ -41,10 +41,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m2';
+import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize } from './motion/lab.js?v=m6';
 const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
 const footSpeed = (b, c, su) => FS.get(c) ?? (FS.set(c, footSpeed0(b, c, su)), FS.get(c));
-import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js';
+import { WEP, ARM, wepTempo, swingOf, swingTotal, fitSwing, swingPhase, contactAt, OLD_MARKS, gaitOf, strideRate, fadeOf } from './motion/motion3d.js?v=m6';
 
 const P = new URLSearchParams(location.search);
 const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
@@ -94,7 +94,7 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m5`)).json()); })); } } catch { DATA = null; }
+try { const r = await fetch('motion/clips/index.json?v=m6', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m6`)).json()); })); } } catch { DATA = null; }
 if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
 // 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
 if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
@@ -145,8 +145,8 @@ function stepFx(dt) {
 // 한 명: 기사 복제 + 섞개 + 이름표
 const tagBox = document.body;
 // 무기 모양: 단검은 칼날 짧게, 대검은 길고 두껍게 + 방패 접기(기사 메시 하나로)
-const wbase = {}, baseOf = w => w === 'dagger' || w === 'great' ? (wbase[w] ??= weaponize(SkeletonUtils.clone(base), w)) : base;
-function unit(x, z, yaw, title, src = base) {
+const wbase = {}, baseOf = w => wbase[w] ??= weaponize(SkeletonUtils.clone(base), w);   // 장검도 칼 길이를 줄인 복제본(lab.js BLADE)
+function unit(x, z, yaw, title, src = baseOf('sword')) {
   const o = SkeletonUtils.clone(src); o.position.set(x, 0, z); o.rotation.y = yaw; scene.add(o);
   const mx = new THREE.AnimationMixer(o), tag = document.createElement('div'); tag.className = 'tag'; tagBox.append(tag);
   const bones = Object.fromEntries(['hips', 'spine', 'chest', 'uarm.L', 'uarm.R'].map(n => [n, o.getObjectByName(SAN(n))]));
@@ -185,9 +185,9 @@ if (S.mode === 'atk') {
   const yaw = .9;   // 허수아비 쪽(오른쪽 앞, 칼 궤적이 잘 보임)
   W8.forEach(([k, t, w], i) => {
     // 닿는 순간 칼끝이 몸 어느 쪽에 있는지 재서, 그쪽이 허수아비를 보게 몸을 돌리고 칼끝 닿는 거리에 세움
-    const src = k === 'old' ? base : baseOf(w), clip = k === 'old' ? OLD.atk : MX ? MXC(k) : atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
+    const src = baseOf(w), clip = k === 'old' ? OLD.atk : MX ? MXC(k) : atkOf(w), m = k === 'old' ? OLD_MARKS : marksOf(clip);
     const s = strikeOf(src, clip, k === 'old' ? GAME.contact : m.contact, SkeletonUtils), r = Math.min(1.6, Math.max(.75, s.reach * .8));
-    const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, `${i + 1}. ${t}`, src);   // 번호로 고를 수 있게 u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));
+    const [x, z] = grid(W8.length, i), u = unit(x, z, yaw - s.face, `${i + 1}. ${t}`, src); u.k = k; u.w = w; u.t = -.4 - i * .15; u.hy = Math.min(1.3, Math.max(.5, s.y));   // 이름표 앞 번호로 고를 수 있게
     const post = new THREE.Mesh(new THREE.CylinderGeometry(.12, .14, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: .9 }));
     post.position.set(x + Math.sin(yaw) * r, .75, z + Math.cos(yaw) * r); post.castShadow = true; scene.add(post); u.post = post; u.px = post.position.x; u.pz = post.position.z;
     let sw;
