@@ -1,0 +1,29 @@
+# 전체 브라우저 테스트: 매일 밤 01:00(한국 시각) main 에서. 낮 배포(deploy.yml)는 빠른 점검만 한다 (사용자 결정 2026-12-11)
+# 실패하면 다음 날 고치는 PR 을 올리거나 깨뜨린 변경을 되돌린다. 손으로 돌리기: Actions → Nightly full test → Run workflow
+name: Nightly full test
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+jobs:
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
