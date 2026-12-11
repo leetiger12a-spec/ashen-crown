@@ -34,7 +34,7 @@ export class Light3D {
     // 가까운 불빛 4개 고르기(밤에만 켜는 것은 낮엔 뺌) + 밤·지하엔 주인공 등불
     const on = this.srcs.filter(s => s.a > 0 && (!s.night || n > .05) && Math.abs(s.x - px) < 14 && Math.abs(s.y - py) < 14)
       .map(s => ({ s, d: Math.hypot(s.x - px, s.y - py) })).sort((a, b) => a.d - b.d).slice(0, LIGHTS - 1).map(q => q.s);
-    if (n > .2) on.unshift({ x: px, y: py, h: 2.2, c: 0xffd8a0, r: 7, a: .55 * n, night: true, flick: 0 });
+    on.unshift({ x: px, y: py, h: 2.2, c: 0xffd8a0, r: 6 + n, a: .2 + .35 * n, night: false, flick: 0 });   // 주인공 둘레 따뜻한 빛: 2D 처럼 낮에도 약하게, 밤엔 짙게
     this.pool.forEach((l, i) => {
       const s = on[i]; if (!s) { l.intensity = 0; return; }
       const f = s.flick ? .88 + Math.sin(time * 11 + s.x * 3) * .06 + Math.random() * .06 : 1;

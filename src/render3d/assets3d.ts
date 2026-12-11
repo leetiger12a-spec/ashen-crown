@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export interface StillDef { url: string; h: number }
 export const STILL: Record<string, StillDef> = {
   // 예) house: { url: 'lab/3d/house.glb', h: 3.4 },
+  // hookup: 여기 위에 추가
 };
 /** GLB 가 들어와야 하는 소품·장식 id(HF 변환 대상). 대체물만 있는 동안에도 자리는 이 이름으로 잡는다 */
 export const STILL_IDS = ['house', 'oak', 'pine', 'doak', 'rock', 'fountain', 'portal', 'lamp', 'torch', 'brazier', 'deco_mush', 'deco_rubble', 'deco_bones', 'deco_deadtree'] as const;

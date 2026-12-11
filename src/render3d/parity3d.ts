@@ -68,3 +68,30 @@ export function swingPlan(clipLen: number, hitIn: number, total: number, maxSkip
 /** 공격 때 앞으로 내딛기(2D 와 같음): 칼이 닿는 순간 가장 앞, 0~1. p = 동작 진행(0~1) */
 export const lungeOf = (p: number) => p <= 0 || p >= 1 ? 0 : p < ATK_CONTACT ? p / ATK_CONTACT : (1 - p) / (1 - ATK_CONTACT);
 export const LUNGE_M = .15;   // 가장 앞일 때 내딛는 거리(m)
+/** 무기 강화 빛(2D 11장): 손뼈에 묶인 정점들(손뼈 기준 좌표 xyz 이어붙임)에서 칼날 축 찾기.
+ *  손뼈 길이의 1.5배보다 먼 점들 = 칼날 → 가장 길게 퍼진 방향(주성분)이 축. a = 손 쪽 끝, b = 칼끝, r = 굵기.
+ *  칼날 점이 minN 개보다 적거나 길쭉하지 않으면(칼이 손에 안 묶인 모델) null */
+export function bladeAxis(p: ArrayLike<number>, boneLen: number, minN = 60): { a: [number, number, number]; b: [number, number, number]; r: number } | null {
+  const far = boneLen * 1.5, q: number[][] = [], c = [0, 0, 0];
+  for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i], p[i + 1], p[i + 2]) >= far) { q.push([p[i], p[i + 1], p[i + 2]]); c[0] += p[i]; c[1] += p[i + 1]; c[2] += p[i + 2]; }
+  if (q.length < minN) return null;
+  for (let k = 0; k < 3; k++) c[k] /= q.length;
+  const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (const v of q) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += (v[i] - c[i]) * (v[j] - c[j]);
+  let u = [1, 1, 1], lam = 0;
+  for (let it = 0; it < 60; it++) { const n = C.map(r => r[0] * u[0] + r[1] * u[1] + r[2] * u[2]); lam = Math.hypot(n[0], n[1], n[2]); if (lam < 1e-12) return null; u = n.map(x => x / lam); }
+  if (lam < .6 * (C[0][0] + C[1][1] + C[2][2])) return null;   // 길쭉하지 않음(방패·덩어리)
+  const ts: number[] = [], rs: number[] = [];
+  for (const v of q) { const d = [v[0] - c[0], v[1] - c[1], v[2] - c[2]], t = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]; ts.push(t); rs.push(Math.hypot(d[0] - u[0] * t, d[1] - u[1] * t, d[2] - u[2] * t)); }
+  ts.sort((x, y) => x - y); rs.sort((x, y) => x - y);
+  const t0 = ts[Math.floor(ts.length * .02)], t1 = ts[Math.ceil(ts.length * .98) - 1];
+  let a: [number, number, number] = [c[0] + u[0] * t0, c[1] + u[1] * t0, c[2] + u[2] * t0], b: [number, number, number] = [c[0] + u[0] * t1, c[1] + u[1] * t1, c[2] + u[2] * t1];
+  if (Math.hypot(...a) > Math.hypot(...b)) [a, b] = [b, a];
+  return { a, b, r: Math.max(rs[Math.floor(rs.length * .75)] * 1.3, (t1 - t0) * .015) };
+}
+/** 가림(2D 18-4 반투명의 3D 판): 나무·집·벽 뒤에 들어간 몸은 가려진 부분만 실루엣으로 보임.
+ *  주인공은 늘, 몬스터는 range 칸 안에서 가까운 n 마리만(휴대폰 그리기 부담). ds = 몬스터 거리(죽은 것은 Infinity) → 보일 번호 */
+export const XRAY = { n: 6, nLow: 0, hero: 0x9fd8ff, mon: 0xff7a5c, a: .42 };
+export function xrayPick(ds: number[], range: number, n: number): Set<number> {
+  return new Set(ds.map((d, i) => [d, i]).filter(([d]) => d <= range).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, i]) => i));
+}
