@@ -129,12 +129,12 @@
  },
  "mx_hit_2h": {
   "name": "mx_hit_2h",
-  "src": "great_sword_impact",
+  "src": "great_sword_impact_2",
   "fps": 30.0,
-  "n": 27,
+  "n": 37,
   "loop": false,
-  "raise": 0.731,
-  "contact": 0.962
+  "raise": 0.222,
+  "contact": 0.472
  },
  "mx_die_2h": {
   "name": "mx_die_2h",
@@ -152,7 +152,7 @@
   "n": 39,
   "loop": false,
   "raise": 0.395,
-  "contact": 0.605
+  "contact": 0.53
  },
  "mx_atk_2h_d": {
   "name": "mx_atk_2h_d",
@@ -232,12 +232,12 @@
  },
  "mx_hit_1h": {
   "name": "mx_hit_1h",
-  "src": "sword_and_shield_impact",
+  "src": "sword_and_shield_impact_3",
   "fps": 30.0,
   "n": 22,
   "loop": false,
-  "raise": 0.0,
-  "contact": 0.286
+  "raise": 0.619,
+  "contact": 1.0
  },
  "mx_die_1h": {
   "name": "mx_die_1h",
@@ -255,7 +255,7 @@
   "n": 46,
   "loop": false,
   "raise": 0.289,
-  "contact": 0.444
+  "contact": 0.43
  },
  "mx_atk_1h_b": {
   "name": "mx_atk_1h_b",
