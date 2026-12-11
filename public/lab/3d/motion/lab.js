@@ -48,13 +48,19 @@ export function tipWorld(o, v = new THREE.Vector3()) {
   const m = skinOf(o), g = m.geometry; g.userData.tip ??= tipIndex(m);
   o.updateMatrixWorld(true); m.getVertexPosition(g.userData.tip, v); return m.localToWorld(v);
 }
-/** 무기 모양 바꾸기(기사 메시 복제본): dagger 칼날 짧게, great 길고 두껍게 + 방패 접기. 원본은 그대로 */
+/** 손에서 칼끝까지 길이(키에 대한 비율). 변환한 기사 모델의 칼은 손에서 칼끝이 키의 약 85%(사용자 "검이 너무 길다", 12-11)라 비교 화면에서는 무기마다 이 길이로 줄인다 */
+export const BLADE = { dagger: .22, sword: .5, great: .7 };
+/** 무기 모양 바꾸기(기사 메시 복제본): 칼날을 BLADE 길이로, dagger 가늘게, great 두껍게 + 방패 접기. 원본은 그대로 */
 export function weaponize(o, kind) {
-  if (kind !== 'dagger' && kind !== 'great') return o;
+  if (!BLADE[kind]) return o;
   const m = skinOf(o), g = m.geometry.clone(); m.geometry = g;
   const P = g.attributes.position, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight, B = m.skeleton.bones, J = n => B.findIndex(b => b.name === SAN(n));
   const h = J('hand.R'), hp = bindPos(m, 'hand.R'), tip = new THREE.Vector3().fromBufferAttribute(P, tipIndex(m)), ax = tip.clone().sub(hp).normalize();
-  const [len, wid] = kind === 'dagger' ? [.42, .8] : [1.45, 1.35], v = new THREE.Vector3(), q = new THREE.Vector3();
+  const v = new THREE.Vector3(), q = new THREE.Vector3(), wid = { dagger: .8, sword: 1, great: 1.35 }[kind];
+  const ys = [];   // 키: 칼(오른손)을 뺀 정점의 높이 폭(떨어져 나간 점은 빼고 1%~99%)
+  for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) !== h) ys.push(P.getY(i));
+  ys.sort((a, b) => a - b); const lo = ys[Math.floor(ys.length * .01)], hi = ys[Math.floor(ys.length * .99)];
+  const tt = tip.clone().sub(hp).dot(ax), len = Math.max(.05, (BLADE[kind] * (hi - lo) - .08) / Math.max(.1, tt - .08));
   for (let i = 0; i < P.count; i++) if (domJoint(sk, sw, i) === h) {
     v.fromBufferAttribute(P, i).sub(hp); const t = v.dot(ax); if (t < .08) continue;   // 손잡이·손은 그대로
     q.copy(ax).multiplyScalar(t); v.sub(q).multiplyScalar(wid); v.addScaledVector(ax, .08 + (t - .08) * len).add(hp); P.setXYZ(i, v.x, v.y, v.z);
