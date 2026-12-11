@@ -14,7 +14,7 @@
   "n": 21,
   "loop": false,
   "raise": 0.15,
-  "contact": 0.3
+  "contact": 0.45
  },
  "die": {
   "name": "die",
@@ -31,7 +31,7 @@
   "fps": 30.0,
   "n": 33,
   "loop": true,
-  "speed": 3.512
+  "speed": 2.808
  },
  "run": {
   "name": "run",
@@ -39,7 +39,7 @@
   "fps": 30.0,
   "n": 25,
   "loop": true,
-  "speed": 8.21
+  "speed": 4.763
  },
  "atk_dagger": {
   "name": "atk_dagger",

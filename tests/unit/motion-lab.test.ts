@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 // @ts-ignore 시험 페이지용 JS
-import { clipOf, footSpeed, SAN } from '../../public/lab/3d/motion/lab.js';
+import { clipOf, footSpeed, SAN, strikeOf, tipWorld, weaponize } from '../../public/lab/3d/motion/lab.js';
 
 (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
 const KN = 'public/lab/3d/knight_lo.glb';
@@ -51,4 +51,34 @@ test('KayKit 옮긴 동작: 역할 8개, 세운 기사에서 발이 땅 근처·
   for (const n of ['atk_dagger', 'atk_1h', 'atk_2h']) assert.ok(ix[n].raise < ix[n].contact && ix[n].contact < 1, `${n} 표지`);
   const w = footSpeed(g.scene, C('walk'), SkeletonUtils), r = footSpeed(g.scene, C('run'), SkeletonUtils);
   assert.ok(w.speed > 2.5 && w.speed < 5, `걷기 ${w.speed}`); assert.ok(r.speed > w.speed * 1.5, `달리기 ${r.speed}`);   // 게임 3.5m/초는 걷기, 빠를 때 달리기
+});
+
+// "동작이 이상해"(12-11): 날개처럼 벌린 팔, 같은 칼, 칼이 허수아비 반대쪽을 침 → 다시 생기지 않게
+test('KayKit 옮긴 동작: 서기·걷기 팔이 내려옴, 칼질 칼끝이 몸 앞쪽, 단검 짧고 대검 길고 방패 접힘', async () => {
+  const g = await load(KN); g.scene.getObjectByName('rig')!.quaternion.identity();
+  const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
+  const C = (n: string) => clipOf(JSON.parse(readFileSync(`${D}/${n}.json`, 'utf8')));
+  for (const n of ['idle', 'walk'] as const) for (const t of [0, .25, .5, .75]) {
+    const p = pose(g.scene, C(n), t);
+    for (const s of ['L', 'R']) {   // 손이 어깨보다 35cm 넘게 낮고, 옆으로 45cm 넘게 벌어지지 않음
+      const sh = p(`uarm.${s}`), h = p(`hand.${s}`);
+      assert.ok(sh.y - h.y > .35, `${n} ${t} hand.${s} 높이 차 ${(sh.y - h.y).toFixed(2)}`);
+      assert.ok(Math.abs(h.x) - Math.abs(sh.x) < .45, `${n} ${t} hand.${s} 옆 ${(Math.abs(h.x) - Math.abs(sh.x)).toFixed(2)}`);
+    }
+  }
+  for (const n of ['atk_dagger', 'atk_1h', 'atk_2h']) {   // 닿는 순간 칼끝이 몸 앞 반쪽(±80도)
+    const s = strikeOf(g.scene, C(n), ix[n].contact, SkeletonUtils);
+    assert.ok(Math.abs(s.face) < 1.4 && s.reach > .6, `${n} 칼끝 방향 ${s.face.toFixed(2)} 거리 ${s.reach.toFixed(2)}`);
+  }
+  const reach = (w: string) => { const o = weaponize(SkeletonUtils.clone(g.scene), w); return { tip: tipWorld(o).distanceTo(o.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())), o }; };
+  const d = reach('dagger').tip, s = reach('sword').tip, gr = reach('great');
+  assert.ok(d < s * .6 && gr.tip > s * 1.25, `칼 길이 단검 ${d.toFixed(2)} 장검 ${s.toFixed(2)} 대검 ${gr.tip.toFixed(2)}`);
+  // 방패: 왼쪽 아래팔에 묶인 정점이 팔뼈에서 15cm 안으로 접힘(원래 방패는 40cm 넘게 펼쳐짐)
+  const spread = (o: THREE.Object3D) => { let sm!: THREE.SkinnedMesh; o.traverse(m => { if ((m as THREE.SkinnedMesh).isSkinnedMesh) sm = m as THREE.SkinnedMesh; });
+    const g2 = sm.geometry, P = g2.attributes.position, K = g2.attributes.skinIndex, W2 = g2.attributes.skinWeight, f = sm.skeleton.bones.findIndex(b => b.name === SAN('farm.L'));
+    const a = new THREE.Vector3().applyMatrix4(sm.skeleton.boneInverses[f].clone().invert()), v = new THREE.Vector3(); let mx = 0;
+    for (let i = 0; i < P.count; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (W2.getComponent(i, k) > w) { w = W2.getComponent(i, k); b = K.getComponent(i, k); } if (b === f) mx = Math.max(mx, v.fromBufferAttribute(P, i).distanceTo(a)); }
+    return mx; };
+  const s0 = spread(reach('sword').o), s1 = spread(gr.o);
+  assert.ok(s1 < s0 * .8, `대검: 방패 접힘 ${s0.toFixed(2)} → ${s1.toFixed(2)}`);
 });

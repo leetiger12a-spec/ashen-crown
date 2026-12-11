@@ -1,1 +1,36 @@
-{"clips": {"Melee_1H_Attack_Stab": {"as": "atk_dagger", "loop": false, "raise": 0.18, "contact": 0.3}, "Melee_1H_Attack_Chop": {"as": "atk_1h", "loop": false}, "Melee_2H_Attack_Chop": {"as": "atk_2h", "loop": false}}}
+{
+ "clips": {
+  "Melee_1H_Attack_Stab": {
+   "as": "atk_dagger",
+   "loop": false,
+   "raise": 0.18,
+   "contact": 0.3,
+   "leg_gain": 0.7
+  },
+  "Melee_1H_Attack_Chop": {
+   "as": "atk_1h",
+   "loop": false,
+   "leg_gain": 0.7
+  },
+  "Melee_2H_Attack_Chop": {
+   "as": "atk_2h",
+   "loop": false,
+   "leg_gain": 0.7
+  }
+ },
+ "ref": {
+  "src": "tools/art/k3d/kaykit/src/Rig_Medium_General.glb",
+  "anim": "Idle_A",
+  "tgt": "idle"
+ },
+ "grip": {
+  "hand.R": {
+   "axis": [
+    -0.1847,
+    0.5244,
+    0.8312
+   ],
+   "slot": "handslot.r"
+  }
+ }
+}

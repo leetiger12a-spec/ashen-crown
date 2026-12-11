@@ -1,1 +1,33 @@
-{"clips": {"Walking_A": {"as": "walk", "loop": true}, "Running_A": {"as": "run", "loop": true}}}
+{
+ "clips": {
+  "Walking_A": {
+   "as": "walk",
+   "loop": true,
+   "arm_gain": 0.45,
+   "leg_gain": 0.6,
+   "grip_tilt": 50
+  },
+  "Running_A": {
+   "as": "run",
+   "loop": true,
+   "arm_gain": 0.5,
+   "leg_gain": 0.65,
+   "grip_tilt": 45
+  }
+ },
+ "ref": {
+  "src": "tools/art/k3d/kaykit/src/Rig_Medium_General.glb",
+  "anim": "Idle_A",
+  "tgt": "idle"
+ },
+ "grip": {
+  "hand.R": {
+   "axis": [
+    -0.1847,
+    0.5244,
+    0.8312
+   ],
+   "slot": "handslot.r"
+  }
+ }
+}
