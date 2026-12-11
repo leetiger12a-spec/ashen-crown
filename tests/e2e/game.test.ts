@@ -23,6 +23,10 @@ test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 �
     const run = (n: number, set: () => void) => { const a: number[] = []; for (let i = 0; i < n; i++) { set(); scene.update(.05); a.push(sig()); } return Math.max(...a) - Math.min(...a); };
     try {
       run(3, () => { P.mv = false; });
+      const log: string[] = [], op = scene.play.bind(scene); scene.play = (u: any, k: string, f?: number, r?: boolean) => { if (u === scene.me) log.push(k + (r ? '!' : '')); return op(u, k, f, r, ...[].slice.call(arguments, 4)); };
+      const me0 = scene.me, tr: string[] = [];
+      for (let i = 0; i < 4; i++) { P.mv = true; scene.update(.05); tr.push([scene.me === me0, scene.me.cur, (+scene.me.ac.walk.time).toFixed(3), (+scene.me.mx.time).toFixed(3), scene.pSwing].join('/')); }
+      (globalThis as any).__tr = JSON.stringify({ tr, log: log.slice(0, 12) });
       const walk = run(12, () => { P.mv = true; }), wc = scene.me.cur;
       P.mv = false; P.swing = P.swT = .5; P.cd = .7;
       const atk = run(8, () => {}), ac = scene.me.cur;
@@ -33,7 +37,7 @@ test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 �
       const M = new (scene.me.mx.constructor)(o), h0 = hips[0].quaternion.toArray().join(','); M.clipAction(scene.MX.mx_walk_1h).play(); M.update(.3); const h1 = hips[0].quaternion.toArray().join(',');
       scene.update(.05); const h2 = hips[0].quaternion.toArray().join(',');
       const dbg2 = JSON.stringify({ nh: hips.length, hipsTypes: hips.map(x => x.type), skUsesTreeBone: sk ? sk.skeleton.bones.includes(hips[0]) : 'nosk', h0, h1, h2, mxRoot: scene.me.mx.getRoot() === o, nb: sk?.skeleton.bones.length });
-      return { wk: scene.me.wk, wc, ac, walk, atk, err: '', dbg: dbg + dbg2 };
+      return { wk: scene.me.wk, wc, ac, walk, atk, err: '', dbg: dbg + dbg2 + (globalThis as any).__tr };
     } catch (e) { return { err: String((e as Error).stack || e) }; }
   });
   assert.equal(r.err, '', '3D 화면 갱신 중 오류');
