@@ -19,6 +19,7 @@ import { buildTerrain } from './terrain3d';
 import { Sky3D, camPitch } from './sky3d';
 import { Struct3D } from './struct3d';
 import { Dungeon3D } from './dungeon3d';
+import { Water3D } from './water3d';
 import { STYLE } from '../render/style';
 
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
@@ -56,7 +57,7 @@ export class Scene3D {
   private lu = new Map<number, THREE.Mesh>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh;
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private props!: Props3D;
-  private pDead = 0; private pSwing = 0; private sky!: Sky3D;
+  private pDead = 0; private pSwing = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
 
@@ -77,7 +78,7 @@ export class Scene3D {
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
-    new Struct3D(sc); new Dungeon3D(sc, Q); this.sky = new Sky3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산
+    new Struct3D(sc); new Dungeon3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면
     this.props = new Props3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, this.props.srcs); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = new GLTFLoader(), prep = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model => {
@@ -215,7 +216,7 @@ export class Scene3D {
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
     this.cam.lookAt(this.camT);
-    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); }
+    { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     this.updHud(dt, t);
   }

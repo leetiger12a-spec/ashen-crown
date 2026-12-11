@@ -46,3 +46,15 @@ test('카메라: zoom≤1·지하는 45°, 지상 확대할수록 낮아져 최�
   for (let z = 1; z < 3; z += .1) assert.ok(camPitch(z + .1, true) <= camPitch(z, true));
   for (let a = 0; a < 6.3; a += .05) for (const k of [0, 1]) { const h = ridge(a, k); assert.ok(h >= 6 && h <= 31, `${a} ${h}`); }
 });
+
+test('물면 깊이: 땅 0, 물가 물 1, 물 한가운데 3, 다리 밑도 물', async () => {
+  const { waterDepth } = await import('../../src/render3d/water3d.ts');
+  const { d, wet } = waterDepth(); let deep = 0, edge = 0;
+  for (let y = 1; y < 79; y++) for (let x = 1; x < W - 1; x++) {
+    const v = d[y * W + x]; if (!wet(x, y)) { assert.equal(v, 0); continue; }
+    const dry = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !wet(x + dx, y + dy));
+    if (dry) { assert.equal(v, 1); edge++; } if (v === 3) deep++;
+  }
+  assert.ok(edge > 50 && deep > 10, `물가 ${edge} 깊은 곳 ${deep}`);
+  for (const b of bridges()) { let w = 0; for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (wet(x, y)) w++; assert.ok(w > 0); }
+});
