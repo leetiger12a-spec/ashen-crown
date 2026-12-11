@@ -25,12 +25,14 @@ test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 �
       const walk = run(12, () => { P.mv = true; }), wc = scene.me.cur;
       P.mv = false; P.swing = P.swT = .5; P.cd = .7;
       const atk = run(8, () => {}), ac = scene.me.cur;
-      return { wk: scene.me.wk, wc, ac, walk, atk, err: '' };
+      const st = (k: string) => { const x = scene.me.ac[k]; return x ? [k, x.timeScale, +x.time.toFixed(3), +x.getEffectiveWeight().toFixed(3), x.enabled, x.isRunning(), x.getClip().name, x.getClip().tracks.length, x.getClip().duration] : [k, 'none']; };
+      const dbg = JSON.stringify({ st: ['idle', 'walk', 'atk'].map(st), mxt: scene.me.mx.time, wsp: scene.me.wsp, mk: scene.me.mk, ms: scene.me.ms, mt: scene.me.mt, root: scene.me.mx.getRoot() === scene.me.o, bones: (() => { const a: string[] = []; scene.me.o.traverse((n: any) => { if (n.isBone && a.length < 4) a.push(n.name); }); return a; })(), tr: scene.me.ac.walk?.getClip().tracks.slice(0, 3).map((t: any) => t.name) });
+      return { wk: scene.me.wk, wc, ac, walk, atk, err: '', dbg };
     } catch (e) { return { err: String((e as Error).stack || e) }; }
   });
   assert.equal(r.err, '', '3D 화면 갱신 중 오류');
   assert.equal(r.wk, 'sword', '새 동작(Mixamo) 입힘');
-  assert.equal(r.wc, 'walk', '걸을 때 걷기 동작'); assert.ok(r.walk! > 1e-3, '걷는 동안 뼈가 움직임 ' + r.walk);
+  assert.equal(r.wc, 'walk', '걸을 때 걷기 동작'); assert.ok(r.walk! > 1e-3, '걷는 동안 뼈가 움직임 ' + r.walk + ' ' + r.dbg);
   assert.equal(r.ac, 'atk', '칼질 동작'); assert.ok(r.atk! > 1e-3, '칼질 동안 뼈가 움직임 ' + r.atk);
   assert.deepEqual(errs, []);
 });
