@@ -107,3 +107,9 @@ test('활 동작: 쏘기(당기기+놓기)가 이어 반복돼도 튀지 않고,
   r.pull(o, true); const s = (r.g.children[1] as THREE.Line).geometry.attributes.position, w = new THREE.Vector3(s.getX(1), s.getY(1), s.getZ(1)).applyMatrix4(r.g.matrixWorld);
   assert.ok(w.distanceTo(o.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())) < .01, '시위가 오른손에');
 });
+
+test('비교 화면: 이어짐 줄의 단계 길이(u.d) 정하는 코드가 주석에 묻히지 않음', () => {
+  const html = readFileSync(new URL('../../public/lab/3d/motion.html', import.meta.url), 'utf8');
+  const buried = html.split('\n').filter(l => /\/\/.*\bu\.d\s*=/.test(l));
+  assert.deepEqual(buried, []);
+});

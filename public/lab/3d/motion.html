@@ -281,7 +281,8 @@ if (S.mode === 'atk') {
         const [st, dur] = PLAN[u.i], clip = B[st];
         if (u.t === 0) {
           const once = st !== 'idle' && st !== 'walk', ts = st === 'walk' ? strideRate(GAME.move, footSpeed(ag.scene, clip, SkeletonUtils).speed) : 1;
-          to(u, st + u.i, clip, u.curA?.getClip() === clip ? 0 : fadeOf(u.cur ? u.cur.replace(/\d+$/, '') : 'idle', st), once, ts);   // 같은 동작을 잇달아(쏘기 두 번)는 섞지 않음: 끝·처음 자세 차이 .5° u.d = once ? Math.max(dur, clip.duration + (st === 'atk' ? 0 : .3)) : dur; u.shot = false;
+          to(u, st + u.i, clip, u.curA?.getClip() === clip ? 0 : fadeOf(u.cur ? u.cur.replace(/\d+$/, '') : 'idle', st), once, ts);   // 같은 동작을 잇달아(쏘기 두 번)는 섞지 않음: 끝·처음 자세 차이 .5°
+          u.d = once ? Math.max(dur, clip.duration + (st === 'atk' ? 0 : .3)) : dur; u.shot = false;
         }
         u.t += dt; const p = st === 'atk' ? u.t / clip.duration : 0;
         u.bow.pull(u.o, st === 'atk' && p > .35 && p < am.contact);
