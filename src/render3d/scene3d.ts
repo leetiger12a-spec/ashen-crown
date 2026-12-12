@@ -31,7 +31,7 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, RIGGED } from './models3d';
-import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
+import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
@@ -46,7 +46,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 34;
+const V3D = 35;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -142,6 +142,7 @@ export class Scene3D {
     this.pet = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc890 }));
     this.pet.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: STYLE.petLight[0], transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.pet.visible = false; sc.add(this.pet);
+    this.petU = this.make(this.DK, PET_LOOK.k, null, 'pet'); this.dress(this.petU, { key: PET_LOOK.key, d: { col: PET_LOOK.col } } as unknown as Mon); this.petU.glow = PET_LOOK.glow; this.flash(this.petU, 0); this.petU.o.visible = false;   // 동료 새끼늑대 대역(mob3d PET_LOOK, v35)
     // 갑옷 강화 고리(2D pRing: +5 흰빛, +7 푸른빛)
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
@@ -455,11 +456,23 @@ export class Scene3D {
   }
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
+  private petU?: Unit; private petXY = { x: 0, y: 0 };
   private updPet(dt: number) {
-    const on = petOn() && PT.shown; this.pet.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
-    const bob = .9 + Math.sin(this.time * 3) * .12 + PT.atkA * .3;
+    const on = petOn() && PT.shown, u = this.petU; this.pet.visible = on && !u; if (u) u.o.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
+    const bob = u ? .45 : .9 + Math.sin(this.time * 3) * .12 + PT.atkA * .3;
     this.pet.position.set(PT.x * TS, bob, PT.y * TS); this.petSrc.x = PT.x; this.petSrc.y = PT.y;
     this.petAcc += dt; if (this.petAcc > .07) { this.petAcc = 0; this.fx.emit(PT.x, PT.y, bob - .1, { c: Math.random() < .5 ? 0xffb070 : 0xffe0a0, spd: 8, up: 30, life: .6, size: .12, spark: true, spread: 6 }); }
+    if (!u) return;
+    // 새끼늑대 대역: 걸으면 걷기, 물면 공격 한 번, 아니면 서기(몬스터 늑대와 같은 동작·숙임)
+    const dx = PT.x - this.petXY.x, dy = PT.y - this.petXY.y; this.petXY.x = PT.x; this.petXY.y = PT.y;
+    u.o.position.set(PT.x * TS, 0, PT.y * TS);
+    if (PT.atkA > 0) { if (u.cur !== 'atk') this.play(u, 'atk', .1, true); }
+    else if (PT.mv && Math.hypot(dx, dy) > 1e-4) { this.play(u, 'walk', .15, false, PET_LOOK.walkTs); this.face(u, dx, dy, dt); }
+    else this.play(u, 'idle');
+    this.flash(u, PT.hit > 0 ? 0x601010 : 0);
+    if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));
+    u.mx.update(dt);
+    if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
   }
 
   /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
