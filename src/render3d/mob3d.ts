@@ -106,6 +106,10 @@ export const LEAN_K: Partial<Record<MobSet, number>> = { zom: .4, mut: .5 };
 /** 쓰러짐: 동작의 넘어지기 시작(raise)부터 재생해 바닥에 닿는 순간(contact)이 이 시간(초)에 오게. 몸은 1초 뒤부터 가라앉고 1.6초에 사라짐 */
 export const DIE_HIT = .9;
 export function dieOf(dur: number, raise = 0, contact = 1) { const fall = Math.max(.1, (contact - raise) * dur); return { at: raise * dur, ts: Math.max(1, Math.min(3, fall / DIE_HIT)) }; }
+/** 보스가 처음 알아챌 때 제자리 포효(state.ts BOSS.roar 초 동안 멈춤, 3D v31) */
+export const BOSS_ROAR: Record<string, string> = { lich: 'mx_boss_threat', wyrm: 'mx_mut_roar', queen: 'mx_boss_taunt', ignar: 'mx_boss_power' };
+/** 포효 동작 재생 배율: 동작이 멈춤 시간(+10%) 안에 끝나게, 1~2.5배 */
+export const roarRate = (dur: number, hold: number) => Math.max(1, Math.min(2.5, dur / (hold * 1.1)));
 export const MOB_MX_FILES = [...new Set(Object.values(MOB_SETS).flatMap(s => Object.values(s)))];
 /** 걷기·달리기 고르기와 재생 배율: v = 실제 이동 속도(m/초), walk·run = 동작 발 속도(m/초, 모델 크기 반영), 걷기로 1.7배 넘게 빨라야 하면 달리기 */
 export const RUN_AT = 1.7;

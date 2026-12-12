@@ -30,11 +30,11 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, RIGGED } from './models3d';
-import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
+import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
-import { MOVE } from '../data/balance';
+import { MOVE, BOSS } from '../data/balance';
 import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, HERO_BOW, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
@@ -45,12 +45,12 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 30;
+const V3D = 31;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
 
-type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast';
+type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast' | 'roar';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
 type Blade = { hi: number; a: number[]; b: number[]; r: number } | null;   // 손뼈 기준 칼날 축(강화 빛), 몸 메시 모양마다 한 번만 계산(geometry.userData.blade)
 interface Unit {
@@ -59,7 +59,7 @@ interface Unit {
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   look?: MobLook; parts?: THREE.Object3D[]; glow?: number; lb?: THREE.Bone[]; lq?: THREE.Quaternion[];   // 몬스터 임시 겉모습(mob3d): 조각·스스로 빛·숙임 뼈(허리·가슴·머리)와 숙이기 전 자세
   held?: ReturnType<typeof heldBlade>; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
-    ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; lk?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생·숙임 배율
+    ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; lk?: number; rk?: string; rts?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생·숙임 배율
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -391,8 +391,9 @@ export class Scene3D {
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
       u.o.position.set(m.x * TS, (m.d.fly ? .35 + Math.sin(this.time * 3 + m.id) * .08 : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
-      this.mobMotion(u, m);
+      this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
       if (m.dead) this.play(u, 'die', .1, false, u.dp?.ts ?? 1, u.dp?.at ?? 0);
+      else if ((m.roar ?? 0) > 0 && u.ac.roar) { if (u.cur !== 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); this.aim(u, P.x - m.x, P.y - m.y, dt, false); }   // 보스 첫 포효: 제자리(게임도 멈춤)
       else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }   // 새 동작은 휘두르기 준비(raise)까지 건너뛸 수 있음
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
       else if (moving(m)) {
@@ -518,12 +519,22 @@ export class Scene3D {
     }, e => { console.warn('몬스터 동작 못 받음(예전 동작으로)', s, e); this.mobMx.set(s, null); });
     return null;
   }
+  /** 보스 포효 동작(mob3d BOSS_ROAR): 그 보스가 처음 보일 때 받고, 같은 몸을 다른 보스가 쓰면 바꿈 */
+  private roarC = new Map<string, THREE.AnimationClip | 'loading' | null>();
+  private mobRoar(u: Unit, m: Mon) {
+    const n = BOSS_ROAR[m.key]; if (!n || u.mid !== 'dknight' || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
+    if (u.rk === m.key && u.ac.roar) return;
+    const c = this.roarC.get(n);
+    if (c === undefined) { this.roarC.set(n, 'loading'); loadMx('lab/3d/motion/clips/', V3D, [n]).then(r => this.roarC.set(n, retarget(r[n], this.KN.base, this.DK.base)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(n, null); }); return; }
+    if (c === 'loading' || c === null) return;
+    const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);
+  }
   private mobMotion(u: Unit, m: Mon) {
     const s = u.mid === 'dknight' ? mobSetOf(m.key, m.d) : undefined, C = s ? this.mobClips(s) : null;
     if (s && !C && this.mobMx.get(s) === 'loading') return;
     const key = C ? s! : ''; if (u.mset === key) return;
     if (u.mset === undefined && key === '') { u.mset = ''; return; }
-    u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.lk = undefined;
+    u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.lk = undefined; u.rk = undefined;
     if (C) {
       for (const k of ['idle', 'walk', 'run', 'atk', 'die'] as const) { const a = u.mx.clipAction(C[k]); if (k === 'atk' || k === 'die') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
       const ad = C.atk.userData as { raise?: number; contact?: number }, dd = C.die.userData as { raise?: number; contact?: number };
