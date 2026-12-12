@@ -18,9 +18,9 @@ await startServer();
 const b = await launch();
 try {
   for (const s of SHOTS) {
-    const t0 = Date.now();
+    const t0 = Date.now(); let pg: import('playwright').Page | null = null;
     try {
-      const { page, errs } = await open(b, saveOf({ lv: 25, wep: { id: 'sword', e: s.wep, g: 0 } }), true, '?3d');
+      const { page, errs } = await open(b, saveOf({ lv: 25, wep: { id: 'sword', e: s.wep, g: 0 } }), true, '?3d'); pg = page;
       await page.waitForFunction(() => !!(window as any).__game.scene.me && !!(window as any).__game.scene.MX, null, { timeout: 180000 });
       for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
       const where = await page.evaluate(({ place, zoom }) => {
@@ -35,10 +35,10 @@ try {
       }, { place: s.place, zoom: s.zoom });
       await page.waitForTimeout(4000);   // 자리 옮긴 뒤 둘레 그리기·그림자
       if (s.swing) { await page.evaluate(() => { const P = (window as any).__game.S.P; P.swing = P.swT = .5; P.cd = .7; }); await page.waitForTimeout(250); }
-      await page.screenshot({ path: `${out}/${s.name}.png`, scale: 'css' });
+      await page.screenshot({ path: `${out}/${s.name}.png`, scale: 'css', timeout: 150000 });   // 소프트웨어 WebGL 은 한 칸 그리는 데 수십 초 걸리기도 함
       log[s.name] = { ok: true, ms: Date.now() - t0, where, errs };
-      await page.context().close();
     } catch (e) { log[s.name] = { ok: false, ms: Date.now() - t0, err: String((e as Error).message || e).slice(0, 300) }; }
+    finally { await pg?.context().close().catch(() => {}); }   // 실패한 화면도 닫음(안 닫으면 뒤에서 계속 그려 다음 장면이 시간 초과)
   }
 } finally { await b.close(); stopServer(); }
 writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
