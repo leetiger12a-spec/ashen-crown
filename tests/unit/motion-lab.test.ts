@@ -113,3 +113,18 @@ test('비교 화면: 이어짐 줄의 단계 길이(u.d) 정하는 코드가 주
   const buried = html.split('\n').filter(l => /\/\/.*\bu\.d\s*=/.test(l));
   assert.deepEqual(buried, []);
 });
+
+test('마법 동작: 12가지 공격·주문이 대기에서 튀지 않고 시작하고, 주문 나가는 순간 표지가 동작 안에 있음', async () => {
+  const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
+  const K = ['atk1_1', 'atk1_2', 'atk1_3', 'atk2_1', 'atk2_2', 'atk2_3', 'atk2_4', 'atk2_5', 'area_1', 'area_2', 'cast1', 'cast2'];
+  for (const n of ['idle', 'walk', 'run', 'hit', 'hit_big', 'die', 'die_b', ...K]) assert.ok(ix['mx_mag_' + n], n);
+  const kn = await load(KN), ar = await load('public/lab/3d/archer_lo.glb');
+  for (const g of [kn, ar]) g.scene.getObjectByName('rig')?.quaternion.identity();
+  const C = (n: string) => retarget(clipOf(JSON.parse(readFileSync(`${D}/mx_mag_${n}.json`, 'utf8'))), kn.scene, ar.scene);
+  const idle = C('idle'), i0 = pose(ar.scene, idle, idle.duration - 1e-3);
+  for (const k of K) {
+    const m = ix['mx_mag_' + k]; assert.ok(m.contact > .1 && m.contact < .95, `${k} 표지 ${m.contact}`);
+    const c = C(k), a = pose(ar.scene, c, 0);
+    for (const n of ['hand.L', 'hand.R', 'head']) assert.ok(a(n).distanceTo(i0(n)) < .1, `${k} 대기→시작 ${n} ${a(n).distanceTo(i0(n))}`);
+  }
+});
