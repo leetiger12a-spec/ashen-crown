@@ -4,7 +4,6 @@
   { "id": "rock", "src": "rock_07", "tris": 1600, "tone": "6d675f" },
   { "id": "brazier", "src": "stone_fire_pit", "tris": 2400, "tone": "6f6a62" },
   { "id": "barrel", "src": "wine_barrel_01", "tris": 2400, "tone": "5a3e28" },
-  { "id": "crate", "src": "wooden_crate_01", "tris": 1600, "tone": "6e5236" },
-  { "id": "lamp", "src": "vintage_oil_lamp", "tris": 3000, "tone": "6a5a40", "drop": ["Plane.003"] }
+  { "id": "crate", "src": "wooden_crate_01", "tris": 1600, "tone": "6e5236" }
  ]
 }
