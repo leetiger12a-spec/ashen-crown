@@ -25,15 +25,17 @@
 7. 비교용 seed(B·E): 그 id 의 `retry` 를 1 올리고 `./xfer.sh judge <id> redo` → `next` 가 다음 seed 를 준다. 휴대폰에서 둘 중 나은 것을 `ok`.
 
 ## 일정
+순서는 묶음 단위(2026-12-12 사용자 "만드는순서 세팅 묶음단위로", `docs/characters3d.md`): 직업 → 사람형 칼·도끼 → 네발 → 사람형 마법·보스 → 괴물형 → 전용 뼈대 → 마을 사람. `convert-list.json` 의 `prio` 도 같은 순서.
+
 단계: A 43개 변환 → C 장비 단계 25개 → B 품질 보강 → D 3장 고유 모델 → E 비교용 seed → F 새 자산. 앞 단계가 일찍 끝나면 다음 단계를 당기고, 늦으면 뒤를 민다(넘김 칸).
 
 | 일차 | 날짜 | 계획 | 한 일 | 쓴 분 | 넘김 |
 |---|---|---|---|---|---|
-| 1 | | A: 컨셉 13개(mage·lord·lich·queen·wyrm·skel·gob·ghoul·dknight·priest·leech·golem·imp, 약 39장) + 변환 archer·mage·lord·lich(4회). 약 36분 | | | |
-| 2 | | A: 컨셉 12개(wraith·wolf·rat·jelly·obsid·NPC 7) + 질감 변형 5개 편집(drown·pyre·scale·woman2·guard) + 변환 queen·wyrm·skel(3회). 약 35분 | | | |
-| 3 | | A: 컨셉 17개(소품 13·장식 4, 약 51장) + 변환 gob·ghoul·dknight(3회). 약 38분 | | | |
-| 4 | | A: 변환 priest·leech·golem·imp·wraith·wolf·rat·jelly·obsid(9회) + 재시도 1 | | | |
-| 5 | | A: 변환 merchant·smith·keeper·scholar·dwarf·villager·woman(7회) + 재시도 3 | | | |
+| 1 | | A(묶음 순서, `docs/characters3d.md`): 컨셉 묶음 1~4 (mage·lord·gob·skel·dknight·imp·wolf·rat·lich·queen·priest, 약 33장) + 변환 mage·lord·gob·skel(4회, 마법사·군주가 무료 한도로 이미 끝났으면 다음 차례로). 약 36분 | | | |
+| 2 | | A: 컨셉 묶음 5~7 (ghoul·leech·golem·jelly·wraith·wyrm·obsid·NPC 7) + 질감 변형 5개 편집(drown·pyre·scale·woman2·guard) + 변환 dknight·imp·wolf(3회). 약 35분 | | | |
+| 3 | | A: 컨셉 17개(소품 13·장식 4, 약 51장) + 변환 rat·lich·queen(3회). 약 38분 | | | |
+| 4 | | A: 변환 priest·ghoul·leech·golem·jelly·wraith·wyrm·obsid(8회) + 재시도 2 | | | |
+| 5 | | A: 변환 마을 사람 merchant·smith·keeper·scholar·dwarf·villager·woman(7회, 사람형 뼈대) + 재시도 3 | | | |
 | 6 | | A: 변환 house·oak·pine·doak·pillar·ruin·rock·fountain·portal·lamp(10회) | | | |
 | 7 | | A: 변환 torch·brazier·bed·deco_mush·deco_rubble·deco_bones·deco_deadtree(7회) + 재시도 3 | | | |
 | 8 | | A: 재시도(예상 9회) + 남는 칸은 C 컨셉 앞당김 | | | |
