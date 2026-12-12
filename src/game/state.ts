@@ -322,11 +322,25 @@ export function sellBulk(maxG: number) {
   P.gold += gold; hooks.msg(n ? `장비 ${n}개 일괄 판매 (+${gold.toLocaleString()} 골드) · 컬렉션에 필요한 장비는 남겼다` : '판매할 장비가 없다.', n ? '#e8c15a' : '#a99fae'); hooks.dirty(); save();
 }
 export function clickMon(m: Mon) { P.tgt = m; P.rp = 0; P.chT = 0; P.npc = false; }
+let chBest = Infinity, chTgt: Mon | null = null;   // 쫓는 길이 가장 짧았던 칸 수: 줄어드는 동안은 포기하지 않음
 // 자동 사냥이 닿지 못한 몬스터는 잠시 대상에서 뺀다 (몬스터 id → 다시 노릴 수 있는 시각)
 const skipMon = new Map<number, number>(); let clock = 0;
 /** 자동 사냥 거점: 마지막으로 잡은 몬스터 위치(또는 자동 사냥을 켠 위치). 주변에 몬스터가 없으면 이리로 돌아온다 */
 let anchor: { x: number; y: number } | null = null;
 const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + 4 && !((skipMon.get(m.id) || 0) > clock);
+/** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
+ *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
+function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
+  let best: Mon | null = null, bn = Infinity;
+  for (const m of cand.slice(0, 6)) {
+    if (dist(P, m) / 1.42 >= bn) break;   // 대각선 한 칸 ≤ 1.42: 이보다 가까운 길은 더 없음
+    const p = findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(m.x), Math.floor(m.y));
+    if (!p || p.length > maxSteps) { skipMon.set(m.id, clock + 8); continue; }
+    if (p.length < bn) { bn = p.length; best = m; }
+  }
+  return best;
+}
+const monsIn = (r: number, f: (m: Mon) => boolean) => { const w = worldOf(P.y); return mons.filter(m => !m.dead && zoneOf(m.x, m.y) > 0 && worldOf(m.y) === w && dist(P, m) < r && f(m)).sort((a, b) => dist(P, a) - dist(P, b)); };
 /** 주변에 사냥감이 없을 때: 거점으로 복귀 → 가까운 사냥감 쪽으로 이동. 이동을 시작했으면 true */
 /** 넉백 등으로 벽 칸에 들어가 길찾기가 막히면 가장 가까운 빈칸으로 옮긴다 */
 function unstick(force = false) {
@@ -341,13 +355,15 @@ function unstick(force = false) {
   }
 }
 let idleN = 0;   // 자동 사냥이 할 일을 못 찾은 연속 횟수
-function seekHunt(): boolean {
-  if (anchor && worldOf(anchor.y) === worldOf(P.y) && dist(P, anchor) > 6 && setPath(anchor.x, anchor.y)) return true;
-  // 적정 레벨(내 레벨 -6 이상)을 먼저, 없으면 아무 사냥감이나 가까운 순
-  const w = worldOf(P.y), fitLv = (m: Mon) => m.d.lv >= P.lv - 6 ? 0 : 1;
-  const cand = mons.filter(m => !m.dead && zoneOf(m.x, m.y) > 0 && worldOf(m.y) === w && huntable(m) && dist(P, m) < 60).sort((a, b) => fitLv(a) - fitLv(b) || dist(P, a) - dist(P, b));
-  for (const m of cand.slice(0, 6)) { if (setPath(m.x, m.y)) return true; skipMon.set(m.id, clock + 8); }
-  return false;
+// pz: 퀘스트가 정한 사냥터(그 밖의 거점·몬스터로는 가지 않음. 경계 너머 거점과 사냥터를 오가던 왕복)
+function seekHunt(pz = 0): boolean {
+  if (anchor && (worldOf(anchor.y) !== worldOf(P.y) || (pz && zoneOf(anchor.x, anchor.y) !== pz))) anchor = null;
+  if (anchor && dist(P, anchor) > 6 && setPath(anchor.x, anchor.y)) return true;
+  anchor = null;   // 거점 근처에 잡을 것이 없으면 거점을 버리고 넓게 찾음(빈 거점으로 되돌아가길 반복하던 문제)
+  // 적정 레벨(내 레벨 -6 이상)을 먼저, 없으면 아무 사냥감이나. 같은 조건이면 실제 걸어갈 길이 짧은 순
+  const fit = monsIn(60, m => huntable(m) && (!pz || zoneOf(m.x, m.y) === pz)), lvOk = fit.filter(m => m.d.lv >= P.lv - 6);
+  const m = reachMon(lvOk) || reachMon(fit.filter(x => !lvOk.includes(x)));
+  return !!m && setPath(m.x, m.y);
 }
 let bossTgt: Mon | null = null;   // 자동 전투 중 싸우던 보스
 function giveUp(m: Mon) { skipMon.set(m.id, clock + 8); P.tgt = null; P.path = []; }
@@ -401,9 +417,10 @@ function autoHunt(dt: number) {
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { if (!P.path.length) { const zp = ZONE_POINT[plan.z]; setPath(zp.x, zp.y); } return; }
   const want = plan?.k === 'kill' ? plan.key : null;
   // 퀘스트 대상이 멀리 있으면 그쪽으로 이동
-  if (want && !nearestMon(11, m => m.key === want)) {
+  const wantF = (m: Mon) => m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock);
+  if (want && !monsIn(11, wantF).length) {
     if (!P.path.length) {
-      const far = nearestMon(200, m => m.key === want);
+      const far = reachMon(monsIn(200, wantF));   // 길이 이어진 것 중 가장 가까운 것(닿을 수 없는 대상 옆에서 멈춰 있던 문제)
       if (far) setPath(far.x, far.y);
       else {   // 다른 층에 있으면 그 층 쪽으로 가는 포털로 (층 순서: 지상 0 → 지하 1 → 2장 2 → 3장 3, 전장 제외)
         const tw = mons.find(m => m.key === want), w = routeOf(P.y), goal = tw ? routeOf(tw.y) : w, step = w < 0 ? 0 : Math.sign(goal - w);
@@ -424,9 +441,10 @@ function autoHunt(dt: number) {
     return;
   }
   if (P.path.length) return;
-  const bm = nearestMon(11, m => (want ? m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock) : huntable(m)));   // 퀘스트 대상이 아니면 레벨 +4 이하만
+  const pz = plan?.k === 'zone' ? plan.z : 0;
+  const bm = reachMon(monsIn(11, m => (want ? wantF(m) : huntable(m) && (!pz || zoneOf(m.x, m.y) === pz))), want ? Infinity : 18);   // 퀘스트 대상이 아니면 레벨 +4 이하만
   if (bm) { idleN = 0; clickMon(bm); return; }
-  if (!want && seekHunt()) { idleN = 0; return; }   // 무작위로 떠돌다 사냥터를 벗어나 멈추던 문제 수정
+  if (!want && seekHunt(pz)) { idleN = 0; return; }   // 무작위로 떠돌다 사냥터를 벗어나 멈추던 문제 수정
   const z = zoneOf(P.x, P.y);
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) { idleN = 0; return; } }
   // 막힌 구석에 갇혀 3초 넘게 아무것도 못 하면 길이 이어진 칸으로 빠져나옴
@@ -468,10 +486,12 @@ function upPlayer(dt: number) {
       if (dist(P, m) > r) {
         P.rp -= dt; P.chT += dt;
         if (P.rp <= 0 || !P.path.length) { P.rp = .35; if (!setPath(m.x, m.y) && P.auto) giveUp(m); }
-        if (P.auto && P.chT > 6) giveUp(m);   // 6초 동안 닿지 못하면 다른 몬스터로
+        if (chTgt !== m) { chTgt = m; chBest = Infinity; }
+        if (P.path.length < chBest - .5) { chBest = P.path.length; P.chT = 0; }
+        if (P.auto && P.chT > 4) giveUp(m);   // 4초 동안 길이 줄지 않으면(제자리·뒤로 밀림) 다른 몬스터로. 멀어도 다가가는 중이면 계속
       }
       else {
-        P.path = []; P.chT = 0; P.dir = dirOf(m.x - P.x, m.y - P.y);
+        P.path = []; P.chT = 0; chBest = Infinity; P.dir = dirOf(m.x - P.x, m.y - P.y);
         const c = cls();
         if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
         else if (P.cd <= 0) {
