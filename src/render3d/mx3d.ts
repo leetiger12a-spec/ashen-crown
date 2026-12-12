@@ -71,9 +71,9 @@ export function retarget(c: THREE.AnimationClip, src: THREE.Object3D, dst: THREE
   const out = new THREE.AnimationClip(c.name, c.duration, tr); out.userData = { ...c.userData, speed: (c.userData.speed as number | undefined) && (c.userData.speed as number) * k }; return out;
 }
 /** 묶음 동작 모두 받기. 하나라도 못 받으면 예외(부르는 쪽이 예전 동작으로 둠) */
-export async function loadMx(base: string, ver: string | number): Promise<Record<string, THREE.AnimationClip>> {
+export async function loadMx(base: string, ver: string | number, names: readonly string[] = MX_FILES): Promise<Record<string, THREE.AnimationClip>> {
   const out: Record<string, THREE.AnimationClip> = {};
-  await Promise.all(MX_FILES.map(async n => { const r = await fetch(`${base}${n}.json?v=${ver}`); if (!r.ok) throw new Error(n); out[n] = clipOf(await r.json()); }));
+  await Promise.all(names.map(async n => { const r = await fetch(`${base}${n}.json?v=${ver}`); if (!r.ok) throw new Error(n); out[n] = clipOf(await r.json()); }));
   return out;
 }
 

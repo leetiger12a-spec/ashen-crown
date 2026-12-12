@@ -59,8 +59,8 @@ export function aimYaw(dx: number, dz: number, side: number): number | null {
 /** 칼질 재생 계획: 칼 닿기 전(ts1)은 게임 판정 순간(hitIn 초 뒤)에 닿게, 닿은 뒤(ts2)는 다음 공격까지(total 초) 천천히 마무리.
  *  들어 올리는 앞부분은 maxSkip(동작 길이 비율)까지만 건너뛰고, 그래도 늦으면 그때만 빨리 튼다. */
 export interface Swing { start: number; ts1: number; ts2: number }
-export function swingPlan(clipLen: number, hitIn: number, total: number, maxSkip: number): Swing {
-  const c = clipLen * ATK_CONTACT, h = Math.max(.05, hitIn);
+export function swingPlan(clipLen: number, hitIn: number, total: number, maxSkip: number, contact = ATK_CONTACT): Swing {
+  const c = clipLen * contact, h = Math.max(.05, hitIn);
   const ts1 = Math.max(1, (c - clipLen * maxSkip) / h), start = Math.max(0, c - h * ts1);
   const ts2 = Math.min(1.5, Math.max(.5, (clipLen - c) / Math.max(.05, total - h)));
   return { start, ts1, ts2 };

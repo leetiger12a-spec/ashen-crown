@@ -77,3 +77,39 @@ export function partOf(p: MobPart, body: THREE.Color): [Bone, THREE.Object3D] {
     case 'tail': g.add(piece(cone, mat(bc), [0, -.12, -.43], [-1.92, 0, 0], [.06, .7, .06])); return ['hips', g];
   }
 }
+
+// ── 종마다 움직임(2026-12-12, 3D v30): 대역 흑기사에 Mixamo 동작 묶음을 옮겨 입힘(15-motion-handoff 9장 제안대로, 승인자 위임).
+// 동작 JSON 은 기사 뼈로 구워 둔 public/lab/3d/motion/clips/. 흑기사 뼈로는 scene3d 가 retarget 으로 한 번 옮김.
+// 날거나 네 발인 종(젤리·들쥐·늑대)은 Mixamo 사람 동작이 안 맞아 예전 동작(KayKit) 그대로.
+export type MobSet = 'zom' | 'mut' | 'axe' | 'mag' | '1h' | '2h';
+export type MobAct = 'idle' | 'walk' | 'run' | 'atk' | 'die';
+export const MOB_SETS: Record<MobSet, Record<MobAct, string>> = {
+  zom: { idle: 'mx_zom_idle', walk: 'mx_zom_walk', run: 'mx_zom_run', atk: 'mx_zom_atk', die: 'mx_zom_die' },   // 좀비: 비틀걷기·할퀴기
+  mut: { idle: 'mx_mut_idle', walk: 'mx_mut_walk', run: 'mx_mut_run', atk: 'mx_mut_atk', die: 'mx_mut_die' },   // 괴물: 무거운 몸·후려치기
+  axe: { idle: 'mx_axe_idle', walk: 'mx_axe_walk', run: 'mx_axe_run', atk: 'mx_axe_atk_h', die: 'mx_die_1h' },  // 도끼(단검 든 작은 종): 쓰러짐은 장검 것
+  mag: { idle: 'mx_mag_idle', walk: 'mx_mag_walk', run: 'mx_mag_run', atk: 'mx_mag_atk2_1', die: 'mx_mag_die' }, // 마법: 지팡이 든 사제·망령·보스
+  '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', run: 'mx_run_1h', atk: 'mx_atk_1h_a', die: 'mx_die_1h' },     // 장검·방패(주인공 기사와 같은 묶음)
+  '2h': { idle: 'mx_idle_2h', walk: 'mx_walk_2h', run: 'mx_walk_2h', atk: 'mx_atk_2h_c', die: 'mx_die_2h' },     // 대검(달리기 없음 → 걷기)
+};
+export const MOB_MX: Record<string, MobSet> = {
+  gob: 'axe', imp: 'axe', scale: 'axe',
+  skel: '1h', dknight: '1h', drown: '1h',
+  ghoul: 'zom',
+  leech: 'mut', golem: 'mut', wyrm: 'mut', obsid: 'mut',
+  wraith: 'mag', priest: 'mag', pilgr: 'mag', pyre: 'mag', lich: 'mag', queen: 'mag',
+  ignar: '2h',
+};
+/** 이 종의 동작 묶음(표에 없으면 같은 그림을 빌려 쓰는 종(sh), 그것도 없으면 예전 동작) */
+export const mobSetOf = (key: string, d?: Pick<MonDef, 'sh'>): MobSet | undefined => MOB_MX[key] ?? (d?.sh ? MOB_MX[d.sh] : undefined);
+/** 동작 묶음이 이미 웅크린 자세라 표의 숙임(lean)을 덜 함 */
+export const LEAN_K: Partial<Record<MobSet, number>> = { zom: .4, mut: .5 };
+/** 쓰러짐: 동작의 넘어지기 시작(raise)부터 재생해 바닥에 닿는 순간(contact)이 이 시간(초)에 오게. 몸은 1초 뒤부터 가라앉고 1.6초에 사라짐 */
+export const DIE_HIT = .9;
+export function dieOf(dur: number, raise = 0, contact = 1) { const fall = Math.max(.1, (contact - raise) * dur); return { at: raise * dur, ts: Math.max(1, Math.min(3, fall / DIE_HIT)) }; }
+export const MOB_MX_FILES = [...new Set(Object.values(MOB_SETS).flatMap(s => Object.values(s)))];
+/** 걷기·달리기 고르기와 재생 배율: v = 실제 이동 속도(m/초), walk·run = 동작 발 속도(m/초, 모델 크기 반영), 걷기로 1.7배 넘게 빨라야 하면 달리기 */
+export const RUN_AT = 1.7;
+export function strideOf(v: number, walk: number, run: number): { k: 'walk' | 'run'; ts: number } {
+  const k = v > walk * RUN_AT && run > walk ? 'run' : 'walk';
+  return { k, ts: Math.max(.5, Math.min(2, v / Math.max(.05, k === 'run' ? run : walk))) };
+}
