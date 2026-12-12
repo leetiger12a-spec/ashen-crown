@@ -11,7 +11,6 @@ export const STILL: Record<string, StillDef> = {
   // Poly Haven CC0 실사 소품(2026-12-12, tools/art/props, docs/ASSETS.md): 1K→512 그림, 예전 대체물 색에 밝기·색 맞춤
   rock: { url: 'lab/3d/props/rock.glb', h: .55, sink: .2 },
   brazier: { url: 'lab/3d/props/brazier.glb', h: .3 },
-  lamp: { url: 'lab/3d/props/lamp.glb', h: .5 },
   barrel: { url: 'lab/3d/props/barrel.glb', h: .7 },
   crate: { url: 'lab/3d/props/crate.glb', h: .4 },
   // hookup: 여기 위에 추가
