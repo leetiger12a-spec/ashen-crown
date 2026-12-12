@@ -62,3 +62,10 @@
 - 맨몸 `mx_loc_*`: 대기·걷기·달리기, 옆걸음 `sw_l`·`sw_r`, 옆달리기 `sr_l`(오른쪽은 뺌), 점프 `jump`, 돌기 `turn_l`·`turn_r`. 마을 사람·NPC·맨손 몬스터 이동 후보.
 - 어느 몬스터에 무엇을 쓸지(추정 제안, 고르는 건 사용자): 굶주린 구울 = 좀비 묶음, 이끼 골렘·늪 거머리인 = 괴물 묶음(느린 무거운 몸), 숲 고블린·타락한 근위병·잿비늘 도마뱀인·해골 병사 = 도끼 묶음, 마을 사람 = 맨몸 이동. 날거나 네 발인 몬스터(젤리·들쥐·늑대·와이번·전갈·망령)는 Mixamo 로 안 됨.
 
+## 10. 마을 사람·몸짓·행동·보스·이동 더 (2026-12-12, 해당 3D 들어오면)
+- 마을 `mx_npc_*`: 말하기 `talk`·앉아 말하기 `sit_talk`·앉아 쉬기 `sit`·생각 `think`·두리번 `look`·기도 `pray`·손 흔들기 `wave`(모두 도는 동작), 외치기 `yell`. 밭일 `mx_farm_*`: 무릎 꿇기 `kneel`, 땅 내려치기 `dig`(망치질 대신)·심기 `plant`(둘 다 `kneel` 다음), 뽑기 `pull`, 물 주기 `water`, 따기 `pick`(대기와 .35m 달라 섞기 길게), 들고 서기/걷기 `hold_idle`·`hold_walk`, 상자 들기 `box_idle`, 젖 짜기 `milk`. 곡괭이질은 `mx_axe_atk_d` 되풀이로 대신(추정).
+- 몸짓 `mx_ges_*` 15개: 퀘스트·상점 대화에서 말풍선과 함께 한 번씩(대기 = `mx_loc_idle`).
+- 행동 `mx_act_*`: 이겼다 `victory`, 줍기 `pickup`(아이템 줍기), 나무 심기 `plant`, 헤엄 `swim`, 크게 맞기 `hit_big`, 일어나기 `getup`(누운 채 시작, 부활 연출에 쓸 때 쓰러짐 끝 자세 맞춤 필요). 모험 `mx_adv_*`: 떨어지는 중 `fall` → 구르기 `roll`·세게 착지 `land`, 뛰어오르기 `jump`, 달리다 멈춤 `stop`(달리기 다음), 숨어 옆걸음 `sneak_l/r`.
+- 보스 `mx_boss_*`: 떠 있기 `fly`, 도발 `taunt`, 위협 `threat`, 주문 `cast`·`cast_b`, 힘 모으기 `power`(소환·변신 앞). 좀비/괴물 더: `mx_zom_hit`·`punch`·`stand`(누운 채 시작), `mx_mut_punch`·`roar_b`·`jump_atk`·`turn_r90/r45/l45`.
+- 이동: 여자 `mx_fem_*`(여자 마을 사람·여성 캐릭터), 마법사 `mx_mlo_*`(앞뒤옆 걷기·달리기·질주·돌기·점프), 궁수 `mx_bow_wb/wl/wr/rb/rl/rr`(뒤·옆 이동)·`aw_f/b/l/r`(겨누며 걷기)·`turn_l/r`·`stop`, 하늘로 쏘기 `mx_bow_atk_up`(놓는 순간 .71, `mx_bow_atk` 와 같은 시간표).
+

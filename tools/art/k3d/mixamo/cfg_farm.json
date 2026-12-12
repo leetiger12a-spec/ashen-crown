@@ -1,0 +1,46 @@
+{
+ "_note": "Mixamo Farming 묶음 → 마을 사람 일하기. 망치질 대신 dig_and_plant_seeds(무릎 꿇고 땅 내려치기) 추정. 원본은 /mnt/project-files/mixamo/pk_farming 에만.",
+ "inplace": "drift",
+ "clips": {
+  "box_idle": {
+   "as": "mx_farm_box_idle",
+   "loop": true
+  },
+  "holding_idle": {
+   "as": "mx_farm_hold_idle",
+   "loop": true
+  },
+  "holding_walk": {
+   "as": "mx_farm_hold_walk",
+   "loop": true
+  },
+  "kneeling_idle": {
+   "as": "mx_farm_kneel",
+   "loop": true
+  },
+  "dig_and_plant_seeds": {
+   "as": "mx_farm_dig",
+   "loop": false
+  },
+  "pull_plant": {
+   "as": "mx_farm_pull",
+   "loop": false
+  },
+  "plant_a_plant": {
+   "as": "mx_farm_plant",
+   "loop": false
+  },
+  "watering": {
+   "as": "mx_farm_water",
+   "loop": false
+  },
+  "pick_fruit": {
+   "as": "mx_farm_pick",
+   "loop": false
+  },
+  "cow_milking": {
+   "as": "mx_farm_milk",
+   "loop": true
+  }
+ }
+}

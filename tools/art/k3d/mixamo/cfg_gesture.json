@@ -1,0 +1,66 @@
+{
+ "_note": "Mixamo Gestures 묶음 → 마을 사람 대화 몸짓. 원본은 /mnt/project-files/mixamo/pk_gesture 에만.",
+ "inplace": "drift",
+ "clips": {
+  "look_away_gesture": {
+   "as": "mx_ges_look_away",
+   "loop": false
+  },
+  "dismissing_gesture": {
+   "as": "mx_ges_dismiss",
+   "loop": false
+  },
+  "weight_shift": {
+   "as": "mx_ges_shift",
+   "loop": true
+  },
+  "sarcastic_head_nod": {
+   "as": "mx_ges_sarcastic",
+   "loop": false
+  },
+  "shaking_head_no": {
+   "as": "mx_ges_no",
+   "loop": false
+  },
+  "head_nod_yes": {
+   "as": "mx_ges_yes",
+   "loop": false
+  },
+  "being_cocky": {
+   "as": "mx_ges_cocky",
+   "loop": false
+  },
+  "annoyed_head_shake": {
+   "as": "mx_ges_annoyed",
+   "loop": false
+  },
+  "hard_head_nod": {
+   "as": "mx_ges_hard_nod",
+   "loop": false
+  },
+  "angry_gesture": {
+   "as": "mx_ges_angry",
+   "loop": false
+  },
+  "happy_hand_gesture": {
+   "as": "mx_ges_happy",
+   "loop": false
+  },
+  "acknowledging": {
+   "as": "mx_ges_ack",
+   "loop": false
+  },
+  "lengthy_head_nod": {
+   "as": "mx_ges_long_nod",
+   "loop": false
+  },
+  "thoughtful_head_shake": {
+   "as": "mx_ges_thought",
+   "loop": false
+  },
+  "relieved_sigh": {
+   "as": "mx_ges_sigh",
+   "loop": false
+  }
+ }
+}

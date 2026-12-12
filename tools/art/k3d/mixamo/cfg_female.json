@@ -1,0 +1,46 @@
+{
+ "_note": "Mixamo Female Locomotion 묶음 → 여자 마을 사람·여성 캐릭터 이동. 원본은 /mnt/project-files/mixamo/pk_female 에만.",
+ "inplace": "drift",
+ "clips": {
+  "idle": {
+   "as": "mx_fem_idle",
+   "loop": true
+  },
+  "walking": {
+   "as": "mx_fem_walk",
+   "loop": true
+  },
+  "running": {
+   "as": "mx_fem_run",
+   "loop": true
+  },
+  "left_strafe_walk": {
+   "as": "mx_fem_sw_l",
+   "loop": true
+  },
+  "right_strafe_walk": {
+   "as": "mx_fem_sw_r",
+   "loop": true
+  },
+  "left_strafe": {
+   "as": "mx_fem_sr_l",
+   "loop": true
+  },
+  "right_strafe": {
+   "as": "mx_fem_sr_r",
+   "loop": true
+  },
+  "jump": {
+   "as": "mx_fem_jump",
+   "loop": false
+  },
+  "left_turn": {
+   "as": "mx_fem_turn_l",
+   "loop": false
+  },
+  "right_turn": {
+   "as": "mx_fem_turn_r",
+   "loop": false
+  }
+ }
+}

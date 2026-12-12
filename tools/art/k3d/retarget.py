@@ -222,6 +222,15 @@ def run(src_p, tgt_p, out, cfg):
                     G[b] = qmul(qbetween_n(qrot(G[b], np.repeat(np.array(gc['axis'], float)[None], n, 0)), want), G[b])
             else: G[b] = qmul(pw, Tg.r0[i][None])
             l = qmul(qinv(pw), G[b]); l *= np.sign(l[:, 3:4] + 1e-12); L[b] = l / np.linalg.norm(l, axis=1, keepdims=True)
+        # 몸 뒤로 젖히기(lean 도, 숫자 또는 [[비율, 도], ...]): 허리·가슴이 반씩 나눠 젖혀 팔·머리가 함께 위를 본다(하늘로 쏘기)
+        if c.get('lean') is not None and 'spine' in G and 'chest' in G:
+            lk = c['lean']; kt = np.array(lk if isinstance(lk, list) else [[0, lk], [1, lk]], float)
+            a = -np.radians(np.interp(np.linspace(0, 1, n), kt[:, 0], kt[:, 1])) / 2
+            Qh = np.stack([np.sin(a / 2), 0 * a, 0 * a, np.cos(a / 2)], 1)
+            ps = Tg.name.get(Tg.par.get(tj['spine'])); pws = G[ps] if ps in G else np.repeat(PR[None], n, 0)
+            gs = qmul(Qh, G['spine']); gc_ = qmul(qmul(Qh, Qh), G['chest'])
+            for b_n, lq in (('spine', qmul(qinv(pws), gs)), ('chest', qmul(qinv(gs), gc_))):
+                lq = lq * np.sign(lq[:, 3:4] + 1e-12); L[b_n] = lq / np.linalg.norm(lq, axis=1, keepdims=True)
         # 엉덩이 위치: 원본 변화 × 키 비율, 대상 부모 공간으로
         dp = qrot(yaw, GP[M['hips']] - SP[M['hips']][0]) * K
         loop = c.get('loop', bool(re.search(r'idle|walk|run|jog|sprint', sname, re.I)))

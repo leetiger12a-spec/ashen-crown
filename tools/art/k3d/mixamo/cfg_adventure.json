@@ -1,0 +1,62 @@
+{
+ "_note": "Mixamo Action Adventure 묶음 → 떨어지기·구르기·착지·숨어 걷기·달리다 멈추기. 엄폐(cover) 동작은 뺌. 원본은 /mnt/project-files/mixamo/pk_adventure 에만.",
+ "inplace": "drift",
+ "clips": {
+  "idle": {
+   "as": "mx_adv_idle",
+   "loop": true
+  },
+  "walking": {
+   "as": "mx_adv_walk",
+   "loop": true
+  },
+  "running": {
+   "as": "mx_adv_run",
+   "loop": true
+  },
+  "falling_idle": {
+   "as": "mx_adv_fall",
+   "loop": true
+  },
+  "run_to_stop": {
+   "as": "mx_adv_stop",
+   "loop": false
+  },
+  "jumping_up": {
+   "as": "mx_adv_jump",
+   "loop": false
+  },
+  "falling_to_roll": {
+   "as": "mx_adv_roll",
+   "loop": false
+  },
+  "hard_landing": {
+   "as": "mx_adv_land",
+   "loop": false
+  },
+  "crouched_sneaking_left": {
+   "as": "mx_adv_sneak_l",
+   "loop": true
+  },
+  "crouched_sneaking_right": {
+   "as": "mx_adv_sneak_r",
+   "loop": true
+  },
+  "left_turn": {
+   "as": "mx_adv_turn_l",
+   "loop": false
+  },
+  "right_turn": {
+   "as": "mx_adv_turn_r",
+   "loop": false
+  },
+  "idle_2": {
+   "as": "mx_adv_idle_b",
+   "loop": true
+  },
+  "idle_3": {
+   "as": "mx_adv_idle_c",
+   "loop": true
+  }
+ }
+}

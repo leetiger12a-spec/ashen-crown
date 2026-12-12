@@ -1,0 +1,42 @@
+{
+ "_note": "Mixamo Longbow Locomotion 묶음 → 활 든 채 뒤·옆 걷기/달리기·돌기·멈추기. 원본은 /mnt/project-files/mixamo/pk_bowloco 에만.",
+ "inplace": "drift",
+ "clips": {
+  "standing_walk_back": {
+   "as": "mx_bow_wb",
+   "loop": true
+  },
+  "standing_walk_left": {
+   "as": "mx_bow_wl",
+   "loop": true
+  },
+  "standing_walk_right": {
+   "as": "mx_bow_wr",
+   "loop": true
+  },
+  "standing_run_back": {
+   "as": "mx_bow_rb",
+   "loop": true
+  },
+  "standing_run_left": {
+   "as": "mx_bow_rl",
+   "loop": true
+  },
+  "standing_run_right": {
+   "as": "mx_bow_rr",
+   "loop": true
+  },
+  "standing_turn_90_left": {
+   "as": "mx_bow_turn_l",
+   "loop": false
+  },
+  "standing_turn_90_right": {
+   "as": "mx_bow_turn_r",
+   "loop": false
+  },
+  "standing_run_forward_stop": {
+   "as": "mx_bow_stop",
+   "loop": false
+  }
+ }
+}

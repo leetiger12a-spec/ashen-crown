@@ -960,5 +960,913 @@
   "loop": false,
   "raise": 0.571,
   "contact": 0.714
+ },
+ "mx_npc_talk": {
+  "name": "mx_npc_talk",
+  "src": "talking",
+  "fps": 30.0,
+  "n": 309,
+  "loop": true,
+  "speed": 0.002
+ },
+ "mx_npc_sit_talk": {
+  "name": "mx_npc_sit_talk",
+  "src": "sitting_talking",
+  "fps": 30.0,
+  "n": 301,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_npc_sit": {
+  "name": "mx_npc_sit",
+  "src": "sitting_idle",
+  "fps": 30.0,
+  "n": 130,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_npc_look": {
+  "name": "mx_npc_look",
+  "src": "looking_around",
+  "fps": 30.0,
+  "n": 191,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_npc_think": {
+  "name": "mx_npc_think",
+  "src": "thinking",
+  "fps": 30.0,
+  "n": 128,
+  "loop": true,
+  "speed": 0.003
+ },
+ "mx_npc_pray": {
+  "name": "mx_npc_pray",
+  "src": "praying",
+  "fps": 30.0,
+  "n": 98,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_npc_wave": {
+  "name": "mx_npc_wave",
+  "src": "waving",
+  "fps": 30.0,
+  "n": 17,
+  "loop": true,
+  "speed": 0.001
+ },
+ "mx_npc_yell": {
+  "name": "mx_npc_yell",
+  "src": "yelling_out",
+  "fps": 30.0,
+  "n": 130,
+  "loop": false,
+  "raise": 0.202,
+  "contact": 0.271
+ },
+ "mx_act_victory": {
+  "name": "mx_act_victory",
+  "src": "victory",
+  "fps": 30.0,
+  "n": 257,
+  "loop": false,
+  "raise": 0.211,
+  "contact": 0.727
+ },
+ "mx_act_pickup": {
+  "name": "mx_act_pickup",
+  "src": "picking_up",
+  "fps": 30.0,
+  "n": 288,
+  "loop": false,
+  "raise": 0.659,
+  "contact": 0.725
+ },
+ "mx_act_getup": {
+  "name": "mx_act_getup",
+  "src": "getting_up",
+  "fps": 30.0,
+  "n": 251,
+  "loop": false,
+  "raise": 0.704,
+  "contact": 0.74
+ },
+ "mx_act_plant": {
+  "name": "mx_act_plant",
+  "src": "plant_tree",
+  "fps": 30.0,
+  "n": 279,
+  "loop": false,
+  "raise": 0.727,
+  "contact": 0.802
+ },
+ "mx_act_hit_big": {
+  "name": "mx_act_hit_big",
+  "src": "big_hit_to_head",
+  "fps": 30.0,
+  "n": 40,
+  "loop": true,
+  "speed": 0.022
+ },
+ "mx_act_swim": {
+  "name": "mx_act_swim",
+  "src": "treading_water",
+  "fps": 30.0,
+  "n": 91,
+  "loop": true,
+  "speed": 0.73
+ },
+ "mx_boss_fly": {
+  "name": "mx_boss_fly",
+  "src": "flying",
+  "fps": 30.0,
+  "n": 80,
+  "loop": true,
+  "speed": 0.014
+ },
+ "mx_boss_taunt": {
+  "name": "mx_boss_taunt",
+  "src": "taunt",
+  "fps": 30.0,
+  "n": 98,
+  "loop": true,
+  "speed": 0.007
+ },
+ "mx_boss_threat": {
+  "name": "mx_boss_threat",
+  "src": "threatening",
+  "fps": 30.0,
+  "n": 133,
+  "loop": false,
+  "raise": 0.644,
+  "contact": 0.75
+ },
+ "mx_boss_cast": {
+  "name": "mx_boss_cast",
+  "src": "spell_casting",
+  "fps": 30.0,
+  "n": 127,
+  "loop": true,
+  "speed": -0.014
+ },
+ "mx_boss_cast_b": {
+  "name": "mx_boss_cast_b",
+  "src": "magic_spell_casting",
+  "fps": 30.0,
+  "n": 129,
+  "loop": true,
+  "speed": -0.004
+ },
+ "mx_boss_power": {
+  "name": "mx_boss_power",
+  "src": "two_hand_spell_casting",
+  "fps": 30.0,
+  "n": 104,
+  "loop": true,
+  "speed": 0.002
+ },
+ "mx_zom_hit": {
+  "name": "mx_zom_hit",
+  "src": "zombie_reaction_hit",
+  "fps": 30.0,
+  "n": 61,
+  "loop": false,
+  "raise": 0.3,
+  "contact": 0.467
+ },
+ "mx_zom_punch": {
+  "name": "mx_zom_punch",
+  "src": "zombie_punching",
+  "fps": 30.0,
+  "n": 116,
+  "loop": false,
+  "raise": 0.304,
+  "contact": 0.365
+ },
+ "mx_zom_stand": {
+  "name": "mx_zom_stand",
+  "src": "zombie_stand_up",
+  "fps": 30.0,
+  "n": 94,
+  "loop": false,
+  "raise": 0.742,
+  "contact": 0.806
+ },
+ "mx_mut_punch": {
+  "name": "mx_mut_punch",
+  "src": "mutant_punch",
+  "fps": 30.0,
+  "n": 34,
+  "loop": false,
+  "raise": 0.394,
+  "contact": 0.848
+ },
+ "mx_mut_roar_b": {
+  "name": "mx_mut_roar_b",
+  "src": "mutant_roaring",
+  "fps": 30.0,
+  "n": 163,
+  "loop": false,
+  "raise": 0.235,
+  "contact": 0.309
+ },
+ "mx_mut_jump_atk": {
+  "name": "mx_mut_jump_atk",
+  "src": "mutant_jump_attack",
+  "fps": 30.0,
+  "n": 112,
+  "loop": false,
+  "raise": 0.27,
+  "contact": 0.45
+ },
+ "mx_mut_turn_r90": {
+  "name": "mx_mut_turn_r90",
+  "src": "mutant_right_turn_90",
+  "fps": 30.0,
+  "n": 73,
+  "loop": false,
+  "raise": 0.25,
+  "contact": 0.542
+ },
+ "mx_mut_turn_r45": {
+  "name": "mx_mut_turn_r45",
+  "src": "mutant_right_turn_45",
+  "fps": 30.0,
+  "n": 58,
+  "loop": false,
+  "raise": 0.474,
+  "contact": 0.649
+ },
+ "mx_mut_turn_l45": {
+  "name": "mx_mut_turn_l45",
+  "src": "mutant_left_turn_45",
+  "fps": 30.0,
+  "n": 41,
+  "loop": false,
+  "raise": 0.35,
+  "contact": 0.625
+ },
+ "mx_farm_box_idle": {
+  "name": "mx_farm_box_idle",
+  "src": "box_idle",
+  "fps": 15.0838,
+  "n": 91,
+  "loop": true,
+  "speed": 0.002
+ },
+ "mx_farm_hold_idle": {
+  "name": "mx_farm_hold_idle",
+  "src": "holding_idle",
+  "fps": 15.0,
+  "n": 87,
+  "loop": true,
+  "speed": 0.001
+ },
+ "mx_farm_hold_walk": {
+  "name": "mx_farm_hold_walk",
+  "src": "holding_walk",
+  "fps": 30.0,
+  "n": 42,
+  "loop": true,
+  "speed": 1.615
+ },
+ "mx_farm_kneel": {
+  "name": "mx_farm_kneel",
+  "src": "kneeling_idle",
+  "fps": 15.0,
+  "n": 65,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_farm_dig": {
+  "name": "mx_farm_dig",
+  "src": "dig_and_plant_seeds",
+  "fps": 30.0,
+  "n": 164,
+  "loop": false,
+  "raise": 0.067,
+  "contact": 0.411
+ },
+ "mx_farm_pull": {
+  "name": "mx_farm_pull",
+  "src": "pull_plant",
+  "fps": 30.0,
+  "n": 141,
+  "loop": false,
+  "raise": 0.093,
+  "contact": 0.821
+ },
+ "mx_farm_plant": {
+  "name": "mx_farm_plant",
+  "src": "plant_a_plant",
+  "fps": 30.0,
+  "n": 225,
+  "loop": false,
+  "raise": 0.254,
+  "contact": 0.902
+ },
+ "mx_farm_water": {
+  "name": "mx_farm_water",
+  "src": "watering",
+  "fps": 15.0,
+  "n": 85,
+  "loop": false,
+  "raise": 0.202,
+  "contact": 0.738
+ },
+ "mx_farm_pick": {
+  "name": "mx_farm_pick",
+  "src": "pick_fruit",
+  "fps": 30.0,
+  "n": 241,
+  "loop": false,
+  "raise": 0.129,
+  "contact": 0.667
+ },
+ "mx_farm_milk": {
+  "name": "mx_farm_milk",
+  "src": "cow_milking",
+  "fps": 15.11111,
+  "n": 69,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_bow_aw_f": {
+  "name": "mx_bow_aw_f",
+  "src": "standing_aim_walk_forward",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": 1.534
+ },
+ "mx_bow_aw_b": {
+  "name": "mx_bow_aw_b",
+  "src": "standing_aim_walk_back",
+  "fps": 30.0,
+  "n": 45,
+  "loop": true,
+  "speed": -1.252
+ },
+ "mx_bow_aw_l": {
+  "name": "mx_bow_aw_l",
+  "src": "standing_aim_walk_left",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": 0.028
+ },
+ "mx_bow_aw_r": {
+  "name": "mx_bow_aw_r",
+  "src": "standing_aim_walk_right",
+  "fps": 30.0,
+  "n": 40,
+  "loop": true,
+  "speed": -0.033
+ },
+ "mx_bow_draw_up": {
+  "name": "mx_bow_draw_up",
+  "src": "standing_draw_arrow",
+  "fps": 30.0,
+  "n": 31,
+  "loop": false,
+  "raise": 0.4,
+  "contact": 0.567
+ },
+ "mx_bow_shoot_up": {
+  "name": "mx_bow_shoot_up",
+  "src": "standing_aim_recoil",
+  "fps": 30.0,
+  "n": 22,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.333
+ },
+ "mx_bow_wb": {
+  "name": "mx_bow_wb",
+  "src": "standing_walk_back",
+  "fps": 30.0,
+  "n": 45,
+  "loop": true,
+  "speed": -1.256
+ },
+ "mx_bow_wl": {
+  "name": "mx_bow_wl",
+  "src": "standing_walk_left",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": 0.027
+ },
+ "mx_bow_wr": {
+  "name": "mx_bow_wr",
+  "src": "standing_walk_right",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": -0.025
+ },
+ "mx_bow_rb": {
+  "name": "mx_bow_rb",
+  "src": "standing_run_back",
+  "fps": 30.0,
+  "n": 21,
+  "loop": true,
+  "speed": -3.577
+ },
+ "mx_bow_rl": {
+  "name": "mx_bow_rl",
+  "src": "standing_run_left",
+  "fps": 30.0,
+  "n": 21,
+  "loop": true,
+  "speed": 0.126
+ },
+ "mx_bow_rr": {
+  "name": "mx_bow_rr",
+  "src": "standing_run_right",
+  "fps": 30.0,
+  "n": 24,
+  "loop": true,
+  "speed": -0.042
+ },
+ "mx_bow_turn_l": {
+  "name": "mx_bow_turn_l",
+  "src": "standing_turn_90_left",
+  "fps": 30.0,
+  "n": 39,
+  "loop": false,
+  "raise": 0.289,
+  "contact": 0.842
+ },
+ "mx_bow_turn_r": {
+  "name": "mx_bow_turn_r",
+  "src": "standing_turn_90_right",
+  "fps": 30.0,
+  "n": 34,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.758
+ },
+ "mx_bow_stop": {
+  "name": "mx_bow_stop",
+  "src": "standing_run_forward_stop",
+  "fps": 30.0,
+  "n": 27,
+  "loop": false,
+  "raise": 0.115,
+  "contact": 1.0
+ },
+ "mx_fem_idle": {
+  "name": "mx_fem_idle",
+  "src": "idle",
+  "fps": 15.0,
+  "n": 126,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_fem_walk": {
+  "name": "mx_fem_walk",
+  "src": "walking",
+  "fps": 30.0,
+  "n": 30,
+  "loop": true,
+  "speed": 2.201
+ },
+ "mx_fem_run": {
+  "name": "mx_fem_run",
+  "src": "running",
+  "fps": 30.0,
+  "n": 22,
+  "loop": true,
+  "speed": 4.729
+ },
+ "mx_fem_sw_l": {
+  "name": "mx_fem_sw_l",
+  "src": "left_strafe_walk",
+  "fps": 30.0,
+  "n": 28,
+  "loop": true,
+  "speed": 0.022
+ },
+ "mx_fem_sw_r": {
+  "name": "mx_fem_sw_r",
+  "src": "right_strafe_walk",
+  "fps": 30.0,
+  "n": 29,
+  "loop": true,
+  "speed": -0.029
+ },
+ "mx_fem_sr_l": {
+  "name": "mx_fem_sr_l",
+  "src": "left_strafe",
+  "fps": 30.0,
+  "n": 21,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_fem_sr_r": {
+  "name": "mx_fem_sr_r",
+  "src": "right_strafe",
+  "fps": 30.0,
+  "n": 21,
+  "loop": true,
+  "speed": -0.003
+ },
+ "mx_fem_jump": {
+  "name": "mx_fem_jump",
+  "src": "jump",
+  "fps": 30.0,
+  "n": 51,
+  "loop": false,
+  "raise": 0.42,
+  "contact": 0.68
+ },
+ "mx_fem_turn_l": {
+  "name": "mx_fem_turn_l",
+  "src": "left_turn",
+  "fps": 30.0,
+  "n": 36,
+  "loop": false,
+  "raise": 0.6,
+  "contact": 1.0
+ },
+ "mx_fem_turn_r": {
+  "name": "mx_fem_turn_r",
+  "src": "right_turn",
+  "fps": 19.71429,
+  "n": 24,
+  "loop": false,
+  "raise": 0.435,
+  "contact": 1.0
+ },
+ "mx_ges_look_away": {
+  "name": "mx_ges_look_away",
+  "src": "look_away_gesture",
+  "fps": 15.0,
+  "n": 28,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 1.0
+ },
+ "mx_ges_dismiss": {
+  "name": "mx_ges_dismiss",
+  "src": "dismissing_gesture",
+  "fps": 30.0,
+  "n": 99,
+  "loop": false,
+  "raise": 0.204,
+  "contact": 0.276
+ },
+ "mx_ges_shift": {
+  "name": "mx_ges_shift",
+  "src": "weight_shift",
+  "fps": 15.053,
+  "n": 143,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_ges_sarcastic": {
+  "name": "mx_ges_sarcastic",
+  "src": "sarcastic_head_nod",
+  "fps": 15.23077,
+  "n": 34,
+  "loop": false,
+  "raise": 0.242,
+  "contact": 0.909
+ },
+ "mx_ges_no": {
+  "name": "mx_ges_no",
+  "src": "shaking_head_no",
+  "fps": 15.29412,
+  "n": 27,
+  "loop": false,
+  "raise": 0.154,
+  "contact": 0.962
+ },
+ "mx_ges_yes": {
+  "name": "mx_ges_yes",
+  "src": "head_nod_yes",
+  "fps": 15.0,
+  "n": 37,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.306
+ },
+ "mx_ges_cocky": {
+  "name": "mx_ges_cocky",
+  "src": "being_cocky",
+  "fps": 30.0,
+  "n": 87,
+  "loop": false,
+  "raise": 0.395,
+  "contact": 0.547
+ },
+ "mx_ges_annoyed": {
+  "name": "mx_ges_annoyed",
+  "src": "annoyed_head_shake",
+  "fps": 11.91781,
+  "n": 30,
+  "loop": false,
+  "raise": 0.276,
+  "contact": 0.448
+ },
+ "mx_ges_hard_nod": {
+  "name": "mx_ges_hard_nod",
+  "src": "hard_head_nod",
+  "fps": 20.20408,
+  "n": 34,
+  "loop": false,
+  "raise": 0.121,
+  "contact": 0.515
+ },
+ "mx_ges_angry": {
+  "name": "mx_ges_angry",
+  "src": "angry_gesture",
+  "fps": 30.0,
+  "n": 66,
+  "loop": false,
+  "raise": 0.538,
+  "contact": 0.692
+ },
+ "mx_ges_happy": {
+  "name": "mx_ges_happy",
+  "src": "happy_hand_gesture",
+  "fps": 30.0,
+  "n": 83,
+  "loop": false,
+  "raise": 0.268,
+  "contact": 0.476
+ },
+ "mx_ges_ack": {
+  "name": "mx_ges_ack",
+  "src": "acknowledging",
+  "fps": 30.0,
+  "n": 48,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.447
+ },
+ "mx_ges_long_nod": {
+  "name": "mx_ges_long_nod",
+  "src": "lengthy_head_nod",
+  "fps": 15.29412,
+  "n": 27,
+  "loop": false,
+  "raise": 0.577,
+  "contact": 0.808
+ },
+ "mx_ges_thought": {
+  "name": "mx_ges_thought",
+  "src": "thoughtful_head_shake",
+  "fps": 30.0,
+  "n": 93,
+  "loop": false,
+  "raise": 0.326,
+  "contact": 0.543
+ },
+ "mx_ges_sigh": {
+  "name": "mx_ges_sigh",
+  "src": "relieved_sigh",
+  "fps": 15.0,
+  "n": 46,
+  "loop": false,
+  "raise": 0.4,
+  "contact": 0.511
+ },
+ "mx_mlo_idle": {
+  "name": "mx_mlo_idle",
+  "src": "standing_idle",
+  "fps": 30.0,
+  "n": 55,
+  "loop": true,
+  "speed": 0.003
+ },
+ "mx_mlo_walk": {
+  "name": "mx_mlo_walk",
+  "src": "standing_walk_forward",
+  "fps": 30.0,
+  "n": 35,
+  "loop": true,
+  "speed": 2.218
+ },
+ "mx_mlo_wb": {
+  "name": "mx_mlo_wb",
+  "src": "standing_walk_back",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": -1.581
+ },
+ "mx_mlo_wl": {
+  "name": "mx_mlo_wl",
+  "src": "standing_walk_left",
+  "fps": 30.0,
+  "n": 36,
+  "loop": true,
+  "speed": 0.022
+ },
+ "mx_mlo_wr": {
+  "name": "mx_mlo_wr",
+  "src": "standing_walk_right",
+  "fps": 30.0,
+  "n": 37,
+  "loop": true,
+  "speed": -0.009
+ },
+ "mx_mlo_run": {
+  "name": "mx_mlo_run",
+  "src": "standing_run_forward",
+  "fps": 30.0,
+  "n": 23,
+  "loop": true,
+  "speed": 4.85
+ },
+ "mx_mlo_rb": {
+  "name": "mx_mlo_rb",
+  "src": "standing_run_back",
+  "fps": 30.0,
+  "n": 20,
+  "loop": true,
+  "speed": -4.014
+ },
+ "mx_mlo_rl": {
+  "name": "mx_mlo_rl",
+  "src": "standing_run_left",
+  "fps": 30.0,
+  "n": 24,
+  "loop": true,
+  "speed": 0.013
+ },
+ "mx_mlo_rr": {
+  "name": "mx_mlo_rr",
+  "src": "standing_run_right",
+  "fps": 30.0,
+  "n": 24,
+  "loop": true,
+  "speed": -0.079
+ },
+ "mx_mlo_sprint": {
+  "name": "mx_mlo_sprint",
+  "src": "standing_sprint_forward",
+  "fps": 30.0,
+  "n": 18,
+  "loop": true,
+  "speed": 7.005
+ },
+ "mx_mlo_turn_l": {
+  "name": "mx_mlo_turn_l",
+  "src": "standing_turn_left_90",
+  "fps": 30.0,
+  "n": 49,
+  "loop": false,
+  "raise": 0.729,
+  "contact": 0.875
+ },
+ "mx_mlo_turn_r": {
+  "name": "mx_mlo_turn_r",
+  "src": "standing_turn_right_90",
+  "fps": 30.0,
+  "n": 50,
+  "loop": false,
+  "raise": 0.571,
+  "contact": 0.653
+ },
+ "mx_mlo_jump": {
+  "name": "mx_mlo_jump",
+  "src": "standing_jump",
+  "fps": 30.0,
+  "n": 71,
+  "loop": false,
+  "raise": 0.314,
+  "contact": 0.6
+ },
+ "mx_adv_idle": {
+  "name": "mx_adv_idle",
+  "src": "idle",
+  "fps": 30.0,
+  "n": 117,
+  "loop": true,
+  "speed": -0.002
+ },
+ "mx_adv_walk": {
+  "name": "mx_adv_walk",
+  "src": "walking",
+  "fps": 30.0,
+  "n": 32,
+  "loop": true,
+  "speed": 2.406
+ },
+ "mx_adv_run": {
+  "name": "mx_adv_run",
+  "src": "running",
+  "fps": 30.0,
+  "n": 22,
+  "loop": true,
+  "speed": 5.964
+ },
+ "mx_adv_fall": {
+  "name": "mx_adv_fall",
+  "src": "falling_idle",
+  "fps": 14.28571,
+  "n": 11,
+  "loop": true,
+  "speed": 0.006
+ },
+ "mx_adv_stop": {
+  "name": "mx_adv_stop",
+  "src": "run_to_stop",
+  "fps": 30.0,
+  "n": 27,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.269
+ },
+ "mx_adv_jump": {
+  "name": "mx_adv_jump",
+  "src": "jumping_up",
+  "fps": 30.0,
+  "n": 8,
+  "loop": false,
+  "raise": 0.571,
+  "contact": 1.0
+ },
+ "mx_adv_roll": {
+  "name": "mx_adv_roll",
+  "src": "falling_to_roll",
+  "fps": 30.0,
+  "n": 45,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.068
+ },
+ "mx_adv_land": {
+  "name": "mx_adv_land",
+  "src": "hard_landing",
+  "fps": 30.0,
+  "n": 61,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.133
+ },
+ "mx_adv_sneak_l": {
+  "name": "mx_adv_sneak_l",
+  "src": "crouched_sneaking_left",
+  "fps": 30.0,
+  "n": 39,
+  "loop": true,
+  "speed": 0.011
+ },
+ "mx_adv_sneak_r": {
+  "name": "mx_adv_sneak_r",
+  "src": "crouched_sneaking_right",
+  "fps": 30.0,
+  "n": 33,
+  "loop": true,
+  "speed": 0.005
+ },
+ "mx_adv_turn_l": {
+  "name": "mx_adv_turn_l",
+  "src": "left_turn",
+  "fps": 30.0,
+  "n": 32,
+  "loop": false,
+  "raise": 0.742,
+  "contact": 1.0
+ },
+ "mx_adv_turn_r": {
+  "name": "mx_adv_turn_r",
+  "src": "right_turn",
+  "fps": 30.0,
+  "n": 32,
+  "loop": false,
+  "raise": 0.452,
+  "contact": 1.0
+ },
+ "mx_adv_idle_b": {
+  "name": "mx_adv_idle_b",
+  "src": "idle_2",
+  "fps": 14.9495,
+  "n": 149,
+  "loop": true,
+  "speed": -0.0
+ },
+ "mx_adv_idle_c": {
+  "name": "mx_adv_idle_c",
+  "src": "idle_3",
+  "fps": 30.0,
+  "n": 98,
+  "loop": true,
+  "speed": -0.003
+ },
+ "mx_bow_atk_up": {
+  "name": "mx_bow_atk_up",
+  "src": "standing_draw_arrow+standing_aim_recoil",
+  "fps": 30.0,
+  "n": 52,
+  "loop": false,
+  "raise": 0.59,
+  "contact": 0.71
  }
 }
