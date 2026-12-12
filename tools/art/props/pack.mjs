@@ -30,7 +30,7 @@ for (const it of items) {
   // 줄이기: 전체 목표를 조각별 크기에 비례해 나눔. 이음매(UV 경계)를 지키려 위치+UV 를 함께 봄
   let before = 0, after = 0;
   for (const p of prims) { const want = Math.max(12, Math.round(it.tris * (p.I.length / 3) / total) * 3); before += p.I.length / 3;
-    if (want < p.I.length) { const [r] = S.simplifyWithAttributes(p.I, p.P, 3, p.U, 2, [1, 1], null, want, .05, ['LockBorder']); if (r.length >= 12) p.I = r; }
+    if (want < p.I.length) { const [r] = S.simplifyWithAttributes(p.I, p.P, 3, p.U, 2, [1, 1], null, want, it.err ?? .05, it.lock === false ? [] : ['LockBorder']); if (r.length >= 12) p.I = r; }
     after += p.I.length / 3; }
   // GLB 쓰기
   const chunks = [], views = [], acc = []; let off = 0;
