@@ -583,5 +583,382 @@
   "loop": false,
   "raise": 0.009,
   "contact": 0.164
+ },
+ "mx_zom_idle": {
+  "name": "mx_zom_idle",
+  "src": "zombie_idle",
+  "fps": 15.0,
+  "n": 65,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_zom_walk": {
+  "name": "mx_zom_walk",
+  "src": "zombie_walk",
+  "fps": 30.0,
+  "n": 122,
+  "loop": true,
+  "speed": 0.448
+ },
+ "mx_zom_run": {
+  "name": "mx_zom_run",
+  "src": "zombie_run",
+  "fps": 30.0,
+  "n": 25,
+  "loop": true,
+  "speed": 3.739
+ },
+ "mx_zom_crawl": {
+  "name": "mx_zom_crawl",
+  "src": "zombie_crawl",
+  "fps": 30.0,
+  "n": 155,
+  "loop": true,
+  "speed": 0.075
+ },
+ "mx_zom_crawl_run": {
+  "name": "mx_zom_crawl_run",
+  "src": "running_crawl",
+  "fps": 30.0,
+  "n": 20,
+  "loop": true,
+  "speed": 2.538
+ },
+ "mx_zom_atk": {
+  "name": "mx_zom_atk",
+  "src": "zombie_attack",
+  "fps": 30.0,
+  "n": 76,
+  "loop": false,
+  "raise": 0.4,
+  "contact": 0.507
+ },
+ "mx_zom_bite": {
+  "name": "mx_zom_bite",
+  "src": "zombie_biting",
+  "fps": 30.0,
+  "n": 199,
+  "loop": false,
+  "raise": 0.02,
+  "contact": 0.126
+ },
+ "mx_zom_neck": {
+  "name": "mx_zom_neck",
+  "src": "zombie_neck_bite",
+  "fps": 30.0,
+  "n": 123,
+  "loop": false,
+  "raise": 0.189,
+  "contact": 0.861
+ },
+ "mx_zom_scream": {
+  "name": "mx_zom_scream",
+  "src": "zombie_scream",
+  "fps": 30.0,
+  "n": 85,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.381
+ },
+ "mx_zom_die": {
+  "name": "mx_zom_die",
+  "src": "zombie_death",
+  "fps": 30.0,
+  "n": 85,
+  "loop": false,
+  "raise": 0.202,
+  "contact": 0.667
+ },
+ "mx_zom_die_b": {
+  "name": "mx_zom_die_b",
+  "src": "zombie_dying",
+  "fps": 30.0,
+  "n": 100,
+  "loop": false,
+  "raise": 0.212,
+  "contact": 0.424
+ },
+ "mx_mut_idle": {
+  "name": "mx_mut_idle",
+  "src": "mutant_idle",
+  "fps": 9.93631,
+  "n": 53,
+  "loop": true,
+  "speed": -0.003
+ },
+ "mx_mut_idle_b": {
+  "name": "mx_mut_idle_b",
+  "src": "mutant_breathing_idle",
+  "fps": 14.87603,
+  "n": 61,
+  "loop": true,
+  "speed": -0.001
+ },
+ "mx_mut_walk": {
+  "name": "mx_mut_walk",
+  "src": "mutant_walking",
+  "fps": 30.0,
+  "n": 44,
+  "loop": true,
+  "speed": 1.791
+ },
+ "mx_mut_run": {
+  "name": "mx_mut_run",
+  "src": "mutant_run",
+  "fps": 30.0,
+  "n": 27,
+  "loop": true,
+  "speed": 3.042
+ },
+ "mx_mut_atk": {
+  "name": "mx_mut_atk",
+  "src": "mutant_swiping",
+  "fps": 30.0,
+  "n": 73,
+  "loop": false,
+  "raise": 0.597,
+  "contact": 0.847
+ },
+ "mx_mut_jump": {
+  "name": "mx_mut_jump",
+  "src": "mutant_jumping",
+  "fps": 30.0,
+  "n": 87,
+  "loop": false,
+  "raise": 0.581,
+  "contact": 0.698
+ },
+ "mx_mut_roar": {
+  "name": "mx_mut_roar",
+  "src": "mutant_flexing_muscles",
+  "fps": 30.0,
+  "n": 133,
+  "loop": false,
+  "raise": 0.439,
+  "contact": 0.492
+ },
+ "mx_mut_die": {
+  "name": "mx_mut_die",
+  "src": "mutant_dying",
+  "fps": 30.0,
+  "n": 105,
+  "loop": false,
+  "raise": 0.173,
+  "contact": 0.692
+ },
+ "mx_zom_feed": {
+  "name": "mx_zom_feed",
+  "src": "zombie_biting_2",
+  "fps": 30.0,
+  "n": 70,
+  "loop": false,
+  "raise": 0.261,
+  "contact": 0.478
+ },
+ "mx_axe_idle": {
+  "name": "mx_axe_idle",
+  "src": "standing_idle",
+  "fps": 15.0,
+  "n": 28,
+  "loop": true,
+  "speed": -0.006
+ },
+ "mx_axe_walk": {
+  "name": "mx_axe_walk",
+  "src": "standing_walk_forward",
+  "fps": 30.0,
+  "n": 41,
+  "loop": true,
+  "speed": 1.387
+ },
+ "mx_axe_run": {
+  "name": "mx_axe_run",
+  "src": "standing_run_forward",
+  "fps": 30.0,
+  "n": 23,
+  "loop": true,
+  "speed": 3.233
+ },
+ "mx_axe_block": {
+  "name": "mx_axe_block",
+  "src": "block_idle",
+  "fps": 15.0,
+  "n": 26,
+  "loop": true,
+  "speed": -0.004
+ },
+ "mx_axe_combo_1": {
+  "name": "mx_axe_combo_1",
+  "src": "combo_1",
+  "fps": 30.0,
+  "n": 141,
+  "loop": false,
+  "raise": 0.243,
+  "contact": 0.693
+ },
+ "mx_axe_combo_2": {
+  "name": "mx_axe_combo_2",
+  "src": "combo_2",
+  "fps": 30.0,
+  "n": 127,
+  "loop": false,
+  "raise": 0.579,
+  "contact": 0.643
+ },
+ "mx_axe_combo_3": {
+  "name": "mx_axe_combo_3",
+  "src": "combo_3",
+  "fps": 30.0,
+  "n": 83,
+  "loop": false,
+  "raise": 0.707,
+  "contact": 0.744
+ },
+ "mx_axe_atk_h": {
+  "name": "mx_axe_atk_h",
+  "src": "attack_horizontal",
+  "fps": 30.0,
+  "n": 73,
+  "loop": false,
+  "raise": 0.208,
+  "contact": 0.431
+ },
+ "mx_axe_atk_d": {
+  "name": "mx_axe_atk_d",
+  "src": "attack_downward",
+  "fps": 30.0,
+  "n": 69,
+  "loop": false,
+  "raise": 0.294,
+  "contact": 0.412
+ },
+ "mx_axe_atk_b": {
+  "name": "mx_axe_atk_b",
+  "src": "attack_backhand",
+  "fps": 30.0,
+  "n": 96,
+  "loop": false,
+  "raise": 0.368,
+  "contact": 0.453
+ },
+ "mx_axe_spin_h": {
+  "name": "mx_axe_spin_h",
+  "src": "attack_360_high",
+  "fps": 30.0,
+  "n": 96,
+  "loop": false,
+  "raise": 0.295,
+  "contact": 0.4
+ },
+ "mx_axe_spin_l": {
+  "name": "mx_axe_spin_l",
+  "src": "attack_360_low",
+  "fps": 30.0,
+  "n": 76,
+  "loop": false,
+  "raise": 0.267,
+  "contact": 0.44
+ },
+ "mx_axe_kick": {
+  "name": "mx_axe_kick",
+  "src": "kick",
+  "fps": 30.0,
+  "n": 57,
+  "loop": false,
+  "raise": 0.643,
+  "contact": 0.839
+ },
+ "mx_axe_jump": {
+  "name": "mx_axe_jump",
+  "src": "run_jump_attack",
+  "fps": 30.0,
+  "n": 111,
+  "loop": false,
+  "raise": 0.345,
+  "contact": 0.482
+ },
+ "mx_axe_hit": {
+  "name": "mx_axe_hit",
+  "src": "react_gut",
+  "fps": 30.0,
+  "n": 45,
+  "loop": false,
+  "raise": 0.273,
+  "contact": 1.0
+ },
+ "mx_loc_idle": {
+  "name": "mx_loc_idle",
+  "src": "idle",
+  "fps": 15.06024,
+  "n": 126,
+  "loop": true,
+  "speed": 0.0
+ },
+ "mx_loc_walk": {
+  "name": "mx_loc_walk",
+  "src": "walking",
+  "fps": 30.0,
+  "n": 32,
+  "loop": true,
+  "speed": 2.257
+ },
+ "mx_loc_run": {
+  "name": "mx_loc_run",
+  "src": "running",
+  "fps": 30.0,
+  "n": 22,
+  "loop": true,
+  "speed": 5.617
+ },
+ "mx_loc_sw_l": {
+  "name": "mx_loc_sw_l",
+  "src": "left_strafe_walking",
+  "fps": 30.0,
+  "n": 32,
+  "loop": true,
+  "speed": 0.022
+ },
+ "mx_loc_sw_r": {
+  "name": "mx_loc_sw_r",
+  "src": "right_strafe_walking",
+  "fps": 30.0,
+  "n": 32,
+  "loop": true,
+  "speed": 0.049
+ },
+ "mx_loc_sr_l": {
+  "name": "mx_loc_sr_l",
+  "src": "left_strafe",
+  "fps": 30.0,
+  "n": 21,
+  "loop": true,
+  "speed": 0.021
+ },
+ "mx_loc_jump": {
+  "name": "mx_loc_jump",
+  "src": "jump",
+  "fps": 30.0,
+  "n": 66,
+  "loop": false,
+  "raise": 0.446,
+  "contact": 0.738
+ },
+ "mx_loc_turn_l": {
+  "name": "mx_loc_turn_l",
+  "src": "left_turn_90",
+  "fps": 30.0,
+  "n": 28,
+  "loop": false,
+  "raise": 0.741,
+  "contact": 0.889
+ },
+ "mx_loc_turn_r": {
+  "name": "mx_loc_turn_r",
+  "src": "right_turn_90",
+  "fps": 30.0,
+  "n": 29,
+  "loop": false,
+  "raise": 0.571,
+  "contact": 0.714
  }
 }

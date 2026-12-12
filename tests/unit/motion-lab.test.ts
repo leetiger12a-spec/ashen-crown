@@ -128,3 +128,23 @@ test('마법 동작: 12가지 공격·주문이 대기에서 튀지 않고 시�
     for (const n of ['hand.L', 'hand.R', 'head']) assert.ok(a(n).distanceTo(i0(n)) < .1, `${k} 대기→시작 ${n} ${a(n).distanceTo(i0(n))}`);
   }
 });
+
+test('Mixamo 묶음(좀비·괴물·도끼·맨몸 이동): 비교 화면 칸 동작이 모두 있고, 한 번 하는 동작은 대기에서 튀지 않고 시작, 도는 동작은 끝과 처음이 이어짐', async () => {
+  const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
+  const html = readFileSync('public/lab/3d/motion.html', 'utf8'), pk = html.slice(html.indexOf('const PK = {'), html.indexOf('};', html.indexOf('const PK = {')));
+  for (const m of ['mon', 'axe', 'loc']) assert.ok(html.includes(`['${m}', `), `화면 고르기 ${m}`);
+  const E = [...pk.matchAll(/\['(mx_(?:zom|mut|axe|loc)_\w+)', '[^']+'(?:, (\d))?(?:, '(\w+)')?\]/g)].map(m => ({ k: m[1], loop: m[2] === '1', lead: m[3] }));
+  assert.equal(E.length, 33, '칸 수');
+  const kn = await load(KN), ar = await load('public/lab/3d/archer_lo.glb');
+  for (const g of [kn, ar]) g.scene.getObjectByName('rig')?.quaternion.identity();
+  const C = (n: string) => retarget(clipOf(JSON.parse(readFileSync(`${D}/${n}.json`, 'utf8'))), kn.scene, ar.scene);
+  const gap = (a: any, b: any) => Math.max(...['hand.L', 'hand.R', 'head'].map(n => a(n).distanceTo(b(n))));
+  for (const { k, loop, lead } of E) {
+    const idleK = k.split('_').slice(0, 2).join('_') + '_idle';
+    assert.ok(ix[k] && ix[idleK], `${k} 자료`); if (lead) assert.ok(ix[lead], `${k} 앞 동작 ${lead}`);
+    const c = C(k);
+    if (loop) { assert.ok(gap(pose(ar.scene, c, 0), pose(ar.scene, c, c.duration - 1e-3)) < .12, `${k} 한 바퀴 이음`); continue; }
+    const prev = C(lead || idleK), p0 = pose(ar.scene, prev, prev.duration - 1e-3);
+    if (!lead) assert.ok(gap(pose(ar.scene, c, 0), p0) < .12, `${k} 대기→시작 ${gap(pose(ar.scene, c, 0), p0)}`);
+  }
+});

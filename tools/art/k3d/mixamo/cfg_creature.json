@@ -1,0 +1,38 @@
+{
+ "_note": "Mixamo Creature NPC(뮤턴트) 묶음 → 기사 뼈. 덩치 큰 사람형 몬스터(골렘·근위병·도마뱀인 등). 원본 FBX 는 /mnt/project-files/mixamo/creature 에만.",
+ "inplace": "drift",
+ "clips": {
+  "mutant_idle": {
+   "as": "mx_mut_idle",
+   "loop": true
+  },
+  "mutant_breathing_idle": {
+   "as": "mx_mut_idle_b",
+   "loop": true
+  },
+  "mutant_walking": {
+   "as": "mx_mut_walk",
+   "loop": true
+  },
+  "mutant_run": {
+   "as": "mx_mut_run",
+   "loop": true
+  },
+  "mutant_swiping": {
+   "as": "mx_mut_atk",
+   "loop": false
+  },
+  "mutant_jumping": {
+   "as": "mx_mut_jump",
+   "loop": false
+  },
+  "mutant_flexing_muscles": {
+   "as": "mx_mut_roar",
+   "loop": false
+  },
+  "mutant_dying": {
+   "as": "mx_mut_die",
+   "loop": false
+  }
+ }
+}

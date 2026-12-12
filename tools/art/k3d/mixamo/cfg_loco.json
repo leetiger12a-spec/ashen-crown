@@ -1,0 +1,42 @@
+{
+ "_note": "Mixamo Locomotion 묶음(맨몸 이동) → 기사 뼈. 마을 사람·NPC·맨손 몬스터 이동, 옆걸음·제자리 돌기·점프. 원본 FBX 는 /mnt/project-files/mixamo/loco 에만. 오른쪽 옆달리기(right strafe)는 원본이 한 바퀴로 안 이어져(끝→처음 9°) 뺌.",
+ "inplace": "drift",
+ "clips": {
+  "idle": {
+   "as": "mx_loc_idle",
+   "loop": true
+  },
+  "walking": {
+   "as": "mx_loc_walk",
+   "loop": true
+  },
+  "running": {
+   "as": "mx_loc_run",
+   "loop": true
+  },
+  "left_strafe_walking": {
+   "as": "mx_loc_sw_l",
+   "loop": true
+  },
+  "right_strafe_walking": {
+   "as": "mx_loc_sw_r",
+   "loop": true
+  },
+  "left_strafe": {
+   "as": "mx_loc_sr_l",
+   "loop": true
+  },
+  "jump": {
+   "as": "mx_loc_jump",
+   "loop": false
+  },
+  "left_turn_90": {
+   "as": "mx_loc_turn_l",
+   "loop": false
+  },
+  "right_turn_90": {
+   "as": "mx_loc_turn_r",
+   "loop": false
+  }
+ }
+}
