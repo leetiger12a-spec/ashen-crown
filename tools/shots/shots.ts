@@ -6,11 +6,12 @@ import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/h
 
 const out = process.argv[2] || 'shots';
 mkdirSync(out, { recursive: true });
-type Shot = { name: string; wep: number; zoom: number; place: 'town' | 'forest' | 'field'; swing?: boolean };
+type Shot = { name: string; wep: number; zoom: number; place: 'town' | 'forest' | 'field'; swing?: boolean; cls?: string };
 export const SHOTS: Shot[] = [
   { name: '1_town', wep: 0, zoom: 1, place: 'town' },
   { name: '2_forest', wep: 0, zoom: 1, place: 'forest' },
   { name: '3_blade_e7', wep: 7, zoom: 2.6, place: 'field', swing: true },
+  { name: '4_mage', wep: 0, zoom: 2.6, place: 'town', cls: 'mage' },   // 직업 모델(마법사 GLB, 12-12)
 ];
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
 
@@ -20,7 +21,7 @@ try {
   for (const s of SHOTS) {
     const t0 = Date.now(); let pg: import('playwright').Page | null = null;
     try {
-      const { page, errs } = await open(b, saveOf({ lv: 25, wep: { id: 'sword', e: s.wep, g: 0 } }), true, '?3d'); pg = page;
+      const { page, errs } = await open(b, saveOf({ lv: 25, cls: s.cls ?? 'knight', wep: { id: 'sword', e: s.wep, g: 0 } }), true, '?3d'); pg = page;
       await page.waitForFunction(() => !!(window as any).__game.scene.me && !!(window as any).__game.scene.MX, null, { timeout: 180000 });
       for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
       const where = await page.evaluate(({ place, zoom }) => {
