@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { map, W, H, Tl, hash, folk, zoneAt, portals } from '../world/map';
+import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
+import { FOLK_LOOK, FOLK_ACTS, FOLK_FACE, FOLK_FAR } from './folk3d';
 import { IT } from '../data/defs';
 import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
@@ -45,7 +46,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 32;
+const V3D = 33;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -130,6 +131,7 @@ export class Scene3D {
     this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
     this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
+    this.folkUp();
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
     this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
     this.hring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }));
@@ -378,6 +380,8 @@ export class Scene3D {
     if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
     // 상인: 가까우면 주인공을 봄
     { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }
+    // 마을 사람(folk3d): 가까우면 주인공 쪽, 멀면 처음 방향. 아주 멀면 숨기고 멈춤
+    for (const f of this.folkU) { const d = folk[f.i], dx = P.x - d.x, dy = P.y - d.y, r = Math.hypot(dx, dy); f.u.o.visible = r < FOLK_FAR; if (!f.u.o.visible) continue; if (r < FOLK_FACE) this.face(f.u, dx, dy, dt); else this.face(f.u, Math.sin(f.yaw), Math.cos(f.yaw), dt * .3); f.u.mx.update(dt); }
     // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)
     for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
     for (const m of mons) {
@@ -493,6 +497,18 @@ export class Scene3D {
   }
 
   /** 대역 흑기사를 몬스터 종류마다 다르게(mob3d 표): 색·무기·스스로 빛·조각. 몸 비율·숙임은 매 칸. 전용 모델은 제 모습 그대로 */
+  /** 마을 사람 3D(folk3d FOLK_LOOK, v33): 기사 모델에 옷 색·키·손 물건을 입히고 마을 동작을 되풀이. 동작을 못 받으면 2D 그림 판 그대로 */
+  private folkU: { u: Unit; i: number; yaw: number }[] = [];
+  private folkUp() {
+    loadMx('lab/3d/motion/clips/', V3D, FOLK_ACTS).then(c => folk.forEach((d, i) => {
+      const L = FOLK_LOOK[d.k], clip = L && c[L.act]; if (!clip) return;
+      const u = this.make(this.KN, L.sc, L.tint, 'folk'); this.bladeTo(u.o, L.w);
+      u.mx.stopAllAction(); const a = u.mx.clipAction(clip); a.time = hash(i, 7, 91) * clip.duration; a.play(); u.cur = 'idle';
+      const yaw = Math.atan2(TC.x - d.x, TC.y - d.y); u.yaw = yaw; u.o.rotation.y = yaw; u.o.position.set(d.x * TS, 0, d.y * TS);
+      const sp = this.props.folk.find(p => p.i === i); if (sp) sp.s.visible = false;
+      this.folkU.push({ u, i, yaw });
+    }), e => console.warn('마을 사람 동작 못 받음(그림 판 그대로)', e));
+  }
   private dress(u: Unit, m: Mon) {
     if (u.key === m.key) return; u.key = m.key;
     for (const p of u.parts ?? []) p.removeFromParent(); u.parts = undefined; u.look = undefined; u.glow = 0;
