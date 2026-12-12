@@ -32,6 +32,8 @@ export const MX_SET = {
 } as const;
 /** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
 export const HERO_BOW: Record<string, true> = { archer: true };
+/** 모델이 든 것(마법사 지팡이)을 접지 않고 그대로 쥐는 직업: 칼을 따로 쥐여 주지 않음(12-12 마법사 GLB) */
+export const HERO_OWN: Record<string, true> = { mage: true };
 export const MX_FILES = [...new Set(Object.values(MX_SET).flatMap(s => Object.values(s)))];
 
 /** 옮긴 동작 JSON(retarget.py) 한 개 */

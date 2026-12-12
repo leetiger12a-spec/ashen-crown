@@ -8,6 +8,7 @@ import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, type Portal } from '../world/map';
 
+import { encodeSave, decodeSave } from './savecode';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
 export type { Gear };
 export interface Mon {
@@ -666,5 +667,13 @@ export function load() {
     }
   } catch { /* 무시 */ }
   return false;
+}
+/** 저장 옮기기: 지금 슬롯 저장본을 코드로(먼저 저장) */
+export function exportSave(): string { save(); try { return encodeSave(localStorage.getItem(keyNow()) || ''); } catch { return ''; } }
+/** 코드를 지금 슬롯에 덮어씀. 틀린 코드면 false(기존 저장 그대로). 성공하면 이 화면의 저장을 막음(다시 불러와야 함) */
+export function importSave(code: string): boolean {
+  const d = decodeSave(code, c => !!CLS[c as ClsId]); if (!d) return false;
+  try { localStorage.setItem(keyNow(), d.json); } catch { return false; }
+  saveLock = true; return true;
 }
 export function resetSave() { saveLock = true; try { localStorage.removeItem(keyNow()); } catch { /* 무시 */ } }

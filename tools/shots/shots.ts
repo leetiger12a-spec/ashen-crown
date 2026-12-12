@@ -6,11 +6,12 @@ import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/h
 
 const out = process.argv[2] || 'shots';
 mkdirSync(out, { recursive: true });
-type Shot = { name: string; wep: number; zoom: number; place: 'town' | 'forest' | 'field'; swing?: boolean; cls?: string };
+type Shot = { name: string; wep: number; zoom: number; place: 'town' | 'forest' | 'field'; swing?: boolean; cls?: string; panel?: string };
 export const SHOTS: Shot[] = [
   { name: '1_town', wep: 0, zoom: 1, place: 'town' },
   { name: '2_forest', wep: 0, zoom: 1, place: 'forest' },
   { name: '3_blade_e7', wep: 7, zoom: 2.6, place: 'field', swing: true },
+  { name: '5_save_xfer', wep: 0, zoom: 1, place: 'town', panel: 'xfer' },   // 저장 옮기기 화면(12-12)
   { name: '4_mage', wep: 0, zoom: 2.6, place: 'town', cls: 'mage' },   // 직업 모델(마법사 GLB, 12-12)
 ];
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
@@ -35,6 +36,7 @@ try {
         return { x, y, zone: P.zone };
       }, { place: s.place, zoom: s.zoom });
       await page.waitForTimeout(4000);   // 자리 옮긴 뒤 둘레 그리기·그림자
+      if (s.panel) { await page.click('[data-a="p"][data-v="sound"]'); await page.click(`[data-a="p"][data-v="${s.panel}"]`); await page.waitForTimeout(500); }
       if (s.swing) { await page.evaluate(() => { const P = (window as any).__game.S.P; P.swing = P.swT = .5; P.cd = .7; }); await page.waitForTimeout(250); }
       await page.screenshot({ path: `${out}/${s.name}.png`, scale: 'css', timeout: 150000 });   // 소프트웨어 WebGL 은 한 칸 그리는 데 수십 초 걸리기도 함
       log[s.name] = { ok: true, ms: Date.now() - t0, where, errs };

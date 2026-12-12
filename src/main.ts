@@ -11,6 +11,7 @@ import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
+import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
@@ -35,6 +36,7 @@ function msg(t: string, c = '#e9e3da') {
   while (logEl.children.length > 5) logEl.firstChild!.remove();
 }
 let clsPicked = false, slotPicked = false, delArm = -1;
+let xIn = '', xMsg = '', xArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
 let pmode: string | null = null, tab = '', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
@@ -172,7 +174,8 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100);
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li></ul>
+      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li>
+      <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li></ul>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
@@ -181,6 +184,12 @@ function renderPanel() {
       <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
+  }
+  if (pmode === 'xfer') {
+    const code = S.exportSave();
+    h = `<div class="ph"><h2>저장 옮기기</h2>${X}</div>
+      <h3>내보내기 · 이 브라우저의 슬롯 ${S.slot + 1} (${CLS[P.cls].n} Lv ${P.lv})</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${code}</textarea></li><li><div><small>코드를 복사해 다른 브라우저의 같은 메뉴 ‘불러오기’에 붙여 넣으세요</small></div><button data-a="xcopy">복사</button></li></ul>
+      <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '불러오면 지금 슬롯의 진행이 코드의 캐릭터로 바뀝니다'}</small></div><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul>`;
   }
   if (pmode === 'slot') {
     h = `<div class="ph"><h2>캐릭터 선택</h2>${slotPicked ? X : ''}</div><div class="clsrow">${[0, 1, 2].map(i => {
@@ -201,7 +210,7 @@ ${Q3D ? '' : `
 }
 // 아래에 내용이 더 있으면 창 아래를 흐리게(스크롤 가능 표시)
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
-function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
+function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
@@ -233,6 +242,16 @@ function act(a: string, v?: string) {
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
+  else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
+  else if (a === 'xin') {
+    const t = document.getElementById('xin') as HTMLTextAreaElement | null, code = (t?.value ?? xIn).trim();
+    if (code !== xIn.trim()) xArm = false;
+    xIn = code; const d = decodeSave(code, c => !!CLS[c as ClsId]);
+    if (!d) { xArm = false; xMsg = code ? '코드가 올바르지 않아요. 끝까지 빠짐없이 복사했는지 확인하세요. 지금 저장은 그대로예요.' : '코드를 먼저 붙여 넣으세요.'; }
+    else if (!xArm) { xArm = true; xMsg = `코드: ${CLS[d.cls as ClsId].n} Lv ${d.lv}. 지금 슬롯(${CLS[P.cls].n} Lv ${P.lv})을 덮어씁니다.`; }
+    else if (S.importSave(code)) { location.reload(); return; }
+    else { xArm = false; xMsg = '저장하지 못했어요(브라우저 저장 공간). 지금 저장은 그대로예요.'; }
+  }
   else if (a === 'full') toggleFull();
   else if (a === 'zin') scene.zoom = Math.min(3, scene.zoom + .15); else if (a === 'zout') scene.zoom = Math.max(.6, scene.zoom - .15);
   else if (a === 'reset') { if (!resetArm) { resetArm = true; renderPanel(); return; } S.resetSave(); location.reload(); }
