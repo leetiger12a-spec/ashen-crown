@@ -584,3 +584,19 @@ test('기사 돌진 베기: 5칸 안 대상에게 뛰어들어 벤다(원거리 
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('저장 옮기기: 내보낸 코드를 다른 브라우저(새 저장)에 불러오면 같은 캐릭터, 틀린 코드는 저장을 안 건드림(사용자 12-12)', async () => {
+  const { page } = await open(b, saveOf({ lv: 31, gold: 12345 }));
+  await page.click('[data-a="p"][data-v="sound"]'); await page.click('[data-a="p"][data-v="xfer"]');
+  const code = await page.inputValue('#xout'); assert.match(code, /^AC1-/);
+  await page.context().close();
+  const { page: p2 } = await open(b, saveOf({ lv: 3, gold: 7 }));
+  await p2.click('[data-a="p"][data-v="sound"]'); await p2.click('[data-a="p"][data-v="xfer"]');
+  await p2.fill('#xin', code.slice(0, -5)); await p2.click('[data-a="xin"]');
+  assert.match(await p2.textContent('.panel') ?? '', /코드가 올바르지 않아요/);
+  assert.equal(await p2.evaluate(() => (window as any).__game.S.P.lv), 3, '틀린 코드: 그대로');
+  await p2.fill('#xin', code); await p2.click('[data-a="xin"]');
+  await Promise.all([p2.waitForEvent('load'), p2.click('[data-a="xin"]')]);
+  await p2.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
+  assert.equal(await p2.evaluate(() => (window as any).__game.S.P.lv), 31, '불러온 캐릭터 레벨');
+});
