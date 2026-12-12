@@ -8,7 +8,8 @@
 - v36~37: Poly Haven CC0 실사 소품 4개(바위·화로·집 옆 통·상자, 가로등 기름등은 v37 에서 뺌), v38 잔돌, v39 나무 사진판(`tree3d.ts`), 방법은 `docs/ASSETS.md` 무료 실사 소품, 도구 `tools/art/props/`. v40: 강화 빛(+5 이상)이 줄인 칼에서 굵은 흰 판으로 뜨던 것 고침(`parity3d.ts` bladeTrim).
 - 기다리는 것: 마법사·군주 GLB(클로드 코드 세션이 `xfer/glb` 로, 마법사 12-12 21:50 KST·군주 12-13 22:00 KST 예정) → `models3d.ts` RIGGED + 마법사 동작(15-motion-handoff 8장).
 - v31 보스 첫 포효(`BOSS.roar`), v32 바닥 반복 줄 없애기(`terrain3d.ts aTile`), v33 마을 사람 3D(`folk3d.ts`), v34 누르면 손 흔들기·상인도 마을 동작, v35 동료 새끼늑대 대역(빛 구슬 대신). 결정은 decisions.md.
-- 다음 후보: 마법사 GLB 들어오면 넣기(12-12 21:50 KST 예정).
+- 자동 사냥 고침(12-12, 사용자 "몬스터를 안 찾아", "길에 끼여"): 대상은 실제 걸어갈 칸 수로 고름(`reachMon`), 빈 거점 버림, 다가가는 동안은 포기 안 함. 점검 `node tests/sim/auto.ts`(브라우저 없이 게임 로직, `TRACE=이름` 으로 가장 긴 멈춤 기록), 회귀 시험 `npm run test:auto`(CI).
+- 다음 후보: 군주 GLB(12-13 22:00 KST 예정, Hookup 예약이 안 돌면 수동 실행).
 
 ## 0. 처음 10분
 1. `CLAUDE.md` → 이 문서 → `docs/design/00-roadmap.md` 순서로 읽는다.

@@ -26,6 +26,7 @@ jobs:
       - run: npm ci
       # 빠른 점검: 단위 + 빌드 + 새 게임 첫 화면(오류 0). 전체 브라우저 테스트는 nightly.yml
       - run: npm run test:unit
+      - run: npm run test:auto
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
