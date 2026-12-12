@@ -1,0 +1,10 @@
+{
+ "_note": "Poly Haven CC0 소품 → 게임용 GLB. id: 게임 STILL id, src: Poly Haven 자산 id, tris: 줄일 삼각형 수, tone: 맞출 색(예전 대체물 색), drop: 뺄 메쉬 이름",
+ "items": [
+  { "id": "rock", "src": "rock_07", "tris": 1600, "tone": "6d675f" },
+  { "id": "brazier", "src": "stone_fire_pit", "tris": 2400, "tone": "6f6a62" },
+  { "id": "barrel", "src": "wine_barrel_01", "tris": 2400, "tone": "5a3e28" },
+  { "id": "crate", "src": "wooden_crate_01", "tris": 1600, "tone": "6e5236" },
+  { "id": "lamp", "src": "vintage_oil_lamp", "tris": 3000, "tone": "6a5a40", "drop": ["Plane.003"] }
+ ]
+}
