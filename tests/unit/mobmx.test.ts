@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MD } from '../../src/data/defs.ts';
-import { MOB_SETS, MOB_MX, MOB_LOOK, MOB_MX_FILES, mobSetOf, strideOf, dieOf, RUN_AT, DIE_HIT, type MobAct } from '../../src/render3d/mob3d.ts';
+import { BOSS } from '../../src/data/balance.ts';
+import { MOB_SETS, MOB_MX, MOB_LOOK, MOB_MX_FILES, mobSetOf, strideOf, dieOf, RUN_AT, DIE_HIT, BOSS_ROAR, roarRate, type MobAct } from '../../src/render3d/mob3d.ts';
 import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
 import { upright } from '../../src/render3d/upright.ts';
 
@@ -83,4 +84,16 @@ test('흑기사 뼈로 옮긴 동작이 기사와 같은 자세(꼬임·NaN 없�
     if (k === 'die') assert.ok(last.tilt > 50 || last.hy < .3, `${s} 쓰러짐 끝 눕기(${last.tilt.toFixed(0)}°, ${last.hy.toFixed(2)})`);
     else if (k === 'idle') assert.ok(last.tilt < 50, `${s} 대기 서 있음 ${last.tilt.toFixed(0)}°`);
   }
+});
+
+test('보스 첫 포효(v31): 보스마다 동작이 있고 멈춤 시간 안에 끝나며, 게임은 한 생애 한 번 제자리', () => {
+  const bosses = Object.keys(MD).filter(k => MD[k].boss);
+  assert.deepEqual(Object.keys(BOSS_ROAR).sort(), bosses.sort());
+  assert.ok(BOSS.roar >= 1 && BOSS.roar <= 3, '멈춤 1~3초');
+  for (const n of Object.values(BOSS_ROAR)) { const c = clipOf(J(n)), ts = roarRate(c.duration, BOSS.roar); assert.ok(c.duration / ts <= BOSS.roar * 1.15 + .9, `${n} ${(c.duration / ts).toFixed(2)}초`); assert.ok(ts <= 2.5); }
+  const st = readFileSync('src/game/state.ts', 'utf8');
+  assert.equal((st.match(/if \(m\.d\.boss\) bossRoar\(m\)/g) ?? []).length, 2, '알아채는 두 곳(맞음·다가옴)');
+  assert.match(st, /if \(!m\.rd\) \{ m\.rd = true; m\.roar = BOSS\.roar; \}/, '한 생애 한 번');
+  assert.match(st, /m\.st === 'chase' && \(m\.roar \?\? 0\) > 0\) \{ m\.roar = P\.dead \? 0 : m\.roar! - dt; return; \}/, '포효 중 움직임·공격·패턴 멈춤');
+  assert.match(st, /Object\.assign\(m, \{ roar: 0, rd: false,/, '되살아나면 다시');
 });

@@ -43,6 +43,7 @@ export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
 
 /** 보스 조정 */
 export const BOSS = {
+  roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
   atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)

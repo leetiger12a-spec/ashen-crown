@@ -13,7 +13,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
@@ -97,7 +97,7 @@ export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx 
 
 function place(m: Mon) {
   const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
-  Object.assign(m, { slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
+  Object.assign(m, { roar: 0, rd: false, slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
 /** 도전 전장 몬스터: 죽은 inst 를 다시 쓰고, 없으면 새로 만든다 */
@@ -138,7 +138,7 @@ export function hitPet(m: Mon, v: number) {
 }
 function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   if (m.dead) return;
-  m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) hooks.sfx('roar', 0, m.key); } P.cT = 6;
+  m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) bossRoar(m); } P.cT = 6;
   if (!m.d.boss) {   // 뒤로 살짝 밀림
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
     if (!blocked(Math.floor(nx), Math.floor(ny)) && zoneOf(nx, ny) > 0) { m.x = nx; m.y = ny; }
@@ -550,11 +550,14 @@ function bossSpecial(m: Mon, d: number, dt: number) {
     hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.25, t, c });
   }
 }
+/** 보스가 알아챔: 포효 소리, 한 생애 처음이면 제자리 포효(BOSS.roar 초) */
+function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
   m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
   const d = dist(m, P), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
+  if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
@@ -571,7 +574,7 @@ function upMon(m: Mon, dt: number) {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
     if (mvToward(m, m.sx, m.sy, m.d.spd * 1.6 * dt) || home < .15) { m.st = 'idle'; m.hp = m.mhp; }
   } else {
-    if (m.d.agg && !P.dead && pz !== 0 && d < 3.8 && worldOf(m.y) === worldOf(P.y)) { m.st = 'chase'; if (m.d.boss) hooks.sfx('roar', 0, m.key); return; }
+    if (m.d.agg && !P.dead && pz !== 0 && d < 3.8 && worldOf(m.y) === worldOf(P.y)) { m.st = 'chase'; if (m.d.boss) bossRoar(m); return; }
     m.wt -= dt;
     if (m.wt <= 0) { m.wt = 2 + Math.random() * 3; m.tx = m.sx + (Math.random() - .5) * 4; m.ty = m.sy + (Math.random() - .5) * 4; }
     if (m.tx !== null && m.ty !== null && mvToward(m, m.tx, m.ty, m.d.spd * .4 * dt)) m.tx = null;
