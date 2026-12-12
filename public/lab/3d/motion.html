@@ -52,7 +52,15 @@ const PK = {
   mon: [['mx_zom_atk', '좀비 할퀴기'], ['mx_zom_bite', '좀비 물어뜯기'], ['mx_zom_neck', '좀비 목 물기'], ['mx_zom_scream', '좀비 울부짖음'], ['mx_zom_walk', '좀비 걷기', 1], ['mx_zom_crawl', '좀비 기어오기', 1], ['mx_mut_atk', '괴물 후려치기'], ['mx_mut_jump', '괴물 뛰어 찍기'], ['mx_mut_roar', '괴물 힘자랑(등장)'], ['mx_mut_walk', '괴물 걷기', 1], ['mx_zom_die', '좀비 쓰러짐'], ['mx_mut_die', '괴물 쓰러짐']],
   axe: [['mx_axe_combo_1', '연속 1'], ['mx_axe_combo_2', '연속 2'], ['mx_axe_combo_3', '연속 3'], ['mx_axe_atk_h', '가로 베기'], ['mx_axe_atk_d', '내려찍기'], ['mx_axe_atk_b', '되돌려 베기'], ['mx_axe_spin_h', '한 바퀴(높게)'], ['mx_axe_spin_l', '한 바퀴(낮게)'], ['mx_axe_kick', '발차기'], ['mx_axe_jump', '달려 뛰어 찍기', 0, 'mx_axe_run'], ['mx_axe_hit', '맞음'], ['mx_axe_block', '막기 자세', 1]],
   loc: [['mx_loc_walk', '걷기', 1], ['mx_loc_run', '달리기', 1], ['mx_loc_sw_l', '옆걸음 왼쪽', 1], ['mx_loc_sw_r', '옆걸음 오른쪽', 1], ['mx_loc_sr_l', '옆달리기 왼쪽', 1], ['mx_loc_jump', '점프'], ['mx_loc_turn_l', '왼쪽 90° 돌기'], ['mx_loc_turn_r', '오른쪽 90° 돌기'], ['mx_loc_idle', '대기', 1]],
+  npc: [['mx_npc_talk', '서서 말하기', 1], ['mx_npc_sit_talk', '앉아 말하기', 1], ['mx_npc_sit', '앉아 쉬기', 1], ['mx_npc_think', '생각하기', 1], ['mx_npc_look', '두리번', 1], ['mx_npc_pray', '기도', 1], ['mx_npc_wave', '손 흔들기', 1], ['mx_npc_yell', '외치기'], ['mx_farm_dig', '땅 내려치기(망치질 대신)', 0, 'mx_farm_kneel'], ['mx_axe_atk_d', '내려찍기(곡괭이질 대신)'], ['mx_farm_pull', '뽑기'], ['mx_farm_plant', '심기', 0, 'mx_farm_kneel'], ['mx_farm_water', '물 주기'], ['mx_farm_hold_walk', '들고 걷기', 1], ['mx_farm_milk', '젖 짜기', 1], ['mx_fem_walk', '여자 걷기', 1]],
+  ges: [['mx_ges_yes', '끄덕(예)'], ['mx_ges_no', '도리도리(아니)'], ['mx_ges_hard_nod', '세게 끄덕'], ['mx_ges_long_nod', '길게 끄덕'], ['mx_ges_ack', '알았다'], ['mx_ges_happy', '반기는 손짓'], ['mx_ges_angry', '화내기'], ['mx_ges_annoyed', '짜증'], ['mx_ges_dismiss', '내치는 손짓'], ['mx_ges_cocky', '으스대기'], ['mx_ges_sarcastic', '비꼬는 끄덕'], ['mx_ges_thought', '갸웃'], ['mx_ges_look_away', '외면'], ['mx_ges_sigh', '한숨'], ['mx_ges_shift', '몸 무게 옮기기', 1]],
+  act: [['mx_act_victory', '이겼다'], ['mx_act_pickup', '줍기'], ['mx_act_plant', '나무 심기'], ['mx_bow_atk_up', '하늘로 쏘기'], ['mx_adv_jump', '뛰어오르기'], ['mx_adv_roll', '떨어져 구르기', 0, 'mx_adv_fall'], ['mx_adv_land', '세게 착지', 0, 'mx_adv_fall'], ['mx_act_swim', '헤엄', 1], ['mx_boss_fly', '떠 있기', 1], ['mx_boss_taunt', '도발', 1], ['mx_boss_threat', '위협'], ['mx_boss_cast', '주문', 1], ['mx_boss_cast_b', '큰 주문', 1], ['mx_boss_power', '힘 모으기', 1], ['mx_act_hit_big', '크게 맞기', 1], ['mx_adv_sneak_l', '숨어 옆걸음', 1]],
+  mov: [['mx_fem_run', '여자 달리기', 1], ['mx_fem_sw_l', '여자 옆걸음', 1], ['mx_fem_turn_l', '여자 돌기'], ['mx_mlo_walk', '마법사 걷기', 1], ['mx_mlo_wb', '마법사 뒷걸음', 1], ['mx_mlo_rl', '마법사 옆달리기', 1], ['mx_mlo_sprint', '마법사 질주', 1], ['mx_mlo_jump', '마법사 점프'], ['mx_bow_wb', '궁수 뒷걸음', 1], ['mx_bow_rl', '궁수 옆달리기', 1], ['mx_bow_aw_f', '겨누며 걷기', 1], ['mx_bow_stop', '궁수 달리다 멈춤', 0, 'mx_bow_run'], ['mx_adv_walk', '걷기(모험)', 1], ['mx_adv_stop', '달리다 멈춤', 0, 'mx_adv_run'], ['mx_adv_fall', '떨어지는 중', 1], ['mx_adv_sneak_r', '숨어 옆걸음(오른쪽)', 1]],
+  mon2: [['mx_zom_hit', '좀비 맞음'], ['mx_zom_punch', '좀비 주먹'], ['mx_mut_punch', '괴물 주먹'], ['mx_mut_roar_b', '괴물 포효'], ['mx_mut_jump_atk', '괴물 뛰어 내려치기'], ['mx_mut_turn_r90', '괴물 오른쪽 돌기'], ['mx_mut_turn_l45', '괴물 왼쪽 반 돌기'], ['mx_mut_turn_r45', '괴물 오른쪽 반 돌기']],
 };
+// 묶음에 대기가 따로 없는 동작(낱개·마을·몸짓·보스)은 맨몸 대기에서 시작
+const IDLE = {"mx_npc": "mx_loc_idle", "mx_act": "mx_loc_idle", "mx_boss": "mx_loc_idle", "mx_farm": "mx_loc_idle", "mx_ges": "mx_loc_idle"};
+const idleOf = k => { const pre = k.split('_').slice(0, 2).join('_'); return IDLE[pre] || pre + '_idle'; };
 const P = new URLSearchParams(location.search);
 const S = { mode: P.get('mode') || 'atk', slow: +(P.get('slow') || 1), fit: P.get('fit') === '1', src: P.get('src') || 'data' };
 const GAME = { swT: .6, cd: .85, contact: .65, walkT: .52, move: 3.5 };   // 게임 기본값(dir.ts ATK·WALK_T, balance.ts MOVE, 기사 cd)
@@ -65,7 +73,7 @@ const grp = (label, k, opts_, box = bar) => {
   if (label) { const s = document.createElement('span'); s.textContent = label; w.append(s); }
   for (const [v, t] of opts_) { const b = document.createElement('button'); b.textContent = t; if (String(k === 'fit' ? +S.fit : S[k]) === String(v)) b.className = 'on'; b.onclick = () => go(k, v); w.append(b); }
 };
-grp('', 'mode', [['atk', '칼질'], ['walk', '걷기'], ['flow', '이어짐'], ['bow', '활 쏘기'], ['mag', '마법'], ['mon', '좀비·괴물'], ['axe', '도끼'], ['loc', '맨몸 이동']]);
+grp('', 'mode', [['atk', '칼질'], ['walk', '걷기'], ['flow', '이어짐'], ['bow', '활 쏘기'], ['mag', '마법'], ['mon', '좀비·괴물'], ['axe', '도끼'], ['loc', '맨몸 이동'], ['npc', '마을 사람'], ['ges', '몸짓'], ['act', '행동·보스'], ['mov', '이동 더'], ['mon2', '좀비·괴물 더']]);
 grp('', 'slow', [[1, '1x'], [.5, '0.5x'], [.25, '0.25x']]);
 // 글자 끄기(기기에 기억): 이름표·설명을 모두 숨겨 동작만 본다
 {
@@ -101,7 +109,10 @@ const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 
 const OLD = Object.fromEntries(gl.animations.map(c => [c.name, c]));
 // 옮긴 동작 자료(있을 때만): 역할 이름 idle·walk·run·atk_dagger·atk_1h·atk_2h·hit·die
 let DATA = null;
-try { const r = await fetch('motion/clips/index.json?v=m8', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m8`)).json()); })); } } catch { DATA = null; }
+// 묶음 칸 화면은 그 칸에 쓰는 동작만, 다른 화면은 묶음 전용 동작(좀비·도끼·마을 등)을 빼고 받는다(동작이 200개 넘어 다 받으면 느림)
+const PKONLY = /^mx_(zom|mut|axe|loc|mag|npc|act|boss|farm|fem|ges|mlo|adv)_|^mx_bow_(w[blr]|r[blr]|aw_|turn|stop|draw_up|shoot_up|atk_up)/;
+const need = k => PK[S.mode] ? PK[S.mode].some(([c, , , l]) => k === c || k === l || k === idleOf(c)) : !PKONLY.test(k);
+try { const r = await fetch('motion/clips/index.json?v=m8', { cache: 'no-cache' }); if (r.ok) { const ix = await r.json(); DATA = {}; await Promise.all(Object.keys(ix).filter(need).map(async k => { DATA[k] = clipOf(await (await fetch(`motion/clips/${k}.json?v=m8`)).json()); })); } } catch { DATA = null; }
 if (!P.get('src') && DATA?.mx_atk_1h_a) S.src = 'mx1';   // 처음 열면 Mixamo 장검(지금 고르는 중인 자료)
 // 동작 자료 고르기: 접힌 설명 안에 있으면 휴대폰에서 못 찾음 → 아래 막대 맨 윗줄에 둠
 if (DATA) grp('', 'src', [...(DATA.mx_atk_2h_a ? [['mx1', 'Mixamo 장검'], ['mx', 'Mixamo 대검']] : []), ['data', 'KayKit'], ['code', '지금 동작']], document.getElementById('srcRow'));
@@ -319,8 +330,8 @@ if (S.mode === 'atk') {
   const A = n => DATA?.[n] && retarget(DATA[n], base, ag.scene);
   if (!A(PK[S.mode][0][0])) throw new Error('Mixamo 묶음 자료 없음(motion/clips/' + PK[S.mode][0][0] + ')');
   PK[S.mode].forEach(([k, t, loop, lead], i) => {
-    const c = A(k), idle = A(k.split('_').slice(0, 2).join('_') + '_idle'); if (!c || !idle) return;
-    const u = unit((i % 4 - 1.5) * 2, (Math.floor(i / 4) - 1) * 2.4, .5, `${i + 1}. ${t}`, ag.scene);
+    const c = A(k), idle = A(idleOf(k)); if (!c || !idle) return;
+    const u = unit((i % 4 - 1.5) * 2, (Math.floor(i / 4) - (Math.ceil(PK[S.mode].length / 4) - 1) / 2) * 2.4, .5, `${i + 1}. ${t}`, ag.scene);
     u.clip = c; u.idle = idle; u.lead = lead && A(lead); u.loop = !!loop; u.hold = /_die/.test(k) ? 1 : 0; u.t = 0;
     if (u.loop) { u.ph = 'loop'; to(u, 'loop', c, 0); } else { u.ph = 'idle'; to(u, 'idle', u.lead || idle, 0); }
     U.push(u);
@@ -373,7 +384,7 @@ msg.textContent = '';
 
 // FPS·정보
 const fpsEl = document.getElementById('fps'), infoEl = document.getElementById('info');
-infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간', bow: '활 쏘기: Mixamo 활 동작을 궁수 모델에 옮김\n왼손에 활, 오른손이 시위를 당김(게임 궁수는 지금 오른손에 활이 붙어 있음)', mag: '마법: Mixamo 마법 동작 12가지(마법사 모델이 아직 없어 궁수 모델에 입힘)\n번쩍이는 곳 = 주문이 나가는 순간(어림값)', mon: '좀비·괴물: Mixamo 좀비·뮤턴트 동작(몬스터 모델이 아직 없어 궁수 모델에 입힘)\n번쩍이는 곳 = 닿는 순간(손 기준 어림값, 물기는 입이라 다를 수 있음)', axe: '도끼: Mixamo 한손 도끼 동작(도끼 모양은 아직 안 붙임)\n10번은 달리다 뛰어 찍기라 달리기에서 시작', loc: '맨몸 이동: Mixamo 걷기·달리기·옆걸음·돌기·점프\n마을 사람·맨손 몬스터 이동 후보' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
+infoEl.textContent = { atk: `칼질: 천천히 들고 → 빠르게 내려치고 → 닿는 순간 멈춤\n${S.fit ? '게임 시간에 맞춤(장검 판정 ' + (GAME.swT * GAME.contact).toFixed(2) + '초, 무기마다 빠르기 배율)' : '무기 무게·길이·한손/양손으로 정한 빠르기'}`, walk: '걷기: 땅이 게임 이동 속도(3.5m/초)로 흐름\n발 미끄러짐 0 에 가까울수록 좋음', flow: '이어짐: 동작 바뀔 때 섞는 시간', bow: '활 쏘기: Mixamo 활 동작을 궁수 모델에 옮김\n왼손에 활, 오른손이 시위를 당김(게임 궁수는 지금 오른손에 활이 붙어 있음)', mag: '마법: Mixamo 마법 동작 12가지(마법사 모델이 아직 없어 궁수 모델에 입힘)\n번쩍이는 곳 = 주문이 나가는 순간(어림값)', mon: '좀비·괴물: Mixamo 좀비·뮤턴트 동작(몬스터 모델이 아직 없어 궁수 모델에 입힘)\n번쩍이는 곳 = 닿는 순간(손 기준 어림값, 물기는 입이라 다를 수 있음)', axe: '도끼: Mixamo 한손 도끼 동작(도끼 모양은 아직 안 붙임)\n10번은 달리다 뛰어 찍기라 달리기에서 시작', loc: '맨몸 이동: Mixamo 걷기·달리기·옆걸음·돌기·점프\n마을 사람·맨손 몬스터 이동 후보', npc: '마을 사람: 말하기·앉기·기도·손 흔들기·밭일\n망치질·곡괭이질은 Mixamo 에 없어 땅 내려치기(밭일)·도끼 내려찍기로 대신', ges: '몸짓: 대화할 때 끄덕이기·손짓 15가지(마을 사람·퀘스트 대화)', act: '행동·보스: 줍기·이겼다·구르기·착지·헤엄, 보스 떠 있기·도발·주문\n4번 하늘로 쏘기는 활 당기기에 몸을 35° 젖혀 만든 것(활 모양은 이 칸에서 접음)', mov: '이동 더: 여자·마법사·궁수(뒷걸음·옆달리기·겨누며 걷기)·모험(멈추기·떨어지기·숨어 걷기)', mon2: '좀비·괴물 더: 맞음·주먹·포효·뛰어 내려치기·돌기' }[S.mode] + (MX ? `\n새 동작: Mixamo 사람 동작(${MX === '2h' ? '대검' : '장검'})을 기사 뼈에 옮김` : S.src === 'data' ? '\n새 동작: KayKit(CC0) 동작을 기사 뼈에 옮김' : '\n새 동작: 지금 동작 + 새 시간표');
 let frames = 0, acc = 0, last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), rdt = Math.min(.05, (now - last) / 1000); last = now; const dt = rdt * S.slow;

@@ -1,0 +1,107 @@
+{
+ "_note": "Mixamo 낱개 동작(12-12 추가분) → 기사 뼈. 마을 사람(mx_npc)·행동(mx_act)·보스(mx_boss)·좀비/괴물 추가. 원본 FBX 는 /mnt/project-files/mixamo/extra 에만. 손 흔들기·크게 맞기·도발·주문 셋은 처음과 끝이 같은 한 바퀴 동작(자기 자세에서 시작)이라 도는 동작으로 굽는다. 앉아 말하기는 44초짜리라 처음과 자세가 거의 같은 10초에서 자름.",
+ "inplace": "drift",
+ "clips": {
+  "talking": {
+   "as": "mx_npc_talk",
+   "loop": true
+  },
+  "sitting_talking": {
+   "as": "mx_npc_sit_talk",
+   "loop": true,
+   "to": 10.0
+  },
+  "sitting_idle": {
+   "as": "mx_npc_sit",
+   "loop": true
+  },
+  "looking_around": {
+   "as": "mx_npc_look",
+   "loop": true
+  },
+  "thinking": {
+   "as": "mx_npc_think",
+   "loop": true
+  },
+  "praying": {
+   "as": "mx_npc_pray",
+   "loop": true
+  },
+  "waving": {
+   "as": "mx_npc_wave",
+   "loop": true
+  },
+  "yelling_out": {
+   "as": "mx_npc_yell",
+   "loop": false
+  },
+  "victory": {
+   "as": "mx_act_victory",
+   "loop": false
+  },
+  "picking_up": {
+   "as": "mx_act_pickup",
+   "loop": false
+  },
+  "getting_up": {
+   "as": "mx_act_getup",
+   "loop": false
+  },
+  "plant_tree": {
+   "as": "mx_act_plant",
+   "loop": false
+  },
+  "big_hit_to_head": {
+   "as": "mx_act_hit_big",
+   "loop": true
+  },
+  "treading_water": {
+   "as": "mx_act_swim",
+   "loop": true
+  },
+  "flying": {
+   "as": "mx_boss_fly",
+   "loop": true
+  },
+  "taunt": {
+   "as": "mx_boss_taunt",
+   "loop": true
+  },
+  "threatening": {
+   "as": "mx_boss_threat",
+   "loop": false
+  },
+  "spell_casting": {
+   "as": "mx_boss_cast",
+   "loop": true
+  },
+  "magic_spell_casting": {
+   "as": "mx_boss_cast_b",
+   "loop": true
+  },
+  "two_hand_spell_casting": {
+   "as": "mx_boss_power",
+   "loop": true
+  },
+  "zombie_reaction_hit": {
+   "as": "mx_zom_hit",
+   "loop": false
+  },
+  "zombie_punching": {
+   "as": "mx_zom_punch",
+   "loop": false
+  },
+  "zombie_stand_up": {
+   "as": "mx_zom_stand",
+   "loop": false
+  },
+  "mutant_punch": {
+   "as": "mx_mut_punch",
+   "loop": false
+  },
+  "mutant_roaring": {
+   "as": "mx_mut_roar_b",
+   "loop": false
+  }
+ }
+}

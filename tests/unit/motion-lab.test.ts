@@ -131,7 +131,7 @@ test('마법 동작: 12가지 공격·주문이 대기에서 튀지 않고 시�
 
 test('Mixamo 묶음(좀비·괴물·도끼·맨몸 이동): 비교 화면 칸 동작이 모두 있고, 한 번 하는 동작은 대기에서 튀지 않고 시작, 도는 동작은 끝과 처음이 이어짐', async () => {
   const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
-  const html = readFileSync('public/lab/3d/motion.html', 'utf8'), pk = html.slice(html.indexOf('const PK = {'), html.indexOf('};', html.indexOf('const PK = {')));
+  const html = readFileSync('public/lab/3d/motion.html', 'utf8'), pk = html.slice(html.indexOf('const PK = {'), html.indexOf('\n  npc: ['));
   for (const m of ['mon', 'axe', 'loc']) assert.ok(html.includes(`['${m}', `), `화면 고르기 ${m}`);
   const E = [...pk.matchAll(/\['(mx_(?:zom|mut|axe|loc)_\w+)', '[^']+'(?:, (\d))?(?:, '(\w+)')?\]/g)].map(m => ({ k: m[1], loop: m[2] === '1', lead: m[3] }));
   assert.equal(E.length, 33, '칸 수');
@@ -146,5 +146,30 @@ test('Mixamo 묶음(좀비·괴물·도끼·맨몸 이동): 비교 화면 칸 �
     if (loop) { assert.ok(gap(pose(ar.scene, c, 0), pose(ar.scene, c, c.duration - 1e-3)) < .12, `${k} 한 바퀴 이음`); continue; }
     const prev = C(lead || idleK), p0 = pose(ar.scene, prev, prev.duration - 1e-3);
     if (!lead) assert.ok(gap(pose(ar.scene, c, 0), p0) < .12, `${k} 대기→시작 ${gap(pose(ar.scene, c, 0), p0)}`);
+  }
+});
+
+test('Mixamo 12-12 추가분(마을·몸짓·행동·이동·좀비 더): 칸 동작·대기가 모두 있고, 도는 동작은 이어지며, 한 번 하는 동작은 대기에서 크게 튀지 않음', async () => {
+  const D = 'public/lab/3d/motion/clips', ix = JSON.parse(readFileSync(`${D}/index.json`, 'utf8'));
+  const html = readFileSync('public/lab/3d/motion.html', 'utf8'), pk = html.slice(html.indexOf('const PK = {'), html.indexOf('};', html.indexOf('const PK = {')));
+  const IDLE = JSON.parse(html.slice(html.indexOf('const IDLE = ') + 13, html.indexOf('};', html.indexOf('const IDLE = ')) + 1));
+  const idleOf = (k: string) => { const p = k.split('_').slice(0, 2).join('_'); return IDLE[p] || p + '_idle'; };
+  const E: { m: string, k: string, loop: boolean, lead?: string }[] = [];
+  for (const m of ['npc', 'ges', 'act', 'mov', 'mon2']) {
+    assert.ok(html.includes(`['${m}', `), `화면 고르기 ${m}`);
+    const row = pk.slice(pk.indexOf(`\n  ${m}: [`), pk.indexOf(']],', pk.indexOf(`\n  ${m}: [`)) + 2);
+    for (const x of row.matchAll(/\['(mx_\w+)', '[^']+'(?:, (\d))?(?:, '(\w+)')?\]/g)) E.push({ m, k: x[1], loop: x[2] === '1', lead: x[3] });
+  }
+  assert.equal(E.length, 71, '칸 수');
+  const kn = await load(KN), ar = await load('public/lab/3d/archer_lo.glb');
+  for (const g of [kn, ar]) g.scene.getObjectByName('rig')?.quaternion.identity();
+  const C = (n: string) => retarget(clipOf(JSON.parse(readFileSync(`${D}/${n}.json`, 'utf8'))), kn.scene, ar.scene);
+  const gap = (a: any, b: any) => Math.max(...['hand.L', 'hand.R', 'head'].map(n => a(n).distanceTo(b(n))));
+  for (const { k, loop, lead } of E) {
+    assert.ok(ix[k] && ix[idleOf(k)], `${k} 자료·대기 ${idleOf(k)}`); if (lead) assert.ok(ix[lead], `${k} 앞 동작 ${lead}`);
+    const c = C(k);
+    if (loop) { assert.ok(gap(pose(ar.scene, c, 0), pose(ar.scene, c, c.duration - 1e-3)) < .12, `${k} 한 바퀴 이음`); continue; }
+    // 낱개 동작은 묶음 대기와 서 있는 자세가 조금씩 달라 .2초 섞기로 메울 수 있는 .2m 까지 둔다
+    if (!lead) { const prev = C(idleOf(k)), g = gap(pose(ar.scene, c, 0), pose(ar.scene, prev, prev.duration - 1e-3)); assert.ok(g < .2, `${k} 대기→시작 ${g}`); }
   }
 });

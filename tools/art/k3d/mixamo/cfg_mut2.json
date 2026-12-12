@@ -1,0 +1,22 @@
+{
+ "_note": "Mixamo Creature 묶음 새 판에서 늘어난 것(뛰어 찍기·돌기). 원본은 /mnt/project-files/mixamo/pk_creature2 에만.",
+ "inplace": "drift",
+ "clips": {
+  "mutant_jump_attack": {
+   "as": "mx_mut_jump_atk",
+   "loop": false
+  },
+  "mutant_right_turn_90": {
+   "as": "mx_mut_turn_r90",
+   "loop": false
+  },
+  "mutant_right_turn_45": {
+   "as": "mx_mut_turn_r45",
+   "loop": false
+  },
+  "mutant_left_turn_45": {
+   "as": "mx_mut_turn_l45",
+   "loop": false
+  }
+ }
+}

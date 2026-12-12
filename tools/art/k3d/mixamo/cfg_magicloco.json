@@ -1,0 +1,58 @@
+{
+ "_note": "Mixamo Magic Locomotion 묶음 → 마법사 이동(앞뒤옆 걷기·달리기·질주·돌기·점프). 원본은 /mnt/project-files/mixamo/pk_magicloco 에만.",
+ "inplace": "drift",
+ "clips": {
+  "standing_idle": {
+   "as": "mx_mlo_idle",
+   "loop": true
+  },
+  "standing_walk_forward": {
+   "as": "mx_mlo_walk",
+   "loop": true
+  },
+  "standing_walk_back": {
+   "as": "mx_mlo_wb",
+   "loop": true
+  },
+  "standing_walk_left": {
+   "as": "mx_mlo_wl",
+   "loop": true
+  },
+  "standing_walk_right": {
+   "as": "mx_mlo_wr",
+   "loop": true
+  },
+  "standing_run_forward": {
+   "as": "mx_mlo_run",
+   "loop": true
+  },
+  "standing_run_back": {
+   "as": "mx_mlo_rb",
+   "loop": true
+  },
+  "standing_run_left": {
+   "as": "mx_mlo_rl",
+   "loop": true
+  },
+  "standing_run_right": {
+   "as": "mx_mlo_rr",
+   "loop": true
+  },
+  "standing_sprint_forward": {
+   "as": "mx_mlo_sprint",
+   "loop": true
+  },
+  "standing_turn_left_90": {
+   "as": "mx_mlo_turn_l",
+   "loop": false
+  },
+  "standing_turn_right_90": {
+   "as": "mx_mlo_turn_r",
+   "loop": false
+  },
+  "standing_jump": {
+   "as": "mx_mlo_jump",
+   "loop": false
+  }
+ }
+}

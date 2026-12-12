@@ -1,0 +1,58 @@
+{
+ "_note": "Mixamo Longbow Aiming 묶음 → 겨누며 걷기 + 하늘로 쏘기(당기기·놓기에 몸 젖히기 lean 35°, 놓은 뒤 바로 섬). 원본은 /mnt/project-files/mixamo/pk_bowaim 에만.",
+ "inplace": "drift",
+ "clips": {
+  "standing_aim_walk_forward": {
+   "as": "mx_bow_aw_f",
+   "loop": true
+  },
+  "standing_aim_walk_back": {
+   "as": "mx_bow_aw_b",
+   "loop": true
+  },
+  "standing_aim_walk_left": {
+   "as": "mx_bow_aw_l",
+   "loop": true
+  },
+  "standing_aim_walk_right": {
+   "as": "mx_bow_aw_r",
+   "loop": true
+  },
+  "standing_draw_arrow": {
+   "as": "mx_bow_draw_up",
+   "loop": false,
+   "lean": [
+    [
+     0,
+     0
+    ],
+    [
+     0.55,
+     35
+    ],
+    [
+     1,
+     35
+    ]
+   ]
+  },
+  "standing_aim_recoil": {
+   "as": "mx_bow_shoot_up",
+   "loop": false,
+   "lean": [
+    [
+     0,
+     35
+    ],
+    [
+     0.45,
+     35
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  }
+ }
+}
