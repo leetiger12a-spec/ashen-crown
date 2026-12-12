@@ -25,3 +25,11 @@ test('섞임 비율 합 1, 네 칸이 같으면 그 그림만, 물가는 섞이�
   }
   assert.ok(same > 100 && shore > 0, `풀 ${same}, 물가 ${shore}`);
 });
+
+test('바닥 반복 줄 없애기(v32): 풀·모래·흙을 두 좌표로 읽어 잡음으로 섞음', async () => {
+  const { readFileSync } = await import('node:fs');
+  const s = readFileSync('src/render3d/terrain3d.ts', 'utf8');
+  for (const t of ['tG', 'tS', 'tD']) assert.match(s, new RegExp(`aTile\\(${t}, q`), `${t} 반복 줄 없애기`);
+  assert.match(s, /'\s*\+ ANTI_TILE\)/, '셰이더 앞머리에 함수 넣음');
+  assert.match(s, /mat2\(\.788, \.616, -\.616, \.788\)/, '두 번째 좌표는 돌림(약 38°)');
+});
