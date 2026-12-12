@@ -13,6 +13,8 @@
 2. `src/render3d/assets3d.ts` 의 `STILL` 에 `<id>: { url: 'lab/3d/<id>.glb', h: <게임 안 높이 m> }` 한 줄. 자리 이름은 `STILL_IDS`(변환 목록 id 와 같음).
 3. 3D 판 번호를 올리고 PR. 모델 앞면은 +z(화면 아래쪽)로 둔다(집 문이 카메라 쪽).
 변환 목록에 있는 것은 `xfer/glb` 에 오면 `Hookup` 워크플로가 1~3 을 저절로 한다(`tools/art/k3d/CONVERT.md` 4장).
+캐릭터마다 뼈대·동작·무기·크기와 묶음별 만드는 순서는 [characters3d.md](characters3d.md).
+
 움직이는 모델(직업·몬스터)은 `src/render3d/models3d.ts` 의 `RIGGED` 에 id 한 줄 + `public/lab/3d/<id>_lo.glb`·`<id>_mid.glb`(동작 idle·walk·atk·hit·die, 활·마법 직업은 cast). 없거나 불러오는 중이면 기사·흑기사 대역이 나온다.
 
 ## 맡은 곳
@@ -35,7 +37,7 @@
 | 동료 늑대 | 동료 | HF(wolf 재사용, 색만 바꿈) | 렌더 핵심 | 늑대 대역(흑기사, v35) |
 | 무기 단계 19(wep_dagger·wep_sword·wep_lsword·wep_great·wep_ember·wep_tide·wep_ignw·wep_bow0~5·wep_staff0~5) | 직업 무기 6단계(`defs.ts` wep, 기사·군주 공유 5) | HF(움직임 없음, 손 뼈에 붙임, 2026-12-11 결정 ③) | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 검 |
 | 갑옷 단계 20(arm_<직업>1·2·4·5·6) | 직업 갑옷 6단계(`defs.ts` arm, 기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 갑옷 |
-| NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF(움직임 없음) | 변환 실행 → 렌더 핵심 | 상인 = 기사 색, 주민 = 2D 그림 판 |
+| NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | oak·pine·doak | 나무(TR 타일) | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물) |
 | rock | 바위(RK 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
