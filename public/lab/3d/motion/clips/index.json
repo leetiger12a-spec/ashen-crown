@@ -415,5 +415,173 @@
   "loop": false,
   "raise": 0.59,
   "contact": 0.71
+ },
+ "mx_mag_idle": {
+  "name": "mx_mag_idle",
+  "src": "standing_idle",
+  "fps": 30.0,
+  "n": 55,
+  "loop": true,
+  "speed": 0.003
+ },
+ "mx_mag_walk": {
+  "name": "mx_mag_walk",
+  "src": "standing_walk_forward",
+  "fps": 30.0,
+  "n": 35,
+  "loop": true,
+  "speed": 2.218
+ },
+ "mx_mag_run": {
+  "name": "mx_mag_run",
+  "src": "standing_run_forward",
+  "fps": 30.0,
+  "n": 23,
+  "loop": true,
+  "speed": 4.85
+ },
+ "mx_mag_atk1_1": {
+  "name": "mx_mag_atk1_1",
+  "src": "standing_1h_magic_attack_01",
+  "fps": 30.0,
+  "n": 70,
+  "loop": false,
+  "raise": 0.0,
+  "contact": 0.391
+ },
+ "mx_mag_atk1_2": {
+  "name": "mx_mag_atk1_2",
+  "src": "standing_1h_magic_attack_02",
+  "fps": 30.0,
+  "n": 67,
+  "loop": false,
+  "raise": 0.152,
+  "contact": 0.364
+ },
+ "mx_mag_atk1_3": {
+  "name": "mx_mag_atk1_3",
+  "src": "standing_1h_magic_attack_03",
+  "fps": 30.0,
+  "n": 70,
+  "loop": false,
+  "raise": 0.522,
+  "contact": 0.812
+ },
+ "mx_mag_atk2_1": {
+  "name": "mx_mag_atk2_1",
+  "src": "standing_2h_magic_attack_01",
+  "fps": 30.0,
+  "n": 81,
+  "loop": false,
+  "raise": 0.287,
+  "contact": 0.45
+ },
+ "mx_mag_atk2_2": {
+  "name": "mx_mag_atk2_2",
+  "src": "standing_2h_magic_attack_02",
+  "fps": 30.0,
+  "n": 80,
+  "loop": false,
+  "raise": 0.215,
+  "contact": 0.519
+ },
+ "mx_mag_atk2_3": {
+  "name": "mx_mag_atk2_3",
+  "src": "standing_2h_magic_attack_03",
+  "fps": 30.0,
+  "n": 129,
+  "loop": false,
+  "raise": 0.18,
+  "contact": 0.25
+ },
+ "mx_mag_atk2_4": {
+  "name": "mx_mag_atk2_4",
+  "src": "standing_2h_magic_attack_04",
+  "fps": 30.0,
+  "n": 101,
+  "loop": false,
+  "raise": 0.23,
+  "contact": 0.3
+ },
+ "mx_mag_atk2_5": {
+  "name": "mx_mag_atk2_5",
+  "src": "standing_2h_magic_attack_05",
+  "fps": 30.0,
+  "n": 107,
+  "loop": false,
+  "raise": 0.509,
+  "contact": 0.604
+ },
+ "mx_mag_area_1": {
+  "name": "mx_mag_area_1",
+  "src": "standing_2h_magic_area_attack_01",
+  "fps": 30.0,
+  "n": 90,
+  "loop": false,
+  "raise": 0.326,
+  "contact": 0.438
+ },
+ "mx_mag_area_2": {
+  "name": "mx_mag_area_2",
+  "src": "standing_2h_magic_area_attack_02",
+  "fps": 30.0,
+  "n": 95,
+  "loop": false,
+  "raise": 0.16,
+  "contact": 0.596
+ },
+ "mx_mag_cast1": {
+  "name": "mx_mag_cast1",
+  "src": "standing_1h_cast_spell_01",
+  "fps": 30.0,
+  "n": 69,
+  "loop": false,
+  "raise": 0.338,
+  "contact": 0.647
+ },
+ "mx_mag_cast2": {
+  "name": "mx_mag_cast2",
+  "src": "standing_2h_cast_spell_01",
+  "fps": 30.0,
+  "n": 66,
+  "loop": false,
+  "raise": 0.677,
+  "contact": 0.862
+ },
+ "mx_mag_hit": {
+  "name": "mx_mag_hit",
+  "src": "standing_react_small_from_front",
+  "fps": 30.0,
+  "n": 36,
+  "loop": false,
+  "raise": 0.2,
+  "contact": 0.486
+ },
+ "mx_mag_hit_big": {
+  "name": "mx_mag_hit_big",
+  "src": "standing_react_large_from_front",
+  "fps": 30.0,
+  "n": 42,
+  "loop": false,
+  "raise": 0.171,
+  "contact": 0.61
+ },
+ "mx_mag_die": {
+  "name": "mx_mag_die",
+  "src": "standing_react_death_backward",
+  "fps": 30.0,
+  "n": 107,
+  "loop": false,
+  "raise": 0.038,
+  "contact": 0.717
+ },
+ "mx_mag_die_b": {
+  "name": "mx_mag_die_b",
+  "src": "standing_react_death_forward",
+  "fps": 30.0,
+  "n": 111,
+  "loop": false,
+  "raise": 0.009,
+  "contact": 0.164
  }
 }

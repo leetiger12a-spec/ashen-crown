@@ -1,0 +1,82 @@
+{
+ "_note": "Mixamo Pro Magic 묶음(마법사, 지팡이·주문) → 기사 뼈(게임은 mx3d retarget 으로 마법사에 입힘). 칼 맞춤(grip) 없음. 원본 FBX 는 /mnt/project-files/mixamo/magic 에만(쓸 20개만 받음).",
+ "inplace": "drift",
+ "clips": {
+  "standing_idle": {
+   "as": "mx_mag_idle",
+   "loop": true
+  },
+  "standing_walk_forward": {
+   "as": "mx_mag_walk",
+   "loop": true
+  },
+  "standing_run_forward": {
+   "as": "mx_mag_run",
+   "loop": true
+  },
+  "standing_1h_magic_attack_01": {
+   "as": "mx_mag_atk1_1",
+   "loop": false
+  },
+  "standing_1h_magic_attack_02": {
+   "as": "mx_mag_atk1_2",
+   "loop": false
+  },
+  "standing_1h_magic_attack_03": {
+   "as": "mx_mag_atk1_3",
+   "loop": false
+  },
+  "standing_2h_magic_attack_01": {
+   "as": "mx_mag_atk2_1",
+   "loop": false
+  },
+  "standing_2h_magic_attack_02": {
+   "as": "mx_mag_atk2_2",
+   "loop": false
+  },
+  "standing_2h_magic_attack_03": {
+   "as": "mx_mag_atk2_3",
+   "loop": false
+  },
+  "standing_2h_magic_attack_04": {
+   "as": "mx_mag_atk2_4",
+   "loop": false
+  },
+  "standing_2h_magic_attack_05": {
+   "as": "mx_mag_atk2_5",
+   "loop": false
+  },
+  "standing_2h_magic_area_attack_01": {
+   "as": "mx_mag_area_1",
+   "loop": false
+  },
+  "standing_2h_magic_area_attack_02": {
+   "as": "mx_mag_area_2",
+   "loop": false
+  },
+  "standing_1h_cast_spell_01": {
+   "as": "mx_mag_cast1",
+   "loop": false
+  },
+  "standing_2h_cast_spell_01": {
+   "as": "mx_mag_cast2",
+   "loop": false
+  },
+  "standing_react_small_from_front": {
+   "as": "mx_mag_hit",
+   "loop": false
+  },
+  "standing_react_large_from_front": {
+   "as": "mx_mag_hit_big",
+   "loop": false
+  },
+  "standing_react_death_backward": {
+   "as": "mx_mag_die",
+   "loop": false
+  },
+  "standing_react_death_forward": {
+   "as": "mx_mag_die_b",
+   "loop": false
+  }
+ }
+}
