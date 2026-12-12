@@ -89,6 +89,16 @@ export function bladeAxis(p: ArrayLike<number>, boneLen: number, minN = 60): { a
   if (Math.hypot(...a) > Math.hypot(...b)) [a, b] = [b, a];
   return { a, b, r: Math.max(rs[Math.floor(rs.length * .75)] * 1.3, (t1 - t0) * .015) };
 }
+/** 칼을 줄인 몸(weaponGeo)에서는 위 주성분이 칼날 대신 손잡이 언저리를 잡아 굵고 엉뚱한 판이 됨(v36~v39 "칼에 흰 판").
+ *  그래서 축·굵기는 원래 칼(ax)에서 그대로 쓰고, 칼끝만 지금 칼 점들(p, 손뼈 기준)의 축 방향 98% 거리로 당김 */
+export function bladeTrim(ax: { a: [number, number, number]; b: [number, number, number]; r: number }, p: ArrayLike<number>): { a: [number, number, number]; b: [number, number, number]; r: number } {
+  const [ax0, ay0, az0] = ax.a, d = [ax.b[0] - ax0, ax.b[1] - ay0, ax.b[2] - az0], L = Math.hypot(d[0], d[1], d[2]); if (L < 1e-6) return ax;
+  const u = d.map(x => x / L), ts: number[] = [];
+  for (let i = 0; i < p.length; i += 3) { const t = (p[i] - ax0) * u[0] + (p[i + 1] - ay0) * u[1] + (p[i + 2] - az0) * u[2]; if (t > 0) ts.push(t); }
+  if (ts.length < 10) return ax;
+  ts.sort((x, y) => x - y); const t1 = Math.min(L, ts[Math.ceil(ts.length * .98) - 1]);
+  return { a: ax.a, b: [ax0 + u[0] * t1, ay0 + u[1] * t1, az0 + u[2] * t1], r: ax.r };
+}
 /** 가림(2D 18-4 반투명의 3D 판): 나무·집·벽 뒤에 들어간 몸은 가려진 부분만 실루엣으로 보임.
  *  주인공은 늘, 몬스터는 range 칸 안에서 가까운 n 마리만(휴대폰 그리기 부담). ds = 몬스터 거리(죽은 것은 Infinity) → 보일 번호 */
 export const XRAY = { n: 6, nLow: 0, hero: 0x9fd8ff, mon: 0xff7a5c, a: .42 };
