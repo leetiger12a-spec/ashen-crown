@@ -9,6 +9,7 @@ import { MD } from '../../src/data/defs.ts';
 import { BOSS } from '../../src/data/balance.ts';
 import { MOB_SETS, MOB_MX, MOB_LOOK, MOB_MX_FILES, mobSetOf, strideOf, dieOf, RUN_AT, DIE_HIT, BOSS_ROAR, roarRate, type MobAct } from '../../src/render3d/mob3d.ts';
 import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
+import * as mobPet from '../../src/render3d/mob3d.ts';
 import { upright } from '../../src/render3d/upright.ts';
 
 (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
@@ -96,4 +97,14 @@ test('보스 첫 포효(v31): 보스마다 동작이 있고 멈춤 시간 안에
   assert.match(st, /if \(!m\.rd\) \{ m\.rd = true; m\.roar = BOSS\.roar; \}/, '한 생애 한 번');
   assert.match(st, /m\.st === 'chase' && \(m\.roar \?\? 0\) > 0\) \{ m\.roar = P\.dead \? 0 : m\.roar! - dt; return; \}/, '포효 중 움직임·공격·패턴 멈춤');
   assert.match(st, /Object\.assign\(m, \{ roar: 0, rd: false,/, '되살아나면 다시');
+});
+
+test('동료 새끼늑대 대역(v35): 들판 늑대 겉모습을 작게 쓰고, 빛 구슬은 대역이 없을 때만', () => {
+  const { PET_LOOK } = mobPet;
+  assert.ok(MOB_LOOK[PET_LOOK.key], '늑대 겉모습 표');
+  assert.ok(PET_LOOK.k > .4 && PET_LOOK.k < 1, `크기 ${PET_LOOK.k}`);
+  const s = readFileSync('src/render3d/scene3d.ts', 'utf8');
+  assert.match(s, /this\.petU = this\.make\(this\.DK, PET_LOOK\.k/);
+  assert.match(s, /this\.pet\.visible = on && !u/, '대역이 있으면 빛 구슬은 숨김');
+  assert.match(s, /if \(u\) u\.o\.visible = on/);
 });
