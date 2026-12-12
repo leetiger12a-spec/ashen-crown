@@ -1,0 +1,86 @@
+// 몬스터 종마다 움직임(mob3d MOB_SETS, 3D v30): 동작 파일·표·걷기/달리기·쓰러짐 재생, 흑기사 뼈로 옮겨도 기사와 같은 자세
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { MD } from '../../src/data/defs.ts';
+import { MOB_SETS, MOB_MX, MOB_LOOK, MOB_MX_FILES, mobSetOf, strideOf, dieOf, RUN_AT, DIE_HIT, type MobAct } from '../../src/render3d/mob3d.ts';
+import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
+import { upright } from '../../src/render3d/upright.ts';
+
+(globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
+const J = (n: string) => JSON.parse(readFileSync(`public/lab/3d/motion/clips/${n}.json`, 'utf8'));
+const ACTS: MobAct[] = ['idle', 'walk', 'run', 'atk', 'die'];
+
+test('동작 묶음 파일이 모두 있고 표지가 맞음', () => {
+  for (const n of MOB_MX_FILES) assert.ok(clipOf(J(n)).duration > .3, n);
+  for (const [s, L] of Object.entries(MOB_SETS)) {
+    const a = clipOf(J(L.atk)).userData, d = clipOf(J(L.die)).userData;
+    assert.ok((a.contact ?? 0) > (a.raise ?? 0), `${s} 칼질 닿는 순간`);
+    assert.ok((d.contact ?? 0) > (d.raise ?? 0), `${s} 쓰러짐 바닥에 닿는 순간`);
+    assert.ok((clipOf(J(L.walk)).userData.speed ?? 0) > .3, `${s} 걷기 발 속도`);
+    assert.ok((clipOf(J(L.run)).userData.speed ?? 0) >= (clipOf(J(L.walk)).userData.speed ?? 0), `${s} 달리기가 걷기보다 느리지 않음`);
+  }
+});
+
+test('사람 모양 몬스터는 모두 동작 묶음, 젤리·들쥐·늑대는 예전 동작', () => {
+  for (const k of Object.keys(MOB_MX)) assert.ok(MD[k], `${k} 없는 몬스터`);
+  for (const k of Object.keys(MD)) {
+    const s = mobSetOf(k, MD[k]), L = MOB_LOOK[k] ?? (MD[k].sh ? MOB_LOOK[MD[k].sh!] : undefined);
+    if (['jelly', 'rat', 'wolf'].includes(MD[k].sh ?? k)) assert.equal(s, undefined, k); else assert.ok(s, `${k} 동작 묶음 없음`);
+    if (s === '1h') assert.equal(L?.w, 'sword', `${k}: 장검 묶음은 장검 든 종만`);
+  }
+});
+
+test('걷기·달리기: 실제 속도에 발을 맞추고 빠르면 달리기', () => {
+  assert.deepEqual(strideOf(1, 1, 3), { k: 'walk', ts: 1 });
+  assert.equal(strideOf(1 * RUN_AT + .01, 1, 3).k, 'run');
+  assert.equal(strideOf(5, 1, 1).k, 'walk', '달리기가 없으면(대검) 걷기');
+  assert.equal(strideOf(10, 1, 3).ts, 2); assert.equal(strideOf(0, 1, 3).ts, .5);
+});
+
+test('쓰러짐: 넘어지기 시작부터 재생해 바닥에 닿는 순간이 사라지기 전', () => {
+  for (const L of Object.values(MOB_SETS)) {
+    const c = clipOf(J(L.die)), { raise, contact } = c.userData as { raise: number; contact: number }, p = dieOf(c.duration, raise, contact);
+    const hitAt = (contact * c.duration - p.at) / p.ts;
+    assert.ok(hitAt <= DIE_HIT + .05 && hitAt > .25, `${L.die} 바닥에 ${hitAt.toFixed(2)}초`);
+  }
+});
+
+async function load(f: string) {   // 그림 뺀 glTF(노드에는 이미지 디코더가 없음)
+  const b = readFileSync(f), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
+  delete j.images; delete j.textures; delete j.samplers; delete j.extensionsUsed; delete j.extensionsRequired;
+  for (const m of j.materials || []) { const p = m.pbrMetallicRoughness || {}; delete p.baseColorTexture; delete p.metallicRoughnessTexture; delete m.normalTexture; delete m.emissiveTexture; delete m.occlusionTexture; }
+  j.buffers = [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }];
+  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene); return g.scene;
+}
+/** 엉덩이→머리 방향의 기울기(도)와 엉덩이 높이(키 비율) */
+function pose(o: THREE.Object3D, H: number) {
+  o.updateMatrixWorld(true);
+  const h = o.getObjectByName('hips')!.getWorldPosition(new THREE.Vector3()), d = o.getObjectByName('head')!.getWorldPosition(new THREE.Vector3()).sub(h).normalize();
+  return { tilt: Math.acos(d.y) * 180 / Math.PI, hy: h.y / H };
+}
+
+test('흑기사 뼈로 옮긴 동작이 기사와 같은 자세(꼬임·NaN 없음), 쓰러짐 끝은 낮게', async () => {
+  const KN = await load('public/lab/3d/knight_lo.glb'), DK = await load('public/lab/3d/dknight_lo.glb');
+  assert.ok(DK.getObjectByName('handR'), '흑기사 뼈 이름이 기사와 같음');
+  const height = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
+  const Hk = height(KN), Hd = height(DK);
+  for (const [s, L] of Object.entries(MOB_SETS)) for (const k of ACTS) {
+    const c = clipOf(J(L[k])), r = retarget(c, KN, DK);
+    const a = SkeletonUtils.clone(KN), b = SkeletonUtils.clone(DK), ma = new THREE.AnimationMixer(a), mb = new THREE.AnimationMixer(b);
+    ma.clipAction(c).play(); mb.clipAction(r).play();
+    let last = { tilt: 0, hy: 1 };
+    for (const f of [.1, .35, .6, .85, .999]) {
+      ma.setTime(f * c.duration); mb.setTime(f * c.duration);
+      const pa = pose(a, Hk), pb = pose(b, Hd);
+      assert.ok(Number.isFinite(pb.tilt) && Number.isFinite(pb.hy), `${s}.${k} NaN`);
+      assert.ok(Math.abs(pa.tilt - pb.tilt) < 12, `${s}.${k} ${f}: 기울기 기사 ${pa.tilt.toFixed(0)}° 흑기사 ${pb.tilt.toFixed(0)}°`);
+      last = pb;
+    }
+    if (k === 'die') assert.ok(last.tilt > 50 || last.hy < .3, `${s} 쓰러짐 끝 눕기(${last.tilt.toFixed(0)}°, ${last.hy.toFixed(2)})`);
+    else if (k === 'idle') assert.ok(last.tilt < 50, `${s} 대기 서 있음 ${last.tilt.toFixed(0)}°`);
+  }
+});

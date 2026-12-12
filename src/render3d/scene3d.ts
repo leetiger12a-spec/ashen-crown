@@ -30,7 +30,7 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, RIGGED } from './models3d';
-import { lookOf, partOf, type MobLook, type MobWep } from './mob3d';
+import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { iconUrl } from '../render/icons';
@@ -45,12 +45,12 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 29;
+const V3D = 30;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
 
-type Act = 'idle' | 'walk' | 'atk' | 'hit' | 'die' | 'cast';
+type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
 type Blade = { hi: number; a: number[]; b: number[]; r: number } | null;   // 손뼈 기준 칼날 축(강화 빛), 몸 메시 모양마다 한 번만 계산(geometry.userData.blade)
 interface Unit {
@@ -59,6 +59,7 @@ interface Unit {
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   look?: MobLook; parts?: THREE.Object3D[]; glow?: number; lb?: THREE.Bone[]; lq?: THREE.Quaternion[];   // 몬스터 임시 겉모습(mob3d): 조각·스스로 빛·숙임 뼈(허리·가슴·머리)와 숙이기 전 자세
   held?: ReturnType<typeof heldBlade>; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
+    ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; lk?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생·숙임 배율
     // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
@@ -291,9 +292,9 @@ export class Scene3D {
   }
   /** 칼질 시작: 판정 순간에 닿고, 닿은 뒤는 다음 공격까지 천천히 마무리 */
   private swing(u: Unit, hitIn: number, total: number, maxSkip: number) {
-    const sw = swingPlan(this.clipLen(u, 'atk'), hitIn, total, maxSkip); u.sw = sw; this.play(u, 'atk', .08, true, sw.ts1, sw.start);
+    const sw = swingPlan(this.clipLen(u, 'atk'), hitIn, total, maxSkip, u.mc); u.sw = sw; this.play(u, 'atk', .08, true, sw.ts1, sw.start);
   }
-  private slowTail(u: Unit) { const a = u.ac.atk; if (!u.ms && u.cur === 'atk' && a && u.sw && a.time >= this.clipLen(u, 'atk') * ATK_CONTACT) a.timeScale = u.sw.ts2; }
+  private slowTail(u: Unit) { const a = u.ac.atk; if (!u.ms && u.cur === 'atk' && a && u.sw && a.time >= this.clipLen(u, 'atk') * (u.mc ?? ATK_CONTACT)) a.timeScale = u.sw.ts2; }
   private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c || (u.glow ?? 0)); }
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
@@ -390,16 +391,21 @@ export class Scene3D {
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
       u.o.position.set(m.x * TS, (m.d.fly ? .35 + Math.sin(this.time * 3 + m.id) * .08 : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
-      if (m.dead) this.play(u, 'die', .1);
-      else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, .4); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }
+      this.mobMotion(u, m);
+      if (m.dead) this.play(u, 'die', .1, false, u.dp?.ts ?? 1, u.dp?.at ?? 0);
+      else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }   // 새 동작은 휘두르기 준비(raise)까지 건너뛸 수 있음
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
-      else if (moving(m)) { this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2, m.d.spd * (m.slow > 0 ? .5 : 1) / 1.8))); this.face(u, dx, dy, dt); }
+      else if (moving(m)) {
+        if (u.wv) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3), sc = k * tl; u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); const st = strideOf(u.vs, u.wv[0] * sc, u.wv[1] * sc); this.play(u, st.k, .2, false, st.ts); }   // 새 동작: 실제 이동 속도에 발을 맞추고, 빠르면 달리기
+        else this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2, m.d.spd * (m.slow > 0 ? .5 : 1) / 1.8)));
+        this.face(u, dx, dy, dt);
+      }
       else this.play(u, 'idle');
       u.atkA = m.atkA; this.slowTail(u);
       this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
       if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));   // 숙이기 전 자세로(동작이 안 움직이는 뼈에 숙임이 쌓이지 않게)
       u.mx.update(dt);
-      if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
+      if (u.look?.lean) this.lean(u, u.look.lean * (u.lk ?? 1)); else u.lq = undefined;
     }
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
@@ -499,6 +505,31 @@ export class Scene3D {
     const bone = (k: string) => { let b: THREE.Bone | undefined; u.o.traverse(n => { const s = n as THREE.SkinnedMesh; if (!b && s.isSkinnedMesh && !s.userData.xr) b = s.skeleton.bones.find(x => x.name.replace(/[._]/g, '') === k); }); return b; };
     for (const p of L.parts ?? []) { const [bn, o] = partOf(p, w), b = bone(bn); if (b) { b.add(o); (u.parts ??= []).push(o); } }
     if (L.lean && !u.lb) u.lb = (['spine', 'chest', 'head'] as const).map(bone).filter((b): b is THREE.Bone => !!b);
+  }
+  /** 종마다 움직임(mob3d MOB_SETS, 3D v30): 대역 흑기사에만 기사용 Mixamo 동작을 옮겨 입힘. 받는 중이면 지금 동작 그대로, 못 받으면 예전 동작 */
+  private mobMx = new Map<MobSet, Record<MobAct, THREE.AnimationClip> | 'loading' | null>();
+  private mobClips(s: MobSet) {
+    const v = this.mobMx.get(s); if (v !== undefined) return v === 'loading' ? null : v;
+    this.mobMx.set(s, 'loading'); const L = MOB_SETS[s];
+    loadMx('lab/3d/motion/clips/', V3D, [...new Set(Object.values(L))]).then(c => {
+      if (!this.DK.base.getObjectByName('handR')) { this.mobMx.set(s, null); return; }   // 뼈 이름이 다른 모델은 옮기지 않음
+      const R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) R[k] = retarget(c[L[k]], this.KN.base, this.DK.base);
+      this.mobMx.set(s, R);
+    }, e => { console.warn('몬스터 동작 못 받음(예전 동작으로)', s, e); this.mobMx.set(s, null); });
+    return null;
+  }
+  private mobMotion(u: Unit, m: Mon) {
+    const s = u.mid === 'dknight' ? mobSetOf(m.key, m.d) : undefined, C = s ? this.mobClips(s) : null;
+    if (s && !C && this.mobMx.get(s) === 'loading') return;
+    const key = C ? s! : ''; if (u.mset === key) return;
+    if (u.mset === undefined && key === '') { u.mset = ''; return; }
+    u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.lk = undefined;
+    if (C) {
+      for (const k of ['idle', 'walk', 'run', 'atk', 'die'] as const) { const a = u.mx.clipAction(C[k]); if (k === 'atk' || k === 'die') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
+      const ad = C.atk.userData as { raise?: number; contact?: number }, dd = C.die.userData as { raise?: number; contact?: number };
+      u.mc = ad.contact; u.mr = ad.raise; u.wv = [(C.walk.userData.speed as number | undefined) ?? 1.8, (C.run.userData.speed as number | undefined) ?? 0]; u.dp = dieOf(C.die.duration, dd.raise, dd.contact); u.lk = LEAN_K[s!];
+    }
+    u.mset = key; u.cur = ''; u.sw = undefined; this.play(u, m.dead ? 'die' : 'idle', 0, true, m.dead ? u.dp?.ts ?? 1 : 1, m.dead ? u.dp?.at ?? 0 : 0);
   }
   /** 허리·가슴을 앞으로 숙이고 머리는 들어 앞을 보게(동작이 정한 자세 위에 덧씀). 몸 앞 +Z, 오른쪽 -X 라 +X 축으로 돌리면 앞으로 숙음 */
   private leanQ = new THREE.Quaternion(); private static X = new THREE.Vector3(1, 0, 0);
