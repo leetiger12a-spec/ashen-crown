@@ -49,7 +49,8 @@
 | torch | 지하 벽 횃불 | HF 틀 + 코드 불꽃·빛 | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | barrel·crate | 마을 집 옆 통·상자 | Poly Haven CC0 실사(barrel.glb ← Wine Barrel 01, crate.glb ← Wooden Crate 01) | 렌더 핵심 | 실사 모델(v36), 대체물 없음 |
 | bed | 마을 침상 | HF | 변환 실행 → 렌더 핵심 | (없음) |
-| deco_mush·deco_rubble·deco_bones·deco_deadtree | 장식 mush·rubble·bones·deadtree | HF | 변환 실행 → 렌더 핵심 | 코드(대체물, 더 다듬지 않음) |
+| deco_rubble | 장식 rubble(잔돌) | Poly Haven CC0 실사(rubble.glb ← Namaqualand Stones 01, 삼각형 124) | 렌더 핵심 | 실사 모델(v38) |
+| deco_mush·deco_bones·deco_deadtree | 장식 mush·bones·deadtree | HF | 변환 실행 → 렌더 핵심 | 코드(대체물, 더 다듬지 않음). deadtree 는 Poly Haven 에 가지 달린 선 고목이 없어 보류(v38) |
 | 빛나는 버섯 빛 | mush 중 일부 | 코드(빛·발광만) | 렌더 핵심 | 코드 |
 | deco_grass·deco_bush·deco_fern·deco_flower·deco_weed | 장식 grass·fern·flower·weed | **코드 고정**(HF 목록에서 뺌) | 렌더 핵심 | 코드 |
 | deco_vent | 장식 vent(용암 틈) | **코드 고정**(납작한 빛 + 불티, HF 목록에서 뺌) | 렌더 핵심 | 코드 |
@@ -64,9 +65,9 @@
 | 효과·이름표·체력바·조명·낮밤·갈 곳 고리 | 전체 | 코드 | 렌더 핵심 | 코드 |
 
 ## 무료 실사 소품(Poly Haven, CC0)
-- 출처: https://polyhaven.com/a/rock_07 · /a/stone_fire_pit · /a/wine_barrel_01 · /a/wooden_crate_01 (Poly Haven 은 모든 자산 CC0라고 밝힘, 라이선스 페이지는 이 환경에서 직접 못 열어 (추정)).
+- 출처: https://polyhaven.com/a/rock_07 · /a/stone_fire_pit · /a/wine_barrel_01 · /a/wooden_crate_01 · /a/namaqualand_stones_01 (Poly Haven 은 모든 자산 CC0라고 밝힘, 라이선스 페이지는 이 환경에서 직접 못 열어 (추정)).
 - 만들기: `python3 tools/art/props/fetch.py /tmp/ph` → `python3 -I tools/art/props/tone.py /tmp/ph` → `node tools/art/props/pack.mjs /tmp/ph public/lab/3d/props`. 목록·줄일 삼각형 수·맞출 색은 `tools/art/props/props.json`.
-- 맞추기: 1K 그림을 512 로, 바탕색 평균 밝기를 예전 대체물 색 밝기에, 색은 절반쯤 그쪽으로, 대비 85%·채도 80%. 삼각형 1,600~2,900, 파일 한 개 160~290KB.
+- 맞추기: 1K 그림을 512 로, 바탕색 평균 밝기를 예전 대체물 색 밝기에, 색은 절반쯤 그쪽으로, 대비 85%·채도 80%. 삼각형 1,600~2,900(잔돌은 842곳이라 124), 파일 한 개 160~290KB.
 - 되돌리기: `src/render3d/assets3d.ts` 의 STILL 에서 해당 줄을 지우면 코드 대체물로 돌아감(통·상자는 사라짐).
 
 ## 줄어든 변환 수

@@ -13,6 +13,7 @@ export const STILL: Record<string, StillDef> = {
   brazier: { url: 'lab/3d/props/brazier.glb', h: .3 },
   barrel: { url: 'lab/3d/props/barrel.glb', h: .7 },
   crate: { url: 'lab/3d/props/crate.glb', h: .4 },
+  deco_rubble: { url: 'lab/3d/props/rubble.glb', h: .06 },
   // hookup: 여기 위에 추가
 };
 /** GLB 가 들어와야 하는 소품·장식 id(HF 변환 대상). 대체물만 있는 동안에도 자리는 이 이름으로 잡는다 */
