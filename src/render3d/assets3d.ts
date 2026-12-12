@@ -4,25 +4,34 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 /** id = tools/art/k3d/convert-list.json 의 id. h = 게임 안 높이(m), 모델을 이 키로 맞춤 */
-export interface StillDef { url: string; h: number }
+/** sink: 바닥 아래로 묻는 깊이(m, 키 맞춘 뒤). 되돌리기 = 아래 줄을 지우면 코드 대체물로 돌아감 */
+export interface StillDef { url: string; h: number; sink?: number }
 export const STILL: Record<string, StillDef> = {
   // 예) house: { url: 'lab/3d/house.glb', h: 3.4 },
+  // Poly Haven CC0 실사 소품(2026-12-12, tools/art/props, docs/ASSETS.md): 1K→512 그림, 예전 대체물 색에 밝기·색 맞춤
+  rock: { url: 'lab/3d/props/rock.glb', h: .55, sink: .2 },
+  brazier: { url: 'lab/3d/props/brazier.glb', h: .3 },
+  lamp: { url: 'lab/3d/props/lamp.glb', h: .5 },
+  barrel: { url: 'lab/3d/props/barrel.glb', h: .7 },
+  crate: { url: 'lab/3d/props/crate.glb', h: .4 },
   // hookup: 여기 위에 추가
 };
 /** GLB 가 들어와야 하는 소품·장식 id(HF 변환 대상). 대체물만 있는 동안에도 자리는 이 이름으로 잡는다 */
 export const STILL_IDS = ['house', 'oak', 'pine', 'doak', 'rock', 'fountain', 'portal', 'lamp', 'torch', 'brazier', 'deco_mush', 'deco_rubble', 'deco_bones', 'deco_deadtree'] as const;
-export type StillId = typeof STILL_IDS[number];
+/** 변환 대상이 아닌 무료(CC0) 소품 자리: 모델만 있고 코드 대체물은 없음 */
+export const CC0_IDS = ['barrel', 'crate'] as const;
+export type StillId = typeof STILL_IDS[number] | typeof CC0_IDS[number];
 
 let ver = 0;
 /** glb 주소에 붙일 3D 판 번호(서비스 워커 캐시 넘기기) */
 export const setAssetVer = (v: number) => { ver = v; };
 
 /** 모델의 메쉬를 한 덩어리로 굽고, 바닥 가운데를 원점에 두고 키를 h 로 맞춤 → 재질별 조각 */
-export function fitStill(root: THREE.Object3D, h: number): { geo: THREE.BufferGeometry; mat: THREE.Material }[] {
+export function fitStill(root: THREE.Object3D, h: number, sink = 0): { geo: THREE.BufferGeometry; mat: THREE.Material }[] {
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3());
   const k = size.y > 0 ? h / size.y : 1, c = box.getCenter(new THREE.Vector3());
-  const fix = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
+  const fix = new THREE.Matrix4().makeTranslation(0, -sink, 0).multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z));
   const out: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
   root.traverse(o => {
     const m = o as THREE.Mesh; if (!m.isMesh) return;
@@ -36,7 +45,7 @@ const cache = new Map<string, Promise<ReturnType<typeof fitStill>>>();
 async function loadStill(d: StillDef) {
   let p = cache.get(d.url);
   if (!p) {
-    p = new GLTFLoader().loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h));
+    p = new GLTFLoader().loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h, d.sink));
     cache.set(d.url, p);
   }
   return p;

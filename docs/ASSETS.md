@@ -40,11 +40,13 @@
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | oak·pine·doak | 나무(TR 타일) | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물) |
-| rock | 바위(RK 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
+| rock | 바위(RK 타일) | Poly Haven CC0 실사(rock.glb ← Rock 07) | 렌더 핵심 | 실사 모델(v36) |
 | pillar·ruin | 폐허 장식 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | fountain | 분수(FO 타일) | HF(물보라는 코드) | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | portal | 순간이동 문 | HF 틀 + 코드 소용돌이 | 변환 실행 → 렌더 핵심 | 코드 |
-| lamp·torch·brazier | 가로등·횃불·화로 | HF 틀 + 코드 불꽃·빛 | 변환 실행 → 렌더 핵심 | 코드(대체물) |
+| lamp·brazier | 가로등 머리·화로 | Poly Haven CC0 실사(lamp.glb ← Vintage Oil Lamp, brazier.glb ← Stone Fire Pit) + 코드 기둥·불꽃·빛 | 렌더 핵심 | 실사 모델(v36) |
+| torch | 지하 벽 횃불 | HF 틀 + 코드 불꽃·빛 | 변환 실행 → 렌더 핵심 | 코드(대체물) |
+| barrel·crate | 마을 집 옆 통·상자 | Poly Haven CC0 실사(barrel.glb ← Wine Barrel 01, crate.glb ← Wooden Crate 01) | 렌더 핵심 | 실사 모델(v36), 대체물 없음 |
 | bed | 마을 침상 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | deco_mush·deco_rubble·deco_bones·deco_deadtree | 장식 mush·rubble·bones·deadtree | HF | 변환 실행 → 렌더 핵심 | 코드(대체물, 더 다듬지 않음) |
 | 빛나는 버섯 빛 | mush 중 일부 | 코드(빛·발광만) | 렌더 핵심 | 코드 |
@@ -59,6 +61,12 @@
 | 다리·울타리·성문 | 길·마을 | 코드 | 배경 | (없음) |
 | 던전 바닥·계단·천장 | 던전 | 코드 | 배경 | (없음) |
 | 효과·이름표·체력바·조명·낮밤·갈 곳 고리 | 전체 | 코드 | 렌더 핵심 | 코드 |
+
+## 무료 실사 소품(Poly Haven, CC0)
+- 출처: https://polyhaven.com/a/rock_07 · /a/stone_fire_pit · /a/vintage_oil_lamp · /a/wine_barrel_01 · /a/wooden_crate_01 (Poly Haven 은 모든 자산 CC0라고 밝힘, 라이선스 페이지는 이 환경에서 직접 못 열어 (추정)).
+- 만들기: `python3 tools/art/props/fetch.py /tmp/ph` → `python3 -I tools/art/props/tone.py /tmp/ph` → `node tools/art/props/pack.mjs /tmp/ph public/lab/3d/props`. 목록·줄일 삼각형 수·맞출 색은 `tools/art/props/props.json`.
+- 맞추기: 1K 그림을 512 로, 바탕색 평균 밝기를 예전 대체물 색 밝기에, 색은 절반쯤 그쪽으로, 대비 85%·채도 80%. 삼각형 1,600~3,000, 파일 한 개 160~290KB.
+- 되돌리기: `src/render3d/assets3d.ts` 의 STILL 에서 해당 줄을 지우면 코드 대체물로 돌아감(통·상자는 사라짐).
 
 ## 줄어든 변환 수
 HF 목록 52개(완료 1 포함) 중 땅 덮개 5개(grass·bush·fern·flower·weed)와 vent 1개를 빼서 **46개**. 장비 단계 39개(무기 19·갑옷 20, 2026-12-11 결정 ③)를 더해 **85개**(변환 82개). 목록 파일 수정은 변환 준비 쪽이 한다.
