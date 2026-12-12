@@ -39,7 +39,8 @@
 | 갑옷 단계 20(arm_<직업>1·2·4·5·6) | 직업 갑옷 6단계(`defs.ts` arm, 기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 갑옷 |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
-| oak·pine·doak | 나무(TR 타일) | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물) |
+| oak·pine | 나무(TR 타일) | 사진판: Poly Haven CC0 Tree Small 02 를 45도로 4방향 찍은 그림(tree_card.webp, 38KB) + 원뿔 모양 그림자만(`tree3d.ts`) | 렌더 핵심 | 사진판(v39) |
+| doak | 어두운 땅 마른 참나무 | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물). 푸른 사진판은 어두운 땅에 안 맞아 그대로 |
 | rock | 바위(RK 타일) | Poly Haven CC0 실사(rock.glb ← Rock 07) | 렌더 핵심 | 실사 모델(v36) |
 | pillar·ruin | 폐허 장식 | HF | 변환 실행 → 렌더 핵심 | (없음) |
 | fountain | 분수(FO 타일) | HF(물보라는 코드) | 변환 실행 → 렌더 핵심 | 코드(대체물) |
@@ -68,6 +69,7 @@
 - 출처: https://polyhaven.com/a/rock_07 · /a/stone_fire_pit · /a/wine_barrel_01 · /a/wooden_crate_01 · /a/namaqualand_stones_01 (Poly Haven 은 모든 자산 CC0라고 밝힘, 라이선스 페이지는 이 환경에서 직접 못 열어 (추정)).
 - 만들기: `python3 tools/art/props/fetch.py /tmp/ph` → `python3 -I tools/art/props/tone.py /tmp/ph` → `node tools/art/props/pack.mjs /tmp/ph public/lab/3d/props`. 목록·줄일 삼각형 수·맞출 색은 `tools/art/props/props.json`.
 - 맞추기: 1K 그림을 512 로, 바탕색 평균 밝기를 예전 대체물 색 밝기에, 색은 절반쯤 그쪽으로, 대비 85%·채도 80%. 삼각형 1,600~2,900(잔돌은 842곳이라 124), 파일 한 개 160~290KB.
+- 나무 사진판: https://polyhaven.com/a/tree_small_02 를 `tools/art/props/tree/atlas.py`(이 환경용 간이 렌더)로 게임 카메라 각도 45도·4방향 찍어 2x2 그림(256칸) → 카메라를 향한 판. 되돌리기 `tree3d.ts` TREE_CARD.on = false.
 - 되돌리기: `src/render3d/assets3d.ts` 의 STILL 에서 해당 줄을 지우면 코드 대체물로 돌아감(통·상자는 사라짐).
 
 ## 줄어든 변환 수

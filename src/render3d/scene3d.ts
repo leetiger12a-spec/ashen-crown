@@ -40,13 +40,14 @@ import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, HERO_BOW, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
+import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 38;
+const V3D = 39;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -186,7 +187,13 @@ export class Scene3D {
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
     // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 원뿔 두 겹 잎 + 줄기 대체물(더 다듬지 않음, docs/ASSETS.md)
-    for (const [id, trees] of Object.entries(treeOf)) slot(this.sc, id as StillId, trees, g => {
+    // 참나무·소나무: 사진판(tree3d.ts) + 원뿔 모양 그림자만. 마른 참나무(어두운 땅)는 원뿔 그대로
+    const cardTex = TREE_CARD.on ? new THREE.TextureLoader().load(`${TREE_CARD.url}?v=${V3D}`) : null;
+    for (const [id, trees] of Object.entries(treeOf)) if (cardTex && TREE_CARD.ids.includes(id) && trees.length) {
+      treeCards(this.sc, trees, cardTex); const sm = shadowOnly();
+      inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), sm, trees, true, 0);
+      inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), sm, trees, true, 0);
+    } else slot(this.sc, id as StillId, trees, g => {
       inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08, g);
       inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08, g);
       inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false, 0, g);
