@@ -6,6 +6,13 @@ import { vertexMix } from './terrainmix.ts';
 
 const GT = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
+/** 반복 줄 없애기(3D v32): 같은 그림을 돌리고 키운 두 번째 좌표로 한 번 더 읽어, 7m 쯤마다 바뀌는 잡음으로 섞음.
+ *  같은 그림끼리 섞어 평균 색·밝기가 그대로라 아래 계수(×1.9, ÷.32 등)를 바꾸지 않음. 풀은 30m 쯤 크기로 밝기 얼룩(±8%) */
+export const ANTI_TILE = `
+float hnz(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hnz(i), hnz(i + vec2(1., 0.)), f.x), mix(hnz(i + vec2(0., 1.)), hnz(i + vec2(1., 1.)), f.x), f.y); }
+vec3 aTile(sampler2D t, vec2 q) { vec2 r = mat2(.788, .616, -.616, .788) * q * 1.31 + vec2(.37, .71); return mix(texture2D(t, q).rgb, texture2D(t, r).rgb, smoothstep(.3, .7, vnz(q * .55))); }`;
+
 export async function buildTerrain(sc: THREE.Scene) {
   const NV = (W + 1) * (H + 1), pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), spl = new Float32Array(NV * 4);
   for (let gy = 0; gy <= H; gy++) for (let gx = 0; gx <= W; gx++) {
@@ -34,12 +41,12 @@ export async function buildTerrain(sc: THREE.Scene) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSp; varying vec2 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vWp = position.xz;');
     // 회색 그림(모래·흙)은 평균 밝기로 나눠 무늬만 쓰고 색은 칸 색으로, 풀은 그림 색 그대로 + 칸 색으로 어둡기만
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; varying vec4 vSp; varying vec2 vWp;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE)
       .replace('#include <map_fragment>', `
         vec2 q = vWp * .25;
-        vec3 gG = texture2D(tG, q).rgb * 1.9;
-        vec3 gS = texture2D(tS, q * .8).rgb / .32;
-        vec3 gD = texture2D(tD, q * .7).rgb / .28;
+        vec3 gG = aTile(tG, q) * 1.9 * (.92 + .16 * vnz(q * .15 + vec2(5.3, 1.7)));
+        vec3 gS = aTile(tS, q * .8) / .32;
+        vec3 gD = aTile(tD, q * .7) / .28;
         vec3 gW = (texture2D(tW, q * .6 + vec2(uT * .02, uT * .013)).rgb + texture2D(tW, q * .45 - vec2(uT * .015, -uT * .01)).rgb) / vec3(.52, .58, .8);
         float rest = max(0., 1. - vSp.x - vSp.y - vSp.z - vSp.w);
         diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + vec3(rest);`)
