@@ -1,0 +1,66 @@
+{
+ "_note": "Mixamo Pro Melee Axe 묶음(한손 도끼) → 기사 뼈. 도끼 든 사람형 몬스터(고블린·근위병·도마뱀인 등)·군주 후보. 죽는 동작 없음(다른 묶음 것 씀). 칼 맞춤 없음. 원본 FBX 는 /mnt/project-files/mixamo/axe 에만.",
+ "inplace": "drift",
+ "clips": {
+  "standing_idle": {
+   "as": "mx_axe_idle",
+   "loop": true
+  },
+  "standing_walk_forward": {
+   "as": "mx_axe_walk",
+   "loop": true
+  },
+  "standing_run_forward": {
+   "as": "mx_axe_run",
+   "loop": true
+  },
+  "block_idle": {
+   "as": "mx_axe_block",
+   "loop": true
+  },
+  "combo_1": {
+   "as": "mx_axe_combo_1",
+   "loop": false
+  },
+  "combo_2": {
+   "as": "mx_axe_combo_2",
+   "loop": false
+  },
+  "combo_3": {
+   "as": "mx_axe_combo_3",
+   "loop": false
+  },
+  "attack_horizontal": {
+   "as": "mx_axe_atk_h",
+   "loop": false
+  },
+  "attack_downward": {
+   "as": "mx_axe_atk_d",
+   "loop": false
+  },
+  "attack_backhand": {
+   "as": "mx_axe_atk_b",
+   "loop": false
+  },
+  "attack_360_high": {
+   "as": "mx_axe_spin_h",
+   "loop": false
+  },
+  "attack_360_low": {
+   "as": "mx_axe_spin_l",
+   "loop": false
+  },
+  "kick": {
+   "as": "mx_axe_kick",
+   "loop": false
+  },
+  "run_jump_attack": {
+   "as": "mx_axe_jump",
+   "loop": false
+  },
+  "react_gut": {
+   "as": "mx_axe_hit",
+   "loop": false
+  }
+ }
+}

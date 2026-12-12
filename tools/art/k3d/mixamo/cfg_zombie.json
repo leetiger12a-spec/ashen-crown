@@ -1,0 +1,54 @@
+{
+ "_note": "Mixamo Scary Zombie 묶음(구울·좀비형 몬스터) → 기사 뼈. 칼 맞춤 없음. 원본 FBX 는 /mnt/project-files/mixamo/zombie 에만.",
+ "inplace": "drift",
+ "clips": {
+  "zombie_idle": {
+   "as": "mx_zom_idle",
+   "loop": true
+  },
+  "zombie_walk": {
+   "as": "mx_zom_walk",
+   "loop": true
+  },
+  "zombie_run": {
+   "as": "mx_zom_run",
+   "loop": true
+  },
+  "zombie_crawl": {
+   "as": "mx_zom_crawl",
+   "loop": true
+  },
+  "running_crawl": {
+   "as": "mx_zom_crawl_run",
+   "loop": true
+  },
+  "zombie_attack": {
+   "as": "mx_zom_atk",
+   "loop": false
+  },
+  "zombie_biting": {
+   "as": "mx_zom_bite",
+   "loop": false
+  },
+  "zombie_biting_2": {
+   "as": "mx_zom_feed",
+   "loop": false
+  },
+  "zombie_neck_bite": {
+   "as": "mx_zom_neck",
+   "loop": false
+  },
+  "zombie_scream": {
+   "as": "mx_zom_scream",
+   "loop": false
+  },
+  "zombie_death": {
+   "as": "mx_zom_die",
+   "loop": false
+  },
+  "zombie_dying": {
+   "as": "mx_zom_die_b",
+   "loop": false
+  }
+ }
+}
