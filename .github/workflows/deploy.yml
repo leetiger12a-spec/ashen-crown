@@ -43,3 +43,10 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  # 화면 자동 사진(shots.yml): 배포 뒤 마을·숲·칼 확대를 찍어 shots 브랜치에. 배포가 끝난 뒤라 실패해도 사이트에는 영향 없음
+  shots:
+    if: github.event_name != 'pull_request'
+    needs: deploy
+    permissions:
+      contents: write
+    uses: ./.github/workflows/shots.yml

@@ -2,25 +2,20 @@
 # 잿빛왕관 작업 Claude 가 git fetch origin shots 로 받아 직접 보고 확인한다(Actions 결과물 내려받기는 그쪽 환경에서 막힘).
 # 배포와 따로 돌아 실패해도 배포·자동 병합을 막지 않는다. shots 브랜치는 매번 커밋 1개로 덮어씀(저장소가 커지지 않게).
 name: Screenshots
+# deploy.yml 의 deploy 다음 단계로 불림(workflow_call). 자동 병합 뒤 배포는 GITHUB_TOKEN 이 시작해 workflow_run 이 안 생겨서 이렇게 함. 손으로도 돌릴 수 있음(workflow_dispatch)
 on:
-  workflow_run:
-    workflows: [Deploy to GitHub Pages]
-    types: [completed]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: shots
-  cancel-in-progress: true
 jobs:
   shots:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,10 +27,10 @@ jobs:
         continue-on-error: true
       - name: shots 브랜치에 올리기
         env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
         run: |
           [ -f /tmp/shots/log.json ] || { echo "사진 없음"; exit 0; }
           cd /tmp/shots && git init -q -b shots && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
           grep -o "V3D = [0-9]*" "$GITHUB_WORKSPACE/src/render3d/scene3d.ts" > ver.txt; echo "$SHA" >> ver.txt
           git add -A && git commit -qm "화면 사진 ${SHA:0:7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots || echo "shots 브랜치 올리기 실패(배포에는 영향 없음)"
