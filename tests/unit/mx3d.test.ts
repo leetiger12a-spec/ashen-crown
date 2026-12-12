@@ -127,3 +127,22 @@ test('주인공 옷 입히기는 무기가 바뀔 때만(매 프레임 다시 �
   const code = line.split('//')[0];
   assert.match(code, /if \(u\.wk === kind\) return;/, '같은 무기면 바로 돌아가는 줄이 주석 뒤로 밀려 꺼짐');
 });
+
+test('강화 빛은 줄인 칼을 따라 가늘게(v36~v39 휴대폰 "칼에 흰 판": 줄인 칼에서 축을 다시 찾아 굵은 판이 됨)', async () => {
+  const THREE = await import('three'), { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+  const { weaponGeo } = await import('../../src/render3d/mx3d.ts'), { upright } = await import('../../src/render3d/upright.ts'), { bladeAxis, bladeTrim } = await import('../../src/render3d/parity3d.ts');
+  (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
+  const b = readFileSync('public/lab/3d/knight_lo.glb'), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
+  delete j.images; delete j.textures; delete j.samplers; delete j.extensionsUsed; delete j.extensionsRequired; j.buffers = [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }];
+  for (const m of j.materials ?? []) { delete m.pbrMetallicRoughness?.baseColorTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture; delete m.normalTexture; delete m.emissiveTexture; delete m.occlusionTexture; }
+  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene); g.scene.updateMatrixWorld(true);
+  let s: InstanceType<typeof THREE.SkinnedMesh> | null = null; g.scene.traverse(n => { const m = n as InstanceType<typeof THREE.SkinnedMesh>; if (m.isSkinnedMesh && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; });
+  const sk = s as unknown as InstanceType<typeof THREE.SkinnedMesh>, hi = sk.skeleton.bones.findIndex(x => x.name.replace(/[._]/g, '') === 'handR');
+  const pts = () => { const a = sk.geometry.attributes, P = a.position, si = a.skinIndex, sw = a.skinWeight, m = new THREE.Matrix4().multiplyMatrices(sk.skeleton.boneInverses[hi], sk.bindMatrix), v = new THREE.Vector3(), o: number[] = [];
+    for (let i = 0; i < P.count; i++) for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === hi && sw.getComponent(i, k) > .95) { v.fromBufferAttribute(P, i).applyMatrix4(m); o.push(v.x, v.y, v.z); } return o; };
+  const ax0 = bladeAxis(pts(), sk.skeleton.bones[hi].position.length())!; assert.ok(ax0 && ax0.r < .1, '원래 칼 축');
+  sk.geometry = weaponGeo(sk, 'sword'); const t = bladeTrim(ax0, pts()), far = Math.max(...pts().reduce<number[]>((r, _, i, p) => (i % 3 ? r : [...r, Math.hypot(p[i], p[i + 1], p[i + 2])]), []));
+  assert.ok(t.r < .1, `굵기 ${t.r.toFixed(3)}`); assert.ok(Math.hypot(...t.b) <= far + .02, `빛 끝 ${Math.hypot(...t.b).toFixed(2)} > 칼끝 ${far.toFixed(2)}`);
+  assert.ok(Math.hypot(...t.b) > far * .8, '빛이 칼끝 가까이까지');
+  const old = bladeAxis(pts(), sk.skeleton.bones[hi].position.length()); assert.ok(!old || old.r > .15, '예전 방법은 굵은 판(이 시험이 원인을 잡는지)');
+});

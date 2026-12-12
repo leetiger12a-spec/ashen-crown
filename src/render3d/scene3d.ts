@@ -18,7 +18,7 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, XRAY, xrayPick, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
@@ -47,14 +47,14 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 39;
+const V3D = 40;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
 
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast' | 'roar';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
-type Blade = { hi: number; a: number[]; b: number[]; r: number } | null;   // 손뼈 기준 칼날 축(강화 빛), 몸 메시 모양마다 한 번만 계산(geometry.userData.blade)
+type Blade = { hi: number; a: [number, number, number]; b: [number, number, number]; r: number } | null;   // 손뼈 기준 칼날 축(강화 빛), 몸 메시 모양마다 한 번만 계산(geometry.userData.blade)
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
@@ -251,17 +251,16 @@ export class Scene3D {
     let s: THREE.SkinnedMesh | null = null;   // 몸 메시(가장 큰 것, 실루엣 사본은 뺌)
     o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; });
     const sk = s as THREE.SkinnedMesh | null; if (!sk) return undefined;
-    const gu = sk.geometry.userData as { blade?: Blade };
-    if (gu.blade === undefined) {
-      gu.blade = null; const bones = sk.skeleton.bones, hi = bones.findIndex(b => b.name.replace(/[._]/g, '') === 'handR');
-      if (hi >= 0) {
-        const g = sk.geometry.attributes, pos = g.position, si = g.skinIndex, sw = g.skinWeight, m = new THREE.Matrix4().multiplyMatrices(sk.skeleton.boneInverses[hi], sk.bindMatrix), v = new THREE.Vector3(), pts: number[] = [];
-        const ix = [si.getX.bind(si), si.getY.bind(si), si.getZ.bind(si), si.getW.bind(si)], wx = [sw.getX.bind(sw), sw.getY.bind(sw), sw.getZ.bind(sw), sw.getW.bind(sw)];
-        for (let i = 0; i < pos.count; i++) for (let j = 0; j < 4; j++) if (ix[j](i) === hi && wx[j](i) > .95) { v.fromBufferAttribute(pos, i).applyMatrix4(m); pts.push(v.x, v.y, v.z); }
-        const ax = bladeAxis(pts, Math.max(1e-3, bones[hi].position.length()));
-        if (ax) gu.blade = { hi, ...ax };
-      }
-    }
+    const bones = sk.skeleton.bones, hi = bones.findIndex(b => b.name.replace(/[._]/g, '') === 'handR');
+    const pts = (geo: THREE.BufferGeometry) => {   // 손뼈에만 묶인 정점(손뼈 기준 좌표)
+      const g = geo.attributes, pos = g.position, si = g.skinIndex, sw = g.skinWeight, m = new THREE.Matrix4().multiplyMatrices(sk.skeleton.boneInverses[hi], sk.bindMatrix), v = new THREE.Vector3(), out: number[] = [];
+      const ix = [si.getX.bind(si), si.getY.bind(si), si.getZ.bind(si), si.getW.bind(si)], wx = [sw.getX.bind(sw), sw.getY.bind(sw), sw.getZ.bind(sw), sw.getW.bind(sw)];
+      for (let i = 0; i < pos.count; i++) for (let j = 0; j < 4; j++) if (ix[j](i) === hi && wx[j](i) > .95) { v.fromBufferAttribute(pos, i).applyMatrix4(m); out.push(v.x, v.y, v.z); }
+      return out;
+    };
+    const g0 = (sk.userData.g0 ?? sk.geometry) as THREE.BufferGeometry, u0 = g0.userData as { blade?: Blade }, gu = sk.geometry.userData as { blade?: Blade };
+    if (u0.blade === undefined) { u0.blade = null; if (hi >= 0) { const ax = bladeAxis(pts(g0), Math.max(1e-3, bones[hi].position.length())); if (ax) u0.blade = { hi, ...ax }; } }   // 축은 원래(안 줄인) 칼에서
+    if (gu.blade === undefined) gu.blade = u0.blade && sk.geometry !== g0 ? { hi, ...bladeTrim(u0.blade, pts(sk.geometry)) } : u0.blade;   // 줄인 칼: 칼끝만 당김
     const bd = gu.blade; if (!bd) return undefined;
     let bone: THREE.Object3D | undefined; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!bone && m.isSkinnedMesh && m.skeleton.bones[bd.hi]) bone = m.skeleton.bones[bd.hi]; });
     if (!bone) return undefined;
