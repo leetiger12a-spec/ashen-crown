@@ -87,7 +87,7 @@ export const MD: Record<string, MonDef> = {
   yeti: { n: '눈보라 거인', lv: 55, hp: 2650, atk: 184, def: 64, xp: 1140, gd: [280, 460], spd: 1.2, sz: 24, col: '#e8f0ff', agg: true, z: 11, gb: 3, sh: 'golem', tint: 0xeef4ff, sc: 1.1 },
   rimek: { n: '얼음 근위병', lv: 57, hp: 2700, atk: 192, def: 60, xp: 1200, gd: [300, 490], spd: 1.6, sz: 18, col: '#9fc8f0', agg: true, z: 12, gb: 3, sh: 'dknight', tint: 0xa8d0ff },
   witch: { n: '서리 마녀', lv: 59, hp: 2750, atk: 200, def: 52, xp: 1270, gd: [320, 520], spd: 1.4, sz: 17, col: '#c0e8ff', agg: true, z: 12, gb: 3, rng: 6, sh: 'priest', tint: 0xc8ecff },
-  halv: { n: '서리 왕 할바른', lv: 60, hp: 19000, atk: 172, def: 60, xp: 80000, gd: [10000, 14000], spd: 1.4, sz: 30, col: '#9fd8ff', agg: true, z: 12, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xb0e0ff, sc: 1.2 },   // fly: 세르벨·이그나르처럼 제자리
+  halv: { n: '서리 왕 할바른', lv: 60, hp: 16000, atk: 172, def: 60, xp: 80000, gd: [10000, 14000], spd: 1.4, sz: 30, col: '#9fd8ff', agg: true, z: 12, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xb0e0ff, sc: 1.2 },   // fly: 세르벨·이그나르처럼 제자리
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 /** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
