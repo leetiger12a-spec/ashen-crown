@@ -117,7 +117,7 @@ console.log('\n## 보스 (기본 공격만, 장판·소환·스킬 제외)\n\n| 
 for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]]] as [string, number, G, G][]) {
   for (const c of Object.keys(CLS) as C[]) {
     const m = MD[k], s = calcStats(lv, c, { wep: g(w), arm: g(a) }, []), kk = CLS[c], hp = m.hp * (BOSS.hpMul[k] || 1);
-    const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
+    const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd * (c === 'mage' ? BOSS.mageRes : 1)), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
     const pot = Math.round(s.hp * POT.redPct), needPot = Math.max(0, Math.ceil((inc * ttk - s.hp * .6) / pot));
     console.log(`| ${m.n} | ${kk.n} | ${lv} | ${Math.round(ttk)} | ${Math.round(inc)} | ${pot} | ${Math.round(s.hp / inc)} | ${needPot} |`);
   }
