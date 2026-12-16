@@ -329,6 +329,24 @@ test('24 직업 각인: 골드·주문서로 무기에 각인, 직업마다 효�
   }
 });
 
+test('26 사냥터 안내: 구역별 레벨 폭·추천, 고르면 포털을 넘어 그곳에서 자동 사냥', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 62, wep: { id: 'rimeb', e: 8, g: 2 }, arm: { id: 'rimep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const hs = S.huntZones(), rec = hs.filter((h: any) => S.hzFit(h)).map((h: any) => h.z);
+    const po = M.portals.find((q: any) => q.y < 320 && q.to.y >= 320 && q.to.y < 380);
+    P.x = po.x - 2.5; P.y = po.y - 2.5; P.path = [];
+    S.setHunt(13); const k0 = P.kills; let inZ = false;
+    for (let t = 0; t < 120; t += .05) { S.update(.05); P.hp = S.maxHp(); if (P.zone === 13) inZ = true; if (inZ && P.kills > k0) break; }
+    return { n: hs.length, rec, hz: P.hz, auto: P.auto, inZ, kills: P.kills - k0, zone: P.zone };
+  });
+  assert.ok(r.n >= 18, `사냥터 ${r.n}곳`); assert.ok(r.rec.includes(13) && !r.rec.includes(1), `Lv 62 추천 ${r.rec}`);
+  assert.ok(r.auto && r.hz === 13, '자동 사냥 켜짐'); assert.ok(r.inZ && r.kills > 0, `폭풍 절벽 도착·사냥 ${JSON.stringify(r)}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 100, gold: 0, inv: { red: 50 }, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'originp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const kill = () => page.evaluate(() => {
