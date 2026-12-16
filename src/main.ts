@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, END2 } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -78,7 +78,9 @@ let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
   const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
 }
+let end2Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
 function show(dt: number) {
+  if (P.end2 === 1 && !end2Q) { end2Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end2'); else queue.push('end2'); }, END2.delay * 1000); }
   for (const e of showTick(dt)) {
     const low = !!P.opt.lowFx;
     if (e.k === 'boss') {
@@ -91,6 +93,17 @@ function show(dt: number) {
 }
 function renderPanel() {
   let h = '';
+  if (pmode === 'end2') {   // 25 2부 엔딩
+    P.end2 = 2; S.save();
+    h = `<div class="ph"><h2>2부 「왕관 너머」 — 끝</h2>${X}</div><div class="story">
+      <p>근원의 왕 오르덴이 재로 무너지자, 잿빛 하늘이 처음으로 갈라졌다.</p>
+      <p>아우렐이 쓰던 왕관도, 녹스가 삼킨 별빛도, 엘리온이 지키던 신전도 — 모두 이 제단에서 시작된 하나의 저주였다.</p>
+      <p>왕관은 이제 누구의 머리에도 오르지 않는다. 재가 내려앉은 땅 위로 첫 새싹이 고개를 든다.</p>
+      <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
+      <p class="st" style="color:#ffd27a">2부 완료 보상: ${END2.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END2.bsw} · 축복 갑옷 주문서 ${END2.bsa}</p>
+      <p><small>3부는 준비 중입니다. 그동안 첨탑·균열·하드 모드·토벌 의뢰로 더 강해지세요.</small></p></div>
+      <button class="go" data-a="close">계속</button>`;
+  }
   if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div><ul class="help">
     <li><b>이동</b> 왼쪽 조이스틱 · 땅 터치 · PC는 WASD/방향키 또는 클릭</li>
     <li><b>공격</b> 오른쪽 아래 큰 칼 버튼(가장 가까운 적) · 몬스터를 직접 터치</li>
