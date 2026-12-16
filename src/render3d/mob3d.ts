@@ -39,6 +39,8 @@ export const MOB_LOOK: Record<string, MobLook> = {
   pilgr: { w: 'great', wc: WOOD, wide: 1, tall: 1, lean: .2, k: .5, parts: ['hood'] },
   pyre: { w: 'great', wc: WOOD, wide: .95, tall: 1.02, lean: .05, k: .55, glow: [EMBER, .35], parts: ['hood'] },
   ignar: { w: 'great', wc: EMBER, wide: 1.2, tall: 1.05, lean: .1, k: .55, glow: [EMBER, .55], parts: ['horns', 'wings', 'crown'] },
+  spark: { w: 'none', wide: .8, tall: .7, lean: .2, k: .7, glow: [0xfff080, .55], parts: ['horns', 'wings'] },
+  aurel: { w: 'great', wc: 0xffe680, wide: 1.15, tall: 1.1, lean: 0, k: .5, glow: [0xffe680, .5], parts: ['crown'] },
   frost: { w: 'none', wide: .95, tall: 1.05, lean: .15, k: .6, glow: [0xa8e8ff, .45], parts: ['hood'] },
   halv: { w: 'great', wc: 0x9fd8ff, wide: 1.1, tall: 1.1, lean: .05, k: .5, glow: [0x9fd8ff, .5], parts: ['hood', 'crown'] },
   queen: { w: 'great', wc: 0x6fd6e8, wide: 1, tall: 1.1, lean: 0, k: .5, glow: [0x6fd6e8, .4], parts: ['crown'] },
@@ -99,7 +101,7 @@ export const MOB_MX: Record<string, MobSet> = {
   ghoul: 'zom',
   leech: 'mut', golem: 'mut', wyrm: 'mut', obsid: 'mut',
   wraith: 'mag', priest: 'mag', pilgr: 'mag', pyre: 'mag', lich: 'mag', queen: 'mag',
-  ignar: '2h',
+  ignar: '2h', aurel: '2h',
 };
 /** 이 종의 동작 묶음(표에 없으면 같은 그림을 빌려 쓰는 종(sh), 그것도 없으면 예전 동작) */
 export const mobSetOf = (key: string, d?: Pick<MonDef, 'sh'>): MobSet | undefined => MOB_MX[key] ?? (d?.sh ? MOB_MX[d.sh] : undefined);
@@ -109,7 +111,7 @@ export const LEAN_K: Partial<Record<MobSet, number>> = { zom: .4, mut: .5 };
 export const DIE_HIT = .9;
 export function dieOf(dur: number, raise = 0, contact = 1) { const fall = Math.max(.1, (contact - raise) * dur); return { at: raise * dur, ts: Math.max(1, Math.min(3, fall / DIE_HIT)) }; }
 /** 보스가 처음 알아챌 때 제자리 포효(state.ts BOSS.roar 초 동안 멈춤, 3D v31) */
-export const BOSS_ROAR: Record<string, string> = { lich: 'mx_boss_threat', wyrm: 'mx_mut_roar', queen: 'mx_boss_taunt', ignar: 'mx_boss_power', halv: 'mx_boss_threat' };
+export const BOSS_ROAR: Record<string, string> = { lich: 'mx_boss_threat', wyrm: 'mx_mut_roar', queen: 'mx_boss_taunt', ignar: 'mx_boss_power', halv: 'mx_boss_threat', aurel: 'mx_boss_power' };
 /** 포효 동작 재생 배율: 동작이 멈춤 시간(+10%) 안에 끝나게, 1~2.5배 */
 export const roarRate = (dur: number, hold: number) => Math.max(1, Math.min(2.5, dur / (hold * 1.1)));
 export const MOB_MX_FILES = [...new Set(Object.values(MOB_SETS).flatMap(s => Object.values(s)))];

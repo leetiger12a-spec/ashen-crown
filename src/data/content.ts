@@ -80,6 +80,9 @@ export const COLS: ColDef[] = [
   // ---- 16 4장에서 추가
   { n: '서리의 숨결', req: [['ring6', 0], ['neck6', 0]], b: { atk: 7, hp: 90 } },
   { n: '왕관을 녹인 자', req: [['rimeb', 0], ['rimep', 0]], b: { atk: 10, def: 5, hp: 100 } },
+  // ---- 17 5장에서 추가
+  { n: '폭풍의 눈', req: [['ring7', 0], ['neck7', 0]], b: { atk: 8, hp: 110 } },
+  { n: '왕좌를 연 자', req: [['stormb', 0], ['stormp', 0]], b: { atk: 12, def: 6, hp: 120 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -90,6 +93,7 @@ export const SETS: SetDef[] = [
   { id: 'ashen', n: '잿불', pieces: ['ember', 'ashen', 'ring3', 'neck3'], b2: { atk: 6, def: 2, hp: 40 }, b4: { atk: 12, def: 5, hp: 100 } },
   { id: 'tide', n: '조류', pieces: ['tide', 'tidep', 'ring4', 'neck4'], b2: { atk: 8, def: 3, hp: 60 }, b4: { atk: 16, def: 7, hp: 140 } },
   { id: 'rime', n: '서리', pieces: ['rimeb', 'rimep', 'ring6', 'neck6'], b2: { atk: 12, def: 5, hp: 100 }, b4: { atk: 24, def: 11, hp: 220 } },
+  { id: 'storm', n: '폭풍', pieces: ['stormb', 'stormp', 'ring7', 'neck7'], b2: { atk: 14, def: 6, hp: 120 }, b4: { atk: 28, def: 13, hp: 260 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -134,6 +138,14 @@ export const QUESTS: QuestDef[] = [
   { n: '왕릉의 문지기', k: 'kill', t: 'rimek', c: 15, d: '얼어붙은 왕릉의 얼음 근위병 처치', r: { xp: 260000, gear: { id: 'rimep', g: 1 } } },
   { n: '얼음 노래', k: 'kill', t: 'witch', c: 15, d: '서리 마녀 처치', r: { xp: 290000, items: { sw: 2, sa: 2 } } },
   { n: '서리 왕관', k: 'kill', t: 'halv', c: 1, d: '얼어붙은 왕릉의 서리 왕 할바른 처치', r: { xp: 400000, gear: { id: 'rimeb', g: 2 } } },
+  // ---- 17 5장 폭풍 절벽
+  { n: '폭풍의 문턱', k: 'level', c: 60, d: '레벨 60 달성 (할바른 공터 동쪽 포털 "폭풍 절벽으로")', r: { items: { red: 60, blue: 50 } } },
+  { n: '절벽의 약탈자', k: 'kill', t: 'stgob', c: 20, d: '폭풍 절벽의 폭풍 약탈자 처치', r: { xp: 230000, gear: { id: 'ring7', g: 0 } } },
+  { n: '떨어진 번개', k: 'kill', t: 'spark', c: 15, d: '번개 정령 처치', r: { xp: 270000, items: { sa: 3 } } },
+  { n: '거상의 심장', k: 'kill', t: 'stgol', c: 15, d: '천둥 거상 처치', r: { xp: 310000, items: { sw: 3 } } },
+  { n: '왕좌의 문', k: 'kill', t: 'crownk', c: 15, d: '잿빛 왕좌의 왕좌 수호기사 처치', r: { xp: 350000, gear: { id: 'stormp', g: 1 } } },
+  { n: '마지막 전령', k: 'kill', t: 'herald', c: 15, d: '잿빛 전령 처치', r: { xp: 390000, items: { sw: 2, sa: 2 } } },
+  { n: '잿빛 왕관', k: 'kill', t: 'aurel', c: 1, d: '잿빛 왕좌의 왕관의 주인 아우렐 처치', r: { xp: 550000, gear: { id: 'stormb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }
@@ -176,6 +188,7 @@ export const ACH: AchDef[] = [
   // ---- 16 4장·반복 콘텐츠
   { id: 'l50', n: '불을 끈 자 · Lv 50', k: 'lv', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'l60', n: '서리를 건넌 자 · Lv 60', k: 'lv', c: 60, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
+  { id: 'l70', n: '왕관을 되찾은 자 · Lv 70', k: 'lv', c: 70, r: { gold: 100000, items: { sw: 4, sa: 4 } } },
   { id: 'e10', n: '전설의 대장장이 · +10 강화', k: 'maxE', c: 10, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'me7', n: '균형 잡힌 무장 · 무기·갑옷 모두 +7', k: 'minE', c: 7, r: { gold: 5000, items: { sw: 1, sa: 1 } } },
   { id: 'me9', n: '빈틈없는 무장 · 무기·갑옷 모두 +9', k: 'minE', c: 9, r: { gold: 15000, items: { sw: 2, sa: 2 } } },
