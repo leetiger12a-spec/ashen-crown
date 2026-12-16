@@ -66,6 +66,9 @@ export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + (
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 18 강화 최대치 */
+export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
+export const GUARD = .15;
+export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
 export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
 export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5 };
