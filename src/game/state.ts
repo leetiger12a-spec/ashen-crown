@@ -141,6 +141,7 @@ export function hitPet(m: Mon, v: number) {
 }
 function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   if (m.dead) return;
+  if (m.d.boss && P.cls === 'mage') r = { ...r, v: Math.max(1, Math.round(r.v * BOSS.mageRes)) };   // 19 보스 마법 저항
   m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) bossRoar(m); } P.cT = 6;
   if (!m.d.boss) {   // 뒤로 살짝 밀림
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
