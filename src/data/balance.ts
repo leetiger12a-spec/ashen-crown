@@ -33,8 +33,10 @@ export const POT = {
 /** 실측 보정: 자동 사냥 시뮬레이션(직업 3 × 사냥터 8, 각 5분, 02 컬렉션·장신구 반영) 분당 경험치 ÷ 계산값(스킬 제외)의 중앙값. 01 1.3 → 02 1.45(멈춤 버그 포함) → 2026-12-06 멈춤 수정 후 2회 48조합 1.66 */
 export const SIM_FACTOR = 1.66;
 /** 실사냥 분당 수입 추정(계산값을 레벨 함수로 맞추고 실측 보정): 휴식 보상 기준 */
-export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR;
-export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR;
+/** 31 고레벨 보정: 위 식은 Lv 30 까지 맞춘 것이라 Lv 70~100 에서 실제 사냥(balance 표 × SIM_FACTOR)의 55~65% 였음 → Lv 30 위로 (lv/30)^0.4 를 곱해 전 구간 약 90% */
+export const hiMul = (lv: number) => Math.max(1, lv / 30) ** .4;
+export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR * hiMul(lv);
+export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR * hiMul(lv);
 /** 휴식 보상: 실사냥의 비율, 최대 분 */
 export const OFFLINE = { ratio: .2, maxMin: 480 };
 
