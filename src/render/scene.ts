@@ -438,7 +438,7 @@ export class Scene {
       const wf = !m.dead && m.hit > .08; if (wf !== (e.s.filters != null && (e.s.filters as unknown[]).length > 0)) e.s.filters = wf ? [this.whiteF] : null;   // 맞은 첫 순간 하양 → 붉게 식음
       if (!m.dead && m.hit > 0) { const k = (m.hit / .14) ** 2; e.s.scale.set(e.s.scale.x * (1 + .12 * k), e.s.scale.y * (1 - .1 * k)); }   // 눌림
       const ss = m.d.sz * (m.d.boss ? 3.4 : 2.6); e.sh.width = ss; e.sh.height = ss * .42; e.sh.position.set(p.x + 3, p.y + 2); e.sh.alpha = e.s.alpha; castOf(e.cs, e.s); e.cs.alpha = CAST_A * e.s.alpha; e.cs.visible = true; e.sh.width *= .6; e.sh.height *= .6;
-      if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen' || m.key === 'ignar' || m.key === 'frost' || m.key === 'halv') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
+      if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen' || m.key === 'ignar' || m.key === 'frost' || m.key === 'halv' || m.key === 'spark') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm' || m.key === 'ignar' || m.key === 'pyre') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
     // 05 동료(잿불 새끼늑대)
