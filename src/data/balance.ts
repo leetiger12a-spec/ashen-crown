@@ -45,7 +45,7 @@ export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
 export const BOSS = {
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
-  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
@@ -70,6 +70,10 @@ export const riftReward = (lv: number, kills: number) => {
   const s = Math.min(1, kills / riftPar(lv));
   return { xp: Math.round(huntXpMin(lv) * RIFT.rewMin * s), gold: Math.round(huntGoldMin(lv) * RIFT.rewMin * s) };
 };
+
+/** 16 이야기 뒤 반복 콘텐츠: 토벌 의뢰(하루 n개, 내 레벨 근처 일반 몬스터 c마리, 사냥 min분어치) · 보스 현상금(보스마다 하루 1번, 사냥 boss분어치, 보스보다 gap 넘게 높으면 없음) */
+export const BOUNTY = { n: 3, c: 20, min: 8, boss: 12, gap: 10, range: 12 };
+export const bountyReward = (lv: number, min: number) => ({ xp: Math.round(huntXpMin(lv) * min), gold: Math.round(huntGoldMin(lv) * min) });
 
 /** 05 동료(잿불 새끼늑대): 무적, 주인 따라가기·공격 보조·줍기. docs/design/05-companion.md 3장 */
 export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2 };

@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
-import { IT } from '../data/defs';
+import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward } from '../data/balance';
 import { later, P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -63,6 +63,7 @@ export function achVal(a: AchDef): number {
     case 'kills': return P.kills; case 'lv': return P.lv; case 'boss': return P.boss; case 'maxE': return P.maxE;
     case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
     case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best; case 'pet': return P.pet.lv;
+    case 'minE': return Math.min(P.wep?.e || 0, P.arm?.e || 0); case 'bty': return P.bounty.n;
   }
 }
 export const achReady = () => ACH.filter(a => !P.ach.includes(a.id) && achVal(a) >= a.c).length;
@@ -103,14 +104,46 @@ export function register(ci: number, j: number) {
 }
 export const colReady = () => COLS.reduce((n, c, ci) => n + c.req.filter(([id, g], j) => !P.col.includes(`${ci}:${j}`) && findFor(id, g) >= 0).length, 0);
 
+/* ---------- 16 토벌 의뢰 · 보스 현상금 ---------- */
+const strHash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+/** 의뢰 후보: 내 레벨 이하(+1) · range 레벨 안의 일반 몬스터(보스·소환수 제외), 높은 레벨부터 6종 */
+export const bountyCands = (lv: number) => Object.keys(MD).filter(k => !MD[k].boss && MD[k].lv <= lv + 1 && MD[k].lv >= lv - BOUNTY.range).sort((a, b) => MD[b].lv - MD[a].lv).slice(0, 6);
+const B_ITEM = ['sw', 'sa', 'haste2'];
+export const bountyRewardOf = (i: number) => ({ ...bountyReward(P.lv, BOUNTY.min), item: B_ITEM[i % B_ITEM.length] });
+/** 날이 바뀌면 오늘의 의뢰를 다시 뽑는다(날짜로 섞어 같은 날은 같은 목록) */
+export function bountyReset() {
+  const t = today(); if (P.bounty.date === t) return;
+  const c = bountyCands(P.lv).sort((a, b) => strHash(t + a) - strHash(t + b)).slice(0, BOUNTY.n);
+  P.bounty = { date: t, list: c.map(k => ({ k, c: BOUNTY.c, p: 0, got: false })), boss: {}, n: P.bounty.n || 0 };
+}
+export const bountyReady = () => { bountyReset(); return P.bounty.list.filter(b => b.p >= b.c && !b.got).length; };
+export function claimBounty(i: number) {
+  bountyReset(); const b = P.bounty.list[i]; if (!b || b.got || b.p < b.c) return;
+  const r = bountyRewardOf(i); b.got = true; P.bounty.n++;
+  P.gold += r.gold; P.inv[r.item] = (P.inv[r.item] || 0) + 1; gainXp(r.xp);
+  hooks.msg(`토벌 의뢰 완료: ${MD[b.k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · ${IT[r.item].n}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
+}
+/** 보스 현상금: 오늘 처음 잡은 보스마다 한 번(보스보다 gap 레벨 넘게 높으면 없음) */
+export const bossBountyOk = (k: string) => !P.bounty.boss[k] && P.lv <= MD[k].lv + BOUNTY.gap;
+function bountyKill(k: string) {
+  bountyReset();
+  for (const b of P.bounty.list) if (b.k === k && !b.got && b.p < b.c) { b.p++; if (b.p === b.c) hooks.msg(`토벌 의뢰 달성: ${MD[k].n} ${b.c}마리 — 도전 창에서 보상을 받으세요`, '#9fe8ff'); }
+  if (MD[k]?.boss && bossBountyOk(k)) {
+    const r = bountyReward(MD[k].lv, BOUNTY.boss); P.bounty.boss[k] = true;
+    P.gold += r.gold; P.inv.sw = (P.inv.sw || 0) + 1; P.inv.sa = (P.inv.sa || 0) + 1; gainXp(r.xp);
+    hooks.msg(`보스 현상금: ${MD[k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 강화 주문서 2장`, '#ffb070'); save();
+  }
+}
+
 /* ---------- 연결 ---------- */
 export function initProgress() {
-  dailyReset();
+  dailyReset(); bountyReset();
   hooks.plan = plan;
   hooks.event = (k, key) => {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);
     if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant') mission(k);
+    if (k === 'kill' && key) bountyKill(key);
     if (questDone()) later(.4, claimQuest);   // 자동 완료
     hooks.dirty();
   };
