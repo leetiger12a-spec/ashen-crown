@@ -202,6 +202,22 @@ test('3장: 수몰 왕궁 포털로 잿불의 근원에 들어가고, 이그나�
   await page.context().close();
 });
 
+test('4장: 이그나르 공터 포털로 잿눈 설원에 들어가고, 할바른 30초 전투(근위병 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 58, wep: { id: 'ignw', e: 8, g: 2 }, arm: { id: 'rimep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿눈 설원으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'halv'), all = ['frwolf', 'frost', 'yeti', 'rimek', 'witch'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'rimek'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 260, `4장 도착 y=${r.inY}`); assert.equal(r.zone, 11);
+  assert.ok(r.all, '4장 몬스터 5종 배치'); assert.ok(r.hit, '할바른에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '근위병 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('물의 사제: 4칸 떨어진 주인공에게 멈춰 서서 물 화살을 쏘고 맞으면 피해', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 38, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: 0, ret: false } }));
   const r = await page.evaluate(() => {
@@ -344,9 +360,9 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
   await page.evaluate(async () => {
     const { A } = (window as any).__game;
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
-    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar'];
+    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
-    for (let z = 0; z < 11; z++) A.setZone(z);
+    for (let z = 0; z < 13; z++) A.setZone(z);
   });
   assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
   assert.deepEqual(errs, []);
@@ -599,4 +615,27 @@ test('저장 옮기기: 내보낸 코드를 다른 브라우저(새 저장)에 �
   await Promise.all([p2.waitForEvent('load'), p2.click('[data-a="xin"]')]);
   await p2.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
   assert.equal(await p2.evaluate(() => (window as any).__game.S.P.lv), 31, '불러온 캐릭터 레벨');
+});
+
+test('16 이야기 뒤: 이그나르까지 끝낸 저장본이 4장 퀘스트로 이어지고, 토벌 의뢰·보스 현상금이 한 번씩 보상된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 55, q: { i: 28, c: 0 }, x: 15.5, y: 44.5 }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 2; t += .05) S.update(.05);
+    const qn = G.quest()?.n, list = P.bounty.list.map((b: any) => b.k);
+    const b0 = P.bounty.list[0], xp0 = P.xp + P.lv * 1e9, g0 = P.gold;
+    for (let i = 0; i < b0.c + 3; i++) S.hooks.event('kill', b0.k);
+    const ready = G.bountyReady(); G.claimBounty(0); G.claimBounty(0);
+    const gotGold = P.gold - g0, up = P.xp + P.lv * 1e9 > xp0, n = P.bounty.n;
+    const g1 = P.gold; S.hooks.event('kill', 'halv'); const boss1 = P.gold - g1; S.hooks.event('kill', 'halv'); const boss2 = P.gold - g1 - boss1;
+    const low = G.bossBountyOk('jelly');
+    return { qn, list, ready, gotGold, up, n, boss1, boss2, low, got: b0.got };
+  });
+  assert.equal(r.qn, '흰 사냥개', `4장 첫 사냥 퀘스트로 이어짐 (${r.qn})`);
+  assert.equal(r.list.length, 3, `의뢰 3개 ${r.list}`);
+  assert.equal(r.ready, 1); assert.ok(r.got && r.gotGold > 0 && r.up, '의뢰 보상'); assert.equal(r.n, 1, '두 번 받지 않음');
+  assert.equal(r.low, false, '낮은 보스는 현상금 없음');
+  assert.ok(r.boss1 > 0 && r.boss2 === 0, `보스 현상금 하루 1번 (${r.boss1}, ${r.boss2})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
 });

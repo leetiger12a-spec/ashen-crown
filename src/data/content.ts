@@ -77,6 +77,9 @@ export const COLS: ColDef[] = [
   { n: '가라앉은 왕도의 유산', req: [['tide', 0], ['tidep', 0]], b: { atk: 6, def: 3, hp: 60 } },
   { n: '근원의 불씨', req: [['ring5', 0], ['neck5', 0]], b: { atk: 6, hp: 70 } },
   { n: '잿불을 꺼뜨린 자', req: [['ignw', 0], ['obsp', 0]], b: { atk: 8, def: 4, hp: 80 } },
+  // ---- 16 4장에서 추가
+  { n: '서리의 숨결', req: [['ring6', 0], ['neck6', 0]], b: { atk: 7, hp: 90 } },
+  { n: '왕관을 녹인 자', req: [['rimeb', 0], ['rimep', 0]], b: { atk: 10, def: 5, hp: 100 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -86,6 +89,7 @@ export const SETS: SetDef[] = [
   { id: 'silver', n: '은빛 맹세', pieces: ['great', 'plate', 'ring2', 'neck2'], b2: { atk: 3, def: 1 }, b4: { atk: 4, def: 3, hp: 60 } },
   { id: 'ashen', n: '잿불', pieces: ['ember', 'ashen', 'ring3', 'neck3'], b2: { atk: 6, def: 2, hp: 40 }, b4: { atk: 12, def: 5, hp: 100 } },
   { id: 'tide', n: '조류', pieces: ['tide', 'tidep', 'ring4', 'neck4'], b2: { atk: 8, def: 3, hp: 60 }, b4: { atk: 16, def: 7, hp: 140 } },
+  { id: 'rime', n: '서리', pieces: ['rimeb', 'rimep', 'ring6', 'neck6'], b2: { atk: 12, def: 5, hp: 100 }, b4: { atk: 24, def: 11, hp: 220 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -122,6 +126,14 @@ export const QUESTS: QuestDef[] = [
   { n: '순례의 끝', k: 'kill', t: 'pilgr', c: 15, d: '잿불 심연의 재의 순례자 처치', r: { xp: 200000, gear: { id: 'obsp', g: 1 } } },
   { n: '불씨 끄기', k: 'kill', t: 'pyre', c: 15, d: '잿불 무녀 처치', r: { xp: 240000, items: { sw: 3 } } },
   { n: '잿불의 근원', k: 'kill', t: 'ignar', c: 1, d: '잿불의 근원 이그나르 처치', r: { xp: 350000, gear: { id: 'ignw', g: 2 } } },
+  // ---- 16 4장 잿눈 설원
+  { n: '얼어붙은 문', k: 'level', c: 50, d: '레벨 50 달성 (이그나르 공터 서쪽 포털 "잿눈 설원으로")', r: { items: { red: 50, blue: 40 } } },
+  { n: '흰 사냥개', k: 'kill', t: 'frwolf', c: 20, d: '잿눈 설원의 잿눈 늑대 처치', r: { xp: 170000, gear: { id: 'ring6', g: 0 } } },
+  { n: '떠도는 냉기', k: 'kill', t: 'frost', c: 15, d: '서리 망령 처치', r: { xp: 200000, items: { sa: 3 } } },
+  { n: '거인의 발자국', k: 'kill', t: 'yeti', c: 15, d: '눈보라 거인 처치', r: { xp: 230000, items: { sw: 3 } } },
+  { n: '왕릉의 문지기', k: 'kill', t: 'rimek', c: 15, d: '얼어붙은 왕릉의 얼음 근위병 처치', r: { xp: 260000, gear: { id: 'rimep', g: 1 } } },
+  { n: '얼음 노래', k: 'kill', t: 'witch', c: 15, d: '서리 마녀 처치', r: { xp: 290000, items: { sw: 2, sa: 2 } } },
+  { n: '서리 왕관', k: 'kill', t: 'halv', c: 1, d: '얼어붙은 왕릉의 서리 왕 할바른 처치', r: { xp: 400000, gear: { id: 'rimeb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }
@@ -138,7 +150,7 @@ export const ATTEND: Reward[] = [
 ];
 
 // 업적: 평생 누적 기록 기준, 한 번만 받음
-export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet';
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
@@ -161,4 +173,14 @@ export const ACH: AchDef[] = [
   { id: 't10', n: '첨탑의 도전자 · 잿불 첨탑 10층', k: 'tower', c: 10, r: { gold: 3000, items: { sa: 1 } } },
   { id: 't30', n: '첨탑의 주인 · 잿불 첨탑 30층', k: 'tower', c: 30, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'pet10', n: '든든한 동료 · 잿불 새끼늑대 10단계', k: 'pet', c: 10, r: { gold: 5000, items: { sa: 1 } } },
+  // ---- 16 4장·반복 콘텐츠
+  { id: 'l50', n: '불을 끈 자 · Lv 50', k: 'lv', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
+  { id: 'l60', n: '서리를 건넌 자 · Lv 60', k: 'lv', c: 60, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
+  { id: 'e10', n: '전설의 대장장이 · +10 강화', k: 'maxE', c: 10, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
+  { id: 'me7', n: '균형 잡힌 무장 · 무기·갑옷 모두 +7', k: 'minE', c: 7, r: { gold: 5000, items: { sw: 1, sa: 1 } } },
+  { id: 'me9', n: '빈틈없는 무장 · 무기·갑옷 모두 +9', k: 'minE', c: 9, r: { gold: 15000, items: { sw: 2, sa: 2 } } },
+  { id: 'b30', n: '보스 토벌대 · 보스 30회', k: 'boss', c: 30, r: { gold: 15000, items: { sw: 2, sa: 2 } } },
+  { id: 'b100', n: '보스의 악몽 · 보스 100회', k: 'boss', c: 100, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
+  { id: 'bt10', n: '의뢰 해결사 · 토벌 의뢰 10개', k: 'bty', c: 10, r: { gold: 5000, items: { haste2: 2 } } },
+  { id: 'bt50', n: '잿빛 왕관의 해결사 · 토벌 의뢰 50개', k: 'bty', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
 ];
