@@ -118,7 +118,7 @@ export const MD: Record<string, MonDef> = {
   vgiant: { n: '심연 거인', lv: 75, hp: 3680, atk: 264, def: 80, xp: 2029, gd: [340, 560], spd: 1.2, sz: 24, col: '#6a5a90', agg: true, z: 15, gb: 3, sh: 'golem', tint: 0x7868a0, sc: 1.15 },
   vknight: { n: '공허 기사', lv: 77, hp: 3740, atk: 272, def: 76, xp: 2140, gd: [360, 590], spd: 1.6, sz: 18, col: '#a890e0', agg: true, z: 16, gb: 3, sh: 'dknight', tint: 0xa898e0 },
   oracle: { n: '공허 예언자', lv: 79, hp: 3800, atk: 280, def: 64, xp: 2264, gd: [380, 620], spd: 1.4, sz: 17, col: '#d8b8ff', agg: true, z: 16, gb: 3, rng: 6, sh: 'priest', tint: 0xd0b0ff },
-  nyx: { n: '공허룡 녹스', lv: 80, hp: 20000, atk: 192, def: 72, xp: 145000, gd: [18000, 25000], spd: 1.4, sz: 34, col: '#c890ff', agg: true, z: 16, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xb898ff, sc: 1.3 },   // 6장 보스, fly: 제자리
+  nyx: { n: '공허룡 녹스', lv: 80, hp: 24000, atk: 192, def: 72, xp: 145000, gd: [18000, 25000], spd: 1.4, sz: 34, col: '#c890ff', agg: true, z: 16, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xb898ff, sc: 1.3 },   // 6장 보스, fly: 제자리
   // ---- 21 7장 (구역 17 유리 사막 · 18 별빛 신전). 임시 그림: 다른 시트 + 색조
   glskel: { n: '유리 해골', lv: 81, hp: 3800, atk: 288, def: 66, xp: 2248, gd: [340, 560], spd: 2.6, sz: 17, col: '#dff6ff', agg: true, z: 17, gb: 3, sh: 'skel', tint: 0xdff6ff, fast: true },
   crystal: { n: '수정 거머리', lv: 83, hp: 3640, atk: 296, def: 70, xp: 2380, gd: [350, 580], spd: 1.8, sz: 19, col: '#9fe8ff', agg: true, z: 17, gb: 3, sh: 'leech', tint: 0xa8f0ff },
