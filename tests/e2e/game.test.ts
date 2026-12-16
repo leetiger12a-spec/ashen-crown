@@ -399,6 +399,26 @@ test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받�
   await page.context().close();
 });
 
+test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 100, gold: 0, inv: { red: 50 }, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'originp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const kill = () => page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'orden');
+    if (q.dead) { q.dead = false; q.hp = q.mhp; q.die = 0; }
+    P.x = q.x - 2; P.y = q.y - 2; q.hp = 1; P.tgt = q; P.auto = true;
+    for (let t = 0; t < 8 && !q.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { dead: q.dead, end2: P.end2, gold: P.gold, bsw: P.inv.bsw || 0 };
+  });
+  const r1 = await kill();
+  assert.ok(r1.dead && r1.end2 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 500000, true); assert.equal(r1.bsw, 3);
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('왕관 너머'), null, { timeout: 15000 });
+  const end2 = await page.evaluate(() => (window as any).__game.S.P.end2);
+  assert.equal(end2, 2, '엔딩 본 뒤 2');
+  const r2 = await kill();
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);   // 오르덴 자체 드롭(골드·축복 주문서 30%)은 있음
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
