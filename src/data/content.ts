@@ -197,13 +197,18 @@ export const QUESTS: QuestDef[] = [
   { n: '첫 번째 왕', k: 'kill', t: 'orden', c: 1, d: '근원의 제단의 근원의 왕 오르덴 처치', r: { xp: 1220000, gear: { id: 'originb', g: 2 } } },
 ];
 
-export interface MissionDef { id: string; n: string; c: number; r: Reward }
+export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
 export const MISSIONS: MissionDef[] = [
   { id: 'kill', n: '몬스터 50마리 처치', c: 50, r: { gold: 300, items: { red: 5 } } },
   { id: 'skill', n: '스킬 30회 사용', c: 30, r: { items: { blue: 5 } } },
   { id: 'pot', n: '물약 10개 사용', c: 10, r: { items: { red: 10 } } },
   { id: 'quest', n: '퀘스트 2개 완료', c: 2, r: { items: { sw: 1 } } },
   { id: 'enchant', n: '강화 1회 시도', c: 1, r: { gold: 200 } },
+  // ---- 28 일일 미션 확장: 도전 콘텐츠 연결
+  { id: 'tower', n: '시련의 첨탑 1층 돌파', c: 1, r: { gold: 1500, items: { sa: 1 } }, lv: 15 },
+  { id: 'rift', n: '잿불 균열 1회 도전', c: 1, r: { items: { sw: 1, haste: 1 } }, lv: 15 },
+  { id: 'bounty', n: '토벌 의뢰 2개 완료', c: 2, r: { gold: 3000, items: { red: 20 } }, lv: 20 },
+  { id: 'hard', n: '하드 모드 보스 1마리 처치', c: 1, r: { items: { bsa: 1 } }, lv: 27 },
 ];
 // 출석 7일 주기
 export const ATTEND: Reward[] = [

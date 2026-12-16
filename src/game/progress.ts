@@ -54,7 +54,8 @@ function mission(id: string) {
   const was = P.daily.prog[id] || 0; P.daily.prog[id] = was + 1;
   if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
 }
-export const missionReady = () => { dailyReset(); return MISSIONS.filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };
+export const missionOpen = () => MISSIONS.filter(m => P.lv >= (m.lv || 0));   // 28
+export const missionReady = () => { dailyReset(); return missionOpen().filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };
 export function claimMission(id: string) {
   dailyReset(); const m = MISSIONS.find(x => x.id === id)!;
   if ((P.daily.prog[id] || 0) < m.c || P.daily.got[id]) return;
@@ -125,7 +126,7 @@ export const bountyNext = () => { bountyReset(); return P.bounty.list.findIndex(
 export const bountyReady = () => { bountyReset(); return P.bounty.list.filter(b => b.p >= b.c && !b.got).length; };
 export function claimBounty(i: number) {
   bountyReset(); const b = P.bounty.list[i]; if (!b || b.got || b.p < b.c) return;
-  const r = bountyRewardOf(i); b.got = true; P.bounty.n++;
+  const r = bountyRewardOf(i); b.got = true; P.bounty.n++; mission('bounty');
   P.gold += r.gold; P.inv[r.item] = (P.inv[r.item] || 0) + 1; gainXp(r.xp);
   hooks.msg(`토벌 의뢰 완료: ${MD[b.k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · ${IT[r.item].n}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
 }
@@ -155,7 +156,7 @@ export function initProgress() {
   hooks.event = (k, key) => {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);
-    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant') mission(k);
+    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant' || k === 'tower' || k === 'rift' || k === 'hard') mission(k);
     if (k === 'kill' && key) bountyKill(key);
     if (questDone()) later(.4, claimQuest);   // 자동 완료
     hooks.dirty();

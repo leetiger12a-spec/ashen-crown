@@ -68,11 +68,11 @@ export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + (
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
-export const GUARD = .15;
+export const GUARD = .15;   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
 // 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 무기 강화 주문서). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };
 export const ENGRAVE_N: Record<string, [string, string]> = { knight: ['막기 각인', '12% 확률로 받는 피해 절반'], archer: ['바람 각인', '이동 +8% · 공격 속도 +6%'], mage: ['마도서 각인', '마나 회복 +40% · 스킬 재사용 −10%'], lord: ['왕권 각인', '공격 +4% · 지휘의 함성 +5초'] };
-export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
+export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지
 export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
 export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5 };

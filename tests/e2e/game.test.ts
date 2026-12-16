@@ -365,6 +365,22 @@ test('27 강화 창: 성공 확률·실패 결과 표시, 강화 기록이 남�
   await page.context().close();
 });
 
+test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨탑 층 돌파로 달성된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'great', e: 7, g: 2 }, arm: { id: 'plate', e: 4, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id), r0 = G.missionReady();
+    AR.enterTower(); P.auto = true; for (let t = 0; t < 60 && (P.daily.prog.tower || 0) < 1; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const prog = P.daily.prog.tower || 0, r1 = G.missionReady(); G.claimMission('tower'); AR.leave();
+    return { ids, r0, prog, r1, got: !!P.daily.got.tower };
+  });
+  assert.deepEqual(r.ids, ['kill', 'skill', 'pot', 'quest', 'enchant', 'tower', 'rift', 'bounty', 'hard'], 'Lv 30 미션 9개');
+  assert.equal(r.prog, 1, '첨탑 1층 돌파 기록'); assert.equal(r.r1 - r.r0, 1, '받을 미션 +1'); assert.ok(r.got, '보상 받음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
