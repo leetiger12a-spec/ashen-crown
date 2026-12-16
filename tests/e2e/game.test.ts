@@ -628,11 +628,16 @@ test('16 모든 퀘스트 뒤: 퀘스트 카드가 오늘의 토벌 의뢰를 �
     const auto = P.qAuto, plan = S.hooks.plan(), b0 = P.bounty.list[0];
     const n0 = P.bounty.n; for (let i = 0; i < b0.c; i++) S.hooks.event('kill', b0.k);
     for (let t = 0; t < 2; t += .05) S.update(.05);
-    return { none, card, auto, plan, k0: b0.k, got: b0.got, n: P.bounty.n - n0, next: S.hooks.plan()?.key, k1: P.bounty.list[1].k };
+    const next = S.hooks.plan()?.key, k1 = P.bounty.list[1].k;
+    for (const b of P.bounty.list) b.p = b.c;   // 의뢰를 다 끝내면 현상금 보스로
+    const boss = S.hooks.plan()?.key, bossOk = !!S.MD?.[boss]?.boss || ['wyrm', 'lich', 'queen', 'ignar', 'halv'].includes(boss);
+    S.hooks.event('kill', boss); const boss2 = S.hooks.plan()?.key;
+    return { none, card, auto, plan, k0: b0.k, got: b0.got, n: P.bounty.n - n0, next, k1, boss, bossOk, boss2 };
   });
   assert.ok(r.none, '퀘스트 없음'); assert.match(r.card || '', /^토벌 의뢰: /, `카드 ${r.card}`);
   assert.ok(r.auto, '자동 진행 켜짐'); assert.deepEqual(r.plan, { k: 'kill', key: r.k0 });
   assert.ok(r.got && r.n === 1, '자동으로 의뢰 보상'); assert.equal(r.next, r.k1, '다음 의뢰로');
+  assert.ok(r.bossOk, `의뢰 뒤 현상금 보스 (${r.boss})`); assert.notEqual(r.boss2, r.boss, '잡은 보스는 오늘 다시 안 감');
   assert.deepEqual(errs, []);
   await page.context().close();
 });

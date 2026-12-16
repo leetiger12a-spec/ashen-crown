@@ -2,7 +2,7 @@
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward } from '../data/balance';
-import { later, P, fx, hooks, gainXp, addGear, save, type Plan } from './state';
+import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
@@ -38,7 +38,10 @@ function claimQuest() {
 // 자동 사냥에 넘기는 목표
 export function plan(): Plan | null {
   const q = quest();
-  if (!q) { const i = bountyNext(); return i < 0 ? null : { k: 'kill', key: P.bounty.list[i].k }; }   // 이야기 뒤: 오늘의 토벌 의뢰
+  if (!q) {   // 이야기 뒤: 오늘의 토벌 의뢰 → 다 끝나면 현상금이 남은 보스
+    const i = bountyNext(); if (i >= 0) return { k: 'kill', key: P.bounty.list[i].k };
+    const bk = bossNext(); return bk ? { k: 'kill', key: bk } : null;
+  }
   if (q.k === 'talk') return { k: 'talk' };
   if (q.k === 'kill') return { k: 'kill', key: q.t! };
   return { k: 'zone', z: P.lv < 5 ? 1 : P.lv < 10 ? 2 : P.lv < 16 ? 3 : 4 };
@@ -128,6 +131,8 @@ export function claimBounty(i: number) {
 }
 /** 보스 현상금: 오늘 처음 잡은 보스마다 한 번(보스보다 gap 레벨 넘게 높으면 없음) */
 export const bossBountyOk = (k: string) => !P.bounty.boss[k] && P.lv <= MD[k].lv + BOUNTY.gap;
+/** 오늘 현상금이 남은 보스 중 지금 살아 있고 내 레벨이 보스 이상인 첫 보스(없으면 null) — 의뢰 뒤 자동 진행 대상 */
+export const bossNext = () => Object.keys(MD).find(k => MD[k].boss && bossBountyOk(k) && P.lv >= MD[k].lv && mons.some(m => m.key === k && !m.dead && !m.inst && !m.tmp)) || null;
 function bountyKill(k: string) {
   bountyReset();
   P.bounty.list.forEach((b, i) => {
