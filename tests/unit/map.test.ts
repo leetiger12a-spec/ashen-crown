@@ -54,3 +54,9 @@ test('4장: 이그나르 공터 ↔ 잿눈 설원 포털, 입구에서 할바른
     assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
   }
 });
+
+test('모든 구역에 지역 조명 색이 있다(빠지면 2D 화면이 검게 됨)', async () => {
+  const { STYLE } = await import('../../src/render/style.ts');
+  const { ZN } = await import('../../src/data/defs.ts');
+  for (let z = 0; z < ZN.length; z++) assert.equal(typeof STYLE.zoneTint[z], 'number', `${z} ${ZN[z]}`);
+});
