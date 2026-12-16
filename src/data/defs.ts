@@ -55,6 +55,11 @@ export const IT: Record<string, ItemDef> = {
   stormp: { n: '폭풍 판금', k: 'arm', def: 42, col: '#c8ccd8', price: 40000 },
   ring7: { n: '폭풍 반지', k: 'ring', atk: 26, col: '#ffe680', price: 58000 },
   neck7: { n: '폭풍 목걸이', k: 'neck', def: 12, hp: 260, col: '#ffe680', price: 48000 },
+  // ---- 20 6장 (드롭·퀘스트 전용)
+  voidb: { n: '녹스의 공허검', k: 'wep', atk: 66, col: '#c890ff', price: 62000 },
+  voidp: { n: '공허 판금', k: 'arm', def: 48, col: '#8070a8', price: 52000 },
+  ring8: { n: '공허 반지', k: 'ring', atk: 30, col: '#c890ff', price: 74000 },
+  neck8: { n: '공허 목걸이', k: 'neck', def: 14, hp: 300, col: '#c890ff', price: 62000 },
 };
 export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
@@ -102,6 +107,13 @@ export const MD: Record<string, MonDef> = {
   crownk: { n: '왕좌 수호기사', lv: 67, hp: 3250, atk: 232, def: 68, xp: 1640, gd: [330, 540], spd: 1.6, sz: 18, col: '#e8c870', agg: true, z: 14, gb: 3, sh: 'dknight', tint: 0xf0d890 },
   herald: { n: '잿빛 전령', lv: 69, hp: 3300, atk: 240, def: 58, xp: 1735, gd: [350, 570], spd: 1.4, sz: 17, col: '#c8c0b8', agg: true, z: 14, gb: 3, rng: 6, sh: 'priest', tint: 0xd0c8c0 },
   aurel: { n: '왕관의 주인 아우렐', lv: 70, hp: 18000, atk: 182, def: 66, xp: 110000, gd: [14000, 19000], spd: 1.4, sz: 32, col: '#ffe680', agg: true, z: 14, fly: true, boss: true, gb: 3, sh: 'dknight', tint: 0xffe8a0, sc: 1.45 },   // 마지막 보스, fly: 제자리
+  // ---- 20 6장 (구역 15 공허 해안 · 16 공허의 성소). 임시 그림: 다른 시트 + 색조
+  vhound: { n: '공허 사냥개', lv: 71, hp: 3100, atk: 248, def: 60, xp: 1781, gd: [310, 510], spd: 2.6, sz: 19, col: '#9080c0', agg: true, z: 15, gb: 3, sh: 'wolf', tint: 0x9a88d0, fast: true },
+  vwraith: { n: '공허 망령', lv: 73, hp: 3220, atk: 256, def: 62, xp: 1886, gd: [320, 530], spd: 2, sz: 18, col: '#c890ff', agg: true, z: 15, gb: 3, fly: true, sh: 'wraith', tint: 0xc8a0ff },
+  vgiant: { n: '심연 거인', lv: 75, hp: 3680, atk: 264, def: 80, xp: 2029, gd: [340, 560], spd: 1.2, sz: 24, col: '#6a5a90', agg: true, z: 15, gb: 3, sh: 'golem', tint: 0x7868a0, sc: 1.15 },
+  vknight: { n: '공허 기사', lv: 77, hp: 3740, atk: 272, def: 76, xp: 2140, gd: [360, 590], spd: 1.6, sz: 18, col: '#a890e0', agg: true, z: 16, gb: 3, sh: 'dknight', tint: 0xa898e0 },
+  oracle: { n: '공허 예언자', lv: 79, hp: 3800, atk: 280, def: 64, xp: 2264, gd: [380, 620], spd: 1.4, sz: 17, col: '#d8b8ff', agg: true, z: 16, gb: 3, rng: 6, sh: 'priest', tint: 0xd0b0ff },
+  nyx: { n: '공허룡 녹스', lv: 80, hp: 20000, atk: 192, def: 72, xp: 145000, gd: [18000, 25000], spd: 1.4, sz: 34, col: '#c890ff', agg: true, z: 16, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xb898ff, sc: 1.3 },   // 6장 보스, fly: 제자리
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 /** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
@@ -133,10 +145,16 @@ export const DROP: Record<string, [string, number][]> = {
   stgol: [['red', .55], ['blue', .4], ['rimeb', .02], ['sw', .12], ['sa', .12], ['ring7', .0024], ['neck7', .0024], ['haste2', .004], ['cpot', .006]],
   crownk: [['red', .6], ['blue', .45], ['rimeb', .02], ['stormp', .006], ['sw', .12], ['sa', .12], ['ring7', .0024], ['neck7', .0024], ['haste2', .004], ['cpot', .006]],
   herald: [['red', .6], ['blue', .5], ['stormb', .004], ['stormp', .006], ['sw', .12], ['sa', .12], ['ring7', .0026], ['neck7', .0026], ['haste2', .004], ['cpot', .006]],
+  vhound: [['red', .55], ['blue', .4], ['sw', .11], ['sa', .11], ['ring8', .0022], ['neck8', .0022], ['haste2', .004], ['cpot', .006]],
+  vwraith: [['red', .55], ['blue', .45], ['stormp', .02], ['sw', .11], ['sa', .11], ['ring8', .0024], ['neck8', .0024], ['haste2', .004], ['cpot', .006]],
+  vgiant: [['red', .55], ['blue', .4], ['stormb', .02], ['sw', .12], ['sa', .12], ['ring8', .0024], ['neck8', .0024], ['haste2', .004], ['cpot', .006]],
+  vknight: [['red', .6], ['blue', .45], ['stormb', .02], ['voidp', .006], ['sw', .12], ['sa', .12], ['ring8', .0024], ['neck8', .0024], ['haste2', .004], ['cpot', .006]],
+  oracle: [['red', .6], ['blue', .5], ['voidb', .004], ['voidp', .006], ['sw', .12], ['sa', .12], ['ring8', .0026], ['neck8', .0026], ['haste2', .004], ['cpot', .006]],
+  nyx: [['voidb', .6], ['voidp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring8', .5], ['neck8', .5], ['stormb', .5]],
   aurel: [['stormb', .6], ['stormp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring7', .5], ['neck7', .5], ['rimeb', .5]],
   halv: [['rimeb', .6], ['rimep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring6', .5], ['neck6', .5], ['ignw', .5]],
   queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5], ['wave', .08]],
 };
-export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1 };
-export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌'];
-export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680'];
+export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1, vhound: 18, vwraith: 12, vgiant: 12, vknight: 14, oracle: 12, nyx: 1 };
+export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌', '공허 해안', '공허의 성소'];
+export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680', '#a898d0', '#c890ff'];

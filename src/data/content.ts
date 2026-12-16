@@ -83,6 +83,9 @@ export const COLS: ColDef[] = [
   // ---- 17 5장에서 추가
   { n: '폭풍의 눈', req: [['ring7', 0], ['neck7', 0]], b: { atk: 8, hp: 110 } },
   { n: '왕좌를 연 자', req: [['stormb', 0], ['stormp', 0]], b: { atk: 12, def: 6, hp: 120 } },
+  // ---- 20 6장에서 추가
+  { n: '공허의 메아리', req: [['ring8', 0], ['neck8', 0]], b: { atk: 9, hp: 130 } },
+  { n: '별 없는 밤', req: [['voidb', 0], ['voidp', 0]], b: { atk: 14, def: 7, hp: 140 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -94,6 +97,7 @@ export const SETS: SetDef[] = [
   { id: 'tide', n: '조류', pieces: ['tide', 'tidep', 'ring4', 'neck4'], b2: { atk: 8, def: 3, hp: 60 }, b4: { atk: 16, def: 7, hp: 140 } },
   { id: 'rime', n: '서리', pieces: ['rimeb', 'rimep', 'ring6', 'neck6'], b2: { atk: 12, def: 5, hp: 100 }, b4: { atk: 24, def: 11, hp: 220 } },
   { id: 'storm', n: '폭풍', pieces: ['stormb', 'stormp', 'ring7', 'neck7'], b2: { atk: 14, def: 6, hp: 120 }, b4: { atk: 28, def: 13, hp: 260 } },
+  { id: 'void', n: '공허', pieces: ['voidb', 'voidp', 'ring8', 'neck8'], b2: { atk: 16, def: 7, hp: 140 }, b4: { atk: 32, def: 15, hp: 300 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -146,6 +150,14 @@ export const QUESTS: QuestDef[] = [
   { n: '왕좌의 문', k: 'kill', t: 'crownk', c: 15, d: '잿빛 왕좌의 왕좌 수호기사 처치', r: { xp: 350000, gear: { id: 'stormp', g: 1 } } },
   { n: '마지막 전령', k: 'kill', t: 'herald', c: 15, d: '잿빛 전령 처치', r: { xp: 390000, items: { sw: 2, sa: 2 } } },
   { n: '잿빛 왕관', k: 'kill', t: 'aurel', c: 1, d: '잿빛 왕좌의 왕관의 주인 아우렐 처치', r: { xp: 550000, gear: { id: 'stormb', g: 2 } } },
+  // ---- 20 6장 공허 해안 (왕관 너머)
+  { n: '왕관 너머', k: 'level', c: 70, d: '레벨 70 달성 (아우렐 공터 서쪽 포털 "공허 해안으로")', r: { items: { red: 70, blue: 60 } } },
+  { n: '해안의 사냥개', k: 'kill', t: 'vhound', c: 20, d: '공허 해안의 공허 사냥개 처치', r: { xp: 300000, gear: { id: 'ring8', g: 0 } } },
+  { n: '흩어진 망령', k: 'kill', t: 'vwraith', c: 15, d: '공허 망령 처치', r: { xp: 350000, items: { sa: 3 } } },
+  { n: '심연의 발소리', k: 'kill', t: 'vgiant', c: 15, d: '심연 거인 처치', r: { xp: 400000, items: { sw: 3 } } },
+  { n: '성소의 기사단', k: 'kill', t: 'vknight', c: 15, d: '공허의 성소의 공허 기사 처치', r: { xp: 450000, gear: { id: 'voidp', g: 1 } } },
+  { n: '마지막 예언', k: 'kill', t: 'oracle', c: 15, d: '공허 예언자 처치', r: { xp: 500000, items: { bsw: 1, bsa: 1 } } },
+  { n: '별을 삼킨 용', k: 'kill', t: 'nyx', c: 1, d: '공허의 성소의 공허룡 녹스 처치', r: { xp: 770000, gear: { id: 'voidb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }
@@ -196,6 +208,7 @@ export const ACH: AchDef[] = [
   { id: 'b100', n: '보스의 악몽 · 보스 100회', k: 'boss', c: 100, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
   { id: 'bt10', n: '의뢰 해결사 · 토벌 의뢰 10개', k: 'bty', c: 10, r: { gold: 5000, items: { haste2: 2 } } },
   { id: 'bt50', n: '잿빛 왕관의 해결사 · 토벌 의뢰 50개', k: 'bty', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
+  { id: 'l80', n: '공허를 건넌 자 · Lv 80', k: 'lv', c: 80, r: { gold: 150000, items: { bsw: 2, bsa: 2 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
