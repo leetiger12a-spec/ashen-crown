@@ -1,7 +1,7 @@
 // 지도 연결: 2장(가라앉은 왕도) 입구 포털에서 보스 자리와 두 구역까지 걸어갈 수 있어야 함
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, worldOf, routeOf } from '../../src/world/map.ts';
+import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, G11, worldOf, routeOf } from '../../src/world/map.ts';
 
 test('2장: 입구 포털 ↔ 지하 성채 보스방 포털, 입구에서 여왕 자리까지 길', () => {
   const into = portals.find(p => p.n === '가라앉은 왕도로'), back = portals.find(p => p.n === '지하 성채로');
@@ -136,6 +136,22 @@ test('9장: 오르덴 공터 ↔ 재빛 해협 포털, 입구에서 벨라스까
   for (const z of [21, 22]) {
     let open = 0, reach = 0;
     for (let y = G10; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
+    assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
+    assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
+  }
+});
+
+test('10장: 벨라스 공터 ↔ 부서진 하늘길 포털, 입구에서 아샤라까지 길, 구역 23·24 연결', () => {
+  const into = portals.find(p => p.n === '부서진 하늘길로'), back = portals.find(p => p.n === '침묵의 탑으로');
+  assert.ok(into && back, '포털 2개');
+  assert.equal(routeOf(into!.y), 9); assert.equal(routeOf(back!.y), 10); assert.equal(worldOf(into!.to.y), 11); assert.equal(into!.lv, 110);
+  assert.ok(findPath(Math.floor(VELAS_BOSS.x), Math.floor(VELAS_BOSS.y), Math.floor(into!.x), Math.floor(into!.y)), '벨라스 자리 → 10장 포털');
+  const s = into!.to;
+  assert.ok(findPath(Math.floor(s.x), Math.floor(s.y), Math.floor(ASHARA_BOSS.x), Math.floor(ASHARA_BOSS.y)), '입구 → 아샤라');
+  assert.equal(zoneAt(ASHARA_BOSS.x, ASHARA_BOSS.y), 24);
+  for (const z of [23, 24]) {
+    let open = 0, reach = 0;
+    for (let y = G11; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
     assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
     assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
   }
