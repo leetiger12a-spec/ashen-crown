@@ -347,6 +347,24 @@ test('26 사냥터 안내: 구역별 레벨 폭·추천, 고르면 포털을 넘
   await page.context().close();
 });
 
+test('27 강화 창: 성공 확률·실패 결과 표시, 강화 기록이 남고 저장된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 6, g: 0 }, arm: { id: 'leather', e: 1, g: 0 }, inv: { sw: 3, bsa: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, inv = () => (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click();
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const i1 = S.enchInfo('sw'), i2 = S.enchInfo('bsa');
+    inv(); const t1 = document.getElementById('panel')!.textContent!;
+    S.useItem('sw'); S.useItem('bsa');
+    inv(); inv(); const t2 = document.getElementById('panel')!.textContent!;
+    return { i1, i2, t1, t2, n: P.elog.length, saved: Object.values(localStorage).some(v => String(v).includes('"elog":[{')) };
+  });
+  assert.deepEqual(r.i1, { slot: 'wep', e: 6, p: .34, fail: '증발' }); assert.deepEqual(r.i2, { slot: 'arm', e: 1, p: 1, fail: '' });
+  assert.ok(r.t1.includes('성공 34%') && r.t1.includes('증발') && r.t1.includes('안전'), '주문서 줄에 확률·결과');
+  assert.equal(r.n, 2); assert.ok(r.t2.includes('강화 기록'), '강화 기록 표시'); assert.ok(r.saved, '저장');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

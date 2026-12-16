@@ -56,6 +56,18 @@ const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</
 const X = '<button data-a="close">닫기</button>';
 
 // 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
+function encTxt(k: string) {   // 27 강화 창: 쓰면 어떻게 되는지
+  const f = S.enchInfo(k); if (!f) return '';
+  const nm = f.slot === 'wep' ? '무기' : '갑옷';
+  if (f.e < 0) return `장착한 ${nm} 없음`;
+  if (f.p === 0) return `${nm} +${f.e} · 최대 강화`;
+  return `${nm} +${f.e} → +${f.e + 1} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
+}
+function encLog() {   // 27 강화 기록
+  if (!P.elog?.length) return '';
+  const R = { ok: ['성공', '#7fd0ff'], down: ['−1', '#ffcf7a'], gone: ['증발', '#ff8080'] } as const;
+  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '축복 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
+}
 function engLine() {   // 24 직업 각인
   const [n, d] = ENGRAVE_N[P.cls];
   if (!P.wep) return '';
@@ -111,9 +123,9 @@ function renderPanel() {
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}${engLine()}
+      ${setLine()}${engLine()}${encLog()}
       <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
-      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
+      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, encTxt(k) || IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }

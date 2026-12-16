@@ -40,6 +40,7 @@ export const OFFLINE = { ratio: .2, maxMin: 480 };
 
 /** 강화 주문서 가격 = 권장 사용 레벨대 사냥 5분 수입 */
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
+export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
 /** 보스 조정 */
 export const BOSS = {
