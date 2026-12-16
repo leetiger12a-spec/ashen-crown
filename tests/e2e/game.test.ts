@@ -274,7 +274,9 @@ test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마�
     P.scd = {}; P.mp = 9999; const storm = S.useSkill('storm');
     for (let t = 0; t < 1.5; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const hp1 = mobs.reduce((a: number, m: any) => a + (m.dead ? 0 : m.hp), 0);
-    P.scd = {}; P.mp = 9999; const near = S.mons.find((m: any) => !m.dead && m.key === 'stgob'); P.x = near.x + .8; P.y = near.y; const x0 = P.x, y0 = P.y;
+    P.scd = {}; P.mp = 9999; // 뒤(동쪽)가 트인 몬스터 옆에서 시험(무작위 배치로 벽에 붙으면 못 움직였음)
+    const { M } = (window as any).__game, BL = [2, 3, 5, 8, 9, 10, 11, 13], open = (x: number, y: number) => !BL.includes(M.map[Math.floor(y) * M.W + Math.floor(x)]);
+    const near = S.mons.find((m: any) => !m.dead && m.key === 'stgob' && [1, 2, 3, 4, 5].every(d => open(m.x + .8 + d, m.y))) || S.mons.find((m: any) => !m.dead && m.key === 'stgob'); P.x = near.x + .8; P.y = near.y; const x0 = P.x, y0 = P.y;
     const blink = S.useSkill('blink'), moved = Math.hypot(P.x - x0, P.y - y0), inv = P.bufs.blink > 0;
     P.scd = {}; P.mp = 9999; const sh = S.useSkill('mshield'), msh = P.bufs.msh > 0;
     return { ids, chain, hit, storm, dmg: hp0 - hp1, blink, moved, inv, sh, msh };
@@ -495,6 +497,10 @@ test('8장: 엘리온 공터 포털로 잿하늘 고원에 들어가고, 오르�
 test('23 엘리온까지 끝낸 저장본(Lv 95)은 8장 첫 사냥 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 95, q: { i: 56, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '재날개', `8장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
 
 test('9장: 오르덴 공터 포털로 재빛 해협에 들어가고, 벨라스 30초 전투(기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 108, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'silentp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
@@ -516,10 +522,6 @@ test('35 오르덴까지 끝낸 저장본(Lv 100)은 9장 퀘스트로 이어진
   const { page, errs } = await open(b, saveOf({ lv: 100, q: { i: 63, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
   assert.equal(qn, '해협의 사냥개', `9장 첫 사냥 퀘스트 (${qn})`);
-  assert.deepEqual(errs, []);
-  await page.context().close();
-});
-  assert.equal(qn, '재날개', `8장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
