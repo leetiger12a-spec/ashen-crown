@@ -381,6 +381,24 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
   await page.context().close();
 });
 
+test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받는다(소환수 제외)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, gold: 0, wep: { id: 'sword', e: 4, g: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const m = S.mons.find((x: any) => !x.dead && !x.d.boss && x.key === 'wolf'); P.x = m.x + .8; P.y = m.y; m.hp = 1; P.tgt = m; P.auto = true;
+    for (let t = 0; t < 5 && !m.dead; t += .05) S.update(.05);
+    const n1 = P.dex.wolf || 0; P.dex.wolf = 50; const can = G.dexCan('wolf'), ready = G.dexReady(); G.claimDex('wolf');
+    (document.querySelector('[data-a="p"][data-v="col"]') as HTMLElement).click(); (document.querySelector('[data-a="tab"][data-v="dex"]') as HTMLElement).click();
+    const txt = document.getElementById('panel')!.textContent!;
+    return { n1, can, ready, tier: P.dexG.wolf, gold: P.gold, again: G.dexCan('wolf'), txt: txt.includes('몬스터 도감') && txt.includes('???') };
+  });
+  assert.equal(r.n1, 1, '처치 1 기록'); assert.ok(r.can && r.ready >= 1, '50마리 단계'); assert.equal(r.tier, 1);
+  assert.ok(r.gold > 0 && !r.again, `보상 ${r.gold}`); assert.ok(r.txt, '도감 탭(못 본 종은 ???)');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

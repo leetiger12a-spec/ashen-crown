@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -53,6 +53,18 @@ function mission(id: string) {
   dailyReset(); const m = MISSIONS.find(x => x.id === id); if (!m) return;
   const was = P.daily.prog[id] || 0; P.daily.prog[id] = was + 1;
   if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
+}
+/* ---------- 29 몬스터 도감 ---------- */
+export const dexTiers = (k: string) => MD[k].boss ? DEX.boss : DEX.tiers;
+export function dexReward(k: string, t: number): Reward {
+  const items: Record<string, number> = t === 0 ? { red: 10 } : t === 1 ? { [MD[k].lv % 2 ? 'sw' : 'sa']: 1 } : { [MD[k].lv % 2 ? 'bsw' : 'bsa']: 1 };
+  return { gold: Math.round(MD[k].lv * DEX.gold * DEX.mul[t]), items };
+}
+export const dexCan = (k: string) => { const t = P.dexG[k] || 0; return t < 3 && (P.dex[k] || 0) >= dexTiers(k)[t]; };
+export const dexReady = () => Object.keys(MD).filter(dexCan).length;
+export function claimDex(k: string) {
+  if (!dexCan(k)) return; const t = P.dexG[k] || 0, r = dexReward(k, t);
+  P.dexG[k] = t + 1; give(r); hooks.msg(`도감 ${MD[k].n} ${t + 1}단계: ${rewardText(r)}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
 }
 export const missionOpen = () => MISSIONS.filter(m => P.lv >= (m.lv || 0));   // 28
 export const missionReady = () => { dailyReset(); return missionOpen().filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };

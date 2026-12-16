@@ -40,6 +40,8 @@ export const OFFLINE = { ratio: .2, maxMin: 480 };
 
 /** 강화 주문서 가격 = 권장 사용 레벨대 사냥 5분 수입 */
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
+/** 29 몬스터 도감: 종마다 처치 수 단계(일반·보스), 단계 보상 = 골드(몬스터 Lv × gold × 배율) + 물건 */
+export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [1, 4, 15] };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
 /** 보스 조정 */
