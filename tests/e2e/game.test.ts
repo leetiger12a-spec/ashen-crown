@@ -234,6 +234,31 @@ test('5장: 할바른 공터 포털로 폭풍 절벽에 들어가고, 아우렐 
   await page.context().close();
 });
 
+test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 축복 주문서, 축복 주문서는 실패해도 −1, +15 가 끝', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 70, bossK: { halv: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 30, red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const list = AR.hardList(), locked = AR.enterHard('aurel');
+    const ok = AR.enterHard('halv'), mode = AR.AR.mode, boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'halv'), hp = boss?.mhp;
+    const sc0 = (P.inv.bsw || 0) + (P.inv.bsa || 0);
+    boss.hp = 1; P.tgt = boss; P.auto = true; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const won = P.hard.done.halv, sc1 = (P.inv.bsw || 0) + (P.inv.bsa || 0), back = AR.AR.mode;
+    AR.enterHard('halv'); const b2 = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'halv'); b2.hp = 1; P.tgt = b2; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const sc2 = (P.inv.bsw || 0) + (P.inv.bsa || 0), tmpLeft = S.mons.filter((m: any) => m.tmp && !m.dead).length;
+    // 축복 주문서: 실패해도 갑옷이 남고, 성공·실패 모두 +15 를 넘지 않음
+    let lost = false, max = 0; for (let i = 0; i < 30; i++) { S.useItem('bsa'); if (!P.arm) lost = true; max = Math.max(max, P.arm?.e ?? 0); }
+    P.wep.e = 15; const left = P.inv.bsw; S.useItem('bsw');
+    return { list, locked, ok, mode, hp, won, sc0, sc1, sc2, back, tmpLeft, lost, max, capped: P.wep.e === 15 && P.inv.bsw === left };
+  });
+  assert.deepEqual(r.list, ['halv'], '잡아 본 보스만'); assert.equal(r.locked, false, '안 잡은 보스는 못 들어감');
+  assert.ok(r.ok && r.mode === 'hard', '입장'); assert.equal(r.hp, 16000 * 2.2, '체력 2.2배');
+  assert.ok(r.won && r.back === '', '이기면 보상 받고 나옴'); assert.equal(r.sc1 - r.sc0, 2, '축복 주문서 1장 + 첫 돌파 1장'); assert.equal(r.sc2, r.sc1, '같은 날 두 번째는 보상 없음');
+  assert.equal(r.tmpLeft, 0, '소환수 정리'); assert.ok(!r.lost, '축복 주문서는 증발 없음'); assert.ok(r.max <= 15, `최대 +15 (${r.max})`); assert.ok(r.capped, '+15 에서는 쓰지 않음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('물의 사제: 4칸 떨어진 주인공에게 멈춰 서서 물 화살을 쏘고 맞으면 피해', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 38, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: 0, ret: false } }));
   const r = await page.evaluate(() => {

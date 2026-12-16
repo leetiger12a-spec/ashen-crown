@@ -8,7 +8,8 @@ test('첨탑: 층 레벨 1층 4 · 10층 16 · 20층 28 · 30층 41, 보상 = �
   assert.deepEqual([1, 10, 20, 30].map(towerLv), [4, 16, 28, 41]);
   for (const f of [1, 15, 30]) assert.equal(towerGold(f), Math.round(huntGoldMin(towerLv(f)) * 2));
   const sc = Array.from({ length: TOWER.floors }, (_, i) => towerScroll(i + 1)).filter(Boolean);
-  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa'], '5층마다 무기·갑옷 번갈아 6장');
+  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa', 'bsw', 'bsa', 'bsw', 'bsa'], '5층마다 무기·갑옷 번갈아, 35층부터 축복 주문서(18)');
+  assert.equal(towerLv(TOWER.floors), 66, '50층 = 적 Lv 66');
 });
 
 test('균열: 처치 비율만큼 보상, 기준 이상이면 사냥 5분어치에서 멈춤', () => {

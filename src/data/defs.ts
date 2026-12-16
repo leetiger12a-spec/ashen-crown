@@ -10,6 +10,8 @@ export const IT: Record<string, ItemDef> = {
   ret: { n: '귀환 주문서', k: 'use', col: '#d8c8a0', price: 60, desc: '즉시 마을로 귀환' },
   sw: { n: '무기 강화 주문서', k: 'use', col: '#e8c15a', price: 320, desc: '무기 +1 · +6부터는 실패 시 증발' },
   sa: { n: '갑옷 강화 주문서', k: 'use', col: '#7fd0e8', price: 260, desc: '갑옷 +1 · +4부터는 실패 시 증발' },
+  bsw: { n: '축복받은 무기 강화 주문서', k: 'use', col: '#ffe08a', price: 3000, desc: '무기 +1 · 실패해도 증발하지 않고 −1 (최대 +15)' },
+  bsa: { n: '축복받은 갑옷 강화 주문서', k: 'use', col: '#a8f0ff', price: 2600, desc: '갑옷 +1 · 실패해도 증발하지 않고 −1 (최대 +15)' },
   // ---- 14b 가속 물약(docs/design/14-speed.md 3-2·3-4·3-6). 1단(h1) 이동·공격 ×1.25, 2단(h2) 공격 ×1.15, 마법사(h2c) 시전 ×1.2·재사용 ×0.9
   haste: { n: '잿바람 물약', k: 'use', col: '#c9d6a0', price: 180, desc: '5분간 이동·공격 속도 +25%', buf: 'h1', dur: 300 },
   haste2: { n: '진한 잿바람 물약', k: 'use', col: '#a8c070', price: 950, desc: '30분간 이동·공격 속도 +25%', buf: 'h1', dur: 1800 },

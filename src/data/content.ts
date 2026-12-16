@@ -162,7 +162,7 @@ export const ATTEND: Reward[] = [
 ];
 
 // 업적: 평생 누적 기록 기준, 한 번만 받음
-export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty';
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty' | 'hard';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
@@ -196,4 +196,9 @@ export const ACH: AchDef[] = [
   { id: 'b100', n: '보스의 악몽 · 보스 100회', k: 'boss', c: 100, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
   { id: 'bt10', n: '의뢰 해결사 · 토벌 의뢰 10개', k: 'bty', c: 10, r: { gold: 5000, items: { haste2: 2 } } },
   { id: 'bt50', n: '잿빛 왕관의 해결사 · 토벌 의뢰 50개', k: 'bty', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
+  // ---- 18 하드 모드·강화 확장
+  { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
+  { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
+  { id: 'h1', n: '강화판 정복자 · 하드 보스 첫 돌파', k: 'hard', c: 1, r: { gold: 20000, items: { bsw: 1 } } },
+  { id: 'h6', n: '모든 왕의 위 · 하드 보스 6종 돌파', k: 'hard', c: 6, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
 ];

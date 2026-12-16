@@ -57,11 +57,15 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 30, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3 };
+export const TOWER = { floors: 50, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3 };
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
-/** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷 */
-export const towerScroll = (f: number) => f % 5 ? null : (f / 5) % 2 ? 'sw' : 'sa';
+/** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
+export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + ((f / 5) % 2 ? 'sw' : 'sa');
+/** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
+export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
+/** 18 강화 최대치 */
+export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
 export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5 };
 /** 균열 기준 처치 수: 시뮬(직업 4 × 3회) 평균의 80% 이하. Lv16 22 · Lv28 16 · Lv40 11 */
