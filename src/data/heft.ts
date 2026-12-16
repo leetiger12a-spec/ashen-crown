@@ -17,10 +17,11 @@ export const WEP: Record<string, WepProps> = {
   ignw: { kg: 3.4, len: 1.5, grip: 2 },
   rimeb: { kg: 1.6, len: 1.05, grip: 1 },
   stormb: { kg: 1.7, len: 1.08, grip: 1 },
+  voidb: { kg: 1.8, len: 1.1, grip: 1 },
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM: Record<string, ArmProps> = {
-  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 },
+  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 },
 };
 
 /** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */

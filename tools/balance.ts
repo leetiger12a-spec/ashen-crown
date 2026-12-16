@@ -15,7 +15,7 @@ const CRIT = 1.06;       // 치명타 10% × 1.6 평균 배율
 const g = (x: G): GearObj => ({ id: x[0], e: x[1], g: x[2] });
 
 // 장비 단계: 컬렉션 가정과 세트 판정에 쓴다
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9 };
 /** 그 단계 장비로 고급 이하로 만들 수 있는 컬렉션은 완료했다고 가정 (희귀 이상이 필요한 것은 제외) */
 function expectedCol(tier: number, withNew: boolean): string[] {
   const out: string[] = [];
@@ -114,7 +114,7 @@ for (const lv of [5, 10, 15, 20, 25]) {
 }
 
 console.log('\n## 보스 (기본 공격만, 장판·소환·스킬 제외)\n\n| 보스 | 직업 | Lv | 처치(초) | 보스 평타 초당 피해 | 물약 1개 회복 | 물약 없이 버팀(초) | 필요 물약(추정) |\n|---|---|---|---|---|---|---|---|');
-for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]]] as [string, number, G, G][]) {
+for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['nyx', 80, ['stormb', 8, 2], ['voidp', 5, 2]]] as [string, number, G, G][]) {
   for (const c of Object.keys(CLS) as C[]) {
     const m = MD[k], s = calcStats(lv, c, { wep: g(w), arm: g(a) }, []), kk = CLS[c], hp = m.hp * (BOSS.hpMul[k] || 1);
     const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
@@ -200,4 +200,24 @@ for (const b of BAND5) {
 const real5 = tot5 / SIM_FACTOR, ok5 = Math.abs(real5 - T2) / T2 <= .15;
 console.log(`\nLv 60→70 (실측 보정 ÷${SIM_FACTOR}): ${(real5 / 60).toFixed(1)}시간 (목표 ${T2 / 60}시간 ±15%: ${ok5 ? '통과' : '미달'})\n`);
 
-if (process.argv.includes('--check') && !(okLv && okUp && okAcq && ok2 && ok3 && ok4 && ok5)) process.exit(1);
+// ---- 20 6장: Lv 70→80 (공허 해안). 설계서 20-region6.md, 목표 10시간 ±15%
+const BAND6: Band[] = [
+  { a: 70, b: 72, k: 'vhound', lv: 71, w: ['stormb', 6, 2], ar: ['stormp', 5, 2], acc: [['ring7', 0, 2], ['neck7', 0, 2]] },
+  { a: 72, b: 74, k: 'vwraith', lv: 73, w: ['stormb', 7, 2], ar: ['stormp', 6, 2], acc: [['ring8', 0, 1], ['neck8', 0, 1]] },
+  { a: 74, b: 76, k: 'vgiant', lv: 75, w: ['stormb', 7, 2], ar: ['stormp', 6, 2], acc: [['ring8', 0, 1], ['neck8', 0, 1]] },
+  { a: 76, b: 78, k: 'vknight', lv: 77, w: ['stormb', 8, 2], ar: ['voidp', 4, 1], acc: [['ring8', 0, 1], ['neck8', 0, 1]] },
+  { a: 78, b: 80, k: 'oracle', lv: 79, w: ['stormb', 8, 2], ar: ['voidp', 5, 2], acc: [['ring8', 0, 2], ['neck8', 0, 2]] },
+];
+console.log('## 6장 레벨업 소요 (기사, 스킬 제외)\n');
+console.log('| 구간 | 사냥터 | 분당 경험치 | 필요 경험치 | 처치 초 | 받는 피해(체력%) | 소요 분 | 누적 시간 |');
+console.log('|---|---|---|---|---|---|---|---|');
+let tot6 = 0;
+for (const b of BAND6) {
+  const h = hunt('knight', b.k, b.lv, eqNew(b), expectedCol(bandTier(b), true)), nd = sumNeed(need, b.a, b.b);
+  tot6 += nd / h.xpMin;
+  console.log(`| ${b.a}→${b.b} | ${MD[b.k].n} | ${n(h.xpMin)} | ${n(nd)} | ${h.ttk.toFixed(1)} | ${(h.takenPct * 100).toFixed(0)}% | ${n(nd / h.xpMin)} | ${(tot6 / 60).toFixed(1)} |`);
+}
+const real6 = tot6 / SIM_FACTOR, ok6 = Math.abs(real6 - T2) / T2 <= .15;
+console.log(`\nLv 70→80 (실측 보정 ÷${SIM_FACTOR}): ${(real6 / 60).toFixed(1)}시간 (목표 ${T2 / 60}시간 ±15%: ${ok6 ? '통과' : '미달'})\n`);
+
+if (process.argv.includes('--check') && !(okLv && okUp && okAcq && ok2 && ok3 && ok4 && ok5 && ok6)) process.exit(1);
