@@ -37,7 +37,8 @@ function claimQuest() {
 }
 // 자동 사냥에 넘기는 목표
 export function plan(): Plan | null {
-  const q = quest(); if (!q) return null;
+  const q = quest();
+  if (!q) { const i = bountyNext(); return i < 0 ? null : { k: 'kill', key: P.bounty.list[i].k }; }   // 이야기 뒤: 오늘의 토벌 의뢰
   if (q.k === 'talk') return { k: 'talk' };
   if (q.k === 'kill') return { k: 'kill', key: q.t! };
   return { k: 'zone', z: P.lv < 5 ? 1 : P.lv < 10 ? 2 : P.lv < 16 ? 3 : 4 };
@@ -116,6 +117,8 @@ export function bountyReset() {
   const c = bountyCands(P.lv).sort((a, b) => strHash(t + a) - strHash(t + b)).slice(0, BOUNTY.n);
   P.bounty = { date: t, list: c.map(k => ({ k, c: BOUNTY.c, p: 0, got: false })), boss: {}, n: P.bounty.n || 0 };
 }
+/** 아직 다 못 잡은 첫 의뢰(없으면 -1) — 이야기 뒤 퀘스트 카드·자동 진행 대상 */
+export const bountyNext = () => { bountyReset(); return P.bounty.list.findIndex(b => b.p < b.c); };
 export const bountyReady = () => { bountyReset(); return P.bounty.list.filter(b => b.p >= b.c && !b.got).length; };
 export function claimBounty(i: number) {
   bountyReset(); const b = P.bounty.list[i]; if (!b || b.got || b.p < b.c) return;
@@ -127,7 +130,12 @@ export function claimBounty(i: number) {
 export const bossBountyOk = (k: string) => !P.bounty.boss[k] && P.lv <= MD[k].lv + BOUNTY.gap;
 function bountyKill(k: string) {
   bountyReset();
-  for (const b of P.bounty.list) if (b.k === k && !b.got && b.p < b.c) { b.p++; if (b.p === b.c) hooks.msg(`토벌 의뢰 달성: ${MD[k].n} ${b.c}마리 — 도전 창에서 보상을 받으세요`, '#9fe8ff'); }
+  P.bounty.list.forEach((b, i) => {
+    if (b.k !== k || b.got || b.p >= b.c) return;
+    b.p++; if (b.p < b.c) return;
+    if (P.qAuto) later(.9, () => claimBounty(i));   // 자동 진행 중이면 퀘스트처럼 바로 받음
+    else hooks.msg(`토벌 의뢰 달성: ${MD[k].n} ${b.c}마리 — 도전 창에서 보상을 받으세요`, '#9fe8ff');
+  });
   if (MD[k]?.boss && bossBountyOk(k)) {
     const r = bountyReward(MD[k].lv, BOUNTY.boss); P.bounty.boss[k] = true;
     P.gold += r.gold; P.inv.sw = (P.inv.sw || 0) + 1; P.inv.sa = (P.inv.sa || 0) + 1; gainXp(r.xp);
