@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, type Portal } from '../world/map';
@@ -169,6 +169,9 @@ export const dmgStat: Record<string, number> = {};   // 시뮬레이션용: 피�
 function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   dmgStat[src] = (dmgStat[src] || 0) + r.v;
   if (P.dead) return;
+  if ((P.bufs.blink || 0) > 0) return;   // 순간 이동 직후 무적
+  if ((P.bufs.grd || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - GUARD))) };   // 기사·군주 수호
+  if ((P.bufs.msh || 0) > 0) { const c = Math.min(Math.round(r.v * MSHIELD), Math.floor(P.mp)); P.mp -= c; r = { ...r, v: r.v - c }; }   // 마나 보호막
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
     P.hp = 0; P.dead = 4; P.path = []; P.tgt = null; hooks.sfx('death');
@@ -214,6 +217,7 @@ function nearestMon(r: number, filter?: (m: Mon) => boolean) {
 }
 // 투사체 발사(기본 공격·스킬 공용)
 function shoot(m: Mon, pk: ProjKind, mul: number, slow = 0) { proj.push({ x: P.x, y: P.y, z: pk === 'arrow' ? 34 : 40, m, t: 0, pk, mul, slow }); hooks.sfx(pk === 'arrow' ? 'bow' : pk === 'fire' ? 'cast' : 'zap'); }
+const nearPortal = (x: number, y: number, r = 1.6) => portals.some(p => Math.hypot(p.x - x, p.y - y) < r);
 const inR = (m: Mon, r: number) => mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(m, x) < r);
 // quiet: 자동 시전일 때 실패 메시지 생략
 export function useSkill(id: string, quiet = false): boolean {
@@ -225,19 +229,30 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.mp < sk.mp) return no('마나가 부족하다.');
   if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
-  const range = Math.max(6, cls().range + 2.5);
-  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur!); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf ? '가속' : '공격 ↑', c: '#ff8a6a', big: true }); }
+  const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
+  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur!); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' ? sk.col : '#ff8a6a', big: true }); }
+  else if (sk.kind === 'blink') {   // 순간 이동·바람 피하기: 가장 가까운 적 반대쪽으로 길이 트인 만큼(최대 4칸) + 잠시 무적
+    const e = nearestMon(6); let ux = 0, uy = 1;
+    if (e) { const d = Math.max(.01, dist(P, e)); ux = (P.x - e.x) / d; uy = (P.y - e.y) / d; }
+    let go = 0, bx = ux, by = uy;   // 뒤가 막혔으면 옆으로 틀어 가장 멀리 트인 쪽
+    for (const a of [0, .6, -.6, 1.2, -1.2, 1.6, -1.6]) {
+      const c = Math.cos(a), sn = Math.sin(a), vx = ux * c - uy * sn, vy = ux * sn + uy * c;
+      let g = 0; for (let s = .25; s <= 4; s += .25) { const qx = P.x + vx * s, qy = P.y + vy * s; if (solidAt(qx, qy) || nearPortal(qx, qy)) break; g = s; }   // 포털 위로는 넘지 않음(넘으면 다른 지역으로 빨려 감)
+      if (g > go) { go = g; bx = vx; by = vy; } if (go >= 4) break;
+    }
+    fx.push({ k: 'warp', x: P.x, y: P.y }); P.x += bx * go; P.y += by * go; P.path = []; P.bufs.blink = sk.dur!; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('warp');
+  }
   else if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
   else if (sk.kind === 'aoe') {
     const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
     P.swing = .35; P.swT = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
-    near.forEach((x, i) => later(.08 + i * .03, () => hitMon(x, roll(atk() * sk.mul, x.d.def))));
+    near.forEach((x, i) => later(.08 + i * .03, () => hitMon(x, roll(atk() * sk.mul * bm(x), x.d.def))));
   } else if (sk.kind === 'multi') {
     const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
     if (!list.length) return no('대상이 없다.');
     P.swing = .3; P.swT = .35; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
-    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul); }));
+    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul * bm(x)); }));
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
@@ -251,15 +266,15 @@ export function useSkill(id: string, quiet = false): boolean {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
-      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul, t.d.def), true); });
+      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul * bm(t), t.d.def), true); });
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
       if (sk.kind === 'proj') shoot(m, sk.pk!, sk.mul, sk.slow);
       else {   // area: 대상 주변에 잠시 뒤 피해
-        const cx = m.x, cy = m.y, st = id === 'meteor' ? 'meteor' : 'rain';
+        const cx = m.x, cy = m.y, st = id === 'meteor' || id === 'storm' ? 'meteor' : 'rain';   // 별똥 화살비는 화살비
         fx.push({ k: 'area', x: cx, y: cy, r: sk.r!, st }); hooks.sfx(st);
-        later((st === 'meteor' ? .55 : .35) / spd().cs, () => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul, x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); });
+        later((st === 'meteor' ? .55 : .35) / spd().cs, () => { mons.filter(x => !x.dead && Math.hypot(x.x - cx, x.y - cy) < sk.r!).forEach(x => hitMon(x, roll(atk() * sk.mul * bm(x), x.d.def * .6))); if (st === 'meteor') fx.push({ k: 'boom', x: cx, y: cy }); });
       }
     }
   }
@@ -272,6 +287,8 @@ function autoSkills() {
   const h = list.find(s => s.kind === 'heal'); if (h && P.hp < maxHp() * .5 && useSkill(h.id, true)) return;
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
+    if (s.kind === 'blink' && !(P.hp < maxHp() * .4 && inR(P as unknown as Mon, 1.6).length > 0)) continue;
+    if (s.id === 'mshield' && P.mp < maxMp() * .5) continue;
     if (s.kind === 'heal' || (s.kind === 'buff' && ((P.bufs[s.buf ?? s.id] || 0) > 0 || (s.buf === 'h1' && gearHaste())))) continue;
     if (s.kind === 'aoe' && inR(P as unknown as Mon, s.r!).length < 2) continue;
     if (s.kind === 'area' && inR(m, s.r!).length < 2) continue;
@@ -484,7 +501,7 @@ function upPlayer(dt: number) {
     // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
     if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
       P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
-      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && setPath(tx, ty)) { P.kite = .8; break; } }
+      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && !nearPortal(tx, ty) && setPath(tx, ty)) { P.kite = .8; break; } }
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
@@ -518,7 +535,8 @@ function upPlayer(dt: number) {
   if (P.npc && dist(P, NPC) < 1.5) { P.npc = false; P.path = []; hooks.event('talk'); if (!P.qAuto) hooks.shop(); }
   for (let i = loots.length - 1; i >= 0; i--) if (dist(P, loots[i]) < .6) pickLoot(i);
   portalCd -= dt;
-  for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
+  const fighting = P.auto && P.tgt && !P.tgt.dead && P.cT > 0;   // 자동 사냥 전투 중에는 포털을 타지 않음(물러나다 보스 옆 포털로 빨려 가던 문제, 22)
+  if (!fighting) for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
   const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; hooks.zone(z); }
   regen += dt;
   if (regen >= 1) {
