@@ -33,8 +33,10 @@ export const POT = {
 /** 실측 보정: 자동 사냥 시뮬레이션(직업 3 × 사냥터 8, 각 5분, 02 컬렉션·장신구 반영) 분당 경험치 ÷ 계산값(스킬 제외)의 중앙값. 01 1.3 → 02 1.45(멈춤 버그 포함) → 2026-12-06 멈춤 수정 후 2회 48조합 1.66 */
 export const SIM_FACTOR = 1.66;
 /** 실사냥 분당 수입 추정(계산값을 레벨 함수로 맞추고 실측 보정): 휴식 보상 기준 */
-export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR;
-export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR;
+/** 31 고레벨 보정: 위 식은 Lv 30 까지 맞춘 것이라 Lv 70~100 에서 실제 사냥(balance 표 × SIM_FACTOR)의 55~65% 였음 → Lv 30 위로 (lv/30)^0.4 를 곱해 전 구간 약 90% */
+export const hiMul = (lv: number) => Math.max(1, lv / 30) ** .4;
+export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR * hiMul(lv);
+export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR * hiMul(lv);
 /** 휴식 보상: 실사냥의 비율, 최대 분 */
 export const OFFLINE = { ratio: .2, maxMin: 480 };
 
@@ -42,6 +44,8 @@ export const OFFLINE = { ratio: .2, maxMin: 480 };
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
 /** 29 몬스터 도감: 종마다 처치 수 단계(일반·보스), 단계 보상 = 골드(몬스터 Lv × gold × 배율) + 물건 */
 export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [1, 4, 15] };
+/** 30 장비 분해·제작: 잿가루 = 상점가 ÷ per × 등급 판매 배율, 축복 주문서 제작 = 잿가루 + 골드 */
+export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
 /** 보스 조정 */

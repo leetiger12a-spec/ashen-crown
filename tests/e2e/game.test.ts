@@ -419,6 +419,23 @@ test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번
   await page.context().close();
 });
 
+test('30 장비 분해·제작: 분해하면 잿가루, 일반·고급 한 번에 분해, 축복 주문서 제작', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, gold: 200000, gear: [{ id: 'voidb', e: 0, g: 0 }, { id: 'voidp', e: 0, g: 1 }, { id: 'stormb', e: 3, g: 0 }, { id: 'starb', e: 0, g: 3 }] }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const d1 = S.dustOf(P.gear[3]); S.salvage(3); const dust1 = P.dust;
+    const n = S.salvageLow(), left = P.gear.map((x: any) => x.id), dust2 = P.dust;
+    const no = S.craft('bsw'); P.dust = 1500; const ok = S.craft('bsw');
+    return { d1, dust1, n, left, dust2, no, ok, bsw: P.inv.bsw || 0, gold: P.gold, dust: P.dust };
+  });
+  assert.equal(r.dust1, r.d1); assert.equal(r.n, 2, '일반·고급 2개'); assert.deepEqual(r.left, ['stormb'], '강화한 장비는 남김');
+  assert.ok(r.dust2 > r.dust1, '잿가루 늘어남'); assert.ok(!r.no && r.ok && r.bsw === 1, '모자라면 못 만들고, 채우면 제작');
+  assert.equal(r.gold, 100000); assert.equal(r.dust, 0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
