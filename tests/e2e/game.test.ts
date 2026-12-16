@@ -308,6 +308,27 @@ test('22 기사·엘프·군주 고레벨 스킬: 새 스킬 3개씩 쓰이고 �
   }
 });
 
+test('24 직업 각인: 골드·주문서로 무기에 각인, 직업마다 효과(마법사 재사용 −10%·엘프 이동 +8%), 저장된다', async () => {
+  for (const cls of ['mage', 'archer'] as const) {
+    const { page, errs } = await open(b, saveOf({ cls, lv: 70, gold: 100000, inv: { sw: 5 }, wep: { id: 'stormb', e: 8, g: 2 } }));
+    const r = await page.evaluate(() => {
+      const { S } = (window as any).__game, P = S.P;
+      for (let t = 0; t < .5; t += .05) S.update(.05);
+      const mv0 = S.spd().mv, ok = S.engrave(), again = S.engrave(), mv1 = S.spd().mv;
+      P.scd = {}; P.mp = 9999; const m = S.mons.find((x: any) => !x.dead && !x.d.boss); P.x = m.x + 3; P.y = m.y; P.tgt = m; m.sx = m.x; m.sy = m.y;
+      const used = S.useSkill(P.cls === 'mage' ? 'bolt' : 'pierce'), cd = P.scd[P.cls === 'mage' ? 'bolt' : 'pierce'];
+      S.save?.(); const saved = Object.values(localStorage).some(v => String(v).includes('"c":1'));
+      return { ok, again, gold: P.gold, sw: P.inv.sw, c: P.wep.c, mv: mv1 / mv0, used, cd, saved };
+    });
+    assert.ok(r.ok && !r.again && r.c === 1, `${cls} 각인 1번만`); assert.equal(r.gold, 40000); assert.equal(r.sw, 2);
+    if (cls === 'mage') assert.ok(r.used && Math.abs(r.cd - 2.7) < .01, `마법사 재사용 ${r.cd}`);
+    else assert.ok(Math.abs(r.mv - 1.08) < .01, `엘프 이동 ×${r.mv}`);
+    assert.ok(r.saved, '저장본에 각인');
+    assert.deepEqual(errs, []);
+    await page.context().close();
+  }
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
