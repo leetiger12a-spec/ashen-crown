@@ -230,5 +230,21 @@
 "wave": [
 "neck",
 "#9fe8f0"
+],
+"silentb": [
+"wep",
+"#a8c0d8"
+],
+"silentp": [
+"arm",
+"#b8c8d8"
+],
+"ring11": [
+"ring",
+"#a8c0d8"
+],
+"neck11": [
+"neck",
+"#a8c0d8"
 ]
 }

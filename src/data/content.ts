@@ -105,6 +105,9 @@ export const COLS: ColDef[] = [
   // ---- 23 8장에서 추가
   { n: '근원의 불씨', req: [['ring10', 0], ['neck10', 0]], b: { atk: 11, hp: 170 } },
   { n: '첫 왕의 유산', req: [['originb', 0], ['originp', 0]], b: { atk: 18, def: 9, hp: 180 } },
+  // ---- 35 9장에서 추가
+  { n: '해협의 소금', req: [['ring11', 0], ['neck11', 0]], b: { atk: 12, hp: 190 } },
+  { n: '침묵의 맹세', req: [['silentb', 0], ['silentp', 0]], b: { atk: 20, def: 10, hp: 200 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -119,6 +122,7 @@ export const SETS: SetDef[] = [
   { id: 'void', n: '공허', pieces: ['voidb', 'voidp', 'ring8', 'neck8'], b2: { atk: 16, def: 7, hp: 140 }, b4: { atk: 32, def: 15, hp: 300 } },
   { id: 'star', n: '별빛', pieces: ['starb', 'starp', 'ring9', 'neck9'], b2: { atk: 18, def: 8, hp: 160 }, b4: { atk: 36, def: 17, hp: 340 } },
   { id: 'origin', n: '근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
+  { id: 'silent', n: '침묵', pieces: ['silentb', 'silentp', 'ring11', 'neck11'], b2: { atk: 22, def: 10, hp: 200 }, b4: { atk: 44, def: 21, hp: 420 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -195,6 +199,14 @@ export const QUESTS: QuestDef[] = [
   { n: '제단의 문지기', k: 'kill', t: 'crowng', c: 15, d: '근원의 제단의 왕관 수호병 처치', r: { xp: 690000, gear: { id: 'originp', g: 1 } } },
   { n: '마지막 예언', k: 'kill', t: 'seer', c: 15, d: '근원의 예언자 처치', r: { xp: 760000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 번째 왕', k: 'kill', t: 'orden', c: 1, d: '근원의 제단의 근원의 왕 오르덴 처치', r: { xp: 1220000, gear: { id: 'originb', g: 2 } } },
+  // ---- 35 9장 재빛 해협 (3부 첫 장)
+  { n: '제단 너머의 바다', k: 'level', c: 100, d: '오르덴이 지키던 제단 뒤로 잿빛 바다가 열렸다. 레벨 100 달성 (오르덴 공터 동쪽 포털 "재빛 해협으로")', r: { items: { red: 100, blue: 90 } } },
+  { n: '해협의 사냥개', k: 'kill', t: 'ashhd', c: 20, d: '재빛 해협의 재빛 사냥개 처치', r: { xp: 1150000, gear: { id: 'ring11', g: 0 } } },
+  { n: '마르지 않는 소금', k: 'kill', t: 'saltw', c: 15, d: '소금 망령 처치', r: { xp: 1300000, items: { sa: 3 } } },
+  { n: '바다 밑의 거인', k: 'kill', t: 'reefg', c: 15, d: '산호 거인 처치', r: { xp: 1450000, items: { sw: 3 } } },
+  { n: '말 없는 기사들', k: 'kill', t: 'silkn', c: 15, d: '침묵의 탑의 침묵의 기사 처치', r: { xp: 1600000, gear: { id: 'silentp', g: 1 } } },
+  { n: '꺼진 등불', k: 'kill', t: 'keeper', c: 15, d: '등불 없는 파수꾼 처치', r: { xp: 1750000, items: { bsw: 2, bsa: 2 } } },
+  { n: '침묵을 깨다', k: 'kill', t: 'velas', c: 1, d: '침묵의 탑의 침묵의 군주 벨라스 처치', r: { xp: 2600000, gear: { id: 'silentb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -253,6 +265,7 @@ export const ACH: AchDef[] = [
   { id: 'l80', n: '공허를 건넌 자 · Lv 80', k: 'lv', c: 80, r: { gold: 150000, items: { bsw: 2, bsa: 2 } } },
   { id: 'l90', n: '별을 되찾은 자 · Lv 90', k: 'lv', c: 90, r: { gold: 220000, items: { bsw: 3, bsa: 3 } } },
   { id: 'l100', n: '근원에 닿은 자 · Lv 100', k: 'lv', c: 100, r: { gold: 300000, items: { bsw: 5, bsa: 5 } } },
+  { id: 'l110', n: '침묵을 넘은 자 · Lv 110', k: 'lv', c: 110, r: { gold: 400000, items: { bsw: 5, bsa: 5 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
