@@ -78,6 +78,7 @@ const VOICE: Record<string, [number, number, number]> = {
   vhound: [170, .7, .4], vwraith: [240, .1, .65], vgiant: [45, 1, .6], vknight: [95, .7, .45], oracle: [330, .3, .55], nyx: [55, .6, 1],
   glskel: [420, .5, .35], crystal: [600, .2, .4], mirage: [260, .3, .5], starkn: [120, .7, .45], astro: [380, .3, .55], elion: [90, .5, .95],
   ashwg: [520, .4, .3], cinder: [300, .3, .45], husk: [80, .8, .5], crowng: [130, .7, .45], seer: [360, .3, .55], orden: [70, .6, 1],
+  ashhd: [480, .4, .3], saltw: [280, .3, .45], reefg: [75, .8, .5], silkn: [125, .7, .45], keeper: [340, .3, .55], velas: [65, .6, 1],
 };
 function voice(mk: string, die: boolean) {
   const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }
@@ -164,10 +165,11 @@ const MOODS: Mood[] = [
   { root: 36, sc: SC.phr, prog: [0, 6, 1, 5], bpm: 58, mel: .2, lead: 'sine', drum: 1, pad: 500 },   // 13 공허 해안·성소 (20): 낮고 텅 빈 울림
   { root: 50, sc: SC.maj, prog: [0, 5, 3, 4], bpm: 72, mel: .3, lead: 'triangle', drum: 1, pad: 1300 },   // 14 유리 사막·별빛 신전 (21): 밝고 아득하게
   { root: 45, sc: SC.min, prog: [0, 3, 5, 4], bpm: 66, mel: .35, lead: 'sawtooth', drum: 1, pad: 900 },   // 15 잿하늘 고원·근원의 제단 (23): 무겁고 장엄하게
+  { root: 43, sc: SC.min, prog: [0, 5, 3, 6], bpm: 60, mel: .3, lead: 'triangle', drum: 1, pad: 1100 },   // 16 재빛 해협·침묵의 탑 (35): 고요하고 차갑게
 ];
 /** 구역 → 분위기 번호 (11: 구역 8 전장은 9번 곡, 보스전 중에는 8번 곡) */
 export const MOOD_BOSS = 8;
-export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
+export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 21 ? 16 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0, area = 0, boss = false;
 export function setZone(z: number) { area = z; zone = moodOf(area, boss); }

@@ -495,6 +495,30 @@ test('8장: 엘리온 공터 포털로 잿하늘 고원에 들어가고, 오르�
 test('23 엘리온까지 끝낸 저장본(Lv 95)은 8장 첫 사냥 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 95, q: { i: 56, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+
+test('9장: 오르덴 공터 포털로 재빛 해협에 들어가고, 벨라스 30초 전투(기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 108, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'silentp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '재빛 해협으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'velas'), all = ['ashhd', 'saltw', 'reefg', 'silkn', 'keeper'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'silkn'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 560, `9장 도착 y=${r.inY}`); assert.equal(r.zone, 21);
+  assert.ok(r.all, '9장 몬스터 5종 배치'); assert.ok(r.hit, '벨라스에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '침묵의 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('35 오르덴까지 끝낸 저장본(Lv 100)은 9장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 100, q: { i: 63, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '해협의 사냥개', `9장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
   assert.equal(qn, '재날개', `8장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -650,9 +674,9 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
   await page.evaluate(async () => {
     const { A } = (window as any).__game;
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
-    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden'];
+    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden', 'ashhd', 'saltw', 'reefg', 'silkn', 'keeper', 'velas'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
-    for (let z = 0; z < 21; z++) A.setZone(z);
+    for (let z = 0; z < 23; z++) A.setZone(z);
   });
   assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
   assert.deepEqual(errs, []);
