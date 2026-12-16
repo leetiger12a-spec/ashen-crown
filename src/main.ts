@@ -230,7 +230,7 @@ function act(a: string, v?: string) {
   else if (a === 'sk') S.useSkill(v!);
   else if (a === 'attack') S.attackNearest();
   else if (a === 'auto') S.toggleAuto();
-  else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0) S.startQuestAuto(); dirty = true; }
+  else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
   else if (a === 'p') { if (pmode === v) closePanel(); else openPanel(v!); return; }
   else if (a === 'tab') tab = v!;
   else if (a === 'close') { closePanel(); return; }
@@ -332,10 +332,11 @@ function hud() {
   // 퀘스트 카드
   const q = G.quest(), card = $('qCard');
   card.classList.toggle('on', P.qAuto); card.classList.toggle('done', G.questDone());
-  const bi = q ? -1 : G.bountyNext(), bl = P.bounty.list, bb = bl[bi];
+  const bi = q ? -1 : G.bountyNext(), bl = P.bounty.list, bb = bl[bi]; let bk: string | null = null;
   const qs = q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
     : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length} — 눌러서 자동 진행|${bb.p} / ${bb.c}`
-    : '모든 퀘스트 완료|오늘의 토벌 의뢰도 끝 — 내일 새 의뢰|';
+    : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝 — 현상금 보스 (눌러서 자동 진행)|`
+    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|';
   if (qs !== lastQ) { lastQ = qs; const [n, d, p] = qs.split('|'); $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
