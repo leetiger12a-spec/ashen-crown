@@ -347,6 +347,58 @@ test('26 사냥터 안내: 구역별 레벨 폭·추천, 고르면 포털을 넘
   await page.context().close();
 });
 
+test('27 강화 창: 성공 확률·실패 결과 표시, 강화 기록이 남고 저장된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 6, g: 0 }, arm: { id: 'leather', e: 1, g: 0 }, inv: { sw: 3, bsa: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, inv = () => (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click();
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const i1 = S.enchInfo('sw'), i2 = S.enchInfo('bsa');
+    inv(); const t1 = document.getElementById('panel')!.textContent!;
+    S.useItem('sw'); S.useItem('bsa');
+    inv(); inv(); const t2 = document.getElementById('panel')!.textContent!;
+    return { i1, i2, t1, t2, n: P.elog.length, saved: Object.values(localStorage).some(v => String(v).includes('"elog":[{')) };
+  });
+  assert.deepEqual(r.i1, { slot: 'wep', e: 6, p: .34, fail: '증발' }); assert.deepEqual(r.i2, { slot: 'arm', e: 1, p: 1, fail: '' });
+  assert.ok(r.t1.includes('성공 34%') && r.t1.includes('증발') && r.t1.includes('안전'), '주문서 줄에 확률·결과');
+  assert.equal(r.n, 2); assert.ok(r.t2.includes('강화 기록'), '강화 기록 표시'); assert.ok(r.saved, '저장');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨탑 층 돌파로 달성된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'great', e: 7, g: 2 }, arm: { id: 'plate', e: 4, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id), r0 = G.missionReady();
+    AR.enterTower(); P.auto = true; for (let t = 0; t < 60 && (P.daily.prog.tower || 0) < 1; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const prog = P.daily.prog.tower || 0, r1 = G.missionReady(); G.claimMission('tower'); AR.leave();
+    return { ids, r0, prog, r1, got: !!P.daily.got.tower };
+  });
+  assert.deepEqual(r.ids, ['kill', 'skill', 'pot', 'quest', 'enchant', 'tower', 'rift', 'bounty', 'hard'], 'Lv 30 미션 9개');
+  assert.equal(r.prog, 1, '첨탑 1층 돌파 기록'); assert.equal(r.r1 - r.r0, 1, '받을 미션 +1'); assert.ok(r.got, '보상 받음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받는다(소환수 제외)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, gold: 0, wep: { id: 'sword', e: 4, g: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const m = S.mons.find((x: any) => !x.dead && !x.d.boss && x.key === 'wolf'); P.x = m.x + .8; P.y = m.y; m.hp = 1; P.tgt = m; P.auto = true;
+    for (let t = 0; t < 5 && !m.dead; t += .05) S.update(.05);
+    const n1 = P.dex.wolf || 0; P.dex.wolf = 50; const can = G.dexCan('wolf'), ready = G.dexReady(); G.claimDex('wolf');
+    (document.querySelector('[data-a="p"][data-v="col"]') as HTMLElement).click(); (document.querySelector('[data-a="tab"][data-v="dex"]') as HTMLElement).click();
+    const txt = document.getElementById('panel')!.textContent!;
+    return { n1, can, ready, tier: P.dexG.wolf, gold: P.gold, again: G.dexCan('wolf'), txt: txt.includes('몬스터 도감') && txt.includes('???') };
+  });
+  assert.equal(r.n1, 1, '처치 1 기록'); assert.ok(r.can && r.ready >= 1, '50마리 단계'); assert.equal(r.tier, 1);
+  assert.ok(r.gold > 0 && !r.again, `보상 ${r.gold}`); assert.ok(r.txt, '도감 탭(못 본 종은 ???)');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 100, gold: 0, inv: { red: 50 }, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'originp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const kill = () => page.evaluate(() => {

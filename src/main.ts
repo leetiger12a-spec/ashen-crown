@@ -1,7 +1,7 @@
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
+import { GRADE, COLS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
 import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, END2 } from './data/balance';
 import * as PE from './game/pet';
@@ -56,6 +56,18 @@ const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</
 const X = '<button data-a="close">닫기</button>';
 
 // 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
+function encTxt(k: string) {   // 27 강화 창: 쓰면 어떻게 되는지
+  const f = S.enchInfo(k); if (!f) return '';
+  const nm = f.slot === 'wep' ? '무기' : '갑옷';
+  if (f.e < 0) return `장착한 ${nm} 없음`;
+  if (f.p === 0) return `${nm} +${f.e} · 최대 강화`;
+  return `${nm} +${f.e} → +${f.e + 1} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
+}
+function encLog() {   // 27 강화 기록
+  if (!P.elog?.length) return '';
+  const R = { ok: ['성공', '#7fd0ff'], down: ['−1', '#ffcf7a'], gone: ['증발', '#ff8080'] } as const;
+  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '축복 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
+}
 function engLine() {   // 24 직업 각인
   const [n, d] = ENGRAVE_N[P.cls];
   if (!P.wep) return '';
@@ -124,17 +136,28 @@ function renderPanel() {
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}${engLine()}
+      ${setLine()}${engLine()}${encLog()}
       <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
-      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
+      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, encTxt(k) || IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p>
     <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
-  if (pmode === 'col') {
-    const b = S.colBonus();
-    h = `<div class="ph"><h2>컬렉션</h2>${X}</div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
+  if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
+    const ks = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), dr = G.dexReady();
+    h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
+    <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
+    <p class="st">종마다 처치 수 단계(일반 50·300·1500, 보스 1·5·20)를 채우면 보상. 소환수·도전 전장은 세지 않음 · 발견 ${ks.filter(k => P.dex[k]).length}/${ks.length}</p><ul>${ks.map(k => {
+      const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
+      const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
+      return row(seen ? d.col : '#555', seen ? `<b>${d.n}</b> <small>Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small>Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '');
+    }).join('')}</ul>`;
+  }
+  else if (pmode === 'col') {
+    const b = S.colBonus(), dr = G.dexReady();
+    h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
+    <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
     ${COLS.map((c, ci) => {
       const done = c.req.every((_, j) => P.col.includes(`${ci}:${j}`));
       const eff = [c.b.atk && `공격 +${c.b.atk}`, c.b.def && `방어 +${c.b.def}`, c.b.hp && `체력 +${c.b.hp}`].filter(Boolean).join(' · ');
@@ -192,7 +215,7 @@ function renderPanel() {
     <h3>출석 보상 (7일 주기 · 누적 ${P.att.day}일)</h3>
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${G.rewardText(r)}</div>`).join('')}</div>
     <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 출석 보상 받기` : '오늘 출석 완료 · 내일 다시'}</button></div><div>
-    <h3>오늘의 미션</h3><ul>${MISSIONS.map(m => {
+    <h3>오늘의 미션</h3><ul>${G.missionOpen().map(m => {
       const v = Math.min(m.c, P.daily.prog[m.id] || 0), got = P.daily.got[m.id];
       return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${G.rewardText(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul></div></div>`;
@@ -269,6 +292,7 @@ function act(a: string, v?: string) {
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'engr') S.engrave();
+  else if (a === 'dex') G.claimDex(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
   else if (a === 'petTog') PE.petToggle();

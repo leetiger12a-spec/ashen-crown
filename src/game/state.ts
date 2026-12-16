@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, END2 } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, ENCH, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, END2 } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, type Portal } from '../world/map';
@@ -44,13 +44,15 @@ export const P = {
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
+  dex: {} as Record<string, number>, dexG: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
+  elog: [] as { n: string; f: number; r: 'ok' | 'down' | 'gone'; b: boolean }[],   // 27 강화 기록(최근 것이 앞)
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, bufs: {} as Bufs, slowT: 0,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'hz', 'end2', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'hz', 'end2', 'elog', 'dex', 'dexG', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -163,6 +165,7 @@ function kill(m: Mon) {
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
+  if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '서리 왕 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '왕관의 주인 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '공허룡 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '별의 여제 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '근원의 왕 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩 보상(한 번)
   if (m.inst) arenaKill();
@@ -202,13 +205,14 @@ export function useItem(id: string) {
   }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa') {
-    const bl = id[0] === 'b', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? 6 : 4, it = P[slot];
+    const bl = id[0] === 'b', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
     if (it.e >= MAX_E) { hooks.msg(`+${MAX_E} 가 최대 강화다.`, '#a99fae'); return; }
     const nm = IT[it.id].n; hooks.event('enchant');
-    if (it.e < safe || Math.random() < .34) { it.e++; P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
-    else if (bl) { it.e = Math.max(0, it.e - 1); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
-    else { hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
+    const from = it.e, log = (r: 'ok' | 'down' | 'gone') => { P.elog.unshift({ n: IT[it.id].n, f: from, r, b: bl }); P.elog.length = Math.min(P.elog.length, ENCH.log); };   // 27 강화 기록
+    if (it.e < safe || Math.random() < ENCH.p) { it.e++; log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
+    else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
+    else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
   P.inv[id]--; hooks.dirty(); save();
 }
@@ -322,6 +326,13 @@ export function buy(id: string) {
 export function sell(i: number) {
   const x = P.gear[i]; if (!x) return;
   P.gold += sellVal(x); P.gear.splice(i, 1); hooks.msg(`${gn(x)} 판매 (+${sellVal(x)} 골드)`, '#e8c15a'); hooks.dirty(); save();
+}
+/** 27 강화 창: 주문서 하나를 쓰면 어떻게 되는지 */
+export function enchInfo(id: string): { slot: 'wep' | 'arm'; e: number; p: number; fail: string } | null {
+  if (!['sw', 'sa', 'bsw', 'bsa'].includes(id)) return null;
+  const slot = id.endsWith('w') ? 'wep' : 'arm', it = P[slot]; if (!it) return { slot, e: -1, p: 0, fail: '' };
+  const safe = it.e < (slot === 'wep' ? ENCH.safeW : ENCH.safeA);
+  return { slot, e: it.e, p: it.e >= MAX_E ? 0 : safe ? 1 : ENCH.p, fail: safe ? '' : id[0] === 'b' ? '−1' : '증발' };
 }
 export function engrave(): boolean {   // 24 직업 각인: 지금 무기에 직업 옵션
   const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; };

@@ -40,6 +40,9 @@ export const OFFLINE = { ratio: .2, maxMin: 480 };
 
 /** 강화 주문서 가격 = 권장 사용 레벨대 사냥 5분 수입 */
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
+/** 29 몬스터 도감: 종마다 처치 수 단계(일반·보스), 단계 보상 = 골드(몬스터 Lv × gold × 배율) + 물건 */
+export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [1, 4, 15] };
+export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
 /** 보스 조정 */
 export const BOSS = {
@@ -67,12 +70,12 @@ export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + (
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
-export const GUARD = .15;
+export const GUARD = .15;   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
 export const END2 = { gold: 500000, bsw: 3, bsa: 3, delay: 2.5 };   // 25 2부 엔딩: 오르덴 첫 처치 보상, 엔딩 창까지 초
 // 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 무기 강화 주문서). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };
 export const ENGRAVE_N: Record<string, [string, string]> = { knight: ['막기 각인', '12% 확률로 받는 피해 절반'], archer: ['바람 각인', '이동 +8% · 공격 속도 +6%'], mage: ['마도서 각인', '마나 회복 +40% · 스킬 재사용 −10%'], lord: ['왕권 각인', '공격 +4% · 지휘의 함성 +5초'] };
-export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
+export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지
 export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
 export const RIFT = { perDay: 2, time: 120, alive: 4, atk: .6, refill: 2, rewMin: 5 };

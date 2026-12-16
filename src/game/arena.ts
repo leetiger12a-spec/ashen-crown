@@ -34,6 +34,7 @@ function startFloor(f: number) {
   hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${TOWER.time}초 안에 모두 쓰러뜨려라${f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
 }
 function clearFloor() {
+  hooks.event('tower');   // 28 일일 미션
   const f = AR.floor, first = f > P.tower.best;
   if (first) {
     P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) { P.inv[sc] = (P.inv[sc] || 0) + 1; P.inv[CPOT[P.cls]] = (P.inv[CPOT[P.cls]] || 0) + 1; }   // 14c: 5층마다 직업 물약 1개
@@ -56,6 +57,7 @@ export function enterRift(): boolean {
 }
 function riftFill() { let i = 0; while (alive() < RIFT.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); } }
 function riftEnd() {
+  hooks.event('rift');   // 28 일일 미션
   const r = riftReward(AR.lv, AR.kills); P.gold += r.gold; gainXp(r.xp);
   const pot = AR.kills >= riftPar(AR.lv); if (pot) P.inv.haste = (P.inv.haste || 0) + 1;   // 14c: 기준 처치 달성 시 잿바람 물약 1개
   hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드${pot ? ' · 잿바람 물약 1개' : ''}`, '#ffd27a'); save();
@@ -78,6 +80,7 @@ export function enterHard(k: string): boolean {
   hooks.msg(`강화 ${MD[k].n} (Lv ${AR.lv}) — ${HARD.time}초 안에 쓰러뜨려라${hardDone(k) ? ' (오늘 보상은 이미 받음)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
 }
 function hardWin() {
+  hooks.event('hard');   // 28 일일 미션
   const k = AR.keys[0]; hardReset();
   if (!P.hard.done[k]) {
     P.hard.done[k] = true; const first = !P.hard.clr[k]; P.hard.clr[k] = true;

@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -54,7 +54,20 @@ function mission(id: string) {
   const was = P.daily.prog[id] || 0; P.daily.prog[id] = was + 1;
   if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
 }
-export const missionReady = () => { dailyReset(); return MISSIONS.filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };
+/* ---------- 29 몬스터 도감 ---------- */
+export const dexTiers = (k: string) => MD[k].boss ? DEX.boss : DEX.tiers;
+export function dexReward(k: string, t: number): Reward {
+  const items: Record<string, number> = t === 0 ? { red: 10 } : t === 1 ? { [MD[k].lv % 2 ? 'sw' : 'sa']: 1 } : { [MD[k].lv % 2 ? 'bsw' : 'bsa']: 1 };
+  return { gold: Math.round(MD[k].lv * DEX.gold * DEX.mul[t]), items };
+}
+export const dexCan = (k: string) => { const t = P.dexG[k] || 0; return t < 3 && (P.dex[k] || 0) >= dexTiers(k)[t]; };
+export const dexReady = () => Object.keys(MD).filter(dexCan).length;
+export function claimDex(k: string) {
+  if (!dexCan(k)) return; const t = P.dexG[k] || 0, r = dexReward(k, t);
+  P.dexG[k] = t + 1; give(r); hooks.msg(`도감 ${MD[k].n} ${t + 1}단계: ${rewardText(r)}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
+}
+export const missionOpen = () => MISSIONS.filter(m => P.lv >= (m.lv || 0));   // 28
+export const missionReady = () => { dailyReset(); return missionOpen().filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };
 export function claimMission(id: string) {
   dailyReset(); const m = MISSIONS.find(x => x.id === id)!;
   if ((P.daily.prog[id] || 0) < m.c || P.daily.got[id]) return;
@@ -125,7 +138,7 @@ export const bountyNext = () => { bountyReset(); return P.bounty.list.findIndex(
 export const bountyReady = () => { bountyReset(); return P.bounty.list.filter(b => b.p >= b.c && !b.got).length; };
 export function claimBounty(i: number) {
   bountyReset(); const b = P.bounty.list[i]; if (!b || b.got || b.p < b.c) return;
-  const r = bountyRewardOf(i); b.got = true; P.bounty.n++;
+  const r = bountyRewardOf(i); b.got = true; P.bounty.n++; mission('bounty');
   P.gold += r.gold; P.inv[r.item] = (P.inv[r.item] || 0) + 1; gainXp(r.xp);
   hooks.msg(`토벌 의뢰 완료: ${MD[b.k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · ${IT[r.item].n}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
 }
@@ -155,7 +168,7 @@ export function initProgress() {
   hooks.event = (k, key) => {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);
-    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant') mission(k);
+    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant' || k === 'tower' || k === 'rift' || k === 'hard') mission(k);
     if (k === 'kill' && key) bountyKill(key);
     if (questDone()) later(.4, claimQuest);   // 자동 완료
     hooks.dirty();
