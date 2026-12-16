@@ -259,6 +259,55 @@ test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 
   await page.context().close();
 });
 
+test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마나 보호막·유성우', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 70, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const ids = S.mySkills().map((s: any) => s.id);
+    const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss && ['stgob', 'spark', 'stgol'].includes(m.key)).slice(0, 6);
+    const m0 = mobs[0]; mobs.forEach((m: any, i: number) => { m.x = m0.x + (i % 3) * .6; m.y = m0.y + Math.floor(i / 3) * .6; m.sx = m.x; m.sy = m.y; m.hp = m.mhp; });
+    P.x = m0.x + 3; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999;
+    const hp0 = mobs.reduce((a: number, m: any) => a + m.hp, 0), chain = S.useSkill('chain');
+    for (let t = 0; t < 1.5; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const hit = mobs.filter((m: any) => m.hp < m.mhp || m.dead).length;
+    P.scd = {}; P.mp = 9999; const storm = S.useSkill('storm');
+    for (let t = 0; t < 1.5; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const hp1 = mobs.reduce((a: number, m: any) => a + (m.dead ? 0 : m.hp), 0);
+    P.scd = {}; P.mp = 9999; const near = S.mons.find((m: any) => !m.dead && m.key === 'stgob'); P.x = near.x + .8; P.y = near.y; const x0 = P.x, y0 = P.y;
+    const blink = S.useSkill('blink'), moved = Math.hypot(P.x - x0, P.y - y0), inv = P.bufs.blink > 0;
+    P.scd = {}; P.mp = 9999; const sh = S.useSkill('mshield'), msh = P.bufs.msh > 0;
+    return { ids, chain, hit, storm, dmg: hp0 - hp1, blink, moved, inv, sh, msh };
+  });
+  assert.deepEqual(r.ids.slice(5), ['chain', 'blink', 'mshield', 'storm'], '고레벨 스킬 4개');
+  assert.ok(r.chain && r.hit >= 3, `번개 사슬 여러 마리 (${r.hit})`); assert.ok(r.storm && r.dmg > 0, '유성우 피해');
+  assert.ok(r.blink && r.moved > 1 && r.inv, `순간 이동 ${r.blink} ${r.moved.toFixed(1)}칸 + 무적 ${r.inv}`); assert.ok(r.sh && r.msh, '마나 보호막');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('22 기사·엘프·군주 고레벨 스킬: 새 스킬 3개씩 쓰이고 수호는 버프가 걸린다', async () => {
+  for (const [cls, ids] of [['knight', ['quake', 'guard', 'judge']], ['archer', ['gust', 'evade', 'starrain']], ['lord', ['march', 'aegis', 'crown']]] as const) {
+    const { page, errs } = await open(b, saveOf({ cls, lv: 70, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+    const r = await page.evaluate((ids) => {
+      const { S } = (window as any).__game, P = S.P;
+      for (let t = 0; t < 1; t += .05) S.update(.05);
+      const mobs = S.mons.filter((m: any) => !m.dead && ['stgob', 'spark', 'stgol'].includes(m.key)).slice(0, 4);
+      const m0 = mobs[0]; mobs.forEach((m: any, i: number) => { m.x = m0.x + (i % 2) * .5; m.y = m0.y + Math.floor(i / 2) * .5; m.sx = m.x; m.sy = m.y; });
+      const out: boolean[] = [];
+      for (const id of ids) {
+        P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0.dead ? mobs.find((m: any) => !m.dead) : m0; P.scd = {}; P.mp = 9999; P.hp = S.maxHp();
+        out.push(S.useSkill(id)); for (let t = 0; t < 1.2; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+      }
+      return { out, own: S.mySkills().slice(-3).map((s: any) => s.id), grd: P.bufs.grd > 0 };
+    }, ids as unknown as string[]);
+    assert.deepEqual(r.own, ids, `${cls} 새 스킬`); assert.deepEqual(r.out, [true, true, true], `${cls} 모두 사용`);
+    if (cls !== 'archer') assert.ok(r.grd, `${cls} 수호 버프`);
+    assert.deepEqual(errs, []);
+    await page.context().close();
+  }
+});
+
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
