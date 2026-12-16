@@ -86,6 +86,9 @@ export const COLS: ColDef[] = [
   // ---- 20 6장에서 추가
   { n: '공허의 메아리', req: [['ring8', 0], ['neck8', 0]], b: { atk: 9, hp: 130 } },
   { n: '별 없는 밤', req: [['voidb', 0], ['voidp', 0]], b: { atk: 14, def: 7, hp: 140 } },
+  // ---- 21 7장에서 추가
+  { n: '사막의 별', req: [['ring9', 0], ['neck9', 0]], b: { atk: 10, hp: 150 } },
+  { n: '여제의 유산', req: [['starb', 0], ['starp', 0]], b: { atk: 16, def: 8, hp: 160 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -98,6 +101,7 @@ export const SETS: SetDef[] = [
   { id: 'rime', n: '서리', pieces: ['rimeb', 'rimep', 'ring6', 'neck6'], b2: { atk: 12, def: 5, hp: 100 }, b4: { atk: 24, def: 11, hp: 220 } },
   { id: 'storm', n: '폭풍', pieces: ['stormb', 'stormp', 'ring7', 'neck7'], b2: { atk: 14, def: 6, hp: 120 }, b4: { atk: 28, def: 13, hp: 260 } },
   { id: 'void', n: '공허', pieces: ['voidb', 'voidp', 'ring8', 'neck8'], b2: { atk: 16, def: 7, hp: 140 }, b4: { atk: 32, def: 15, hp: 300 } },
+  { id: 'star', n: '별빛', pieces: ['starb', 'starp', 'ring9', 'neck9'], b2: { atk: 18, def: 8, hp: 160 }, b4: { atk: 36, def: 17, hp: 340 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -158,6 +162,14 @@ export const QUESTS: QuestDef[] = [
   { n: '성소의 기사단', k: 'kill', t: 'vknight', c: 15, d: '공허의 성소의 공허 기사 처치', r: { xp: 450000, gear: { id: 'voidp', g: 1 } } },
   { n: '마지막 예언', k: 'kill', t: 'oracle', c: 15, d: '공허 예언자 처치', r: { xp: 500000, items: { bsw: 1, bsa: 1 } } },
   { n: '별을 삼킨 용', k: 'kill', t: 'nyx', c: 1, d: '공허의 성소의 공허룡 녹스 처치', r: { xp: 770000, gear: { id: 'voidb', g: 2 } } },
+  // ---- 21 7장 유리 사막
+  { n: '흩어진 별빛', k: 'level', c: 80, d: '레벨 80 달성 (녹스 공터 동쪽 포털 "유리 사막으로")', r: { items: { red: 80, blue: 70 } } },
+  { n: '유리 뼈', k: 'kill', t: 'glskel', c: 20, d: '유리 사막의 유리 해골 처치', r: { xp: 380000, gear: { id: 'ring9', g: 0 } } },
+  { n: '빛을 먹는 것', k: 'kill', t: 'crystal', c: 15, d: '수정 거머리 처치', r: { xp: 440000, items: { sa: 3 } } },
+  { n: '사막의 신기루', k: 'kill', t: 'mirage', c: 15, d: '신기루 방랑자 처치', r: { xp: 500000, items: { sw: 3 } } },
+  { n: '신전의 파수꾼', k: 'kill', t: 'starkn', c: 15, d: '별빛 신전의 별빛 기사 처치', r: { xp: 560000, gear: { id: 'starp', g: 1 } } },
+  { n: '별자리를 읽는 자', k: 'kill', t: 'astro', c: 15, d: '별의 점성술사 처치', r: { xp: 620000, items: { bsw: 1, bsa: 1 } } },
+  { n: '별의 여제', k: 'kill', t: 'elion', c: 1, d: '별빛 신전의 별의 여제 엘리온 처치', r: { xp: 990000, gear: { id: 'starb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }
@@ -209,6 +221,7 @@ export const ACH: AchDef[] = [
   { id: 'bt10', n: '의뢰 해결사 · 토벌 의뢰 10개', k: 'bty', c: 10, r: { gold: 5000, items: { haste2: 2 } } },
   { id: 'bt50', n: '잿빛 왕관의 해결사 · 토벌 의뢰 50개', k: 'bty', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'l80', n: '공허를 건넌 자 · Lv 80', k: 'lv', c: 80, r: { gold: 150000, items: { bsw: 2, bsa: 2 } } },
+  { id: 'l90', n: '별을 되찾은 자 · Lv 90', k: 'lv', c: 90, r: { gold: 220000, items: { bsw: 3, bsa: 3 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

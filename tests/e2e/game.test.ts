@@ -283,6 +283,30 @@ test('20 아우렐까지 끝낸 저장본(Lv 75)은 6장 첫 사냥 퀘스트로
   await page.context().close();
 });
 
+test('7장: 녹스 공터 포털로 유리 사막에 들어가고, 엘리온 30초 전투(별빛 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 88, wep: { id: 'voidb', e: 8, g: 2 }, arm: { id: 'starp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '유리 사막으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'elion'), all = ['glskel', 'crystal', 'mirage', 'starkn', 'astro'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'starkn'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 440, `7장 도착 y=${r.inY}`); assert.equal(r.zone, 17);
+  assert.ok(r.all, '7장 몬스터 5종 배치'); assert.ok(r.hit, '엘리온에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '별빛 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('21 녹스까지 끝낸 저장본(Lv 85)은 7장 첫 사냥 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 85, q: { i: 49, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '유리 뼈', `7장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('물의 사제: 4칸 떨어진 주인공에게 멈춰 서서 물 화살을 쏘고 맞으면 피해', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 38, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: 0, ret: false } }));
   const r = await page.evaluate(() => {
@@ -425,9 +449,9 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
   await page.evaluate(async () => {
     const { A } = (window as any).__game;
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
-    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx'];
+    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
-    for (let z = 0; z < 17; z++) A.setZone(z);
+    for (let z = 0; z < 19; z++) A.setZone(z);
   });
   assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
   assert.deepEqual(errs, []);
@@ -695,7 +719,7 @@ test('16 모든 퀘스트 뒤: 퀘스트 카드가 오늘의 토벌 의뢰를 �
     for (let t = 0; t < 2; t += .05) S.update(.05);
     const next = S.hooks.plan()?.key, k1 = P.bounty.list[1].k;
     for (const b of P.bounty.list) b.p = b.c;   // 의뢰를 다 끝내면 현상금 보스로
-    const boss = S.hooks.plan()?.key, bossOk = !!S.MD?.[boss]?.boss || ['wyrm', 'lich', 'queen', 'ignar', 'halv', 'aurel', 'nyx'].includes(boss);
+    const boss = S.hooks.plan()?.key, bossOk = !!S.MD?.[boss]?.boss || ['wyrm', 'lich', 'queen', 'ignar', 'halv', 'aurel', 'nyx', 'elion'].includes(boss);
     S.hooks.event('kill', boss); const boss2 = S.hooks.plan()?.key;
     return { none, card, auto, plan, k0: b0.k, got: b0.got, n: P.bounty.n - n0, next, k1, boss, bossOk, boss2 };
   });
