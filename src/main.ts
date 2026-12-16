@@ -134,8 +134,15 @@ function renderPanel() {
   }
   if (pmode === 'mission') {
     const ar = G.attendReady(), day = P.att.day % 7, t = tab || 'mis', an = G.achReady();
-    h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : '일일 미션 · 출석'}</h2>${X}</div>
-    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button></div>`;
+    h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : t === 'hunt' ? '사냥터 안내' : '일일 미션 · 출석'}</h2>${X}</div>
+    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
+    if (t === 'hunt') {   // 26 사냥터 안내
+      const hs = S.huntZones();
+      h += `<p class="st">추천: 몬스터 레벨 −2 ~ +4. 고르면 그곳까지 가서 자동 사냥(퀘스트 카드 자동 이동을 누르면 퀘스트가 먼저)</p><ul>${hs.map(x => {
+        const fit = S.hzFit(x), on = P.hz === x.z;
+        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small>Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}`, x.keys.map(k => MD[k].n).join(' · '), on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 ? 'disabled' : ''}>여기서 사냥</button>`);
+      }).join('')}</ul>`;
+    }
     if (t === 'chal') {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       h += `<div class="mcol"><div>
@@ -168,7 +175,7 @@ function renderPanel() {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${G.rewardText(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul>`;
-    else h += `<div class="mcol"><div>
+    else if (t !== 'hunt') h += `<div class="mcol"><div>
     <h3>출석 보상 (7일 주기 · 누적 ${P.att.day}일)</h3>
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${G.rewardText(r)}</div>`).join('')}</div>
     <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 출석 보상 받기` : '오늘 출석 완료 · 내일 다시'}</button></div><div>
@@ -249,6 +256,7 @@ function act(a: string, v?: string) {
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'engr') S.engrave();
+  else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
   else if (a === 'petTog') PE.petToggle();
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }

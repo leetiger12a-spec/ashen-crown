@@ -41,14 +41,15 @@ export const P = {
   opt: { hp: .5, ret: true, lowFx: false, haste: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
-  hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
+  hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, bufs: {} as Bufs, slowT: 0,
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'hz', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -444,7 +445,7 @@ function autoHunt(dt: number) {
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
-  const plan = P.qAuto ? hooks.plan() : null;
+  const plan = P.qAuto ? hooks.plan() : P.hz ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { if (!P.path.length) { const zp = ZONE_POINT[plan.z]; setPath(zp.x, zp.y); } return; }
   const want = plan?.k === 'kill' ? plan.key : null;
@@ -481,6 +482,21 @@ function autoHunt(dt: number) {
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) { idleN = 0; return; } }
   // 막힌 구석에 갇혀 3초 넘게 아무것도 못 하면 길이 이어진 칸으로 빠져나옴
   if (++idleN >= 10) { idleN = 0; unstick(true); }
+}
+// 26 사냥터 안내: 구역별 몬스터 레벨 폭(보스·도전 전장 제외)
+export function huntZones(): { z: number; lo: number; hi: number; keys: string[] }[] {
+  const out: Record<number, { z: number; lo: number; hi: number; keys: string[] }> = {};
+  for (const [k, d] of Object.entries(MD)) { if (d.boss || !d.z || d.z === 8) continue; const o = out[d.z] ??= { z: d.z, lo: 999, hi: 0, keys: [] }; o.lo = Math.min(o.lo, d.lv); o.hi = Math.max(o.hi, d.lv); o.keys.push(k); }
+  return Object.values(out).sort((a, b) => a.lo - b.lo || a.z - b.z);
+}
+export const hzFit = (h: { lo: number; hi: number }) => P.lv >= h.lo - 2 && P.lv <= h.hi + 4;   // 추천: 몬스터 레벨 −2 ~ +4
+function hzPlan(): { k: 'zone'; z: number } | { k: 'kill'; key: string } | null {
+  if (zoneOf(P.x, P.y) === P.hz) return { k: 'zone', z: P.hz };
+  const h = huntZones().find(x => x.z === P.hz); if (!h) return null;
+  const key = h.keys.sort((a, b) => MD[a].lv - MD[b].lv)[0]; return { k: 'kill', key };   // 가는 길은 퀘스트 이동(포털 넘기)을 그대로 씀
+}
+export function setHunt(z: number) {
+  P.hz = z; if (z) { P.qAuto = false; if (!P.auto) toggleAuto(); hooks.msg(`사냥터를 정했다: 그곳으로 가서 자동 사냥한다.`, '#4fd1a5'); } hooks.dirty(); save();
 }
 export function toggleAuto() { P.auto = !P.auto; if (P.auto && zoneOf(P.x, P.y) > 0) anchor = { x: P.x, y: P.y }; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
 export function startQuestAuto() { P.auto = true; P.qAuto = true; P.autoT = 0; P.tgt = null; P.path = []; hooks.msg('퀘스트 자동 진행 시작', '#ffd27a'); hooks.dirty(); }
