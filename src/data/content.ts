@@ -102,6 +102,9 @@ export const COLS: ColDef[] = [
   // ---- 21 7장에서 추가
   { n: '사막의 별', req: [['ring9', 0], ['neck9', 0]], b: { atk: 10, hp: 150 } },
   { n: '여제의 유산', req: [['starb', 0], ['starp', 0]], b: { atk: 16, def: 8, hp: 160 } },
+  // ---- 23 8장에서 추가
+  { n: '근원의 불씨', req: [['ring10', 0], ['neck10', 0]], b: { atk: 11, hp: 170 } },
+  { n: '첫 왕의 유산', req: [['originb', 0], ['originp', 0]], b: { atk: 18, def: 9, hp: 180 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -115,6 +118,7 @@ export const SETS: SetDef[] = [
   { id: 'storm', n: '폭풍', pieces: ['stormb', 'stormp', 'ring7', 'neck7'], b2: { atk: 14, def: 6, hp: 120 }, b4: { atk: 28, def: 13, hp: 260 } },
   { id: 'void', n: '공허', pieces: ['voidb', 'voidp', 'ring8', 'neck8'], b2: { atk: 16, def: 7, hp: 140 }, b4: { atk: 32, def: 15, hp: 300 } },
   { id: 'star', n: '별빛', pieces: ['starb', 'starp', 'ring9', 'neck9'], b2: { atk: 18, def: 8, hp: 160 }, b4: { atk: 36, def: 17, hp: 340 } },
+  { id: 'origin', n: '근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -183,6 +187,14 @@ export const QUESTS: QuestDef[] = [
   { n: '신전의 파수꾼', k: 'kill', t: 'starkn', c: 15, d: '별빛 신전의 별빛 기사 처치', r: { xp: 560000, gear: { id: 'starp', g: 1 } } },
   { n: '별자리를 읽는 자', k: 'kill', t: 'astro', c: 15, d: '별의 점성술사 처치', r: { xp: 620000, items: { bsw: 1, bsa: 1 } } },
   { n: '별의 여제', k: 'kill', t: 'elion', c: 1, d: '별빛 신전의 별의 여제 엘리온 처치', r: { xp: 990000, gear: { id: 'starb', g: 2 } } },
+  // ---- 23 8장 잿하늘 고원 (2부 마지막 장)
+  { n: '잿하늘의 부름', k: 'level', c: 90, d: '레벨 90 달성 (엘리온 공터 동쪽 포털 "잿하늘 고원으로")', r: { items: { red: 90, blue: 80 } } },
+  { n: '재날개', k: 'kill', t: 'ashwg', c: 20, d: '잿하늘 고원의 재날개 박쥐 처치', r: { xp: 470000, gear: { id: 'ring10', g: 0 } } },
+  { n: '꺼지지 않는 불씨', k: 'kill', t: 'cinder', c: 15, d: '잿불 정령 처치', r: { xp: 540000, items: { sa: 3 } } },
+  { n: '재로 된 거인', k: 'kill', t: 'husk', c: 15, d: '잿빛 거인 처치', r: { xp: 615000, items: { sw: 3 } } },
+  { n: '제단의 문지기', k: 'kill', t: 'crowng', c: 15, d: '근원의 제단의 왕관 수호병 처치', r: { xp: 690000, gear: { id: 'originp', g: 1 } } },
+  { n: '마지막 예언', k: 'kill', t: 'seer', c: 15, d: '근원의 예언자 처치', r: { xp: 760000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 번째 왕', k: 'kill', t: 'orden', c: 1, d: '근원의 제단의 근원의 왕 오르덴 처치', r: { xp: 1220000, gear: { id: 'originb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward }
@@ -235,6 +247,7 @@ export const ACH: AchDef[] = [
   { id: 'bt50', n: '잿빛 왕관의 해결사 · 토벌 의뢰 50개', k: 'bty', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'l80', n: '공허를 건넌 자 · Lv 80', k: 'lv', c: 80, r: { gold: 150000, items: { bsw: 2, bsa: 2 } } },
   { id: 'l90', n: '별을 되찾은 자 · Lv 90', k: 'lv', c: 90, r: { gold: 220000, items: { bsw: 3, bsa: 3 } } },
+  { id: 'l100', n: '근원에 닿은 자 · Lv 100', k: 'lv', c: 100, r: { gold: 300000, items: { bsw: 5, bsa: 5 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
