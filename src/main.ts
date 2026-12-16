@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -130,7 +130,7 @@ function renderPanel() {
   if (pmode === 'mission') {
     const ar = G.attendReady(), day = P.att.day % 7, t = tab || 'mis', an = G.achReady();
     h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : '일일 미션 · 출석'}</h2>${X}</div>
-    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() ? `<em>${AR.riftLeft() + G.bountyReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button></div>`;
+    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button></div>`;
     if (t === 'chal') {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       h += `<div class="mcol"><div>
@@ -152,6 +152,12 @@ function renderPanel() {
       <p>오늘 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치 + 강화 주문서 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없음.</p>
       <ul>${bosses.map(k => { const got = P.bounty.boss[k], ok = G.bossBountyOk(k), r = bountyReward(MD[k].lv, BOUNTY.boss);
         return `<li class="${got ? 'got' : ''}"><div><b>${MD[k].n}</b> <small style="display:inline">Lv ${MD[k].lv}</small><small>${got ? '오늘 받음' : ok ? `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드` : '레벨 차이로 현상금 없음'}</small></div></li>`; }).join('')}</ul></div></div>`;
+      const hl = AR.hardList();
+      h += `<div class="mcol"><div style="flex:1">
+      <h3>보스 하드 모드 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}</h3>
+      <p>한 번 잡은 보스의 강화판(레벨 +${HARD.lv}, 체력 ×${HARD.hp}, 공격 ×${HARD.atk})과 ${HARD.time}초 안에 싸운다. 보스마다 하루 1번 사냥 ${HARD.rewMin}분어치 + 축복받은 주문서(실패해도 증발 안 함), 첫 돌파는 1장 더.</p>
+      <ul>${hl.length ? hl.map(k => { const d = AR.hardDef(k), r = AR.hardReward(k), dn = AR.hardDone(k);
+        return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파함' : ''}</small><small>${dn ? '오늘 받음 (보상 없이 연습 가능)' : `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>`; }).join('') : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
     }
     else if (t === 'ach') h += `<ul>${[...ACH].sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
@@ -239,6 +245,7 @@ function act(a: string, v?: string) {
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'petUp') PE.petUp();
   else if (a === 'petTog') PE.petToggle();
+  else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }
@@ -345,7 +352,7 @@ function hud() {
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
-  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
+  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
 }

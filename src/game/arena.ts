@@ -1,11 +1,11 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, type MonDef } from '../data/defs';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar } from '../data/balance';
+import { TOWER, RIFT, HARD, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp } from './state';
 import { today } from './progress';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -37,7 +37,7 @@ function clearFloor() {
   const f = AR.floor, first = f > P.tower.best;
   if (first) {
     P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) { P.inv[sc] = (P.inv[sc] || 0) + 1; P.inv[CPOT[P.cls]] = (P.inv[CPOT[P.cls]] || 0) + 1; }   // 14c: 5층마다 직업 물약 1개
-    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${sc === 'sw' ? '무기' : '갑옷'} 강화 주문서 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}`, '#ffd27a');
+    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}`, '#ffd27a');
   } else hooks.msg(`${f}층 돌파 (이미 받은 보상)`, '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
   if (f >= TOWER.floors) { hooks.msg('잿불 첨탑 정상에 섰다!', '#ffb070'); leave(); return; }
@@ -61,13 +61,47 @@ function riftEnd() {
   hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드${pot ? ' · 잿바람 물약 1개' : ''}`, '#ffd27a'); save();
 }
 
+/* ---------- 18 보스 하드 모드 ---------- */
+const hardReset = () => { const t = today(); if (P.hard.date !== t) P.hard = { date: t, done: {}, clr: P.hard.clr || {} }; };
+/** 하드 모드로 도전할 수 있는 보스: 한 번이라도 잡은 보스, 레벨 순 */
+export const hardList = () => Object.keys(MD).filter(k => MD[k].boss && (P.bossK[k] || 0) > 0).sort((a, b) => MD[a].lv - MD[b].lv);
+export const hardDone = (k: string) => { hardReset(); return !!P.hard.done[k]; };
+export const hardReady = () => hardList().filter(k => !hardDone(k)).length;
+/** 강화판 보스 능력치 */
+export const hardDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + HARD.lv, hp: Math.round(d.hp * HARD.hp), atk: Math.round(d.atk * HARD.atk), def: Math.round(d.def * HARD.def), xp: Math.round(d.xp * HARD.hp), n: '강화 ' + d.n }; };
+export const hardReward = (k: string) => bountyReward(MD[k].lv + HARD.lv, HARD.rewMin);
+const hardScroll = (k: string) => Object.keys(MD).filter(x => MD[x].boss).indexOf(k) % 2 ? 'bsa' : 'bsw';
+export function enterHard(k: string): boolean {
+  if (inArena() || P.dead || !hardList().includes(k)) return false;
+  enter(); clearInst(); Object.assign(AR, { mode: 'hard', floor: 0, t: HARD.time, kills: 0, next: 0, lv: MD[k].lv + HARD.lv, keys: [k] });
+  addInst(k, hardDef(k), ARENA.x, ARENA.y - ARENA.ry * .45);
+  hooks.msg(`강화 ${MD[k].n} (Lv ${AR.lv}) — ${HARD.time}초 안에 쓰러뜨려라${hardDone(k) ? ' (오늘 보상은 이미 받음)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
+}
+function hardWin() {
+  const k = AR.keys[0]; hardReset();
+  if (!P.hard.done[k]) {
+    P.hard.done[k] = true; const first = !P.hard.clr[k]; P.hard.clr[k] = true;
+    const r = hardReward(k), sc = hardScroll(k); P.gold += r.gold; gainXp(r.xp); P.inv[sc] = (P.inv[sc] || 0) + 1;
+    if (first) { const o = sc === 'bsw' ? 'bsa' : 'bsw'; P.inv[o] = (P.inv[o] || 0) + 1; }
+    hooks.msg(`강화 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · ${IT[sc].n}${first ? ' · 첫 돌파 보너스 축복 주문서 1장' : ''}`, '#ffd27a');
+  } else hooks.msg(`강화 ${MD[k].n} 격파 (오늘 보상은 이미 받음)`, '#e8d6a8');
+  fx.push({ k: 'num', x: P.x, y: P.y, s: '강화 보스 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
+const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
+
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; clearInst(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) AR.kills++; }
 export function arenaTick(dt: number) {
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(`첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (AR.mode === 'hard') {
+    AR.t -= dt;
+    if (alive() === 0) { hardWin(); return; }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — 강화 ${MD[AR.keys[0]].n} 도전 실패`, '#ff8080'); leave(); }
+    return;
+  }
   if (AR.mode === 'tower') {
     if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) { P.hp = maxHp(); P.mp = maxMp(); startFloor(AR.floor + 1); } return; }
     AR.t -= dt;
