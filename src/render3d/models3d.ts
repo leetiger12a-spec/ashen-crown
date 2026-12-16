@@ -5,6 +5,7 @@
 export const RIGGED: Record<string, { h: number; lit?: number }> = {
   archer: { h: 1.86, lit: 1.7 },
   mage: { h: 1.86 },
+  lord: { h: 1.86 },
   // hookup: 여기 위에 추가
 };
 /** 이 직업·몬스터가 쓸 모델 파일 이름(없으면 대역) */
