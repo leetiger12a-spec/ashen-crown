@@ -617,6 +617,26 @@ test('저장 옮기기: 내보낸 코드를 다른 브라우저(새 저장)에 �
   assert.equal(await p2.evaluate(() => (window as any).__game.S.P.lv), 31, '불러온 캐릭터 레벨');
 });
 
+test('16 모든 퀘스트 뒤: 퀘스트 카드가 오늘의 토벌 의뢰를 보여 주고, 자동 진행이 의뢰 대상을 잡아 바로 보상을 받는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, q: { i: 999, c: 0 }, x: 15.5, y: 44.5 }));
+  const r = await page.evaluate(async () => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    await new Promise(res => setTimeout(res, 400));   // 화면 갱신
+    const none = G.quest() == null, card = document.getElementById('qN')!.textContent;
+    (document.querySelector('[data-a="qauto"]') as HTMLElement)?.click();
+    const auto = P.qAuto, plan = S.hooks.plan(), b0 = P.bounty.list[0];
+    const n0 = P.bounty.n; for (let i = 0; i < b0.c; i++) S.hooks.event('kill', b0.k);
+    for (let t = 0; t < 2; t += .05) S.update(.05);
+    return { none, card, auto, plan, k0: b0.k, got: b0.got, n: P.bounty.n - n0, next: S.hooks.plan()?.key, k1: P.bounty.list[1].k };
+  });
+  assert.ok(r.none, '퀘스트 없음'); assert.match(r.card || '', /^토벌 의뢰: /, `카드 ${r.card}`);
+  assert.ok(r.auto, '자동 진행 켜짐'); assert.deepEqual(r.plan, { k: 'kill', key: r.k0 });
+  assert.ok(r.got && r.n === 1, '자동으로 의뢰 보상'); assert.equal(r.next, r.k1, '다음 의뢰로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('16 이야기 뒤: 이그나르까지 끝낸 저장본이 4장 퀘스트로 이어지고, 토벌 의뢰·보스 현상금이 한 번씩 보상된다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 55, q: { i: 28, c: 0 }, x: 15.5, y: 44.5 }));
   const r = await page.evaluate(() => {
