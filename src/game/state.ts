@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, type Portal } from '../world/map';
@@ -60,11 +60,12 @@ export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) 
 export { need };
 IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
 const CRY = SK.find(s => s.id === 'cry')!.mul;
-export const atk = () => (P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats().atk;   // 군주 지휘의 함성
+export const engraved = () => !!P.wep?.c;   // 24 직업 각인
+export const atk = () => ((P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats().atk) * (P.cls === 'lord' && engraved() ? 1 + ENGRAVE.lord.atk : 1);   // 군주 지휘의 함성·왕권 각인
 /** 지금 속도 배율(14): 이동·공격·시전 */
 /** 14c 장비 1단 가속(질풍 반지·물결 목걸이) */
 export const gearHaste = () => SLOTS.some(k => P[k] && IT[P[k]!.id].haste);
-export const spd = () => speedOf(P.bufs, gearHaste(), P.slowT);
+export const spd = () => { const s = speedOf(P.bufs, gearHaste(), P.slowT); return P.cls === 'archer' && engraved() ? { ...s, mv: s.mv * ENGRAVE.elf.mv, as: s.as * ENGRAVE.elf.as } : s; };
 /** 갑옷 무게로 정한 이동 배율(15 설계서 3-3). 가속·둔화(spd().mv)와 곱한다 */
 export const armMv = () => armMove(P.arm?.id, P.cls);
 /** 근접 기본 공격 주기 배율: 단검 빠르게·대검 느리게, 한 번 피해에도 같은 배율을 곱해 초당 피해는 그대로(15 설계서 3-2) */
@@ -170,6 +171,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   dmgStat[src] = (dmgStat[src] || 0) + r.v;
   if (P.dead) return;
   if ((P.bufs.blink || 0) > 0) return;   // 순간 이동 직후 무적
+  if (P.cls === 'knight' && engraved() && Math.random() < ENGRAVE.block.p) { r = { ...r, v: Math.max(1, Math.round(r.v * ENGRAVE.block.cut)) }; fx.push({ k: 'num', x: P.x, y: P.y - .3, s: '막기', c: '#ffe08a' }); }   // 막기 각인
   if ((P.bufs.grd || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - GUARD))) };   // 기사·군주 수호
   if ((P.bufs.msh || 0) > 0) { const c = Math.min(Math.round(r.v * MSHIELD), Math.floor(P.mp)); P.mp -= c; r = { ...r, v: r.v - c }; }   // 마나 보호막
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
@@ -230,7 +232,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
-  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur!); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' ? sk.col : '#ff8a6a', big: true }); }
+  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? ENGRAVE.lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' ? sk.col : '#ff8a6a', big: true }); }
   else if (sk.kind === 'blink') {   // 순간 이동·바람 피하기: 가장 가까운 적 반대쪽으로 길이 트인 만큼(최대 4칸) + 잠시 무적
     const e = nearestMon(6); let ux = 0, uy = 1;
     if (e) { const d = Math.max(.01, dist(P, e)); ux = (P.x - e.x) / d; uy = (P.y - e.y) / d; }
@@ -278,7 +280,7 @@ export function useSkill(id: string, quiet = false): boolean {
       }
     }
   }
-  P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
+  P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1) * (P.cls === 'mage' && engraved() ? ENGRAVE.mage.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
 }
 // 자동 시전: 회복(체력 50% 미만) → 범위기(적 2마리 이상) → 나머지 공격기(마나 여유 있을 때)
 function autoSkills() {
@@ -317,6 +319,14 @@ export function buy(id: string) {
 export function sell(i: number) {
   const x = P.gear[i]; if (!x) return;
   P.gold += sellVal(x); P.gear.splice(i, 1); hooks.msg(`${gn(x)} 판매 (+${sellVal(x)} 골드)`, '#e8c15a'); hooks.dirty(); save();
+}
+export function engrave(): boolean {   // 24 직업 각인: 지금 무기에 직업 옵션
+  const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; };
+  if (!P.wep) return no('무기가 없다.'); if (P.wep.c) return no('이미 각인한 무기다.');
+  if (P.gold < ENGRAVE.gold) return no(`골드가 부족하다 (${ENGRAVE.gold.toLocaleString()}).`);
+  if ((P.inv.sw || 0) < ENGRAVE.sw) return no(`무기 강화 주문서 ${ENGRAVE.sw}장이 필요하다.`);
+  P.gold -= ENGRAVE.gold; P.inv.sw -= ENGRAVE.sw; P.wep.c = 1;
+  fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); hooks.sfx('gear'); hooks.msg('무기에 직업 각인을 새겼다!', '#ffd27a'); hooks.dirty(); save(); return true;
 }
 export function equip(i: number) {
   const x = P.gear[i]; if (!x) return;
@@ -541,8 +551,9 @@ function upPlayer(dt: number) {
   regen += dt;
   if (regen >= 1) {
     regen = 0; const town = P.zone === 0;
-    if (P.cT <= 0 || town) { P.hp = Math.min(maxHp(), P.hp + maxHp() * (town ? .08 : .025)); P.mp = Math.min(maxMp(), P.mp + maxMp() * (town ? .1 : .04)); }
-    else P.mp = Math.min(maxMp(), P.mp + 1 + P.lv * .1);
+    const mk = P.cls === 'mage' && engraved() ? ENGRAVE.mage.mp : 1;   // 마도서 각인
+    if (P.cT <= 0 || town) { P.hp = Math.min(maxHp(), P.hp + maxHp() * (town ? .08 : .025)); P.mp = Math.min(maxMp(), P.mp + maxMp() * (town ? .1 : .04) * mk); }
+    else P.mp = Math.min(maxMp(), P.mp + (1 + P.lv * .1) * mk);
   }
 }
 function mvToward(m: Mon, tx: number, ty: number, s: number) {

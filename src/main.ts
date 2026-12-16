@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, MISSIONS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -56,6 +56,11 @@ const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</
 const X = '<button data-a="close">닫기</button>';
 
 // 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
+function engLine() {   // 24 직업 각인
+  const [n, d] = ENGRAVE_N[P.cls];
+  if (!P.wep) return '';
+  return P.wep.c ? `<p class="st" style="color:#ffd27a">${n}: ${d}</p>` : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
+}
 function setLine() {
   const n = S.setCount(), fx = (b: { atk?: number; def?: number; hp?: number }) => [b.atk && `공격 +${b.atk}`, b.def && `방어 +${b.def}`, b.hp && `체력 +${b.hp}`].filter(Boolean).join(' ');
   const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
@@ -106,7 +111,7 @@ function renderPanel() {
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}
+      ${setLine()}${engLine()}
       <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length})</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, gstat(x), `<button data-a="eq" data-v="${i}">장착</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
@@ -243,6 +248,7 @@ function act(a: string, v?: string) {
   else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
+  else if (a === 'engr') S.engrave();
   else if (a === 'petUp') PE.petUp();
   else if (a === 'petTog') PE.petToggle();
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }

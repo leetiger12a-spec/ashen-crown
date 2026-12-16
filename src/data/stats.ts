@@ -4,7 +4,7 @@ import { IT, type SlotKind } from './defs.ts';
 import { COLS, GRADE, CLS, SETS, type ClsId } from './content.ts';
 import { HASTE } from './balance.ts';
 
-export interface Gear { id: string; e: number; g: number }
+export interface Gear { id: string; e: number; g: number; c?: number }   // c: 24 직업 각인(무기만)
 export type Equip = Partial<Record<SlotKind, Gear | null>>;
 export interface Bonus { atk: number; def: number; hp: number }
 export const SLOTS: SlotKind[] = ['wep', 'arm', 'ring', 'neck'];
@@ -49,7 +49,7 @@ export function gearValue(x: Gear): number {
 function gearValue0(x: Gear): number {
   const it = IT[x.id], m = GRADE[x.g || 0].m;
   switch (it.k) {
-    case 'wep': return it.atk! * m + x.e * 2;
+    case 'wep': return (it.atk! * m + x.e * 2) * (x.c ? 1.05 : 1);   // 각인한 무기는 조금 더 높게(자동 장착이 각인을 버리지 않게)
     case 'ring': return (it.atk || 0) * m;
     case 'arm': return it.def! * m + x.e * 1.5;
     case 'neck': return ((it.def || 0) * m) + (it.hp || 0) * m / 20;
@@ -58,7 +58,7 @@ function gearValue0(x: Gear): number {
 }
 /** 장비 한 줄 설명 */
 export function gearText(x: Gear): string {
-  return gearText0(x) + (IT[x.id].haste ? ' · 가속' : '');
+  return gearText0(x) + (IT[x.id].haste ? ' · 가속' : '') + (x.c ? ' · 각인' : '');
 }
 function gearText0(x: Gear): string {
   const it = IT[x.id], m = GRADE[x.g || 0].m, r = (v: number) => +v.toFixed(1);
