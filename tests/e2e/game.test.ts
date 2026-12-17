@@ -1069,3 +1069,25 @@ test('16 이야기 뒤: 이그나르까지 끝낸 저장본이 4장 퀘스트로
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 축복 주문서 2장씩, 다음 주 초기화', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, bossK: { halv: 1, aurel: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const k = AR.raidBoss(), ready0 = AR.raidReady();
+    const ok = AR.enterRaid(), mode = AR.AR.mode, boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === k), hp = boss?.mhp, want = 18000 * 3;
+    boss.hp = 1; P.tgt = boss; P.auto = true; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const won = P.raid.done, bsw = P.inv.bsw, bsa = P.inv.bsa, back = AR.AR.mode, ready1 = AR.raidReady();
+    AR.enterRaid(); const b2 = S.mons.find((m: any) => m.inst && !m.dead && m.key === k); b2.hp = 1; P.tgt = b2; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const bsw2 = P.inv.bsw; P.raid.wk = '0'; const ready2 = AR.raidReady();
+    const w1 = AR.weekKey(new Date(2026, 11, 14)), w2 = AR.weekKey(new Date(2026, 11, 20)), w3 = AR.weekKey(new Date(2026, 11, 21));
+    return { k, ready0, ok, mode, hp, want, won, bsw, bsa, back, ready1, bsw2, ready2, n: P.raid.n, sameWeek: w1 === w2, nextWeek: w3 !== w2 };
+  });
+  assert.equal(r.k, 'aurel', '가장 높은 보스'); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'raid', '입장'); assert.equal(r.hp, r.want, '체력 3배');
+  assert.ok(r.won && r.back === '', '이기면 보상 받고 나옴'); assert.equal(r.bsw, 2); assert.equal(r.bsa, 2); assert.equal(r.ready1, 0);
+  assert.equal(r.bsw2, 2, '같은 주 두 번째는 보상 없음'); assert.equal(r.n, 1); assert.equal(r.ready2, 1, '다음 주 초기화');
+  assert.ok(r.sameWeek && r.nextWeek, '월요일(12-14)~일요일(12-20) 같은 주, 12-21 월요일 새 주');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
