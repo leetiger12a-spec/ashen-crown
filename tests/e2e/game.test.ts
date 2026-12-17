@@ -1120,7 +1120,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 12, '보스 12구간(11장 포함)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 13, '보스 13구간(12장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1167,3 +1167,48 @@ test('47 아샤라까지 끝낸 저장본(Lv 120)은 11장 퀘스트로 이어�
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('12장: 리엘 공터 포털로 빛바랜 성벽 길에 들어가고, 솔렌 30초 전투(근위병 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 138, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '빛바랜 성벽 길로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'solen'), all = ['lightb', 'sunw', 'brgol', 'dawng', 'sunpr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'dawng'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 740, `12장 도착 y=${r.inY}`); assert.equal(r.zone, 27);
+  assert.ok(r.all, '12장 몬스터 5종 배치'); assert.ok(r.hit, '솔렌에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '근위병 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, gold: 0, inv: { red: 50 }, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const kill = () => page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'solen');
+    if (q.dead) { q.dead = false; q.hp = q.mhp; q.die = 0; }
+    P.x = q.x - 2; P.y = q.y - 2; q.hp = 1; P.tgt = q; P.auto = true;
+    for (let t = 0; t < 8 && !q.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { dead: q.dead, end4: P.end4, gold: P.gold, bsw: P.inv.bsw || 0 };
+  });
+  const r1 = await kill();
+  assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `축복 주문서 ${r1.bsw}`);
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000 });
+  const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
+  assert.equal(end4, 2, '엔딩 본 뒤 2');
+  const r2 = await kill();
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('48 리엘까지 끝낸 저장본(Lv 130)은 12장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 130, q: { i: 84, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '빛에 홀린 날개', `12장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+

@@ -278,5 +278,21 @@
 "neck13": [
 "neck",
 "#ffe8a8"
+],
+"sunb": [
+"wep",
+"#ffd060"
+],
+"sunp": [
+"arm",
+"#f0d890"
+],
+"ring14": [
+"ring",
+"#ffd060"
+],
+"neck14": [
+"neck",
+"#ffd060"
 ]
 }

@@ -118,6 +118,9 @@ export const COLS: ColDef[] = [
   // ---- 47 11장에서 추가
   { n: '정원의 불씨', req: [['ring13', 0], ['neck13', 0]], b: { atk: 14, hp: 230 } },
   { n: '새벽의 맹세', req: [['dawnb', 0], ['dawnp', 0]], b: { atk: 24, def: 12, hp: 240 } },
+  // ---- 48 12장에서 추가
+  { n: '성벽의 햇살', req: [['ring14', 0], ['neck14', 0]], b: { atk: 15, hp: 250 } },
+  { n: '여명의 계승', req: [['sunb', 0], ['sunp', 0]], b: { atk: 26, def: 13, hp: 260 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -135,6 +138,7 @@ export const SETS: SetDef[] = [
   { id: 'silent', n: '침묵', pieces: ['silentb', 'silentp', 'ring11', 'neck11'], b2: { atk: 22, def: 10, hp: 200 }, b4: { atk: 44, def: 21, hp: 420 } },
   { id: 'flame', n: '첫 불', pieces: ['flameb', 'flamep', 'ring12', 'neck12'], b2: { atk: 24, def: 11, hp: 220 }, b4: { atk: 48, def: 23, hp: 460 } },
   { id: 'dawn', n: '새벽', pieces: ['dawnb', 'dawnp', 'ring13', 'neck13'], b2: { atk: 26, def: 12, hp: 240 }, b4: { atk: 52, def: 25, hp: 500 } },
+  { id: 'sun', n: '여명', pieces: ['sunb', 'sunp', 'ring14', 'neck14'], b2: { atk: 28, def: 13, hp: 260 }, b4: { atk: 56, def: 27, hp: 540 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -235,6 +239,14 @@ export const QUESTS: QuestDef[] = [
   { n: '대성당의 문지기', k: 'kill', t: 'dawnk', c: 15, d: '새벽의 대성당의 새벽의 성기사 처치', r: { xp: 4400000, gear: { id: 'dawnp', g: 1 } } },
   { n: '끝나지 않는 성가', k: 'kill', t: 'choir', c: 15, d: '대성당 성가대 처치', r: { xp: 4800000, items: { bsw: 2, bsa: 2 } } },
   { n: '새벽의 사도', k: 'kill', t: 'riel', c: 1, d: '새벽의 대성당의 새벽의 사도 리엘 처치', r: { xp: 7000000, gear: { id: 'dawnb', g: 2 } } },
+  // ---- 48 12장 빛바랜 성벽 길 (3부 2막 마지막 장)
+  { n: '처음 울린 종', k: 'level', c: 130, d: '리엘이 흩어진 뒤 대성당의 종소리가 동쪽 성벽 길을 깨운다. 레벨 130 달성 (리엘 공터 동쪽 포털 "빛바랜 성벽 길로")', r: { items: { red: 130, blue: 120 } } },
+  { n: '빛에 홀린 날개', k: 'kill', t: 'lightb', c: 20, d: '빛바랜 성벽 길의 빛 박쥐 처치', r: { xp: 4000000, gear: { id: 'ring14', g: 0 } } },
+  { n: '햇살 속의 넋', k: 'kill', t: 'sunw', c: 15, d: '햇살 망령 처치', r: { xp: 4400000, items: { sa: 3 } } },
+  { n: '무너지지 않는 벽', k: 'kill', t: 'brgol', c: 15, d: '성벽 골렘 처치', r: { xp: 4800000, items: { sw: 3 } } },
+  { n: '왕좌의 근위대', k: 'kill', t: 'dawng', c: 15, d: '여명의 왕좌의 여명의 근위병 처치', r: { xp: 5300000, gear: { id: 'sunp', g: 1 } } },
+  { n: '태양을 부르는 노래', k: 'kill', t: 'sunpr', c: 15, d: '태양 사제 처치', r: { xp: 5800000, items: { bsw: 2, bsa: 2 } } },
+  { n: '여명의 군주', k: 'kill', t: 'solen', c: 1, d: '여명의 왕좌의 여명의 군주 솔렌 처치', r: { xp: 8400000, gear: { id: 'sunb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -306,6 +318,7 @@ export const ACH: AchDef[] = [
   { id: 'l110', n: '침묵을 넘은 자 · Lv 110', k: 'lv', c: 110, r: { gold: 400000, items: { bsw: 5, bsa: 5 } } },
   { id: 'l120', n: '첫 불을 본 자 · Lv 120', k: 'lv', c: 120, r: { gold: 500000, items: { bsw: 6, bsa: 6 } } },
   { id: 'l130', n: '새벽을 맞은 자 · Lv 130', k: 'lv', c: 130, r: { gold: 600000, items: { bsw: 7, bsa: 7 } } },
+  { id: 'l140', n: '여명을 넘은 자 · Lv 140', k: 'lv', c: 140, r: { gold: 700000, items: { bsw: 8, bsa: 8 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

@@ -15,7 +15,7 @@ const CRIT = 1.06;       // 치명타 10% × 1.6 평균 배율
 const g = (x: G): GearObj => ({ id: x[0], e: x[1], g: x[2] });
 
 // 장비 단계: 컬렉션 가정과 세트 판정에 쓴다
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14, sunb: 15, sunp: 15, ring14: 15, neck14: 15 };
 /** 그 단계 장비로 고급 이하로 만들 수 있는 컬렉션은 완료했다고 가정 (희귀 이상이 필요한 것은 제외) */
 function expectedCol(tier: number, withNew: boolean): string[] {
   const out: string[] = [];
@@ -114,7 +114,7 @@ for (const lv of [5, 10, 15, 20, 25]) {
 }
 
 console.log('\n## 보스 (기본 공격만, 장판·소환·스킬 제외)\n\n| 보스 | 직업 | Lv | 처치(초) | 보스 평타 초당 피해 | 물약 1개 회복 | 물약 없이 버팀(초) | 필요 물약(추정) |\n|---|---|---|---|---|---|---|---|');
-for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['nyx', 80, ['stormb', 8, 2], ['voidp', 5, 2]], ['elion', 90, ['voidb', 8, 2], ['starp', 5, 2]], ['orden', 100, ['starb', 8, 2], ['originp', 5, 2]], ['velas', 110, ['originb', 8, 2], ['silentp', 5, 2]], ['ashara', 120, ['silentb', 8, 2], ['flamep', 5, 2]], ['riel', 130, ['flameb', 8, 2], ['dawnp', 5, 2]]] as [string, number, G, G][]) {
+for (const [k, lv, w, a] of [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['nyx', 80, ['stormb', 8, 2], ['voidp', 5, 2]], ['elion', 90, ['voidb', 8, 2], ['starp', 5, 2]], ['orden', 100, ['starb', 8, 2], ['originp', 5, 2]], ['velas', 110, ['originb', 8, 2], ['silentp', 5, 2]], ['ashara', 120, ['silentb', 8, 2], ['flamep', 5, 2]], ['riel', 130, ['flameb', 8, 2], ['dawnp', 5, 2]], ['solen', 140, ['dawnb', 8, 2], ['sunp', 5, 2]]] as [string, number, G, G][]) {
   for (const c of Object.keys(CLS) as C[]) {
     const m = MD[k], s = calcStats(lv, c, { wep: g(w), arm: g(a) }, []), kk = CLS[c], hp = m.hp * (BOSS.hpMul[k] || 1);
     const ttk = hp / (Math.max(1, s.atk - m.def) * CRIT / kk.cd * (c === 'mage' ? BOSS.mageRes : 1)), inc = Math.max(1, m.atk - s.def) * CRIT / BOSS.melee[0] * (kk.range ? RANGED_HIT : 1);
@@ -320,4 +320,24 @@ for (const b of BAND11) {
 const real11 = tot11 / SIM_FACTOR, ok11 = Math.abs(real11 - T2) / T2 <= .15;
 console.log(`\nLv 120→130 (실측 보정 ÷${SIM_FACTOR}): ${(real11 / 60).toFixed(1)}시간 (목표 ${T2 / 60}시간 ±15%: ${ok11 ? '통과' : '미달'})\n`);
 
-if (process.argv.includes('--check') && !(okLv && okUp && okAcq && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 && ok8 && ok9 && ok10 && ok11)) process.exit(1);
+// ---- 48 12장: Lv 130→140 (빛바랜 성벽 길). 설계서 48-region12.md
+const BAND12: Band[] = [
+  { a: 130, b: 132, k: 'lightb', lv: 131, w: ['dawnb', 6, 2], ar: ['dawnp', 5, 2], acc: [['ring13', 0, 2], ['neck13', 0, 2]] },
+  { a: 132, b: 134, k: 'sunw', lv: 133, w: ['dawnb', 7, 2], ar: ['dawnp', 6, 2], acc: [['ring14', 0, 1], ['neck14', 0, 1]] },
+  { a: 134, b: 136, k: 'brgol', lv: 135, w: ['dawnb', 7, 2], ar: ['dawnp', 6, 2], acc: [['ring14', 0, 1], ['neck14', 0, 1]] },
+  { a: 136, b: 138, k: 'dawng', lv: 137, w: ['dawnb', 8, 2], ar: ['sunp', 4, 1], acc: [['ring14', 0, 1], ['neck14', 0, 1]] },
+  { a: 138, b: 140, k: 'sunpr', lv: 139, w: ['dawnb', 8, 2], ar: ['sunp', 5, 2], acc: [['ring14', 0, 2], ['neck14', 0, 2]] },
+];
+console.log('## 12장 레벨업 소요 (기사, 스킬 제외)\n');
+console.log('| 구간 | 사냥터 | 분당 경험치 | 필요 경험치 | 처치 초 | 받는 피해(체력%) | 소요 분 | 누적 시간 |');
+console.log('|---|---|---|---|---|---|---|---|');
+let tot12 = 0;
+for (const b of BAND12) {
+  const h = hunt('knight', b.k, b.lv, eqNew(b), expectedCol(bandTier(b), true)), nd = sumNeed(need, b.a, b.b);
+  tot12 += nd / h.xpMin;
+  console.log(`| ${b.a}→${b.b} | ${MD[b.k].n} | ${n(h.xpMin)} | ${n(nd)} | ${h.ttk.toFixed(1)} | ${(h.takenPct * 100).toFixed(0)}% | ${n(nd / h.xpMin)} | ${(tot12 / 60).toFixed(1)} |`);
+}
+const real12 = tot12 / SIM_FACTOR, ok12 = Math.abs(real12 - T2) / T2 <= .15;
+console.log(`\nLv 130→140 (실측 보정 ÷${SIM_FACTOR}): ${(real12 / 60).toFixed(1)}시간 (목표 ${T2 / 60}시간 ±15%: ${ok12 ? '통과' : '미달'})\n`);
+
+if (process.argv.includes('--check') && !(okLv && okUp && okAcq && ok2 && ok3 && ok4 && ok5 && ok6 && ok7 && ok8 && ok9 && ok10 && ok11 && ok12)) process.exit(1);
