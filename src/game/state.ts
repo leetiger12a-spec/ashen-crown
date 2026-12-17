@@ -14,7 +14,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
@@ -673,6 +673,11 @@ function bossSpecial(m: Mon, d: number, dt: number) {
       const a = i / 6 * Math.PI * 2, rr = i < 6 ? 2 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.5 + (i < 6 ? 0 : .25);
       hazards.push({ x, y, r: 1.1, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.1, t, c });
     }
+    return;
+  }
+  if (BOSS.slam.keys.includes(m.key) && (m.sl = (m.sl || 0) + 1) % BOSS.slam.every === 0) {   // 50 강타: 보스 둘레 넓은 경고 → 원 밖으로 피해야 함
+    const S = BOSS.slam; hooks.msg(`${m.d.n}이(가) 힘을 모은다! 멀리 피하라`, c); hooks.sfx('roar', 0, m.key);
+    hazards.push({ x: m.x, y: m.y, r: S.r, t: S.t, a: m.d.atk * S.mul * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x: m.x, y: m.y, r: S.r, t: S.t, c });
     return;
   }
   const n = lich ? 3 : 5;
