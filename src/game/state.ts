@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, type Portal } from '../world/map';
@@ -42,7 +42,7 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
-  raid: { wk: '', done: false, n: 0, tok: 0 }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 },   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  raid: { wk: '', done: false, n: 0, tok: 0 }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 }, doll: { lv: {} as Record<string, number>, cur: '' },   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -58,12 +58,12 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'hz', 'end2', 'end3', 'end4', 'end5', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'hz', 'end2', 'end3', 'end4', 'end5', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
-const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length); return b.t ? { ...s, atk: s.atk * (1 + b.atk), def: s.def * (1 + b.def), hp: Math.round(s.hp * (1 + b.hp)) } : s; };   // 42 업적 단계 보너스
+const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length), d = dollBonus(P.doll.cur, P.doll.lv[P.doll.cur] || 0), ba = b.t ? b.atk : 0, bd = b.t ? b.def : 0, bh = b.t ? b.hp : 0; return { ...s, atk: s.atk * (1 + ba) * (1 + d.atk), def: s.def * (1 + bd) * (1 + d.def), hp: Math.round(Math.round(s.hp * (1 + bh)) * (1 + d.hp)) }; };   // 42 업적 단계 보너스, 72 마법인형
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
 /** 55 스킬 단축 칸 수와 지금 배치(기본: Lv 1~10 스킬 4개 + Lv 30 + Lv 90) */

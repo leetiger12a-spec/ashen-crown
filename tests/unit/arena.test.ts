@@ -63,3 +63,12 @@ test('71 별빛 주문서: 성공하면 +1 50% · +2 35% · +3 15%, 제작·레�
   assert.ok(SALV.craft.gsw.dust > SALV.craft.bsw.dust && SALV.craft.gsa.gold > SALV.craft.bsa.gold, '축복보다 비쌈');
   assert.ok(RSHOP.some(r => r.id === 'gsw') && RSHOP.some(r => r.id === 'gsa'));
 });
+
+test('72 마법인형: 레벨 순서 · 5단계 효과 · 단계마다 값이 오름', async () => {
+  const { DOLLS, DOLL, dollCost, dollBonus } = await import('../../src/data/balance.ts');
+  assert.deepEqual(DOLLS.map(d => d.lv), [20, 45, 70, 110]);
+  assert.deepEqual(dollBonus('ember', DOLL.max), { atk: .1, def: 0, hp: 0 });
+  assert.deepEqual(dollBonus('', 3), { atk: 0, def: 0, hp: 0 }); assert.deepEqual(dollBonus('frost', 0), { atk: 0, def: 0, hp: 0 });
+  for (let i = 0; i < DOLLS.length; i++) for (let l = 1; l < DOLL.max; l++) assert.ok(dollCost(i, l) > dollCost(i, l - 1));
+  assert.ok(dollCost(3, 0) > dollCost(0, 4), '높은 인형이 더 비쌈');
+});

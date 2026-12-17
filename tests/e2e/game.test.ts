@@ -852,6 +852,27 @@ test('71 별빛 주문서: 성공 시 +1~3, 실패해도 증발 없이 −1, 15 
   await page.context().close();
 });
 
+test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% · 레벨 모자라면 거절 · 저장 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 50, gold: 1e8 }));
+  const r = await page.evaluate(() => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const a0 = S.atk(), d0 = S.def();
+    const up = DL.dollUp('ember'), cur1 = P.doll.cur, a1 = S.atk() / a0;
+    DL.dollUp('frost'); const cur2 = P.doll.cur; DL.dollSet('frost'); const cur3 = P.doll.cur, a2 = S.atk() / a0, d2 = S.def() / d0;
+    const moss = DL.dollUp('moss'); DL.dollUp('frost'); const lf = P.doll.lv.frost, d3 = S.def() / d0;
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    DL.dollSet('frost'); const off = P.doll.cur, d4 = S.def() / d0;
+    return { up, cur1, a1, cur2, cur3, a2, d2, moss, lf, d3, sv: sv.doll, off, d4 };
+  });
+  assert.ok(r.up && r.cur1 === 'ember', JSON.stringify(r)); assert.ok(Math.abs(r.a1 - 1.02) < 1e-6, `공격 ${r.a1}`);
+  assert.equal(r.cur2, 'ember', '두 번째는 자동으로 바꾸지 않음'); assert.equal(r.cur3, 'frost');
+  assert.ok(Math.abs(r.a2 - 1) < 1e-6 && Math.abs(r.d2 - 1.03) < 1e-6, `바꾼 뒤 ${r.a2} ${r.d2}`);
+  assert.equal(r.moss, false, 'Lv 70 인형 거절'); assert.equal(r.lf, 2); assert.ok(Math.abs(r.d3 - 1.06) < 1e-6);
+  assert.deepEqual(r.sv, { lv: { ember: 1, frost: 2 }, cur: 'frost' }); assert.equal(r.off, ''); assert.ok(Math.abs(r.d4 - 1) < 1e-6, '넣어 두면 원래대로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {

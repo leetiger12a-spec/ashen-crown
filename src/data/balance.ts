@@ -134,3 +134,14 @@ export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reac
 export const petMul = (lv: number) => +(0.05 + 0.01 * lv).toFixed(2);   // 주인 공격력 대비 피해 배율 6%~15% (사냥 시뮬 A/B로 낮춤)
 export const petCost = (lv: number) => 300 * lv * lv;                   // lv → lv+1 강화 골드 (합계 85,500)
 export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍기 반경(주인 기준 칸)
+
+/** 72 마법인형: 데리고 다니면 능력치 % 보너스만(싸우지 않음). 하나만 데리고 다닌다. 단계마다 효과 ×단계 */
+export const DOLLS = [
+  { id: 'ember', n: '잿불 인형', lv: 20, col: '#ff8a50', atk: .02, def: 0, hp: 0 },
+  { id: 'frost', n: '서리 인형', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
+  { id: 'moss', n: '이끼 인형', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
+  { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
+];
+export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
+export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
+export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => x.id === id); return d && l > 0 ? { atk: d.atk * l, def: d.def * l, hp: d.hp * l } : { atk: 0, def: 0, hp: 0 }; };
