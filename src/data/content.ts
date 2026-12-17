@@ -121,6 +121,9 @@ export const COLS: ColDef[] = [
   // ---- 48 12장에서 추가
   { n: '성벽의 햇살', req: [['ring14', 0], ['neck14', 0]], b: { atk: 15, hp: 250 } },
   { n: '여명의 계승', req: [['sunb', 0], ['sunp', 0]], b: { atk: 26, def: 13, hp: 260 } },
+  // ---- 58 13장에서 추가
+  { n: '고원의 고리', req: [['ring15', 0], ['neck15', 0]], b: { atk: 16, hp: 270 } },
+  { n: '빛고리의 맹세', req: [['halob', 0], ['haloa', 0]], b: { atk: 28, def: 14, hp: 280 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -139,6 +142,7 @@ export const SETS: SetDef[] = [
   { id: 'flame', n: '첫 불', pieces: ['flameb', 'flamep', 'ring12', 'neck12'], b2: { atk: 24, def: 11, hp: 220 }, b4: { atk: 48, def: 23, hp: 460 } },
   { id: 'dawn', n: '새벽', pieces: ['dawnb', 'dawnp', 'ring13', 'neck13'], b2: { atk: 26, def: 12, hp: 240 }, b4: { atk: 52, def: 25, hp: 500 } },
   { id: 'sun', n: '여명', pieces: ['sunb', 'sunp', 'ring14', 'neck14'], b2: { atk: 28, def: 13, hp: 260 }, b4: { atk: 56, def: 27, hp: 540 } },
+  { id: 'halo', n: '빛고리', pieces: ['halob', 'haloa', 'ring15', 'neck15'], b2: { atk: 30, def: 14, hp: 280 }, b4: { atk: 60, def: 29, hp: 580 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -247,6 +251,14 @@ export const QUESTS: QuestDef[] = [
   { n: '왕좌의 근위대', k: 'kill', t: 'dawng', c: 15, d: '여명의 왕좌의 여명의 근위병 처치', r: { xp: 5300000, gear: { id: 'sunp', g: 1 } } },
   { n: '태양을 부르는 노래', k: 'kill', t: 'sunpr', c: 15, d: '태양 사제 처치', r: { xp: 5800000, items: { bsw: 2, bsa: 2 } } },
   { n: '여명의 군주', k: 'kill', t: 'solen', c: 1, d: '여명의 왕좌의 여명의 군주 솔렌 처치', r: { xp: 8400000, gear: { id: 'sunb', g: 2 } } },
+  // ---- 58 13장 빛고리 고원 (4부 1막)
+  { n: '이름 없는 고리', k: 'level', c: 140, d: '솔렌의 왕좌에 남은 작은 빛의 고리가 북쪽 고원을 가리킨다. 레벨 140 달성 (솔렌 공터 동쪽 포털 "빛고리 고원으로")', r: { items: { red: 140, blue: 130 } } },
+  { n: '고원을 떠도는 빛', k: 'kill', t: 'halow', c: 20, d: '빛고리 고원의 빛고리 정령 처치', r: { xp: 4500000, gear: { id: 'ring15', g: 0 } } },
+  { n: '안개 속의 목소리', k: 'kill', t: 'mistw', c: 15, d: '고원 안개 망령 처치', r: { xp: 4900000, items: { sa: 3 } } },
+  { n: '왕관 모양 바위', k: 'kill', t: 'crgol', c: 15, d: '왕관바위 골렘 처치', r: { xp: 5400000, items: { sw: 3 } } },
+  { n: '성소의 문지기', k: 'kill', t: 'halok', c: 15, d: '고리의 성소의 고리의 수호기사 처치', r: { xp: 5900000, gear: { id: 'haloa', g: 1 } } },
+  { n: '고리가 본 미래', k: 'kill', t: 'halopr', c: 15, d: '고리의 예언자 처치', r: { xp: 6500000, items: { bsw: 2, bsa: 2 } } },
+  { n: '빛고리의 수호자', k: 'kill', t: 'seraph', c: 1, d: '고리의 성소의 빛고리의 수호자 세라핀 처치', r: { xp: 9400000, gear: { id: 'halob', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -319,6 +331,7 @@ export const ACH: AchDef[] = [
   { id: 'l120', n: '첫 불을 본 자 · Lv 120', k: 'lv', c: 120, r: { gold: 500000, items: { bsw: 6, bsa: 6 } } },
   { id: 'l130', n: '새벽을 맞은 자 · Lv 130', k: 'lv', c: 130, r: { gold: 600000, items: { bsw: 7, bsa: 7 } } },
   { id: 'l140', n: '여명을 넘은 자 · Lv 140', k: 'lv', c: 140, r: { gold: 700000, items: { bsw: 8, bsa: 8 } } },
+  { id: 'l150', n: '빛고리를 쥔 자 · Lv 150', k: 'lv', c: 150, r: { gold: 800000, items: { bsw: 9, bsa: 9 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

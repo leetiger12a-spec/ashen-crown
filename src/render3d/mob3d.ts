@@ -112,7 +112,7 @@ export const LEAN_K: Partial<Record<MobSet, number>> = { zom: .4, mut: .5 };
 export const DIE_HIT = .9;
 export function dieOf(dur: number, raise = 0, contact = 1) { const fall = Math.max(.1, (contact - raise) * dur); return { at: raise * dur, ts: Math.max(1, Math.min(3, fall / DIE_HIT)) }; }
 /** 보스가 처음 알아챌 때 제자리 포효(state.ts BOSS.roar 초 동안 멈춤, 3D v31) */
-export const BOSS_ROAR: Record<string, string> = { lich: 'mx_boss_threat', wyrm: 'mx_mut_roar', queen: 'mx_boss_taunt', ignar: 'mx_boss_power', halv: 'mx_boss_threat', aurel: 'mx_boss_power', nyx: 'mx_mut_roar', elion: 'mx_boss_taunt', orden: 'mx_boss_threat', velas: 'mx_boss_taunt', ashara: 'mx_boss_power', riel: 'mx_boss_taunt', solen: 'mx_boss_power' };
+export const BOSS_ROAR: Record<string, string> = { lich: 'mx_boss_threat', wyrm: 'mx_mut_roar', queen: 'mx_boss_taunt', ignar: 'mx_boss_power', halv: 'mx_boss_threat', aurel: 'mx_boss_power', nyx: 'mx_mut_roar', elion: 'mx_boss_taunt', orden: 'mx_boss_threat', velas: 'mx_boss_taunt', ashara: 'mx_boss_power', riel: 'mx_boss_taunt', solen: 'mx_boss_power', seraph: 'mx_boss_threat' };
 /** 포효 동작 재생 배율: 동작이 멈춤 시간(+10%) 안에 끝나게, 1~2.5배 */
 export const roarRate = (dur: number, hold: number) => Math.max(1, Math.min(2.5, dur / (hold * 1.1)));
 export const MOB_MX_FILES = [...new Set(Object.values(MOB_SETS).flatMap(s => Object.values(s)))];

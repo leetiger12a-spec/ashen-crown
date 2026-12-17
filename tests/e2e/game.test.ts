@@ -1213,6 +1213,30 @@ test('48 리엘까지 끝낸 저장본(Lv 130)은 12장 퀘스트로 이어진�
 });
 
 
+test('58 13장: 솔렌 공터 포털로 빛고리 고원에 들어가고, 세라핀 30초 전투(수호기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 148, wep: { id: 'sunb', e: 8, g: 2 }, arm: { id: 'haloa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '빛고리 고원으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'seraph'), all = ['halow', 'mistw', 'crgol', 'halok', 'halopr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'halok'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 800, `13장 도착 y=${r.inY}`); assert.equal(r.zone, 29);
+  assert.ok(r.all, '13장 몬스터 5종 배치'); assert.ok(r.hit, '세라핀에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '수호기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('58 솔렌까지 끝낸 저장본(Lv 140)은 13장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, q: { i: 91, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '고원을 떠도는 빛', `13장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
