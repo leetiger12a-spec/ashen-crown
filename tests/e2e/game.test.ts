@@ -285,7 +285,7 @@ test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마�
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
     for (let t = 0; t < 1; t += .05) S.update(.05);
-    const ids = S.mySkills().map((s: any) => s.id);
+    const ids = S.mySkills().filter((s: any) => s.lv <= 70).map((s: any) => s.id);   // 37: Lv 90 스킬은 제외
     const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss && ['stgob', 'spark', 'stgol'].includes(m.key)).slice(0, 6);
     const m0 = mobs[0]; mobs.forEach((m: any, i: number) => { m.x = m0.x + (i % 3) * .6; m.y = m0.y + Math.floor(i / 3) * .6; m.sx = m.x; m.sy = m.y; m.hp = m.mhp; });
     P.x = m0.x + 3; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999;
@@ -322,7 +322,7 @@ test('22 기사·엘프·군주 고레벨 스킬: 새 스킬 3개씩 쓰이고 �
         P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0.dead ? mobs.find((m: any) => !m.dead) : m0; P.scd = {}; P.mp = 9999; P.hp = S.maxHp();
         out.push(S.useSkill(id)); for (let t = 0; t < 1.2; t += .05) { S.update(.05); P.hp = S.maxHp(); }
       }
-      return { out, own: S.mySkills().slice(-3).map((s: any) => s.id), grd: P.bufs.grd > 0 };
+      return { out, own: S.mySkills().filter((s: any) => s.lv <= 70).slice(-3).map((s: any) => s.id), grd: P.bufs.grd > 0 };
     }, ids as unknown as string[]);
     assert.deepEqual(r.own, ids, `${cls} 새 스킬`); assert.deepEqual(r.out, [true, true, true], `${cls} 모두 사용`);
     if (cls !== 'archer') assert.ok(r.grd, `${cls} 수호 버프`);
