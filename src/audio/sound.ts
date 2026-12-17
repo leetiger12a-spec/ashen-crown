@@ -1,5 +1,6 @@
 // 소리: CC0 녹음(타격·발소리·동전 등, docs/credits.md)을 먼저 쓰고, 없거나 못 불러오면 Web Audio 합성으로 대신한다. 배경음·몬스터 목소리는 합성
 import { ambOf } from './amb';
+import { weatherNow } from '../data/weather';
 const KEY = 'ashen-crown-audio';
 export const vol = { bgm: .45, sfx: .8, amb: .6 };   // 80 amb: 지역 배경 효과음
 try { Object.assign(vol, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 기본값 */ }
@@ -217,6 +218,9 @@ function ambTick() {
     else if (k === 'w') { if (p < .22) noise({ d: rnd(.6, 1.3), g: .045, f: rnd(400, 900), f2: rnd(300, 700), q: 2, at: .3, t, out: ambG }); else if (p < .27) tone({ f: rnd(500, 800), f2: rnd(1000, 1500), d: .05, type: 'sine', g: .025, t, out: ambG }); }
     else if (k === 'F') { for (let i = 0; i < 3; i++) if (Math.random() < .17) noise({ d: rnd(.015, .04), g: rnd(.03, .07), ft: 'highpass', f: rnd(2500, 5000), t: t + Math.random() * .25, out: ambG }); if (p < .07) noise({ d: rnd(1.8, 3), g: .07, ft: 'lowpass', f: 220, f2: 140, at: .8, t, out: ambG }); }
     else if (k === 'c') { if (p < .045) { const f = rnd(1400, 2300); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .04, t, out: ambG }); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .015, t: t + .28, out: ambG }); } else if (p < .1) noise({ d: rnd(2.5, 3.5), g: .05, ft: 'lowpass', f: 160, f2: 120, at: 1.2, t, out: ambG }); }
+    const wx = weatherNow(area);   // 89 날씨 소리: 비는 쏴 하는 잔소리, 눈은 낮은 바람
+    if (wx === 'rain') noise({ d: rnd(.45, .7), g: .035, ft: 'bandpass', f: rnd(2800, 4200), f2: rnd(2200, 3200), q: .6, at: .15, t, out: ambG });
+    else if (wx === 'snow' && p > .93) gust(.05, 200, 520);
     ambT += .25;
   }
 }

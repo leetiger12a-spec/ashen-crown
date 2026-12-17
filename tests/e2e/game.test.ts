@@ -1618,6 +1618,21 @@ test('84 3D 화면: 16장(잿빛 왕관의 들)·17장(잿풀 골짜기)에 들�
   await page.context().close();
 });
 
+test('89 날씨(3D 화면): 잿눈 설원(눈)·잿불 협곡(재)에 서 있어도 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: number[] = [];
+    for (const z of [11, 4]) {
+      const m = S.mons.find((q: any) => !q.dead && q.d.z === z); if (!m) continue;
+      P.x = m.x + 2; P.y = m.y + 2; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1500)); out.push(P.zone);
+    }
+    return out;
+  });
+  assert.ok(r.includes(11) && r.includes(4), JSON.stringify(r));
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
