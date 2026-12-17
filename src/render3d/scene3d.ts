@@ -517,7 +517,7 @@ export class Scene3D {
   /** 용량·성능 측정(`npm run metrics`)용: 2D 의 덩어리 굽기 통계와 같은 모양. 3D 는 굽기가 없어 0, tex 는 GPU 질감 수 */
   chunkStat() { return { forced: 0, pending: 0, bakeMs: 0, tex: this.r?.info.memory.textures ?? 0, geo: this.r?.info.memory.geometries ?? 0 }; }
   perf = false;
-  setPerf(on: boolean) { this.perf = on; globalThis.localStorage?.setItem(PERF_KEY, on ? '1' : '0'); }
+  setPerf(on: boolean) { this.perf = on; globalThis.localStorage?.setItem(PERF_KEY, on ? '1' : '0'); this.app.ticker.onFps(this.app.ticker.fps); }   // 바로 글자 바꿈(다음 0.5초를 기다리지 않음)
   setQuality(q: number, save = true) {
     this.q = q; const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
