@@ -246,5 +246,21 @@
 "neck11": [
 "neck",
 "#a8c0d8"
+],
+"flameb": [
+"wep",
+"#ffb070"
+],
+"flamep": [
+"arm",
+"#e8b898"
+],
+"ring12": [
+"ring",
+"#ffb070"
+],
+"neck12": [
+"neck",
+"#ffb070"
 ]
 }

@@ -3,13 +3,13 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, END2, SALV } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, END2, END3, SALV } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
@@ -94,8 +94,9 @@ let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
   const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
 }
-let end2Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
+let end2Q = false, end3Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
 function show(dt: number) {
+  if (P.end3 === 1 && !end3Q) { end3Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end3'); else queue.push('end3'); }, END3.delay * 1000); }
   if (P.end2 === 1 && !end2Q) { end2Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end2'); else queue.push('end2'); }, END2.delay * 1000); }
   for (const e of showTick(dt)) {
     const low = !!P.opt.lowFx;
@@ -117,7 +118,17 @@ function renderPanel() {
       <p>왕관은 이제 누구의 머리에도 오르지 않는다. 재가 내려앉은 땅 위로 첫 새싹이 고개를 든다.</p>
       <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
       <p class="st" style="color:#ffd27a">2부 완료 보상: ${END2.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END2.bsw} · 축복 갑옷 주문서 ${END2.bsa}</p>
-      <p><small>3부는 준비 중입니다. 그동안 첨탑·균열·하드 모드·토벌 의뢰로 더 강해지세요.</small></p></div>
+      <p><small>3부 「침묵의 바다」: 오르덴 공터 동쪽 포털 "재빛 해협으로"(Lv 100)에서 이어집니다.</small></p></div>
+      <button class="go" data-a="close">계속</button>`;
+  }
+  if (pmode === 'end3') {   // 36 3부 1차 엔딩
+    P.end3 = 2; S.save();
+    h = `<div class="ph"><h2>3부 1막 「침묵의 바다」 — 끝</h2>${X}</div><div class="story">
+      <p>첫 불꽃 아샤라가 잦아들자, 부서진 하늘길 위로 바람이 멎었다.</p>
+      <p>벨라스가 빼앗았던 목소리도, 탑의 꺼진 등불도 — 모두 이 옥좌에서 새어 나온 첫 불의 열기를 막으려던 것이었다.</p>
+      <p>옥좌 아래, 아직 식지 않은 작은 불씨 하나가 조용히 숨을 쉰다. 그것은 재가 아니라 시작처럼 보였다.</p>
+      <p class="st" style="color:#ffb070">3부 1막 완료 보상: ${END3.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END3.bsw} · 축복 갑옷 주문서 ${END3.bsa}</p>
+      <p><small>3부 2막은 준비 중입니다. 그동안 첨탑·균열·하드 모드·토벌 의뢰로 더 강해지세요.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div><ul class="help">
@@ -409,7 +420,7 @@ function hud() {
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -421,8 +432,8 @@ function mmBase(y0: number, y1: number) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, H)];
-const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, H)];
+const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];

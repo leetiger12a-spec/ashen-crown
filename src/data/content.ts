@@ -108,6 +108,9 @@ export const COLS: ColDef[] = [
   // ---- 35 9장에서 추가
   { n: '해협의 소금', req: [['ring11', 0], ['neck11', 0]], b: { atk: 12, hp: 190 } },
   { n: '침묵의 맹세', req: [['silentb', 0], ['silentp', 0]], b: { atk: 20, def: 10, hp: 200 } },
+  // ---- 36 10장에서 추가
+  { n: '하늘섬의 불티', req: [['ring12', 0], ['neck12', 0]], b: { atk: 13, hp: 210 } },
+  { n: '첫 불의 계승', req: [['flameb', 0], ['flamep', 0]], b: { atk: 22, def: 11, hp: 220 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -123,6 +126,7 @@ export const SETS: SetDef[] = [
   { id: 'star', n: '별빛', pieces: ['starb', 'starp', 'ring9', 'neck9'], b2: { atk: 18, def: 8, hp: 160 }, b4: { atk: 36, def: 17, hp: 340 } },
   { id: 'origin', n: '근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
   { id: 'silent', n: '침묵', pieces: ['silentb', 'silentp', 'ring11', 'neck11'], b2: { atk: 22, def: 10, hp: 200 }, b4: { atk: 44, def: 21, hp: 420 } },
+  { id: 'flame', n: '첫 불', pieces: ['flameb', 'flamep', 'ring12', 'neck12'], b2: { atk: 24, def: 11, hp: 220 }, b4: { atk: 48, def: 23, hp: 460 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -207,6 +211,14 @@ export const QUESTS: QuestDef[] = [
   { n: '말 없는 기사들', k: 'kill', t: 'silkn', c: 15, d: '침묵의 탑의 침묵의 기사 처치', r: { xp: 1600000, gear: { id: 'silentp', g: 1 } } },
   { n: '꺼진 등불', k: 'kill', t: 'keeper', c: 15, d: '등불 없는 파수꾼 처치', r: { xp: 1750000, items: { bsw: 2, bsa: 2 } } },
   { n: '침묵을 깨다', k: 'kill', t: 'velas', c: 1, d: '침묵의 탑의 침묵의 군주 벨라스 처치', r: { xp: 2600000, gear: { id: 'silentb', g: 2 } } },
+  // ---- 36 10장 부서진 하늘길 (3부 1차 마지막 장)
+  { n: '다시 켜진 등불', k: 'level', c: 110, d: '벨라스가 쓰러지자 탑 꼭대기 등불이 하늘의 길을 비춘다. 레벨 110 달성 (벨라스 공터 동쪽 포털 "부서진 하늘길로")', r: { items: { red: 110, blue: 100 } } },
+  { n: '하늘의 사냥꾼', k: 'kill', t: 'skyhk', c: 20, d: '부서진 하늘길의 하늘 갈퀴새 처치', r: { xp: 2700000, gear: { id: 'ring12', g: 0 } } },
+  { n: '흩날리는 불티', k: 'kill', t: 'emberw', c: 15, d: '불티 망령 처치', r: { xp: 3000000, items: { sa: 3 } } },
+  { n: '떠도는 섬의 거인', k: 'kill', t: 'skygol', c: 15, d: '하늘섬 골렘 처치', r: { xp: 3300000, items: { sw: 3 } } },
+  { n: '첫 불의 수호자', k: 'kill', t: 'flamek', c: 15, d: '첫 불의 옥좌의 첫 불의 기사 처치', r: { xp: 3600000, gear: { id: 'flamep', g: 1 } } },
+  { n: '꺼지지 않는 기도', k: 'kill', t: 'pyrem', c: 15, d: '옥좌의 불꽃 사제 처치', r: { xp: 3900000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 불꽃', k: 'kill', t: 'ashara', c: 1, d: '첫 불의 옥좌의 첫 불꽃 아샤라 처치', r: { xp: 5800000, gear: { id: 'flameb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -266,6 +278,7 @@ export const ACH: AchDef[] = [
   { id: 'l90', n: '별을 되찾은 자 · Lv 90', k: 'lv', c: 90, r: { gold: 220000, items: { bsw: 3, bsa: 3 } } },
   { id: 'l100', n: '근원에 닿은 자 · Lv 100', k: 'lv', c: 100, r: { gold: 300000, items: { bsw: 5, bsa: 5 } } },
   { id: 'l110', n: '침묵을 넘은 자 · Lv 110', k: 'lv', c: 110, r: { gold: 400000, items: { bsw: 5, bsa: 5 } } },
+  { id: 'l120', n: '첫 불을 본 자 · Lv 120', k: 'lv', c: 120, r: { gold: 500000, items: { bsw: 6, bsa: 6 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

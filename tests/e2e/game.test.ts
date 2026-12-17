@@ -526,6 +526,50 @@ test('35 오르덴까지 끝낸 저장본(Lv 100)은 9장 퀘스트로 이어진
   await page.context().close();
 });
 
+test('10장: 벨라스 공터 포털로 부서진 하늘길에 들어가고, 아샤라 30초 전투(기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 118, wep: { id: 'silentb', e: 8, g: 2 }, arm: { id: 'flamep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '부서진 하늘길로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'ashara'), all = ['skyhk', 'emberw', 'skygol', 'flamek', 'pyrem'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'flamek'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 620, `10장 도착 y=${r.inY}`); assert.equal(r.zone, 23);
+  assert.ok(r.all, '10장 몬스터 5종 배치'); assert.ok(r.hit, '아샤라에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '첫 불의 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120, gold: 0, inv: { red: 50 }, wep: { id: 'flameb', e: 8, g: 2 }, arm: { id: 'flamep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const kill = () => page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'ashara');
+    if (q.dead) { q.dead = false; q.hp = q.mhp; q.die = 0; }
+    P.x = q.x - 2; P.y = q.y - 2; q.hp = 1; P.tgt = q; P.auto = true;
+    for (let t = 0; t < 8 && !q.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { dead: q.dead, end3: P.end3, gold: P.gold, bsw: P.inv.bsw || 0 };
+  });
+  const r1 = await kill();
+  assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 });
+  const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
+  assert.equal(end3, 2, '엔딩 본 뒤 2');
+  const r2 = await kill();
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('36 벨라스까지 끝낸 저장본(Lv 110)은 10장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 110, q: { i: 70, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '하늘의 사냥꾼', `10장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('21 녹스까지 끝낸 저장본(Lv 85)은 7장 첫 사냥 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 85, q: { i: 49, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
@@ -676,9 +720,9 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
   await page.evaluate(async () => {
     const { A } = (window as any).__game;
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
-    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden', 'ashhd', 'saltw', 'reefg', 'silkn', 'keeper', 'velas'];
+    const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden', 'ashhd', 'saltw', 'reefg', 'silkn', 'keeper', 'velas', 'skyhk', 'emberw', 'skygol', 'flamek', 'pyrem', 'ashara'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
-    for (let z = 0; z < 23; z++) A.setZone(z);
+    for (let z = 0; z < 25; z++) A.setZone(z);
   });
   assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
   assert.deepEqual(errs, []);
