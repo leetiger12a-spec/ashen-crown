@@ -310,5 +310,21 @@
 "neck15": [
 "neck",
 "#fff4c8"
+],
+"noerab": [
+"wep",
+"#e0f0ff"
+],
+"noeraa": [
+"arm",
+"#d8e4f0"
+],
+"ring16": [
+"ring",
+"#e0f0ff"
+],
+"neck16": [
+"neck",
+"#e0f0ff"
 ]
 }

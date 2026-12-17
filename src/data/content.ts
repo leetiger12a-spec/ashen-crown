@@ -124,6 +124,9 @@ export const COLS: ColDef[] = [
   // ---- 58 13장에서 추가
   { n: '고원의 고리', req: [['ring15', 0], ['neck15', 0]], b: { atk: 16, hp: 270 } },
   { n: '빛고리의 맹세', req: [['halob', 0], ['haloa', 0]], b: { atk: 28, def: 14, hp: 280 } },
+  // ---- 60 14장에서 추가
+  { n: '구름 위의 고리', req: [['ring16', 0], ['neck16', 0]], b: { atk: 17, hp: 290 } },
+  { n: '운해의 서약', req: [['noerab', 0], ['noeraa', 0]], b: { atk: 30, def: 15, hp: 300 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -143,6 +146,7 @@ export const SETS: SetDef[] = [
   { id: 'dawn', n: '새벽', pieces: ['dawnb', 'dawnp', 'ring13', 'neck13'], b2: { atk: 26, def: 12, hp: 240 }, b4: { atk: 52, def: 25, hp: 500 } },
   { id: 'sun', n: '여명', pieces: ['sunb', 'sunp', 'ring14', 'neck14'], b2: { atk: 28, def: 13, hp: 260 }, b4: { atk: 56, def: 27, hp: 540 } },
   { id: 'halo', n: '빛고리', pieces: ['halob', 'haloa', 'ring15', 'neck15'], b2: { atk: 30, def: 14, hp: 280 }, b4: { atk: 60, def: 29, hp: 580 } },
+  { id: 'noera', n: '운해', pieces: ['noerab', 'noeraa', 'ring16', 'neck16'], b2: { atk: 32, def: 15, hp: 300 }, b4: { atk: 64, def: 31, hp: 620 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -259,6 +263,14 @@ export const QUESTS: QuestDef[] = [
   { n: '성소의 문지기', k: 'kill', t: 'halok', c: 15, d: '고리의 성소의 고리의 수호기사 처치', r: { xp: 5900000, gear: { id: 'haloa', g: 1 } } },
   { n: '고리가 본 미래', k: 'kill', t: 'halopr', c: 15, d: '고리의 예언자 처치', r: { xp: 6500000, items: { bsw: 2, bsa: 2 } } },
   { n: '빛고리의 수호자', k: 'kill', t: 'seraph', c: 1, d: '고리의 성소의 빛고리의 수호자 세라핀 처치', r: { xp: 9400000, gear: { id: 'halob', g: 2 } } },
+  // ---- 60 14장 운해의 계단 (4부 1막 마지막)
+  { n: '고리의 실', k: 'level', c: 150, d: '세라핀이 사라진 자리에 남은 빛의 실이 구름 위로 이어진다. 레벨 150 달성 (세라핀 공터 동쪽 포털 "운해의 계단으로")', r: { items: { red: 150, blue: 140 } } },
+  { n: '구름을 가르는 날개', k: 'kill', t: 'cloudw', c: 20, d: '운해의 계단의 운해 날개 처치', r: { xp: 5000000, gear: { id: 'ring16', g: 0 } } },
+  { n: '끊어진 고리들', k: 'kill', t: 'ringw', c: 15, d: '흩어진 고리 망령 처치', r: { xp: 5400000, items: { sa: 3 } } },
+  { n: '구름 속의 바위', k: 'kill', t: 'clgol', c: 15, d: '구름바위 골렘 처치', r: { xp: 5900000, items: { sw: 3 } } },
+  { n: '정점을 지키는 칼', k: 'kill', t: 'apexk', c: 15, d: '고리의 정점의 정점의 기사 처치', r: { xp: 6500000, gear: { id: 'noeraa', g: 1 } } },
+  { n: '고리를 짜는 손', k: 'kill', t: 'weaver', c: 15, d: '고리 짜는 자 처치', r: { xp: 7200000, items: { bsw: 2, bsa: 2 } } },
+  { n: '고리를 엮은 자', k: 'kill', t: 'noera', c: 1, d: '고리의 정점의 고리를 엮은 자 노에라 처치', r: { xp: 10400000, gear: { id: 'noerab', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -332,6 +344,7 @@ export const ACH: AchDef[] = [
   { id: 'l130', n: '새벽을 맞은 자 · Lv 130', k: 'lv', c: 130, r: { gold: 600000, items: { bsw: 7, bsa: 7 } } },
   { id: 'l140', n: '여명을 넘은 자 · Lv 140', k: 'lv', c: 140, r: { gold: 700000, items: { bsw: 8, bsa: 8 } } },
   { id: 'l150', n: '빛고리를 쥔 자 · Lv 150', k: 'lv', c: 150, r: { gold: 800000, items: { bsw: 9, bsa: 9 } } },
+  { id: 'l160', n: '구름 위에 선 자 · Lv 160', k: 'lv', c: 160, r: { gold: 900000, items: { bsw: 10, bsa: 10 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },
