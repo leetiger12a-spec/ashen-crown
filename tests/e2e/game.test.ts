@@ -1409,14 +1409,16 @@ test('57 휴대폰 조작: 단추 44px 이상, 가로에서 창은 오른쪽 절
   const r = await page.evaluate(async () => {
     const vis = (e: Element) => (e as HTMLElement).offsetParent && !(e as HTMLElement).hidden;
     const small = [...document.querySelectorAll('.menu button,.qs,.zoom button,.sk,.atk')].filter(vis).map(e => e.getBoundingClientRect()).filter(r => Math.min(r.width, r.height) < 44).length;
+    const sk = [...document.querySelectorAll('.sk')].filter(vis).map(e => e.getBoundingClientRect());   // 63 스킬 단추 칸끼리 겹침 없음
+    const lap = sk.flatMap((a, i) => sk.slice(i + 1).filter(c => a.left < c.right - .5 && c.left < a.right - .5 && a.top < c.bottom - .5 && c.top < a.bottom - .5)).length;
     (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 80));
     const pr = document.getElementById('panel')!.getBoundingClientRect(), qv = getComputedStyle(document.getElementById('qCard')!).visibility;
     const resetInBag = !!document.querySelector('#panel [data-a="reset"]');
     (document.querySelector('[data-a="p"][data-v="sound"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 80));
     const resetInSet = !!document.querySelector('#panel [data-a="reset"]');
-    return { small, left: pr.left, vw: innerWidth, qv, resetInBag, resetInSet };
+    return { small, lap, nsk: sk.length, left: pr.left, vw: innerWidth, qv, resetInBag, resetInSet };
   });
-  assert.equal(r.small, 0, '44px 미만 단추 없음'); assert.ok(r.left > r.vw * .35, `창이 오른쪽 절반 ${r.left}/${r.vw}`);
+  assert.equal(r.small, 0, '44px 미만 단추 없음'); assert.equal(r.lap, 0, `스킬 단추 겹침 없음 (${r.nsk}개)`); assert.ok(r.left > r.vw * .35, `창이 오른쪽 절반 ${r.left}/${r.vw}`);
   assert.equal(r.qv, 'hidden', '창 열리면 퀘스트 카드 숨김'); assert.ok(!r.resetInBag && r.resetInSet, '다시 시작은 설정에만');
   assert.deepEqual(errs, []); await page.context().close();
   const p2 = await open(b, saveOf({ lv: 5 }), 'portrait'); await p2.page.waitForTimeout(300);

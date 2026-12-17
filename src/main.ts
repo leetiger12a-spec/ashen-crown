@@ -329,9 +329,13 @@ ${Q3D ? '' : `
       <strong>경험치 ${off.xp.toLocaleString()} · ${off.gold.toLocaleString()} 골드</strong>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
-  panel.innerHTML = h; requestAnimationFrame(moreHint);
+  if (h === lastPanel) return;   // 63 같은 내용이면 다시 그리지 않음(누르는 중인 단추가 사라지지 않게)
+  lastPanel = h; panel.innerHTML = h; requestAnimationFrame(moreHint);
 }
 // 아래에 내용이 더 있으면 창 아래를 흐리게(스크롤 가능 표시)
+let lastPanel = '', panelPress = false;   // 63 휴대폰: 누르는 사이 창을 다시 그리면 click 이 사라져 스킬 칸 바꾸기 등이 안 먹음
+panel.addEventListener('pointerdown', () => { panelPress = true; }, { capture: true });
+addEventListener('pointerup', () => { setTimeout(() => { panelPress = false; }, 0); }, { capture: true }); addEventListener('pointercancel', () => { panelPress = false; }, { capture: true });
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
 function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; tab = ''; resetArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
@@ -484,7 +488,7 @@ function hud() {
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
-  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') renderPanel(); dirty = false;
+  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
 const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
