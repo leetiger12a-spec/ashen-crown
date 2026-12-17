@@ -101,13 +101,13 @@ export function sfx(k: string, v = 0, mk = '') {
   const now = ac.currentTime; const lk = k + mk; if (now - (last[lk] || 0) < (k === 'step' ? .2 : .045)) return; last[lk] = now;
   const r = (a: number) => 1 + (Math.random() - .5) * a;     // 매번 조금씩 다르게
   switch (k) {
-    case 'swing': noise({ d: .14, g: .22, f: 900 * r(.3), f2: 3200, q: 1.4, at: .03 }); break;
+    case 'swing': { const f = 700 * r(.3); noise({ d: .16, g: .24, f, f2: f * 4, q: 1.6, at: .04 }); noise({ d: .1, g: .1, ft: 'highpass', f: 5000, t: .05 }); tone({ f: 90 * r(.2), f2: 55, d: .1, g: .12, t: .03 }); break; }   // 67 칼 휘두름: 바람 가르는 소리 두 겹 + 낮은 무게감
     case 'hit': if (smp('hit_' + (MAT[mk] || 'f'), .9)) { if (MAT[mk] === 'm') tone({ f: 2200 * r(.2), d: .12, type: 'triangle', g: .04 }); break; }
       tone({ f: 150 * r(.2), f2: 55, d: .12, g: .45 }); noise({ d: .05, g: .25, ft: 'highpass', f: 2500 }); break;
     case 'crit': if (smp('hit_c', 1) && smp('hit_' + (MAT[mk] || 'f'), .6, .85)) { tone({ f: 1760, d: .25, type: 'triangle', g: .1, t: .02 }); break; }
       tone({ f: 170, f2: 50, d: .16, g: .5 }); noise({ d: .09, g: .3, ft: 'highpass', f: 1800 }); tone({ f: 1760, d: .25, type: 'triangle', g: .12, t: .02 }); break;
     case 'slash': smp('slash', .7); noise({ d: .2, g: .3, f: 1500, f2: 5000, q: 2, at: .02 }); tone({ f: 1320, f2: 990, d: .22, type: 'square', g: .05 }); tone({ f: 120, f2: 50, d: .15, g: .4, t: .1 }); break;
-    case 'cast': noise({ d: .35, g: .22, f: 400, f2: 2400, q: 3, at: .1 }); tone({ f: 260, f2: 880, d: .3, type: 'sawtooth', g: .05, at: .05 }); break;
+    case 'cast': noise({ d: .4, g: .28, ft: 'lowpass', f: 500, f2: 2600, at: .08 }); noise({ d: .3, g: .12, f: 1800, f2: 600, q: 2, t: .1 }); tone({ f: 120, f2: 60, d: .3, g: .25, t: .05 }); for (let i = 0; i < 4; i++) noise({ d: .03, g: .08, ft: 'highpass', f: 4000, t: .08 + Math.random() * .25 }); break;   // 67 불덩이: 불길 솟는 소리 + 낮은 울림 + 타닥
     case 'boom': noise({ d: .6, g: .5, ft: 'lowpass', f: 1600, f2: 120 }); tone({ f: 95, f2: 38, d: .45, g: .5 }); break;
     case 'spin': noise({ d: .5, g: .3, f: 500, f2: 3000, q: 2.5, at: .15 }); noise({ d: .35, g: .2, f: 3000, f2: 700, q: 2.5, t: .18 }); tone({ f: 110, f2: 45, d: .2, g: .4, t: .1 }); break;
     case 'heal': arp([784, 988, 1175, 1568], .07, { type: 'sine', g: .16, d: .6 }); noise({ d: .6, g: .05, ft: 'highpass', f: 6000, at: .2 }); break;
@@ -128,10 +128,10 @@ export function sfx(k: string, v = 0, mk = '') {
       tone({ f: 110 * r(.2), f2: 45, d: .14, g: .4 }); noise({ d: .08, g: .2, ft: 'lowpass', f: 900 }); break;
     case 'death': [392, 330, 262, 196].forEach((f, i) => tone({ f, d: .5, type: 'triangle', g: .18, t: i * .22 })); break;
     case 'breath': noise({ d: 1.1, g: .35, ft: 'lowpass', f: 400, f2: 1800, at: .25 }); tone({ f: 70, f2: 110, d: 1, type: 'sawtooth', g: .07, at: .3 }); break;
-    case 'bow': noise({ d: .09, g: .18, f: 2400, f2: 900, q: 3 }); tone({ f: 220 * r(.1), f2: 160, d: .12, type: 'triangle', g: .14 }); break;
-    case 'zap': tone({ f: 660 * r(.2), f2: 1320, d: .18, type: 'square', g: .05 }); noise({ d: .15, g: .1, f: 3000, f2: 1200, q: 4 }); break;
+    case 'bow': { const f = 200 * r(.1); tone({ f, f2: f * .8, d: .16, type: 'triangle', g: .2, at: .002 }); tone({ f: f * 2.01, f2: f * 1.6, d: .1, type: 'sine', g: .08, at: .002 }); noise({ d: .05, g: .14, ft: 'highpass', f: 3000 }); noise({ d: .2, g: .12, f: 3200, f2: 900, q: 4, at: .03, t: .03 }); break; }   // 67 활: 시위 퉁김(기음+배음) + 화살 날아가는 바람 소리
+    case 'zap': { const f = 520 * r(.15); tone({ f, f2: f * 2, d: .28, type: 'sine', g: .1, at: .02 }); tone({ f: f * 1.5, f2: f * 3, d: .24, type: 'sine', g: .06, at: .02, det: 12 }); noise({ d: .3, g: .08, ft: 'highpass', f: 6000, at: .05 }); for (let i = 0; i < 3; i++) noise({ d: .025, g: .07, f: 2500 + Math.random() * 2000, q: 6, t: .04 + i * .06 }); break; }   // 67 마력 탄: 솟는 두 음 + 반짝이는 고음 + 작은 지직
     case 'rain': for (let i = 0; i < 6; i++) noise({ d: .08, g: .1, f: 3000 - i * 200, f2: 900, q: 3, t: .05 + i * .05 }); break;
-    case 'meteor': noise({ d: .6, g: .25, f: 300, f2: 2000, q: 1, at: .4 }); break;
+    case 'meteor': tone({ f: 1400, f2: 300, d: .55, type: 'sine', g: .06, at: .1 }); noise({ d: .55, g: .22, f: 300, f2: 2000, q: 1, at: .4 }); noise({ d: .7, g: .45, ft: 'lowpass', f: 1400, f2: 100, t: .55 }); tone({ f: 80, f2: 32, d: .5, g: .5, t: .55 }); break;   // 67 유성: 떨어지는 휘파람 → 0.55초 뒤 땅 울리는 폭발(그림과 같은 때)
     case 'ui': tone({ f: 1100, d: .05, type: 'triangle', g: .08 }); break;
     case 'step': smp(v ? 'step_s' : 'step_g', .22); break;                   // v 1: 돌바닥
     case 'matk': voice(mk, false); break;                                     // 몬스터 공격 기합

@@ -526,7 +526,9 @@ function region14() {
 export function dungeonDecos() {
   for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     if (y > G2 && map[y * W + x] === Tl.ST) { const h = hash(x, y, 85), wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map[(y + dy) * W + x + dx] === Tl.WA); if (wet && h < .5) { decos.push({ kind: 'weed', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; } if (h < .07) decos.push({ kind: 'rubble', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; }   // 2장 외곽 잔해
+    if (y >= G14 && map[y * W + x] === Tl.G) { const h = hash(x, y, 88), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6; if (h < .12) decos.push({ kind: 'grass', x: ox, y: oy, v: h * 9 }); else if (h < .19) decos.push({ kind: 'flower', x: ox, y: oy, v: h * 40 }); continue; }   // 66 13장 빛고리 고원 풀밭: 풀·꽃(지상 들판과 같은 소품)
     if (map[y * W + x] !== Tl.DF) continue; const h = hash(x, y, 81), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6;
+    if (y >= G14) { if (h < .06) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 }); continue; }   // 66 성소·정점(13·14장)은 빛의 성역이라 뼈 없이 무너진 돌만
     if (h < (y >= G2 ? .012 : .05)) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 });
   }
 }
