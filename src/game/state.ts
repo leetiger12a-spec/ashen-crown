@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, type Portal } from '../world/map';
@@ -231,14 +231,15 @@ export function useItem(id: string) {
     if ((P.bufs[b] || 0) >= it.dur!) return;
     P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
   }
+  else if (id === 'tpt') { hooks.msg('첨탑 이동 부적은 도전 탭의 잿불 첨탑에서 층을 골라 쓴다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
-  else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa') {
-    const bl = id[0] === 'b', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
+  else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
+    const bl = id[0] === 'b' || id[0] === 'g', star = id[0] === 'g', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
     if (it.e >= MAX_E) { hooks.msg(`+${MAX_E} 가 최대 강화다.`, '#a99fae'); return; }
     const nm = IT[it.id].n; hooks.event('enchant');
     const from = it.e, log = (r: 'ok' | 'down' | 'gone') => { P.elog.unshift({ n: IT[it.id].n, f: from, r, b: bl }); P.elog.length = Math.min(P.elog.length, ENCH.log); };   // 27 강화 기록
-    if (it.e < safe || Math.random() < ENCH.p) { it.e++; log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
+    if (it.e < safe || Math.random() < ENCH.p) { it.e = Math.min(MAX_E, it.e + (star ? starRoll() : 1)); log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
     else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
     else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
@@ -385,10 +386,10 @@ export function sell(i: number) {
 }
 /** 27 강화 창: 주문서 하나를 쓰면 어떻게 되는지 */
 export function enchInfo(id: string): { slot: 'wep' | 'arm'; e: number; p: number; fail: string } | null {
-  if (!['sw', 'sa', 'bsw', 'bsa'].includes(id)) return null;
+  if (!['sw', 'sa', 'bsw', 'bsa', 'gsw', 'gsa'].includes(id)) return null;
   const slot = id.endsWith('w') ? 'wep' : 'arm', it = P[slot]; if (!it) return { slot, e: -1, p: 0, fail: '' };
   const safe = it.e < (slot === 'wep' ? ENCH.safeW : ENCH.safeA);
-  return { slot, e: it.e, p: it.e >= MAX_E ? 0 : safe ? 1 : ENCH.p, fail: safe ? '' : id[0] === 'b' ? '−1' : '증발' };
+  return { slot, e: it.e, p: it.e >= MAX_E ? 0 : safe ? 1 : ENCH.p, fail: safe ? '' : id[0] === 'b' || id[0] === 'g' ? '−1' : '증발' };
 }
 export function engrave(): boolean {   // 24 직업 각인: 지금 무기에 직업 옵션
   const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; };

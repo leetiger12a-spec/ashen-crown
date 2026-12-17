@@ -22,24 +22,37 @@ function enter() { P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; fx
 
 /* ---------- 잿불 첨탑 ---------- */
 export const towerNext = () => Math.min(TOWER.floors, P.tower.best + 1);
-export function enterTower(): boolean {
+/** 70 이동 부적으로 다시 시작할 수 있는 층: 1층과 이미 돌파한 수호자 층 */
+export const towerStarts = () => [1, ...Array.from({ length: Math.floor(P.tower.best / TOWER.bossEvery) }, (_, i) => (i + 1) * TOWER.bossEvery)];
+/** f 없으면 다음 층. 이미 오른 층(f ≤ 최고)은 이동 부적 1장 */
+export function enterTower(f?: number): boolean {
   if (inArena() || P.dead) return false;
-  if (P.tower.best >= TOWER.floors) { hooks.msg('잿불 첨탑 꼭대기까지 올랐다. 더 오를 층이 없다.', '#a99fae'); return false; }
-  enter(); startFloor(P.tower.best + 1); return true;
+  const at = f ?? P.tower.best + 1;
+  if (at > TOWER.floors) { hooks.msg('잿불 첨탑 꼭대기까지 올랐다. 더 오를 층이 없다.', '#a99fae'); return false; }
+  if (at < 1 || at > P.tower.best + 1) return false;
+  if (at <= P.tower.best) { if (!((P.inv.tpt || 0) > 0)) { hooks.msg('첨탑 이동 부적이 없다.', '#a99fae'); return false; } P.inv.tpt--; }
+  enter(); startFloor(at); return true;
 }
+/** 70 층 수호자: 층 레벨에 가장 가까운 보스를 층 레벨로 맞춤 */
+export const towerBoss = (f: number) => { const lv = towerLv(f); return Object.keys(MD).filter(k => MD[k].boss).sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv) || MD[a].lv - MD[b].lv)[0]; };
+export const towerBossDef = (f: number): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv; return { ...d, lv, xp: Math.round(d.xp * r), hp: Math.round(d.hp * r), atk: Math.round(d.atk * r), def: Math.round(d.def * r), n: '첨탑 수호자 ' + d.n }; };
 function startFloor(f: number) {
-  clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: TOWER.time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
-  for (let i = 0; i < (f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
-  if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
-  hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${TOWER.time}초 안에 모두 쓰러뜨려라${f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
+  const boss = f % TOWER.bossEvery === 0, time = boss ? TOWER.bossTime : TOWER.time;
+  clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
+  for (let i = 0; i < (boss ? TOWER.bossMobs : f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
+  if (boss) addInst(towerBoss(f), towerBossDef(f), ARENA.x, ARENA.y - ARENA.ry * .45);
+  else if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
+  hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${time}초 안에 모두 쓰러뜨려라${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
 }
 function clearFloor() {
   hooks.event('tower');   // 28 일일 미션
   const f = AR.floor, first = f > P.tower.best;
   if (first) {
     P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) { P.inv[sc] = (P.inv[sc] || 0) + 1; P.inv[CPOT[P.cls]] = (P.inv[CPOT[P.cls]] || 0) + 1; }   // 14c: 5층마다 직업 물약 1개
-    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}`, '#ffd27a');
-  } else hooks.msg(`${f}층 돌파 (이미 받은 보상)`, '#e8d6a8');
+    const tp = f % TOWER.bossEvery === 0 ? TOWER.tpt : 0; if (tp) P.inv.tpt = (P.inv.tpt || 0) + tp;   // 70 수호자 첫 돌파: 이동 부적
+    const st = tp && f > TOWER.star ? (f / TOWER.bossEvery) % 2 ? 'gsw' : 'gsa' : ''; if (st) P.inv[st] = (P.inv[st] || 0) + 1;   // 71 51층 이후 수호자: 별빛 주문서
+    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 첨탑 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
+  } else { const g = Math.round(towerGold(f) * TOWER.recl); P.gold += g; hooks.msg(`${f}층 다시 돌파 +${g.toLocaleString()} 골드`, '#e8d6a8'); }   // 70 다시 오르기 보상
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
   if (f >= TOWER.floors) { hooks.msg('잿불 첨탑 정상에 섰다!', '#ffb070'); leave(); return; }
   AR.next = TOWER.next; hooks.dirty();

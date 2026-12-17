@@ -51,8 +51,10 @@ export const DEXC = { gold: [600, 3000] };
 export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
 /** 53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 마을에서 빨간 물약을 사고(골드의 최대 50%, 최대 100개) 귀환 주문서 1장을 챙겨 사냥터로 돌아간다. 10개도 못 사면 멈춤 */
 export const REFILL = { n: 100, min: 10, budget: .5, ret: 1 };
-export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
-export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
+export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 }, gsw: { dust: 4000, gold: 300000 }, gsa: { dust: 4000, gold: 300000 } } as Record<string, { dust: number; gold: number }> };
+export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8, star: [.5, .35, .15] };   // 71 star: 별빛 주문서 성공 시 +1·+2·+3 확률   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
+/** 71 별빛 주문서: 성공하면 +1~3 */
+export function starRoll(r = Math.random()) { let a = 0; for (let i = 0; i < ENCH.star.length; i++) { a += ENCH.star[i]; if (r < a) return i + 1; } return ENCH.star.length; }
 
 /** 62 원거리 사냥 조정(사용자 12-17 "1"): 엘프·마법사가 일반 몬스터에 주는 피해 배율(보스 제외). 61 재측정 원거리가 근접보다 약 20% 빠름 → 차이 절반 */
 export const HUNT = { rangedHunt: .85 };   // 시뮬(15분, 9~12장 4곳): 엘프 119→108 · 마법사 124→112 (기사 100·군주 103). .9 는 엘프 −7%·마법사 −4% 로 부족
@@ -75,11 +77,11 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 50, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3 };
+export const TOWER = { floors: 120, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 2, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
-export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + ((f / 5) % 2 ? 'sw' : 'sa');
+export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
@@ -95,7 +97,7 @@ export function beaconAt(d = new Date()) {
   const next = BEACON.hours.find(x => x * 60 > h * 60 + m) ?? BEACON.hours[0];
   return at === undefined ? { open: false, key: '', left: 0, next } : { open: true, key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${at}`, left: at * 60 + BEACON.open - (h * 60 + m), next };
 }
-export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
+export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'gsw', c: 5 }, { id: 'gsa', c: 5 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
 export const BLOCK = .4;   // 56 기사 방패 막기: 받는 피해 감소(8초)

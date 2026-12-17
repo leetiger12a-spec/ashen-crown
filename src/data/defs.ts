@@ -8,9 +8,12 @@ export const IT: Record<string, ItemDef> = {
   red: { n: '붉은 물약', k: 'use', col: '#e04848', price: 25, desc: '체력 회복' },
   blue: { n: '푸른 물약', k: 'use', col: '#4b7be0', price: 40, desc: '마나 40 회복' },
   ret: { n: '귀환 주문서', k: 'use', col: '#d8c8a0', price: 60, desc: '즉시 마을로 귀환' },
+  tpt: { n: '첨탑 이동 부적', k: 'use', col: '#ffb070', price: 1500, desc: '잿불 첨탑에서 이미 오른 수호자 층부터 다시 오르기 (도전 탭)' },
   sw: { n: '무기 강화 주문서', k: 'use', col: '#e8c15a', price: 320, desc: '무기 +1 · +6부터는 실패 시 증발' },
   sa: { n: '갑옷 강화 주문서', k: 'use', col: '#7fd0e8', price: 260, desc: '갑옷 +1 · +4부터는 실패 시 증발' },
   bsw: { n: '축복받은 무기 강화 주문서', k: 'use', col: '#ffe08a', price: 3000, desc: '무기 +1 · 실패해도 증발하지 않고 −1 (최대 +15)' },
+  gsw: { n: '별빛 무기 강화 주문서', k: 'use', col: '#c9b0ff', price: 0, desc: '무기 +1~3 · 실패하면 −1 (최대 +15)' },
+  gsa: { n: '별빛 갑옷 강화 주문서', k: 'use', col: '#b0e0ff', price: 0, desc: '갑옷 +1~3 · 실패하면 −1 (최대 +15)' },
   bsa: { n: '축복받은 갑옷 강화 주문서', k: 'use', col: '#a8f0ff', price: 2600, desc: '갑옷 +1 · 실패해도 증발하지 않고 −1 (최대 +15)' },
   // ---- 14b 가속 물약(docs/design/14-speed.md 3-2·3-4·3-6). 1단(h1) 이동·공격 ×1.25, 2단(h2) 공격 ×1.15, 마법사(h2c) 시전 ×1.2·재사용 ×0.9
   haste: { n: '잿바람 물약', k: 'use', col: '#c9d6a0', price: 180, desc: '5분간 이동·공격 속도 +25%', buf: 'h1', dur: 300 },
@@ -101,7 +104,7 @@ export const IT: Record<string, ItemDef> = {
   ring16: { n: '운해의 반지', k: 'ring', atk: 62, col: '#e0f0ff', price: 158000 },
   neck16: { n: '운해의 목걸이', k: 'neck', def: 30, hp: 620, col: '#e0f0ff', price: 140000 },
 };
-export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'leather', 'sword', 'chain'];
+export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'tpt', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
 export const CPOT: Record<string, string> = { knight: 'fury', archer: 'dew', lord: 'blood', mage: 'calm' };
 

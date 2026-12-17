@@ -63,16 +63,16 @@ function encTxt(k: string) {   // 27 강화 창: 쓰면 어떻게 되는지
   const nm = f.slot === 'wep' ? '무기' : '갑옷';
   if (f.e < 0) return `장착한 ${nm} 없음`;
   if (f.p === 0) return `${nm} +${f.e} · 최대 강화`;
-  return `${nm} +${f.e} → +${f.e + 1} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
+  return `${nm} +${f.e} → +${f.e + 1}${k[0] === 'g' ? `~${Math.min(15, f.e + 3)}` : ''} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
 }
 function encLog() {   // 27 강화 기록
   if (!P.elog?.length) return '';
   const R = { ok: ['성공', '#7fd0ff'], down: ['−1', '#ffcf7a'], gone: ['증발', '#ff8080'] } as const;
-  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '축복 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
+  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '보호 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
 }
-function craftLine() {   // 30 제작
-  const c = SALV.craft.bsw;
-  return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작: 잿가루 ${c.dust.toLocaleString()} + ${c.gold.toLocaleString()} 골드</small> ${(['bsw', 'bsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
+function craftLine() {   // 30 제작, 71 별빛 주문서
+  const cost = (k: string) => `${SALV.craft[k].dust.toLocaleString()}+${(SALV.craft[k].gold / 1e4).toLocaleString()}만`;
+  return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작(잿가루+골드): 축복 ${cost('bsw')} · 별빛 ${cost('gsw')}</small> ${(['bsw', 'bsa', 'gsw', 'gsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
 }
 function accLine() {   // 52 장신구 강화
   const row = (k: 'ring' | 'neck') => { const x = P[k]; if (!x) return ''; const e = x.e || 0;
@@ -233,9 +233,11 @@ function renderPanel() {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
-      <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예가 나온다.</p>
+      <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
       <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? '모든 층을 돌파했다' : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
-      <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li></ul></div><div>
+      <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
+      <li><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%</small></div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul></div><div>
       <h3>잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회</h3>
       <p>${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. ${riftPar(P.lv)}마리 이상 쓰러뜨리면 최대 보상.</p>
       <ul><li><div><b>최대 보상</b><small>경험치 ${rr.xp.toLocaleString()} · ${rr.gold.toLocaleString()} 골드 (+ 처치 경험치)</small></div>
@@ -380,6 +382,7 @@ function act(a: string, v?: string) {
   else if (a === 'dusk') { if (AR.enterDusk()) { closePanel(); return; } }
   else if (a === 'beacon') { if (AR.enterBeacon(true)) { closePanel(); return; } }
   else if (a === 'rbuy') AR.raidBuy(+(v || 0));
+  else if (a === 'twf') { if (AR.enterTower(+(v || 0))) { closePanel(); return; } }
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }

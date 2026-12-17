@@ -808,6 +808,50 @@ test('04 잿불 첨탑: 1층 입장 → 모두 처치 → 보상·2층 진행 �
   await page.context().close();
 });
 
+test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부적으로 10층 다시 오르기 · 부적 없으면 거절', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 5, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    const live = () => S.mons.filter((m: any) => m.inst && !m.dead);
+    const run = (f: number) => { for (let t = 0; t < 60 && AR.AR.floor <= f && AR.AR.mode === 'tower'; t += .05) { live().forEach((m: any) => m.hp = 1); S.update(.05); P.hp = S.maxHp(); } };
+    P.tower.best = 9; P.inv.tpt = 0;
+    const a = AR.enterTower(), f = AR.AR.floor, t0 = AR.AR.t, n = live().length, boss = live().some((m: any) => m.d.n.startsWith('첨탑 수호자') && m.d.boss);
+    S.toggleAuto(); run(10);
+    const best = P.tower.best, tpt = P.inv.tpt; AR.leave();
+    const far = AR.enterTower(20), g0 = P.gold, b2 = AR.enterTower(10), f2 = AR.AR.floor, tpt2 = P.inv.tpt; run(10);
+    const best2 = P.tower.best, gain = P.gold - g0; AR.leave();
+    P.inv.tpt = 0; const none = AR.enterTower(10), nxt = AR.enterTower(11), f3 = AR.AR.floor; AR.leave();
+    return { a, f, t0, n, boss, best, tpt, far, b2, f2, tpt2, best2, gain, none, nxt, f3 };
+  });
+  assert.ok(r.a && r.f === 10 && r.t0 === 180, `10층 입장 ${JSON.stringify(r)}`);
+  assert.equal(r.n, 3, '수호자 + 2마리'); assert.ok(r.boss, '첨탑 수호자');
+  assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 이동 부적 2장');
+  assert.equal(r.far, false, '안 오른 층은 거절');
+  assert.ok(r.b2 && r.f2 === 10 && r.tpt2 === 1, '부적 1장으로 10층 다시');
+  assert.equal(r.best2, 10); assert.ok(r.gain > 0, `다시 오르기 골드 ${r.gain}`);
+  assert.equal(r.none, false, '부적 없으면 거절'); assert.ok(r.nxt && r.f3 === 11, '다음 층은 부적 없이');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('71 별빛 주문서: 성공 시 +1~3, 실패해도 증발 없이 −1, 15 넘지 않음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 40, wep: { id: 'sword', e: 2, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, rnd = Math.random;
+    P.inv.gsw = 5; const e: number[] = [];
+    Math.random = () => .9; S.useItem('gsw'); e.push(P.wep.e);    // 안전 구간 성공, +3
+    P.wep.e = 7; Math.random = () => .2; S.useItem('gsw'); e.push(P.wep.e);    // 성공 .2 < .34, +1
+    Math.random = () => .9; S.useItem('gsw'); e.push(P.wep.e, P.wep ? 1 : 0);    // 실패 −1, 무기 남음
+    P.wep.e = 14; Math.random = () => .01; S.useItem('gsw'); e.push(P.wep.e);
+    Math.random = rnd; const info = S.enchInfo('gsw');
+    return { e, left: P.inv.gsw, fail: info.fail };
+  });
+  assert.deepEqual(r.e, [5, 8, 7, 1, 15], JSON.stringify(r));
+  assert.equal(r.left, 1); assert.equal(r.fail, '−1');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
