@@ -26,10 +26,11 @@ export const WEP                           = {
   sunb: { kg: 2, len: 1.22, grip: 1 },
   halob: { kg: 1.9, len: 1.2, grip: 1 },
   noerab: { kg: 1.9, len: 1.22, grip: 1 },
+  iserb: { kg: 2, len: 1.24, grip: 1 },
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM                           = {
-  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 },
+  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 }, isera: { cls: 3 },
 };
 
 /** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */

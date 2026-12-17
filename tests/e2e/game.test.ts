@@ -1252,7 +1252,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 15, '보스 15구간(14장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 16, '보스 16구간(15장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1409,6 +1409,30 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
   assert.equal(end5, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
   assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('74 15장: 노에라 공터 포털로 떠도는 하늘섬에 들어가고, 이세른 30초 전투(관문의 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 168, wep: { id: 'noerab', e: 8, g: 2 }, arm: { id: 'isera', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '떠도는 하늘섬으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'iseren'), all = ['isleh', 'driftw', 'islgol', 'gatek', 'farsr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'gatek'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 920, `15장 도착 y=${r.inY}`); assert.equal(r.zone, 33);
+  assert.ok(r.all, '15장 몬스터 5종 배치'); assert.ok(r.hit, '이세른에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '관문의 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('74 노에라까지 끝낸 저장본(Lv 160)은 15장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 160, q: { i: 105, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '섬을 지키는 매', `15장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

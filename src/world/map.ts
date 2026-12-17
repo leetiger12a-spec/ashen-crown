@@ -1,5 +1,5 @@
 // 월드 생성: 지상 80x80(지역 5곳) + y 80~119 지하 성채 + y 120~179 2장 가라앉은 왕도(포털로만 연결) + y 180~199 도전 전장 + y 200~259 3장 잿불의 근원 + y 260~319 4장 잿눈 설원(포털로만 연결), 장식 오브젝트, 길찾기
-export const W = 80, H = 920, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
+export const W = 80, H = 980, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -20,6 +20,7 @@ const BLK = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1];
 
 export const map = new Uint8Array(W * H);
 export const zoneAt = (x: number, y: number) => {
+  if (y >= G16) return y < 955 ? 33 : 34;   // 15장: 떠도는 하늘섬 · 먼 땅의 관문
   if (y >= G15) return y < 895 ? 31 : 32;   // 14장: 운해의 계단 · 고리의 정점
   if (y >= G14) return y < 835 ? 29 : 30;   // 13장: 빛고리 고원 · 고리의 성소
   if (y >= G13) return y < 775 ? 27 : 28;   // 12장: 빛바랜 성벽 길 · 여명의 왕좌
@@ -82,6 +83,7 @@ export const RIEL_BOSS = { x: 40.5, y: 730.5 };   // 11장 보스 새벽의 사�
 export const SOLEN_BOSS = { x: 40.5, y: 790.5 };   // 12장 보스 여명의 군주 솔렌(48)
 export const SERAPH_BOSS = { x: 40.5, y: 850.5 };   // 13장 보스 빛고리의 수호자 세라핀(58)
 export const NOERA_BOSS = { x: 40.5, y: 910.5 };   // 14장 보스 고리를 엮은 자 노에라(60)
+export const ISEREN_BOSS = { x: 40.5, y: 970.5 };   // 15장 보스 먼 땅의 문지기 이세른(74)
 /** 도전 전장(04): 첨탑·균열 공용 방. 입장 지점은 남쪽 끝, 몬스터는 방 안 무작위 */
 export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
 
@@ -130,6 +132,7 @@ export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
   region12();
   region13();
   region14();
+  region15();
   // 장식
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < W - 1; x++) {
     const t = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 11);
@@ -499,21 +502,21 @@ function region13() {
 }
 // 14장(60): 운해의 계단(G15~894) = 구름바다(빈 암흑) 위 돌계단 + 바위, 895~897 벽과 문, 고리의 정점(898~917) = 바닥 + 두 겹 기둥 고리 + 보스 공터
 function region14() {
-  map.fill(Tl.VD, G15 * W);
-  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G15 && y < H - 2) map[y * W + x] = t; };
+  map.fill(Tl.VD, G15 * W, G16 * W);
+  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G15 && y < G16 - 2) map[y * W + x] = t; };
   for (let y = G15 + 1; y < 895; y++) for (let x = 2; x < W - 2; x++) {
     const n = fbm(x / 6, y / 6, 211), road = Math.abs(x - 40) < 2 || Math.abs(y - 878) < 1.5, step = (y % 9 === 0) && Math.abs(x - 40) < 14;
     set(x, y, road || step ? Tl.ST : n < .22 ? Tl.VD : n > .8 ? Tl.RK : n < .34 ? Tl.AS : n > .66 && hash(x, y, 212) < .25 ? Tl.TR : Tl.ST);
   }
   for (let y = 895; y < 898; y++) for (let x = 2; x < W - 2; x++) set(x, y, Math.abs(x - 40) < 3 ? Tl.DF : Tl.DW);   // 정점의 벽과 문
-  for (let y = 898; y < H - 2; y++) for (let x = 6; x < W - 6; x++) {
+  for (let y = 898; y < G16 - 2; y++) for (let x = 6; x < W - 6; x++) {
     const d = Math.hypot(x + .5 - NOERA_BOSS.x, y + .5 - NOERA_BOSS.y), clear = d < 10 || Math.abs(x - 40) < 2;
     const a = Math.atan2(y + .5 - NOERA_BOSS.y, x + .5 - NOERA_BOSS.x), pillar = (Math.abs(d - 12) < .7 && Math.cos(a * 6) > .7) || (Math.abs(d - 15) < .7 && Math.cos(a * 10 + 1) > .7), n = fbm(x / 5, y / 5, 213);
     set(x, y, clear ? Tl.DF : pillar || n < .14 ? Tl.DW : Tl.DF);
   }
-  for (let y = G15; y < H; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
+  for (let y = G15; y < G16; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
     if (map[y * W + x] !== Tl.VD) continue;
-    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G15 && yy < H && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
+    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G15 && yy < G16 && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
     if (near) { map[y * W + x] = Tl.DW; if (y >= 898 && hash(x, y, 214) < .12) torches.push({ x, y }); }
   }
   // 입구: 세라핀 공터 동쪽 ↔ 운해의 계단 북쪽 큰길
@@ -521,6 +524,31 @@ function region14() {
   portals.push({ x: shr.x, y: shr.y, to: { x: s14.x + 1.6, y: s14.y + 1.6 }, n: '운해의 계단으로', lv: 150 });
   portals.push({ x: s14.x, y: s14.y, to: { x: shr.x - 1.6, y: shr.y - 1.6 }, n: '고리의 성소로', lv: 0 });
   for (const p of [shr, s14]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G15 ? Tl.DF : Tl.ST;
+}
+// 15장(74): 떠도는 하늘섬(G16~954) = 빈 하늘(암흑) 위 섬 덩어리(풀·돌·나무) + 큰길 다리, 955~957 관문 벽, 먼 땅의 관문(958~977) = 바닥 + 세 겹 기둥 + 보스 공터
+function region15() {
+  map.fill(Tl.VD, G16 * W);
+  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G16 && y < H - 2) map[y * W + x] = t; };
+  for (let y = G16 + 1; y < 955; y++) for (let x = 2; x < W - 2; x++) {
+    const n = fbm(x / 7, y / 7, 231), road = Math.abs(x - 40) < 2 || Math.abs(y - 938) < 1.5 || Math.abs(x - 20) < 1.5 && y > 930 || Math.abs(x - 60) < 1.5 && y > 930;
+    set(x, y, road ? Tl.ST : n < .3 ? Tl.VD : n > .82 ? Tl.RK : n > .7 && hash(x, y, 232) < .3 ? Tl.TR : n < .4 ? Tl.AS : Tl.G);
+  }
+  for (let y = 955; y < 958; y++) for (let x = 2; x < W - 2; x++) set(x, y, Math.abs(x - 40) < 3 ? Tl.DF : Tl.DW);   // 관문 벽과 문
+  for (let y = 958; y < H - 2; y++) for (let x = 6; x < W - 6; x++) {
+    const d = Math.hypot(x + .5 - ISEREN_BOSS.x, y + .5 - ISEREN_BOSS.y), clear = d < 10 || Math.abs(x - 40) < 2;
+    const a = Math.atan2(y + .5 - ISEREN_BOSS.y, x + .5 - ISEREN_BOSS.x), pillar = (Math.abs(d - 12) < .7 && Math.cos(a * 8) > .75) || (Math.abs(d - 15.5) < .7 && Math.cos(a * 12 + 1) > .75), n = fbm(x / 5, y / 5, 233);
+    set(x, y, clear ? Tl.DF : pillar || n < .14 ? Tl.DW : Tl.DF);
+  }
+  for (let y = G16; y < H; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
+    if (map[y * W + x] !== Tl.VD) continue;
+    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G16 && yy < H && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
+    if (near) { map[y * W + x] = Tl.DW; if (y >= 958 && hash(x, y, 234) < .12) torches.push({ x, y }); }
+  }
+  // 입구: 노에라 공터 동쪽 ↔ 하늘섬 북쪽 큰길
+  const apx = { x: NOERA_BOSS.x + 5, y: NOERA_BOSS.y + 2 }, s15 = { x: 40.5, y: G16 + 2.5 };
+  portals.push({ x: apx.x, y: apx.y, to: { x: s15.x + 1.6, y: s15.y + 1.6 }, n: '떠도는 하늘섬으로', lv: 160 });
+  portals.push({ x: s15.x, y: s15.y, to: { x: apx.x - 1.6, y: apx.y - 1.6 }, n: '고리의 정점으로', lv: 0 });
+  for (const p of [apx, s15]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G16 ? Tl.DF : Tl.ST;
 }
 // 지하 바닥 장식
 export function dungeonDecos() {
@@ -533,9 +561,9 @@ export function dungeonDecos() {
   }
 }
 dungeonDecos();
-export const worldOf = (y: number) => y >= G15 ? 15 : y >= G14 ? 14 : y >= G13 ? 13 : y >= G12 ? 12 : y >= G11 ? 11 : y >= G10 ? 10 : y >= G9 ? 9 : y >= G8 ? 8 : y >= G7 ? 7 : y >= G6 ? 6 : y >= G5 ? 5 : y >= G4 ? 4 : y >= G3 ? 3 : y >= G2 ? 2 : y >= GH ? 1 : 0;
+export const worldOf = (y: number) => y >= G16 ? 16 : y >= G15 ? 15 : y >= G14 ? 14 : y >= G13 ? 13 : y >= G12 ? 12 : y >= G11 ? 11 : y >= G10 ? 10 : y >= G9 ? 9 : y >= G8 ? 8 : y >= G7 ? 7 : y >= G6 ? 6 : y >= G5 ? 5 : y >= G4 ? 4 : y >= G3 ? 3 : y >= G2 ? 2 : y >= GH ? 1 : 0;
 /** 포털로 이어진 층 순서(지상 0 → 지하 1 → 2장 2 → 3장 3 → 4장 4). 도전 전장(순간이동 전용)은 -1 */
-export const routeOf = (y: number) => [0, 1, 2, -1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14][worldOf(y)];
+export const routeOf = (y: number) => [0, 1, 2, -1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15][worldOf(y)];
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 export function findPath(sx: number, sy: number, gx: number, gy: number): { x: number; y: number }[] | null {
@@ -558,11 +586,11 @@ export function findPath(sx: number, sy: number, gx: number, gy: number): { x: n
 }
 // 보스 주변 BOSS_CLEAR칸 안에는 일반 몬스터가 생기지 않음(08: 보스전 피해의 50~90%가 끼어든 일반 몬스터였음)
 export const BOSS_CLEAR = 10;
-const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }, { ...IGNAR_BOSS, r: 16 }, { ...HALV_BOSS, r: 16 }, { ...AUREL_BOSS, r: 16 }, { ...NYX_BOSS, r: 16 }, { ...ELION_BOSS, r: 16 }, { ...ORDEN_BOSS, r: 16 }, { ...VELAS_BOSS, r: 16 }, { ...ASHARA_BOSS, r: 16 }, { ...RIEL_BOSS, r: 16 }, { ...SOLEN_BOSS, r: 16 }, { ...SERAPH_BOSS, r: 16 }, { ...NOERA_BOSS, r: 16 }];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
+const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }, { ...IGNAR_BOSS, r: 16 }, { ...HALV_BOSS, r: 16 }, { ...AUREL_BOSS, r: 16 }, { ...NYX_BOSS, r: 16 }, { ...ELION_BOSS, r: 16 }, { ...ORDEN_BOSS, r: 16 }, { ...VELAS_BOSS, r: 16 }, { ...ASHARA_BOSS, r: 16 }, { ...RIEL_BOSS, r: 16 }, { ...SOLEN_BOSS, r: 16 }, { ...SERAPH_BOSS, r: 16 }, { ...NOERA_BOSS, r: 16 }, { ...ISEREN_BOSS, r: 16 }];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
 export function spawnPos(z: number) {
   for (let i = 0; i < 800; i++) {
     const x = 1 + Math.floor(Math.random() * (W - 2)), y = 1 + Math.floor(Math.random() * (H - 2));
     if (zoneAt(x, y) === z && !blocked(x, y) && map[y * W + x] !== Tl.PA && (i > 600 || bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= b.r))) return { x: x + .5, y: y + .5 };
   }
-  return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : z >= 31 ? { x: NOERA_BOSS.x, y: NOERA_BOSS.y - 6 } : z >= 29 ? { x: SERAPH_BOSS.x, y: SERAPH_BOSS.y - 6 } : z >= 27 ? { x: SOLEN_BOSS.x, y: SOLEN_BOSS.y - 6 } : z >= 25 ? { x: RIEL_BOSS.x, y: RIEL_BOSS.y - 6 } : z >= 23 ? { x: ASHARA_BOSS.x, y: ASHARA_BOSS.y - 6 } : z >= 21 ? { x: VELAS_BOSS.x, y: VELAS_BOSS.y - 6 } : z >= 19 ? { x: ORDEN_BOSS.x, y: ORDEN_BOSS.y - 6 } : z >= 17 ? { x: ELION_BOSS.x, y: ELION_BOSS.y - 6 } : z >= 15 ? { x: NYX_BOSS.x, y: NYX_BOSS.y - 6 } : z >= 13 ? { x: AUREL_BOSS.x, y: AUREL_BOSS.y - 6 } : z >= 11 ? { x: HALV_BOSS.x, y: HALV_BOSS.y - 6 } : z >= 9 ? { x: IGNAR_BOSS.x, y: IGNAR_BOSS.y - 6 } : z >= 6 ? { x: SUNKEN_BOSS.x, y: SUNKEN_BOSS.y - 6 } : { x: 73.5, y: 73.5 };
+  return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : z >= 33 ? { x: ISEREN_BOSS.x, y: ISEREN_BOSS.y - 6 } : z >= 31 ? { x: NOERA_BOSS.x, y: NOERA_BOSS.y - 6 } : z >= 29 ? { x: SERAPH_BOSS.x, y: SERAPH_BOSS.y - 6 } : z >= 27 ? { x: SOLEN_BOSS.x, y: SOLEN_BOSS.y - 6 } : z >= 25 ? { x: RIEL_BOSS.x, y: RIEL_BOSS.y - 6 } : z >= 23 ? { x: ASHARA_BOSS.x, y: ASHARA_BOSS.y - 6 } : z >= 21 ? { x: VELAS_BOSS.x, y: VELAS_BOSS.y - 6 } : z >= 19 ? { x: ORDEN_BOSS.x, y: ORDEN_BOSS.y - 6 } : z >= 17 ? { x: ELION_BOSS.x, y: ELION_BOSS.y - 6 } : z >= 15 ? { x: NYX_BOSS.x, y: NYX_BOSS.y - 6 } : z >= 13 ? { x: AUREL_BOSS.x, y: AUREL_BOSS.y - 6 } : z >= 11 ? { x: HALV_BOSS.x, y: HALV_BOSS.y - 6 } : z >= 9 ? { x: IGNAR_BOSS.x, y: IGNAR_BOSS.y - 6 } : z >= 6 ? { x: SUNKEN_BOSS.x, y: SUNKEN_BOSS.y - 6 } : { x: 73.5, y: 73.5 };
 }
