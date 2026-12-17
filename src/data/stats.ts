@@ -2,7 +2,7 @@
 // P(플레이어 상태)에 의존하지 않는 순수 함수만 둔다.
 import { IT, type SlotKind } from './defs.ts';
 import { COLS, GRADE, CLS, SETS, type ClsId } from './content.ts';
-import { HASTE } from './balance.ts';
+import { HASTE, PASSIVE, ACC } from './balance.ts';
 
 export interface Gear { id: string; e: number; g: number; c?: number }   // c: 24 직업 각인(무기만)
 export type Equip = Partial<Record<SlotKind, Gear | null>>;
@@ -10,6 +10,8 @@ export interface Bonus { atk: number; def: number; hp: number }
 export const SLOTS: SlotKind[] = ['wep', 'arm', 'ring', 'neck'];
 
 const gm = (x: Gear | null | undefined) => x ? GRADE[x.g || 0].m : 1;
+/** 52 장신구 강화 배율(반지·목걸이만) */
+const am = (x: Gear | null | undefined) => x ? 1 + (x.e || 0) * ACC.per : 1;
 const add = (a: Bonus, b: { atk?: number; def?: number; hp?: number }) => { a.atk += b.atk || 0; a.def += b.def || 0; a.hp += b.hp || 0; };
 
 /** 완성한 컬렉션 보너스 합계 */
@@ -36,9 +38,10 @@ export interface Stats { atk: number; def: number; hp: number }
 export function calcStats(lv: number, cls: ClsId, eq: Equip, col: string[]): Stats {
   const c = CLS[cls] || CLS.knight, cb = colBonusOf(col), sb = setBonusOf(eq);
   const w = eq.wep, a = eq.arm, r = eq.ring, n = eq.neck;
-  const atk = (6 + lv * 2.2 + (w ? IT[w.id].atk! * gm(w) + w.e * 2 : 0) + (r ? (IT[r.id].atk || 0) * gm(r) : 0)) * c.atk + cb.atk + sb.atk;
-  const def = (lv * .6 + (a ? IT[a.id].def! * gm(a) + a.e * 1.5 : 0) + (n ? (IT[n.id].def || 0) * gm(n) : 0)) * c.def + cb.def + sb.def;
-  const hp = Math.round((80 + lv * 22) * c.hp) + cb.hp + sb.hp + (n ? Math.round((IT[n.id].hp || 0) * gm(n)) : 0);
+  const atk = (6 + lv * 2.2 + (w ? IT[w.id].atk! * gm(w) + w.e * 2 : 0) + (r ? (IT[r.id].atk || 0) * gm(r) * am(r) : 0)) * c.atk + cb.atk + sb.atk;
+  const def = (lv * .6 + (a ? IT[a.id].def! * gm(a) + a.e * 1.5 : 0) + (n ? (IT[n.id].def || 0) * gm(n) * am(n) : 0)) * c.def + cb.def + sb.def;
+  const hp = Math.round((80 + lv * 22) * c.hp) + cb.hp + sb.hp + (n ? Math.round((IT[n.id].hp || 0) * gm(n) * am(n)) : 0);
+  if (lv >= PASSIVE.lv) { const q = PASSIVE[cls] || PASSIVE.knight; return { atk: atk * (1 + q.atk), def: def * (1 + q.def), hp: Math.round(hp * (1 + q.hp)) }; }   // 51 Lv 110 직업 패시브
   return { atk, def, hp };
 }
 /** 장비 한 개의 능력치 점수(더 좋은 장비 판정용) */
@@ -50,9 +53,9 @@ function gearValue0(x: Gear): number {
   const it = IT[x.id], m = GRADE[x.g || 0].m;
   switch (it.k) {
     case 'wep': return (it.atk! * m + x.e * 2) * (x.c ? (x.c >= 2 ? 1.08 : 1.05) : 1);   // 각인한 무기는 조금 더 높게(자동 장착이 각인을 버리지 않게)
-    case 'ring': return (it.atk || 0) * m;
+    case 'ring': return (it.atk || 0) * m * am(x);
     case 'arm': return it.def! * m + x.e * 1.5;
-    case 'neck': return ((it.def || 0) * m) + (it.hp || 0) * m / 20;
+    case 'neck': return (((it.def || 0) * m) + (it.hp || 0) * m / 20) * am(x);
     default: return 0;
   }
 }

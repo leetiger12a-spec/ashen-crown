@@ -1256,3 +1256,20 @@ test('50 9장 이후 보스 강타: 넓은 경고 원 → 안에 있으면 큰 �
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('52 장신구 강화: 가방 창 버튼, 성공하면 +1·재료 소모, 실패해도 장신구 그대로, +5 최대', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, dust: 20000, gold: 2000000, ring: { id: 'ring5', e: 0, g: 2 }, neck: { id: 'neck5', e: 0, g: 2 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P; for (let t = 0; t < 1; t += .05) S.update(.05);
+    (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click();
+    const btn = !!document.querySelector('[data-a="acc"][data-v="ring"]');
+    const atk0 = S.atk(), d0 = P.dust, ok = S.accEnchant('ring'), e1 = P.ring.e, d1 = P.dust;
+    const rnd = Math.random; Math.random = () => .99; S.accEnchant('ring'); const e2 = P.ring.e, alive = !!P.ring; Math.random = rnd;
+    Math.random = () => 0; for (let i = 0; i < 6; i++) S.accEnchant('ring'); Math.random = rnd;
+    return { btn, ok, e1, used: d0 - d1, e2, alive, e5: P.ring.e, atkUp: S.atk() > atk0 };
+  });
+  assert.ok(r.btn, '가방 창 강화 버튼'); assert.ok(r.ok && r.e1 === 1 && r.used === 200, '첫 강화 100% · 잿가루 200');
+  assert.ok(r.e2 === 1 && r.alive, '실패해도 그대로'); assert.equal(r.e5, 5, '+5 최대'); assert.ok(r.atkUp, '공격력 상승');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
