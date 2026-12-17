@@ -290,6 +290,7 @@ function renderPanel() {
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
+      <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
       <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>` : ''}</ul>
@@ -357,6 +358,7 @@ function act(a: string, v?: string) {
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
+  else if (a === 'orefill') { P.opt.refill = P.opt.refill === false; S.save(); }
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'oq3d') { const q = (readQ(localStorage) + 1) % 3, s3 = scene as unknown as { setQuality?: (q: number) => void }; if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }

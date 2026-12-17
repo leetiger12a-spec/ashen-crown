@@ -4,7 +4,7 @@ import { loadProps } from './props';
 import { sheetFor, sweepSheets, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
-import { iconUrl } from './icons';
+import { lootUrl } from './icons';
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const NPCURL = NPCS['../assets/npc/merchant.webp'];
 import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, torches, portals } from '../world/map';
@@ -96,7 +96,7 @@ export class Scene {
     for (const k in MD) this.monTex[k] = bakeMonster(k, MD[k].col, MD[k].sz);
     for (const id of ['gold', ...Object.keys(IT)]) t['loot_' + id] = A.lootIcon(id, id === 'gold' ? '#e8c15a' : IT[id].col, id === 'gold' ? 'gold' : IT[id].k);
     for (const id of ['gold', ...Object.keys(IT)]) {   // 렌더 아이콘이 있으면 바닥 전리품도 그 그림(불러오기 실패면 코드 그림 유지)
-      const u = iconUrl(id); if (u) Assets.load(u).then((tx: Texture) => { tx.source.scaleMode = 'nearest'; t['loot_' + id] = { tex: tx, ax: .5, ay: .82, sc: .5 }; }).catch(() => {});
+      const u = lootUrl(id); if (u) Assets.load(u).then((tx: Texture) => { tx.source.scaleMode = 'nearest'; t['loot_' + id] = { tex: tx, ax: .5, ay: .82, sc: .5 }; }).catch(() => {});
     }
     this.rebakeKnight();
     await tick();
