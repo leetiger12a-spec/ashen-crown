@@ -352,6 +352,22 @@ test('24 직업 각인: 골드·주문서로 무기에 각인, 직업마다 효�
   }
 });
 
+test('38 각인 2단계: Lv 100·+8 각인 무기에 골드·축복 주문서로 2단계, 엘프 이동 +12%, 조건 미달은 거절', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'archer', lv: 100, gold: 400000, inv: { bsw: 3 }, wep: { id: 'originb', e: 8, g: 2, c: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const mv0 = S.spd().mv; P.wep.e = 7; const low = S.engrave2(); P.wep.e = 8;
+    const ok = S.engrave2(), again = S.engrave2(), mv1 = S.spd().mv;
+    return { low, ok, again, c: P.wep.c, gold: P.gold, bsw: P.inv.bsw, mv: mv1 / mv0, txt: S.gearText?.(P.wep) ?? '' };
+  });
+  assert.ok(!r.low, '+7 은 거절'); assert.ok(r.ok && !r.again && r.c === 2, '2단계 1번만');
+  assert.equal(r.gold, 100000); assert.equal(r.bsw, 1);
+  assert.ok(Math.abs(r.mv - 1.12 / 1.08) < .01, `엘프 이동 1단계 대비 ×${r.mv}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('26 사냥터 안내: 구역별 레벨 폭·추천, 고르면 포털을 넘어 그곳에서 자동 사냥', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 62, wep: { id: 'rimeb', e: 8, g: 2 }, arm: { id: 'rimep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

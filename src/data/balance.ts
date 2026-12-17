@@ -79,6 +79,9 @@ export const END2 = { gold: 500000, bsw: 3, bsa: 3, delay: 2.5 };
 export const END3 = { gold: 800000, bsw: 4, bsa: 4, delay: 2.5 };   // 36 3부 1차 엔딩: 아샤라 첫 처치 보상   // 25 2부 엔딩: 오르덴 첫 처치 보상, 엔딩 창까지 초
 // 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 무기 강화 주문서). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };
+/** 38 각인 2단계: 각인한 +8 이상 무기, Lv 100 이상. 효과는 1단계를 대신함 */
+export const ENGRAVE2 = { gold: 300000, bsw: 2, minE: 8, lv: 100, block: { p: .18, cut: .5 }, elf: { mv: 1.12, as: 1.09 }, mage: { mp: 1.6, cdM: .85 }, lord: { cry: 8, atk: .06 } };
+export const ENGRAVE2_N: Record<string, string> = { knight: '18% 확률로 받는 피해 절반', archer: '이동 +12% · 공격 속도 +9%', mage: '최대 마나 +60% · 재사용 −15%', lord: '공격력 +6% · 함성 +8초' };
 export const ENGRAVE_N: Record<string, [string, string]> = { knight: ['막기 각인', '12% 확률로 받는 피해 절반'], archer: ['바람 각인', '이동 +8% · 공격 속도 +6%'], mage: ['마도서 각인', '마나 회복 +40% · 스킬 재사용 −10%'], lord: ['왕권 각인', '공격 +4% · 지휘의 함성 +5초'] };
 export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지
 export const MAX_E = 15;

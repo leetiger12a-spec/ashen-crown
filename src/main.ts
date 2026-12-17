@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, END2, END3, SALV } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, SALV } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -75,7 +75,9 @@ function craftLine() {   // 30 제작
 function engLine() {   // 24 직업 각인
   const [n, d] = ENGRAVE_N[P.cls];
   if (!P.wep) return '';
-  return P.wep.c ? `<p class="st" style="color:#ffd27a">${n}: ${d}</p>` : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
+  if ((P.wep.c || 0) >= 2) return `<p class="st" style="color:#ffd27a">${n} II: ${ENGRAVE2_N[P.cls]}</p>`;   // 38 각인 2단계
+  if (P.wep.c) return `<p class="st" style="color:#ffd27a">${n}: ${d}</p><p class="st">${n} II <small>${ENGRAVE2_N[P.cls]} · Lv ${ENGRAVE2.lv}·+${ENGRAVE2.minE} 이상 · ${ENGRAVE2.gold.toLocaleString()} 골드 + 축복 무기 주문서 ${ENGRAVE2.bsw}장</small> <button data-a="engr2">2단계</button></p>`;
+  return P.wep.c ? '' : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
 }
 function setLine() {
   const n = S.setCount(), fx = (b: { atk?: number; def?: number; hp?: number }) => [b.atk && `공격 +${b.atk}`, b.def && `방어 +${b.def}`, b.hp && `체력 +${b.hp}`].filter(Boolean).join(' ');
@@ -307,6 +309,7 @@ function act(a: string, v?: string) {
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'engr') S.engrave();
+  else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') S.salvage(+v!); else if (a === 'salvLow') S.salvageLow(); else if (a === 'craft') S.craft(v!);
   else if (a === 'dex') G.claimDex(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
