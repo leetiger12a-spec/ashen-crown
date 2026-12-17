@@ -2,7 +2,54 @@
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
-## 최신 (2026-12-17, 2차) — 아래보다 우선
+## 최신 (2026-12-17, 3차 · Duet 로 넘김) — 아래보다 우선
+사용자: "이거 하고 듀엣에서 할 거니까 인수인계 자료 만들어놔" → "아니 10개 다 끝내고나서". 이 절만 읽으면 이어갈 수 있게 씀.
+
+### 사용자 응답 규칙 (변함없음)
+- 한국어. 맨 위 [핵심 결론], 숫자·날짜 **굵게**, 사실 위주(의견은 "Claude의 생각"), [현황-리스크-대안], 끝에 예상 질문 3가지 + 게임 링크 https://leetiger12a-spec.github.io/ashen-crown/ . 짧게.
+- 추천안대로 진행하고 비용·출시·법·방향 전환만 묻는다. 사용자에게 일을 넘기지 않는다. 토큰 절약(명령 묶기, 실패만 출력, 긴 작업은 백그라운드).
+- 금지: 강화 검 빛 재설계 손대기, 유료 서비스(HF PRO 등), Hunyuan3D, Colab 재제안, 사용자 수작업 변환(Meshy 등), exp/clean 작업 트리 PR·병합.
+
+### 끝난 것 (PR 번호)
+- 다음 10개-3(`docs/design/00-next10-3.md`) 전부: 11장(#232)·12장+3부 2막 엔딩(#233)·레이드 상점(#234)·보스 강타(#235)·Lv 110 패시브+장신구 강화(#237)·자동 사냥 물약 보충(#238)·3D 용량 빌드 압축(#240)·9~12장 사냥 재측정(#241).
+- 다음 10개-4(`docs/design/00-next10-4.md`):
+  - 1 스킬 단축 6칸(#243, 55) · 1-1 기사 치유의 빛 → 방패 막기(#244, 56, 사용자 지시)
+  - 2~4 휴대폰 조작: 단추 44px·가로 창 오른쪽 절반·세로 안내·다시 시작 → 설정(#245, 57)
+  - 5 이름 중복 정리(#242)
+  - 6 13장 빛고리 고원·고리의 성소 Lv 140~150, 보스 세라핀(#246, 58). Lv 140→150 **10.3시간**, 세라핀 기사 63초·사망 0
+  - 7 레이드 보상 확장: 5분 안 격파 증표 +2, 상점 보스 무기 9·갑옷 8 [희귀](#247, 59)
+  - 10 이 문서 + 다음 10개-5 계획(`docs/design/00-next10-5.md`)
+- 아이템 아이콘: Blender 렌더(#236) → 사용자 "구리다" → AI 페인팅 교체, 무기 13종 반영(#239).
+
+### 남은 것
+- 8 아이콘 나머지 **61종 + 13장 4종(halob·haloa·ring15·neck15, 지금은 12장 그림 복사)** — 예약 실행(아래).
+- 9 3D 변환 재개(다음 대상 해골 skel) — 아이콘 끝나면 3D 예약을 켬.
+- 다음 10개-5: `docs/design/00-next10-5.md` (사용자 승인 전, 순서 제안만).
+
+### 아이템 아이콘 AI 작업 방법 (8번)
+- 도구: Hugging Face 무료 이미지 생성(z-image, 안 되면 qwen·flux). 한 번에 2x2 격자(아이콘 4개). 지시문 틀: "A 2x2 grid sprite sheet of four separate fantasy MMORPG inventory item icons, hand-painted digital art, each tile shows exactly ONE single item, full square tile, no text, no symbols. Top-left on <배경> background: ... High contrast, rich detail." 배경은 장 등급: 1~4장 dark maroon, 5~8장 dark navy, 9~10장 purple, 11~13장 gold, 소모품 slate·teal. 무기는 대각선. 리니지2 아이콘 느낌(사용자 참고 5장).
+- 실패 칸 주의: 검 두 자루 겹침, "$" 같은 기호 → 그 칸만 다시.
+- 분리: `tools/art/ai/slice.py`(manifest.json `{격자: [tl,tr,bl,br]}`, 나쁜 칸 null) → 256px 원본 `tools/art/ai/<id>.webp` + 64px(검정 테두리 2px) → `src/assets/icons/<id>.webp`.
+- 게임 연결: UI 는 `iconUrl`(배경 있는 AI 그림), 바닥 드롭은 `lootUrl`(`src/assets/loot/<id>.webp` 투명 렌더, 없으면 UI 아이콘). 아이콘을 바꿀 때 기존 투명 아이콘을 먼저 `src/assets/loot/` 로 옮길 것.
+- 남은 대상: rimeb·flameb·gold, 갑옷 15 + red, 반지 15 + blue, 목걸이 15 + ret, 소모품 sw·sa·bsw·bsa·haste·haste2·fury·dew·blood·calm, 13장 4종.
+
+### 무료 한도·예약 (중요)
+- Hugging Face ZeroGPU 무료 한도는 **계정 단위·하루 한도**(이미지 생성·3D 변환이 같은 한도). 12-17 은 이미지 7번에 바닥. 리셋 시각 미확정. 유료 PRO 금지.
+- 예약(이 Claude Code 세션 session_01PQovpaMAp93zaEFz5wPRJ5 으로 들어감):
+  - 아이콘 생성 `trig_01NxwRF4iFiUC7fWyRJydAcx` — **12-18 06:45 KST**, 한도 바닥날 때까지 생성·묶음 PR, 실패 시 다음 날 같은 규칙으로 1번만 재예약(매시간 재시도 금지 = 토큰 절약). 다 끝나면 3D 예약을 켬.
+  - 3D 자동 변환 `trig_01Knys1qnNVvgLLb3xpmLpBg` — **꺼 둠**(사용자 "아이템 작업부터").
+  - Duet 에서 아이콘·3D 를 직접 하면 위 예약과 한도를 나눠 씀 → 한쪽만 하도록(예약을 끄거나 Duet 은 다른 일).
+
+### 알아 둘 것
+- PR: `tools/gh.sh pr "<제목>" <본문파일>`, CI: `tools/gh.sh ci <브랜치>`, CI 통과하면 automerge.yml 이 병합. `docs/design/decisions.md` 는 거의 매번 병합 충돌 → 표식 줄만 지우고 다른 파일에 표식 남았는지 확인.
+- 3D GLB 는 빌드 때만 meshopt 압축(`tools/glbpack.ts`). `public/` 원본은 그대로(Blender 가 meshopt 못 읽음). 새 GLTFLoader 는 `setMeshoptDecoder` 필수.
+- 13장 추가 방식(다음 장도 같음): `src/world/map.ts` 행 `G14`~`H`, `zoneAt`·`worldOf`·`routeOf`·`bossSpots`·`spawnPos` 끝 분기, `regionNN()`; `defs.ts` 몬스터·드롭·`COUNTS`·`ZN`·`ZC`; `content.ts` 컬렉션·세트·퀘스트·업적; `state.ts` 보스 자리·처치 문구·소환·색; `sound.ts` 몬스터 소리·분위기; `style.ts` 조명; `mob3d.ts` 포효; `main.ts` 미니맵 층·'지하' 시계; `tools/balance.ts` BAND·TIER, `tests/sim/*.ts` TIER·보스; 단위 지도 연결 시험·e2e 2개.
+- 스킬 단축 칸: 저장 키 `bar`, `S.bar()`·`S.setBar(i,id)`. 기사 방패 막기 `bufs.blk`(`BLOCK` .4).
+- 밸런스 기록: 마법사가 기사보다 사냥 약 +38%(54) — 기록만, 조정은 사용자 결정.
+- 로컬 전체 e2e 약 80개 약 25분. e2e·시뮬은 `npm run build` 뒤, 동시에 돌리지 말고 PORT 다르게. 단위 시험 166개.
+- 결정 기록 `docs/design/decisions.md`, 설계서 번호 다음은 **60**.
+
+## 이전 (2026-12-17, 2차)
 - 다음 20개(2차) 계획(`docs/design/00-next20-2.md`) 1~17·19·20번 완료(PR #224~#230): 마법사 공격 1.12→1.0(34), 9장 재빛 해협·침묵의 탑(Lv 100~110, 보스 벨라스, 35), 10장 부서진 하늘길·첫 불의 옥좌(Lv 110~120, 보스 아샤라, 3부 1막 엔딩, 36), Lv 90 스킬(37), 각인 2단계(38), 주간 보스 레이드(39), 장비 비교(40), 사냥 기록판(41), 업적 칭호(42), 도감 구간 완성(43), 저장 파일(44), 성능 재점검(45).
 - 남은 것: 18번 4~8장 몬스터 3D(하루 1개 자동 예약 — 다음 실행은 예약 목록 확인).
 - 3부 기준(5번 결정): 장당 표 10시간(실제 약 8시간). 시뮬 도구: 사냥 `tests/sim/sim.ts`(4~8장 대역 포함·보스 경험치 제외), 보스 `tests/sim/boss.ts`(`RAID=1` 이면 레이드판).
