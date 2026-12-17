@@ -221,7 +221,7 @@ li.got { opacity: .55 }
 .clscard .go { margin-top: 6px; width: 100% }
 .clscard .del { margin-top: 4px; background: none; border: 0; color: #ff8a7a; font-size: 12px }
 .snd small { display: block }
-.panel li > i.ic { width: 30px; height: 30px; border-radius: 4px; image-rendering: pixelated }
+.panel li > i.ic { position: relative; inset: auto; width: 30px; height: 30px; border-radius: 4px; image-rendering: pixelated }
 /* 미션 등 패널: 아래에 더 있으면 흐리게 + 낮은 화면(휴대폰 가로)에서 촘촘하게 */
 .panel.more::after { content: '▼'; position: sticky; bottom: -14px; display: block; height: 30px; margin: -30px -18px -14px; padding-top: 12px; text-align: center; font-size: 11px; color: var(--gold); background: linear-gradient(#14101700, #141017 70%); pointer-events: none }
 @media (max-height: 500px) {
