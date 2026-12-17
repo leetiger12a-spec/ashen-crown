@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, type Portal } from '../world/map';
@@ -166,6 +166,7 @@ export function hitPet(m: Mon, v: number) {
 function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   if (m.dead) return;
   if (m.d.boss && P.cls === 'mage') r = { ...r, v: Math.max(1, Math.round(r.v * BOSS.mageRes)) };   // 19 보스 마법 저항
+  else if (!m.d.boss && (P.cls === 'archer' || P.cls === 'mage')) r = { ...r, v: Math.max(1, Math.round(r.v * HUNT.rangedHunt)) };   // 62 원거리 사냥 조정
   m.hp -= r.v; m.hit = .14; if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) bossRoar(m); } P.cT = 6;
   if (!m.d.boss) {   // 뒤로 살짝 밀림
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;

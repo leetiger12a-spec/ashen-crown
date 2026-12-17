@@ -1,5 +1,5 @@
 # 사냥 시뮬(tests/sim/sim.ts)을 GitHub 에서 돌린다. 이 환경(Duet)에는 브라우저 의존성이 없어 로컬 실행이 안 됨(61).
-# variants: 줄마다 "이름|스킬=배율,스킬=배율" — content.ts 의 해당 스킬 mul 만 바꿔 빌드한 뒤 같은 사냥터를 잰다. base 는 그대로.
+# variants: 줄마다 "이름|스킬=배율,스킬=배율" — content.ts 의 해당 스킬 mul 만 바꿔 빌드한 뒤 같은 사냥터를 잰다. base 는 그대로. bal.키=값 은 balance.ts 의 그 키 숫자를 바꿈.
 # 손으로 돌리기(main): Actions → Hunt sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
 name: Hunt sim
 on:
@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.variant)) || fromJSON('["base|"]') }}
-        cls: [knight, archer, mage, lord]
+        variant: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.variant)) || fromJSON('["r90|bal.rangedHunt=.9", "r85|bal.rangedHunt=.85"]') }}
+        cls: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["knight","archer","mage","lord"]') || fromJSON('["archer","mage"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +34,7 @@ jobs:
         run: |
           for kv in $(echo "${V#*|}" | tr ',' ' '); do
             k=${kv%=*}; v=${kv#*=}
+            if [ "${k#bal.}" != "$k" ]; then k=${k#bal.}; perl -pi -e "s/\\b$k: [\\d.]+/$k: $v/" src/data/balance.ts; grep -o "$k: [0-9.]*" src/data/balance.ts; continue; fi
             perl -0pi -e "s/(id: '$k',[^\n]*?mul: )[\d.]+/\${1}$v/" src/data/content.ts
             grep -o "id: '$k',[^}]*mul: [0-9.]*" src/data/content.ts | sed 's/desc.*kind/…kind/'
           done
