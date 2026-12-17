@@ -54,6 +54,9 @@ export const REFILL = { n: 100, min: 10, budget: .5, ret: 1 };
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
+/** 62 원거리 사냥 조정(사용자 12-17 "1"): 엘프·마법사가 일반 몬스터에 주는 피해 배율(보스 제외). 61 재측정 원거리가 근접보다 약 20% 빠름 → 차이 절반 */
+export const HUNT = { rangedHunt: .85 };   // 시뮬(15분, 9~12장 4곳): 엘프 119→108 · 마법사 124→112 (기사 100·군주 103). .9 는 엘프 −7%·마법사 −4% 로 부족
+
 /** 보스 조정 */
 export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
