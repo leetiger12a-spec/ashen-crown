@@ -1549,7 +1549,7 @@ test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, �
     for (let t = 0; t < 1; t += .05) S.update(.05);
     AR.enterRaid(); AR.AR.t = 200; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'solen'); boss.hp = 1; P.tgt = boss; P.auto = true;
     for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
-    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 6, ai = 7;
+    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 9, ai = 10;   // RSHOP 순서: 71 이후 품목이 늘어 무기 9·갑옷 10
     P.raid.tok = 8; const no = AR.raidBuy(wi); const okA = AR.raidBuy(ai), ga = P.gear.at(-1);
     P.raid.tok = 9; const okW = AR.raidBuy(wi), gw = P.gear.at(-1);
     return { slow, wep, arm, no, okA, ga: ga?.id, gag: ga?.g, okW, gw: gw?.id, gwg: gw?.g, tok: P.raid.tok };
@@ -1579,7 +1579,7 @@ test('78 레이드 보스 고르기: 잡아 본 보스 중 고르면 그 보스�
 });
 
 test('79 성능 표시: 끄면 판 번호만 · 켜면 FPS·몬스터·그리기 수 · 설정 단추로 켜고 끔 · 다시 열어도 유지', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 10 }));
+  const { page, errs } = await open(b, saveOf({ lv: 10 }), false, '?3d');
   const tag = () => page.evaluate(() => [...document.querySelectorAll('div')].map(d => d.textContent || '').find(t => /^3D( 미리보기)? v\d/.test(t)) || '');
   await page.waitForTimeout(800); const off = await tag();
   await page.evaluate(() => (window as any).__game.scene.setPerf(true)); await page.waitForTimeout(900); const on = await tag();
