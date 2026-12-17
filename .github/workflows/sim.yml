@@ -1,0 +1,44 @@
+# 사냥 시뮬(tests/sim/sim.ts)을 GitHub 에서 돌린다. 이 환경(Duet)에는 브라우저 의존성이 없어 로컬 실행이 안 됨(61).
+# variants: 줄마다 "이름|스킬=배율,스킬=배율" — content.ts 의 해당 스킬 mul 만 바꿔 빌드한 뒤 같은 사냥터를 잰다. base 는 그대로.
+# 손으로 돌리기(main): Actions → Hunt sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
+name: Hunt sim
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'ONLY 사냥터', default: 'reefg,skygol,ashtr,brgol' }
+      variant: { description: '이름|스킬=배율,...', default: 'base|' }
+      min: { description: '조합마다 게임 시간(분)', default: '5' }
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/sim.yml']
+permissions:
+  contents: read
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.variant)) || fromJSON('["base|"]') }}
+        cls: [knight, archer, mage, lord]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 스킬 배율 바꾸기
+        env: { V: '${{ matrix.variant }}' }
+        run: |
+          for kv in $(echo "${V#*|}" | tr ',' ' '); do
+            k=${kv%=*}; v=${kv#*=}
+            perl -0pi -e "s/(id: '$k',[^\n]*?mul: )[\d.]+/\${1}$v/" src/data/content.ts
+            grep -o "id: '$k',[^}]*mul: [0-9.]*" src/data/content.ts | sed 's/desc.*kind/…kind/'
+          done
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: sim
+        env: { ONLY: "${{ inputs.only || 'reefg,skygol,ashtr,brgol' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ inputs.min || '15' }}" }
+        run: node tests/sim/sim.ts 2>/dev/null | tee sim.txt && cat sim.txt >> "$GITHUB_STEP_SUMMARY"

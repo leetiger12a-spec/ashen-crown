@@ -48,7 +48,7 @@ const BANDS: [string, number, G, G, G, G][] = [
 const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';
 // 14b 가속 A/B: HASTE=0(없음) · 1(1단 물약 자동) · 2(1단+직업 2단 자동)
 const HST = +(process.env.HASTE || 0), hasteInv = (cls: string): Record<string, number> => HST ? { haste2: 20, ...(HST > 1 ? { [CPOT[cls]]: 40 } : {}) } : {};
-const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre', 'yeti', 'stgol', 'vgiant', 'mirage', 'husk', 'reefg', 'skygol', 'ashtr', 'brgol'];
+const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre', 'yeti', 'stgol', 'vgiant', 'mirage', 'husk', 'reefg', 'skygol', 'ashtr', 'brgol', 'crgol', 'clgol'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
