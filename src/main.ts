@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, SALV, PASSIVE } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -73,6 +73,11 @@ function encLog() {   // 27 강화 기록
 function craftLine() {   // 30 제작
   const c = SALV.craft.bsw;
   return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작: 잿가루 ${c.dust.toLocaleString()} + ${c.gold.toLocaleString()} 골드</small> ${(['bsw', 'bsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
+}
+function accLine() {   // 52 장신구 강화
+  const row = (k: 'ring' | 'neck') => { const x = P[k]; if (!x) return ''; const e = x.e || 0;
+    return e >= ACC.max ? `<span>${S.gn(x)} <small>최대</small></span>` : `<span>${S.gn(x)} <small>→ +${e + 1} · ${Math.round(ACC.p[e] * 100)}% · 잿가루 ${ACC.dust[e].toLocaleString()} + ${ACC.gold[e].toLocaleString()} 골드</small> <button data-a="acc" data-v="${k}" ${P.dust < ACC.dust[e] || P.gold < ACC.gold[e] ? 'disabled' : ''}>강화</button></span>`; };
+  const r = row('ring') + row('neck'); return r ? `<p class="st">장신구 강화 <small>(단계당 +${ACC.per * 100}%, 실패해도 그대로)</small> ${r}</p>` : '';
 }
 function engLine() {   // 24 직업 각인
   const [n, d] = ENGRAVE_N[P.cls];
@@ -166,7 +171,7 @@ function renderPanel() {
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}${engLine()}${encLog()}${craftLine()}
+      ${setLine()}${engLine()}${encLog()}${craftLine()}${accLine()}
       <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, encTxt(k) || IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length}) ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 분해</button>' : ''}</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${gstat(x)} · 분해 시 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button data-a="eq" data-v="${i}">장착</button><button data-a="salv" data-v="${i}">분해</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
@@ -336,7 +341,7 @@ function act(a: string, v?: string) {
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
-  else if (a === 'salv') S.salvage(+v!); else if (a === 'salvLow') S.salvageLow(); else if (a === 'craft') S.craft(v!);
+  else if (a === 'salv') S.salvage(+v!); else if (a === 'salvLow') S.salvageLow(); else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
   else if (a === 'dex') G.claimDex(v!);
   else if (a === 'dexc') G.claimDexCh(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }

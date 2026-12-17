@@ -1,7 +1,7 @@
 // 능력치 함수 단위 테스트: calcStats 를 설계서 공식을 그대로 옮긴 독립 구현과 비교하고, 세트 표를 숫자로 고정한다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcStats, setBonusOf, gearCompare, gearNums, type Gear } from '../../src/data/stats.ts';
+import { calcStats, setBonusOf, gearCompare, gearNums, gearValue, type Gear } from '../../src/data/stats.ts';
 import { IT } from '../../src/data/defs.ts';
 import { COLS, GRADE, CLS, SETS, SK, ACH, achTier } from '../../src/data/content.ts';
 
@@ -97,4 +97,13 @@ test('51 Lv 110 직업 패시브: 109는 그대로, 110부터 직업별 배율',
   assert.equal(r(110, 'knight').hp, Math.round(k.hp * 1.1)); assert.equal(r(110, 'knight').atk, k.atk);
   assert.ok(Math.abs(r(110, 'archer').atk - a.atk * 1.06) < 1e-9); assert.ok(Math.abs(r(110, 'mage').def - m.def * 1.15) < 1e-9);
   assert.ok(Math.abs(r(110, 'lord').atk - l.atk * 1.03) < 1e-9 && Math.abs(r(110, 'lord').def - l.def * 1.05) < 1e-9);
+});
+
+test('52 장신구 강화: 반지 공격·목걸이 방어·체력이 단계당 +8%', () => {
+  const r0 = { id: 'ring14', e: 0, g: 2 }, n0 = { id: 'neck14', e: 0, g: 2 };
+  const a = calcStats(50, 'knight', { ring: r0, neck: n0 }, []), b = calcStats(50, 'knight', { ring: { ...r0, e: 5 }, neck: { ...n0, e: 5 } }, []);
+  const m = GRADE[2].m, k = CLS.knight;
+  assert.ok(Math.abs((b.atk - a.atk) - (IT.ring14.atk || 0) * m * .4 * k.atk) < 1e-9, '반지 공격 +40%');
+  assert.ok(Math.abs((b.def - a.def) - (IT.neck14.def || 0) * m * .4 * k.def) < 1e-9, '목걸이 방어 +40%');
+  assert.ok(gearValue({ ...r0, e: 3 }) > gearValue(r0), '강화한 반지가 더 높게 평가');
 });

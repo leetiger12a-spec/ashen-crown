@@ -47,6 +47,8 @@ export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [
 /** 43 도감 구간 완성: 보스까지 한 구간의 모든 종이 ★1(1단계) / ★3 이면 보상. 골드 = 보스 레벨 × gold[단계], 주문서 무기·갑옷 1장씩(2단계는 축복) */
 export const DEXC = { gold: [600, 3000] };
 /** 30 장비 분해·제작: 잿가루 = 상점가 ÷ per × 등급 판매 배율, 축복 주문서 제작 = 잿가루 + 골드 */
+/** 52 장신구 강화: 반지·목걸이 +0→+5, 잿가루 + 골드. 실패해도 그대로(재료만 소모). 1단계당 장신구 기본 수치 +8% */
+export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 

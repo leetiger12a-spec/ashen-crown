@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4 } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, type Portal } from '../world/map';
@@ -345,6 +345,16 @@ export function salvageLow(): number {
   let d = 0, n = 0; P.gear = P.gear.filter(x => { if ((x.g || 0) <= 1 && !x.c && !x.e) { d += dustOf(x); n++; return false; } return true; });
   if (n) { P.dust += d; hooks.msg(`${n}개 분해 (+잿가루 ${d})`, '#c8b8a8'); hooks.dirty(); save(); }
   return n;
+}
+/** 52 장신구 강화(착용한 반지·목걸이) */
+export function accEnchant(k: 'ring' | 'neck'): boolean {
+  const x = P[k]; if (!x) return false; const e = x.e || 0;
+  if (e >= ACC.max) { hooks.msg('이미 최대 강화(+5)', '#a99fae'); return false; }
+  if (P.dust < ACC.dust[e] || P.gold < ACC.gold[e]) { hooks.msg(`잿가루 ${ACC.dust[e].toLocaleString()} · ${ACC.gold[e].toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
+  P.dust -= ACC.dust[e]; P.gold -= ACC.gold[e];
+  if (Math.random() < ACC.p[e]) { x.e = e + 1; hooks.msg(`${gn(x)} 강화 성공!`, '#7fd0ff'); hooks.sfx('gear', 2); }
+  else hooks.msg(`${IT[x.id].n} +${e + 1} 강화 실패 (장신구는 그대로)`, '#ffcf7a');
+  hooks.dirty(); save(); return true;
 }
 export function craft(id: string): boolean {
   const c = SALV.craft[id]; if (!c) return false;
