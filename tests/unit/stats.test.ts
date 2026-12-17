@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcStats, setBonusOf, gearCompare, gearNums, type Gear } from '../../src/data/stats.ts';
 import { IT } from '../../src/data/defs.ts';
-import { COLS, GRADE, CLS, SETS, SK } from '../../src/data/content.ts';
+import { COLS, GRADE, CLS, SETS, SK, ACH, achTier } from '../../src/data/content.ts';
 
 // 결정적 난수(매번 같은 200개)
 let seed = 12345;
@@ -78,4 +78,11 @@ test('40 장비 비교: 착용 대비 수치 차이와 ▲▼ 판정', () => {
   assert.match(gearCompare(worse, cur), /▼ 착용 대비 공격 -6/);
   assert.match(gearCompare(cur, cur), /= 착용 대비 같음/);
   assert.match(gearCompare(better, null), /▲/, '빈 칸이면 무조건 좋음');
+});
+
+test('42 업적 단계: 칭호와 누적 보너스, 마지막 칭호까지 업적 수가 충분', () => {
+  assert.equal(achTier(4).t, ''); assert.equal(achTier(5).t, '풋내기 모험가'); assert.equal(achTier(5).next?.c, 10);
+  const all = achTier(ACH.length);
+  assert.equal(all.t, '잿빛 왕관의 전설', `업적 ${ACH.length}개면 마지막 칭호`);
+  assert.deepEqual([all.atk, all.def, all.hp].map(v => +v.toFixed(3)), [.03, .02, .03]); assert.equal(all.next, undefined);
 });

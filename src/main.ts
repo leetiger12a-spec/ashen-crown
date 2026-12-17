@@ -1,7 +1,7 @@
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { GRADE, COLS, ATTEND, CLS, ACH, QUESTS, SETS, type ClsId } from './data/content';
+import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
 import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, SALV } from './data/balance';
 import * as PE from './game/pet';
@@ -47,6 +47,8 @@ S.hooks.sfx = A.sfx;
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
+/** 42 업적 탭 맨 위: 칭호·보너스·다음 칭호 */
+const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st">칭호 <b style="color:#ffd27a">${at.t || '없음'}</b> · 업적 보너스 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}%${at.next ? ` · 다음 칭호 「${at.next.t}」 업적 ${at.next.c}개` : ''}</p>`; };
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
@@ -154,7 +156,7 @@ function renderPanel() {
     h = `<div class="ph"><h2>가방</h2>${X}</div>
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
       ${setLine()}${engLine()}${encLog()}${craftLine()}
-      <p class="st">전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
+      <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, encTxt(k) || IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
       <div><h3>보관 장비 (${P.gear.length}) ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 분해</button>' : ''}</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${gstat(x)} · 분해 시 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button data-a="eq" data-v="${i}">장착</button><button data-a="salv" data-v="${i}">분해</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
@@ -230,7 +232,7 @@ function renderPanel() {
       <p>잡아 본 보스 중 가장 높은 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩.</p>
       <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음 (보상 없이 연습 가능)' : `경험치 ${wr.xp.toLocaleString()} · ${wr.gold.toLocaleString()} 골드 · 축복 주문서 ${RAID.bs * 2}장`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
     }
-    else if (t === 'ach') h += `<ul>${[...ACH].sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
+    else if (t === 'ach') h += `${achLine()}<ul>${[...ACH].sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${G.rewardText(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul>`;

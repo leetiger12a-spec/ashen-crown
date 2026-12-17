@@ -1,7 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
-import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
+import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
 import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3 } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
@@ -60,7 +60,7 @@ const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
-const stats = () => calcStats(P.lv, P.cls, P, P.col);
+const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length); return b.t ? { ...s, atk: s.atk * (1 + b.atk), def: s.def * (1 + b.def), hp: Math.round(s.hp * (1 + b.hp)) } : s; };   // 42 업적 단계 보너스
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
 export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);

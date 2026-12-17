@@ -246,6 +246,16 @@ export const ATTEND: Reward[] = [
 // 업적: 평생 누적 기록 기준, 한 번만 받음
 export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty' | 'hard';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
+/** 42 업적 단계: 받은 업적 수 c 이상이면 칭호 + 능력치(누적, 소량). 합계 공격 +3% · 방어 +2% · 체력 +3% */
+export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: number }[] = [
+  { c: 5, t: '풋내기 모험가', atk: .01 },
+  { c: 10, t: '이름난 모험가', hp: .01 },
+  { c: 15, t: '잿빛 기사단원', def: .01 },
+  { c: 20, t: '왕국의 수호자', atk: .01 },
+  { c: 28, t: '잿빛 영웅', hp: .02, def: .01 },
+  { c: 35, t: '잿빛 왕관의 전설', atk: .01 },
+];
+export const achTier = (n: number) => { const on = ACH_TIER.filter(x => n >= x.c), s = (k: 'atk' | 'def' | 'hp') => on.reduce((a, x) => a + (x[k] || 0), 0); return { t: on.at(-1)?.t || '', atk: s('atk'), def: s('def'), hp: s('hp'), next: ACH_TIER.find(x => n < x.c) }; };
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
   { id: 'k1000', n: '학살자 · 몬스터 1,000마리', k: 'kills', c: 1000, r: { gold: 3000, items: { sw: 1 } } },
