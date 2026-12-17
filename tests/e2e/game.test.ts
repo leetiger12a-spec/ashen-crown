@@ -1561,6 +1561,23 @@ test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, �
   await page.context().close();
 });
 
+test('78 레이드 보스 고르기: 잡아 본 보스 중 고르면 그 보스로 · 못 잡은 보스는 거절 · 5분 30초 안이면 증표 +2 · 저장 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, cls: 'knight', bossK: { riel: 1, solen: 1 }, raid: { wk: '', done: false, n: 0 }, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, inv: { red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const k0 = AR.raidBoss(), bad = AR.raidPick('noera'), ok = AR.raidPick('riel'), k1 = AR.raidBoss();
+    AR.enterRaid(); AR.AR.t = 280; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'riel'); boss.hp = 1; P.tgt = boss; P.auto = true;
+    for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    return { k0, bad, ok, k1, found: !!boss, tok: P.raid.tok, done: P.raid.done, svPick: sv.raid?.pick };
+  });
+  assert.equal(r.k0, 'solen', '처음엔 가장 높은 보스'); assert.equal(r.bad, false, '못 잡은 보스'); assert.ok(r.ok && r.k1 === 'riel' && r.found, JSON.stringify(r));
+  assert.equal(r.tok, 5, '320초 만에 잡으면 3+2'); assert.ok(r.done); assert.equal(r.svPick, 'riel');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('50 9장 이후 보스 강타: 넓은 경고 원 → 안에 있으면 큰 피해, 자동 사냥은 원 밖으로 피한다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 140, wep: { id: 'sunb', e: 10, g: 2 }, arm: { id: 'sunp', e: 8, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

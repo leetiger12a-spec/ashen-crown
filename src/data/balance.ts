@@ -85,7 +85,7 @@ export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
-export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .5, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면(5분 안 격파) 증표 +tokFast
+export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .45, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면 증표 +tokFast. 78: .5(5분) → .45(5분 30초), 기사 노에라 319초
 /** 49 레이드 보상 상점: 레이드 증표로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
 /** 69 황혼 사냥터(시간제 특수 사냥터): 하루 min 분(나눠 써도 됨) 동안 도전 전장에 내 레벨 적이 alive 마리씩 계속 채워진다. 처치 경험치·골드 ×xp·×gold, 공격은 그대로 */
 export const DUSK = { min: 30, alive: 8, xp: 2, gold: 2, refill: 1.5 };

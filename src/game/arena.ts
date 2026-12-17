@@ -106,9 +106,11 @@ function hardWin() {
 /* ---------- 39 주간 보스 레이드 ---------- */
 /** 주 번호(월요일 시작, 현지 시각) */
 export const weekKey = (d = new Date()) => String(Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7));
-const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0, tok: P.raid.tok || 0 }; };
+const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0, tok: P.raid.tok || 0, pick: P.raid.pick || '' }; };
 /** 이번 주 레이드 보스: 잡아 본 보스 중 레벨이 가장 높은 보스 */
-export const raidBoss = () => hardList().at(-1) || '';
+/** 78 레이드 보스 고르기: 고른 보스(잡아 본 보스 중)가 없으면 가장 높은 보스. 주간 보상은 어느 보스든 주 1번 */
+export const raidBoss = () => { const L = hardList(); return P.raid.pick && L.includes(P.raid.pick) ? P.raid.pick : L.at(-1) || ''; };
+export function raidPick(k: string): boolean { if (inArena() || !hardList().includes(k)) return false; P.raid.pick = k; save(); hooks.dirty(); return true; }
 export const raidDone = () => { raidReset(); return P.raid.done; };
 export const raidReady = () => raidBoss() && !raidDone() ? 1 : 0;
 export const raidDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + RAID.lv, hp: Math.round(d.hp * RAID.hp), atk: Math.round(d.atk * RAID.atk), def: Math.round(d.def * RAID.def), xp: Math.round(d.xp * RAID.hp), n: '레이드 ' + d.n }; };

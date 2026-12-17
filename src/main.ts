@@ -298,8 +298,9 @@ function renderPanel() {
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
       h += `<div class="mcol"><div style="flex:1">
       <h3>주간 보스 레이드 · 누적 ${P.raid.n || 0}회</h3>
-      <p>잡아 본 보스 중 가장 높은 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩 + 레이드 증표 ${RAID.tok}개(${RAID.time * (1 - RAID.fast) / 60}분 안에 잡으면 +${RAID.tokFast}).</p>
+      <p>잡아 본 보스 중 고른 보스(처음엔 가장 높은 보스)의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩 + 레이드 증표 ${RAID.tok}개(${RAID.time * (1 - RAID.fast) / 60}분 안에 잡으면 +${RAID.tokFast}).</p>
       <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음 (보상 없이 연습 가능)' : `경험치 ${wr.xp.toLocaleString()} · ${wr.gold.toLocaleString()} 골드 · 축복 주문서 ${RAID.bs * 2}장`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul>
+      ${AR.hardList().length > 1 ? `<p class="rpick">보스 고르기: ${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}
       <h3>레이드 상점 · 증표 ${P.raid.tok || 0}개</h3>
       <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
         return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}개${it ? '' : ' · 이 장비를 떨구는 보스부터'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
@@ -411,6 +412,7 @@ function act(a: string, v?: string) {
   else if (a === 'petTog') PE.petToggle();
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
   else if (a === 'raid') { if (AR.enterRaid()) { closePanel(); return; } }
+  else if (a === 'rpick') AR.raidPick(v || '');
   else if (a === 'dusk') { if (AR.enterDusk()) { closePanel(); return; } }
   else if (a === 'beacon') { if (AR.enterBeacon(true)) { closePanel(); return; } }
   else if (a === 'rbuy') AR.raidBuy(+(v || 0));

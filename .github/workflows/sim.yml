@@ -41,5 +41,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: sim
-        env: { ONLY: "${{ inputs.only || 'reefg,skygol,ashtr,brgol' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ inputs.min || '15' }}" }
+        env: { ONLY: "${{ inputs.only || 'reefg,skygol,ashtr,brgol,islgol,ashgnt' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ inputs.min || '10' }}" }
         run: node tests/sim/sim.ts 2>/dev/null | tee sim.txt && cat sim.txt >> "$GITHUB_STEP_SUMMARY"
