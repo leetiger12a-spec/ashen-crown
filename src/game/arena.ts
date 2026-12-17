@@ -122,7 +122,7 @@ export function enterRaid(): boolean {
   hooks.msg(`주간 레이드: ${raidDef(k).n} (Lv ${AR.lv}) — ${RAID.time}초 안에 쓰러뜨려라${raidDone() ? ' (이번 주 보상은 이미 받음)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
 }
 function raidWin() {
-  const k = AR.keys[0]; raidReset();
+  const k = AR.keys[0]; raidReset(); hooks.event('raid');   // 85 일일 미션
   if (!P.raid.done) {
     P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1;
     const r = raidReward(k), tok = RAID.tok + (AR.t >= RAID.time * RAID.fast ? RAID.tokFast : 0); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + tok;
@@ -172,7 +172,7 @@ export function enterBeacon(force = false): boolean {
   hooks.msg(`봉화 보스: ${beaconDef(k).n} (Lv ${AR.lv}) — ${BEACON.time / 60}분 안에 쓰러뜨려라${beaconDone() || !beaconAt().open ? ' (보상 없이 연습)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
 }
 function beaconWin() {
-  const k = AR.keys[0], b = beaconAt();
+  const k = AR.keys[0], b = beaconAt(); hooks.event('beacon');   // 85 일일 미션
   if (b.open && P.beacon.key !== b.key) {
     P.beacon.key = b.key; P.beacon.n = (P.beacon.n || 0) + 1;
     const r = beaconReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + BEACON.bs; P.inv.bsa = (P.inv.bsa || 0) + BEACON.bs;
@@ -191,7 +191,7 @@ function beaconWatch(dt: number) {
 /* ---------- 공통 ---------- */
 export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
-export function arenaKill() { if (inArena()) AR.kills++; }
+export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
   beaconWatch(dt);
   if (!inArena()) return;

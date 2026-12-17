@@ -321,6 +321,10 @@ export const MISSIONS: MissionDef[] = [
   { id: 'rift', n: '잿불 균열 1회 도전', c: 1, r: { items: { sw: 1, haste: 1 } }, lv: 15 },
   { id: 'bounty', n: '토벌 의뢰 2개 완료', c: 2, r: { gold: 3000, items: { red: 20 } }, lv: 20 },
   { id: 'hard', n: '하드 모드 보스 1마리 처치', c: 1, r: { items: { bsa: 1 } }, lv: 27 },
+  // ---- 85 새 콘텐츠 연결(다음 10개-8 5번): 봉화(68)·황혼(69)·레이드(39·78)
+  { id: 'beacon', n: '봉화 보스 1마리 격파', c: 1, r: { gold: 20000, items: { sw: 1, sa: 1 } }, lv: 40 },
+  { id: 'dusk', n: '황혼 사냥터에서 30마리 처치', c: 30, r: { gold: 15000, items: { red: 30 } }, lv: 40 },
+  { id: 'raid', n: '레이드 보스 1회 격파', c: 1, r: { items: { bsw: 1 } }, lv: 40 },
 ];
 // 출석 7일 주기
 export const ATTEND: Reward[] = [

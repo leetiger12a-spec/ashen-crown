@@ -441,6 +441,22 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
   await page.context().close();
 });
 
+test('85 일일 미션: Lv 45 에 봉화·황혼·레이드 미션이 보이고, 황혼 사냥터 처치로 진행된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 45, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id), ok = AR.enterDusk(); P.auto = true;
+    for (let t = 0; t < 120 && (P.daily.prog.dusk || 0) < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const prog = P.daily.prog.dusk || 0; G.claimMission('dusk'); AR.leave();
+    return { ids, ok, prog, got: !!P.daily.got.dusk };
+  });
+  assert.ok(['beacon', 'dusk', 'raid'].every(k => r.ids.includes(k)), JSON.stringify(r.ids)); assert.ok(r.ok, '황혼 입장');
+  assert.ok(r.prog >= 30, `황혼 처치 ${r.prog}`); assert.ok(r.got, '보상 받음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받는다(소환수 제외)', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12, gold: 0, wep: { id: 'sword', e: 4, g: 1 } }));
   const r = await page.evaluate(() => {
