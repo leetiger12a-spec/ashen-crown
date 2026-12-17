@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, type Portal } from '../world/map';
@@ -203,6 +203,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   if ((P.bufs.blink || 0) > 0) return;   // 순간 이동 직후 무적
   if (P.cls === 'knight' && engraved() && Math.random() < EG().block.p) { r = { ...r, v: Math.max(1, Math.round(r.v * EG().block.cut)) }; fx.push({ k: 'num', x: P.x, y: P.y - .3, s: '막기', c: '#ffe08a' }); }   // 막기 각인
   if ((P.bufs.grd || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - GUARD))) };   // 기사·군주 수호
+  if ((P.bufs.blk || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - BLOCK))) };   // 56 기사 방패 막기
   if ((P.bufs.msh || 0) > 0) { const c = Math.min(Math.round(r.v * MSHIELD), Math.floor(P.mp)); P.mp -= c; r = { ...r, v: r.v - c }; }   // 마나 보호막
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
@@ -263,7 +264,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
-  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' ? sk.col : '#ff8a6a', big: true }); }
+  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf === 'blk' ? '막기' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' || sk.buf === 'blk' ? sk.col : '#ff8a6a', big: true }); }
   else if (sk.kind === 'blink') {   // 순간 이동·바람 피하기: 가장 가까운 적 반대쪽으로 길이 트인 만큼(최대 4칸) + 잠시 무적
     const e = nearestMon(6); let ux = 0, uy = 1;
     if (e) { const d = Math.max(.01, dist(P, e)); ux = (P.x - e.x) / d; uy = (P.y - e.y) / d; }
@@ -317,11 +318,12 @@ export function useSkill(id: string, quiet = false): boolean {
 function autoSkills() {
   if (!P.cT || P.cT <= 0) return;
   const list = mySkills().filter(s => P.lv >= s.lv && skillReady(s.id) && P.mp >= s.mp);
-  if (P.hp < maxHp() * .5) for (const h of list.filter(s => s.kind === 'heal')) if (useSkill(h.id, true)) return;   // 회복 기술이 둘이면(마법사 서약·재생) 쓸 수 있는 쪽
+  if (P.hp < maxHp() * .5) for (const h of list.filter(s => s.kind === 'heal' || (s.buf === 'blk' && !((P.bufs.blk || 0) > 0)))) if (useSkill(h.id, true)) return;   // 56 기사는 방패 막기   // 회복 기술이 둘이면(마법사 서약·재생) 쓸 수 있는 쪽
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
     if (s.kind === 'blink' && !(P.hp < maxHp() * .4 && inR(P as unknown as Mon, 1.6).length > 0)) continue;
     if (s.id === 'mshield' && P.mp < maxMp() * .5) continue;
+    if (s.buf === 'blk' && P.hp >= maxHp() * .7) continue;   // 56 방패 막기: 체력 70% 미만일 때
     if (s.kind === 'heal' || (s.kind === 'buff' && ((P.bufs[s.buf ?? s.id] || 0) > 0 || (s.buf === 'h1' && gearHaste())))) continue;
     if (s.kind === 'aoe' && inR(P as unknown as Mon, s.r!).length < 2) continue;
     if (s.kind === 'area' && inR(m, s.r!).length < 2) continue;

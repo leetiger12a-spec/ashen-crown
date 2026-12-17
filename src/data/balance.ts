@@ -85,6 +85,7 @@ export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, 
 export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }];
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
+export const BLOCK = .4;   // 56 기사 방패 막기: 받는 피해 감소(8초)
 export const GUARD = .15;   // 기사 수호의 맹세·군주 불굴의 왕: 받는 피해 감소
 export const END2 = { gold: 500000, bsw: 3, bsa: 3, delay: 2.5 };
 export const END3 = { gold: 800000, bsw: 4, bsa: 4, delay: 2.5 };
