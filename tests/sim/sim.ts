@@ -8,7 +8,7 @@ import { SIM_FACTOR } from '../../src/data/balance.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number] | null;
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring10: 11, neck10: 11 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14, sunb: 15, sunp: 15, ring14: 15, neck14: 15 };
 const colOf = (t: number) => COLS.flatMap((c, i) => c.req.every(([id, g]) => TIER[id] <= t && g <= 1) ? c.req.map((_, j) => `${i}:${j}`) : []);
 const g = (x: G): Gear | null => x && { id: x[0], e: x[1], g: x[2] };
 // 05 동료 A/B: PET=0(기본, 동료 쉬게 함) · PET=10(최고 단계)
@@ -36,12 +36,17 @@ const BANDS: [string, number, G, G, G, G][] = [
   ['vgiant', 75, ['stormb', 7, 2], ['stormp', 6, 2], ['ring8', 0, 1], ['neck8', 0, 1]],
   ['mirage', 85, ['voidb', 7, 2], ['voidp', 6, 2], ['ring9', 0, 1], ['neck9', 0, 1]],
   ['husk', 95, ['starb', 7, 2], ['starp', 6, 2], ['ring10', 0, 1], ['neck10', 0, 1]],
+  // 9~12장 대표 사냥터 1곳씩(next10-3 9번, tools/balance.ts BAND9~12 가운데 구간과 같은 장비, Lv 90 스킬·Lv 110 패시브 포함): 기본 실행에서 빠짐(ONLY=reefg,skygol,ashtr,brgol)
+  ['reefg', 105, ['originb', 7, 2], ['originp', 6, 2], ['ring11', 0, 1], ['neck11', 0, 1]],
+  ['skygol', 115, ['silentb', 7, 2], ['silentp', 6, 2], ['ring12', 0, 1], ['neck12', 0, 1]],
+  ['ashtr', 125, ['flameb', 7, 2], ['flamep', 6, 2], ['ring13', 0, 1], ['neck13', 0, 1]],
+  ['brgol', 135, ['dawnb', 7, 2], ['dawnp', 6, 2], ['ring14', 0, 1], ['neck14', 0, 1]],
 ];
 // 14 이동 속도 A/B: SPD=3.9 (기본 3.5)
 const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';
 // 14b 가속 A/B: HASTE=0(없음) · 1(1단 물약 자동) · 2(1단+직업 2단 자동)
 const HST = +(process.env.HASTE || 0), hasteInv = (cls: string): Record<string, number> => HST ? { haste2: 20, ...(HST > 1 ? { [CPOT[cls]]: 40 } : {}) } : {};
-const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre', 'yeti', 'stgol', 'vgiant', 'mirage', 'husk'];
+const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre', 'yeti', 'stgol', 'vgiant', 'mirage', 'husk', 'reefg', 'skygol', 'ashtr', 'brgol'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
