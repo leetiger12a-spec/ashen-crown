@@ -895,7 +895,7 @@ test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% ·
 });
 
 test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }));
+  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P;
     const h0 = S.maxHp(), m0 = S.spd().mv;
@@ -919,7 +919,7 @@ test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% 
 });
 
 test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · 빛고리 인형 3단계 공·방·체 +6% · 3D 오류 없음', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }));
+  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
     const h0 = S.maxHp(), ok = S.transform('isle'), h1 = S.maxHp() / h0;
@@ -1555,6 +1555,23 @@ test('82 카이렌까지 끝낸 저장본(Lv 180)은 17장 퀘스트로 이어�
   const { page, errs } = await open(b, saveOf({ lv: 180, q: { i: 119, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
   assert.equal(qn, '풀잎 위의 날개', `17장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('84 3D 화면: 16장(잿빛 왕관의 들)·17장(잿풀 골짜기)에 들어가 보스 곁에서 몇 초 지나도 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r: any[] = [];
+  for (const [pn, boss] of [['잿빛 왕관의 들로', 'kairen'], ['잿풀 골짜기로', 'veyra']]) {
+    r.push(await page.evaluate(async ([pn, boss]) => {
+      const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === pn);
+      P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+      const q = S.mons.find((m: any) => m.key === boss); if (q) { P.x = q.x - 4; P.y = q.y - 4; }
+      P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 2500));
+      return { pn, zone: P.zone, boss: !!q, three: !!document.querySelector('canvas') };
+    }, [pn, boss]));
+  }
+  assert.ok(r.every(x => x.boss && x.three), JSON.stringify(r)); assert.ok(r[0].zone >= 35 && r[0].zone <= 36 && r[1].zone >= 37, '구역');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
