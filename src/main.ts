@@ -178,7 +178,8 @@ function renderPanel() {
       <button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
-    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
+    <h3>단축 칸 ${skPick ? '— 넣을 칸을 누르세요' : '— 스킬의 「칸 지정」을 누른 뒤 칸을 고르세요'}</h3><div class="bar6${skPick ? ' pick' : ''}">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}">${i + 3}. ${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</button>`).join('')}</div>
+    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const ks = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
@@ -322,14 +323,17 @@ ${Q3D ? '' : `
 }
 // 아래에 내용이 더 있으면 창 아래를 흐리게(스크롤 가능 표시)
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
-function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; tab = ''; resetArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
+let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
+function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; tab = ''; resetArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
   if (a === 'use') S.useItem(v!);
-  else if (a === 'sk') S.useSkill(v!);
+  else if (a === 'sk') { if (v) S.useSkill(v); }
+  else if (a === 'pick') skPick = skPick === v ? '' : v!;   // 55 스킬 창: 단축 칸에 넣을 스킬 고르기
+  else if (a === 'bar') { if (skPick) { S.setBar(+v!, skPick); skPick = ''; } }
   else if (a === 'attack') S.attackNearest();
   else if (a === 'auto') S.toggleAuto();
   else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
@@ -428,7 +432,7 @@ let fullTried = false;
 addEventListener('pointerdown', () => { if (touchDev && !fullTried && !(document as FsDoc).webkitFullscreenElement) { fullTried = true; goFull(false); } }, { capture: true });
 
 /* ---------- HUD ---------- */
-const skBtn = [0, 1, 2, 3].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);
+const skBtn = [0, 1, 2, 3, 4, 5].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);   // 55 단축 6칸(S.bar())
 let lastQ = '', lastBuf = '';
 /** 14b 버프 표시(남은 분:초) */
 const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'] };
@@ -443,10 +447,10 @@ function hud() {
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; }
   $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
-  S.mySkills().forEach((s, i) => {
-    const b = skBtn[i]; if (!b) return;   // 화면 단추는 4칸(5번째 스킬은 스킬 창·자동 시전)
+  const bar = S.bar(), my = S.mySkills();
+  skBtn.forEach((b, i) => { const s = my.find(x => x.id === bar[i]); b.hidden = !s; if (!s) return;
     const lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
-    if (b.dataset.id !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; }   // data-id 기준(기사는 index.html data-v 가 처음부터 같아 아이콘이 안 붙던 버그)
+    if (b.dataset.id !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; b.dataset.n = s.n.replace(/[ ·].*$/, '').slice(0, 2); b.style.setProperty('--sc', s.col); }   // data-id 기준(기사는 index.html data-v 가 처음부터 같아 아이콘이 안 붙던 버그)
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
     b.style.setProperty('--c', (cd / s.cd * 100).toFixed(1) + '%');
     b.querySelector('em')!.textContent = lock ? `Lv${s.lv}` : cd > 0 ? Math.ceil(cd) + '' : '';
@@ -515,8 +519,8 @@ const axis = () => {
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { K[k] = true; axis(); if (k.startsWith('arrow')) e.preventDefault(); return; }
-  const sk = ['3', '4', '5', '6'].indexOf(k);
-  if (sk >= 0) S.useSkill(S.mySkills()[sk].id);
+  const sk = ['3', '4', '5', '6', '7', '8'].indexOf(k);
+  if (sk >= 0) { const id = S.bar()[sk]; if (id) S.useSkill(id); }
   else if (k === '1') S.useItem('red'); else if (k === '2') S.useItem('blue'); else if (k === 'r') S.useItem('ret');
   else if (k === ' ') { e.preventDefault(); S.attackNearest(); }
   else if (k === 'f') act('auto'); else if (k === 'i') act('p', 'inv'); else if (k === 'k') act('p', 'skill'); else if (k === 'c') act('p', 'col'); else if (k === 'm') act('p', 'mission'); else if (k === 'h') act('p', 'help');

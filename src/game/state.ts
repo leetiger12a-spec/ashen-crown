@@ -48,6 +48,7 @@ export const P = {
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
   dust: 0,   // 30 잿가루(장비 분해 재료)
+  bar: [] as string[],   // 55 스킬 단축 6칸(스킬 id). 비었거나 직업과 안 맞으면 기본 배치(bar())
   dex: {} as Record<string, number>, dexG: {} as Record<string, number>, dexC: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
   elog: [] as { n: string; f: number; r: 'ok' | 'down' | 'gone'; b: boolean }[],   // 27 강화 기록(최근 것이 앞)
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
@@ -56,7 +57,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'hz', 'end2', 'end3', 'end4', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'hz', 'end2', 'end3', 'end4', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -64,6 +65,18 @@ export const setCount = () => setCounts(P);
 const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length); return b.t ? { ...s, atk: s.atk * (1 + b.atk), def: s.def * (1 + b.def), hp: Math.round(s.hp * (1 + b.hp)) } : s; };   // 42 업적 단계 보너스
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
+/** 55 스킬 단축 칸 수와 지금 배치(기본: Lv 1~10 스킬 4개 + Lv 30 + Lv 90) */
+export const BAR_N = 6;
+export function bar(): string[] {
+  const my = mySkills(), ok = (id: string) => my.some(s => s.id === id);
+  if (P.bar.length === BAR_N && P.bar.every(ok)) return P.bar;
+  return [...my.slice(0, 4), my.find(s => s.lv === 30), my.find(s => s.lv === 90)].filter((s): s is typeof my[number] => !!s).map(s => s.id).slice(0, BAR_N);
+}
+/** i 번 칸에 스킬 지정(이미 다른 칸에 있으면 두 칸을 맞바꿈) */
+export function setBar(i: number, id: string) {
+  if (i < 0 || i >= BAR_N || !mySkills().some(s => s.id === id)) return;
+  const b = [...bar()]; const j = b.indexOf(id); if (j >= 0) b[j] = b[i]; b[i] = id; P.bar = b;
+}
 export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
 export { need };
 IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;

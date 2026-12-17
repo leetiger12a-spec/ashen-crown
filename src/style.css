@@ -106,7 +106,13 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .sk { position: absolute; width: calc(var(--u) * 56px); height: calc(var(--u) * 56px); border-radius: 50%; padding: 0; border: 2px solid #8a6a2a; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); box-shadow: 0 0 0 2px #000, 0 4px 12px #000a; overflow: hidden }
 .sk.s0 { right: calc(var(--u) * 118px); bottom: calc(var(--u) * 4px) } .sk.s1 { right: calc(var(--u) * 108px); bottom: calc(var(--u) * 68px) }
 .sk.s2 { right: calc(var(--u) * 58px); bottom: calc(var(--u) * 114px) } .sk.s3 { right: calc(var(--u) * -4px); bottom: calc(var(--u) * 124px) }
+/* 55 단축 5·6칸: 3·4번 위 바깥 고리 */
+.sk.s4 { right: calc(var(--u) * 104px); bottom: calc(var(--u) * 170px) } .sk.s5 { right: calc(var(--u) * 40px); bottom: calc(var(--u) * 186px) }
+.bar6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px } .bar6 button { min-height: 40px; font-size: 13px } .bar6.pick button { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) }
 .sk i { position: absolute; inset: 18%; border-radius: 50% }
+/* 55 그림 없는 스킬(Lv 30 이상 등): 스킬 색 구슬 + 이름 앞 두 글자 */
+.sk i { background: radial-gradient(circle at 50% 40%, #fff8, var(--sc, #888) 45%, transparent 70%); filter: drop-shadow(0 0 5px var(--sc, #888)) }
+.sk::after { content: attr(data-n); position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; font: 400 calc(var(--u) * 11px) 'Black Han Sans', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
 .sk[data-id=strike] i { border-radius: 0; background: linear-gradient(135deg, transparent 40%, #fff3c0 46%, #ffd27a 54%, transparent 60%); filter: drop-shadow(0 0 5px #ffd27a) }
 .sk[data-id=charge] i { border-radius: 0; background: linear-gradient(90deg, transparent 8%, #ffb070 8% 14%, transparent 14% 22%, #ffb070 22% 28%, transparent 28% 36%, #ffe2b0 36% 70%, transparent 70%) center/100% 18% no-repeat; filter: drop-shadow(0 0 5px #ffb070) }
 .sk[data-id=charge] i::after { content: ''; position: absolute; right: 2%; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-left-color: #ffe2b0 }
