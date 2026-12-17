@@ -18,6 +18,8 @@ import { Hud3D, type Label } from './hud3d';
 import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
+import { Weather3D } from './weather3d';
+import { weatherNow } from '../data/weather';
 import { Deco3D } from './deco3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
@@ -36,7 +38,7 @@ import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR,
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
-import { MOVE, BOSS, DOLLS } from '../data/balance';
+import { MOVE, BOSS, DOLLS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
@@ -48,7 +50,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 44;
+const V3D = 45;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -89,7 +91,7 @@ export class Scene3D {
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
   private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
   private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
-  private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
+  private deco!: Deco3D; private wx!: Weather3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
   private mglow: Src[] = [0, 1, 2].map(() => ({ x: 0, y: 0, h: 1.2, c: 0, r: 3, a: 0, night: false, flick: 0 }));
   private pglow: Src[] = [0, 1].map(() => ({ x: 0, y: 0, h: 1, c: 0, r: 4, a: 0, night: false, flick: 0 }));   // 투사체 불빛(불덩이·번개·얼음·적 투사체, 가까운 2개)
@@ -125,7 +127,7 @@ export class Scene3D {
     progress(.15, '대지를 펼치는 중');
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
-    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
+    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.wx = new Weather3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = this.ldr, prep = Scene3D.prep;
     let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
@@ -447,6 +449,7 @@ export class Scene3D {
     this.vign.style.opacity = String(.55 + this.light.nightK * .3);
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
     this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    this.wx.update(dt, P.x * TS, P.y * TS, weatherNow(P.zone));   // 89 날씨
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
@@ -466,7 +469,7 @@ export class Scene3D {
   }
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
-  private petU?: Unit; private petXY = { x: 0, y: 0 };
+  private petU?: Unit; private petK?: number; private petXY = { x: 0, y: 0 };
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 흑기사 대역 → 들어오면 바꿈 */
   private formU?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0;
   private updForm(dt: number) {
@@ -503,7 +506,7 @@ export class Scene3D {
     if (!u) return;
     // 새끼늑대 대역: 걸으면 걷기, 물면 공격 한 번, 아니면 서기(몬스터 늑대와 같은 동작·숙임)
     const dx = PT.x - this.petXY.x, dy = PT.y - this.petXY.y; this.petXY.x = PT.x; this.petXY.y = PT.y;
-    u.o.position.set(PT.x * TS, 0, PT.y * TS);
+    u.o.position.set(PT.x * TS, 0, PT.y * TS); const pk = this.petK ??= u.o.scale.x; u.o.scale.setScalar(pk * (P.pet.lv > PET.max ? PET.sz : 1));   // 86 2단계 몸 ×1.3
     if (PT.atkA > 0) { if (u.cur !== 'atk') this.play(u, 'atk', .1, true); }
     else if (PT.mv && Math.hypot(dx, dy) > 1e-4) { this.play(u, 'walk', .15, false, PET_LOOK.walkTs); this.face(u, dx, dy, dt); }
     else this.play(u, 'idle');

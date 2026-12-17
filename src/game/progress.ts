@@ -178,7 +178,7 @@ export function initProgress() {
   hooks.event = (k, key) => {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);
-    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant' || k === 'tower' || k === 'rift' || k === 'hard') mission(k);
+    if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant' || k === 'tower' || k === 'rift' || k === 'hard' || k === 'beacon' || k === 'dusk' || k === 'raid') mission(k);
     if (k === 'kill' && key) bountyKill(key);
     if (questDone()) later(.4, claimQuest);   // 자동 완료
     hooks.dirty();

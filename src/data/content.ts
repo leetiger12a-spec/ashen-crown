@@ -133,6 +133,9 @@ export const COLS: ColDef[] = [
   // ---- 76 16장에서 추가
   { n: '잿빛 들의 고리', req: [['ring18', 0], ['neck18', 0]], b: { atk: 19, hp: 330 } },
   { n: '첫 왕관의 무게', req: [['kairb', 0], ['kaira', 0]], b: { atk: 34, def: 17, hp: 340 } },
+  // ---- 82 17장에서 추가
+  { n: '잿풀 골짜기의 고리', req: [['ring19', 0], ['neck19', 0]], b: { atk: 20, hp: 350 } },
+  { n: '뿌리의 약속', req: [['veyb', 0], ['veya', 0]], b: { atk: 36, def: 18, hp: 360 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -155,6 +158,7 @@ export const SETS: SetDef[] = [
   { id: 'noera', n: '운해', pieces: ['noerab', 'noeraa', 'ring16', 'neck16'], b2: { atk: 32, def: 15, hp: 300 }, b4: { atk: 64, def: 31, hp: 620 } },
   { id: 'iser', n: '관문', pieces: ['iserb', 'isera', 'ring17', 'neck17'], b2: { atk: 34, def: 16, hp: 320 }, b4: { atk: 68, def: 33, hp: 660 } },
   { id: 'kair', n: '첫 왕관', pieces: ['kairb', 'kaira', 'ring18', 'neck18'], b2: { atk: 36, def: 17, hp: 340 }, b4: { atk: 72, def: 35, hp: 700 } },
+  { id: 'veyr', n: '첫 뿌리', pieces: ['veyb', 'veya', 'ring19', 'neck19'], b2: { atk: 38, def: 18, hp: 360 }, b4: { atk: 76, def: 37, hp: 740 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -295,6 +299,14 @@ export const QUESTS: QuestDef[] = [
   { n: '무덤을 지키는 자', k: 'kill', t: 'kaigd', c: 15, d: '첫 왕관의 무덤의 첫 왕관의 근위병 처치', r: { xp: 8180000, gear: { id: 'kaira', g: 1 } } },
   { n: '재에 적힌 이름', k: 'kill', t: 'ashsg', c: 15, d: '재를 읽는 현자 처치', r: { xp: 9020000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 왕관', k: 'kill', t: 'kairen', c: 1, d: '첫 왕관의 무덤의 첫 왕관을 쓴 자 카이렌 처치', r: { xp: 13050000, gear: { id: 'kairb', g: 2 } } },
+  // ---- 82 17장 잿풀 골짜기 (5부 1막 시작)
+  { n: '재 아래의 풀', k: 'level', c: 180, d: '카이렌이 잠든 무덤 아래, 재를 뚫고 푸른 풀이 돋은 골짜기가 열린다. 5부 1막 「뿌리」 시작. 레벨 180 달성 (카이렌 공터 동쪽 포털 "잿풀 골짜기로")', r: { items: { red: 180, blue: 170 } } },
+  { n: '풀잎 위의 날개', k: 'kill', t: 'sprtw', c: 20, d: '잿풀 골짜기의 잿풀 나비 정령 처치', r: { xp: 7020000, gear: { id: 'ring19', g: 0 } } },
+  { n: '뿌리에 붙은 그림자', k: 'kill', t: 'rootw', c: 15, d: '뿌리 그림자 처치', r: { xp: 7590000, items: { sa: 3 } } },
+  { n: '이끼 덮인 걸음', k: 'kill', t: 'mossg', c: 15, d: '이끼 거인 처치', r: { xp: 8280000, items: { sw: 3 } } },
+  { n: '굴을 지키는 기사', k: 'kill', t: 'rootk', c: 15, d: '첫 뿌리의 굴의 뿌리 감긴 기사 처치', r: { xp: 9160000, gear: { id: 'veya', g: 1 } } },
+  { n: '씨앗의 말', k: 'kill', t: 'seedp', c: 15, d: '씨앗을 읽는 자 처치', r: { xp: 10100000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 뿌리', k: 'kill', t: 'veyra', c: 1, d: '첫 뿌리의 굴의 첫 뿌리의 어머니 베이라 처치', r: { xp: 14620000, gear: { id: 'veyb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -309,6 +321,10 @@ export const MISSIONS: MissionDef[] = [
   { id: 'rift', n: '잿불 균열 1회 도전', c: 1, r: { items: { sw: 1, haste: 1 } }, lv: 15 },
   { id: 'bounty', n: '토벌 의뢰 2개 완료', c: 2, r: { gold: 3000, items: { red: 20 } }, lv: 20 },
   { id: 'hard', n: '하드 모드 보스 1마리 처치', c: 1, r: { items: { bsa: 1 } }, lv: 27 },
+  // ---- 85 새 콘텐츠 연결(다음 10개-8 5번): 봉화(68)·황혼(69)·레이드(39·78)
+  { id: 'beacon', n: '봉화 보스 1마리 격파', c: 1, r: { gold: 20000, items: { sw: 1, sa: 1 } }, lv: 40 },
+  { id: 'dusk', n: '황혼 사냥터에서 30마리 처치', c: 30, r: { gold: 15000, items: { red: 30 } }, lv: 40 },
+  { id: 'raid', n: '레이드 보스 1회 격파', c: 1, r: { items: { bsw: 1 } }, lv: 40 },
 ];
 // 출석 7일 주기
 export const ATTEND: Reward[] = [
@@ -349,6 +365,7 @@ export const ACH: AchDef[] = [
   { id: 't10', n: '첨탑의 도전자 · 잿불 첨탑 10층', k: 'tower', c: 10, r: { gold: 3000, items: { sa: 1 } } },
   { id: 't30', n: '첨탑의 주인 · 잿불 첨탑 30층', k: 'tower', c: 30, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'pet10', n: '든든한 동료 · 잿불 새끼늑대 10단계', k: 'pet', c: 10, r: { gold: 5000, items: { sa: 1 } } },
+  { id: 'pet20', n: '다 자란 동료 · 잿불 늑대 20단계', k: 'pet', c: 20, r: { gold: 500000, items: { bsa: 1 } } },   // 86
   // ---- 16 4장·반복 콘텐츠
   { id: 'l50', n: '불을 끈 자 · Lv 50', k: 'lv', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'l60', n: '서리를 건넌 자 · Lv 60', k: 'lv', c: 60, r: { gold: 50000, items: { sw: 3, sa: 3 } } },
@@ -371,6 +388,7 @@ export const ACH: AchDef[] = [
   { id: 'l160', n: '구름 위에 선 자 · Lv 160', k: 'lv', c: 160, r: { gold: 900000, items: { bsw: 10, bsa: 10 } } },
   { id: 'l170', n: '먼 땅에 닿은 자 · Lv 170', k: 'lv', c: 170, r: { gold: 1000000, items: { bsw: 11, bsa: 11 } } },
   { id: 'l180', n: '첫 왕관을 본 자 · Lv 180', k: 'lv', c: 180, r: { gold: 1100000, items: { bsw: 12, bsa: 12 } } },
+  { id: 'l190', n: '첫 뿌리를 만난 자 · Lv 190', k: 'lv', c: 190, r: { gold: 1200000, items: { bsw: 13, bsa: 13 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

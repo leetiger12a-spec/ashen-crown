@@ -441,6 +441,22 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
   await page.context().close();
 });
 
+test('85 일일 미션: Lv 45 에 봉화·황혼·레이드 미션이 보이고, 황혼 사냥터 처치로 진행된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 45, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id), ok = AR.enterDusk(); P.auto = true;
+    for (let t = 0; t < 120 && (P.daily.prog.dusk || 0) < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const prog = P.daily.prog.dusk || 0; G.claimMission('dusk'); AR.leave();
+    return { ids, ok, prog, got: !!P.daily.got.dusk };
+  });
+  assert.ok(['beacon', 'dusk', 'raid'].every(k => r.ids.includes(k)), JSON.stringify(r.ids)); assert.ok(r.ok, '황혼 입장');
+  assert.ok(r.prog >= 30, `황혼 처치 ${r.prog}`); assert.ok(r.got, '보상 받음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받는다(소환수 제외)', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12, gold: 0, wep: { id: 'sword', e: 4, g: 1 } }));
   const r = await page.evaluate(() => {
@@ -895,7 +911,7 @@ test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% ·
 });
 
 test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }));
+  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P;
     const h0 = S.maxHp(), m0 = S.spd().mv;
@@ -919,7 +935,7 @@ test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% 
 });
 
 test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · 빛고리 인형 3단계 공·방·체 +6% · 3D 오류 없음', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }));
+  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
     const h0 = S.maxHp(), ok = S.transform('isle'), h1 = S.maxHp() / h0;
@@ -931,6 +947,22 @@ test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · �
   });
   assert.ok(r.ok && r.sw, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.12) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 3); assert.equal(r.lv, 3); assert.ok(Math.abs(r.a1 - 1.06) < .01, `인형 체력 ${r.a1}`); assert.ok(r.d0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +10% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('root'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('grass'); P.doll.cur = 'grass';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.grass, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -965,6 +997,19 @@ test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 
   await page.waitForFunction(() => document.getElementById('arBar')!.classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
   const bar = await page.evaluate(() => document.getElementById('arBar')!.className);
   assert.equal(r.mode, 'tower'); assert.ok(r.hidden, '입장하면 창이 닫힘'); assert.match(bar, /on/, '전장 표시줄');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('87 안내 창: 도움말에 기본·콘텐츠·지역 탭, 콘텐츠는 레벨·장소, 지역은 장별 레벨·보스와 지금 위치', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.click('button[data-a=p][data-v=help]'); await page.click('#panel button[data-a=tab][data-v=cont]');
+  const c = await page.textContent('#panel');
+  await page.click('#panel button[data-a=tab][data-v=zone]');
+  const z = await page.textContent('#panel');
+  assert.match(c!, /황혼 사냥터/); assert.match(c!, /봉화 보스/); assert.match(c!, /Lv 100부터 2단계/);
+  assert.match(z!, /잿풀 골짜기/); assert.match(z!, /베이라/); assert.match(z!, /지금 여기/);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1013,6 +1058,19 @@ test('05 동료: 옛 저장본(Lv 20, pet 없음)은 불러올 때 합류 · 스
   await page.click('button[data-v=skill]');
   const txt = await page.textContent('#panel');
   assert.equal(lv, 1); assert.match(txt!, /잿불 새끼늑대/); assert.match(txt!, /강화 300G/);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('86 동료 2단계(3D 화면): Lv 100 아래는 10단계에서 멈추고, Lv 120 은 성장해 잿불 늑대 11단계 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120, gold: 9e8 }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, PE } = (window as any).__game, P = S.P;
+    P.pet.lv = 10; P.pet.on = true; P.lv = 99; const no = PE.petUp(); P.lv = 120;
+    const ok = PE.petUp(), lv = P.pet.lv, nm = PE.petName(); await new Promise(res => setTimeout(res, 800));
+    return { no, ok, lv, nm };
+  });
+  assert.ok(!r.no && r.ok, JSON.stringify(r)); assert.equal(r.lv, 11); assert.equal(r.nm, '잿불 늑대');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1290,7 +1348,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 17, '보스 17구간(16장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 18, '보스 18구간(17장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1519,6 +1577,63 @@ test('76 이세른까지 끝낸 저장본(Lv 170)은 16장 퀘스트로 이어�
   await page.context().close();
 });
 
+test('82 17장: 카이렌 공터 포털로 잿풀 골짜기에 들어가고, 베이라 30초 전투(뿌리 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿풀 골짜기로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'veyra'), all = ['sprtw', 'rootw', 'mossg', 'rootk', 'seedp'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'rootk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr, killed: q.dead };
+  });
+  assert.ok(r.inY >= 1040, `17장 도착 y=${r.inY}`); assert.equal(r.zone, 37);
+  assert.ok(r.all, '17장 몬스터 5종 배치'); assert.ok(r.hit, '베이라에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '뿌리 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('82 카이렌까지 끝낸 저장본(Lv 180)은 17장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 180, q: { i: 119, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '풀잎 위의 날개', `17장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('84 3D 화면: 16장(잿빛 왕관의 들)·17장(잿풀 골짜기)에 들어가 보스 곁에서 몇 초 지나도 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r: any[] = [];
+  for (const [pn, boss] of [['잿빛 왕관의 들로', 'kairen'], ['잿풀 골짜기로', 'veyra']]) {
+    r.push(await page.evaluate(async ([pn, boss]) => {
+      const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === pn);
+      P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+      const q = S.mons.find((m: any) => m.key === boss); if (q) { P.x = q.x - 4; P.y = q.y - 4; }
+      P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 2500));
+      return { pn, zone: P.zone, boss: !!q, three: !!document.querySelector('canvas') };
+    }, [pn, boss]));
+  }
+  assert.ok(r.every(x => x.boss && x.three), JSON.stringify(r)); assert.ok(r[0].zone >= 35 && r[0].zone <= 36 && r[1].zone >= 37, '구역');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('89 날씨(3D 화면): 잿눈 설원(눈)·잿불 협곡(재)에 서 있어도 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: number[] = [];
+    for (const z of [11, 4]) {
+      const ms = S.mons.filter((q: any) => !q.dead && q.d.z === z).slice(0, 4); let zz = -1;
+      for (const m of ms) { P.x = m.x; P.y = m.y; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1500)); zz = P.zone; if (zz === z) break; }
+      out.push(zz);
+    }
+    return out;
+  });
+  assert.ok(r.includes(11) && r.includes(4), JSON.stringify(r));
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
@@ -1529,8 +1644,8 @@ test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서
     for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const tok1 = P.raid.tok, bsw0 = P.inv.bsw, ok1 = AR.raidBuy(0), bsw1 = P.inv.bsw, tok2 = P.raid.tok;
     const ring = AR.rshopId('ring'), cp = AR.rshopId('cpot');
-    P.raid.tok = 6; const g0 = P.gear.length, ok2 = AR.raidBuy(4), got = P.gear.at(-1);
-    const fury0 = P.inv.fury || 0; P.raid.tok = 1; const ok3 = AR.raidBuy(2), fury1 = P.inv.fury || 0;
+    P.raid.tok = 6; const g0 = P.gear.length, ok2 = AR.raidBuy(6), got = P.gear.at(-1);
+    const fury0 = P.inv.fury || 0; P.raid.tok = 1; const ok3 = AR.raidBuy(4), fury1 = P.inv.fury || 0;
     return { tok0, no0, tok1, bsw0, ok1, bsw1, tok2, ring, cp, ok2, g: P.gear.length - g0, gid: got?.id, gg: got?.g, ok3, fury: fury1 - fury0, tok3: P.raid.tok };
   });
   assert.equal(r.tok0, 0, '예전 저장본 증표 0'); assert.equal(r.no0, false, '증표 없으면 못 산다');

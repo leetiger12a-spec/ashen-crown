@@ -1,5 +1,6 @@
 // 소리: CC0 녹음(타격·발소리·동전 등, docs/credits.md)을 먼저 쓰고, 없거나 못 불러오면 Web Audio 합성으로 대신한다. 배경음·몬스터 목소리는 합성
 import { ambOf } from './amb';
+import { weatherNow } from '../data/weather';
 const KEY = 'ashen-crown-audio';
 export const vol = { bgm: .45, sfx: .8, amb: .6 };   // 80 amb: 지역 배경 효과음
 try { Object.assign(vol, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 기본값 */ }
@@ -82,7 +83,7 @@ const VOICE: Record<string, [number, number, number]> = {
   ashwg: [520, .4, .3], cinder: [300, .3, .45], husk: [80, .8, .5], crowng: [130, .7, .45], seer: [360, .3, .55], orden: [70, .6, 1],
   ashhd: [480, .4, .3], saltw: [280, .3, .45], reefg: [75, .8, .5], silkn: [125, .7, .45], keeper: [340, .3, .55], velas: [65, .6, 1],
   skyhk: [560, .4, .3], emberw: [320, .3, .45], skygol: [70, .8, .5], flamek: [120, .7, .45], pyrem: [380, .3, .55], ashara: [60, .6, 1], embrg: [600, .35, .3], dawnw: [340, .3, .45], ashtr: [60, .8, .55], dawnk: [130, .7, .45], choir: [420, .3, .55], riel: [70, .6, 1], lightb: [640, .35, .3], sunw: [360, .3, .45], brgol: [60, .8, .55], dawng: [140, .7, .45], sunpr: [440, .3, .55], solen: [80, .6, 1], halow: [680, .35, .3], mistw: [380, .3, .45], crgol: [55, .8, .55], halok: [150, .7, .45], halopr: [460, .3, .55], seraph: [90, .6, 1], cloudw: [700, .35, .3], ringw: [400, .3, .45], clgol: [52, .8, .55], apexk: [160, .7, .45], weaver: [480, .3, .55], noera: [100, .6, 1],
-  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], kaigd: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1]
+  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], kaigd: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1], sprtw: [640, .4, .3], rootw: [290, .3, .45], mossg: [60, .8, .5], rootk: [108, .7, .45], seedp: [360, .3, .55], veyra: [50, .6, 1]
 };
 function voice(mk: string, die: boolean) {
   const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }
@@ -177,10 +178,11 @@ const MOODS: Mood[] = [
   { root: 52, sc: SC.min, prog: [0, 5, 3, 4], bpm: 60, mel: .3, lead: 'sine', drum: 0, pad: 2200 },   // 21 운해의 계단·고리의 정점 (60): 높고 아득하게
   { root: 53, sc: SC.maj, prog: [0, 4, 5, 3], bpm: 62, mel: .32, lead: 'sine', drum: 0, pad: 2400 },   // 22 떠도는 하늘섬·먼 땅의 관문 (74): 트이고 낯설게
   { root: 50, sc: SC.min, prog: [0, 5, 3, 4], bpm: 58, mel: .3, lead: 'sine', drum: 0, pad: 2000 },   // 23 잿빛 왕관의 들·첫 왕관의 무덤 (76): 쓸쓸하고 무겁게
+  { root: 53, sc: SC.maj, prog: [0, 3, 4, 5], bpm: 60, mel: .32, lead: 'triangle', drum: 0, pad: 1900 },   // 24 잿풀 골짜기·첫 뿌리의 굴 (82): 조용히 새로 돋게
 ];
 /** 구역 → 분위기 번호 (11: 구역 8 전장은 9번 곡, 보스전 중에는 8번 곡) */
 export const MOOD_BOSS = 8;
-export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 35 ? 23 : z >= 33 ? 22 : z >= 31 ? 21 : z >= 29 ? 20 : z >= 27 ? 19 : z >= 25 ? 18 : z >= 23 ? 17 : z >= 21 ? 16 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
+export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 37 ? 24 : z >= 35 ? 23 : z >= 33 ? 22 : z >= 31 ? 21 : z >= 29 ? 20 : z >= 27 ? 19 : z >= 25 ? 18 : z >= 23 ? 17 : z >= 21 ? 16 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0, area = 0, boss = false;
 export function setZone(z: number) { area = z; zone = moodOf(area, boss); }
@@ -216,6 +218,9 @@ function ambTick() {
     else if (k === 'w') { if (p < .22) noise({ d: rnd(.6, 1.3), g: .045, f: rnd(400, 900), f2: rnd(300, 700), q: 2, at: .3, t, out: ambG }); else if (p < .27) tone({ f: rnd(500, 800), f2: rnd(1000, 1500), d: .05, type: 'sine', g: .025, t, out: ambG }); }
     else if (k === 'F') { for (let i = 0; i < 3; i++) if (Math.random() < .17) noise({ d: rnd(.015, .04), g: rnd(.03, .07), ft: 'highpass', f: rnd(2500, 5000), t: t + Math.random() * .25, out: ambG }); if (p < .07) noise({ d: rnd(1.8, 3), g: .07, ft: 'lowpass', f: 220, f2: 140, at: .8, t, out: ambG }); }
     else if (k === 'c') { if (p < .045) { const f = rnd(1400, 2300); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .04, t, out: ambG }); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .015, t: t + .28, out: ambG }); } else if (p < .1) noise({ d: rnd(2.5, 3.5), g: .05, ft: 'lowpass', f: 160, f2: 120, at: 1.2, t, out: ambG }); }
+    const wx = weatherNow(area);   // 89 날씨 소리: 비는 쏴 하는 잔소리, 눈은 낮은 바람
+    if (wx === 'rain') noise({ d: rnd(.45, .7), g: .035, ft: 'bandpass', f: rnd(2800, 4200), f2: rnd(2200, 3200), q: .6, at: .15, t, out: ambG });
+    else if (wx === 'snow' && p > .93) gust(.05, 200, 520);
     ambT += .25;
   }
 }

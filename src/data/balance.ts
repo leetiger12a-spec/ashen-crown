@@ -64,11 +64,11 @@ export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
-  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
-  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen', 'veyra'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
@@ -131,9 +131,10 @@ export const BOUNTY = { n: 3, c: 20, min: 8, boss: 12, gap: 10, range: 12 };
 export const bountyReward = (lv: number, min: number) => ({ xp: Math.round(huntXpMin(lv) * min), gold: Math.round(huntGoldMin(lv) * min) });
 
 /** 05 동료(잿불 새끼늑대): 무적, 주인 따라가기·공격 보조·줍기. docs/design/05-companion.md 3장 */
-export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2 };
-export const petMul = (lv: number) => +(0.05 + 0.01 * lv).toFixed(2);   // 주인 공격력 대비 피해 배율 6%~15% (사냥 시뮬 A/B로 낮춤)
-export const petCost = (lv: number) => 300 * lv * lv;                   // lv → lv+1 강화 골드 (합계 85,500)
+export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2, max2: 20, growLv: 100, sz: 1.3 };   // 86 max2·growLv·sz: 주인 Lv 100 부터 2단계(잿불 늑대) 11~20, 몸 ×1.3
+export const petTop = (plv: number) => plv >= PET.growLv ? PET.max2 : PET.max;
+export const petMul = (lv: number) => +(lv <= PET.max ? 0.05 + 0.01 * lv : 0.15 + 0.005 * (lv - PET.max)).toFixed(3);   // 주인 공격력 대비 피해 6%~15%, 2단계 20%까지(사냥 시뮬 A/B로 낮춤)
+export const petCost = (lv: number) => lv < PET.max ? 300 * lv * lv : Math.round(huntGoldMin(PET.growLv + (lv - PET.max) * 8) * 20);   // lv → lv+1 골드 (1단계 합계 85,500, 2단계는 그 레벨 사냥 골드 20분)
 export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍기 반경(주인 기준 칸)
 
 /** 72 마법인형: 데리고 다니면 능력치 % 보너스만(싸우지 않음). 하나만 데리고 다닌다. 단계마다 효과 ×단계 */
@@ -144,6 +145,7 @@ export const DOLLS = [
   { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
   { id: 'dawn', n: '여명 인형', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
   { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
+  { id: 'grass', n: '잿풀 인형', lv: 180, col: '#c8e8b0', atk: .03, def: .01, hp: .02 },        // 83 (다음 10개-8 2번)
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -158,6 +160,7 @@ export const FORMS = [
   { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.08, as: 1.1, atk: 1.08, def: 1, hp: 1 },
   { id: 'halo', n: '빛고리 정령 모습', mon: 'halow', lv: 140, mv: 1.12, as: 1.12, atk: 1.1, def: 1.02, hp: 1 },   // 77 (다음 10개-7 2번)
   { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1, as: 1.1, atk: 1.12, def: 1.1, hp: 1.12 },
+  { id: 'root', n: '뿌리 기사 모습', mon: 'rootk', lv: 180, mv: 1.04, as: 1.12, atk: 1.14, def: 1.12, hp: 1.1 },   // 83 (다음 10개-8 2번)
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
