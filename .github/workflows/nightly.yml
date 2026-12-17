@@ -13,7 +13,11 @@ concurrency:
 jobs:
   full:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:   # 시험이 107개로 늘어 한 작업 60분을 넘겨 4묶음으로 나눔(2026-12-18). 글자 묶음은 '^[^0-9]' 대신 한글·영문으로(부정 묶음은 전부 맞음)
+        part: ['^[0-2]', '^[3-5]', '^[6-9]', '^[가-힣A-Za-z]']
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,4 +30,6 @@ jobs:
       - run: npm run test:unit
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - env:
+          PATTERN: ${{ matrix.part }}
+        run: node --test --test-concurrency=1 --test-name-pattern="$PATTERN" tests/e2e/*.test.ts
