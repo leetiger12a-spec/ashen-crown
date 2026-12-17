@@ -1235,3 +1235,41 @@ test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('50 9장 이후 보스 강타: 넓은 경고 원 → 안에 있으면 큰 피해, 자동 사냥은 원 밖으로 피한다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, wep: { id: 'sunb', e: 10, g: 2 }, arm: { id: 'sunp', e: 8, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'solen');
+    const go = (auto: boolean) => {
+      S.hazards.length = 0; P.x = q.x + .8; P.y = q.y; P.hp = S.maxHp(); P.auto = auto; P.tgt = auto ? q : null; P.kite = 0;
+      Object.assign(q, { st: 'chase', rd: true, roar: 0, sp: 0, sum: 1, sl: 2, hp: q.mhp, rage: false }); S.update(.05);
+      const h = S.hazards.find((z: any) => z.r >= 3), hp0 = P.hp; let minHp = P.hp;
+      for (let t = 0; t < 2.4; t += .05) { if (!auto) { P.x = h ? h.x + .5 : P.x; P.y = h ? h.y : P.y; } S.update(.05); minHp = Math.min(minHp, P.hp); }
+      return { h: !!h, r: h?.r, a: h?.a, lost: hp0 - minHp, mhp: S.maxHp() };
+    };
+    const stay = go(false), auto = go(true);
+    return { stay, auto, atk: q.d.atk };
+  });
+  assert.ok(r.stay.h && r.stay.r === 3, '반지름 3 경고'); assert.ok(Math.abs(r.stay.a - r.atk * 2.4) < 1, '공격력 ×2.4');
+  assert.ok(r.stay.lost > r.stay.mhp * .12, `안에 있으면 큰 피해 ${r.stay.lost}/${r.stay.mhp}`);
+  assert.ok(r.auto.h && r.auto.lost < r.stay.lost, `자동 사냥은 피함 ${r.auto.lost} < ${r.stay.lost}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('52 장신구 강화: 가방 창 버튼, 성공하면 +1·재료 소모, 실패해도 장신구 그대로, +5 최대', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, dust: 20000, gold: 2000000, ring: { id: 'ring5', e: 0, g: 2 }, neck: { id: 'neck5', e: 0, g: 2 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P; for (let t = 0; t < 1; t += .05) S.update(.05);
+    (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click();
+    const btn = !!document.querySelector('[data-a="acc"][data-v="ring"]');
+    const atk0 = S.atk(), d0 = P.dust, ok = S.accEnchant('ring'), e1 = P.ring.e, d1 = P.dust;
+    const rnd = Math.random; Math.random = () => .99; S.accEnchant('ring'); const e2 = P.ring.e, alive = !!P.ring; Math.random = rnd;
+    Math.random = () => 0; for (let i = 0; i < 6; i++) S.accEnchant('ring'); Math.random = rnd;
+    return { btn, ok, e1, used: d0 - d1, e2, alive, e5: P.ring.e, atkUp: S.atk() > atk0 };
+  });
+  assert.ok(r.btn, '가방 창 강화 버튼'); assert.ok(r.ok && r.e1 === 1 && r.used === 200, '첫 강화 100% · 잿가루 200');
+  assert.ok(r.e2 === 1 && r.alive, '실패해도 그대로'); assert.equal(r.e5, 5, '+5 최대'); assert.ok(r.atkUp, '공격력 상승');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

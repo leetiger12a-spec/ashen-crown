@@ -47,6 +47,8 @@ export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [
 /** 43 도감 구간 완성: 보스까지 한 구간의 모든 종이 ★1(1단계) / ★3 이면 보상. 골드 = 보스 레벨 × gold[단계], 주문서 무기·갑옷 1장씩(2단계는 축복) */
 export const DEXC = { gold: [600, 3000] };
 /** 30 장비 분해·제작: 잿가루 = 상점가 ÷ per × 등급 판매 배율, 축복 주문서 제작 = 잿가루 + 골드 */
+/** 52 장신구 강화: 반지·목걸이 +0→+5, 잿가루 + 골드. 실패해도 그대로(재료만 소모). 1단계당 장신구 기본 수치 +8% */
+export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
 
@@ -59,6 +61,7 @@ export const BOSS = {
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
@@ -90,6 +93,8 @@ export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { 
 export const ENGRAVE2 = { gold: 300000, bsw: 2, minE: 8, lv: 100, block: { p: .18, cut: .5 }, elf: { mv: 1.12, as: 1.09 }, mage: { mp: 1.6, cdM: .85 }, lord: { cry: 8, atk: .06 } };
 export const ENGRAVE2_N: Record<string, string> = { knight: '18% 확률로 받는 피해 절반', archer: '이동 +12% · 공격 속도 +9%', mage: '최대 마나 +60% · 재사용 −15%', lord: '공격력 +6% · 함성 +8초' };
 export const ENGRAVE_N: Record<string, [string, string]> = { knight: ['막기 각인', '12% 확률로 받는 피해 절반'], archer: ['바람 각인', '이동 +8% · 공격 속도 +6%'], mage: ['마도서 각인', '마나 회복 +40% · 스킬 재사용 −10%'], lord: ['왕권 각인', '공격 +4% · 지휘의 함성 +5초'] };
+/** 51 Lv 110 직업 패시브: 상시 능력치 배율 */
+export const PASSIVE = { lv: 110, knight: { n: '불굴의 몸', hp: .1, atk: 0, def: 0, d: '최대 체력 +10%' }, archer: { n: '사냥꾼의 눈', hp: 0, atk: .06, def: 0, d: '공격력 +6%' }, mage: { n: '마력 보호막', hp: 0, atk: 0, def: .15, d: '방어력 +15%' }, lord: { n: '왕의 위엄', hp: 0, atk: .03, def: .05, d: '공격력 +3% · 방어력 +5%' } } as const;
 export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지
 export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */

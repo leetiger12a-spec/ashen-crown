@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4 } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, type Portal } from '../world/map';
@@ -14,7 +14,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
@@ -346,6 +346,16 @@ export function salvageLow(): number {
   if (n) { P.dust += d; hooks.msg(`${n}개 분해 (+잿가루 ${d})`, '#c8b8a8'); hooks.dirty(); save(); }
   return n;
 }
+/** 52 장신구 강화(착용한 반지·목걸이) */
+export function accEnchant(k: 'ring' | 'neck'): boolean {
+  const x = P[k]; if (!x) return false; const e = x.e || 0;
+  if (e >= ACC.max) { hooks.msg('이미 최대 강화(+5)', '#a99fae'); return false; }
+  if (P.dust < ACC.dust[e] || P.gold < ACC.gold[e]) { hooks.msg(`잿가루 ${ACC.dust[e].toLocaleString()} · ${ACC.gold[e].toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
+  P.dust -= ACC.dust[e]; P.gold -= ACC.gold[e];
+  if (Math.random() < ACC.p[e]) { x.e = e + 1; hooks.msg(`${gn(x)} 강화 성공!`, '#7fd0ff'); hooks.sfx('gear', 2); }
+  else hooks.msg(`${IT[x.id].n} +${e + 1} 강화 실패 (장신구는 그대로)`, '#ffcf7a');
+  hooks.dirty(); save(); return true;
+}
 export function craft(id: string): boolean {
   const c = SALV.craft[id]; if (!c) return false;
   if (P.dust < c.dust || P.gold < c.gold) { hooks.msg(`잿가루 ${c.dust.toLocaleString()} · ${c.gold.toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
@@ -673,6 +683,11 @@ function bossSpecial(m: Mon, d: number, dt: number) {
       const a = i / 6 * Math.PI * 2, rr = i < 6 ? 2 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.5 + (i < 6 ? 0 : .25);
       hazards.push({ x, y, r: 1.1, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.1, t, c });
     }
+    return;
+  }
+  if (BOSS.slam.keys.includes(m.key) && (m.sl = (m.sl || 0) + 1) % BOSS.slam.every === 0) {   // 50 강타: 보스 둘레 넓은 경고 → 원 밖으로 피해야 함
+    const S = BOSS.slam; hooks.msg(`${m.d.n}이(가) 힘을 모은다! 멀리 피하라`, c); hooks.sfx('roar', 0, m.key);
+    hazards.push({ x: m.x, y: m.y, r: S.r, t: S.t, a: m.d.atk * S.mul * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x: m.x, y: m.y, r: S.r, t: S.t, c });
     return;
   }
   const n = lich ? 3 : 5;
