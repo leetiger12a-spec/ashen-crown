@@ -262,5 +262,21 @@
 "neck12": [
 "neck",
 "#ffb070"
+],
+"dawnb": [
+"wep",
+"#ffe8a8"
+],
+"dawnp": [
+"arm",
+"#f0e0b8"
+],
+"ring13": [
+"ring",
+"#ffe8a8"
+],
+"neck13": [
+"neck",
+"#ffe8a8"
 ]
 }

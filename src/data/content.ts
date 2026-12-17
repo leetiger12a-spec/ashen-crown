@@ -115,6 +115,9 @@ export const COLS: ColDef[] = [
   // ---- 36 10장에서 추가
   { n: '하늘섬의 불티', req: [['ring12', 0], ['neck12', 0]], b: { atk: 13, hp: 210 } },
   { n: '첫 불의 계승', req: [['flameb', 0], ['flamep', 0]], b: { atk: 22, def: 11, hp: 220 } },
+  // ---- 47 11장에서 추가
+  { n: '정원의 불씨', req: [['ring13', 0], ['neck13', 0]], b: { atk: 14, hp: 230 } },
+  { n: '새벽의 맹세', req: [['dawnb', 0], ['dawnp', 0]], b: { atk: 24, def: 12, hp: 240 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -131,6 +134,7 @@ export const SETS: SetDef[] = [
   { id: 'origin', n: '근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
   { id: 'silent', n: '침묵', pieces: ['silentb', 'silentp', 'ring11', 'neck11'], b2: { atk: 22, def: 10, hp: 200 }, b4: { atk: 44, def: 21, hp: 420 } },
   { id: 'flame', n: '첫 불', pieces: ['flameb', 'flamep', 'ring12', 'neck12'], b2: { atk: 24, def: 11, hp: 220 }, b4: { atk: 48, def: 23, hp: 460 } },
+  { id: 'dawn', n: '새벽', pieces: ['dawnb', 'dawnp', 'ring13', 'neck13'], b2: { atk: 26, def: 12, hp: 240 }, b4: { atk: 52, def: 25, hp: 500 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -223,6 +227,14 @@ export const QUESTS: QuestDef[] = [
   { n: '첫 불의 수호자', k: 'kill', t: 'flamek', c: 15, d: '첫 불의 옥좌의 첫 불의 기사 처치', r: { xp: 3600000, gear: { id: 'flamep', g: 1 } } },
   { n: '꺼지지 않는 기도', k: 'kill', t: 'pyrem', c: 15, d: '옥좌의 불꽃 사제 처치', r: { xp: 3900000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 불꽃', k: 'kill', t: 'ashara', c: 1, d: '첫 불의 옥좌의 첫 불꽃 아샤라 처치', r: { xp: 5800000, gear: { id: 'flameb', g: 2 } } },
+  // ---- 47 11장 불씨의 정원 (3부 2막)
+  { n: '식지 않은 불씨', k: 'level', c: 120, d: '아샤라가 남긴 불씨가 옥좌 동쪽의 문을 비춘다. 레벨 120 달성 (아샤라 공터 동쪽 포털 "불씨의 정원으로")', r: { items: { red: 120, blue: 110 } } },
+  { n: '떠도는 불씨', k: 'kill', t: 'embrg', c: 20, d: '불씨의 정원의 불씨 정령 처치', r: { xp: 3300000, gear: { id: 'ring13', g: 0 } } },
+  { n: '새벽을 기다린 넋', k: 'kill', t: 'dawnw', c: 15, d: '새벽 망령 처치', r: { xp: 3650000, items: { sa: 3 } } },
+  { n: '재 속의 뿌리', k: 'kill', t: 'ashtr', c: 15, d: '재 나무 거인 처치', r: { xp: 4000000, items: { sw: 3 } } },
+  { n: '대성당의 문지기', k: 'kill', t: 'dawnk', c: 15, d: '새벽의 대성당의 새벽의 성기사 처치', r: { xp: 4400000, gear: { id: 'dawnp', g: 1 } } },
+  { n: '끝나지 않는 성가', k: 'kill', t: 'choir', c: 15, d: '대성당 성가대 처치', r: { xp: 4800000, items: { bsw: 2, bsa: 2 } } },
+  { n: '새벽의 사도', k: 'kill', t: 'riel', c: 1, d: '새벽의 대성당의 새벽의 사도 리엘 처치', r: { xp: 7000000, gear: { id: 'dawnb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -293,6 +305,7 @@ export const ACH: AchDef[] = [
   { id: 'l100', n: '근원에 닿은 자 · Lv 100', k: 'lv', c: 100, r: { gold: 300000, items: { bsw: 5, bsa: 5 } } },
   { id: 'l110', n: '침묵을 넘은 자 · Lv 110', k: 'lv', c: 110, r: { gold: 400000, items: { bsw: 5, bsa: 5 } } },
   { id: 'l120', n: '첫 불을 본 자 · Lv 120', k: 'lv', c: 120, r: { gold: 500000, items: { bsw: 6, bsa: 6 } } },
+  { id: 'l130', n: '새벽을 맞은 자 · Lv 130', k: 'lv', c: 130, r: { gold: 600000, items: { bsw: 7, bsa: 7 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

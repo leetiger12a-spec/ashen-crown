@@ -80,6 +80,11 @@ export const IT: Record<string, ItemDef> = {
   flamep: { n: '첫 불의 판금', k: 'arm', def: 72, col: '#e8b898', price: 86000 },
   ring12: { n: '첫 불의 반지', k: 'ring', atk: 46, col: '#ffb070', price: 118000 },
   neck12: { n: '첫 불의 목걸이', k: 'neck', def: 22, hp: 460, col: '#ffb070', price: 100000 },
+  // ---- 47 11장 (드롭·퀘스트 전용)
+  dawnb: { n: '리엘의 새벽검', k: 'wep', atk: 106, col: '#ffe8a8', price: 110000 },
+  dawnp: { n: '새벽의 판금', k: 'arm', def: 78, col: '#f0e0b8', price: 94000 },
+  ring13: { n: '새벽의 반지', k: 'ring', atk: 50, col: '#ffe8a8', price: 128000 },
+  neck13: { n: '새벽의 목걸이', k: 'neck', def: 24, hp: 500, col: '#ffe8a8', price: 110000 },
 };
 export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
@@ -162,6 +167,13 @@ export const MD: Record<string, MonDef> = {
   flamek: { n: '첫 불의 기사', lv: 117, hp: 5650, atk: 424, def: 106, xp: 4350, gd: [495, 800], spd: 1.6, sz: 18, col: '#ff9050', agg: true, z: 24, gb: 3, sh: 'dknight', tint: 0xff9858 },
   pyrem: { n: '옥좌의 불꽃 사제', lv: 119, hp: 6200, atk: 432, def: 90, xp: 4600, gd: [520, 850], spd: 1.4, sz: 17, col: '#ffc890', agg: true, z: 24, gb: 3, rng: 6, sh: 'priest', tint: 0xffc890 },
   ashara: { n: '첫 불꽃 아샤라', lv: 120, hp: 28000, atk: 244, def: 98, xp: 340000, gd: [34000, 45000], spd: 1.4, sz: 34, col: '#ffb070', agg: true, z: 24, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xffb878, sc: 1.4 },   // 10장 보스(3부 1차 마지막), fly: 제자리
+  // ---- 47 11장 (구역 25 불씨의 정원 · 26 새벽의 대성당). 임시 그림: 다른 시트 + 색조
+  embrg: { n: '불씨 정령', lv: 121, hp: 5380, atk: 440, def: 92, xp: 4070, gd: [460, 760], spd: 2.6, sz: 16, col: '#ffd080', agg: true, z: 25, gb: 3, fly: true, sh: 'imp', tint: 0xffd890, fast: true },
+  dawnw: { n: '새벽 망령', lv: 123, hp: 5210, atk: 449, def: 96, xp: 4310, gd: [475, 790], spd: 2, sz: 18, col: '#fff0c0', agg: true, z: 25, gb: 3, fly: true, sh: 'wraith', tint: 0xfff0c8 },
+  ashtr: { n: '재 나무 거인', lv: 125, hp: 5970, atk: 458, def: 116, xp: 4640, gd: [500, 820], spd: 1.2, sz: 24, col: '#b8a890', agg: true, z: 25, gb: 3, sh: 'golem', tint: 0xc0b098, sc: 1.15 },
+  dawnk: { n: '새벽의 성기사', lv: 127, hp: 6070, atk: 466, def: 113, xp: 4870, gd: [525, 860], spd: 1.6, sz: 18, col: '#ffe0a0', agg: true, z: 26, gb: 3, sh: 'dknight', tint: 0xffe4a8 },
+  choir: { n: '대성당 성가대', lv: 129, hp: 6670, atk: 475, def: 96, xp: 5150, gd: [550, 910], spd: 1.4, sz: 17, col: '#f8f0d8', agg: true, z: 26, gb: 3, rng: 6, sh: 'priest', tint: 0xf8f0d8 },
+  riel: { n: '새벽의 사도 리엘', lv: 130, hp: 30000, atk: 258, def: 104, xp: 410000, gd: [38000, 50000], spd: 1.4, sz: 34, col: '#ffe8a8', agg: true, z: 26, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xfff0c0, sc: 1.45 },   // 11장 보스(3부 2막), fly: 제자리
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 /** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
@@ -222,11 +234,17 @@ export const DROP: Record<string, [string, number][]> = {
   flamek: [['red', .6], ['blue', .45], ['silentb', .02], ['flamep', .006], ['sw', .13], ['sa', .13], ['ring12', .0024], ['neck12', .0024], ['haste2', .004], ['cpot', .006]],
   pyrem: [['red', .6], ['blue', .5], ['flameb', .004], ['flamep', .006], ['sw', .13], ['sa', .13], ['ring12', .0026], ['neck12', .0026], ['haste2', .004], ['cpot', .006]],
   ashara: [['flameb', .6], ['flamep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring12', .5], ['neck12', .5], ['bsw', .3], ['bsa', .3]],
+  embrg: [['red', .55], ['blue', .4], ['sw', .12], ['sa', .12], ['ring13', .0022], ['neck13', .0022], ['haste2', .004], ['cpot', .006]],
+  dawnw: [['red', .55], ['blue', .45], ['flamep', .02], ['sw', .12], ['sa', .12], ['ring13', .0024], ['neck13', .0024], ['haste2', .004], ['cpot', .006]],
+  ashtr: [['red', .55], ['blue', .4], ['flameb', .02], ['sw', .12], ['sa', .12], ['ring13', .0024], ['neck13', .0024], ['haste2', .004], ['cpot', .006]],
+  dawnk: [['red', .6], ['blue', .45], ['flameb', .02], ['dawnp', .006], ['sw', .13], ['sa', .13], ['ring13', .0024], ['neck13', .0024], ['haste2', .004], ['cpot', .006]],
+  choir: [['red', .6], ['blue', .5], ['dawnb', .004], ['dawnp', .006], ['sw', .13], ['sa', .13], ['ring13', .0026], ['neck13', .0026], ['haste2', .004], ['cpot', .006]],
+  riel: [['dawnb', .6], ['dawnp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring13', .5], ['neck13', .5], ['bsw', .3], ['bsa', .3]],
   nyx: [['voidb', .6], ['voidp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring8', .5], ['neck8', .5], ['stormb', .5]],
   aurel: [['stormb', .6], ['stormp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring7', .5], ['neck7', .5], ['rimeb', .5]],
   halv: [['rimeb', .6], ['rimep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring6', .5], ['neck6', .5], ['ignw', .5]],
   queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5], ['wave', .08]],
 };
-export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1, vhound: 18, vwraith: 12, vgiant: 12, vknight: 14, oracle: 12, nyx: 1, glskel: 18, crystal: 12, mirage: 12, starkn: 14, astro: 12, elion: 1, ashwg: 18, cinder: 12, husk: 12, crowng: 14, seer: 12, orden: 1, ashhd: 18, saltw: 12, reefg: 12, silkn: 14, keeper: 12, velas: 1, skyhk: 18, emberw: 12, skygol: 12, flamek: 14, pyrem: 12, ashara: 1 };
-export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌', '공허 해안', '공허의 성소', '유리 사막', '별빛 신전', '잿하늘 고원', '근원의 제단', '재빛 해협', '침묵의 탑', '부서진 하늘길', '첫 불의 옥좌'];
-export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680', '#a898d0', '#c890ff', '#f4e8c8', '#dce8ff', '#e0c8b8', '#ffc890', '#c8d4e0', '#a8c0d8', '#f0d8c0', '#ffb070'];
+export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1, vhound: 18, vwraith: 12, vgiant: 12, vknight: 14, oracle: 12, nyx: 1, glskel: 18, crystal: 12, mirage: 12, starkn: 14, astro: 12, elion: 1, ashwg: 18, cinder: 12, husk: 12, crowng: 14, seer: 12, orden: 1, ashhd: 18, saltw: 12, reefg: 12, silkn: 14, keeper: 12, velas: 1, skyhk: 18, emberw: 12, skygol: 12, flamek: 14, pyrem: 12, ashara: 1, embrg: 18, dawnw: 12, ashtr: 12, dawnk: 14, choir: 12, riel: 1 };
+export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌', '공허 해안', '공허의 성소', '유리 사막', '별빛 신전', '잿하늘 고원', '근원의 제단', '재빛 해협', '침묵의 탑', '부서진 하늘길', '첫 불의 옥좌', '불씨의 정원', '새벽의 대성당'];
+export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680', '#a898d0', '#c890ff', '#f4e8c8', '#dce8ff', '#e0c8b8', '#ffc890', '#c8d4e0', '#a8c0d8', '#f0d8c0', '#ffb070', '#ffd890', '#ffe8a8'];
