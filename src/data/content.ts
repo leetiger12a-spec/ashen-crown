@@ -107,7 +107,7 @@ export const COLS: ColDef[] = [
   { n: '사막의 별', req: [['ring9', 0], ['neck9', 0]], b: { atk: 10, hp: 150 } },
   { n: '여제의 유산', req: [['starb', 0], ['starp', 0]], b: { atk: 16, def: 8, hp: 160 } },
   // ---- 23 8장에서 추가
-  { n: '근원의 불씨', req: [['ring10', 0], ['neck10', 0]], b: { atk: 11, hp: 170 } },
+  { n: '오르덴의 인장', req: [['ring10', 0], ['neck10', 0]], b: { atk: 11, hp: 170 } },
   { n: '첫 왕의 유산', req: [['originb', 0], ['originp', 0]], b: { atk: 18, def: 9, hp: 180 } },
   // ---- 35 9장에서 추가
   { n: '해협의 소금', req: [['ring11', 0], ['neck11', 0]], b: { atk: 12, hp: 190 } },
@@ -134,7 +134,7 @@ export const SETS: SetDef[] = [
   { id: 'storm', n: '폭풍', pieces: ['stormb', 'stormp', 'ring7', 'neck7'], b2: { atk: 14, def: 6, hp: 120 }, b4: { atk: 28, def: 13, hp: 260 } },
   { id: 'void', n: '공허', pieces: ['voidb', 'voidp', 'ring8', 'neck8'], b2: { atk: 16, def: 7, hp: 140 }, b4: { atk: 32, def: 15, hp: 300 } },
   { id: 'star', n: '별빛', pieces: ['starb', 'starp', 'ring9', 'neck9'], b2: { atk: 18, def: 8, hp: 160 }, b4: { atk: 36, def: 17, hp: 340 } },
-  { id: 'origin', n: '근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
+  { id: 'origin', n: '오르덴의 근원', pieces: ['originb', 'originp', 'ring10', 'neck10'], b2: { atk: 20, def: 9, hp: 180 }, b4: { atk: 40, def: 19, hp: 380 } },
   { id: 'silent', n: '침묵', pieces: ['silentb', 'silentp', 'ring11', 'neck11'], b2: { atk: 22, def: 10, hp: 200 }, b4: { atk: 44, def: 21, hp: 420 } },
   { id: 'flame', n: '첫 불', pieces: ['flameb', 'flamep', 'ring12', 'neck12'], b2: { atk: 24, def: 11, hp: 220 }, b4: { atk: 48, def: 23, hp: 460 } },
   { id: 'dawn', n: '새벽', pieces: ['dawnb', 'dawnp', 'ring13', 'neck13'], b2: { atk: 26, def: 12, hp: 240 }, b4: { atk: 52, def: 25, hp: 500 } },
@@ -213,7 +213,7 @@ export const QUESTS: QuestDef[] = [
   { n: '꺼지지 않는 불씨', k: 'kill', t: 'cinder', c: 15, d: '잿불 정령 처치', r: { xp: 540000, items: { sa: 3 } } },
   { n: '재로 된 거인', k: 'kill', t: 'husk', c: 15, d: '잿빛 거인 처치', r: { xp: 615000, items: { sw: 3 } } },
   { n: '제단의 문지기', k: 'kill', t: 'crowng', c: 15, d: '근원의 제단의 왕관 수호병 처치', r: { xp: 690000, gear: { id: 'originp', g: 1 } } },
-  { n: '마지막 예언', k: 'kill', t: 'seer', c: 15, d: '근원의 예언자 처치', r: { xp: 760000, items: { bsw: 2, bsa: 2 } } },
+  { n: '근원의 예언', k: 'kill', t: 'seer', c: 15, d: '근원의 예언자 처치', r: { xp: 760000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 번째 왕', k: 'kill', t: 'orden', c: 1, d: '근원의 제단의 근원의 왕 오르덴 처치', r: { xp: 1220000, gear: { id: 'originb', g: 2 } } },
   // ---- 35 9장 재빛 해협 (3부 첫 장)
   { n: '제단 너머의 바다', k: 'level', c: 100, d: '오르덴이 지키던 제단 뒤로 잿빛 바다가 열렸다. 레벨 100 달성 (오르덴 공터 동쪽 포털 "재빛 해협으로")', r: { items: { red: 100, blue: 90 } } },
