@@ -1,8 +1,8 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
-import { MD, IT, CPOT, type MonDef } from '../data/defs';
-import { TOWER, RIFT, HARD, RAID, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
+import { TOWER, RIFT, HARD, RAID, RSHOP, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
-import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp } from './state';
+import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
 
 export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
@@ -93,7 +93,7 @@ function hardWin() {
 /* ---------- 39 주간 보스 레이드 ---------- */
 /** 주 번호(월요일 시작, 현지 시각) */
 export const weekKey = (d = new Date()) => String(Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7));
-const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0 }; };
+const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0, tok: P.raid.tok || 0 }; };
 /** 이번 주 레이드 보스: 잡아 본 보스 중 레벨이 가장 높은 보스 */
 export const raidBoss = () => hardList().at(-1) || '';
 export const raidDone = () => { raidReset(); return P.raid.done; };
@@ -110,10 +110,18 @@ function raidWin() {
   const k = AR.keys[0]; raidReset();
   if (!P.raid.done) {
     P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1;
-    const r = raidReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs;
-    hooks.msg(`레이드 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${RAID.bs}장씩`, '#ffd27a');
+    const r = raidReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + RAID.tok;
+    hooks.msg(`레이드 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${RAID.bs}장씩 · 레이드 증표 ${RAID.tok}개`, '#ffd27a');
   } else hooks.msg(`레이드 ${MD[k].n} 격파 (이번 주 보상은 이미 받음)`, '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
+/** 49 레이드 상점: 품목 id 풀이(ring/neck → 레이드 보스 드롭의 반지·목걸이, cpot → 직업 물약) */
+export const rshopId = (id: string) => { if (id === 'cpot') return CPOT[P.cls] || 'red'; if (id !== 'ring' && id !== 'neck') return id; const k = raidBoss(); return k ? (DROP[k] || []).map(d => d[0]).find(x => x.startsWith(id)) || '' : ''; };
+export function raidBuy(i: number) {
+  const s = RSHOP[i], id = s ? rshopId(s.id) : ''; if (!s || !id || !IT[id] || (P.raid.tok || 0) < s.c) return false;
+  P.raid.tok = (P.raid.tok || 0) - s.c;
+  if (IT[id].k === 'use') P.inv[id] = (P.inv[id] || 0) + 1; else addGear(id, s.g || 0);
+  hooks.msg(`레이드 상점: ${IT[id].n} 구입 (증표 −${s.c})`, '#ffd27a'); hooks.sfx('gear', s.g || 0); save(); hooks.dirty(); return true;
 }
 const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
 
