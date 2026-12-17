@@ -918,6 +918,23 @@ test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% 
   await page.context().close();
 });
 
+test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · 빛고리 인형 3단계 공·방·체 +6% · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }));
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('isle'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 600));
+    const sw = S.transform('halo'); await new Promise(res => setTimeout(res, 400)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 3; i++) up += +DL.dollUp('halo'); const a1 = S.maxHp() / a0;
+    const d0 = DL.dollUp('dawn'); P.doll.cur = 'dawn'; await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, sw, up, a1, cur: P.doll.cur, lv: P.doll.lv.halo, d0 };
+  });
+  assert.ok(r.ok && r.sw, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.12) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 3); assert.equal(r.lv, 3); assert.ok(Math.abs(r.a1 - 1.06) < .01, `인형 체력 ${r.a1}`); assert.ok(r.d0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {

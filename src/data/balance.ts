@@ -142,6 +142,8 @@ export const DOLLS = [
   { id: 'frost', n: '서리 인형', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
   { id: 'moss', n: '이끼 인형', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
   { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
+  { id: 'dawn', n: '여명 인형', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
+  { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -154,6 +156,8 @@ export const FORMS = [
   { id: 'giant', n: '거인 모습', mon: 'yeti', lv: 55, mv: .92, as: 1, atk: 1, def: 1.08, hp: 1.1 },
   { id: 'star', n: '별빛 기사 모습', mon: 'starkn', lv: 85, mv: 1.05, as: 1.08, atk: 1.06, def: 1, hp: 1 },
   { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.08, as: 1.1, atk: 1.08, def: 1, hp: 1 },
+  { id: 'halo', n: '빛고리 정령 모습', mon: 'halow', lv: 140, mv: 1.12, as: 1.12, atk: 1.1, def: 1.02, hp: 1 },   // 77 (다음 10개-7 2번)
+  { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1, as: 1.1, atk: 1.12, def: 1.1, hp: 1.12 },
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
