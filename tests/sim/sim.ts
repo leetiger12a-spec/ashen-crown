@@ -8,7 +8,7 @@ import { SIM_FACTOR } from '../../src/data/balance.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number] | null;
-const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14, sunb: 15, sunp: 15, ring14: 15, neck14: 15 };
+const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14, sunb: 15, sunp: 15, ring14: 15, neck14: 15, halob: 16, haloa: 16, ring15: 16, neck15: 16 };
 const colOf = (t: number) => COLS.flatMap((c, i) => c.req.every(([id, g]) => TIER[id] <= t && g <= 1) ? c.req.map((_, j) => `${i}:${j}`) : []);
 const g = (x: G): Gear | null => x && { id: x[0], e: x[1], g: x[2] };
 // 05 동료 A/B: PET=0(기본, 동료 쉬게 함) · PET=10(최고 단계)
@@ -41,6 +41,7 @@ const BANDS: [string, number, G, G, G, G][] = [
   ['skygol', 115, ['silentb', 7, 2], ['silentp', 6, 2], ['ring12', 0, 1], ['neck12', 0, 1]],
   ['ashtr', 125, ['flameb', 7, 2], ['flamep', 6, 2], ['ring13', 0, 1], ['neck13', 0, 1]],
   ['brgol', 135, ['dawnb', 7, 2], ['dawnp', 6, 2], ['ring14', 0, 1], ['neck14', 0, 1]],
+  ['crgol', 145, ['sunb', 7, 2], ['sunp', 6, 2], ['ring15', 0, 1], ['neck15', 0, 1]],
 ];
 // 14 이동 속도 A/B: SPD=3.9 (기본 3.5)
 const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';

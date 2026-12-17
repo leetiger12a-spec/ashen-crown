@@ -1,7 +1,7 @@
 // 지도 연결: 2장(가라앉은 왕도) 입구 포털에서 보스 자리와 두 구역까지 걸어갈 수 있어야 함
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, worldOf, routeOf } from '../../src/world/map.ts';
+import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, worldOf, routeOf } from '../../src/world/map.ts';
 
 test('2장: 입구 포털 ↔ 지하 성채 보스방 포털, 입구에서 여왕 자리까지 길', () => {
   const into = portals.find(p => p.n === '가라앉은 왕도로'), back = portals.find(p => p.n === '지하 성채로');
@@ -183,7 +183,23 @@ test('12장: 리엘 공터 ↔ 빛바랜 성벽 길 포털, 입구에서 솔렌�
   assert.equal(zoneAt(SOLEN_BOSS.x, SOLEN_BOSS.y), 28);
   for (const z of [27, 28]) {
     let open = 0, reach = 0;
-    for (let y = G13; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
+    for (let y = G13; y < G14; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
+    assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
+    assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
+  }
+});
+
+test('13장: 솔렌 공터 ↔ 빛고리 고원 포털, 입구에서 세라핀까지 길, 구역 29·30 연결', () => {
+  const into = portals.find(p => p.n === '빛고리 고원으로'), back = portals.find(p => p.n === '여명의 왕좌로');
+  assert.ok(into && back, '포털 2개');
+  assert.equal(routeOf(into!.y), 12); assert.equal(routeOf(back!.y), 13); assert.equal(worldOf(into!.to.y), 14); assert.equal(into!.lv, 140);
+  assert.ok(findPath(Math.floor(SOLEN_BOSS.x), Math.floor(SOLEN_BOSS.y), Math.floor(into!.x), Math.floor(into!.y)), '솔렌 자리 → 13장 포털');
+  const s = into!.to;
+  assert.ok(findPath(Math.floor(s.x), Math.floor(s.y), Math.floor(SERAPH_BOSS.x), Math.floor(SERAPH_BOSS.y)), '입구 → 세라핀');
+  assert.equal(zoneAt(SERAPH_BOSS.x, SERAPH_BOSS.y), 30);
+  for (const z of [29, 30]) {
+    let open = 0, reach = 0;
+    for (let y = G14; y < H; y += 3) for (let x = 0; x < W; x += 3) if (zoneAt(x, y) === z && !blocked(x, y)) { open++; if (findPath(Math.floor(s.x), Math.floor(s.y), x, y)) reach++; }
     assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
     assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
   }

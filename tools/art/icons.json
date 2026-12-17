@@ -294,5 +294,21 @@
 "neck14": [
 "neck",
 "#ffd060"
+],
+"halob": [
+"wep",
+"#fff4c8"
+],
+"haloa": [
+"arm",
+"#f4ecd0"
+],
+"ring15": [
+"ring",
+"#fff4c8"
+],
+"neck15": [
+"neck",
+"#fff4c8"
 ]
 }
