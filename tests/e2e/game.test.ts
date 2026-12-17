@@ -824,7 +824,7 @@ test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부�
     return { a, f, t0, n, boss, best, tpt, far, b2, f2, tpt2, best2, gain, none, nxt, f3 };
   });
   assert.ok(r.a && r.f === 10 && r.t0 === 180, `10층 입장 ${JSON.stringify(r)}`);
-  assert.equal(r.n, 3, '수호자 + 2마리'); assert.ok(r.boss, '첨탑 수호자');
+  assert.equal(r.n, 1, '수호자 혼자'); assert.ok(r.boss, '첨탑 수호자');
   assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 이동 부적 2장');
   assert.equal(r.far, false, '안 오른 층은 거절');
   assert.ok(r.b2 && r.f2 === 10 && r.tpt2 === 1, '부적 1장으로 10층 다시');

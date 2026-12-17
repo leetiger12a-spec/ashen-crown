@@ -31,7 +31,7 @@ jobs:
       - name: 첨탑 시뮬
         env:
           ONLY: tower
-          FLOORS: ${{ inputs.floors || '50,70,90,110' }}
-          N: ${{ inputs.n || '2' }}
+          FLOORS: ${{ inputs.floors || '50,90' }}
+          N: ${{ inputs.n || '3' }}
           CLASS: ${{ matrix.cls }}
         run: node tests/sim/arena.ts 2>/dev/null | tee arena.txt && cat arena.txt >> "$GITHUB_STEP_SUMMARY"
