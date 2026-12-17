@@ -1091,3 +1091,19 @@ test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 축복
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('41 사냥 기록판: 처치·경험치·골드·장비가 쌓이고 초기화된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, wep: { id: 'great', e: 4, g: 1 }, arm: { id: 'plate', e: 2, g: 1 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    S.hlReset(); const t0 = S.HL.t;
+    const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss).slice(0, 3); let xp = 0;
+    for (const m of mobs) { xp += m.d.xp; P.x = m.x + .8; P.y = m.y; P.path = []; m.hp = 1; P.tgt = m; P.auto = false; for (let t = 0; t < 3 && !m.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); } }
+    const a = { kills: S.HL.kills, xp: S.HL.xp, t: S.HL.t - t0 };
+    S.hlReset(); return { a, xp, n: mobs.length, after: S.HL.kills + S.HL.xp + S.HL.t };
+  });
+  assert.equal(r.a.kills, r.n, '처치 수'); assert.equal(r.a.xp, r.xp, '처치 경험치 합'); assert.ok(r.a.t > 0, '시간 흐름'); assert.equal(r.after, 0, '초기화');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

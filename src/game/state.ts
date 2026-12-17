@@ -162,7 +162,11 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key, big: mel });
   if (m.hp <= 0) kill(m);
 }
+/** 41 사냥 기록판: 이번 접속(또는 초기화 뒤) 처치 경험치·주운 골드·처치 수·장비(등급별). 저장 안 함 */
+export const HL = { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] as number[] };
+export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] }); }
 function kill(m: Mon) {
+  HL.xp += m.d.xp; HL.kills++;
   m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
@@ -712,16 +716,16 @@ export function later(sec: number, fn: () => void) { timers.push({ t: clock + se
 export function pickLoot(i: number) {
   const l = loots[i]; if (!l) return;
   loots.splice(i, 1);
-  if (l.gold) { P.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
+  if (l.gold) { P.gold += l.gold; HL.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
   else if (l.id) {
     if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
-    else { const g = l.g || 0; addGear(l.id, g); hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
+    else { const g = l.g || 0; addGear(l.id, g); HL.gear[g] = (HL.gear[g] || 0) + 1; hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
   }
   hooks.dirty();
 }
 export function update(dt: number) {
   if (feel.stop > 0) { feel.stop -= dt; return; }
-  clock += dt;
+  clock += dt; HL.t += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   upPlayer(dt);
   const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥

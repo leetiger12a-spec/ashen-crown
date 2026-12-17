@@ -190,8 +190,9 @@ function renderPanel() {
     h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : t === 'hunt' ? '사냥터 안내' : '일일 미션 · 출석'}</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
     if (t === 'hunt') {   // 26 사냥터 안내
-      const hs = S.huntZones();
-      h += `<p class="st">추천: 몬스터 레벨 −2 ~ +4. 고르면 그곳까지 가서 자동 사냥(퀘스트 카드 자동 이동을 누르면 퀘스트가 먼저)</p><ul>${hs.map(x => {
+      const hs = S.huntZones(), hl = S.HL, hr = Math.max(hl.t, 60) / 3600, ph = (v: number) => Math.round(v / hr).toLocaleString();
+      h += `<h3>사냥 기록 · ${Math.floor(hl.t / 60)}분 <button data-a="hlr">초기화</button></h3><p class="st">처치 ${hl.kills.toLocaleString()} · 경험치 ${hl.xp.toLocaleString()} (시간당 ${ph(hl.xp)}) · 골드 ${hl.gold.toLocaleString()} (시간당 ${ph(hl.gold)}) · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
+      <p class="st">추천: 몬스터 레벨 −2 ~ +4. 고르면 그곳까지 가서 자동 사냥(퀘스트 카드 자동 이동을 누르면 퀘스트가 먼저)</p><ul>${hs.map(x => {
         const fit = S.hzFit(x), on = P.hz === x.z;
         return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small>Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}`, x.keys.map(k => MD[k].n).join(' · '), on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 ? 'disabled' : ''}>여기서 사냥</button>`);
       }).join('')}</ul>`;
@@ -309,6 +310,7 @@ function act(a: string, v?: string) {
   else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
   else if (a === 'p') { if (pmode === v) closePanel(); else openPanel(v!); return; }
   else if (a === 'tab') tab = v!;
+  else if (a === 'hlr') S.hlReset();
   else if (a === 'close') { closePanel(); return; }
   else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
