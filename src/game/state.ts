@@ -296,7 +296,7 @@ export function useSkill(id: string, quiet = false): boolean {
 function autoSkills() {
   if (!P.cT || P.cT <= 0) return;
   const list = mySkills().filter(s => P.lv >= s.lv && skillReady(s.id) && P.mp >= s.mp);
-  const h = list.find(s => s.kind === 'heal'); if (h && P.hp < maxHp() * .5 && useSkill(h.id, true)) return;
+  if (P.hp < maxHp() * .5) for (const h of list.filter(s => s.kind === 'heal')) if (useSkill(h.id, true)) return;   // 회복 기술이 둘이면(마법사 서약·재생) 쓸 수 있는 쪽
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
     if (s.kind === 'blink' && !(P.hp < maxHp() * .4 && inR(P as unknown as Mon, 1.6).length > 0)) continue;

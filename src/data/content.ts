@@ -26,6 +26,7 @@ export const SK: SkillDef[] = [
   { id: 'quake', cls: 'knight', n: '대지 가르기', lv: 30, mp: 24, cd: 12, desc: '주변 2.8칸 안 모든 적에게 공격력 160%', col: '#e8c080', kind: 'aoe', mul: 1.6, r: 2.8 },
   { id: 'guard', cls: 'knight', n: '수호의 맹세', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해 15% 감소', col: '#ffe08a', kind: 'buff', mul: .15, dur: 30, buf: 'grd' },
   { id: 'judge', cls: 'knight', n: '심판의 일격', lv: 70, mp: 40, cd: 20, desc: '대상에게 공격력 300% 일격', col: '#fff0b0', kind: 'melee', mul: 3 },
+  { id: 'kingblade', cls: 'knight', n: '왕검 일섬', lv: 90, mp: 44, cd: 40, desc: '주변 3.2칸 안 모든 적에게 공격력 400%', col: '#ffe0a0', kind: 'aoe', mul: 4, r: 3.2 },
   { id: 'pierce', cls: 'archer', n: '관통 화살', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 240% 강한 화살', col: '#e8f0a0', kind: 'proj', mul: 2.4, pk: 'arrow' },
   { id: 'volley', cls: 'archer', n: '연발 사격', lv: 3, mp: 12, cd: 7, desc: '가까운 적 3마리에게 공격력 150% 화살', col: '#b8ff7a', kind: 'multi', mul: 1.5, cnt: 3, pk: 'arrow' },
   { id: 'rain', cls: 'archer', n: '화살비', lv: 6, mp: 16, cd: 10, desc: '대상 주변 2칸에 공격력 170% 화살비', col: '#d8ffb0', kind: 'area', mul: 1.7, r: 2.2, cast: true },
@@ -33,6 +34,7 @@ export const SK: SkillDef[] = [
   { id: 'gust', cls: 'archer', n: '폭풍 화살', lv: 30, mp: 24, cd: 10, desc: '가까운 적 5마리에게 공격력 140% 화살', col: '#c8ffa0', kind: 'multi', mul: 1.4, cnt: 5, pk: 'arrow' },
   { id: 'evade', cls: 'archer', n: '바람 피하기', lv: 50, mp: 18, cd: 25, desc: '가까운 적에게서 4칸 물러나고 2초간 피해를 받지 않음', col: '#d8ffe0', kind: 'blink', mul: 0, dur: 2 },
   { id: 'starrain', cls: 'archer', n: '별똥 화살비', lv: 70, mp: 42, cd: 20, desc: '대상 주변 3.4칸에 공격력 240% 화살비', col: '#fff0a0', kind: 'area', mul: 2.4, r: 3.4, cast: true },
+  { id: 'skyshot', cls: 'archer', n: '하늘 꿰뚫기', lv: 90, mp: 40, cd: 30, desc: '가까운 적 6마리에게 공격력 240% 화살', col: '#e0fff0', kind: 'multi', mul: 2.4, cnt: 6, pk: 'arrow' },
   { id: 'bolt', cls: 'mage', n: '마력 화살', lv: 1, mp: 6, cd: 3, desc: '대상에게 공격력 250% 마력 탄', col: '#c8a0ff', kind: 'proj', mul: 2.5, pk: 'bolt', cast: true },
   { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3, cast: true },
   { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6, cast: true },
@@ -42,6 +44,7 @@ export const SK: SkillDef[] = [
   { id: 'blink', cls: 'mage', n: '순간 이동', lv: 40, mp: 18, cd: 25, desc: '가까운 적에게서 4칸 물러나고 2초간 피해를 받지 않음', col: '#bfe4ff', kind: 'blink', mul: 0, dur: 2 },
   { id: 'mshield', cls: 'mage', n: '마나 보호막', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해의 30%를 마나로 대신 받음', col: '#8ab8ff', kind: 'buff', mul: .3, dur: 30, buf: 'msh' },
   { id: 'storm', cls: 'mage', n: '유성우', lv: 70, mp: 44, cd: 20, desc: '대상 주변 3.4칸에 공격력 260% 유성비', col: '#ff6a2a', kind: 'area', mul: 2.6, r: 3.4, cast: true },
+  { id: 'rebirth', cls: 'mage', n: '재생의 불꽃', lv: 90, mp: 36, cd: 60, desc: '최대 체력의 60% 회복', col: '#ffb8a0', kind: 'heal', mul: .6, cast: true },
   { id: 'royal', cls: 'lord', n: '왕의 일격', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 260% 일격', col: '#ffcf5a', kind: 'melee', mul: 2.6 },
   { id: 'cry', cls: 'lord', n: '지휘의 함성', lv: 3, mp: 12, cd: 18, desc: '10초간 공격력 25% 증가', col: '#ff6a4a', kind: 'buff', mul: .25, dur: 10 },
   { id: 'gale', cls: 'lord', n: '왕의 칼바람', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 150%', col: '#ffd9a0', kind: 'aoe', mul: 1.5, r: 2.1 },
@@ -49,6 +52,7 @@ export const SK: SkillDef[] = [
   { id: 'march', cls: 'lord', n: '왕의 진격', lv: 30, mp: 24, cd: 12, desc: '5칸 안의 대상에게 뛰어들어 공격력 240% 일격', col: '#ffb860', kind: 'dash', mul: 2.4 },
   { id: 'aegis', cls: 'lord', n: '불굴의 왕', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해 15% 감소', col: '#ffe08a', kind: 'buff', mul: .15, dur: 30, buf: 'grd' },
   { id: 'crown', cls: 'lord', n: '왕관의 심판', lv: 70, mp: 42, cd: 18, desc: '주변 2.8칸 안 모든 적에게 공격력 200%', col: '#ffd040', kind: 'aoe', mul: 2, r: 2.8 },
+  { id: 'kingflag', cls: 'lord', n: '왕의 깃발', lv: 90, mp: 40, cd: 35, desc: '주변 3.4칸 안 모든 적에게 공격력 300%', col: '#ffc860', kind: 'aoe', mul: 3, r: 3.4 },
 ];
 
 // 장비 등급: 이름, 색, 능력치 배율, 판매가 배율

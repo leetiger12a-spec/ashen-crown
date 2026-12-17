@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calcStats, setBonusOf, type Gear } from '../../src/data/stats.ts';
 import { IT } from '../../src/data/defs.ts';
-import { COLS, GRADE, CLS, SETS } from '../../src/data/content.ts';
+import { COLS, GRADE, CLS, SETS, SK } from '../../src/data/content.ts';
 
 // 결정적 난수(매번 같은 200개)
 let seed = 12345;
@@ -63,3 +63,8 @@ test('컬렉션 인덱스는 추가만 한다 (0~13 이름·요구 장비 고정
 
 // 2026-12-06 시점 컬렉션 0~13 (이름|요구 장비:등급). 바꾸면 기존 저장본의 등록 기록이 다른 컬렉션으로 옮겨진다
 const COLS_FIXED: string[] = ["견습 기사의 첫걸음|dagger:0,leather:0","손때 묻은 무장|dagger:1,leather:1","기사단의 표식|sword:0,chain:0","푸른 광채|sword:2","강철 성벽|chain:2,plate:1","은빛 맹세|great:1","영웅의 증표|sword:3,chain:3","잿불의 계승자|ember:0","전설의 시작|great:4","기사단의 인장|ring1:0,neck1:0","은빛의 맹세|ring2:1,neck2:1","잿불의 갑주|ashen:0","불씨를 품은 손|ring3:0,neck3:0","전설의 장신구|ring2:4"];
+
+test('37 직업 스킬 id 는 직업 안에서 겹치지 않는다(겹치면 useSkill 이 앞의 것을 씀 — 군주 banner 사고)', () => {
+  const seen = new Set<string>();
+  for (const s of SK) { const k = `${s.cls}:${s.id}`; assert.ok(!seen.has(k), `중복 ${k}`); seen.add(k); }
+});
