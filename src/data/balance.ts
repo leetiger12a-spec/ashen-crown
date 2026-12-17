@@ -80,9 +80,9 @@ export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + (
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
-export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3 };
+export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .5, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면(5분 안 격파) 증표 +tokFast
 /** 49 레이드 보상 상점: 레이드 증표로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
-export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }];
+export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
 export const BLOCK = .4;   // 56 기사 방패 막기: 받는 피해 감소(8초)

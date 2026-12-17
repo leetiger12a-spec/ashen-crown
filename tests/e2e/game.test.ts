@@ -1252,10 +1252,29 @@ test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서
     return { tok0, no0, tok1, bsw0, ok1, bsw1, tok2, ring, cp, ok2, g: P.gear.length - g0, gid: got?.id, gg: got?.g, ok3, fury: fury1 - fury0, tok3: P.raid.tok };
   });
   assert.equal(r.tok0, 0, '예전 저장본 증표 0'); assert.equal(r.no0, false, '증표 없으면 못 산다');
-  assert.equal(r.tok1, 3, '첫 주간 격파 증표 3'); assert.ok(r.ok1 && r.bsw1 === r.bsw0 + 1 && r.tok2 === 1, '주문서 2증표');
+  assert.equal(r.tok1, 5, '첫 주간 격파 증표 3 + 빠른 격파 2'); assert.ok(r.ok1 && r.bsw1 === r.bsw0 + 1 && r.tok2 === 3, '주문서 2증표');
   assert.equal(r.ring, 'ring7', '아우렐 반지'); assert.equal(r.cp, 'fury', '기사 물약');
   assert.ok(r.ok2 && r.g === 1 && r.gid === 'ring7' && r.gg === 2, '희귀 반지');
   assert.ok(r.ok3 && r.fury === 1 && r.tok3 === 0, '직업 물약');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, 상점에서 레이드 보스 무기·갑옷(희귀) 구입', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, cls: 'knight', bossK: { riel: 1, solen: 1 }, raid: { wk: '', done: false, n: 0 }, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, inv: { red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    AR.enterRaid(); AR.AR.t = 200; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'solen'); boss.hp = 1; P.tgt = boss; P.auto = true;
+    for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 6, ai = 7;
+    P.raid.tok = 8; const no = AR.raidBuy(wi); const okA = AR.raidBuy(ai), ga = P.gear.at(-1);
+    P.raid.tok = 9; const okW = AR.raidBuy(wi), gw = P.gear.at(-1);
+    return { slow, wep, arm, no, okA, ga: ga?.id, gag: ga?.g, okW, gw: gw?.id, gwg: gw?.g, tok: P.raid.tok };
+  });
+  assert.equal(r.slow, 3, '5분 넘기면 증표 3'); assert.equal(r.wep, 'sunb'); assert.equal(r.arm, 'sunp');
+  assert.equal(r.no, false, '증표 8로 무기(9) 못 산다');
+  assert.ok(r.okA && r.ga === 'sunp' && r.gag === 2, '희귀 갑옷'); assert.ok(r.okW && r.gw === 'sunb' && r.gwg === 2 && r.tok === 0, '희귀 무기');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
