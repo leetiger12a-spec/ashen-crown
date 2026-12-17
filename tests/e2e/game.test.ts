@@ -259,6 +259,27 @@ test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 
   await page.context().close();
 });
 
+test('37 Lv 90 직업 스킬: 왕검 일섬·하늘 꿰뚫기·왕의 깃발 피해, 재생의 불꽃 회복', async () => {
+  const out: Record<string, any> = {};
+  for (const cls of ['knight', 'archer', 'mage', 'lord']) {
+    const { page, errs } = await open(b, saveOf({ cls, lv: 90, wep: { id: 'starb', e: 8, g: 2 }, arm: { id: 'starp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+    out[cls] = await page.evaluate((cls) => {
+      const { S } = (window as any).__game, P = S.P; for (let t = 0; t < 1; t += .05) S.update(.05);
+      const id = ({ knight: 'kingblade', archer: 'skyshot', mage: 'rebirth', lord: 'kingflag' } as Record<string, string>)[cls];
+      const has = S.mySkills().some((s: any) => s.id === id);
+      const mobs = S.mons.filter((m: any) => !m.dead && m.key === 'mirage').slice(0, 4), m0 = mobs[0];
+      mobs.forEach((m: any, i: number) => { m.x = m0.x + (i % 2) * .6; m.y = m0.y + Math.floor(i / 2) * .6; m.sx = m.x; m.sy = m.y; m.hp = m.mhp; });
+      P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999; P.scd = {};
+      if (cls === 'mage') { P.hp = S.maxHp() * .2; const h0 = P.hp, ok = S.useSkill(id); return { has, ok, eff: P.hp - h0 > S.maxHp() * .5 }; }
+      const ok = S.useSkill(id); for (let t = 0; t < 1; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+      return { has, ok, eff: mobs.filter((m: any) => m.hp < m.mhp || m.dead).length >= 2 };
+    }, cls);
+    assert.deepEqual(errs, []);
+    await page.context().close();
+  }
+  for (const [c, r] of Object.entries(out)) assert.ok(r.has && r.ok && r.eff, `${c} ${JSON.stringify(r)}`);
+});
+
 test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마나 보호막·유성우', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 70, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
