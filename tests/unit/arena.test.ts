@@ -72,3 +72,11 @@ test('72 마법인형: 레벨 순서 · 5단계 효과 · 단계마다 값이 �
   for (let i = 0; i < DOLLS.length; i++) for (let l = 1; l < DOLL.max; l++) assert.ok(dollCost(i, l) > dollCost(i, l - 1));
   assert.ok(dollCost(3, 0) > dollCost(0, 4), '높은 인형이 더 비쌈');
 });
+
+test('73 변신: 모습 5종 레벨 순서 · 몬스터가 있음 · 배율 범위', async () => {
+  const { FORMS, FORM, formOf } = await import('../../src/data/balance.ts');
+  const { MD } = await import('../../src/data/defs.ts');
+  assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117]); assert.equal(FORM.time, 1800);
+  for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= 1.2, `${f.id}.${k}`); }
+  assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
+});

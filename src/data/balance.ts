@@ -145,3 +145,14 @@ export const DOLLS = [
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
 export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => x.id === id); return d && l > 0 ? { atk: d.atk * l, def: d.def * l, hp: d.hp * l } : { atk: 0, def: 0, hp: 0 }; };
+
+/** 73 변신: 변신 주문서 1장으로 time초 동안 몬스터 모습. mv 이동·as 공격(시전) 속도, atk·def·hp 배율 */
+export const FORMS = [
+  { id: 'wolf', n: '늑대 모습', mon: 'wolf', lv: 15, mv: 1.2, as: 1, atk: .95, def: 1, hp: 1 },
+  { id: 'guard', n: '근위병 모습', mon: 'dknight', lv: 30, mv: 1, as: 1.1, atk: 1, def: 1.05, hp: 1 },
+  { id: 'giant', n: '거인 모습', mon: 'yeti', lv: 55, mv: .92, as: 1, atk: 1, def: 1.08, hp: 1.1 },
+  { id: 'star', n: '별빛 기사 모습', mon: 'starkn', lv: 85, mv: 1.05, as: 1.08, atk: 1.06, def: 1, hp: 1 },
+  { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.08, as: 1.1, atk: 1.08, def: 1, hp: 1 },
+];
+export const FORM = { time: 1800 };
+export const formOf = (id: string) => FORMS.find(f => f.id === id);

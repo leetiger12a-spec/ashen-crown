@@ -873,6 +873,30 @@ test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% ·
   await page.context().close();
 });
 
+test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }));
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), m0 = S.spd().mv;
+    const ok = S.transform('giant'), t = P.bufs.form, h1 = S.maxHp() / h0, m1 = S.spd().mv / m0, left1 = P.inv.poly;
+    const hi = S.transform('flame');
+    await new Promise(res => setTimeout(res, 600));   // 3D 가 변신 모습을 그리게
+    const sw = S.transform('wolf'), left2 = P.inv.poly, form = P.form, m2 = S.spd().mv / m0;
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    await new Promise(res => setTimeout(res, 400));
+    S.untransform(); const h3 = S.maxHp() / h0, on = (P.bufs.form || 0) > 0;
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, t, h1, m1, left1, hi, sw, left2, form, m2, svForm: sv.form, svT: sv.bufs?.form > 0, h3, on };
+  });
+  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - .92) < 1e-6, `이동 ${r.m1}`);
+  assert.equal(r.left1, 1); assert.equal(r.hi, false, 'Lv 117 모습 거절');
+  assert.ok(r.sw && r.left2 === 1 && r.form === 'wolf', '바꾸기는 주문서 안 씀'); assert.ok(Math.abs(r.m2 - 1.2) < 1e-6);
+  assert.equal(r.svForm, 'wolf'); assert.ok(r.svT, '남은 시간 저장');
+  assert.ok(Math.abs(r.h3 - 1) < 1e-6 && !r.on, '풀면 원래대로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {

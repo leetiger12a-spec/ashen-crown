@@ -8,6 +8,7 @@ export const IT: Record<string, ItemDef> = {
   red: { n: '붉은 물약', k: 'use', col: '#e04848', price: 25, desc: '체력 회복' },
   blue: { n: '푸른 물약', k: 'use', col: '#4b7be0', price: 40, desc: '마나 40 회복' },
   ret: { n: '귀환 주문서', k: 'use', col: '#d8c8a0', price: 60, desc: '즉시 마을로 귀환' },
+  poly: { n: '변신 주문서', k: 'use', col: '#e0a0ff', price: 400, desc: '30분 동안 몬스터 모습으로 변신 (스킬 창에서 모습 고르기)' },
   tpt: { n: '첨탑 이동 부적', k: 'use', col: '#ffb070', price: 1500, desc: '잿불 첨탑에서 이미 오른 수호자 층부터 다시 오르기 (도전 탭)' },
   sw: { n: '무기 강화 주문서', k: 'use', col: '#e8c15a', price: 320, desc: '무기 +1 · +6부터는 실패 시 증발' },
   sa: { n: '갑옷 강화 주문서', k: 'use', col: '#7fd0e8', price: 260, desc: '갑옷 +1 · +4부터는 실패 시 증발' },
@@ -104,7 +105,7 @@ export const IT: Record<string, ItemDef> = {
   ring16: { n: '운해의 반지', k: 'ring', atk: 62, col: '#e0f0ff', price: 158000 },
   neck16: { n: '운해의 목걸이', k: 'neck', def: 30, hp: 620, col: '#e0f0ff', price: 140000 },
 };
-export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'tpt', 'leather', 'sword', 'chain'];
+export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'tpt', 'poly', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
 export const CPOT: Record<string, string> = { knight: 'fury', archer: 'dew', lord: 'blood', mage: 'calm' };
 

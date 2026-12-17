@@ -8,8 +8,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
-import { IT } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, type Mon, type Fx } from '../game/state';
+import { IT, MD } from '../data/defs';
+import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, curForm, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -439,7 +439,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    this.updPet(dt); this.updDoll();
+    this.updPet(dt); this.updDoll(); this.updForm(dt);
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
@@ -466,6 +466,28 @@ export class Scene3D {
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
   private petU?: Unit; private petXY = { x: 0, y: 0 };
+  /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 흑기사 대역 → 들어오면 바꿈 */
+  private formU?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0;
+  private updForm(dt: number) {
+    const f = curForm(), key = f && !P.dead ? f.mon : '';
+    this.me.o.visible = !key; if (this.formU && (!key || this.formU.key !== key || (this.formU.mid === 'dknight' && modelOf(key, 'dknight') !== 'dknight' && this.model(modelOf(key, 'dknight'))))) { this.formU.o.removeFromParent(); this.formU = undefined; }
+    if (!key) return;
+    const d = MD[key];
+    if (!this.formU) { const mid0 = modelOf(key, 'dknight'), M = this.model(mid0), mid = M ? mid0 : 'dknight'; const u = this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); }
+    const u = this.formU, k = Math.max(.55, Math.min(1.4, d.sz / 22)), wd = u.look?.wide ?? 1, tl = u.look?.tall ?? 1; u.o.scale.set(k * wd, k * tl, k * wd);
+    const dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
+    u.o.position.set(P.x * TS, 0, P.y * TS);
+    if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
+    else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 마저 */ }
+    else if (P.mv) this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2.2, spd().mv * 1.2)));
+    else this.play(u, 'idle');
+    this.formSw = P.swing;
+    if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(u, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(u, dx, dy, dt);
+    this.flash(u, P.hitT > 0 ? 0x601010 : 0);
+    if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));
+    u.mx.update(dt);
+    if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
+  }
   private doll!: THREE.Mesh; private dollCur = '';
   private updDoll() {   // 72 마법인형
     const id = P.doll.cur, on = !!id && !P.dead; this.doll.visible = on; if (!on) return;
