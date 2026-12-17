@@ -255,3 +255,21 @@ li.got { opacity: .55 }
 .lbox i:first-child { top: 0; transform: translateY(-100%) } .lbox i:last-child { bottom: 0; transform: translateY(100%) }
 .lbox.on i { transform: none }
 .xfer textarea { width: 100%; box-sizing: border-box; font: 11px/1.3 monospace; background: #0e0c10; color: #d8d0c0; border: 1px solid #4a3f2c; border-radius: 6px; padding: 6px; resize: vertical; word-break: break-all }
+/* 57 손가락 화면: 누르는 단추 최소 44px(Apple 44pt·Google 48dp 권장, 46 검토 2). 마우스 화면은 그대로 */
+@media (pointer: coarse) {
+  .menu button { width: max(44px, calc(var(--u) * 46px)); height: max(44px, calc(var(--u) * 48px)) }
+  .qs { width: max(44px, calc(var(--u) * 46px)); height: max(44px, calc(var(--u) * 46px)) }
+  .zoom { flex-direction: row; align-self: flex-start }   /* 세로로 쌓으면 AUTO 를 덮음 → 가로 한 줄 */
+  .zoom button { width: 44px; height: 44px; font-size: 18px }
+  .sk { width: max(44px, calc(var(--u) * 56px)); height: max(44px, calc(var(--u) * 56px)) }
+}
+/* 57 휴대폰 가로: 창을 오른쪽 절반으로(왼쪽에서 게임이 보임, 46 검토 3) */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
+  html:not(.rot) .panel { left: auto; right: calc(8px + var(--sr)); transform: none; width: min(560px, 56vw); top: calc(max(54px, var(--u) * 64px) + var(--st)); max-height: calc(100% - max(54px, var(--u) * 64px) - var(--st) - 8px) }   /* 위 메뉴는 보이게 */
+}
+/* 57 창이 열리면 퀘스트 카드·메시지 줄 숨김(창에 가려 잘리던 것, 46 검토 6) */
+#game.pop .qcard, #game.pop .log { visibility: hidden }
+/* 57 세로 화면 안내(46 검토 4): 게임은 돌아간 채 그대로, 안내만 바로 서서 6초 뒤 사라짐 */
+#rotHint { display: none }
+html.rot #rotHint { display: block; position: fixed; z-index: 99; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: #000c; border: 1px solid var(--gold2); color: #f4e4c0; font-size: 14px; white-space: nowrap; pointer-events: none; animation: rotHint 6s forwards }
+@keyframes rotHint { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
