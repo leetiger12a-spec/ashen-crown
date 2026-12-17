@@ -22,7 +22,7 @@ export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
   { id: 'charge', cls: 'knight', n: '돌진 베기', lv: 3, mp: 12, cd: 6, desc: '5칸 안의 대상에게 뛰어들어 공격력 230% 일격', col: '#ffb070', kind: 'dash', mul: 2.3 },
   { id: 'spin', cls: 'knight', n: '회오리 베기', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 160%', col: '#9fe8ff', kind: 'aoe', mul: 1.6, r: 2.2 },
-  { id: 'heal', cls: 'knight', n: '치유의 빛', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
+  { id: 'block', cls: 'knight', n: '방패 막기', lv: 10, mp: 20, cd: 20, desc: '8초간 받는 피해 40% 감소', col: '#9fc8ff', kind: 'buff', mul: .4, dur: 8, buf: 'blk' },   // 56: 치유의 빛 → 방패 막기(사용자 12-17, 기사는 회복 없이 물약)
   { id: 'quake', cls: 'knight', n: '대지 가르기', lv: 30, mp: 24, cd: 12, desc: '주변 2.8칸 안 모든 적에게 공격력 160%', col: '#e8c080', kind: 'aoe', mul: 1.6, r: 2.8 },
   { id: 'guard', cls: 'knight', n: '수호의 맹세', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해 15% 감소', col: '#ffe08a', kind: 'buff', mul: .15, dur: 30, buf: 'grd' },
   { id: 'judge', cls: 'knight', n: '심판의 일격', lv: 70, mp: 40, cd: 20, desc: '대상에게 공격력 300% 일격', col: '#fff0b0', kind: 'melee', mul: 3 },
