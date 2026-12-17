@@ -25,5 +25,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 일부 브라우저 테스트
         env:
-          PATTERN: ${{ inputs.pattern || '^(68 |39 |새 게임: )' }}
+          PATTERN: "${{ inputs.pattern || '^(68 |39 |새 게임: )' }}"
         run: node --test --test-concurrency=1 --test-name-pattern="$PATTERN" tests/e2e/game.test.ts 2>&1 | tee e2e.txt; grep -E "^not ok|# (pass|fail)" e2e.txt >> "$GITHUB_STEP_SUMMARY"; ! grep -q "^# fail [1-9]" e2e.txt
