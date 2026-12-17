@@ -143,7 +143,7 @@ function duskFill() { let i = 0; while (alive() < DUSK.alive) { const k = AR.key
 
 /* ---------- 68 봉화 보스 ---------- */
 /** 봉화 보스: 잡아 본 보스 중 내 레벨에 가장 가까운 보스 */
-export const beaconBoss = () => [...hardList()].sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[b].lv - MD[a].lv)[0] || '';
+export const beaconBoss = () => [...hardList()].filter(k => MD[k].lv >= BEACON.minLv).sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[b].lv - MD[a].lv)[0] || '';
 export const beaconDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + BEACON.lv, hp: Math.round(d.hp * BEACON.hp), atk: Math.round(d.atk * BEACON.atk), def: Math.round(d.def * BEACON.def), xp: Math.round(d.xp * BEACON.hp), sz: Math.round(d.sz * BEACON.sz), n: '봉화 ' + d.n }; };
 export const beaconReward = (k: string) => bountyReward(MD[k].lv + BEACON.lv, BEACON.rewMin);
 /** 지금 열린 봉화의 보상을 이미 받았는지 */

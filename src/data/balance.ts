@@ -88,7 +88,7 @@ export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, 
 /** 69 황혼 사냥터(시간제 특수 사냥터): 하루 min 분(나눠 써도 됨) 동안 도전 전장에 내 레벨 적이 alive 마리씩 계속 채워진다. 처치 경험치·골드 ×xp·×gold, 공격은 그대로 */
 export const DUSK = { min: 30, alive: 8, xp: 2, gold: 2, refill: 1.5 };
 /** 68 봉화 보스: 하루 정해진 시각(현지)에 봉화가 오르면 open 분 동안 도전 전장에 큰 보스가 나온다. 보스 = 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판. 시각마다 보상 1번 */
-export const BEACON = { hours: [12, 20, 22], open: 60, lv: 3, hp: 1.6, atk: 1.1, def: 1.05, sz: 1.3, time: 300, rewMin: 40, bs: 1 };
+export const BEACON = { hours: [12, 20, 22], open: 60, lv: 3, hp: 1.6, atk: 1.1, def: 1.05, sz: 1.3, time: 300, rewMin: 40, bs: 1, minLv: 40 };   // minLv: 모르반(Lv28)은 봉화판에서 근접 사망 → Lv40 이상 보스만
 /** 지금 봉화가 올라 있는지: 열린 시각의 키(YYYY-M-D-H)·남은 분, 닫혀 있으면 다음 시각 */
 export function beaconAt(d = new Date()) {
   const h = d.getHours(), m = d.getMinutes(), at = BEACON.hours.find(x => h * 60 + m >= x * 60 && h * 60 + m < x * 60 + BEACON.open);
