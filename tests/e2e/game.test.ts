@@ -1001,6 +1001,19 @@ test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 
   await page.context().close();
 });
 
+test('87 안내 창: 도움말에 기본·콘텐츠·지역 탭, 콘텐츠는 레벨·장소, 지역은 장별 레벨·보스와 지금 위치', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.click('button[data-a=p][data-v=help]'); await page.click('#panel button[data-a=tab][data-v=cont]');
+  const c = await page.textContent('#panel');
+  await page.click('#panel button[data-a=tab][data-v=zone]');
+  const z = await page.textContent('#panel');
+  assert.match(c!, /황혼 사냥터/); assert.match(c!, /봉화 보스/); assert.match(c!, /Lv 100부터 2단계/);
+  assert.match(z!, /잿풀 골짜기/); assert.match(z!, /베이라/); assert.match(z!, /지금 여기/);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('05 동료: Lv 5 합류 · 따라가기·순간이동 · 대상 공격 · 전리품 줍기 · 강화·끄기 · 저장', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 4, xp: 0, gold: 10000 }));
   const r = await page.evaluate(() => {

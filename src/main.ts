@@ -92,6 +92,25 @@ function setLine() {
   const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
   return `<p class="setl">${rows.join('') || '<span>같은 단계 장비를 2개 · 4개 맞추면 세트 효과 (기사단 · 은빛 맹세 · 잿불)</span>'}</p>`;
 }
+/** 87 안내 창 탭: 기본 · 콘텐츠(어디서·몇 레벨부터) · 지역(장별 레벨·보스, 지금 위치 표시) */
+const helpTabs = () => `<div class="tabs">${[['', '기본'], ['cont', '콘텐츠'], ['zone', '지역']].map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+const HELP_CONT: [number, string, string][] = [
+  [5, '동료', '스킬 창 → 동료. 골드로 강화, Lv 100부터 2단계 성장'],
+  [15, '변신', '상점의 변신 주문서 → 스킬 창에서 모습 고르기(30분)'],
+  [15, '잿불 첨탑 · 잿불 균열', '미션 메뉴 → 도전 탭'],
+  [20, '마법인형', '스킬 창 → 동료 아래. 하나만 데리고 다님'],
+  [20, '토벌 의뢰', '미션 메뉴. 하루 3개, 지역 몬스터·보스 사냥'],
+  [27, '하드 모드 보스', '미션 메뉴 → 도전 탭. 잡아 본 보스를 강하게'],
+  [30, '주간 레이드 · 레이드 상점', '도전 탭. 보스를 골라 도전, 보상은 주 1번, 증표로 상점 구입'],
+  [40, '봉화 보스', '12·20·22시에 봉화가 오르면 60분 동안 도전 탭에서'],
+  [40, '황혼 사냥터', '도전 탭. 하루 30분, 경험치·골드 2배'],
+  [1, '몬스터 도감 · 업적 · 컬렉션', '메뉴에서 단계마다 보상과 영구 능력치'],
+  [1, '일일 미션 · 출석', '미션 메뉴. 매일 자정 초기화'],
+];
+const helpCont = () => `<ul class="help">${HELP_CONT.map(([lv, n, d]) => `<li${P.lv < lv ? ' style="opacity:.55"' : ''}><b>${n}</b> ${lv > 1 ? `Lv ${lv}부터 · ` : ''}${d}</li>`).join('')}</ul>`;
+const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) => {
+  const zs = [...new Set(keys.map(k => MD[k].z!))], here = zs.includes(P.zone), lo = Math.min(...keys.map(k => MD[k].lv));
+  return `<li${here ? ' style="color:var(--gold)"' : ''}><b>${zs.map(z => ZN[z]).join(' · ')}</b> Lv ${lo}~${MD[b].lv} · 보스 ${MD[b].n}${here ? ' · 지금 여기' : ''}</li>`; }).join('')}</ul>`;
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
   const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '잿불 늑대' : '잿불 새끼늑대', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
@@ -188,14 +207,15 @@ function renderPanel() {
       <p><small>3부 2막: 아샤라 공터 동쪽 포털 "불씨의 정원으로"(Lv 120)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
-  if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div><ul class="help">
+  if (pmode === 'help' && tab) h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}${tab === 'cont' ? helpCont() : helpZones()}`;   // 87 안내 창: 콘텐츠·지역 탭
+  else if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}<ul class="help">
     <li><b>이동</b> 왼쪽 조이스틱 · 땅 터치 · PC는 WASD/방향키 또는 클릭</li>
     <li><b>공격</b> 오른쪽 아래 큰 칼 버튼(가장 가까운 적) · 몬스터를 직접 터치</li>
     <li><b>스킬</b> 칼 버튼 주위 4개. 레벨 1·3·6·10에 하나씩 열림. <b>AUTO</b> 중에는 알아서 사용</li>
     <li><b>퀘스트</b> 왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료</li>
     <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
-    <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계)</li>
+    <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계), Lv 100부터 잿불 늑대로 성장(20단계)</li>
     <li><b>변신</b> Lv 15부터 변신 주문서(상점)로 30분 동안 몬스터 모습이 된다. 모습마다 이동·공격 속도와 능력치가 다르다. 스킬 창에서 고르기·풀기</li>
     <li><b>마법인형</b> Lv 20부터 스킬 창(동료 아래)에서 골드로 얻는다. 싸우지 않고 데리고 다니면 공격·방어·체력이 % 로 오른다. 하나만 데리고 다닌다</li>
     <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(30층, 층마다 90초)과 잿불 균열(하루 2회, 120초), 황혼 사냥터(하루 30분, 경험치·골드 2배), 봉화 보스(12·20·22시)</li>
