@@ -29,6 +29,7 @@
 // 게임과 별개 페이지. 설정은 주소 뒤 ?m=10&dk=50&q=lo&sh=1&pr=1 로도 바꿀 수 있다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const P = new URLSearchParams(location.search);
@@ -93,7 +94,7 @@ const R = 12;   // 돌아다니는 범위(반지름 m)
 const units = [];
 let hero = null;
 
-const ldr = new GLTFLoader(), load = f => new Promise((ok, no) => ldr.load(f, ok, undefined, no));
+const ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), load = f => new Promise((ok, no) => ldr.load(f, ok, undefined, no));
 let nDk = 0;
 Promise.all([load(`knight_${S.q}.glb`), S.m && S.dk ? load(`dknight_${S.q}.glb`) : null]).then(([g, gd]) => {
   msg.remove();

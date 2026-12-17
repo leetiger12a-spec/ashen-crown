@@ -4,6 +4,7 @@
 // 3단계에서 몬스터별 3D 모델로 바꿈(docs/design 의 실시간 3D 계획).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
@@ -86,7 +87,7 @@ export class Scene3D {
   private me!: Unit; private npc!: Unit; private tcol = new THREE.Color();
   private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
-  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader(); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
+  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
   private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
   private deco!: Deco3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리

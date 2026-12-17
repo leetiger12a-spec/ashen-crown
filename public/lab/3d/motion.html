@@ -40,6 +40,7 @@
 // 자료가 있으면 기본으로 쓰고, ?src=code 로 "지금 동작 + 새 시간표"만 볼 수 있다.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { SAN, clipOf, footSpeed as footSpeed0, strikeOf, tipWorld, weaponize, retarget, emptyHand, bowRig, drawPose } from './motion/lab.js?v=m8';
 const FS = new Map(); // 발 속도는 동작마다 한 번만 잰다
@@ -102,7 +103,7 @@ const tex = new THREE.TextureLoader().load('grass.webp'); tex.wrapS = tex.wrapT 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-const ldr = new GLTFLoader();
+const ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const gl = await ldr.loadAsync('knight_lo.glb?v=m1');
 const base = gl.scene; base.getObjectByName('rig')?.quaternion.identity();   // 게임과 같이 세움(src/render3d/upright.ts)
  base.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });

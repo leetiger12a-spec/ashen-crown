@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node tools/glbpack.ts",
     "preview": "vite preview",
     "balance": "node tools/balance.ts",
     "test": "npm run test:unit && npm run build && npm run test:e2e",
@@ -23,7 +23,11 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@types/three": "^0.187.0",
+    "meshoptimizer": "^1.3.0",
     "playwright": "1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
