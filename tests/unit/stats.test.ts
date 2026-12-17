@@ -1,9 +1,9 @@
 // 능력치 함수 단위 테스트: calcStats 를 설계서 공식을 그대로 옮긴 독립 구현과 비교하고, 세트 표를 숫자로 고정한다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcStats, setBonusOf, type Gear } from '../../src/data/stats.ts';
+import { calcStats, setBonusOf, gearCompare, gearNums, type Gear } from '../../src/data/stats.ts';
 import { IT } from '../../src/data/defs.ts';
-import { COLS, GRADE, CLS, SETS, SK } from '../../src/data/content.ts';
+import { COLS, GRADE, CLS, SETS, SK, ACH, achTier } from '../../src/data/content.ts';
 
 // 결정적 난수(매번 같은 200개)
 let seed = 12345;
@@ -67,4 +67,22 @@ const COLS_FIXED: string[] = ["견습 기사의 첫걸음|dagger:0,leather:0","�
 test('37 직업 스킬 id 는 직업 안에서 겹치지 않는다(겹치면 useSkill 이 앞의 것을 씀 — 군주 banner 사고)', () => {
   const seen = new Set<string>();
   for (const s of SK) { const k = `${s.cls}:${s.id}`; assert.ok(!seen.has(k), `중복 ${k}`); seen.add(k); }
+});
+
+test('40 장비 비교: 착용 대비 수치 차이와 ▲▼ 판정', () => {
+  const w = (id: string, e: number, g = 0): Gear => ({ id, e, g } as Gear);
+  const cur = w('stormb', 5), better = w('stormb', 8), worse = w('stormb', 2);
+  const d = gearNums(better).atk - gearNums(cur).atk;
+  assert.equal(d, 6, '+3강 = 공격 +6');
+  assert.match(gearCompare(better, cur), /▲ 착용 대비 공격 \+6/);
+  assert.match(gearCompare(worse, cur), /▼ 착용 대비 공격 -6/);
+  assert.match(gearCompare(cur, cur), /= 착용 대비 같음/);
+  assert.match(gearCompare(better, null), /▲/, '빈 칸이면 무조건 좋음');
+});
+
+test('42 업적 단계: 칭호와 누적 보너스, 마지막 칭호까지 업적 수가 충분', () => {
+  assert.equal(achTier(4).t, ''); assert.equal(achTier(5).t, '풋내기 모험가'); assert.equal(achTier(5).next?.c, 10);
+  const all = achTier(ACH.length);
+  assert.equal(all.t, '잿빛 왕관의 전설', `업적 ${ACH.length}개면 마지막 칭호`);
+  assert.deepEqual([all.atk, all.def, all.hp].map(v => +v.toFixed(3)), [.03, .02, .03]); assert.equal(all.next, undefined);
 });

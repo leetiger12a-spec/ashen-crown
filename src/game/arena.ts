@@ -1,11 +1,11 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, type MonDef } from '../data/defs';
-import { TOWER, RIFT, HARD, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { TOWER, RIFT, HARD, RAID, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp } from './state';
 import { today } from './progress';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -90,6 +90,31 @@ function hardWin() {
   } else hooks.msg(`강화 ${MD[k].n} 격파 (오늘 보상은 이미 받음)`, '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: '강화 보스 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }
+/* ---------- 39 주간 보스 레이드 ---------- */
+/** 주 번호(월요일 시작, 현지 시각) */
+export const weekKey = (d = new Date()) => String(Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7));
+const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0 }; };
+/** 이번 주 레이드 보스: 잡아 본 보스 중 레벨이 가장 높은 보스 */
+export const raidBoss = () => hardList().at(-1) || '';
+export const raidDone = () => { raidReset(); return P.raid.done; };
+export const raidReady = () => raidBoss() && !raidDone() ? 1 : 0;
+export const raidDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + RAID.lv, hp: Math.round(d.hp * RAID.hp), atk: Math.round(d.atk * RAID.atk), def: Math.round(d.def * RAID.def), xp: Math.round(d.xp * RAID.hp), n: '레이드 ' + d.n }; };
+export const raidReward = (k: string) => bountyReward(MD[k].lv + RAID.lv, RAID.rewMin);
+export function enterRaid(): boolean {
+  const k = raidBoss(); if (inArena() || P.dead || !k) return false;
+  enter(); clearInst(); Object.assign(AR, { mode: 'raid', floor: 0, t: RAID.time, kills: 0, next: 0, lv: MD[k].lv + RAID.lv, keys: [k] });
+  addInst(k, raidDef(k), ARENA.x, ARENA.y - ARENA.ry * .45);
+  hooks.msg(`주간 레이드: ${raidDef(k).n} (Lv ${AR.lv}) — ${RAID.time}초 안에 쓰러뜨려라${raidDone() ? ' (이번 주 보상은 이미 받음)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
+}
+function raidWin() {
+  const k = AR.keys[0]; raidReset();
+  if (!P.raid.done) {
+    P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1;
+    const r = raidReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs;
+    hooks.msg(`레이드 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${RAID.bs}장씩`, '#ffd27a');
+  } else hooks.msg(`레이드 ${MD[k].n} 격파 (이번 주 보상은 이미 받음)`, '#e8d6a8');
+  fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
 const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
 
 /* ---------- 공통 ---------- */
@@ -98,7 +123,13 @@ export function leave() { if (!inArena()) return; const m = AR.mode; clearInst()
 export function arenaKill() { if (inArena()) AR.kills++; }
 export function arenaTick(dt: number) {
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (AR.mode === 'raid') {
+    AR.t -= dt;
+    if (alive() === 0) { raidWin(); return; }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — 레이드 ${MD[AR.keys[0]].n} 도전 실패`, '#ff8080'); leave(); }
+    return;
+  }
   if (AR.mode === 'hard') {
     AR.t -= dt;
     if (alive() === 0) { hardWin(); return; }

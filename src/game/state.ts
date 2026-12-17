@@ -1,7 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
-import { SK, GRADE, COLS, CLS, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
+import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
 import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3 } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
@@ -41,12 +41,13 @@ export const P = {
   opt: { hp: .5, ret: true, lowFx: false, haste: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
-  hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
+  raid: { wk: '', done: false, n: 0 },   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
   dust: 0,   // 30 잿가루(장비 분해 재료)
-  dex: {} as Record<string, number>, dexG: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
+  dex: {} as Record<string, number>, dexG: {} as Record<string, number>, dexC: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
   elog: [] as { n: string; f: number; r: 'ok' | 'down' | 'gone'; b: boolean }[],   // 27 강화 기록(최근 것이 앞)
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
@@ -54,12 +55,12 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'hz', 'end2', 'end3', 'elog', 'dex', 'dexG', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'hz', 'end2', 'end3', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
-const stats = () => calcStats(P.lv, P.cls, P, P.col);
+const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length); return b.t ? { ...s, atk: s.atk * (1 + b.atk), def: s.def * (1 + b.def), hp: Math.round(s.hp * (1 + b.hp)) } : s; };   // 42 업적 단계 보너스
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
 export const maxHp = () => stats().hp, maxMp = () => Math.round((24 + P.lv * 6) * cls().mp);
@@ -161,7 +162,11 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key, big: mel });
   if (m.hp <= 0) kill(m);
 }
+/** 41 사냥 기록판: 이번 접속(또는 초기화 뒤) 처치 경험치·주운 골드·처치 수·장비(등급별). 저장 안 함 */
+export const HL = { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] as number[] };
+export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] }); }
 function kill(m: Mon) {
+  HL.xp += m.d.xp; HL.kills++;
   m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key });
   const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
@@ -711,16 +716,16 @@ export function later(sec: number, fn: () => void) { timers.push({ t: clock + se
 export function pickLoot(i: number) {
   const l = loots[i]; if (!l) return;
   loots.splice(i, 1);
-  if (l.gold) { P.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
+  if (l.gold) { P.gold += l.gold; HL.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
   else if (l.id) {
     if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
-    else { const g = l.g || 0; addGear(l.id, g); hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
+    else { const g = l.g || 0; addGear(l.id, g); HL.gear[g] = (HL.gear[g] || 0) + 1; hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
   }
   hooks.dirty();
 }
 export function update(dt: number) {
   if (feel.stop > 0) { feel.stop -= dt; return; }
-  clock += dt;
+  clock += dt; HL.t += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   upPlayer(dt);
   const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥

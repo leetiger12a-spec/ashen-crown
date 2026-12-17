@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -65,6 +65,16 @@ export const dexReady = () => Object.keys(MD).filter(dexCan).length;
 export function claimDex(k: string) {
   if (!dexCan(k)) return; const t = P.dexG[k] || 0, r = dexReward(k, t);
   P.dexG[k] = t + 1; give(r); hooks.msg(`도감 ${MD[k].n} ${t + 1}단계: ${rewardText(r)}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
+}
+/** 43 도감 구간: 보스마다 (이전 보스 지역, 이 보스 지역] 의 모든 종 */
+export const dexChapters = () => { const bs = Object.keys(MD).filter(k => MD[k].boss && MD[k].z !== 8).sort((a, b) => MD[a].lv - MD[b].lv); return bs.map((b, i) => ({ b, keys: Object.keys(MD).filter(k => MD[k].z !== 8 && MD[k].z! <= MD[b].z! && (i === 0 || MD[k].z! > MD[bs[i - 1]].z!)).sort((x, y) => MD[x].lv - MD[y].lv) })); };
+const dexChNeed = (keys: string[]) => Math.min(...keys.map(k => P.dexG[k] || 0));   // 구간에서 가장 낮은 별 수
+export const dexChCan = (b: string, keys: string[]) => { const g = P.dexC[b] || 0; return g < 2 && dexChNeed(keys) >= (g ? 3 : 1); };
+export const dexChReward = (b: string, g: number): Reward => ({ gold: MD[b].lv * DEXC.gold[g], items: g ? { bsw: 1, bsa: 1 } : { sw: 1, sa: 1 } });
+export const dexChReady = () => dexChapters().filter(c => dexChCan(c.b, c.keys)).length;
+export function claimDexCh(b: string) {
+  const c = dexChapters().find(x => x.b === b); if (!c || !dexChCan(b, c.keys)) return; const g = P.dexC[b] || 0, r = dexChReward(b, g);
+  P.dexC[b] = g + 1; give(r); hooks.msg(`도감 ${MD[b].n} 구간 ${g ? '완전 ' : ''}완성: ${rewardText(r)}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
 }
 export const missionOpen = () => MISSIONS.filter(m => P.lv >= (m.lv || 0));   // 28
 export const missionReady = () => { dailyReset(); return missionOpen().filter(m => (P.daily.prog[m.id] || 0) >= m.c && !P.daily.got[m.id]).length; };

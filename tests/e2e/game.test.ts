@@ -1069,3 +1069,77 @@ test('16 이야기 뒤: 이그나르까지 끝낸 저장본이 4장 퀘스트로
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 축복 주문서 2장씩, 다음 주 초기화', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, bossK: { halv: 1, aurel: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const k = AR.raidBoss(), ready0 = AR.raidReady();
+    const ok = AR.enterRaid(), mode = AR.AR.mode, boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === k), hp = boss?.mhp, want = 18000 * 3;
+    boss.hp = 1; P.tgt = boss; P.auto = true; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const won = P.raid.done, bsw = P.inv.bsw, bsa = P.inv.bsa, back = AR.AR.mode, ready1 = AR.raidReady();
+    AR.enterRaid(); const b2 = S.mons.find((m: any) => m.inst && !m.dead && m.key === k); b2.hp = 1; P.tgt = b2; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const bsw2 = P.inv.bsw; P.raid.wk = '0'; const ready2 = AR.raidReady();
+    const w1 = AR.weekKey(new Date(2026, 11, 14)), w2 = AR.weekKey(new Date(2026, 11, 20)), w3 = AR.weekKey(new Date(2026, 11, 21));
+    return { k, ready0, ok, mode, hp, want, won, bsw, bsa, back, ready1, bsw2, ready2, n: P.raid.n, sameWeek: w1 === w2, nextWeek: w3 !== w2 };
+  });
+  assert.equal(r.k, 'aurel', '가장 높은 보스'); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'raid', '입장'); assert.equal(r.hp, r.want, '체력 3배');
+  assert.ok(r.won && r.back === '', '이기면 보상 받고 나옴'); assert.equal(r.bsw, 2); assert.equal(r.bsa, 2); assert.equal(r.ready1, 0);
+  assert.equal(r.bsw2, 2, '같은 주 두 번째는 보상 없음'); assert.equal(r.n, 1); assert.equal(r.ready2, 1, '다음 주 초기화');
+  assert.ok(r.sameWeek && r.nextWeek, '월요일(12-14)~일요일(12-20) 같은 주, 12-21 월요일 새 주');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('41 사냥 기록판: 처치·경험치·골드·장비가 쌓이고 초기화된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, wep: { id: 'great', e: 4, g: 1 }, arm: { id: 'plate', e: 2, g: 1 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    S.hlReset(); const t0 = S.HL.t;
+    const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss).slice(0, 3); let xp = 0;
+    for (const m of mobs) { xp += m.d.xp; P.x = m.x + .8; P.y = m.y; P.path = []; m.hp = 1; P.tgt = m; P.auto = false; for (let t = 0; t < 3 && !m.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); } }
+    const a = { kills: S.HL.kills, xp: S.HL.xp, t: S.HL.t - t0 };
+    S.hlReset(); return { a, xp, n: mobs.length, after: S.HL.kills + S.HL.xp + S.HL.t };
+  });
+  assert.equal(r.a.kills, r.n, '처치 수'); assert.equal(r.a.xp, r.xp, '처치 경험치 합'); assert.ok(r.a.t > 0, '시간 흐름'); assert.equal(r.after, 0, '초기화');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3 이면 2단계 보상', async () => {
+  const ks = ['jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'wyrm'], g1 = Object.fromEntries(ks.map(k => [k, 1]));
+  const { page, errs } = await open(b, saveOf({ lv: 30, dexG: { ...g1, imp: 0 }, inv: { sw: 0, sa: 0, bsw: 0, bsa: 0 } }));
+  const r = await page.evaluate((ks) => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .3; t += .05) S.update(.05);
+    const ch = G.dexChapters()[0], keys = ch.keys, b = ch.b, can0 = G.dexChCan(b, keys);
+    P.dexG.imp = 1; const can1 = G.dexChCan(b, keys), g0 = P.gold; G.claimDexCh(b);
+    const s1 = { gold: P.gold - g0, sw: P.inv.sw, sa: P.inv.sa, st: P.dexC[b], again: G.dexChCan(b, keys) };
+    for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
+    return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
+  }, ks);
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 11, '보스 11구간');
+  assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
+  assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
+  assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('44 저장 파일: 파일로 내려받고, 파일 열기로 불러오기 칸에 채워진다(새 저장 항목 포함)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 31, gold: 4321 }));
+  await page.click('[data-a="p"][data-v="sound"]'); await page.click('[data-a="p"][data-v="xfer"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-a="xfile"]')]);
+  const fs = await import('node:fs'), path = await dl.path(), code = fs.readFileSync(path!, 'utf8');
+  assert.match(dl.suggestedFilename(), /^ashen-crown-slot1-\w+-Lv31\.txt$/); assert.match(code, /^AC1-/);
+  const keys = Object.keys(JSON.parse(Buffer.from(code.trim().slice(13), 'base64').toString('utf8')));
+  for (const k of ['raid', 'dexC', 'end3']) assert.ok(keys.includes(k), `저장에 ${k}`);
+  await page.setInputFiles('#xfilein', { name: 'save.txt', mimeType: 'text/plain', buffer: Buffer.from(code + '\n') });
+  await page.waitForFunction(() => (document.getElementById('xin') as HTMLTextAreaElement)?.value.startsWith('AC1-'));
+  const v = await page.$eval('#xin', (e: any) => e.value);
+  assert.equal(v, code.trim(), '파일 내용이 불러오기 칸에');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
