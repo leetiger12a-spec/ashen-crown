@@ -1,4 +1,4 @@
-# 아이템 아이콘 20종(금화 + IT 19종) 렌더: 정면에 가까운 직교 카메라, 투명 배경, 왼쪽 위 조명
+# 아이템 아이콘 렌더(금화 + IT 전부, 2026-12-17부터 3장 이후 장비 40종도 고유 모양): 정면에 가까운 직교 카메라, 투명 배경, 왼쪽 위 조명
 # 원작 게임 아이콘(lincldb /images/items, 보기만 함) 관찰: 정면 그림·옷은 펼친 앞모습·주문서는 구겨진 양피지+검은 문양·칼은 대각선
 # 모양·문양은 고유(오마쥬): 주문서 문양 = 아치(귀환)·칼(무기)·방패(갑옷) + 색 밀랍 도장
 # 갑옷은 주인공과 같은 MakeHuman 몸 껍질(tools/art/mhbody.py)에서 몸만 빼고 렌더
@@ -82,6 +82,156 @@ def armor(id_, col):
         reg(mkmesh('trim', faces('torso', cond=lambda v: WZ - .05 < v.z < WZ + .0), tr, 'x', off=.05))
         reg(mkmesh('trim2', faces('torso', cond=lambda v: abs(v.x) < .015 and v.y < 0 and v.z > WZ), tr, 'x', off=.05))
 
+# ── 2026-12-17 3장 이후 장비 고유 모양(이전엔 색만 바꾼 복제). 모양·문양은 고유, 원작은 분위기만 참고
+SILV = mat('silv', (.45, .47, .52), (.85, .88, .95), .25, .95, scale=20)
+DARKM = mat('darkm', (.04, .035, .05), (.14, .12, .16), .35, .85, scale=20)
+def gemm(c, es=.8): return mat('gem', tuple(x * .45 for x in c), c, .08, emit=c, es=es)
+def bladem(c, glow=0.):
+    return mat('bl', tuple(x * .5 for x in c), c, .25, .85, scale=20, bump=.1, emit=c if glow else None, es=glow)
+# 날 단면 프로필 [(길이 비율, 폭)], 손잡이 장식(guard), 날 광택(glow), 휨(bend 도), 날 재질 색 덮어쓰기
+WEP2 = {
+    'ignw':    dict(L=.9,  prof=[(0, .05), (.15, .065), (.3, .045), (.45, .065), (.6, .045), (.75, .06), (.9, .03), (1, .002)], guard='cres', gem='#ffb030', glow=1.2, met='gold'),   # 물결 불꽃 날
+    'rimeb':   dict(L=.92, prof=[(0, .035), (.5, .05), (.85, .04), (1, .002)], guard='bar', gem='#d8f4ff', glow=.4, shards=True, met='silv'),   # 얼음 결정 박힌 날
+    'stormb':  dict(L=.95, prof=[(0, .07), (.6, .075), (.85, .06), (1, .002)], guard='wing', gem='#fff2a0', glow=.3, met='gold', fuller='#fff2a0'),   # 넓은 날 + 번개 홈
+    'voidb':   dict(L=.92, prof=[(0, .045), (.5, .06), (.8, .07), (.95, .04), (1, .002)], guard='disc', gem='#c890ff', glow=.0, bend=28, met='dark', col='#3a2a50', edge='#c890ff'),   # 휜 흑요석 날
+    'starb':   dict(L=.98, prof=[(0, .026), (.85, .022), (1, .001)], guard='ring', gem='#fff6c8', glow=.2, met='silv', star=True),   # 가는 찌르기 칼 + 별 손잡이
+    'originb': dict(L=.85, prof=[(0, .06), (.5, .08), (.85, .1), (.95, .095), (1, .03)], guard='bar', gem='#ffc890', glow=.0, met='gold'),   # 끝이 넓은 큰 칼
+    'silentb': dict(L=1.05, prof=[(0, .03), (.9, .028), (1, .002)], guard='disc', gem='#a8c0d8', glow=.0, bend=10, met='dark'),   # 길고 가는 외날
+    'flameb':  dict(L=.93, prof=[(0, .07), (.55, .08), (.85, .055), (1, .002)], guard='cres', gem='#ff6a20', glow=.9, met='dark', col='#ffb070', core='#ff5a10'),   # 잿불 심이 박힌 날
+    'dawnb':   dict(L=.95, prof=[(0, .055), (.7, .05), (.9, .04), (1, .002)], guard='wing', gem='#ffe8a8', glow=.5, met='gold', col='#fff4dc'),   # 날개 손잡이 성검
+    'sunb':    dict(L=.96, prof=[(0, .05), (.25, .085), (.7, .06), (1, .002)], guard='sun', gem='#ffd060', glow=.6, met='gold', col='#ffe090'),   # 밑동이 넓은 태양검
+}
+def metm(k): return {'gold': GOLD, 'silv': SILV, 'dark': DARKM}[k]
+def wep2(id_, c):
+    S = WEP2[id_]; L = S['L']; bc = hexc(S.get('col', '')) if S.get('col') else c; M = metm(S['met']); gm = gemm(hexc(S['gem']))
+    root_ = pivot('wp', (0, 0, 0)); obs = []
+    bl = lathe((0, 0, .04), (0, 0, .04 + L), [(t * L, w) for t, w in S['prof']], bladem(bc, S['glow']), ey=.22, n=8, lv=1); obs.append(bl)
+    if S.get('edge'):   # 날 가장자리 빛
+        obs.append(lathe((0, 0, .05), (0, 0, .04 + L * .97), [(t * L * .97, w * 1.08) for t, w in S['prof']], gemm(hexc(S['edge']), 1.5), ey=.08, n=8, lv=1))
+    if S.get('core'):   # 날 가운데 불씨 심
+        obs.append(lathe((0, 0, .06), (0, 0, .04 + L * .8), [(0, .012), (L * .7, .016), (L * .8, .002)], gemm(hexc(S['core']), 4), ey=1.6, n=8, lv=1))
+    if S.get('fuller'):   # 번개 홈(지그재그 빛 줄)
+        pts = [(0, .1), (.012, .3), (-.012, .5), (.012, .7), (0, .85)]
+        for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+            o = lathe((x0, -.012, .04 + z0 * L), (x1, -.012, .04 + z1 * L), [(0, .007), (math.hypot(x1 - x0, (z1 - z0) * L), .007)], gemm(hexc(S['fuller']), 3), n=6, lv=0); obs.append(o)
+    if S.get('shards'):   # 얼음 결정
+        for k, t in enumerate([.2, .38, .56, .72]):
+            sgn = 1 if k % 2 else -1
+            obs.append(prim('cone', (sgn * .05, 0, .04 + t * L), (.018, .018, .05), gemm(hexc('#d8f4ff'), .6), rot=(0, R(sgn * 70), 0), vertices=5))
+    g = S['guard']
+    if g == 'bar': obs.append(lathe((-.13, 0, .04), (.13, 0, .04), [(0, .016), (.02, .024), (.24, .024), (.26, .016)], M, n=8, lv=1))
+    elif g == 'cres':   # 초승달
+        for sgn in (1, -1): obs.append(lathe((0, 0, .04), (sgn * .13, 0, .11), [(0, .022), (.15, .008)], M, n=8, lv=1))
+    elif g == 'wing':   # 날개
+        for sgn in (1, -1):
+            for k in range(3): obs.append(lathe((sgn * .02, 0, .04), (sgn * (.16 - k * .03), 0, .1 - k * .05), [(0, .02), (.16 - k * .02, .006)], M, n=8, lv=1))
+    elif g == 'disc': obs.append(prim('cylinder', (0, 0, .045), (.07, .07, .012), M, vertices=24))
+    elif g == 'ring': obs.append(prim('torus', (0, 0, .0), (1, 1, 1), M, rot=(R(90), 0, 0), major_radius=.06, minor_radius=.01))
+    elif g == 'sun':
+        obs.append(prim('cylinder', (0, 0, .045), (.06, .06, .015), M, vertices=24))
+        for k in range(8):
+            a = k * math.pi / 4; obs.append(prim('cone', (math.cos(a) * .075, 0, .045 + math.sin(a) * .075), (.014, .014, .03), M, rot=(0, R(90) - a, 0), vertices=6))
+    obs.append(prim('uv_sphere', (0, -.02, .045), (.02, .02, .02), gm))
+    obs.append(lathe((0, 0, -.15), (0, 0, .04), [(0, .018), (.19, .016)], mat('grip', (.12, .06, .03), (.25, .14, .08), .8, scale=40), n=8, lv=1))
+    if S.get('star'): obs.append(flat([(math.cos(R(90 + k * 36)) * (.045 if k % 2 == 0 else .02), -.17 + math.sin(R(90 + k * 36)) * (.045 if k % 2 == 0 else .02)) for k in range(10)], 0, gm, th=.02))
+    else: obs.append(prim('uv_sphere', (0, 0, -.16), (.03, .03, .03), gm if S['glow'] else M))
+    if S.get('bend'):
+        bd = bl.modifiers.new('bd', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.deform_axis = 'Y'; bd.angle = R(S['bend'])
+        for o in obs[1:]:
+            pass
+    for o in obs: o.parent = root_
+    mid = (L + .04 - .17) / 2; root_.rotation_euler = (0, R(-45), 0); root_.location = (.707 * mid, 0, -.707 * mid)   # 칼 가운데를 화면 가운데로
+    return (0, 0), (L + .3) * .76 + .08
+# 갑옷: 주인공 몸 껍질 위 판금 — 몸판 색·장식 색·어깨 모양을 장비마다 다르게
+ARM2 = {
+    'obsp':    dict(st='#2a2228', tr='#ff6a20', sp='spike'),    # 흑요석 + 불씨 줄
+    'rimep':   dict(st='#c8dcec', tr='#8fd8ff', sp='shard'),    # 서리 판 + 얼음 어깨
+    'stormp':  dict(st='#b8bcc8', tr='#ffe680', sp='round'),    # 은판 + 금 번개 장식
+    'voidp':   dict(st='#3a2e50', tr='#c890ff', sp='spike'),    # 보라 흑철
+    'starp':   dict(st='#e4ecf8', tr='#fff0b0', sp='round', gem='#fff6c8'),   # 흰 판 + 별 보석
+    'originp': dict(st='#8a6a50', tr='#ffc890', sp='layer'),    # 청동 겹판
+    'silentp': dict(st='#5a6878', tr='#a8c0d8', sp='layer'),    # 잿빛 강철
+    'flamep':  dict(st='#3a2018', tr='#ff9040', sp='spike', gem='#ff6a20'),   # 숯 판 + 불꽃 보석
+    'dawnp':   dict(st='#f0e6d0', tr='#ffd890', sp='wing', gem='#ffe8a8'),    # 상아 성기사 판
+    'sunp':    dict(st='#e8c060', tr='#fff0b0', sp='wing', gem='#ff9a30'),    # 금빛 태양 판
+}
+def armor2(id_, c):
+    A = ARM2[id_]; sc_ = hexc(A['st']); tc = hexc(A['tr'])
+    MAILM = mat('mail', (.16, .16, .18), (.45, .45, .5), .45, .9, scale=120, bump=1.)
+    st = mat('pl', tuple(x * .55 for x in sc_), sc_, .3, .85, scale=20, bump=.12); tr = mat('tr', tuple(x * .6 for x in tc), tc, .3, .8, emit=tc, es=.6)
+    reg(mkmesh('mail', faces('torso', 'hips', 'uarm', cond=lambda v: v.z > HZ - .12), MAILM, 'x', off=.01))
+    cu = reg(mkmesh('cuir', faces('torso', cond=lambda v: v.z > WZ - .05), st, 'x', off=.035)); sd = cu.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = .01
+    pa = reg(mkmesh('paul', faces('torso', 'uarm', cond=lambda v: abs(v.x) > .1 and v.z > SZ - .14), st, 'x', off=.05)); sd = pa.modifiers.new('sd', 'SOLIDIFY'); sd.thickness = .01
+    reg(mkmesh('tas', faces('hips', 'torso', cond=lambda v: HZ - .1 < v.z < WZ - .03), st, 'x', off=.04))
+    reg(mkmesh('trim', faces('torso', cond=lambda v: WZ - .05 < v.z < WZ + .0), tr, 'x', off=.05))
+    reg(mkmesh('trim2', faces('torso', cond=lambda v: abs(v.x) < .015 and v.y < 0 and v.z > WZ), tr, 'x', off=.05))
+    for sgn in (1, -1):   # 어깨 장식
+        x = sgn * (abs(bpos('upperarm01.L').x) + .02); z = SZ + .01
+        if A['sp'] == 'spike':
+            for k in range(3): prim('cone', (x + sgn * k * .03, -.02, z + .02 - k * .02), (.02, .02, .07), tr if k == 0 else st, rot=(0, R(sgn * (20 + k * 25)), 0), vertices=6)
+        elif A['sp'] == 'shard':
+            for k in range(3): prim('cone', (x + sgn * k * .025, -.03, z + .01), (.015, .015, .06 + k * .015), gemm(tc, .5), rot=(0, R(sgn * (10 + k * 20)), 0), vertices=5)
+        elif A['sp'] == 'round': prim('uv_sphere', (x, -.01, z), (.07, .07, .05), st)
+        elif A['sp'] == 'layer':
+            for k in range(3): prim('uv_sphere', (x + sgn * k * .015, -.01, z - k * .035), (.075 - k * .008, .07, .025), st if k % 2 == 0 else tr)
+        elif A['sp'] == 'wing':
+            prim('uv_sphere', (x, -.01, z), (.065, .065, .045), st)
+            for k in range(3): prim('cube', (x + sgn * .05, -.01, z + .03 + k * .012), (.05 - k * .01, .006, .01), tr, rot=(0, R(sgn * (-25 - k * 12)), 0))
+    if A.get('gem'): prim('uv_sphere', (0, -.17, (WZ + SZ) / 2 + .03), (.025, .012, .03), gemm(hexc(A['gem']), 1.2))
+# 반지: 띠 재질·보석 모양·보석 수
+RING2 = {
+    'ring5':  dict(band='gold', gem='ico', n=1),    'ring6':  dict(band='silv', gem='shard', n=1),
+    'ring7':  dict(band='gold', gem='cube', n=1),   'ring8':  dict(band='dark', gem='ico', n=3),
+    'ring9':  dict(band='silv', gem='star', n=1),   'ring10': dict(band='gold', gem='flat', n=1),
+    'ring11': dict(band='dark', gem='flat', n=1),   'ring12': dict(band='dark', gem='ico', n=1, claw=True),
+    'ring13': dict(band='gold', gem='ico', n=3),    'ring14': dict(band='gold', gem='sun', n=1),
+}
+def gemshape(kind, loc, r, m):
+    x, y, z = loc
+    if kind == 'ico': return prim('ico_sphere', loc, (r, r, r), m, subdivisions=1)
+    if kind == 'shard': return prim('cone', loc, (r * .7, r * .7, r * 1.6), m, vertices=5)
+    if kind == 'cube': return prim('cube', loc, (r * .7, r * .7, r * .7), m, rot=(R(45), R(35), 0))
+    if kind == 'flat': return prim('cylinder', loc, (r * 1.1, r * .5, r * 1.1), m, rot=(R(90), 0, 0), vertices=8)
+    if kind == 'star': return flat([(x + math.cos(R(90 + k * 36)) * (r * 1.4 if k % 2 == 0 else r * .6), z + math.sin(R(90 + k * 36)) * (r * 1.4 if k % 2 == 0 else r * .6)) for k in range(10)], -y + .01, m, th=.02)
+    if kind == 'sun':
+        o = prim('uv_sphere', loc, (r, r * .6, r), m)
+        for k in range(8): a = k * math.pi / 4; prim('cone', (x + math.cos(a) * r * 1.5, y, z + math.sin(a) * r * 1.5), (r * .3, r * .3, r * .5), m, rot=(0, R(90) - a, 0), vertices=5)
+        return o
+def ring2(id_, c):
+    S = RING2[id_]; M = metm(S['band']); g = gemm(c, .6)
+    prim('torus', (0, 0, 0), (1, 1, 1), M, rot=(R(65), 0, 0), major_radius=.1, minor_radius=.02 if S['band'] != 'dark' else .026)
+    pos = [(0, -.02, .1)] if S['n'] == 1 else [(-.055, -.01, .085), (0, -.02, .105), (.055, -.01, .085)]
+    for k, p in enumerate(pos): gemshape(S['gem'], p, .05 if S['n'] == 1 or k == 1 else .03, g)
+    if S.get('claw'):
+        for a in (45, 135, 225, 315): prim('cone', (math.cos(R(a)) * .045, -.03, .1 + math.sin(R(a)) * .045), (.01, .01, .03), M, rot=(R(90), 0, R(a)), vertices=5)
+    return (0, .03), .44
+# 목걸이: 사슬 재질·펜던트 모양
+NECK2 = {
+    'neck5':  dict(ch='gold', pend='drop'),   'neck6':  dict(ch='silv', pend='shard'),
+    'neck7':  dict(ch='gold', pend='bolt'),   'neck8':  dict(ch='dark', pend='eye'),
+    'neck9':  dict(ch='silv', pend='star'),   'neck10': dict(ch='gold', pend='disc'),
+    'neck11': dict(ch='dark', pend='drop'),   'neck12': dict(ch='dark', pend='flame'),
+    'neck13': dict(ch='gold', pend='cross'),  'neck14': dict(ch='gold', pend='sun'),
+}
+def neck2(id_, c):
+    S = NECK2[id_]; M = metm(S['ch']); g = gemm(c, .7)
+    cu = bpy.data.curves.new('ch', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .008; sp = cu.splines.new('POLY'); N = 30; sp.points.add(N)
+    for k in range(N + 1):
+        t = math.pi * (k / N); sp.points[k].co = (.2 * math.cos(t + math.pi), 0, .26 - .26 * math.sin(t) ** .7, 1)
+    o = bpy.data.objects.new('chain', cu); sc.collection.objects.link(o); cu.materials.append(M); reg(o)
+    p = S['pend']; z = -.05
+    if p == 'drop': prim('uv_sphere', (0, -.01, z), (.045, .03, .075), g); prim('torus', (0, 0, z), (1, 1, 1.4), M, rot=(R(90), 0, 0), major_radius=.055, minor_radius=.01)
+    elif p == 'shard': gemshape('shard', (0, -.01, z), .05, g)
+    elif p == 'bolt': flat([(-.02, .02), (.03, .02), (0, -.02), (.035, -.02), (-.03, -.11), (-.005, -.04), (-.035, -.04)], .01, g, th=.02)
+    elif p == 'eye': prim('uv_sphere', (0, -.01, z), (.07, .03, .04), M); prim('uv_sphere', (0, -.035, z), (.028, .02, .028), g)
+    elif p == 'star': gemshape('star', (0, -.01, z), .045, g)
+    elif p == 'disc': prim('cylinder', (0, -.01, z), (.06, .06, .012), M, rot=(R(90), 0, 0), vertices=24); prim('uv_sphere', (0, -.025, z), (.03, .015, .03), g)
+    elif p == 'flame': flat([(0, .03), (.03, -.02), (.04, -.07), (0, -.12), (-.04, -.07), (-.03, -.02)], .01, g, th=.025)
+    elif p == 'cross':
+        prim('cube', (0, -.01, z - .01), (.014, .01, .06), M); prim('cube', (0, -.01, z + .015), (.042, .01, .014), M); prim('uv_sphere', (0, -.025, z + .015), (.02, .012, .02), g)
+    elif p == 'sun': gemshape('sun', (0, -.01, z), .035, g)
+    return (0, .1), .55
+
 def build(id_, kind, col):
     c = hexc(col)
     if kind == 'gold':
@@ -116,6 +266,10 @@ def build(id_, kind, col):
             flat([(-.09, .1), (.09, .1), (.09, 0), (0, -.12), (-.09, 0)], .07, DARKI)
         prim('cylinder', (.14, -.07, -.1), (.045, .045, .012), mat('wax', tuple(x * .5 for x in c), c, .4), rot=(R(90), 0, 0), vertices=16)
         return (0, 0), .62
+    if kind == 'wep' and id_ in WEP2: return wep2(id_, c)
+    if kind == 'arm' and id_ in ARM2: armor2(id_, c); return (0, (WZ + SZ) / 2 + .02), .95
+    if kind == 'ring' and id_ in RING2: return ring2(id_, c)
+    if kind == 'neck' and id_ in NECK2: return neck2(id_, c)
     if kind == 'wep':   # 대각선 칼
         L, w = {'dagger': (.42, .045), 'sword': (.85, .042), 'great': (.95, .07), 'ember': (.92, .065), 'tide': (.98, .06)}[id_]
         bl = mat('tideb', (.12, .35, .4), (.55, .9, .95), .3, .7, emit=(.3, .85, .95), es=.5) if id_ == 'tide' else STEEL(c) if id_ != 'ember' else mat('emb', (.5, .12, .03), (1, .45, .12), .35, .6, emit=(1, .35, .08), es=.8)
