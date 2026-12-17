@@ -4,7 +4,7 @@ name: Boss sim
 on:
   workflow_dispatch:
     inputs:
-      only: { description: 'ONLY 보스(쉼표)', default: 'lich,halv,orden,noera' }
+      only: { description: 'ONLY 보스(쉼표)', default: 'lich,halv,noera' }
       raid: { description: '1 = 레이드판, 빈칸 = 일반', default: '' }
       beacon: { description: '1 = 봉화 보스판(68)', default: '1' }
       n: { description: '조합마다 시행 횟수', default: '3' }
@@ -32,7 +32,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 보스 시뮬
         env:
-          ONLY: ${{ inputs.only || 'lich,halv,orden,noera' }}
+          ONLY: ${{ inputs.only || 'lich,halv,noera' }}
           RAID: ${{ github.event_name == 'workflow_dispatch' && inputs.raid || '' }}
           BEACON: ${{ github.event_name == 'workflow_dispatch' && inputs.beacon || '1' }}
           N: ${{ inputs.n || '3' }}

@@ -49,3 +49,9 @@ test('68 봉화 보스: 12·20·22시부터 60분 열림, 시각 키는 날짜+�
   // 하드 모드(+5·×2.2·360초)보다 가볍고 레이드(+6·×3·600초)보다 짧은 판
   assert.ok(BEACON.hp < 2.2 && BEACON.time <= 300 && BEACON.lv < 6);
 });
+
+test('69 황혼 사냥터: 하루 30분, 처치 보상 2배 — 균열 하루 최대(사냥 10분어치)보다 크고 하루 사냥의 일부', async () => {
+  const { DUSK, RIFT } = await import('../../src/data/balance.ts');
+  assert.equal(DUSK.min, 30); assert.equal(DUSK.xp, 2); assert.equal(DUSK.gold, 2);
+  assert.ok(DUSK.alive > RIFT.alive, '균열(4마리)보다 넓게 사냥');
+});

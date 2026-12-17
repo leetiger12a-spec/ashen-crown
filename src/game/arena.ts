@@ -1,11 +1,11 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, RIFT, HARD, RAID, BEACON, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { TOWER, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -125,6 +125,22 @@ export function raidBuy(i: number) {
 }
 const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
 
+/* ---------- 69 황혼 사냥터 ---------- */
+const duskReset = () => { const t = today(); if (P.dusk.date !== t) P.dusk = { date: t, used: 0 }; };
+/** 오늘 남은 초 */
+export const duskLeft = () => { duskReset(); return Math.max(0, DUSK.min * 60 - P.dusk.used); };
+export const duskReady = () => duskLeft() >= 60 ? 1 : 0;
+/** 황혼 사냥터 적: 내 레벨 원본 그대로(공격 약화 없음), 경험치·골드만 늘림 */
+export const duskDef = (k: string, lv: number): MonDef => { const d = scaled(k, lv); return { ...d, xp: Math.round(MD[k].xp * DUSK.xp), gd: [Math.round(d.gd[0] * DUSK.gold), Math.round(d.gd[1] * DUSK.gold)], n: '황혼 ' + d.n }; };
+export function enterDusk(): boolean {
+  if (inArena() || P.dead) return false;
+  if (duskLeft() < 1) { hooks.msg('오늘 황혼 사냥터 시간을 다 썼다. 내일 다시 열린다.', '#a99fae'); return false; }
+  enter(); clearInst(); Object.assign(AR, { mode: 'dusk', floor: 0, t: duskLeft(), kills: 0, next: 0, refill: 0, lv: P.lv, keys: nearKeys(P.lv) });
+  hooks.msg(`황혼 사냥터 — 오늘 남은 ${Math.ceil(duskLeft() / 60)}분, 경험치·골드 ×${DUSK.xp}. 나가면 남은 시간은 그대로 남는다`, '#ffb070'); hooks.dirty(); return true;
+}
+function duskEnd() { if (AR.kills) hooks.msg(`황혼 사냥터: ${AR.kills}마리 처치 · 오늘 남은 ${Math.floor(duskLeft() / 60)}분`, '#ffd27a'); AR.kills = 0; }
+function duskFill() { let i = 0; while (alive() < DUSK.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, duskDef(k, AR.lv), p.x, p.y); } }
+
 /* ---------- 68 봉화 보스 ---------- */
 /** 봉화 보스: 잡아 본 보스 중 내 레벨에 가장 가까운 보스 */
 export const beaconBoss = () => [...hardList()].sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[b].lv - MD[a].lv)[0] || '';
@@ -158,17 +174,23 @@ function beaconWatch(dt: number) {
 }
 
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) AR.kills++; }
 export function arenaTick(dt: number) {
   beaconWatch(dt);
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'raid') {
     AR.t -= dt;
     if (alive() === 0) { raidWin(); return; }
     if (AR.t <= 0) { hooks.msg(`시간 초과 — 레이드 ${MD[AR.keys[0]].n} 도전 실패`, '#ff8080'); leave(); }
+    return;
+  }
+  if (AR.mode === 'dusk') {
+    duskReset(); P.dusk.used += dt; AR.t = duskLeft(); AR.refill -= dt;
+    if (AR.refill <= 0) { AR.refill = DUSK.refill; duskFill(); }
+    if (AR.t <= 0) { hooks.msg('오늘 황혼 사냥터 시간이 끝났다.', '#e8d6a8'); leave(); }
     return;
   }
   if (AR.mode === 'beacon') {
