@@ -3,7 +3,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC } from '../data/balance';
+import { need, POT, BOSS, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, type Portal } from '../world/map';
@@ -38,7 +38,7 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, kills: 0,
-  opt: { hp: .5, ret: true, lowFx: false, haste: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
@@ -480,6 +480,15 @@ function dodge() {
   }
   return false;
 }
+/** 53 귀환 직후 물약 보충: 사냥터·퀘스트 자동일 때만. 보충했으면 자동 사냥 유지(사냥터로 다시 걸어감) */
+export function refill(): boolean {
+  if (P.opt.refill === false || !(P.hz || P.qAuto)) return false;
+  const pr = IT.red.price, rp = IT.ret.price; let budget = Math.floor(P.gold * REFILL.budget), rt = 0;
+  if ((P.inv.ret || 0) < REFILL.ret && budget >= rp) { rt = REFILL.ret - (P.inv.ret || 0); budget -= rp * rt; }
+  const n = Math.min(REFILL.n, Math.floor(budget / pr)); if (n < REFILL.min) return false;
+  P.gold -= n * pr + rt * rp; P.inv.red = (P.inv.red || 0) + n; P.inv.ret = (P.inv.ret || 0) + rt;
+  hooks.msg(`마을에서 빨간 물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); return true;
+}
 // 14b 가속 물약 자동 사용(옵션, 기본 끔): 1단은 진한 것부터, 2단은 자기 직업 물약. 다 떨어지면 알림 1회
 let hasteWarn = false;
 function autoHaste() {
@@ -493,7 +502,7 @@ function autoHaste() {
 }
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
-  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
+  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
   if (P.opt.haste && zoneOf(P.x, P.y) > 0) autoHaste();
   unstick();

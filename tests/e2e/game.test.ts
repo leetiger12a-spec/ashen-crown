@@ -1273,3 +1273,24 @@ test('52 장신구 강화: 가방 창 버튼, 성공하면 +1·재료 소모, �
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 사서 사냥터로 돌아감, 사냥터 없으면 예전처럼 멈춤', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12, gold: 10000, inv: { red: 0, ret: 1 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P; for (let t = 0; t < .5; t += .05) S.update(.05);
+    const z = S.huntZones().find((h: any) => S.hzFit(h)).z; S.setHunt(z); let inZ = false;
+    for (let t = 0; t < 90 && !inZ; t += .05) { S.update(.05); P.hp = S.maxHp(); P.inv.red = 0; if (P.zone === z) inZ = true; }
+    P.hp = Math.floor(S.maxHp() * .2); const g0 = P.gold; S.update(.05);
+    const town = P.zone === 0, red = P.inv.red, ret = P.inv.ret, spent = g0 - P.gold, auto = P.auto;
+    let back = false; for (let t = 0; t < 120 && !back; t += .05) { S.update(.05); P.hp = S.maxHp(); if (P.zone === z) back = true; }
+    // 사냥터 없이(일반 자동): 예전처럼 귀환 후 멈춤
+    P.hz = 0; P.qAuto = false; P.auto = true; P.inv.red = 0; P.inv.ret = 1; P.hp = Math.floor(S.maxHp() * .2); const r0 = P.inv.red; S.update(.05);
+    return { z, inZ, town, red, ret, spent, auto, back, auto2: P.auto, red2: P.inv.red - r0 };
+  });
+  assert.ok(r.inZ, `사냥터 도착 ${r.z}`); assert.ok(r.town, '귀환');
+  assert.equal(r.red, 100, '빨간 물약 100개(골드 절반 안)'); assert.equal(r.ret, 1, '귀환 주문서 1장 챙김'); assert.equal(r.spent, 100 * 25 + 60);
+  assert.ok(r.auto && r.back, `자동 유지 · 사냥터 복귀 ${JSON.stringify(r)}`);
+  assert.ok(!r.auto2 && r.red2 === 0, '사냥터 없으면 멈춤');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
