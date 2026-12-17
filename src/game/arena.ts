@@ -110,13 +110,13 @@ function raidWin() {
   const k = AR.keys[0]; raidReset();
   if (!P.raid.done) {
     P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1;
-    const r = raidReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + RAID.tok;
-    hooks.msg(`레이드 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${RAID.bs}장씩 · 레이드 증표 ${RAID.tok}개`, '#ffd27a');
+    const r = raidReward(k), tok = RAID.tok + (AR.t >= RAID.time * RAID.fast ? RAID.tokFast : 0); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + tok;
+    hooks.msg(`레이드 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${RAID.bs}장씩 · 레이드 증표 ${tok}개${tok > RAID.tok ? ' (빠른 격파 +' + RAID.tokFast + ')' : ''}`, '#ffd27a');
   } else hooks.msg(`레이드 ${MD[k].n} 격파 (이번 주 보상은 이미 받음)`, '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }
-/** 49 레이드 상점: 품목 id 풀이(ring/neck → 레이드 보스 드롭의 반지·목걸이, cpot → 직업 물약) */
-export const rshopId = (id: string) => { if (id === 'cpot') return CPOT[P.cls] || 'red'; if (id !== 'ring' && id !== 'neck') return id; const k = raidBoss(); return k ? (DROP[k] || []).map(d => d[0]).find(x => x.startsWith(id)) || '' : ''; };
+/** 49 레이드 상점: 품목 id 풀이(ring/neck → 레이드 보스 드롭의 반지·목걸이, 59 wep/arm → 무기·갑옷, cpot → 직업 물약) */
+export const rshopId = (id: string) => { if (id === 'cpot') return CPOT[P.cls] || 'red'; const gear = id === 'wep' || id === 'arm'; if (!gear && id !== 'ring' && id !== 'neck') return id; const k = raidBoss(); return k ? (DROP[k] || []).map(d => d[0]).find(x => gear ? IT[x]?.k === id : x.startsWith(id)) || '' : ''; };
 export function raidBuy(i: number) {
   const s = RSHOP[i], id = s ? rshopId(s.id) : ''; if (!s || !id || !IT[id] || (P.raid.tok || 0) < s.c) return false;
   P.raid.tok = (P.raid.tok || 0) - s.c;
