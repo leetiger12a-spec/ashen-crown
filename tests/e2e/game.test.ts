@@ -1294,3 +1294,24 @@ test('53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 사서 �
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('55 스킬 단축 6칸: 기본은 Lv 1~10 4개 + Lv 30 + Lv 90, 스킬 창에서 칸 지정(맞바꿈)·저장, 7·8 키', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 95 }));
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, d0 = [...S.bar()];
+    const vis = [...document.querySelectorAll<HTMLElement>('.sk')].filter(e => !e.hidden && e.getBoundingClientRect().width > 0).length;
+    (document.querySelector('[data-a="p"][data-v="skill"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
+    (document.querySelector('[data-a="pick"][data-v="kingblade"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
+    (document.querySelector('[data-a="bar"][data-v="0"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
+    const d1 = [...S.bar()]; S.save(); const saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => (localStorage.getItem(k) || '').includes('"bar"'))!)!).bar;
+    S.setBar(5, 'heal'); const d2 = [...S.bar()]; P.mp = S.maxMp(); P.hp = 10; P.scd = {}; dispatchEvent(new KeyboardEvent('keydown', { key: '8' })); const used8 = (P.scd.heal || 0) > 0;
+    P.bar = ['nope']; const fb = [...S.bar()];
+    return { d0, vis, d1, saved, used8, fb, d2 };
+  });
+  assert.deepEqual(r.d0, ['strike', 'charge', 'spin', 'heal', 'quake', 'kingblade'], '기본 배치'); assert.equal(r.vis, 6, '화면 단추 6개');
+  assert.deepEqual(r.d1, ['kingblade', 'charge', 'spin', 'heal', 'quake', 'strike'], '1칸에 왕검 일섬 → 강타와 맞바꿈');
+  assert.deepEqual(r.saved, r.d1, '저장됨');
+  assert.deepEqual(r.d2, ['kingblade', 'charge', 'spin', 'strike', 'quake', 'heal'], '6칸에 치유 → 4칸 강타와 맞바꿈'); assert.ok(r.used8, '8 키 = 6번째 칸(치유)');
+  assert.deepEqual(r.fb, r.d0, '직업과 안 맞는 배치면 기본');
+  assert.deepEqual(errs, []);
+});
