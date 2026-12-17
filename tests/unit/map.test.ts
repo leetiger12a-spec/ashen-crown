@@ -1,7 +1,7 @@
 // 지도 연결: 2장(가라앉은 왕도) 입구 포털에서 보스 자리와 두 구역까지 걸어갈 수 있어야 함
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, worldOf, routeOf } from '../../src/world/map.ts';
+import { findPath, portals, SUNKEN_BOSS, DUNGEON_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, zoneAt, blocked, W, H, G2, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, worldOf, routeOf, decos } from '../../src/world/map.ts';
 
 test('2장: 입구 포털 ↔ 지하 성채 보스방 포털, 입구에서 여왕 자리까지 길', () => {
   const into = portals.find(p => p.n === '가라앉은 왕도로'), back = portals.find(p => p.n === '지하 성채로');
@@ -219,4 +219,10 @@ test('14장: 세라핀 공터 ↔ 운해의 계단 포털, 입구에서 노에�
     assert.ok(open > 80, `구역 ${z} 열린 칸 ${open}`);
     assert.ok(reach / open > .85, `구역 ${z} 연결 비율 ${(reach / open).toFixed(2)}`);
   }
+});
+
+test('66 13장 고원 풀·꽃 소품, 13·14장 성역엔 뼈 없음', () => {
+  const up = decos.filter(d => d.y >= G14);
+  assert.ok(up.filter(d => d.y < G15 && (d.kind === 'grass' || d.kind === 'flower')).length > 100, '고원 풀·꽃');
+  assert.equal(up.filter(d => d.kind === 'bones').length, 0, '성소·정점 뼈 없음');
 });

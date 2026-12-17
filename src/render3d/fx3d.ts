@@ -27,7 +27,7 @@ export class Fx3D {
   private next = 0; private geo = new THREE.BufferGeometry(); private mat: THREE.ShaderMaterial; private pts: THREE.Points;
   private rings: { m: THREE.Mesh; t: number; max: number; s0: number; s1: number; a: number }[] = [];
   private later: { t: number; f: () => void }[] = [];
-  private pm: THREE.Mesh[] = []; private c = new THREE.Color();
+  private pm: THREE.Mesh[] = []; private c = new THREE.Color(); private seenP = new WeakSet<Proj>();   // 67 처음 본 투사체: 손끝 섬광
   private ball = new THREE.SphereGeometry(1, 10, 8); private stick = new THREE.BoxGeometry(.035, .035, .6);
 
   private sc: THREE.Scene;
@@ -95,7 +95,12 @@ export class Fx3D {
       case 'quest':
         this.ring(x, y, 0xffd27a, .3, 3, .9, 1);
         for (let i = 0; i < 6; i++) this.after(i * .09, () => this.emit(x, y, .1, { n: 20, c: i % 2 ? 0xffd27a : 0xffffff, spd: 24, up: 220, life: 1.2, size: .24, spread: 20, spark: true })); break;
-      case 'zap': this.emit(x, y, .9, { n: 16, c: hex(f.c), spd: 110, up: 50, life: .45, g: 80, size: .22, spark: true }); this.ring(x, y, hex(f.c), .15, .7, .3, .8); break;
+      case 'zap': {   // 67 마법 맞음: 얼음은 조각이 흩어져 떨어지고, 마력 탄은 빛가루가 솟음 + 고리 두 겹
+        const c = hex(f.c), ice = f.c === '#9fe8ff';
+        this.emit(x, y, .9, { n: 18, c, spd: 120, up: ice ? 30 : 60, life: .5, g: ice ? 260 : 60, size: .22, spark: true });
+        this.emit(x, y, .9, { n: 8, c: 0xffffff, spd: 40, up: ice ? 10 : 90, life: .4, size: .3, grow: -.6 });
+        this.ring(x, y, c, .15, .9, .35, .9); this.ring(x, y, 0xffffff, .1, .5, .22, .7); break;
+      }
       case 'area':
         if (f.st === 'meteor') {   // 하늘에서 떨어지는 불덩이 → 0.55초 뒤 폭발
           this.ring(x, y, 0xff6a2a, f.r * .9, f.r * .9, .55, .9);
@@ -145,13 +150,15 @@ export class Fx3D {
       const pk = p.enemy ? (p.pk === 'bolt' || p.pk === 'frost' ? p.pk : 'enemy') : p.pk || 'fire';
       const C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
       const h = p.z * PX; m.position.set(p.x, h, p.y); (m.material as THREE.MeshBasicMaterial).color.setHex(C);
+      if (!p.enemy && pk !== 'arrow' && !this.seenP.has(p)) { this.seenP.add(p); this.emit(p.x, p.y, h, { n: 10, c: C, spd: 70, up: 30, life: .3, size: .24, spark: true }); this.ring(p.x, p.y, C, .1, .5, .25, .7, h); }   // 67 시전 섬광
       if (pk === 'arrow' || pk === 'frost') {
         m.geometry = this.stick; m.scale.setScalar(pk === 'arrow' ? 1 : 1.4);
         const tx = p.m ? p.m.x : p.x + (p.vx || 0), ty = p.m ? p.m.y : p.y + (p.vy || 0); m.lookAt(tx, h, ty);
-        if (pk === 'frost') this.emit(p.x, p.y, h, { c: 0xbff4ff, spd: 10, up: 4, life: .3, size: .14 });
+        if (pk === 'frost') this.emit(p.x, p.y, h, { n: 2, c: 0xbff4ff, spd: 14, up: 4, life: .4, g: 40, size: .16, spark: true });   // 67 얼음 조각 꼬리
       } else {
-        m.geometry = this.ball; m.scale.setScalar(pk === 'enemy' ? .2 : pk === 'bolt' ? .1 : .14);
+        m.geometry = this.ball; m.scale.setScalar((pk === 'enemy' ? .2 : pk === 'bolt' ? .15 : .16) * (1 + Math.sin(performance.now() / 40 + i) * .15));   // 67 마력 탄 크게 + 맥박
         this.emit(p.x, p.y, h, { n: 2, c: pk === 'enemy' ? 0xff4a1a : pk === 'bolt' ? 0xa070ff : 0xff8a2a, spd: 20, up: 10, life: .35, size: pk === 'enemy' ? .4 : .26, grow: -.5 });
+        if (pk === 'bolt') this.emit(p.x, p.y, h, { c: 0xf0e0ff, spd: 30, up: 20, life: .25, size: .12, spark: true });   // 67 반짝이 꼬리
       }
     });
   }
