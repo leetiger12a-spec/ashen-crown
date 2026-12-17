@@ -86,3 +86,15 @@ test('42 업적 단계: 칭호와 누적 보너스, 마지막 칭호까지 업�
   assert.equal(all.t, '잿빛 왕관의 전설', `업적 ${ACH.length}개면 마지막 칭호`);
   assert.deepEqual([all.atk, all.def, all.hp].map(v => +v.toFixed(3)), [.03, .02, .03]); assert.equal(all.next, undefined);
 });
+
+test('51 Lv 110 직업 패시브: 109는 그대로, 110부터 직업별 배율', () => {
+  const eq = { wep: { id: 'sunb', e: 5, g: 2 }, arm: { id: 'dawnp', e: 5, g: 2 } };   // 세트가 안 맞게(sun 무기 + dawn 갑옷)
+  const r = (lv: number, c: keyof typeof CLS) => calcStats(lv, c, eq, []);
+  const base = (c: keyof typeof CLS) => { const k = CLS[c], m = GRADE[2].m;
+    return { atk: (6 + 110 * 2.2 + IT.sunb.atk! * m + 10) * k.atk, def: (110 * .6 + IT.dawnp.def! * m + 7.5) * k.def, hp: Math.round((80 + 110 * 22) * k.hp) }; };
+  assert.deepEqual(r(109, 'knight').hp, Math.round((80 + 109 * 22) * CLS.knight.hp), '109 패시브 없음');
+  const k = base('knight'), a = base('archer'), m = base('mage'), l = base('lord');
+  assert.equal(r(110, 'knight').hp, Math.round(k.hp * 1.1)); assert.equal(r(110, 'knight').atk, k.atk);
+  assert.ok(Math.abs(r(110, 'archer').atk - a.atk * 1.06) < 1e-9); assert.ok(Math.abs(r(110, 'mage').def - m.def * 1.15) < 1e-9);
+  assert.ok(Math.abs(r(110, 'lord').atk - l.atk * 1.03) < 1e-9 && Math.abs(r(110, 'lord').def - l.def * 1.05) < 1e-9);
+});

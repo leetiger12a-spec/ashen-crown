@@ -2,7 +2,7 @@
 // P(플레이어 상태)에 의존하지 않는 순수 함수만 둔다.
 import { IT, type SlotKind } from './defs.ts';
 import { COLS, GRADE, CLS, SETS, type ClsId } from './content.ts';
-import { HASTE } from './balance.ts';
+import { HASTE, PASSIVE } from './balance.ts';
 
 export interface Gear { id: string; e: number; g: number; c?: number }   // c: 24 직업 각인(무기만)
 export type Equip = Partial<Record<SlotKind, Gear | null>>;
@@ -39,6 +39,7 @@ export function calcStats(lv: number, cls: ClsId, eq: Equip, col: string[]): Sta
   const atk = (6 + lv * 2.2 + (w ? IT[w.id].atk! * gm(w) + w.e * 2 : 0) + (r ? (IT[r.id].atk || 0) * gm(r) : 0)) * c.atk + cb.atk + sb.atk;
   const def = (lv * .6 + (a ? IT[a.id].def! * gm(a) + a.e * 1.5 : 0) + (n ? (IT[n.id].def || 0) * gm(n) : 0)) * c.def + cb.def + sb.def;
   const hp = Math.round((80 + lv * 22) * c.hp) + cb.hp + sb.hp + (n ? Math.round((IT[n.id].hp || 0) * gm(n)) : 0);
+  if (lv >= PASSIVE.lv) { const q = PASSIVE[cls] || PASSIVE.knight; return { atk: atk * (1 + q.atk), def: def * (1 + q.def), hp: Math.round(hp * (1 + q.hp)) }; }   // 51 Lv 110 직업 패시브
   return { atk, def, hp };
 }
 /** 장비 한 개의 능력치 점수(더 좋은 장비 판정용) */
