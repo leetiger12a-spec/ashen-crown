@@ -1,0 +1,24 @@
+# 용량·로딩·메모리 측정(tests/metrics/metrics.ts)을 GitHub 에서 돌린다(64). Duet 환경은 브라우저 의존성이 없어 로컬 실행이 안 됨.
+# 결과 한 줄은 실행 요약(Summary)에 나옴 → docs/metrics.md 에 손으로 옮김. FPS 는 GPU 없는 소프트웨어 그리기라 재지 않음(실기기는 게임 왼쪽 아래 FPS 표시).
+name: Metrics
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/metrics.yml', 'tests/metrics/**']
+permissions:
+  contents: read
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run metrics

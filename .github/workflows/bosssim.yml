@@ -1,0 +1,38 @@
+# 보스 시뮬(tests/sim/boss.ts)을 GitHub 에서 돌린다(65). RAID=1 이면 주간 레이드판(제한 600초).
+# 손으로 돌리기(main): Actions → Boss sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
+name: Boss sim
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: 'ONLY 보스(쉼표)', default: 'solen,seraph,noera' }
+      raid: { description: '1 = 레이드판, 빈칸 = 일반', default: '1' }
+      n: { description: '조합마다 시행 횟수', default: '3' }
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/bosssim.yml']
+permissions:
+  contents: read
+jobs:
+  boss:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        cls: [knight, archer, mage, lord]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: 보스 시뮬
+        env:
+          ONLY: ${{ inputs.only || 'solen,seraph,noera' }}
+          RAID: ${{ github.event_name == 'workflow_dispatch' && inputs.raid || '1' }}
+          N: ${{ inputs.n || '3' }}
+          CLASS: ${{ matrix.cls }}
+        run: node tests/sim/boss.ts 2>/dev/null | tee boss.txt && cat boss.txt >> "$GITHUB_STEP_SUMMARY"

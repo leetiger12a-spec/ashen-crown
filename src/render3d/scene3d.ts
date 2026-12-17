@@ -485,7 +485,7 @@ export class Scene3D {
 
   /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
   /** 용량·성능 측정(`npm run metrics`)용: 2D 의 덩어리 굽기 통계와 같은 모양. 3D 는 굽기가 없어 0, tex 는 GPU 질감 수 */
-  chunkStat() { return { forced: 0, pending: 0, bakeMs: 0, tex: this.r?.info.memory.textures ?? 0 }; }
+  chunkStat() { return { forced: 0, pending: 0, bakeMs: 0, tex: this.r?.info.memory.textures ?? 0, geo: this.r?.info.memory.geometries ?? 0 }; }
   setQuality(q: number, save = true) {
     this.q = q; const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
