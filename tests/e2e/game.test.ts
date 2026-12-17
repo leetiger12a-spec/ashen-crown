@@ -1078,7 +1078,7 @@ test('69 황혼 사냥터: 하루 30분을 나눠 쓰고, 적 8마리·경험치
     for (let t = 0; t < 3; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const inst = S.mons.filter((m: any) => m.inst && !m.dead), alive = inst.length, xpMul = inst[0].d.xp / AR.scaled(inst[0].key, P.lv).xp;
     const used1 = P.dusk.used; AR.leave(); const back = AR.AR.mode, left1 = AR.duskLeft();
-    P.dusk.used = 30 * 60 - .5; const ok2 = AR.enterDusk(); for (let t = 0; t < 2 && AR.AR.mode; t += .05) S.update(.05);
+    P.dusk.used = 30 * 60 - 1.5; const ok2 = AR.enterDusk(); for (let t = 0; t < 2 && AR.AR.mode; t += .05) S.update(.05);
     return { left0, ready0, ok, mode, alive, xpMul, used1, back, left1, ok2, end: AR.AR.mode, ready2: AR.duskReady(), name: inst[0].d.n };
   });
   assert.equal(r.left0, 1800); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'dusk', '입장');
