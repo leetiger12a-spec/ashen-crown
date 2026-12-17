@@ -36,3 +36,16 @@ test('균열 기준 처치 수: 시뮬 평균의 80% 이하', () => {
   for (const [lv, avg] of [[16, 28.8], [28, 20], [40, 16.5]]) assert.ok(riftPar(lv) <= avg * .8, `Lv${lv} ${riftPar(lv)}`);
   assert.ok(riftPar(60) >= 10);
 });
+
+test('68 봉화 보스: 12·20·22시부터 60분 열림, 시각 키는 날짜+시, 닫혀 있으면 다음 시각', async () => {
+  const { BEACON, beaconAt } = await import('../../src/data/balance.ts');
+  const at = (h: number, m: number) => beaconAt(new Date(2026, 11, 17, h, m));
+  assert.deepEqual(BEACON.hours, [12, 20, 22]);
+  assert.deepEqual(at(12, 0), { open: true, key: '2026-12-17-12', left: 60, next: 20 });
+  assert.equal(at(12, 59).left, 1); assert.equal(at(13, 0).open, false); assert.equal(at(13, 0).next, 20);
+  assert.equal(at(20, 30).key, '2026-12-17-20'); assert.equal(at(22, 45).key, '2026-12-17-22');
+  assert.deepEqual(at(23, 10), { open: false, key: '', left: 0, next: 12 }, '마지막 봉화 뒤엔 다음 날 12시');
+  assert.equal(at(9, 0).next, 12);
+  // 하드 모드(+5·×2.2·360초)보다 가볍고 레이드(+6·×3·600초)보다 짧은 판
+  assert.ok(BEACON.hp < 2.2 && BEACON.time <= 300 && BEACON.lv < 6);
+});

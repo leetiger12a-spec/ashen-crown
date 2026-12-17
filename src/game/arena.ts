@@ -1,11 +1,11 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, RIFT, HARD, RAID, RSHOP, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { TOWER, RIFT, HARD, RAID, BEACON, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -125,17 +125,56 @@ export function raidBuy(i: number) {
 }
 const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
 
+/* ---------- 68 봉화 보스 ---------- */
+/** 봉화 보스: 잡아 본 보스 중 내 레벨에 가장 가까운 보스 */
+export const beaconBoss = () => [...hardList()].sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[b].lv - MD[a].lv)[0] || '';
+export const beaconDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + BEACON.lv, hp: Math.round(d.hp * BEACON.hp), atk: Math.round(d.atk * BEACON.atk), def: Math.round(d.def * BEACON.def), xp: Math.round(d.xp * BEACON.hp), sz: Math.round(d.sz * BEACON.sz), n: '봉화 ' + d.n }; };
+export const beaconReward = (k: string) => bountyReward(MD[k].lv + BEACON.lv, BEACON.rewMin);
+/** 지금 열린 봉화의 보상을 이미 받았는지 */
+export const beaconDone = () => { const b = beaconAt(); return b.open && P.beacon.key === b.key; };
+export const beaconReady = () => beaconAt().open && beaconBoss() && !beaconDone() ? 1 : 0;
+/** force: 시각과 상관없이 연습(시뮬·시험용, 보상 없음) */
+export function enterBeacon(force = false): boolean {
+  const k = beaconBoss(); if (inArena() || P.dead || !k || (!force && !beaconAt().open)) return false;
+  enter(); clearInst(); Object.assign(AR, { mode: 'beacon', floor: 0, t: BEACON.time, kills: 0, next: 0, lv: MD[k].lv + BEACON.lv, keys: [k] });
+  addInst(k, beaconDef(k), ARENA.x, ARENA.y - ARENA.ry * .45);
+  hooks.msg(`봉화 보스: ${beaconDef(k).n} (Lv ${AR.lv}) — ${BEACON.time / 60}분 안에 쓰러뜨려라${beaconDone() || !beaconAt().open ? ' (보상 없이 연습)' : ''}`, '#ff9a6a'); hooks.dirty(); return true;
+}
+function beaconWin() {
+  const k = AR.keys[0], b = beaconAt();
+  if (b.open && P.beacon.key !== b.key) {
+    P.beacon.key = b.key; P.beacon.n = (P.beacon.n || 0) + 1;
+    const r = beaconReward(k); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + BEACON.bs; P.inv.bsa = (P.inv.bsa || 0) + BEACON.bs;
+    hooks.msg(`봉화 ${MD[k].n} 격파! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${BEACON.bs}장씩`, '#ffd27a');
+  } else hooks.msg(`봉화 ${MD[k].n} 격파 (이번 봉화 보상은 이미 받음)`, '#e8d6a8');
+  fx.push({ k: 'num', x: P.x, y: P.y, s: '봉화 보스 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
+let bWatch = 0, bAnn = '';
+/** 봉화가 오르면 한 번 알림 */
+function beaconWatch(dt: number) {
+  if ((bWatch -= dt) > 0) return; bWatch = 5;
+  const b = beaconAt(); if (!b.open || bAnn === b.key) return; bAnn = b.key;
+  if (beaconBoss() && P.beacon.key !== b.key) { hooks.msg(`봉화가 올랐다! ${b.left}분 동안 봉화 보스에 도전할 수 있다 (도전 탭)`, '#ff9a6a'); hooks.sfx('roar'); hooks.dirty(); }
+}
+
 /* ---------- 공통 ---------- */
 export function leave() { if (!inArena()) return; const m = AR.mode; clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) AR.kills++; }
 export function arenaTick(dt: number) {
+  beaconWatch(dt);
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'raid') {
     AR.t -= dt;
     if (alive() === 0) { raidWin(); return; }
     if (AR.t <= 0) { hooks.msg(`시간 초과 — 레이드 ${MD[AR.keys[0]].n} 도전 실패`, '#ff8080'); leave(); }
+    return;
+  }
+  if (AR.mode === 'beacon') {
+    AR.t -= dt;
+    if (alive() === 0) { beaconWin(); return; }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — 봉화 ${MD[AR.keys[0]].n} 도전 실패`, '#ff8080'); leave(); }
     return;
   }
   if (AR.mode === 'hard') {

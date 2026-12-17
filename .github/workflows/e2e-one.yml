@@ -1,0 +1,29 @@
+# 브라우저 테스트 일부만 작업 브랜치에서 돌린다(68). 로컬에서 test:e2e 를 못 돌리는 환경(Duet)용.
+# 쓰는 법: 아래 PATTERN 을 고쳐 claude/** 브랜치에 푸시하면 돈다. 손으로: Actions → E2E one → Run workflow.
+name: E2E one
+on:
+  workflow_dispatch:
+    inputs:
+      pattern: { description: '테스트 이름 정규식', default: '^68 ' }
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/e2e-one.yml']
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: 일부 브라우저 테스트
+        env:
+          PATTERN: ${{ inputs.pattern || '^(68 |39 |새 게임: )' }}
+        run: node --test --test-concurrency=1 --test-name-pattern="$PATTERN" tests/e2e/game.test.ts 2>&1 | tee e2e.txt; grep -E "^not ok|# (pass|fail)" e2e.txt >> "$GITHUB_STEP_SUMMARY"; ! grep -q "^# fail [1-9]" e2e.txt
