@@ -68,8 +68,8 @@ export const IT: Record<string, ItemDef> = {
   // ---- 23 8장 (드롭·퀘스트 전용)
   originb: { n: '오르덴의 근원검', k: 'wep', atk: 82, col: '#ffc890', price: 84000 },
   originp: { n: '근원의 판금', k: 'arm', def: 60, col: '#d8c8c0', price: 70000 },
-  ring10: { n: '근원의 반지', k: 'ring', atk: 38, col: '#ffc890', price: 99000 },
-  neck10: { n: '근원의 목걸이', k: 'neck', def: 18, hp: 380, col: '#ffc890', price: 84000 },
+  ring10: { n: '오르덴의 반지', k: 'ring', atk: 38, col: '#ffc890', price: 99000 },
+  neck10: { n: '오르덴의 목걸이', k: 'neck', def: 18, hp: 380, col: '#ffc890', price: 84000 },
   // ---- 35 9장 (드롭·퀘스트 전용)
   silentb: { n: '벨라스의 침묵검', k: 'wep', atk: 90, col: '#a8c0d8', price: 92000 },
   silentp: { n: '침묵의 판금', k: 'arm', def: 66, col: '#b8c8d8', price: 78000 },
