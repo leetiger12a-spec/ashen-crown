@@ -64,11 +64,11 @@ export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
-  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
-  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
@@ -85,7 +85,7 @@ export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
-export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .5, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면(5분 안 격파) 증표 +tokFast
+export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .45, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면 증표 +tokFast. 78: .5(5분) → .45(5분 30초), 기사 노에라 319초
 /** 49 레이드 보상 상점: 레이드 증표로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
 /** 69 황혼 사냥터(시간제 특수 사냥터): 하루 min 분(나눠 써도 됨) 동안 도전 전장에 내 레벨 적이 alive 마리씩 계속 채워진다. 처치 경험치·골드 ×xp·×gold, 공격은 그대로 */
 export const DUSK = { min: 30, alive: 8, xp: 2, gold: 2, refill: 1.5 };
@@ -105,6 +105,7 @@ export const GUARD = .15;   // 기사 수호의 맹세·군주 불굴의 왕: �
 export const END2 = { gold: 500000, bsw: 3, bsa: 3, delay: 2.5 };
 export const END3 = { gold: 800000, bsw: 4, bsa: 4, delay: 2.5 };
 export const END4 = { gold: 1000000, bsw: 5, bsa: 5, delay: 2.5 };
+export const END6 = { gold: 1300000, bsw: 7, bsa: 7, delay: 2.5 };   // 76 4부 2막 엔딩: 카이렌 첫 처치 보상
 export const END5 = { gold: 1200000, bsw: 6, bsa: 6, delay: 2.5 };   // 60 4부 1막 엔딩: 노에라 첫 처치 보상   // 48 3부 2막 엔딩: 솔렌 첫 처치 보상   // 36 3부 1차 엔딩: 아샤라 첫 처치 보상   // 25 2부 엔딩: 오르덴 첫 처치 보상, 엔딩 창까지 초
 // 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 무기 강화 주문서). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };
@@ -141,6 +142,8 @@ export const DOLLS = [
   { id: 'frost', n: '서리 인형', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
   { id: 'moss', n: '이끼 인형', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
   { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
+  { id: 'dawn', n: '여명 인형', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
+  { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -153,6 +156,8 @@ export const FORMS = [
   { id: 'giant', n: '거인 모습', mon: 'yeti', lv: 55, mv: .92, as: 1, atk: 1, def: 1.08, hp: 1.1 },
   { id: 'star', n: '별빛 기사 모습', mon: 'starkn', lv: 85, mv: 1.05, as: 1.08, atk: 1.06, def: 1, hp: 1 },
   { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.08, as: 1.1, atk: 1.08, def: 1, hp: 1 },
+  { id: 'halo', n: '빛고리 정령 모습', mon: 'halow', lv: 140, mv: 1.12, as: 1.12, atk: 1.1, def: 1.02, hp: 1 },   // 77 (다음 10개-7 2번)
+  { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1, as: 1.1, atk: 1.12, def: 1.1, hp: 1.12 },
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);

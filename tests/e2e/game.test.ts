@@ -918,6 +918,23 @@ test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% 
   await page.context().close();
 });
 
+test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · 빛고리 인형 3단계 공·방·체 +6% · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }));
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('isle'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 600));
+    const sw = S.transform('halo'); await new Promise(res => setTimeout(res, 400)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 3; i++) up += +DL.dollUp('halo'); const a1 = S.maxHp() / a0;
+    const d0 = DL.dollUp('dawn'); P.doll.cur = 'dawn'; await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, sw, up, a1, cur: P.doll.cur, lv: P.doll.lv.halo, d0 };
+  });
+  assert.ok(r.ok && r.sw, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.12) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 3); assert.equal(r.lv, 3); assert.ok(Math.abs(r.a1 - 1.06) < .01, `인형 체력 ${r.a1}`); assert.ok(r.d0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
@@ -1273,7 +1290,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 16, '보스 16구간(15장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 17, '보스 17구간(16장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1458,6 +1475,50 @@ test('74 노에라까지 끝낸 저장본(Lv 160)은 15장 퀘스트로 이어�
   await page.context().close();
 });
 
+test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 180, gold: 0, inv: { red: 50 }, wep: { id: 'iserb', e: 8, g: 2 }, arm: { id: 'kaira', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const kill = () => page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'kairen');
+    if (q.dead) { q.dead = false; q.hp = q.mhp; q.die = 0; }
+    P.x = q.x - 2; P.y = q.y - 2; q.hp = 1; P.tgt = q; P.auto = true;
+    for (let t = 0; t < 8 && !q.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { dead: q.dead, end6: P.end6, gold: P.gold, bsw: P.inv.bsw || 0 };
+  });
+  const r1 = await kill();
+  assert.ok(r1.dead && r1.end6 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1300000, true); assert.ok(r1.bsw >= 7, `축복 주문서 ${r1.bsw}`);
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000 });
+  const end6 = await page.evaluate(() => (window as any).__game.S.P.end6);
+  assert.equal(end6, 2, '엔딩 본 뒤 2');
+  const r2 = await kill();
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('76 16장: 이세른 공터 포털로 잿빛 왕관의 들에 들어가고, 카이렌 30초 전투(왕관 근위병 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 178, wep: { id: 'iserb', e: 8, g: 2 }, arm: { id: 'kaira', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿빛 왕관의 들로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'kairen'), all = ['ashcr', 'crownw', 'ashgnt', 'kaigd', 'ashsg'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'kaigd'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 980, `16장 도착 y=${r.inY}`); assert.equal(r.zone, 35);
+  assert.ok(r.all, '16장 몬스터 5종 배치'); assert.ok(r.hit, '카이렌에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '왕관 근위병 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('76 이세른까지 끝낸 저장본(Lv 170)은 16장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 170, q: { i: 112, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '들을 나는 까마귀', `16장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
@@ -1488,7 +1549,7 @@ test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, �
     for (let t = 0; t < 1; t += .05) S.update(.05);
     AR.enterRaid(); AR.AR.t = 200; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'solen'); boss.hp = 1; P.tgt = boss; P.auto = true;
     for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
-    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 6, ai = 7;
+    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 8, ai = 9;   // RSHOP 순서: 71 별빛 주문서(gsw·gsa)가 들어가 무기 8·갑옷 9
     P.raid.tok = 8; const no = AR.raidBuy(wi); const okA = AR.raidBuy(ai), ga = P.gear.at(-1);
     P.raid.tok = 9; const okW = AR.raidBuy(wi), gw = P.gear.at(-1);
     return { slow, wep, arm, no, okA, ga: ga?.id, gag: ga?.g, okW, gw: gw?.id, gwg: gw?.g, tok: P.raid.tok };
@@ -1497,6 +1558,47 @@ test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, �
   assert.equal(r.no, false, '증표 8로 무기(9) 못 산다');
   assert.ok(r.okA && r.ga === 'sunp' && r.gag === 2, '희귀 갑옷'); assert.ok(r.okW && r.gw === 'sunb' && r.gwg === 2 && r.tok === 0, '희귀 무기');
   assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('78 레이드 보스 고르기: 잡아 본 보스 중 고르면 그 보스로 · 못 잡은 보스는 거절 · 5분 30초 안이면 증표 +2 · 저장 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 140, cls: 'knight', bossK: { riel: 1, solen: 1 }, raid: { wk: '', done: false, n: 0 }, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, inv: { red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const k0 = AR.raidBoss(), bad = AR.raidPick('noera'), ok = AR.raidPick('riel'), k1 = AR.raidBoss();
+    AR.enterRaid(); AR.AR.t = 280; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'riel'); boss.hp = 1; P.tgt = boss; P.auto = true;
+    for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    return { k0, bad, ok, k1, found: !!boss, tok: P.raid.tok, done: P.raid.done, svPick: sv.raid?.pick };
+  });
+  assert.equal(r.k0, 'solen', '처음엔 가장 높은 보스'); assert.equal(r.bad, false, '못 잡은 보스'); assert.ok(r.ok && r.k1 === 'riel' && r.found, JSON.stringify(r));
+  assert.equal(r.tok, 5, '320초 만에 잡으면 3+2'); assert.ok(r.done); assert.equal(r.svPick, 'riel');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('79 성능 표시: 끄면 판 번호만 · 켜면 FPS·몬스터·그리기 수 · 설정 단추로 켜고 끔 · 다시 열어도 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10 }), false, '?3d');
+  const tag = () => page.evaluate(() => [...document.querySelectorAll('div')].filter(d => !d.children.length).map(d => d.textContent || '').find(t => /^3D( 미리보기)? v\d/.test(t)) || '');
+  await page.waitForTimeout(800); const off = await tag();
+  await page.evaluate(() => (window as any).__game.scene.setPerf(true)); await page.waitForTimeout(900); const on = await tag();
+  const ls = await page.evaluate(() => localStorage.getItem('ac3d.perf'));
+  await page.evaluate(() => (window as any).__game.scene.setPerf(false)); await page.waitForTimeout(900); const off2 = await tag();
+  assert.ok(/^3D v\d+$/.test(off), off); assert.ok(/FPS · 몬스터 \d+ · 그리기 \d+/.test(on), on); assert.equal(ls, '1'); assert.ok(!off2.includes('FPS'), off2);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('80 지역 배경 효과음: 소리를 켜고 불·물·동굴·바람 구역을 돌아도 오류 없음 · 음량 저장', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10 }));
+  await page.mouse.click(5, 5);
+  const r = await page.evaluate(async () => {
+    const { A } = (window as any).__game; A.unlock();
+    for (const z of [4, 6, 12, 13, 0]) { A.setZone(z); await new Promise(res => setTimeout(res, 700)); }
+    A.setVol('amb', .3); return { amb: JSON.parse(localStorage.getItem('ashen-crown-audio') || '{}').amb };
+  });
+  assert.equal(r.amb, .3); assert.deepEqual(errs, []);
   await page.context().close();
 });
 

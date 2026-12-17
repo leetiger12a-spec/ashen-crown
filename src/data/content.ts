@@ -130,6 +130,9 @@ export const COLS: ColDef[] = [
   // ---- 74 15장에서 추가
   { n: '하늘섬의 고리', req: [['ring17', 0], ['neck17', 0]], b: { atk: 18, hp: 310 } },
   { n: '관문의 맹세', req: [['iserb', 0], ['isera', 0]], b: { atk: 32, def: 16, hp: 320 } },
+  // ---- 76 16장에서 추가
+  { n: '잿빛 들의 고리', req: [['ring18', 0], ['neck18', 0]], b: { atk: 19, hp: 330 } },
+  { n: '첫 왕관의 무게', req: [['kairb', 0], ['kaira', 0]], b: { atk: 34, def: 17, hp: 340 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -151,6 +154,7 @@ export const SETS: SetDef[] = [
   { id: 'halo', n: '빛고리', pieces: ['halob', 'haloa', 'ring15', 'neck15'], b2: { atk: 30, def: 14, hp: 280 }, b4: { atk: 60, def: 29, hp: 580 } },
   { id: 'noera', n: '운해', pieces: ['noerab', 'noeraa', 'ring16', 'neck16'], b2: { atk: 32, def: 15, hp: 300 }, b4: { atk: 64, def: 31, hp: 620 } },
   { id: 'iser', n: '관문', pieces: ['iserb', 'isera', 'ring17', 'neck17'], b2: { atk: 34, def: 16, hp: 320 }, b4: { atk: 68, def: 33, hp: 660 } },
+  { id: 'kair', n: '첫 왕관', pieces: ['kairb', 'kaira', 'ring18', 'neck18'], b2: { atk: 36, def: 17, hp: 340 }, b4: { atk: 72, def: 35, hp: 700 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -283,6 +287,14 @@ export const QUESTS: QuestDef[] = [
   { n: '닫힌 관문', k: 'kill', t: 'gatek', c: 15, d: '먼 땅의 관문의 관문의 기사 처치', r: { xp: 7300000, gear: { id: 'isera', g: 1 } } },
   { n: '먼 땅을 본 눈', k: 'kill', t: 'farsr', c: 15, d: '먼 땅의 예언자 처치', r: { xp: 8050000, items: { bsw: 2, bsa: 2 } } },
   { n: '관문의 문지기', k: 'kill', t: 'iseren', c: 1, d: '먼 땅의 관문의 문지기 이세른 처치', r: { xp: 11650000, gear: { id: 'iserb', g: 2 } } },
+  // ---- 76 16장 잿빛 왕관의 들 (4부 2막 끝)
+  { n: '관문 너머의 바람', k: 'level', c: 170, d: '이세른이 지키던 관문 너머, 잿빛 들판이 끝없이 펼쳐진다. 레벨 170 달성 (이세른 공터 동쪽 포털 "잿빛 왕관의 들로")', r: { items: { red: 170, blue: 160 } } },
+  { n: '들을 나는 까마귀', k: 'kill', t: 'ashcr', c: 20, d: '잿빛 왕관의 들의 잿빛 들 까마귀 처치', r: { xp: 6270000, gear: { id: 'ring18', g: 0 } } },
+  { n: '남은 그림자', k: 'kill', t: 'crownw', c: 15, d: '왕관 그림자 처치', r: { xp: 6780000, items: { sa: 3 } } },
+  { n: '재로 된 거인', k: 'kill', t: 'ashgnt', c: 15, d: '재먼지 거인 처치', r: { xp: 7390000, items: { sw: 3 } } },
+  { n: '무덤을 지키는 자', k: 'kill', t: 'kaigd', c: 15, d: '첫 왕관의 무덤의 첫 왕관의 근위병 처치', r: { xp: 8180000, gear: { id: 'kaira', g: 1 } } },
+  { n: '재에 적힌 이름', k: 'kill', t: 'ashsg', c: 15, d: '재를 읽는 현자 처치', r: { xp: 9020000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 왕관', k: 'kill', t: 'kairen', c: 1, d: '첫 왕관의 무덤의 첫 왕관을 쓴 자 카이렌 처치', r: { xp: 13050000, gear: { id: 'kairb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -358,6 +370,7 @@ export const ACH: AchDef[] = [
   { id: 'l150', n: '빛고리를 쥔 자 · Lv 150', k: 'lv', c: 150, r: { gold: 800000, items: { bsw: 9, bsa: 9 } } },
   { id: 'l160', n: '구름 위에 선 자 · Lv 160', k: 'lv', c: 160, r: { gold: 900000, items: { bsw: 10, bsa: 10 } } },
   { id: 'l170', n: '먼 땅에 닿은 자 · Lv 170', k: 'lv', c: 170, r: { gold: 1000000, items: { bsw: 11, bsa: 11 } } },
+  { id: 'l180', n: '첫 왕관을 본 자 · Lv 180', k: 'lv', c: 180, r: { gold: 1100000, items: { bsw: 12, bsa: 12 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

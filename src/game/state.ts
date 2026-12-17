@@ -3,10 +3,10 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, type Portal } from '../world/map';
+import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -42,10 +42,11 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
-  raid: { wk: '', done: false, n: 0, tok: 0 }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
+  end6: 0,   // 76 4부 2막 엔딩: 0 아직 · 1 카이렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end5: 0,   // 60 4부 1막 엔딩: 0 아직 · 1 노에라 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
   dust: 0,   // 30 잿가루(장비 분해 재료)
@@ -58,7 +59,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -125,7 +126,7 @@ const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) 
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 function place(m: Mon) {
-  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
@@ -192,11 +193,12 @@ function kill(m: Mon) {
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
-  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '서리 왕 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '왕관의 주인 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '공허룡 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '별의 여제 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '근원의 왕 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '여명의 군주 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '빛고리의 수호자 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '고리를 엮은 자 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '먼 땅의 문지기 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'riel' ? '새벽의 사도 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '첫 불꽃 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '침묵의 군주 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '서리 왕 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '왕관의 주인 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '공허룡 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '별의 여제 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '근원의 왕 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '여명의 군주 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '빛고리의 수호자 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '고리를 엮은 자 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '먼 땅의 문지기 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '첫 왕관을 쓴 자 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'riel' ? '새벽의 사도 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '첫 불꽃 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '침묵의 군주 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩
   if (m.key === 'ashara' && !P.end3) { P.end3 = 1; P.gold += END3.gold; P.inv.bsw = (P.inv.bsw || 0) + END3.bsw; P.inv.bsa = (P.inv.bsa || 0) + END3.bsa; hooks.msg('3부 1막 「침묵의 바다」를 마쳤다!', '#ffb070'); }   // 36 3부 1차 엔딩 보상(한 번)
   if (m.key === 'solen' && !P.end4) { P.end4 = 1; P.gold += END4.gold; P.inv.bsw = (P.inv.bsw || 0) + END4.bsw; P.inv.bsa = (P.inv.bsa || 0) + END4.bsa; hooks.msg('3부 2막 「여명의 왕좌」를 마쳤다!', '#ffd060'); }   // 48 3부 2막 엔딩 보상(한 번)
-  if (m.key === 'noera' && !P.end5) { P.end5 = 1; P.gold += END5.gold; P.inv.bsw = (P.inv.bsw || 0) + END5.bsw; P.inv.bsa = (P.inv.bsa || 0) + END5.bsa; hooks.msg('4부 1막 「빛고리」를 마쳤다!', '#e0f0ff'); }   // 60 4부 1막 엔딩 보상(한 번)
+  if (m.key === 'noera' && !P.end5) { P.end5 = 1; P.gold += END5.gold; P.inv.bsw = (P.inv.bsw || 0) + END5.bsw; P.inv.bsa = (P.inv.bsa || 0) + END5.bsa; hooks.msg('4부 1막 「빛고리」를 마쳤다!', '#e0f0ff'); }
+  if (m.key === 'kairen' && !P.end6) { P.end6 = 1; P.gold += END6.gold; P.inv.bsw = (P.inv.bsw || 0) + END6.bsw; P.inv.bsa = (P.inv.bsa || 0) + END6.bsa; hooks.msg('4부 「먼 땅」을 마쳤다!', '#e8dcc0'); }   // 76 4부 2막 엔딩 보상(한 번)   // 60 4부 1막 엔딩 보상(한 번)
   if (m.inst) arenaKill();
   hooks.event('kill', m.key);
 }
@@ -699,6 +701,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   elion: { k: 'starkn', d: minion('starkn', '불려 나온 별빛 기사'), say: '엘리온이 별빛 기사를 부른다!', c: '#fff0b0' },
   orden: { k: 'crowng', d: minion('crowng', '불려 나온 왕관 수호병'), say: '오르덴이 왕관 수호병을 부른다!', c: '#ffc890' },
   solen: { k: 'dawng', d: minion('dawng', '불려 나온 여명의 근위병'), say: '솔렌이 햇빛 속에서 근위병을 불러낸다!', c: '#ffd060' },
+  kairen: { k: 'kaigd', d: minion('kaigd', '불려 나온 왕관 근위병'), say: '카이렌이 잿빛 왕관을 들어 근위병을 깨운다!', c: '#e8dcc0' },
   iseren: { k: 'gatek', d: minion('gatek', '불려 나온 관문의 기사'), say: '이세른이 관문을 두드려 기사들을 불러낸다!', c: '#d8f0e0' },
   noera: { k: 'apexk', d: minion('apexk', '불려 나온 정점의 기사'), say: '노에라가 빛의 실로 정점의 기사들을 엮어 낸다!', c: '#e0f0ff' },
   seraph: { k: 'halok', d: minion('halok', '불려 나온 고리의 수호기사'), say: '세라핀이 빛고리에서 수호기사를 불러낸다!', c: '#fff4c8' },
@@ -710,7 +713,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0];
-  const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
+  const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'kairen' ? '#e8dcc0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
   const sm = SUMMON[m.key];
   if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
     // 살아 있는 소환수는 최대 minionMax, 죽은 소환수 자리는 다시 씀

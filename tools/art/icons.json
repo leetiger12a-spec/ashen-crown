@@ -358,5 +358,21 @@
 "neck17": [
 "neck",
 "#d8f0e0"
+],
+"kairb": [
+"wep",
+"#e8dcc0"
+],
+"kaira": [
+"arm",
+"#dcd0b8"
+],
+"ring18": [
+"ring",
+"#e8dcc0"
+],
+"neck18": [
+"neck",
+"#e8dcc0"
 ]
 }
