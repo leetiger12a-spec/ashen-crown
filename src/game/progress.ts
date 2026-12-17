@@ -66,8 +66,8 @@ export function claimDex(k: string) {
   if (!dexCan(k)) return; const t = P.dexG[k] || 0, r = dexReward(k, t);
   P.dexG[k] = t + 1; give(r); hooks.msg(`도감 ${MD[k].n} ${t + 1}단계: ${rewardText(r)}`, '#9fe8ff'); hooks.sfx('quest'); save(); hooks.dirty();
 }
-/** 43 도감 구간: 보스마다 (이전 보스 레벨, 이 보스 레벨] 의 모든 종 */
-export const dexChapters = () => { const bs = Object.keys(MD).filter(k => MD[k].boss && MD[k].z !== 8).sort((a, b) => MD[a].lv - MD[b].lv); return bs.map((b, i) => ({ b, keys: Object.keys(MD).filter(k => MD[k].z !== 8 && MD[k].lv <= MD[b].lv && (i === 0 || MD[k].lv > MD[bs[i - 1]].lv)).sort((x, y) => MD[x].lv - MD[y].lv) })); };
+/** 43 도감 구간: 보스마다 (이전 보스 지역, 이 보스 지역] 의 모든 종 */
+export const dexChapters = () => { const bs = Object.keys(MD).filter(k => MD[k].boss && MD[k].z !== 8).sort((a, b) => MD[a].lv - MD[b].lv); return bs.map((b, i) => ({ b, keys: Object.keys(MD).filter(k => MD[k].z !== 8 && MD[k].z! <= MD[b].z! && (i === 0 || MD[k].z! > MD[bs[i - 1]].z!)).sort((x, y) => MD[x].lv - MD[y].lv) })); };
 const dexChNeed = (keys: string[]) => Math.min(...keys.map(k => P.dexG[k] || 0));   // 구간에서 가장 낮은 별 수
 export const dexChCan = (b: string, keys: string[]) => { const g = P.dexC[b] || 0; return g < 2 && dexChNeed(keys) >= (g ? 3 : 1); };
 export const dexChReward = (b: string, g: number): Reward => ({ gold: MD[b].lv * DEXC.gold[g], items: g ? { bsw: 1, bsa: 1 } : { sw: 1, sa: 1 } });
