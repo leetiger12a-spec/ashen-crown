@@ -280,6 +280,27 @@ test('37 Lv 90 직업 스킬: 왕검 일섬·하늘 꿰뚫기·왕의 깃발 피
   for (const [c, r] of Object.entries(out)) assert.ok(r.has && r.ok && r.eff, `${c} ${JSON.stringify(r)}`);
 });
 
+test('75 기사·군주·엘프 스킬 이펙트: 스킬 빛깔·범위가 효과에 실린다', async () => {
+  const out: Record<string, any> = {};
+  for (const cls of ['knight', 'archer', 'lord']) {
+    const { page, errs } = await open(b, saveOf({ cls, lv: 90, wep: { id: 'starb', e: 8, g: 2 }, arm: { id: 'starp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+    out[cls] = await page.evaluate((cls) => {
+      const { S } = (window as any).__game, P = S.P; for (let t = 0; t < 1; t += .05) S.update(.05);
+      const seen: any[] = [], push = S.fx.push; S.fx.push = function (...a: any[]) { seen.push(...a); return push.apply(this, a); };
+      const pc: any[] = [], ppush = S.proj.push; S.proj.push = function (...a: any[]) { pc.push(...a); return ppush.apply(this, a); };
+      const mobs = S.mons.filter((m: any) => !m.dead && m.key === 'mirage').slice(0, 3), m0 = mobs[0];
+      mobs.forEach((m: any, i: number) => { m.x = m0.x + i * .6; m.y = m0.y; m.sx = m.x; m.sy = m.y; m.hp = m.mhp * 50; });
+      const ids = ({ knight: ['block', 'kingblade', 'strike'], archer: ['pierce', 'volley'], lord: ['cry', 'kingflag', 'royal', 'banner'] } as Record<string, string[]>)[cls];
+      for (const id of ids) { P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999; P.scd = {}; P.cd = 0; S.useSkill(id); for (let t = 0; t < .8; t += .05) { S.update(.05); P.hp = S.maxHp(); } }
+      return { lvl: seen.some(f => f.k === 'lvl' && f.c), spin: seen.find(f => f.k === 'spin')?.r, slash: seen.some(f => f.k === 'slash' && f.c), heal: seen.some(f => f.k === 'heal' && f.c), arrow: pc.filter(p => p.c).length };
+    }, cls);
+    assert.deepEqual(errs, [], cls);
+  }
+  assert.ok(out.knight.lvl && out.knight.spin === 3.2 && out.knight.slash, '기사 ' + JSON.stringify(out.knight));
+  assert.ok(out.archer.arrow >= 2, '엘프 ' + JSON.stringify(out.archer));
+  assert.ok(out.lord.lvl && out.lord.spin === 3.4 && out.lord.slash && out.lord.heal, '군주 ' + JSON.stringify(out.lord));
+});
+
 test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마나 보호막·유성우', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 70, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

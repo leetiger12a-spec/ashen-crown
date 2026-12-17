@@ -79,19 +79,27 @@ export class Fx3D {
       case 'hit': if (f.big) this.shake = Math.max(this.shake, f.c === '#ffd24a' ? 6 : 3); this.emit(x, y, 1.0, { n: f.big ? 14 : 8, c: hex(f.c), spd: 120, up: 60, life: .35, g: 200, size: .18, spark: true }); break;
       case 'boom': this.emit(x, y, .8, { n: 30, c: 0xff7a2a, spd: 150, up: 80, life: .6, g: 60, size: .5, grow: 1.2 }); this.emit(x, y, .8, { n: 14, c: 0xffe08a, spd: 220, up: 120, life: .45, g: 300, size: .16, spark: true }); this.ring(x, y, 0xff9a50, .2, 1.6, .4, .8); this.shake = Math.max(this.shake, 4); break;
       case 'die': this.emit(x, y, .5, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(x, y, .7, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
-      case 'lvl': for (let i = 0; i < 4; i++) this.after(i * .12, () => this.emit(x, y, .1, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 })); this.emit(x, y, .1, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); this.ring(x, y, 0x5fffc8, .3, 2.4, .8, 1); break;
+      case 'lvl': if (f.c) {   // 75 강화 스킬(방패 막기·함성·수호): 스킬 빛깔 기둥 + 발밑 고리 두 겹
+          const c = hex(f.c); this.ring(x, y, c, .3, 1.8, .7, 1); this.after(.15, () => this.ring(x, y, 0xffffff, .2, 1.3, .45, .7));
+          for (let i = 0; i < 3; i++) this.after(i * .1, () => this.emit(x, y, .1, { n: 16, c: i % 2 ? 0xffffff : c, spd: 18, up: 150, life: .9, size: .24, spread: 14, g: -20, spark: true }));
+          break;
+        } for (let i = 0; i < 4; i++) this.after(i * .12, () => this.emit(x, y, .1, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 })); this.emit(x, y, .1, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); this.ring(x, y, 0x5fffc8, .3, 2.4, .8, 1); break;
       case 'enchant': this.emit(x, y, 1.0, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
       case 'slash': {   // 몸 앞 대각선 칼날 궤적 + 섬광
-        for (let i = 0; i < 18; i++) { const t = i / 17 - .5; this.emit(x + t * 1.2, y - t * 1.2 * (f.dir % 2 ? -1 : 1), .9 + t * .8, { c: i % 3 ? 0xffe6a0 : 0xffffff, spd: 20, up: 6, life: .3, size: .22, spark: true }); }
-        this.ring(x, y, 0xffd27a, .2, 1.1, .35, .9); this.shake = Math.max(this.shake, 5); break;
+        const c = f.c ? hex(f.c) : 0xffe6a0, k = f.c ? 1.5 : 1;   // 75 스킬 일격: 스킬 빛깔, 궤적 1.5배 + 두 번째 고리
+        for (let i = 0; i < 18 * k; i++) { const t = i / (18 * k - 1) - .5; this.emit(x + t * 1.2 * k, y - t * 1.2 * k * (f.dir % 2 ? -1 : 1), .9 + t * .8 * k, { c: i % 3 ? c : 0xffffff, spd: 20, up: 6, life: .3, size: .22 * k, spark: true }); }
+        this.ring(x, y, f.c ? c : 0xffd27a, .2, 1.1 * k, .35, .9); if (f.c) this.after(.08, () => this.ring(x, y, 0xffffff, .1, .8, .25, .7));
+        this.shake = Math.max(this.shake, f.c ? 7 : 5); break;
       }
       case 'spin':
-        this.ring(x, y, 0x9fe8ff, .3, 2.6, .45, 1); this.ring(x, y, 0xffffff, .2, 2, .3, .6);
-        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; this.emit(x + Math.cos(a) * 1.8, y + Math.sin(a) * 1.8, .6, { c: 0xbff4ff, spd: 40, up: 30, life: .45, size: .2, spark: true }); }
+      { const c = f.c ? hex(f.c) : 0x9fe8ff, r = f.r || 2.2;   // 75 범위 스킬: 스킬 빛깔, 고리 크기 = 실제 범위
+        this.ring(x, y, c, .3, r * 1.18, .45, 1); this.ring(x, y, 0xffffff, .2, r * .9, .3, .6);
+        for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; this.emit(x + Math.cos(a) * r * .82, y + Math.sin(a) * r * .82, .6, { c: i % 2 ? c : 0xffffff, spd: 40, up: 30, life: .45, size: .2, spark: true }); }
+        if (r >= 2.8) this.after(.12, () => { this.ring(x, y, c, r * .5, r * 1.3, .5, .8); this.emit(x, y, .2, { n: 24, c, spd: 160, up: 60, life: .5, g: 160, size: .26, spark: true }); }); }
         this.shake = Math.max(this.shake, 6); break;
       case 'heal':
-        this.ring(x, y, 0x7fffb0, .2, 1.4, .6, .9);
-        for (let i = 0; i < 4; i++) this.after(i * .1, () => this.emit(x, y, .1, { n: 14, c: 0x7fffb0, spd: 30, up: 120, life: 1, size: .26, spread: 34, g: -20 })); break;
+        this.ring(x, y, f.c ? hex(f.c) : 0x7fffb0, .2, 1.4, .6, .9);
+        for (let i = 0; i < 4; i++) this.after(i * .1, () => this.emit(x, y, .1, { n: 14, c: f.c ? hex(f.c) : 0x7fffb0, spd: 30, up: 120, life: 1, size: .26, spread: 34, g: -20 })); break;
       case 'quest':
         this.ring(x, y, 0xffd27a, .3, 3, .9, 1);
         for (let i = 0; i < 6; i++) this.after(i * .09, () => this.emit(x, y, .1, { n: 20, c: i % 2 ? 0xffd27a : 0xffffff, spd: 24, up: 220, life: 1.2, size: .24, spread: 20, spark: true })); break;
@@ -154,6 +162,7 @@ export class Fx3D {
       if (pk === 'arrow' || pk === 'frost') {
         m.geometry = this.stick; m.scale.setScalar(pk === 'arrow' ? 1 : 1.4);
         const tx = p.m ? p.m.x : p.x + (p.vx || 0), ty = p.m ? p.m.y : p.y + (p.vy || 0); m.lookAt(tx, h, ty);
+        if (pk === 'arrow' && p.c) { const c = hex(p.c); (m.material as THREE.MeshBasicMaterial).color.setHex(c); m.scale.setScalar(1.3); this.emit(p.x, p.y, h, { n: 2, c, spd: 10, up: 4, life: .35, size: .2, grow: -.5, spark: true }); }   // 75 스킬 화살: 빛깔 꼬리
         if (pk === 'frost') this.emit(p.x, p.y, h, { n: 2, c: 0xbff4ff, spd: 14, up: 4, life: .4, g: 40, size: .16, spark: true });   // 67 얼음 조각 꼬리
       } else {
         m.geometry = this.ball; m.scale.setScalar((pk === 'enemy' ? .2 : pk === 'bolt' ? .15 : .16) * (1 + Math.sin(performance.now() / 40 + i) * .15));   // 67 마력 탄 크게 + 맥박
