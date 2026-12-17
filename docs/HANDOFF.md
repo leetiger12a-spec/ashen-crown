@@ -4,8 +4,8 @@
 
 ## Duet 진행 (2026-12-17~)
 - 60 14장 운해의 계단·고리의 정점 Lv 150~160 + 4부 1막 엔딩(`docs/design/60-region14.md`). 15장을 더할 때는 13장 방식 + `G15`→`G16`, `END5` 다음 `END6`.
-- 61 마법사 재측정: 마법사≈엘프, 원거리↔근접 약 20%. 조정 방향 사용자 답 대기(`docs/design/61-mage-hunt-check.md`). 브라우저 sim 은 GitHub `Hunt sim`(`.github/workflows/sim.yml`)으로.
-- 설계서 번호 다음은 **62**. Duet 환경은 node_modules 없음(설치 전 사용자 확인 필요) → 단위 시험 중 3D 쪽·e2e 는 GitHub 시험으로 확인.
+- 61 마법사 재측정 → 62 원거리 사냥 피해 ×0.85(`HUNT.rangedHunt`, 사용자 "1"). 엘프 119→108·마법사 124→112(기사 100). 브라우저 sim 은 GitHub `Hunt sim`(`.github/workflows/sim.yml`)으로.
+- 설계서 번호 다음은 **63**. Duet 환경은 node_modules 없음(설치 전 사용자 확인 필요) → 단위 시험 중 3D 쪽·e2e 는 GitHub 시험으로 확인.
 
 ## 최신 (2026-12-17, 3차 · Duet 로 넘김) — 아래보다 우선
 사용자: "이거 하고 듀엣에서 할 거니까 인수인계 자료 만들어놔" → "아니 10개 다 끝내고나서". 이 절만 읽으면 이어갈 수 있게 씀.

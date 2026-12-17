@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.variant)) || fromJSON('["r90|bal.rangedHunt=.9", "r85|bal.rangedHunt=.85"]') }}
-        cls: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["knight","archer","mage","lord"]') || fromJSON('["archer","mage"]') }}
+        variant: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.variant)) || fromJSON('["base|"]') }}
+        cls: [knight, archer, mage, lord]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
