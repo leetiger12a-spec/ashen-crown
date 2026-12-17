@@ -2,6 +2,7 @@
 // 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** id = tools/art/k3d/convert-list.json 의 id. h = 게임 안 높이(m), 모델을 이 키로 맞춤 */
 /** sink: 바닥 아래로 묻는 깊이(m, 키 맞춘 뒤). 되돌리기 = 아래 줄을 지우면 코드 대체물로 돌아감 */
@@ -45,7 +46,7 @@ const cache = new Map<string, Promise<ReturnType<typeof fitStill>>>();
 async function loadStill(d: StillDef) {
   let p = cache.get(d.url);
   if (!p) {
-    p = new GLTFLoader().loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h, d.sink));
+    p = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h, d.sink));
     cache.set(d.url, p);
   }
   return p;

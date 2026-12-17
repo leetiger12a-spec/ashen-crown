@@ -22,6 +22,7 @@
 // 사람 모양 아닌 몬스터 뼈대 틀(tools/art/k3d/rigmon.py) 5종을 대역 모형으로 나란히 보여 주고 동작을 바꿔 본다. 게임과 별개 페이지.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const T = [['quad', '네발(늑대·쥐)'], ['wing', '날개(와이번)'], ['float', '뜬 몸(망령)'], ['blob', '젤리'], ['scorp', '전갈']];
 const SC = { quad: 1.6, wing: .55, float: .9, blob: 2.2, scorp: 1 };   // 한 화면에 들어오게 크기만 맞춤
 const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight); document.body.prepend(renderer.domElement);
@@ -29,7 +30,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1f28);
 const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .1, 100); cam.position.set(0, 5, 11); cam.lookAt(0, .9, 0);
 scene.add(new THREE.HemisphereLight(0xdde6ff, 0x3a3020, 1.6)); const sun = new THREE.DirectionalLight(0xfff0dd, 2.2); sun.position.set(4, 8, 6); scene.add(sun);
 const g = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshLambertMaterial({ color: 0x3c4a32 })); g.rotation.x = -Math.PI / 2; scene.add(g);
-const U = [], hud = document.getElementById('hud'), bar = document.getElementById('bar'), ldr = new GLTFLoader();
+const U = [], hud = document.getElementById('hud'), bar = document.getElementById('bar'), ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 let cur = 'idle', spin = true;
 Promise.all(T.map(([t]) => ldr.loadAsync(`mon/${t}.glb`))).then(gs => {
   gs.forEach((gl, i) => {
