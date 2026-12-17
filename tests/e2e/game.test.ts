@@ -1127,3 +1127,19 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('44 저장 파일: 파일로 내려받고, 파일 열기로 불러오기 칸에 채워진다(새 저장 항목 포함)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 31, gold: 4321 }));
+  await page.click('[data-a="p"][data-v="sound"]'); await page.click('[data-a="p"][data-v="xfer"]');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-a="xfile"]')]);
+  const fs = await import('node:fs'), path = await dl.path(), code = fs.readFileSync(path!, 'utf8');
+  assert.match(dl.suggestedFilename(), /^ashen-crown-slot1-\w+-Lv31\.txt$/); assert.match(code, /^AC1-/);
+  const keys = Object.keys(JSON.parse(Buffer.from(code.trim().slice(13), 'base64').toString('utf8')));
+  for (const k of ['raid', 'dexC', 'end3']) assert.ok(keys.includes(k), `저장에 ${k}`);
+  await page.setInputFiles('#xfilein', { name: 'save.txt', mimeType: 'text/plain', buffer: Buffer.from(code + '\n') });
+  await page.waitForFunction(() => (document.getElementById('xin') as HTMLTextAreaElement)?.value.startsWith('AC1-'));
+  const v = await page.$eval('#xin', (e: any) => e.value);
+  assert.equal(v, code.trim(), '파일 내용이 불러오기 칸에');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

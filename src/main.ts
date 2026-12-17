@@ -280,8 +280,8 @@ ${Q3D ? '' : `
   if (pmode === 'xfer') {
     const code = S.exportSave();
     h = `<div class="ph"><h2>저장 옮기기</h2>${X}</div>
-      <h3>내보내기 · 이 브라우저의 슬롯 ${S.slot + 1} (${CLS[P.cls].n} Lv ${P.lv})</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${code}</textarea></li><li><div><small>코드를 복사해 다른 브라우저의 같은 메뉴 ‘불러오기’에 붙여 넣으세요</small></div><button data-a="xcopy">복사</button></li></ul>
-      <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '불러오면 지금 슬롯의 진행이 코드의 캐릭터로 바뀝니다'}</small></div><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul>`;
+      <h3>내보내기 · 이 브라우저의 슬롯 ${S.slot + 1} (${CLS[P.cls].n} Lv ${P.lv})</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${code}</textarea></li><li><div><small>코드를 복사해 다른 브라우저의 같은 메뉴 ‘불러오기’에 붙여 넣으세요</small></div><button data-a="xcopy">복사</button><button data-a="xfile">파일로 저장</button></li></ul>
+      <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '불러오면 지금 슬롯의 진행이 코드의 캐릭터로 바뀝니다'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
   }
   if (pmode === 'slot') {
     h = `<div class="ph"><h2>캐릭터 선택</h2>${slotPicked ? X : ''}</div><div class="clsrow">${[0, 1, 2].map(i => {
@@ -343,6 +343,12 @@ function act(a: string, v?: string) {
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
+  else if (a === 'xfile') {   // 44 파일로 내보내기
+    const u = URL.createObjectURL(new Blob([S.exportSave()], { type: 'text/plain' })), l = document.createElement('a');
+    l.href = u; l.download = `ashen-crown-slot${S.slot + 1}-${P.cls}-Lv${P.lv}.txt`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+    msg('저장 파일을 내려받았다.', '#4fd1a5'); return;
+  }
+  else if (a === 'xopen') { (document.getElementById('xfilein') as HTMLInputElement)?.click(); return; }
   else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
   else if (a === 'xin') {
     const t = document.getElementById('xin') as HTMLTextAreaElement | null, code = (t?.value ?? xIn).trim();
@@ -359,6 +365,10 @@ function act(a: string, v?: string) {
   if (pmode) renderPanel();
 }
 document.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]'); if (b) { if (!['attack', 'sk', 'use'].includes(b.dataset.a!)) A.sfx('ui'); act(b.dataset.a!, b.dataset.v); b.blur(); } });
+panel.addEventListener('change', e => {   // 44 파일 열기: 내용을 불러오기 칸에 채움(덮어쓰기는 기존처럼 두 번 확인)
+  const el = e.target as HTMLInputElement; if (el.id !== 'xfilein' || !el.files?.[0]) return;
+  el.files[0].text().then(t => { xIn = t.trim(); xArm = false; xMsg = '파일을 읽었어요. 불러오기를 누르세요.'; renderPanel(); });
+});
 panel.addEventListener('input', e => {
   const el = e.target as HTMLInputElement;
   if (el.dataset.opt) { P.opt.hp = +el.value / 100; (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value + '%'; return; }
