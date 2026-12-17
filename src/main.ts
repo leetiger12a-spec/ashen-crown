@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, SALV } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, SALV } from './data/balance';
 import * as PE from './game/pet';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
@@ -243,8 +243,11 @@ function renderPanel() {
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
       h += `<div class="mcol"><div style="flex:1">
       <h3>주간 보스 레이드 · 누적 ${P.raid.n || 0}회</h3>
-      <p>잡아 본 보스 중 가장 높은 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩.</p>
-      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음 (보상 없이 연습 가능)' : `경험치 ${wr.xp.toLocaleString()} · ${wr.gold.toLocaleString()} 골드 · 축복 주문서 ${RAID.bs * 2}장`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
+      <p>잡아 본 보스 중 가장 높은 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩 + 레이드 증표 ${RAID.tok}개.</p>
+      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음 (보상 없이 연습 가능)' : `경험치 ${wr.xp.toLocaleString()} · ${wr.gold.toLocaleString()} 골드 · 축복 주문서 ${RAID.bs * 2}장`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul>
+      <h3>레이드 상점 · 증표 ${P.raid.tok || 0}개</h3>
+      <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
+        return `<li><div><b>${it ? it.n : (r.id === 'ring' ? '레이드 보스 반지' : '레이드 보스 목걸이')}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}개${it ? '' : ' · 반지·목걸이를 떨구는 보스부터'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
     }
     else if (t === 'ach') h += `${achLine()}<ul>${[...ACH].sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
@@ -341,6 +344,7 @@ function act(a: string, v?: string) {
   else if (a === 'petTog') PE.petToggle();
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
   else if (a === 'raid') { if (AR.enterRaid()) { closePanel(); return; } }
+  else if (a === 'rbuy') AR.raidBuy(+(v || 0));
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }

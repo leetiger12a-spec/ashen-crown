@@ -1212,3 +1212,26 @@ test('48 리엘까지 끝낸 저장본(Lv 130)은 12장 퀘스트로 이어진�
   await page.context().close();
 });
 
+
+test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 1; t += .05) S.update(.05);
+    const tok0 = P.raid.tok || 0, no0 = AR.raidBuy(0);
+    AR.enterRaid(); const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'aurel'); boss.hp = 1; P.tgt = boss; P.auto = true;
+    for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const tok1 = P.raid.tok, bsw0 = P.inv.bsw, ok1 = AR.raidBuy(0), bsw1 = P.inv.bsw, tok2 = P.raid.tok;
+    const ring = AR.rshopId('ring'), cp = AR.rshopId('cpot');
+    P.raid.tok = 6; const g0 = P.gear.length, ok2 = AR.raidBuy(4), got = P.gear.at(-1);
+    const fury0 = P.inv.fury || 0; P.raid.tok = 1; const ok3 = AR.raidBuy(2), fury1 = P.inv.fury || 0;
+    return { tok0, no0, tok1, bsw0, ok1, bsw1, tok2, ring, cp, ok2, g: P.gear.length - g0, gid: got?.id, gg: got?.g, ok3, fury: fury1 - fury0, tok3: P.raid.tok };
+  });
+  assert.equal(r.tok0, 0, '예전 저장본 증표 0'); assert.equal(r.no0, false, '증표 없으면 못 산다');
+  assert.equal(r.tok1, 3, '첫 주간 격파 증표 3'); assert.ok(r.ok1 && r.bsw1 === r.bsw0 + 1 && r.tok2 === 1, '주문서 2증표');
+  assert.equal(r.ring, 'ring7', '아우렐 반지'); assert.equal(r.cp, 'fury', '기사 물약');
+  assert.ok(r.ok2 && r.g === 1 && r.gid === 'ring7' && r.gg === 2, '희귀 반지');
+  assert.ok(r.ok3 && r.fury === 1 && r.tok3 === 0, '직업 물약');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
