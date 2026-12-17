@@ -131,9 +131,10 @@ export const BOUNTY = { n: 3, c: 20, min: 8, boss: 12, gap: 10, range: 12 };
 export const bountyReward = (lv: number, min: number) => ({ xp: Math.round(huntXpMin(lv) * min), gold: Math.round(huntGoldMin(lv) * min) });
 
 /** 05 동료(잿불 새끼늑대): 무적, 주인 따라가기·공격 보조·줍기. docs/design/05-companion.md 3장 */
-export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2 };
-export const petMul = (lv: number) => +(0.05 + 0.01 * lv).toFixed(2);   // 주인 공격력 대비 피해 배율 6%~15% (사냥 시뮬 A/B로 낮춤)
-export const petCost = (lv: number) => 300 * lv * lv;                   // lv → lv+1 강화 골드 (합계 85,500)
+export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reach: 6, atkT: 1.2, max2: 20, growLv: 100, sz: 1.3 };   // 86 max2·growLv·sz: 주인 Lv 100 부터 2단계(잿불 늑대) 11~20, 몸 ×1.3
+export const petTop = (plv: number) => plv >= PET.growLv ? PET.max2 : PET.max;
+export const petMul = (lv: number) => +(lv <= PET.max ? 0.05 + 0.01 * lv : 0.15 + 0.005 * (lv - PET.max)).toFixed(3);   // 주인 공격력 대비 피해 6%~15%, 2단계 20%까지(사냥 시뮬 A/B로 낮춤)
+export const petCost = (lv: number) => lv < PET.max ? 300 * lv * lv : Math.round(huntGoldMin(PET.growLv + (lv - PET.max) * 8) * 20);   // lv → lv+1 골드 (1단계 합계 85,500, 2단계는 그 레벨 사냥 골드 20분)
 export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍기 반경(주인 기준 칸)
 
 /** 72 마법인형: 데리고 다니면 능력치 % 보너스만(싸우지 않음). 하나만 데리고 다닌다. 단계마다 효과 ×단계 */

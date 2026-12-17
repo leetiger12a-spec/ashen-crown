@@ -3,7 +3,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
@@ -94,10 +94,10 @@ function setLine() {
 }
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
-  const lv = P.pet.lv, top = lv >= PET.max, c = petCost(lv);
+  const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '잿불 늑대' : '잿불 새끼늑대', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
   if (lv < 1) return `<h3>동료</h3><ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}에 합류합니다. 따라다니며 같은 적을 물고 주변 전리품을 대신 줍습니다.`, '')}</ul>`;
-  return `<h3>동료</h3><ul>${row('#ffb070', `<b>잿불 새끼늑대</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? ' · 최고 단계' : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
-    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>강화 ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
+  return `<h3>동료</h3><ul>${row('#ffb070', `<b>${nm}</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
+    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
 }
 /** 72 마법인형 칸(스킬 창, 동료 아래) */
 function dollCard() {

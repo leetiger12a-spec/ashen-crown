@@ -365,6 +365,7 @@ export const ACH: AchDef[] = [
   { id: 't10', n: '첨탑의 도전자 · 잿불 첨탑 10층', k: 'tower', c: 10, r: { gold: 3000, items: { sa: 1 } } },
   { id: 't30', n: '첨탑의 주인 · 잿불 첨탑 30층', k: 'tower', c: 30, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'pet10', n: '든든한 동료 · 잿불 새끼늑대 10단계', k: 'pet', c: 10, r: { gold: 5000, items: { sa: 1 } } },
+  { id: 'pet20', n: '다 자란 동료 · 잿불 늑대 20단계', k: 'pet', c: 20, r: { gold: 500000, items: { bsa: 1 } } },   // 86
   // ---- 16 4장·반복 콘텐츠
   { id: 'l50', n: '불을 끈 자 · Lv 50', k: 'lv', c: 50, r: { gold: 20000, items: { sw: 2, sa: 2 } } },
   { id: 'l60', n: '서리를 건넌 자 · Lv 60', k: 'lv', c: 60, r: { gold: 50000, items: { sw: 3, sa: 3 } } },

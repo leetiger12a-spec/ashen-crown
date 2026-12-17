@@ -1049,6 +1049,19 @@ test('05 동료: 옛 저장본(Lv 20, pet 없음)은 불러올 때 합류 · 스
   await page.context().close();
 });
 
+test('86 동료 2단계(3D 화면): Lv 100 아래는 10단계에서 멈추고, Lv 120 은 성장해 잿불 늑대 11단계 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120, gold: 9e8 }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, PE } = (window as any).__game, P = S.P;
+    P.pet.lv = 10; P.pet.on = true; P.lv = 99; const no = PE.petUp(); P.lv = 120;
+    const ok = PE.petUp(), lv = P.pet.lv, nm = PE.petName(); await new Promise(res => setTimeout(res, 800));
+    return { no, ok, lv, nm };
+  });
+  assert.ok(!r.no && r.ok, JSON.stringify(r)); assert.equal(r.lv, 11); assert.equal(r.nm, '잿불 늑대');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('11 연출: 보스 접근 → 이름 띠·검은 막·보스전 곡, 처치 → 토벌 띠·곡 복귀, 60초 안 재접근은 조용, 강화 빛·전장 곡', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'great', e: 9, g: 0 } }));
   const r = await page.evaluate(() => {
