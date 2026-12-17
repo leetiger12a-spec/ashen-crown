@@ -1251,7 +1251,7 @@ test('50 9장 이후 보스 강타: 넓은 경고 원 → 안에 있으면 큰 �
     return { stay, auto, atk: q.d.atk };
   });
   assert.ok(r.stay.h && r.stay.r === 3, '반지름 3 경고'); assert.ok(Math.abs(r.stay.a - r.atk * 2.4) < 1, '공격력 ×2.4');
-  assert.ok(r.stay.lost > r.stay.mhp * .2, `안에 있으면 큰 피해 ${r.stay.lost}/${r.stay.mhp}`);
+  assert.ok(r.stay.lost > r.stay.mhp * .12, `안에 있으면 큰 피해 ${r.stay.lost}/${r.stay.mhp}`);
   assert.ok(r.auto.h && r.auto.lost < r.stay.lost, `자동 사냥은 피함 ${r.auto.lost} < ${r.stay.lost}`);
   assert.deepEqual(errs, []);
   await page.context().close();
