@@ -51,8 +51,10 @@ export const DEXC = { gold: [600, 3000] };
 export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
 /** 53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 마을에서 빨간 물약을 사고(골드의 최대 50%, 최대 100개) 귀환 주문서 1장을 챙겨 사냥터로 돌아간다. 10개도 못 사면 멈춤 */
 export const REFILL = { n: 100, min: 10, budget: .5, ret: 1 };
-export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
-export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
+export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 }, gsw: { dust: 4000, gold: 300000 }, gsa: { dust: 4000, gold: 300000 } } as Record<string, { dust: number; gold: number }> };
+export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8, star: [.5, .35, .15] };   // 71 star: 별빛 주문서 성공 시 +1·+2·+3 확률   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
+/** 71 별빛 주문서: 성공하면 +1~3 */
+export function starRoll(r = Math.random()) { let a = 0; for (let i = 0; i < ENCH.star.length; i++) { a += ENCH.star[i]; if (r < a) return i + 1; } return ENCH.star.length; }
 
 /** 62 원거리 사냥 조정(사용자 12-17 "1"): 엘프·마법사가 일반 몬스터에 주는 피해 배율(보스 제외). 61 재측정 원거리가 근접보다 약 20% 빠름 → 차이 절반 */
 export const HUNT = { rangedHunt: .85 };   // 시뮬(15분, 9~12장 4곳): 엘프 119→108 · 마법사 124→112 (기사 100·군주 103). .9 는 엘프 −7%·마법사 −4% 로 부족
@@ -62,11 +64,11 @@ export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
-  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
-  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
@@ -75,11 +77,11 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 50, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3 };
+export const TOWER = { floors: 120, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
-export const towerScroll = (f: number) => f % 5 ? null : (f > 30 ? 'b' : '') + ((f / 5) % 2 ? 'sw' : 'sa');
+export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
@@ -95,7 +97,7 @@ export function beaconAt(d = new Date()) {
   const next = BEACON.hours.find(x => x * 60 > h * 60 + m) ?? BEACON.hours[0];
   return at === undefined ? { open: false, key: '', left: 0, next } : { open: true, key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${at}`, left: at * 60 + BEACON.open - (h * 60 + m), next };
 }
-export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
+export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'gsw', c: 5 }, { id: 'gsa', c: 5 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫
 export const BLOCK = .4;   // 56 기사 방패 막기: 받는 피해 감소(8초)
@@ -132,3 +134,25 @@ export const PET = { joinLv: 5, max: 10, follow: 1.2, speed: 1.25, warp: 8, reac
 export const petMul = (lv: number) => +(0.05 + 0.01 * lv).toFixed(2);   // 주인 공격력 대비 피해 배율 6%~15% (사냥 시뮬 A/B로 낮춤)
 export const petCost = (lv: number) => 300 * lv * lv;                   // lv → lv+1 강화 골드 (합계 85,500)
 export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍기 반경(주인 기준 칸)
+
+/** 72 마법인형: 데리고 다니면 능력치 % 보너스만(싸우지 않음). 하나만 데리고 다닌다. 단계마다 효과 ×단계 */
+export const DOLLS = [
+  { id: 'ember', n: '잿불 인형', lv: 20, col: '#ff8a50', atk: .02, def: 0, hp: 0 },
+  { id: 'frost', n: '서리 인형', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
+  { id: 'moss', n: '이끼 인형', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
+  { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
+];
+export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
+export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
+export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => x.id === id); return d && l > 0 ? { atk: d.atk * l, def: d.def * l, hp: d.hp * l } : { atk: 0, def: 0, hp: 0 }; };
+
+/** 73 변신: 변신 주문서 1장으로 time초 동안 몬스터 모습. mv 이동·as 공격(시전) 속도, atk·def·hp 배율 */
+export const FORMS = [
+  { id: 'wolf', n: '늑대 모습', mon: 'wolf', lv: 15, mv: 1.2, as: 1, atk: .95, def: 1, hp: 1 },
+  { id: 'guard', n: '근위병 모습', mon: 'dknight', lv: 30, mv: 1, as: 1.1, atk: 1, def: 1.05, hp: 1 },
+  { id: 'giant', n: '거인 모습', mon: 'yeti', lv: 55, mv: .92, as: 1, atk: 1, def: 1.08, hp: 1.1 },
+  { id: 'star', n: '별빛 기사 모습', mon: 'starkn', lv: 85, mv: 1.05, as: 1.08, atk: 1.06, def: 1, hp: 1 },
+  { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.08, as: 1.1, atk: 1.08, def: 1, hp: 1 },
+];
+export const FORM = { time: 1800 };
+export const formOf = (id: string) => FORMS.find(f => f.id === id);

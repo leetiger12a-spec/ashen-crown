@@ -127,6 +127,9 @@ export const COLS: ColDef[] = [
   // ---- 60 14장에서 추가
   { n: '구름 위의 고리', req: [['ring16', 0], ['neck16', 0]], b: { atk: 17, hp: 290 } },
   { n: '운해의 서약', req: [['noerab', 0], ['noeraa', 0]], b: { atk: 30, def: 15, hp: 300 } },
+  // ---- 74 15장에서 추가
+  { n: '하늘섬의 고리', req: [['ring17', 0], ['neck17', 0]], b: { atk: 18, hp: 310 } },
+  { n: '관문의 맹세', req: [['iserb', 0], ['isera', 0]], b: { atk: 32, def: 16, hp: 320 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -147,6 +150,7 @@ export const SETS: SetDef[] = [
   { id: 'sun', n: '여명', pieces: ['sunb', 'sunp', 'ring14', 'neck14'], b2: { atk: 28, def: 13, hp: 260 }, b4: { atk: 56, def: 27, hp: 540 } },
   { id: 'halo', n: '빛고리', pieces: ['halob', 'haloa', 'ring15', 'neck15'], b2: { atk: 30, def: 14, hp: 280 }, b4: { atk: 60, def: 29, hp: 580 } },
   { id: 'noera', n: '운해', pieces: ['noerab', 'noeraa', 'ring16', 'neck16'], b2: { atk: 32, def: 15, hp: 300 }, b4: { atk: 64, def: 31, hp: 620 } },
+  { id: 'iser', n: '관문', pieces: ['iserb', 'isera', 'ring17', 'neck17'], b2: { atk: 34, def: 16, hp: 320 }, b4: { atk: 68, def: 33, hp: 660 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -271,6 +275,14 @@ export const QUESTS: QuestDef[] = [
   { n: '정점을 지키는 칼', k: 'kill', t: 'apexk', c: 15, d: '고리의 정점의 정점의 기사 처치', r: { xp: 6500000, gear: { id: 'noeraa', g: 1 } } },
   { n: '고리를 짜는 손', k: 'kill', t: 'weaver', c: 15, d: '고리 짜는 자 처치', r: { xp: 7200000, items: { bsw: 2, bsa: 2 } } },
   { n: '고리를 엮은 자', k: 'kill', t: 'noera', c: 1, d: '고리의 정점의 고리를 엮은 자 노에라 처치', r: { xp: 10400000, gear: { id: 'noerab', g: 2 } } },
+  // ---- 74 15장 떠도는 하늘섬 (4부 2막 시작)
+  { n: '구름 너머의 땅', k: 'level', c: 160, d: '노에라의 실이 풀린 하늘 끝에 떠도는 섬들이 보인다. 레벨 160 달성 (노에라 공터 동쪽 포털 "떠도는 하늘섬으로")', r: { items: { red: 160, blue: 150 } } },
+  { n: '섬을 지키는 매', k: 'kill', t: 'isleh', c: 20, d: '떠도는 하늘섬의 하늘섬 매 처치', r: { xp: 5600000, gear: { id: 'ring17', g: 0 } } },
+  { n: '길 잃은 빛', k: 'kill', t: 'driftw', c: 15, d: '떠도는 빛 망령 처치', r: { xp: 6050000, items: { sa: 3 } } },
+  { n: '섬을 붙든 뿌리', k: 'kill', t: 'islgol', c: 15, d: '섬뿌리 골렘 처치', r: { xp: 6600000, items: { sw: 3 } } },
+  { n: '닫힌 관문', k: 'kill', t: 'gatek', c: 15, d: '먼 땅의 관문의 관문의 기사 처치', r: { xp: 7300000, gear: { id: 'isera', g: 1 } } },
+  { n: '먼 땅을 본 눈', k: 'kill', t: 'farsr', c: 15, d: '먼 땅의 예언자 처치', r: { xp: 8050000, items: { bsw: 2, bsa: 2 } } },
+  { n: '관문의 문지기', k: 'kill', t: 'iseren', c: 1, d: '먼 땅의 관문의 문지기 이세른 처치', r: { xp: 11650000, gear: { id: 'iserb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -345,6 +357,7 @@ export const ACH: AchDef[] = [
   { id: 'l140', n: '여명을 넘은 자 · Lv 140', k: 'lv', c: 140, r: { gold: 700000, items: { bsw: 8, bsa: 8 } } },
   { id: 'l150', n: '빛고리를 쥔 자 · Lv 150', k: 'lv', c: 150, r: { gold: 800000, items: { bsw: 9, bsa: 9 } } },
   { id: 'l160', n: '구름 위에 선 자 · Lv 160', k: 'lv', c: 160, r: { gold: 900000, items: { bsw: 10, bsa: 10 } } },
+  { id: 'l170', n: '먼 땅에 닿은 자 · Lv 170', k: 'lv', c: 170, r: { gold: 1000000, items: { bsw: 11, bsa: 11 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

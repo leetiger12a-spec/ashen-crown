@@ -15,6 +15,14 @@
 "use",
 "#d8c8a0"
 ],
+"tpt": [
+"use",
+"#ffb070"
+],
+"poly": [
+"use",
+"#e0a0ff"
+],
 "sw": [
 "use",
 "#e8c15a"
@@ -22,6 +30,14 @@
 "bsw": [
 "use",
 "#ffe08a"
+],
+"gsw": [
+"use",
+"#c9b0ff"
+],
+"gsa": [
+"use",
+"#b0e0ff"
 ],
 "bsa": [
 "use",
@@ -326,5 +342,21 @@
 "neck16": [
 "neck",
 "#e0f0ff"
+],
+"iserb": [
+"wep",
+"#d8f0e0"
+],
+"isera": [
+"arm",
+"#d0e4d8"
+],
+"ring17": [
+"ring",
+"#d8f0e0"
+],
+"neck17": [
+"neck",
+"#d8f0e0"
 ]
 }

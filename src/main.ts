@@ -3,13 +3,14 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
+import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
@@ -63,16 +64,16 @@ function encTxt(k: string) {   // 27 강화 창: 쓰면 어떻게 되는지
   const nm = f.slot === 'wep' ? '무기' : '갑옷';
   if (f.e < 0) return `장착한 ${nm} 없음`;
   if (f.p === 0) return `${nm} +${f.e} · 최대 강화`;
-  return `${nm} +${f.e} → +${f.e + 1} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
+  return `${nm} +${f.e} → +${f.e + 1}${k[0] === 'g' ? `~${Math.min(15, f.e + 3)}` : ''} · 성공 ${Math.round(f.p * 100)}%${f.fail ? ` · 실패 시 <b style="color:${f.fail === '증발' ? '#ff8080' : '#ffcf7a'}">${f.fail}</b>` : ' · 안전'}`;
 }
 function encLog() {   // 27 강화 기록
   if (!P.elog?.length) return '';
   const R = { ok: ['성공', '#7fd0ff'], down: ['−1', '#ffcf7a'], gone: ['증발', '#ff8080'] } as const;
-  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '축복 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
+  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '보호 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
 }
-function craftLine() {   // 30 제작
-  const c = SALV.craft.bsw;
-  return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작: 잿가루 ${c.dust.toLocaleString()} + ${c.gold.toLocaleString()} 골드</small> ${(['bsw', 'bsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
+function craftLine() {   // 30 제작, 71 별빛 주문서
+  const cost = (k: string) => `${SALV.craft[k].dust.toLocaleString()}+${(SALV.craft[k].gold / 1e4).toLocaleString()}만`;
+  return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작(잿가루+골드): 축복 ${cost('bsw')} · 별빛 ${cost('gsw')}</small> ${(['bsw', 'bsa', 'gsw', 'gsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
 }
 function accLine() {   // 52 장신구 강화
   const row = (k: 'ring' | 'neck') => { const x = P[k]; if (!x) return ''; const e = x.e || 0;
@@ -97,6 +98,20 @@ function petCard() {
   if (lv < 1) return `<h3>동료</h3><ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}에 합류합니다. 따라다니며 같은 적을 물고 주변 전리품을 대신 줍습니다.`, '')}</ul>`;
   return `<h3>동료</h3><ul>${row('#ffb070', `<b>잿불 새끼늑대</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? ' · 최고 단계' : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>강화 ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
+}
+/** 72 마법인형 칸(스킬 창, 동료 아래) */
+function dollCard() {
+  const pc = (v: number) => `${+(v * 100).toFixed(1)}%`, eff = (d: typeof DOLLS[number], l: number) => [d.atk && `공격 +${pc(d.atk * l)}`, d.def && `방어 +${pc(d.def * l)}`, d.hp && `체력 +${pc(d.hp * l)}`].filter(Boolean).join(' · ');
+  return `<h3>마법인형</h3><ul>${DOLLS.map((d, i) => { const l = P.doll.lv[d.id] || 0, top = l >= DOLL.max, c = dollCost(i, l), lock = P.lv < d.lv, cur = P.doll.cur === d.id;
+    return row(d.col, `<b>${d.n}</b> ${l ? `${l}단계${cur ? ' · 함께' : ''}` : ''}`, lock ? `Lv ${d.lv}부터` : `${l ? eff(d, l) : eff(d, 1)}${top ? ' · 최고 단계' : ` · 다음 ${eff(d, l + 1)}`}`,
+      lock ? '' : `${top ? '' : `<button data-a="dollUp" data-v="${d.id}" ${P.gold < c ? 'disabled' : ''}>${l ? '강화' : '얻기'} ${c.toLocaleString()}G</button>`}${l ? `<button data-a="dollSet" data-v="${d.id}">${cur ? '넣어 두기' : '데리고 다니기'}</button>` : ''}`); }).join('')}</ul>`;
+}
+/** 73 변신 칸(스킬 창, 마법인형 아래) */
+function formCard() {
+  const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
+  const eff = (f: typeof FORMS[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `${n} ${pc(v as number)}`).join(' · ');
+  return `<h3>변신 · 변신 주문서 ${P.inv.poly || 0}장${on ? ` · 남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}</h3><ul>${FORMS.map(f => { const lock = P.lv < f.lv, cur = on && P.form === f.id;
+    return row('#e0a0ff', `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
@@ -139,7 +154,7 @@ function renderPanel() {
       <p>솔렌의 왕좌에 남았던 작은 빛의 고리도, 세라핀이 지키던 성소의 고리도 모두 노에라가 엮은 한 줄의 실에서 나왔다.</p>
       <p>실이 풀린 하늘 아래, 구름 너머 먼 곳에 아직 아무도 닿지 못한 땅의 윤곽이 처음으로 드러난다.</p>
       <p class="st" style="color:#e0f0ff">4부 1막 완료 보상: ${END5.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END5.bsw} · 축복 갑옷 주문서 ${END5.bsa}</p>
-      <p><small>4부 2막은 준비 중입니다. 그동안 주간 레이드·첨탑·도감 완성으로 더 강해지세요.</small></p></div>
+      <p><small>4부 2막: 노에라 공터 동쪽 포털 "떠도는 하늘섬으로"(Lv 160)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end4') {   // 48 3부 2막 엔딩
@@ -170,6 +185,8 @@ function renderPanel() {
     <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
     <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계)</li>
+    <li><b>변신</b> Lv 15부터 변신 주문서(상점)로 30분 동안 몬스터 모습이 된다. 모습마다 이동·공격 속도와 능력치가 다르다. 스킬 창에서 고르기·풀기</li>
+    <li><b>마법인형</b> Lv 20부터 스킬 창(동료 아래)에서 골드로 얻는다. 싸우지 않고 데리고 다니면 공격·방어·체력이 % 로 오른다. 하나만 데리고 다닌다</li>
     <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(30층, 층마다 90초)과 잿불 균열(하루 2회, 120초), 황혼 사냥터(하루 30분, 경험치·골드 2배), 봉화 보스(12·20·22시)</li>
     <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
     <li><b>지하 성채</b> 무너진 성채 북쪽의 보랏빛 포털(Lv 18 이상). 구울·타락한 근위병, 가장 깊은 곳에 잿빛 왕 모르반. 장비 등급이 한 단계 높게 나옴</li>
@@ -189,7 +206,7 @@ function renderPanel() {
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
     <h3>단축 칸 ${skPick ? '— 넣을 칸을 누르세요' : '— 스킬의 「칸 지정」을 누른 뒤 칸을 고르세요'}</h3><div class="bar6${skPick ? ' pick' : ''}">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}">${i + 3}. ${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</button>`).join('')}</div>
-    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
+    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const ks = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
@@ -233,9 +250,11 @@ function renderPanel() {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
-      <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예가 나온다.</p>
+      <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
       <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? '모든 층을 돌파했다' : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
-      <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li></ul></div><div>
+      <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
+      <li><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%</small></div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul></div><div>
       <h3>잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회</h3>
       <p>${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. ${riftPar(P.lv)}마리 이상 쓰러뜨리면 최대 보상.</p>
       <ul><li><div><b>최대 보상</b><small>경험치 ${rr.xp.toLocaleString()} · ${rr.gold.toLocaleString()} 골드 (+ 처치 경험치)</small></div>
@@ -374,12 +393,17 @@ function act(a: string, v?: string) {
   else if (a === 'dexc') G.claimDexCh(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
+  else if (a === 'dollUp') DL.dollUp(v || '');
+  else if (a === 'form') S.transform(v || '');
+  else if (a === 'unform') S.untransform();
+  else if (a === 'dollSet') DL.dollSet(v || '');
   else if (a === 'petTog') PE.petToggle();
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
   else if (a === 'raid') { if (AR.enterRaid()) { closePanel(); return; } }
   else if (a === 'dusk') { if (AR.enterDusk()) { closePanel(); return; } }
   else if (a === 'beacon') { if (AR.enterBeacon(true)) { closePanel(); return; } }
   else if (a === 'rbuy') AR.raidBuy(+(v || 0));
+  else if (a === 'twf') { if (AR.enterTower(+(v || 0))) { closePanel(); return; } }
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }
@@ -460,7 +484,7 @@ addEventListener('pointerdown', () => { if (touchDev && !fullTried && !(document
 const skBtn = [0, 1, 2, 3, 4, 5].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);   // 55 단축 6칸(S.bar())
 let lastQ = '', lastBuf = '';
 /** 14b 버프 표시(남은 분:초) */
-const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'], blk: ['막기', '#9fc8ff'] };
+const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'], blk: ['막기', '#9fc8ff'], form: ['변신', '#e0a0ff'] };
 const slowTxt = () => P.slowT > 0 ? `<span style="color:#9fe8ff">둔화 ${Math.ceil(P.slowT)}</span>` : '';
 function hud() {
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
@@ -498,7 +522,7 @@ function hud() {
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮';
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -510,8 +534,8 @@ function mmBase(y0: number, y1: number) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, H)];
-const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, H)];
+const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];
@@ -636,5 +660,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, SH, show, hud, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, DL, SH, show, hud, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

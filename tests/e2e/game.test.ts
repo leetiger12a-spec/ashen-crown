@@ -280,6 +280,27 @@ test('37 Lv 90 직업 스킬: 왕검 일섬·하늘 꿰뚫기·왕의 깃발 피
   for (const [c, r] of Object.entries(out)) assert.ok(r.has && r.ok && r.eff, `${c} ${JSON.stringify(r)}`);
 });
 
+test('75 기사·군주·엘프 스킬 이펙트: 스킬 빛깔·범위가 효과에 실린다', async () => {
+  const out: Record<string, any> = {};
+  for (const cls of ['knight', 'archer', 'lord']) {
+    const { page, errs } = await open(b, saveOf({ cls, lv: 90, wep: { id: 'starb', e: 8, g: 2 }, arm: { id: 'starp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+    out[cls] = await page.evaluate((cls) => {
+      const { S } = (window as any).__game, P = S.P; for (let t = 0; t < 1; t += .05) S.update(.05);
+      const seen: any[] = [], push = S.fx.push; S.fx.push = function (...a: any[]) { seen.push(...a); return push.apply(this, a); };
+      const pc: any[] = [], ppush = S.proj.push; S.proj.push = function (...a: any[]) { pc.push(...a); return ppush.apply(this, a); };
+      const mobs = S.mons.filter((m: any) => !m.dead && m.key === 'mirage').slice(0, 3), m0 = mobs[0];
+      mobs.forEach((m: any, i: number) => { m.x = m0.x + i * .6; m.y = m0.y; m.sx = m.x; m.sy = m.y; m.hp = m.mhp * 50; });
+      const ids = ({ knight: ['block', 'kingblade', 'strike'], archer: ['pierce', 'volley'], lord: ['cry', 'kingflag', 'royal', 'banner'] } as Record<string, string[]>)[cls];
+      for (const id of ids) { P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999; P.scd = {}; P.cd = 0; S.useSkill(id); for (let t = 0; t < .8; t += .05) { S.update(.05); P.hp = S.maxHp(); } }
+      return { lvl: seen.some(f => f.k === 'lvl' && f.c), spin: seen.find(f => f.k === 'spin')?.r, slash: seen.some(f => f.k === 'slash' && f.c), heal: seen.some(f => f.k === 'heal' && f.c), arrow: pc.filter(p => p.c).length };
+    }, cls);
+    assert.deepEqual(errs, [], cls);
+  }
+  assert.ok(out.knight.lvl && out.knight.spin === 3.2 && out.knight.slash, '기사 ' + JSON.stringify(out.knight));
+  assert.ok(out.archer.arrow >= 2, '엘프 ' + JSON.stringify(out.archer));
+  assert.ok(out.lord.lvl && out.lord.spin === 3.4 && out.lord.slash && out.lord.heal, '군주 ' + JSON.stringify(out.lord));
+});
+
 test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마나 보호막·유성우', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 70, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
@@ -808,6 +829,95 @@ test('04 잿불 첨탑: 1층 입장 → 모두 처치 → 보상·2층 진행 �
   await page.context().close();
 });
 
+test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부적으로 10층 다시 오르기 · 부적 없으면 거절', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 5, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    const live = () => S.mons.filter((m: any) => m.inst && !m.dead);
+    const run = (f: number) => { for (let t = 0; t < 60 && AR.AR.floor <= f && AR.AR.mode === 'tower'; t += .05) { live().forEach((m: any) => m.hp = 1); S.update(.05); P.hp = S.maxHp(); } };
+    P.tower.best = 9; P.inv.tpt = 0;
+    const a = AR.enterTower(), f = AR.AR.floor, t0 = AR.AR.t, n = live().length, boss = live().some((m: any) => m.d.n.startsWith('첨탑 수호자') && m.d.boss);
+    S.toggleAuto(); run(10);
+    const best = P.tower.best, tpt = P.inv.tpt; AR.leave();
+    const far = AR.enterTower(20), g0 = P.gold, b2 = AR.enterTower(10), f2 = AR.AR.floor, tpt2 = P.inv.tpt; run(10);
+    const best2 = P.tower.best, gain = P.gold - g0; AR.leave();
+    P.inv.tpt = 0; const none = AR.enterTower(10), nxt = AR.enterTower(11), f3 = AR.AR.floor; AR.leave();
+    return { a, f, t0, n, boss, best, tpt, far, b2, f2, tpt2, best2, gain, none, nxt, f3 };
+  });
+  assert.ok(r.a && r.f === 10 && r.t0 === 180, `10층 입장 ${JSON.stringify(r)}`);
+  assert.equal(r.n, 1, '수호자 혼자'); assert.ok(r.boss, '첨탑 수호자');
+  assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 이동 부적 2장');
+  assert.equal(r.far, false, '안 오른 층은 거절');
+  assert.ok(r.b2 && r.f2 === 10 && r.tpt2 === 1, '부적 1장으로 10층 다시');
+  assert.equal(r.best2, 10); assert.ok(r.gain > 0, `다시 오르기 골드 ${r.gain}`);
+  assert.equal(r.none, false, '부적 없으면 거절'); assert.ok(r.nxt && r.f3 === 11, '다음 층은 부적 없이');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('71 별빛 주문서: 성공 시 +1~3, 실패해도 증발 없이 −1, 15 넘지 않음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 40, wep: { id: 'sword', e: 2, g: 0 } }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, rnd = Math.random;
+    P.inv.gsw = 5; const e: number[] = [];
+    Math.random = () => .9; S.useItem('gsw'); e.push(P.wep.e);    // 안전 구간 성공, +3
+    P.wep.e = 7; Math.random = () => .2; S.useItem('gsw'); e.push(P.wep.e);    // 성공 .2 < .34, +1
+    Math.random = () => .9; S.useItem('gsw'); e.push(P.wep.e, P.wep ? 1 : 0);    // 실패 −1, 무기 남음
+    P.wep.e = 14; Math.random = () => .01; S.useItem('gsw'); e.push(P.wep.e);
+    Math.random = rnd; const info = S.enchInfo('gsw');
+    return { e, left: P.inv.gsw, fail: info.fail };
+  });
+  assert.deepEqual(r.e, [5, 8, 7, 1, 15], JSON.stringify(r));
+  assert.equal(r.left, 1); assert.equal(r.fail, '−1');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% · 레벨 모자라면 거절 · 저장 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 50, gold: 1e8 }));
+  const r = await page.evaluate(() => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const a0 = S.atk(), d0 = S.def();
+    const up = DL.dollUp('ember'), cur1 = P.doll.cur, a1 = S.atk() / a0;
+    DL.dollUp('frost'); const cur2 = P.doll.cur; DL.dollSet('frost'); const cur3 = P.doll.cur, a2 = S.atk() / a0, d2 = S.def() / d0;
+    const moss = DL.dollUp('moss'); DL.dollUp('frost'); const lf = P.doll.lv.frost, d3 = S.def() / d0;
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    DL.dollSet('frost'); const off = P.doll.cur, d4 = S.def() / d0;
+    return { up, cur1, a1, cur2, cur3, a2, d2, moss, lf, d3, sv: sv.doll, off, d4 };
+  });
+  assert.ok(r.up && r.cur1 === 'ember', JSON.stringify(r)); assert.ok(Math.abs(r.a1 - 1.02) < 1e-6, `공격 ${r.a1}`);
+  assert.equal(r.cur2, 'ember', '두 번째는 자동으로 바꾸지 않음'); assert.equal(r.cur3, 'frost');
+  assert.ok(Math.abs(r.a2 - 1) < 1e-6 && Math.abs(r.d2 - 1.03) < 1e-6, `바꾼 뒤 ${r.a2} ${r.d2}`);
+  assert.equal(r.moss, false, 'Lv 70 인형 거절'); assert.equal(r.lf, 2); assert.ok(Math.abs(r.d3 - 1.06) < 1e-6);
+  assert.deepEqual(r.sv, { lv: { ember: 1, frost: 2 }, cur: 'frost' }); assert.equal(r.off, ''); assert.ok(Math.abs(r.d4 - 1) < 1e-6, '넣어 두면 원래대로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }));
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), m0 = S.spd().mv;
+    const ok = S.transform('giant'), t = P.bufs.form, h1 = S.maxHp() / h0, m1 = S.spd().mv / m0, left1 = P.inv.poly;
+    const hi = S.transform('flame');
+    await new Promise(res => setTimeout(res, 600));   // 3D 가 변신 모습을 그리게
+    const sw = S.transform('wolf'), left2 = P.inv.poly, form = P.form, m2 = S.spd().mv / m0;
+    S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
+    await new Promise(res => setTimeout(res, 400));
+    S.untransform(); const h3 = S.maxHp() / h0, on = (P.bufs.form || 0) > 0;
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, t, h1, m1, left1, hi, sw, left2, form, m2, svForm: sv.form, svT: sv.bufs?.form > 0, h3, on };
+  });
+  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - .92) < 1e-6, `이동 ${r.m1}`);
+  assert.equal(r.left1, 1); assert.equal(r.hi, false, 'Lv 117 모습 거절');
+  assert.ok(r.sw && r.left2 === 1 && r.form === 'wolf', '바꾸기는 주문서 안 씀'); assert.ok(Math.abs(r.m2 - 1.2) < 1e-6);
+  assert.equal(r.svForm, 'wolf'); assert.ok(r.svT, '남은 시간 저장');
+  assert.ok(Math.abs(r.h3 - 1) < 1e-6 && !r.on, '풀면 원래대로');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
@@ -1163,7 +1273,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 15, '보스 15구간(14장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 16, '보스 16구간(15장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1320,6 +1430,30 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
   assert.equal(end5, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
   assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('74 15장: 노에라 공터 포털로 떠도는 하늘섬에 들어가고, 이세른 30초 전투(관문의 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 168, wep: { id: 'noerab', e: 8, g: 2 }, arm: { id: 'isera', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '떠도는 하늘섬으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'iseren'), all = ['isleh', 'driftw', 'islgol', 'gatek', 'farsr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'gatek'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 920, `15장 도착 y=${r.inY}`); assert.equal(r.zone, 33);
+  assert.ok(r.all, '15장 몬스터 5종 배치'); assert.ok(r.hit, '이세른에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '관문의 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('74 노에라까지 끝낸 저장본(Lv 160)은 15장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 160, q: { i: 105, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '섬을 지키는 매', `15장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

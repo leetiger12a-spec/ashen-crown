@@ -3,10 +3,10 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
+import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
 import { petTick, petJoin, petOn } from './pet';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, type Portal } from '../world/map';
+import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -19,11 +19,11 @@ export interface Mon {
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
-  | { k: 'lvl'; x: number; y: number } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
+  | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number }
-  | { k: 'slash'; x: number; y: number; dir: number } | { k: 'spin'; x: number; y: number } | { k: 'heal'; x: number; y: number } | { k: 'quest'; x: number; y: number }
+  | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string };
-export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number }
+export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
 
@@ -42,7 +42,7 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
-  raid: { wk: '', done: false, n: 0, tok: 0 }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 },   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  raid: { wk: '', done: false, n: 0, tok: 0 }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -58,12 +58,14 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'hz', 'end2', 'end3', 'end4', 'end5', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
-const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length); return b.t ? { ...s, atk: s.atk * (1 + b.atk), def: s.def * (1 + b.def), hp: Math.round(s.hp * (1 + b.hp)) } : s; };   // 42 업적 단계 보너스
+const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length), d = dollBonus(P.doll.cur, P.doll.lv[P.doll.cur] || 0), ba = b.t ? b.atk : 0, bd = b.t ? b.def : 0, bh = b.t ? b.hp : 0; const f = curForm(); return { ...s, atk: s.atk * (1 + ba) * (1 + d.atk) * (f?.atk ?? 1), def: s.def * (1 + bd) * (1 + d.def) * (f?.def ?? 1), hp: Math.round(Math.round(s.hp * (1 + bh)) * (1 + d.hp) * (f?.hp ?? 1)) }; };   // 42 업적 단계 보너스, 72 마법인형, 73 변신
+/** 73 지금 변신한 모습(없으면 undefined) */
+export const curForm = () => (P.bufs.form || 0) > 0 ? formOf(P.form) : undefined;
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
 /** 55 스킬 단축 칸 수와 지금 배치(기본: Lv 1~10 스킬 4개 + Lv 30 + Lv 90) */
@@ -88,7 +90,7 @@ export const atk = () => ((P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stat
 /** 지금 속도 배율(14): 이동·공격·시전 */
 /** 14c 장비 1단 가속(질풍 반지·물결 목걸이) */
 export const gearHaste = () => SLOTS.some(k => P[k] && IT[P[k]!.id].haste);
-export const spd = () => { const s = speedOf(P.bufs, gearHaste(), P.slowT); return P.cls === 'archer' && engraved() ? { ...s, mv: s.mv * EG().elf.mv, as: s.as * EG().elf.as } : s; };
+export const spd = () => { const s0 = speedOf(P.bufs, gearHaste(), P.slowT), s = P.cls === 'archer' && engraved() ? { ...s0, mv: s0.mv * EG().elf.mv, as: s0.as * EG().elf.as } : s0, f = curForm(); return f ? { mv: s.mv * f.mv, as: s.as * f.as, cs: s.cs * f.as } : s; };   // 73 변신 속도
 /** 갑옷 무게로 정한 이동 배율(15 설계서 3-3). 가속·둔화(spd().mv)와 곱한다 */
 export const armMv = () => armMove(P.arm?.id, P.cls);
 /** 근접 기본 공격 주기 배율: 단검 빠르게·대검 느리게, 한 번 피해에도 같은 배율을 곱해 초당 피해는 그대로(15 설계서 3-2) */
@@ -123,7 +125,7 @@ const roll = (a: number, d: number) => { let v = a * (.85 + Math.random() * .3) 
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 function place(m: Mon) {
-  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
@@ -190,7 +192,7 @@ function kill(m: Mon) {
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
-  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '서리 왕 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '왕관의 주인 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '공허룡 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '별의 여제 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '근원의 왕 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '여명의 군주 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '빛고리의 수호자 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '고리를 엮은 자 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'riel' ? '새벽의 사도 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '첫 불꽃 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '침묵의 군주 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '잿빛 왕 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '가라앉은 여왕 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '잿불의 근원 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '서리 왕 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '왕관의 주인 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '공허룡 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '별의 여제 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '근원의 왕 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '여명의 군주 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '빛고리의 수호자 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '고리를 엮은 자 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '먼 땅의 문지기 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'riel' ? '새벽의 사도 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '첫 불꽃 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '침묵의 군주 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '잿불 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩
   if (m.key === 'ashara' && !P.end3) { P.end3 = 1; P.gold += END3.gold; P.inv.bsw = (P.inv.bsw || 0) + END3.bsw; P.inv.bsa = (P.inv.bsa || 0) + END3.bsa; hooks.msg('3부 1막 「침묵의 바다」를 마쳤다!', '#ffb070'); }   // 36 3부 1차 엔딩 보상(한 번)
   if (m.key === 'solen' && !P.end4) { P.end4 = 1; P.gold += END4.gold; P.inv.bsw = (P.inv.bsw || 0) + END4.bsw; P.inv.bsa = (P.inv.bsa || 0) + END4.bsa; hooks.msg('3부 2막 「여명의 왕좌」를 마쳤다!', '#ffd060'); }   // 48 3부 2막 엔딩 보상(한 번)
@@ -231,14 +233,16 @@ export function useItem(id: string) {
     if ((P.bufs[b] || 0) >= it.dur!) return;
     P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
   }
+  else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
+  else if (id === 'tpt') { hooks.msg('첨탑 이동 부적은 도전 탭의 잿불 첨탑에서 층을 골라 쓴다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
-  else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa') {
-    const bl = id[0] === 'b', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
+  else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
+    const bl = id[0] === 'b' || id[0] === 'g', star = id[0] === 'g', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
     if (it.e >= MAX_E) { hooks.msg(`+${MAX_E} 가 최대 강화다.`, '#a99fae'); return; }
     const nm = IT[it.id].n; hooks.event('enchant');
     const from = it.e, log = (r: 'ok' | 'down' | 'gone') => { P.elog.unshift({ n: IT[it.id].n, f: from, r, b: bl }); P.elog.length = Math.min(P.elog.length, ENCH.log); };   // 27 강화 기록
-    if (it.e < safe || Math.random() < ENCH.p) { it.e++; log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
+    if (it.e < safe || Math.random() < ENCH.p) { it.e = Math.min(MAX_E, it.e + (star ? starRoll() : 1)); log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
     else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
     else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
@@ -253,7 +257,7 @@ function nearestMon(r: number, filter?: (m: Mon) => boolean) {
   return best;
 }
 // 투사체 발사(기본 공격·스킬 공용)
-function shoot(m: Mon, pk: ProjKind, mul: number, slow = 0) { proj.push({ x: P.x, y: P.y, z: pk === 'arrow' ? 34 : 40, m, t: 0, pk, mul, slow }); hooks.sfx(pk === 'arrow' ? 'bow' : pk === 'fire' ? 'cast' : 'zap'); }
+function shoot(m: Mon, pk: ProjKind, mul: number, slow = 0, c?: string) { proj.push({ x: P.x, y: P.y, z: pk === 'arrow' ? 34 : 40, m, t: 0, pk, mul, slow, c }); hooks.sfx(pk === 'arrow' ? 'bow' : pk === 'fire' ? 'cast' : 'zap'); }
 const nearPortal = (x: number, y: number, r = 1.6) => portals.some(p => Math.hypot(p.x - x, p.y - y) < r);
 const inR = (m: Mon, r: number) => mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(m, x) < r);
 // quiet: 자동 시전일 때 실패 메시지 생략
@@ -267,7 +271,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (sk.cast) P.castT = CAST_T;
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
-  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf === 'blk' ? '막기' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' || sk.buf === 'blk' ? sk.col : '#ff8a6a', big: true }); }
+  if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y, c: sk.col }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf === 'blk' ? '막기' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' || sk.buf === 'blk' ? sk.col : '#ff8a6a', big: true }); }
   else if (sk.kind === 'blink') {   // 순간 이동·바람 피하기: 가장 가까운 적 반대쪽으로 길이 트인 만큼(최대 4칸) + 잠시 무적
     const e = nearestMon(6); let ux = 0, uy = 1;
     if (e) { const d = Math.max(.01, dist(P, e)); ux = (P.x - e.x) / d; uy = (P.y - e.y) / d; }
@@ -279,17 +283,17 @@ export function useSkill(id: string, quiet = false): boolean {
     }
     fx.push({ k: 'warp', x: P.x, y: P.y }); P.x += bx * go; P.y += by * go; P.path = []; P.bufs.blink = sk.dur!; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('warp');
   }
-  else if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
+  else if (sk.kind === 'heal') { const v = Math.round(maxHp() * sk.mul); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'heal', x: P.x, y: P.y, c: sk.col }); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); }
   else if (sk.kind === 'aoe') {
     const near = inR(P as unknown as Mon, sk.r!);
     if (!near.length) return no('주변에 적이 없다.');
-    P.swing = .35; P.swT = .35; fx.push({ k: 'spin', x: P.x, y: P.y });
+    P.swing = .35; P.swT = .35; fx.push({ k: 'spin', x: P.x, y: P.y, c: sk.col, r: sk.r });
     near.forEach((x, i) => later(.08 + i * .03, () => hitMon(x, roll(atk() * sk.mul * bm(x), x.d.def))));
   } else if (sk.kind === 'multi') {
     const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
     if (!list.length) return no('대상이 없다.');
     P.swing = .3; P.swT = .35; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
-    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul * bm(x)); }));
+    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul * bm(x), 0, sk.col); }));
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
@@ -303,11 +307,11 @@ export function useSkill(id: string, quiet = false): boolean {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
-      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir }); hitMon(t, roll(atk() * sk.mul * bm(t), t.d.def), true); });
+      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir, c: sk.col }); hitMon(t, roll(atk() * sk.mul * bm(t), t.d.def), true); });
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
-      if (sk.kind === 'proj') shoot(m, sk.pk!, sk.mul, sk.slow);
+      if (sk.kind === 'proj') shoot(m, sk.pk!, sk.mul, sk.slow, sk.col);
       else {   // area: 대상 주변에 잠시 뒤 피해
         const cx = m.x, cy = m.y, st = id === 'meteor' || id === 'storm' ? 'meteor' : 'rain';   // 별똥 화살비는 화살비
         fx.push({ k: 'area', x: cx, y: cy, r: sk.r!, st }); hooks.sfx(st);
@@ -384,11 +388,24 @@ export function sell(i: number) {
   P.gold += sellVal(x); P.gear.splice(i, 1); hooks.msg(`${gn(x)} 판매 (+${sellVal(x)} 골드)`, '#e8c15a'); hooks.dirty(); save();
 }
 /** 27 강화 창: 주문서 하나를 쓰면 어떻게 되는지 */
+/** 73 쓸 수 있는 가장 높은 모습 */
+export const bestForm = () => [...FORMS].reverse().find(f => P.lv >= f.lv)?.id || '';
+/** 73 변신: 주문서 1장, FORM.time초. 변신 중 다른 모습을 고르면 남은 시간 그대로 모습만 바꿈 */
+export function transform(id: string): boolean {
+  const f = formOf(id); if (!f) { hooks.msg('Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
+  if (P.lv < f.lv) { hooks.msg(`${f.n}은(는) Lv ${f.lv}부터.`, '#a99fae'); return false; }
+  if ((P.bufs.form || 0) > 0) { P.form = id; hooks.msg(`${f.n}(으)로 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
+  if (!((P.inv.poly || 0) > 0)) { hooks.msg('변신 주문서가 없다.', '#a99fae'); return false; }
+  P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
+  hooks.msg(`${f.n}(으)로 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.dirty(); save(); return true;
+}
+/** 73 변신 풀기(남은 시간 버림) */
+export function untransform() { if (!((P.bufs.form || 0) > 0)) return; delete P.bufs.form; P.hp = Math.min(P.hp, maxHp()); hooks.msg('원래 모습으로 돌아왔다.', '#e0a0ff'); hooks.dirty(); save(); }
 export function enchInfo(id: string): { slot: 'wep' | 'arm'; e: number; p: number; fail: string } | null {
-  if (!['sw', 'sa', 'bsw', 'bsa'].includes(id)) return null;
+  if (!['sw', 'sa', 'bsw', 'bsa', 'gsw', 'gsa'].includes(id)) return null;
   const slot = id.endsWith('w') ? 'wep' : 'arm', it = P[slot]; if (!it) return { slot, e: -1, p: 0, fail: '' };
   const safe = it.e < (slot === 'wep' ? ENCH.safeW : ENCH.safeA);
-  return { slot, e: it.e, p: it.e >= MAX_E ? 0 : safe ? 1 : ENCH.p, fail: safe ? '' : id[0] === 'b' ? '−1' : '증발' };
+  return { slot, e: it.e, p: it.e >= MAX_E ? 0 : safe ? 1 : ENCH.p, fail: safe ? '' : id[0] === 'b' || id[0] === 'g' ? '−1' : '증발' };
 }
 export function engrave(): boolean {   // 24 직업 각인: 지금 무기에 직업 옵션
   const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; };
@@ -682,6 +699,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   elion: { k: 'starkn', d: minion('starkn', '불려 나온 별빛 기사'), say: '엘리온이 별빛 기사를 부른다!', c: '#fff0b0' },
   orden: { k: 'crowng', d: minion('crowng', '불려 나온 왕관 수호병'), say: '오르덴이 왕관 수호병을 부른다!', c: '#ffc890' },
   solen: { k: 'dawng', d: minion('dawng', '불려 나온 여명의 근위병'), say: '솔렌이 햇빛 속에서 근위병을 불러낸다!', c: '#ffd060' },
+  iseren: { k: 'gatek', d: minion('gatek', '불려 나온 관문의 기사'), say: '이세른이 관문을 두드려 기사들을 불러낸다!', c: '#d8f0e0' },
   noera: { k: 'apexk', d: minion('apexk', '불려 나온 정점의 기사'), say: '노에라가 빛의 실로 정점의 기사들을 엮어 낸다!', c: '#e0f0ff' },
   seraph: { k: 'halok', d: minion('halok', '불려 나온 고리의 수호기사'), say: '세라핀이 빛고리에서 수호기사를 불러낸다!', c: '#fff4c8' },
   riel: { k: 'dawnk', d: minion('dawnk', '불려 나온 새벽의 성기사'), say: '리엘이 종을 울려 성기사들을 부른다!', c: '#ffe8a8' },
@@ -692,7 +710,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0];
-  const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
+  const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
   const sm = SUMMON[m.key];
   if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
     // 살아 있는 소환수는 최대 minionMax, 죽은 소환수 자리는 다시 씀

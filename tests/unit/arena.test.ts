@@ -8,8 +8,8 @@ test('첨탑: 층 레벨 1층 4 · 10층 16 · 20층 28 · 30층 41, 보상 = �
   assert.deepEqual([1, 10, 20, 30].map(towerLv), [4, 16, 28, 41]);
   for (const f of [1, 15, 30]) assert.equal(towerGold(f), Math.round(huntGoldMin(towerLv(f)) * 2));
   const sc = Array.from({ length: TOWER.floors }, (_, i) => towerScroll(i + 1)).filter(Boolean);
-  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa', 'bsw', 'bsa', 'bsw', 'bsa'], '5층마다 무기·갑옷 번갈아, 35층부터 축복 주문서(18)');
-  assert.equal(towerLv(TOWER.floors), 66, '50층 = 적 Lv 66');
+  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa'], '5층마다 무기·갑옷 번갈아, 35층부터 축복(18), 51층부터는 10층마다(70)');
+  assert.equal(towerLv(TOWER.floors), 153, '120층 = 적 Lv 153 (70)');
 });
 
 test('균열: 처치 비율만큼 보상, 기준 이상이면 사냥 5분어치에서 멈춤', () => {
@@ -54,4 +54,29 @@ test('69 황혼 사냥터: 하루 30분, 처치 보상 2배 — 균열 하루 �
   const { DUSK, RIFT } = await import('../../src/data/balance.ts');
   assert.equal(DUSK.min, 30); assert.equal(DUSK.xp, 2); assert.equal(DUSK.gold, 2);
   assert.ok(DUSK.alive > RIFT.alive, '균열(4마리)보다 넓게 사냥');
+});
+
+test('71 별빛 주문서: 성공하면 +1 50% · +2 35% · +3 15%, 제작·레이드 상점에 있음', async () => {
+  const { ENCH, starRoll, SALV, RSHOP } = await import('../../src/data/balance.ts');
+  assert.deepEqual([0, .49, .5, .84, .85, .999].map(r => starRoll(r)), [1, 1, 2, 2, 3, 3]);
+  assert.ok(Math.abs(ENCH.star.reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  assert.ok(SALV.craft.gsw.dust > SALV.craft.bsw.dust && SALV.craft.gsa.gold > SALV.craft.bsa.gold, '축복보다 비쌈');
+  assert.ok(RSHOP.some(r => r.id === 'gsw') && RSHOP.some(r => r.id === 'gsa'));
+});
+
+test('72 마법인형: 레벨 순서 · 5단계 효과 · 단계마다 값이 오름', async () => {
+  const { DOLLS, DOLL, dollCost, dollBonus } = await import('../../src/data/balance.ts');
+  assert.deepEqual(DOLLS.map(d => d.lv), [20, 45, 70, 110]);
+  assert.deepEqual(dollBonus('ember', DOLL.max), { atk: .1, def: 0, hp: 0 });
+  assert.deepEqual(dollBonus('', 3), { atk: 0, def: 0, hp: 0 }); assert.deepEqual(dollBonus('frost', 0), { atk: 0, def: 0, hp: 0 });
+  for (let i = 0; i < DOLLS.length; i++) for (let l = 1; l < DOLL.max; l++) assert.ok(dollCost(i, l) > dollCost(i, l - 1));
+  assert.ok(dollCost(3, 0) > dollCost(0, 4), '높은 인형이 더 비쌈');
+});
+
+test('73 변신: 모습 5종 레벨 순서 · 몬스터가 있음 · 배율 범위', async () => {
+  const { FORMS, FORM, formOf } = await import('../../src/data/balance.ts');
+  const { MD } = await import('../../src/data/defs.ts');
+  assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117]); assert.equal(FORM.time, 1800);
+  for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= 1.2, `${f.id}.${k}`); }
+  assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
