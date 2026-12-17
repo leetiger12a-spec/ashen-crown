@@ -60,6 +60,21 @@ function gearValue0(x: Gear): number {
 export function gearText(x: Gear): string {
   return gearText0(x) + (IT[x.id].haste ? ' · 가속' : '') + (x.c ? (x.c >= 2 ? ' · 각인 II' : ' · 각인') : '');
 }
+/** 40 장비 비교: 장비 하나의 공격·방어·체력 수치 */
+export function gearNums(x: Gear) {
+  const it = IT[x.id], m = GRADE[x.g || 0].m;
+  if (it.k === 'wep') return { atk: Math.round(it.atk! * m + x.e * 2), def: 0, hp: 0 };
+  if (it.k === 'arm') return { atk: 0, def: +(it.def! * m + x.e * 1.5).toFixed(1), hp: 0 };
+  if (it.k === 'ring') return { atk: +(it.atk! * m).toFixed(1), def: 0, hp: 0 };
+  return { atk: 0, def: +((it.def || 0) * m).toFixed(1), hp: Math.round((it.hp || 0) * m) };
+}
+/** 40 착용 장비 대비 차이 글(HTML): 수치 ± 와 종합 판정(▲ 더 좋음·▼ 더 나쁨, 가속·각인 포함 gearValue 기준) */
+export function gearCompare(x: Gear, cur: Gear | null): string {
+  const a = gearNums(x), b = cur ? gearNums(cur) : { atk: 0, def: 0, hp: 0 };
+  const parts = (['atk', 'def', 'hp'] as const).map(k => { const d = +(a[k] - b[k]).toFixed(1); return d ? `${{ atk: '공격', def: '방어', hp: '체력' }[k]} ${d > 0 ? '+' : ''}${d}` : ''; }).filter(Boolean);
+  const va = gearValue(x), vb = cur ? gearValue(cur) : 0, up = va > vb + 1e-9, dn = va < vb - 1e-9;
+  return `<span style="color:${up ? '#8fe08f' : dn ? '#f08a8a' : '#c8bfa8'}">${up ? '▲' : dn ? '▼' : '='} 착용 대비 ${parts.join(' · ') || '같음'}</span>`;
+}
 function gearText0(x: Gear): string {
   const it = IT[x.id], m = GRADE[x.g || 0].m, r = (v: number) => +v.toFixed(1);
   if (it.k === 'wep') return `공격 +${Math.round(it.atk! * m + x.e * 2)}`;
