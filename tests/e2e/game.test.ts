@@ -935,6 +935,22 @@ test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · �
   await page.context().close();
 });
 
+test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +10% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('root'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('grass'); P.doll.cur = 'grass';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.grass, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
