@@ -1,5 +1,4 @@
 # 사냥 시뮬(tests/sim/sim.ts)을 GitHub 에서 돌린다. 이 환경(Duet)에는 브라우저 의존성이 없어 로컬 실행이 안 됨(61).
-# 12-17 62 원거리 조정 뒤 재측정(7차 6번)
 # variants: 줄마다 "이름|스킬=배율,스킬=배율" — content.ts 의 해당 스킬 mul 만 바꿔 빌드한 뒤 같은 사냥터를 잰다. base 는 그대로. bal.키=값 은 balance.ts 의 그 키 숫자를 바꿈.
 # 손으로 돌리기(main): Actions → Hunt sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
 name: Hunt sim
@@ -42,5 +41,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: sim
-        env: { ONLY: "${{ inputs.only || 'reefg,skygol,ashtr,brgol,islgol,ashgnt' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ inputs.min || '10' }}" }
+        env: { ONLY: "${{ inputs.only || 'reefg,skygol,ashtr,brgol' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ inputs.min || '15' }}" }
         run: node tests/sim/sim.ts 2>/dev/null | tee sim.txt && cat sim.txt >> "$GITHUB_STEP_SUMMARY"

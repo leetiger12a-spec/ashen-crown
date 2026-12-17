@@ -1,5 +1,4 @@
 # 보스 시뮬(tests/sim/boss.ts)을 GitHub 에서 돌린다(65). RAID=1 이면 주간 레이드판(제한 600초), BEACON=1 이면 봉화 보스판(68, 300초).
-# 12-17 78 레이드·16장 재측정
 # 손으로 돌리기(main): Actions → Boss sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
 name: Boss sim
 on:
@@ -33,9 +32,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: 보스 시뮬
         env:
-          ONLY: ${{ inputs.only || 'noera,iseren,kairen' }}
-          RAID: ${{ github.event_name == 'workflow_dispatch' && inputs.raid || '1' }}
-          BEACON: ${{ github.event_name == 'workflow_dispatch' && inputs.beacon || '' }}
+          ONLY: ${{ inputs.only || 'lich,halv,noera' }}
+          RAID: ${{ github.event_name == 'workflow_dispatch' && inputs.raid || '' }}
+          BEACON: ${{ github.event_name == 'workflow_dispatch' && inputs.beacon || '1' }}
           N: ${{ inputs.n || '3' }}
           CLASS: ${{ matrix.cls }}
         run: node tests/sim/boss.ts 2>/dev/null | tee boss.txt && cat boss.txt >> "$GITHUB_STEP_SUMMARY"
