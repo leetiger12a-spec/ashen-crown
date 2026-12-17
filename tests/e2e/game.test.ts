@@ -1315,3 +1315,24 @@ test('55 스킬 단축 6칸: 기본은 Lv 1~10 4개 + Lv 30 + Lv 90, 스킬 창�
   assert.deepEqual(r.fb, r.d0, '직업과 안 맞는 배치면 기본');
   assert.deepEqual(errs, []);
 });
+
+test('57 휴대폰 조작: 단추 44px 이상, 가로에서 창은 오른쪽 절반·퀘스트 카드 숨김, 다시 시작은 설정에, 세로 안내', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 95 }), true);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => {
+    const vis = (e: Element) => (e as HTMLElement).offsetParent && !(e as HTMLElement).hidden;
+    const small = [...document.querySelectorAll('.menu button,.qs,.zoom button,.sk,.atk')].filter(vis).map(e => e.getBoundingClientRect()).filter(r => Math.min(r.width, r.height) < 44).length;
+    (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 80));
+    const pr = document.getElementById('panel')!.getBoundingClientRect(), qv = getComputedStyle(document.getElementById('qCard')!).visibility;
+    const resetInBag = !!document.querySelector('#panel [data-a="reset"]');
+    (document.querySelector('[data-a="p"][data-v="sound"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 80));
+    const resetInSet = !!document.querySelector('#panel [data-a="reset"]');
+    return { small, left: pr.left, vw: innerWidth, qv, resetInBag, resetInSet };
+  });
+  assert.equal(r.small, 0, '44px 미만 단추 없음'); assert.ok(r.left > r.vw * .35, `창이 오른쪽 절반 ${r.left}/${r.vw}`);
+  assert.equal(r.qv, 'hidden', '창 열리면 퀘스트 카드 숨김'); assert.ok(!r.resetInBag && r.resetInSet, '다시 시작은 설정에만');
+  assert.deepEqual(errs, []); await page.context().close();
+  const p2 = await open(b, saveOf({ lv: 5 }), 'portrait'); await p2.page.waitForTimeout(300);
+  const hint = await p2.page.evaluate(() => getComputedStyle(document.getElementById('rotHint')!).display);
+  assert.equal(hint, 'block', '세로면 가로 안내'); await p2.page.context().close();
+});
