@@ -333,12 +333,12 @@ function renderPanel() {
     }).join('')}</div>`;
   }
   if (pmode === 'sound') {
-    const sl = (k: 'bgm' | 'sfx', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
+    const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100);
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li>
       <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li></ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
-      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}</ul>
+      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
@@ -463,7 +463,7 @@ panel.addEventListener('input', e => {
   const el = e.target as HTMLInputElement;
   if (el.dataset.opt) { P.opt.hp = +el.value / 100; (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value + '%'; return; }
   if (!el.dataset.vol) return;
-  A.setVol(el.dataset.vol as 'bgm' | 'sfx', +el.value / 100); (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value;
+  A.setVol(el.dataset.vol as 'bgm' | 'sfx' | 'amb', +el.value / 100); (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value;
   if (el.dataset.vol === 'sfx') A.sfx('coin');
 });
 // 브라우저 정책: 첫 터치·키 입력 뒤에만 소리를 켤 수 있다

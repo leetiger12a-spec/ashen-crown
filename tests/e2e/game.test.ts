@@ -1590,6 +1590,18 @@ test('79 성능 표시: 끄면 판 번호만 · 켜면 FPS·몬스터·그리기
   await page.context().close();
 });
 
+test('80 지역 배경 효과음: 소리를 켜고 불·물·동굴·바람 구역을 돌아도 오류 없음 · 음량 저장', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10 }));
+  await page.mouse.click(5, 5);
+  const r = await page.evaluate(async () => {
+    const { A } = (window as any).__game; A.unlock();
+    for (const z of [4, 6, 12, 13, 0]) { A.setZone(z); await new Promise(res => setTimeout(res, 700)); }
+    A.setVol('amb', .3); return { amb: JSON.parse(localStorage.getItem('ashen-crown-audio') || '{}').amb };
+  });
+  assert.equal(r.amb, .3); assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('50 9장 이후 보스 강타: 넓은 경고 원 → 안에 있으면 큰 피해, 자동 사냥은 원 밖으로 피한다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 140, wep: { id: 'sunb', e: 10, g: 2 }, arm: { id: 'sunp', e: 8, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {

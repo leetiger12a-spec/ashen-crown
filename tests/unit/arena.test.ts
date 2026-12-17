@@ -80,3 +80,11 @@ test('73 변신: 모습 7종 레벨 순서 · 몬스터가 있음 · 배율 범�
   for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= 1.2, `${f.id}.${k}`); }
   assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
+
+test('80 지역 배경 효과음: 구역마다 하나 · 종류는 6가지 · 마을은 마을 소리 · 물·불 구역', async () => {
+  const { AMB, AMB_NAMES, ambOf } = await import('../../src/audio/amb.ts');
+  const { ZN } = await import('../../src/data/defs.ts');
+  assert.equal(AMB.length, ZN.length, '구역 수와 같음');
+  for (const c of AMB) assert.ok(AMB_NAMES[c], c);
+  assert.equal(ambOf(0), 't'); assert.equal(ambOf(6), 'w'); assert.equal(ambOf(4), 'F'); assert.equal(ambOf(5), 'c'); assert.equal(ambOf(99), 'W');
+});

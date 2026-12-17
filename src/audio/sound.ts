@@ -1,9 +1,10 @@
 // 소리: CC0 녹음(타격·발소리·동전 등, docs/credits.md)을 먼저 쓰고, 없거나 못 불러오면 Web Audio 합성으로 대신한다. 배경음·몬스터 목소리는 합성
+import { ambOf } from './amb';
 const KEY = 'ashen-crown-audio';
-export const vol = { bgm: .45, sfx: .8 };
+export const vol = { bgm: .45, sfx: .8, amb: .6 };   // 80 amb: 지역 배경 효과음
 try { Object.assign(vol, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 기본값 */ }
 
-let ac: AudioContext | null = null, master!: GainNode, sfxG!: GainNode, bgmG!: GainNode, noiseBuf!: AudioBuffer, echo!: GainNode;
+let ac: AudioContext | null = null, master!: GainNode, sfxG!: GainNode, bgmG!: GainNode, noiseBuf!: AudioBuffer, echo!: GainNode, ambG!: GainNode;
 
 export function unlock() {
   if (!ac) {
@@ -14,6 +15,7 @@ export function unlock() {
     master = ac.createGain(); master.gain.value = .9; master.connect(comp);
     sfxG = ac.createGain(); sfxG.connect(master);
     bgmG = ac.createGain(); bgmG.connect(master);
+    ambG = ac.createGain(); ambG.connect(master);
     // 배경음 선율용 메아리
     const d = ac.createDelay(1); d.delayTime.value = .33; const fb = ac.createGain(); fb.gain.value = .32; const lp = ac.createBiquadFilter(); lp.frequency.value = 2200;
     echo = ac.createGain(); echo.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(bgmG);
@@ -22,8 +24,8 @@ export function unlock() {
   }
   if (ac.state === 'suspended') ac.resume().catch(() => { });
 }
-export function setVol(k: 'bgm' | 'sfx', v: number) { vol[k] = v; applyVol(); try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { /* 무시 */ } }
-function applyVol() { if (!ac) return; sfxG.gain.value = vol.sfx; bgmG.gain.value = vol.bgm * .55; }
+export function setVol(k: 'bgm' | 'sfx' | 'amb', v: number) { vol[k] = v; applyVol(); try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { /* 무시 */ } }
+function applyVol() { if (!ac) return; sfxG.gain.value = vol.sfx; bgmG.gain.value = vol.bgm * .55; ambG.gain.value = vol.amb; }
 export function pause(on: boolean) { if (!ac) return; if (on) ac.suspend().catch(() => { }); else ac.resume().catch(() => { }); }
 
 /* ---------- 기본 소리 ---------- */
@@ -197,7 +199,28 @@ function pad(md: Mood, deg: number, t: number, d: number) {
     os.connect(g); g.connect(lp); os.start(t); os.stop(t + d * 1.1);
   }
 }
+/* ---------- 80 지역 배경 효과음: 코드 합성(녹음 없음). 구역마다 바람·숲·물·불·동굴·마을 중 하나 ---------- */
+let ambT = 0;
+const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+function gust(g: number, lo: number, hi: number) { const up = Math.random() < .5; noise({ d: rnd(2.5, 4), g: rnd(g * .6, g), ft: 'lowpass', f: up ? lo : hi, f2: up ? hi : lo, q: .7, at: rnd(.9, 1.5), out: ambG }); }
+function chirp(t: number) { const f = rnd(2400, 4200), n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone({ f, f2: f * rnd(.75, 1.3), d: .07, type: 'sine', g: .03, at: .01, t: t + i * .1, out: ambG }); }
+function ambTick() {
+  if (!ac || ac.state !== 'running' || vol.amb <= 0 || boss) { if (ac) ambT = ac.currentTime + .1; return; }
+  if (ambT < ac.currentTime) ambT = ac.currentTime + .05;
+  const k = ambOf(area);
+  while (ambT < ac.currentTime + .5) {
+    const t = ambT - ac.currentTime, p = Math.random();
+    if (k === 'W') { if (p < .11) gust(.09, 260, 900); }
+    else if (k === 'f') { if (p < .05) gust(.04, 300, 800); else if (p < .1) chirp(t); }
+    else if (k === 't') { if (p < .03) gust(.03, 300, 700); else if (p < .07) chirp(t); }
+    else if (k === 'w') { if (p < .22) noise({ d: rnd(.6, 1.3), g: .045, f: rnd(400, 900), f2: rnd(300, 700), q: 2, at: .3, t, out: ambG }); else if (p < .27) tone({ f: rnd(500, 800), f2: rnd(1000, 1500), d: .05, type: 'sine', g: .025, t, out: ambG }); }
+    else if (k === 'F') { for (let i = 0; i < 3; i++) if (Math.random() < .17) noise({ d: rnd(.015, .04), g: rnd(.03, .07), ft: 'highpass', f: rnd(2500, 5000), t: t + Math.random() * .25, out: ambG }); if (p < .07) noise({ d: rnd(1.8, 3), g: .07, ft: 'lowpass', f: 220, f2: 140, at: .8, t, out: ambG }); }
+    else if (k === 'c') { if (p < .045) { const f = rnd(1400, 2300); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .04, t, out: ambG }); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .015, t: t + .28, out: ambG }); } else if (p < .1) noise({ d: rnd(2.5, 3.5), g: .05, ft: 'lowpass', f: 160, f2: 120, at: 1.2, t, out: ambG }); }
+    ambT += .25;
+  }
+}
 function schedule() {
+  ambTick();
   if (!ac || ac.state !== 'running' || vol.bgm <= 0) { if (ac) nextT = ac.currentTime + .1; return; }
   const md = MOODS[zone], spb = 60 / (md.bpm * (battle && zone ? 1.12 : 1));
   if (nextT < ac.currentTime) nextT = ac.currentTime + .05;
