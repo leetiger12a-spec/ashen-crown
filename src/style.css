@@ -263,7 +263,11 @@ li.got { opacity: .55 }
   .qs { width: max(44px, calc(var(--u) * 46px)); height: max(44px, calc(var(--u) * 46px)) }
   .zoom { flex-direction: row; align-self: flex-start }   /* 세로로 쌓으면 AUTO 를 덮음 → 가로 한 줄 */
   .zoom button { width: 44px; height: 44px; font-size: 18px }
-  .sk { width: max(44px, calc(var(--u) * 56px)); height: max(44px, calc(var(--u) * 56px)) }
+  .sk { width: max(44px, calc(var(--u) * 56px)); height: max(44px, calc(var(--u) * 56px)); --su: max(var(--u), .786) }
+  /* 63 단추는 44px 에서 멈추는데 자리는 --u 로 줄어 s1·s2 칸이 겹쳤음 → 자리도 44px 기준(--su)까지만 줄이고 s2 를 6 만큼 오른쪽으로 */
+  .sk.s0 { right: calc(var(--su) * 118px); bottom: calc(var(--su) * 4px) } .sk.s1 { right: calc(var(--su) * 108px); bottom: calc(var(--su) * 68px) }
+  .sk.s2 { right: calc(var(--su) * 52px); bottom: calc(var(--su) * 114px) } .sk.s3 { right: calc(var(--su) * -4px); bottom: calc(var(--su) * 124px) }
+  .sk.s4 { right: calc(var(--su) * 104px); bottom: calc(var(--su) * 170px) } .sk.s5 { right: calc(var(--su) * 40px); bottom: calc(var(--su) * 186px) }
 }
 /* 57 휴대폰 가로: 창을 오른쪽 절반으로(왼쪽에서 게임이 보임, 46 검토 3) */
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
