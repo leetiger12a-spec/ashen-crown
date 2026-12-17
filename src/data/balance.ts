@@ -44,6 +44,8 @@ export const OFFLINE = { ratio: .2, maxMin: 480 };
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
 /** 29 몬스터 도감: 종마다 처치 수 단계(일반·보스), 단계 보상 = 골드(몬스터 Lv × gold × 배율) + 물건 */
 export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [1, 4, 15] };
+/** 43 도감 구간 완성: 보스까지 한 구간의 모든 종이 ★1(1단계) / ★3 이면 보상. 골드 = 보스 레벨 × gold[단계], 주문서 무기·갑옷 1장씩(2단계는 축복) */
+export const DEXC = { gold: [600, 3000] };
 /** 30 장비 분해·제작: 잿가루 = 상점가 ÷ per × 등급 판매 배율, 축복 주문서 제작 = 잿가루 + 골드 */
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8 };   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수

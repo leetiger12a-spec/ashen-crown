@@ -164,17 +164,20 @@ function renderPanel() {
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p>
     <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
-    const ks = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), dr = G.dexReady();
+    const ks = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
-    <p class="st">종마다 처치 수 단계(일반 50·300·1500, 보스 1·5·20)를 채우면 보상. 소환수·도전 전장은 세지 않음 · 발견 ${ks.filter(k => P.dex[k]).length}/${ks.length}</p><ul>${ks.map(k => {
+    <p class="st">종마다 처치 수 단계(일반 50·300·1500, 보스 1·5·20)를 채우면 보상. 소환수·도전 전장은 세지 않음 · 발견 ${ks.filter(k => P.dex[k]).length}/${ks.length}</p>
+    <h3>구간 완성 (보스까지 모든 종 ★1 → ★3)</h3><ul>${G.dexChapters().map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
+      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small>${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `${g ? '2단계(전부 ★3)' : '1단계(전부 ★1)'}: ${G.rewardText(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
+    <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
       return row(seen ? d.col : '#555', seen ? `<b>${d.n}</b> <small>Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small>Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '');
     }).join('')}</ul>`;
   }
   else if (pmode === 'col') {
-    const b = S.colBonus(), dr = G.dexReady();
+    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
     ${COLS.map((c, ci) => {
@@ -321,6 +324,7 @@ function act(a: string, v?: string) {
   else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') S.salvage(+v!); else if (a === 'salvLow') S.salvageLow(); else if (a === 'craft') S.craft(v!);
   else if (a === 'dex') G.claimDex(v!);
+  else if (a === 'dexc') G.claimDexCh(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
   else if (a === 'petTog') PE.petToggle();

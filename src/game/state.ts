@@ -47,7 +47,7 @@ export const P = {
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
   dust: 0,   // 30 잿가루(장비 분해 재료)
-  dex: {} as Record<string, number>, dexG: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
+  dex: {} as Record<string, number>, dexG: {} as Record<string, number>, dexC: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
   elog: [] as { n: string; f: number; r: 'ok' | 'down' | 'gone'; b: boolean }[],   // 27 강화 기록(최근 것이 앞)
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
@@ -55,7 +55,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'hz', 'end2', 'end3', 'elog', 'dex', 'dexG', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'hz', 'end2', 'end3', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);

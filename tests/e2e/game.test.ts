@@ -1107,3 +1107,23 @@ test('41 사냥 기록판: 처치·경험치·골드·장비가 쌓이고 초기
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3 이면 2단계 보상', async () => {
+  const ks = ['jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'wyrm'], g1 = Object.fromEntries(ks.map(k => [k, 1]));
+  const { page, errs } = await open(b, saveOf({ lv: 30, dexG: { ...g1, imp: 0 }, inv: { sw: 0, sa: 0, bsw: 0, bsa: 0 } }));
+  const r = await page.evaluate((ks) => {
+    const { S, G } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .3; t += .05) S.update(.05);
+    const ch = G.dexChapters()[0], keys = ch.keys, b = ch.b, can0 = G.dexChCan(b, keys);
+    P.dexG.imp = 1; const can1 = G.dexChCan(b, keys), g0 = P.gold; G.claimDexCh(b);
+    const s1 = { gold: P.gold - g0, sw: P.inv.sw, sa: P.inv.sa, st: P.dexC[b], again: G.dexChCan(b, keys) };
+    for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
+    return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
+  }, ks);
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 11, '보스 11구간');
+  assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
+  assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
+  assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
