@@ -85,6 +85,16 @@ export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20
 /** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
 export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .5, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면(5분 안 격파) 증표 +tokFast
 /** 49 레이드 보상 상점: 레이드 증표로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
+/** 69 황혼 사냥터(시간제 특수 사냥터): 하루 min 분(나눠 써도 됨) 동안 도전 전장에 내 레벨 적이 alive 마리씩 계속 채워진다. 처치 경험치·골드 ×xp·×gold, 공격은 그대로 */
+export const DUSK = { min: 30, alive: 8, xp: 2, gold: 2, refill: 1.5 };
+/** 68 봉화 보스: 하루 정해진 시각(현지)에 봉화가 오르면 open 분 동안 도전 전장에 큰 보스가 나온다. 보스 = 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판. 시각마다 보상 1번 */
+export const BEACON = { hours: [12, 20, 22], open: 60, lv: 3, hp: 1.6, atk: 1.1, def: 1.05, sz: 1.3, time: 300, rewMin: 40, bs: 1, minLv: 40 };   // minLv: 모르반(Lv28)은 봉화판에서 근접 사망 → Lv40 이상 보스만
+/** 지금 봉화가 올라 있는지: 열린 시각의 키(YYYY-M-D-H)·남은 분, 닫혀 있으면 다음 시각 */
+export function beaconAt(d = new Date()) {
+  const h = d.getHours(), m = d.getMinutes(), at = BEACON.hours.find(x => h * 60 + m >= x * 60 && h * 60 + m < x * 60 + BEACON.open);
+  const next = BEACON.hours.find(x => x * 60 > h * 60 + m) ?? BEACON.hours[0];
+  return at === undefined ? { open: false, key: '', left: 0, next } : { open: true, key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${at}`, left: at * 60 + BEACON.open - (h * 60 + m), next };
+}
 export const RSHOP = [{ id: 'bsw', c: 2 }, { id: 'bsa', c: 2 }, { id: 'cpot', c: 1 }, { id: 'haste2', c: 1 }, { id: 'ring', c: 6, g: 2 }, { id: 'neck', c: 6, g: 2 }, { id: 'wep', c: 9, g: 2 }, { id: 'arm', c: 8, g: 2 }];   // 59 wep·arm: 레이드 보스 드롭표의 무기·갑옷
 /** 18 강화 최대치 */
 export const MSHIELD = .3;   // 마법사 마나 보호막: 받는 피해 중 마나로 대신 받는 몫

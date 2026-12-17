@@ -1070,6 +1070,49 @@ test('16 이야기 뒤: 이그나르까지 끝낸 저장본이 4장 퀘스트로
   await page.context().close();
 });
 
+test('69 황혼 사냥터: 하루 30분을 나눠 쓰고, 적 8마리·경험치 2배, 시간이 다 되면 나옴', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, inv: { red: 50 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    const left0 = AR.duskLeft(), ready0 = AR.duskReady(), ok = AR.enterDusk(), mode = AR.AR.mode;
+    for (let t = 0; t < 3; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const inst = S.mons.filter((m: any) => m.inst && !m.dead), alive = inst.length, xpMul = inst[0].d.xp / AR.scaled(inst[0].key, P.lv).xp;
+    const used1 = P.dusk.used; AR.leave(); const back = AR.AR.mode, left1 = AR.duskLeft();
+    P.dusk.used = 30 * 60 - 1.5; const ok2 = AR.enterDusk(); for (let t = 0; t < 2 && AR.AR.mode; t += .05) S.update(.05);
+    return { left0, ready0, ok, mode, alive, xpMul, used1, back, left1, ok2, end: AR.AR.mode, ready2: AR.duskReady(), name: inst[0].d.n };
+  });
+  assert.equal(r.left0, 1800); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'dusk', '입장');
+  assert.equal(r.alive, 8, '8마리 채움'); assert.ok(r.name.startsWith('황혼 '));
+  assert.equal(r.xpMul, 2, '경험치 2배');
+  assert.ok(r.used1 >= 2.9 && r.used1 < 3.5, `안에 있던 만큼만 씀 ${r.used1}`); assert.equal(r.back, ''); assert.ok(r.left1 > 1790, '나가도 남은 시간 그대로');
+  assert.ok(r.ok2 && r.end === '', '시간이 다 되면 나옴'); assert.equal(r.ready2, 0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('68 봉화 보스: 봉화 시각에만 보상, 내 레벨에 가장 가까운 보스 ×1.6, 봉화마다 1번', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 72, bossK: { halv: 1, aurel: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
+  await page.clock.setFixedTime(new Date(2026, 11, 17, 20, 5));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < 6; t += .05) S.update(.05);
+    const k = AR.beaconBoss(), ready0 = AR.beaconReady();
+    const ok = AR.enterBeacon(), mode = AR.AR.mode, boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === k), hp = boss?.mhp;
+    boss.hp = 1; P.tgt = boss; P.auto = true; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    const bsw = P.inv.bsw, bsa = P.inv.bsa, back = AR.AR.mode, ready1 = AR.beaconReady();
+    AR.enterBeacon(); const b2 = S.mons.find((m: any) => m.inst && !m.dead && m.key === k); b2.hp = 1; P.tgt = b2; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { k, ready0, ok, mode, hp, bsw, bsa, back, ready1, bsw2: P.inv.bsw, n: P.beacon.n, key: P.beacon.key };
+  });
+  await page.clock.setFixedTime(new Date(2026, 11, 17, 21, 30));
+  const c = await page.evaluate(() => { const { AR } = (window as any).__game; return { ready: AR.beaconReady(), enter: AR.enterBeacon() }; });
+  assert.equal(r.k, 'aurel', 'Lv 72 에 가장 가까운 보스'); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'beacon', '입장'); assert.equal(r.hp, 18000 * 1.6, '체력 1.6배');
+  assert.ok(r.back === '', '이기면 나옴'); assert.equal(r.bsw, 1); assert.equal(r.bsa, 1); assert.equal(r.ready1, 0);
+  assert.equal(r.bsw2, 1, '같은 봉화 두 번째는 보상 없음'); assert.equal(r.n, 1); assert.equal(r.key, '2026-12-17-20');
+  assert.deepEqual(c, { ready: 0, enter: false }, '봉화가 꺼지면 보상 도전 없음');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 축복 주문서 2장씩, 다음 주 초기화', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, bossK: { halv: 1, aurel: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
