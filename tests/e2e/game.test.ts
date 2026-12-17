@@ -1348,7 +1348,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 17, '보스 17구간(16장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 18, '보스 18구간(17장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1623,8 +1623,9 @@ test('89 날씨(3D 화면): 잿눈 설원(눈)·잿불 협곡(재)에 서 있어
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P, out: number[] = [];
     for (const z of [11, 4]) {
-      const m = S.mons.find((q: any) => !q.dead && q.d.z === z); if (!m) continue;
-      P.x = m.x + 2; P.y = m.y + 2; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1500)); out.push(P.zone);
+      const ms = S.mons.filter((q: any) => !q.dead && q.d.z === z).slice(0, 4); let zz = -1;
+      for (const m of ms) { P.x = m.x; P.y = m.y; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1500)); zz = P.zone; if (zz === z) break; }
+      out.push(zz);
     }
     return out;
   });
@@ -1643,8 +1644,8 @@ test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서
     for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const tok1 = P.raid.tok, bsw0 = P.inv.bsw, ok1 = AR.raidBuy(0), bsw1 = P.inv.bsw, tok2 = P.raid.tok;
     const ring = AR.rshopId('ring'), cp = AR.rshopId('cpot');
-    P.raid.tok = 6; const g0 = P.gear.length, ok2 = AR.raidBuy(4), got = P.gear.at(-1);
-    const fury0 = P.inv.fury || 0; P.raid.tok = 1; const ok3 = AR.raidBuy(2), fury1 = P.inv.fury || 0;
+    P.raid.tok = 6; const g0 = P.gear.length, ok2 = AR.raidBuy(6), got = P.gear.at(-1);
+    const fury0 = P.inv.fury || 0; P.raid.tok = 1; const ok3 = AR.raidBuy(4), fury1 = P.inv.fury || 0;
     return { tok0, no0, tok1, bsw0, ok1, bsw1, tok2, ring, cp, ok2, g: P.gear.length - g0, gid: got?.id, gg: got?.g, ok3, fury: fury1 - fury0, tok3: P.raid.tok };
   });
   assert.equal(r.tok0, 0, '예전 저장본 증표 0'); assert.equal(r.no0, false, '증표 없으면 못 산다');
