@@ -1519,6 +1519,30 @@ test('76 이세른까지 끝낸 저장본(Lv 170)은 16장 퀘스트로 이어�
   await page.context().close();
 });
 
+test('82 17장: 카이렌 공터 포털로 잿풀 골짜기에 들어가고, 베이라 30초 전투(뿌리 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿풀 골짜기로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'veyra'), all = ['sprtw', 'rootw', 'mossg', 'rootk', 'seedp'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'rootk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr, killed: q.dead };
+  });
+  assert.ok(r.inY >= 1040, `17장 도착 y=${r.inY}`); assert.equal(r.zone, 37);
+  assert.ok(r.all, '17장 몬스터 5종 배치'); assert.ok(r.hit, '베이라에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '뿌리 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('82 카이렌까지 끝낸 저장본(Lv 180)은 17장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 180, q: { i: 119, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '풀잎 위의 날개', `17장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('49 레이드 상점: 첫 주간 격파에 증표 3개, 증표로 주문서·보스 반지 구입, 예전 저장본도 증표 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, cls: 'knight', bossK: { halv: 1, aurel: 1 }, raid: { wk: '', done: false, n: 2 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
