@@ -976,7 +976,7 @@ test('14c 장비 가속·바람걸음·둔화: 장비 1단이면 물약 1단 거
 test('스킬 단추 아이콘: 기사도 data-id 가 붙는다(옛 버그)', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'knight', lv: 30 }));
   const ids = await page.evaluate(() => { (window as any).__game.hud(); return [...document.querySelectorAll<HTMLElement>('.sk')].map(e => e.dataset.id).join(','); });
-  assert.equal(ids, 'strike,charge,spin,heal,quake,kingblade');   // 55 단축 6칸
+  assert.equal(ids, 'strike,charge,spin,block,quake,kingblade');   // 55 단축 6칸 · 56 방패 막기
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1304,14 +1304,14 @@ test('55 스킬 단축 6칸: 기본은 Lv 1~10 4개 + Lv 30 + Lv 90, 스킬 창�
     (document.querySelector('[data-a="pick"][data-v="kingblade"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
     (document.querySelector('[data-a="bar"][data-v="0"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
     const d1 = [...S.bar()]; S.save(); const saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => (localStorage.getItem(k) || '').includes('"bar"'))!)!).bar;
-    S.setBar(5, 'heal'); const d2 = [...S.bar()]; P.mp = S.maxMp(); P.hp = 10; P.scd = {}; dispatchEvent(new KeyboardEvent('keydown', { key: '8' })); const used8 = (P.scd.heal || 0) > 0;
+    S.setBar(5, 'block'); const d2 = [...S.bar()]; P.mp = S.maxMp(); P.scd = {}; dispatchEvent(new KeyboardEvent('keydown', { key: '8' })); const used8 = (P.scd.block || 0) > 0;
     P.bar = ['nope']; const fb = [...S.bar()];
     return { d0, vis, d1, saved, used8, fb, d2 };
   });
-  assert.deepEqual(r.d0, ['strike', 'charge', 'spin', 'heal', 'quake', 'kingblade'], '기본 배치'); assert.equal(r.vis, 6, '화면 단추 6개');
-  assert.deepEqual(r.d1, ['kingblade', 'charge', 'spin', 'heal', 'quake', 'strike'], '1칸에 왕검 일섬 → 강타와 맞바꿈');
+  assert.deepEqual(r.d0, ['strike', 'charge', 'spin', 'block', 'quake', 'kingblade'], '기본 배치'); assert.equal(r.vis, 6, '화면 단추 6개');
+  assert.deepEqual(r.d1, ['kingblade', 'charge', 'spin', 'block', 'quake', 'strike'], '1칸에 왕검 일섬 → 강타와 맞바꿈');
   assert.deepEqual(r.saved, r.d1, '저장됨');
-  assert.deepEqual(r.d2, ['kingblade', 'charge', 'spin', 'strike', 'quake', 'heal'], '6칸에 치유 → 4칸 강타와 맞바꿈'); assert.ok(r.used8, '8 키 = 6번째 칸(치유)');
+  assert.deepEqual(r.d2, ['kingblade', 'charge', 'spin', 'strike', 'quake', 'block'], '6칸에 방패 막기 → 4칸 강타와 맞바꿈'); assert.ok(r.used8, '8 키 = 6번째 칸(방패 막기)');
   assert.deepEqual(r.fb, r.d0, '직업과 안 맞는 배치면 기본');
   assert.deepEqual(errs, []);
 });
