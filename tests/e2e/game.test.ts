@@ -1500,9 +1500,9 @@ test('76 16장: 이세른 공터 포털로 잿빛 왕관의 들에 들어가고,
   const r = await page.evaluate(() => {
     const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿빛 왕관의 들로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
-    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'kairen'), all = ['ashcr', 'crownw', 'ashgnt', 'crowng', 'ashsg'].every(k => S.mons.some((m: any) => m.key === k));
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'kairen'), all = ['ashcr', 'crownw', 'ashgnt', 'kaigd', 'ashsg'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
-    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'crowng'); }
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'kaigd'); }
     return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
   });
   assert.ok(r.inY >= 980, `16장 도착 y=${r.inY}`); assert.equal(r.zone, 35);
@@ -1574,6 +1574,18 @@ test('78 레이드 보스 고르기: 잡아 본 보스 중 고르면 그 보스�
   });
   assert.equal(r.k0, 'solen', '처음엔 가장 높은 보스'); assert.equal(r.bad, false, '못 잡은 보스'); assert.ok(r.ok && r.k1 === 'riel' && r.found, JSON.stringify(r));
   assert.equal(r.tok, 5, '320초 만에 잡으면 3+2'); assert.ok(r.done); assert.equal(r.svPick, 'riel');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('79 성능 표시: 끄면 판 번호만 · 켜면 FPS·몬스터·그리기 수 · 설정 단추로 켜고 끔 · 다시 열어도 유지', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 10 }));
+  const tag = () => page.evaluate(() => [...document.querySelectorAll('div')].map(d => d.textContent || '').find(t => /^3D( 미리보기)? v\d/.test(t)) || '');
+  await page.waitForTimeout(800); const off = await tag();
+  await page.evaluate(() => (window as any).__game.scene.setPerf(true)); await page.waitForTimeout(900); const on = await tag();
+  const ls = await page.evaluate(() => localStorage.getItem('ac3d.perf'));
+  await page.evaluate(() => (window as any).__game.scene.setPerf(false)); await page.waitForTimeout(900); const off2 = await tag();
+  assert.ok(/^3D v\d+$/.test(off), off); assert.ok(/FPS · 몬스터 \d+ · 그리기 \d+/.test(on), on); assert.equal(ls, '1'); assert.ok(!off2.includes('FPS'), off2);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

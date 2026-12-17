@@ -16,7 +16,7 @@ import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
-import { Q3D_KEY, Q3D_NAMES, readQ } from './render3d/parity3d';
+import { Q3D_KEY, Q3D_NAMES, readQ, PERF_KEY } from './render3d/parity3d';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
 
@@ -344,7 +344,8 @@ function renderPanel() {
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
-      <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>` : ''}</ul>
+      <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>
+      <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
   }
@@ -427,6 +428,7 @@ function act(a: string, v?: string) {
   else if (a === 'orefill') { P.opt.refill = P.opt.refill === false; S.save(); }
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
+  else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
   else if (a === 'oq3d') { const q = (readQ(localStorage) + 1) % 3, s3 = scene as unknown as { setQuality?: (q: number) => void }; if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }

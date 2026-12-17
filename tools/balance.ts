@@ -405,7 +405,7 @@ const BAND16: Band[] = [
   { a: 170, b: 172, k: 'ashcr', lv: 171, w: ['iserb', 6, 2], ar: ['isera', 5, 2], acc: [['ring17', 0, 2], ['neck17', 0, 2]] },
   { a: 172, b: 174, k: 'crownw', lv: 173, w: ['iserb', 7, 2], ar: ['isera', 6, 2], acc: [['ring18', 0, 1], ['neck18', 0, 1]] },
   { a: 174, b: 176, k: 'ashgnt', lv: 175, w: ['iserb', 7, 2], ar: ['isera', 6, 2], acc: [['ring18', 0, 1], ['neck18', 0, 1]] },
-  { a: 176, b: 178, k: 'crowng', lv: 177, w: ['iserb', 8, 2], ar: ['kaira', 4, 1], acc: [['ring18', 0, 1], ['neck18', 0, 1]] },
+  { a: 176, b: 178, k: 'kaigd', lv: 177, w: ['iserb', 8, 2], ar: ['kaira', 4, 1], acc: [['ring18', 0, 1], ['neck18', 0, 1]] },
   { a: 178, b: 180, k: 'ashsg', lv: 179, w: ['iserb', 8, 2], ar: ['kaira', 5, 2], acc: [['ring18', 0, 2], ['neck18', 0, 2]] },
 ];
 console.log('## 16장 레벨업 소요 (기사, 스킬 제외)\n');

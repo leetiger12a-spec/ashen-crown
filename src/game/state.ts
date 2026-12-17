@@ -701,7 +701,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   elion: { k: 'starkn', d: minion('starkn', '불려 나온 별빛 기사'), say: '엘리온이 별빛 기사를 부른다!', c: '#fff0b0' },
   orden: { k: 'crowng', d: minion('crowng', '불려 나온 왕관 수호병'), say: '오르덴이 왕관 수호병을 부른다!', c: '#ffc890' },
   solen: { k: 'dawng', d: minion('dawng', '불려 나온 여명의 근위병'), say: '솔렌이 햇빛 속에서 근위병을 불러낸다!', c: '#ffd060' },
-  kairen: { k: 'crowng', d: minion('crowng', '불려 나온 왕관 근위병'), say: '카이렌이 잿빛 왕관을 들어 근위병을 깨운다!', c: '#e8dcc0' },
+  kairen: { k: 'kaigd', d: minion('kaigd', '불려 나온 왕관 근위병'), say: '카이렌이 잿빛 왕관을 들어 근위병을 깨운다!', c: '#e8dcc0' },
   iseren: { k: 'gatek', d: minion('gatek', '불려 나온 관문의 기사'), say: '이세른이 관문을 두드려 기사들을 불러낸다!', c: '#d8f0e0' },
   noera: { k: 'apexk', d: minion('apexk', '불려 나온 정점의 기사'), say: '노에라가 빛의 실로 정점의 기사들을 엮어 낸다!', c: '#e0f0ff' },
   seraph: { k: 'halok', d: minion('halok', '불려 나온 고리의 수호기사'), say: '세라핀이 빛고리에서 수호기사를 불러낸다!', c: '#fff4c8' },

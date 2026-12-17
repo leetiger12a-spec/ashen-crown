@@ -80,7 +80,7 @@ const VOICE: Record<string, [number, number, number]> = {
   ashwg: [520, .4, .3], cinder: [300, .3, .45], husk: [80, .8, .5], crowng: [130, .7, .45], seer: [360, .3, .55], orden: [70, .6, 1],
   ashhd: [480, .4, .3], saltw: [280, .3, .45], reefg: [75, .8, .5], silkn: [125, .7, .45], keeper: [340, .3, .55], velas: [65, .6, 1],
   skyhk: [560, .4, .3], emberw: [320, .3, .45], skygol: [70, .8, .5], flamek: [120, .7, .45], pyrem: [380, .3, .55], ashara: [60, .6, 1], embrg: [600, .35, .3], dawnw: [340, .3, .45], ashtr: [60, .8, .55], dawnk: [130, .7, .45], choir: [420, .3, .55], riel: [70, .6, 1], lightb: [640, .35, .3], sunw: [360, .3, .45], brgol: [60, .8, .55], dawng: [140, .7, .45], sunpr: [440, .3, .55], solen: [80, .6, 1], halow: [680, .35, .3], mistw: [380, .3, .45], crgol: [55, .8, .55], halok: [150, .7, .45], halopr: [460, .3, .55], seraph: [90, .6, 1], cloudw: [700, .35, .3], ringw: [400, .3, .45], clgol: [52, .8, .55], apexk: [160, .7, .45], weaver: [480, .3, .55], noera: [100, .6, 1],
-  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], crowng: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1]
+  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], kaigd: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1]
 };
 function voice(mk: string, die: boolean) {
   const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }

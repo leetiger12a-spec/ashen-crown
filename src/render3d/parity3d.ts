@@ -16,6 +16,7 @@ export function envOf(zone: number, night: number): EnvP[] {
 
 /** 화질 단계: 0 높음(지금 그대로), 1 보통, 2 절약(약한 폰: 30 FPS·그림자 끔). 기기마다 따로(저장본과 무관) */
 export const Q3D_KEY = 'ac3d.q';
+export const PERF_KEY = 'ac3d.perf';   // 79 게임 안 성능 표시 켜기·끄기
 export const Q3D_NAMES = ['높음', '보통', '절약'] as const;
 export interface QSet { ratio: number; shadow: boolean; fpsCap: number; fx: number }
 export function qualityOf(q: number, dpr: number): QSet {

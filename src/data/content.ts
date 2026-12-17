@@ -292,7 +292,7 @@ export const QUESTS: QuestDef[] = [
   { n: '들을 나는 까마귀', k: 'kill', t: 'ashcr', c: 20, d: '잿빛 왕관의 들의 잿빛 들 까마귀 처치', r: { xp: 6270000, gear: { id: 'ring18', g: 0 } } },
   { n: '남은 그림자', k: 'kill', t: 'crownw', c: 15, d: '왕관 그림자 처치', r: { xp: 6780000, items: { sa: 3 } } },
   { n: '재로 된 거인', k: 'kill', t: 'ashgnt', c: 15, d: '재먼지 거인 처치', r: { xp: 7390000, items: { sw: 3 } } },
-  { n: '무덤을 지키는 자', k: 'kill', t: 'crowng', c: 15, d: '첫 왕관의 무덤의 첫 왕관의 근위병 처치', r: { xp: 8180000, gear: { id: 'kaira', g: 1 } } },
+  { n: '무덤을 지키는 자', k: 'kill', t: 'kaigd', c: 15, d: '첫 왕관의 무덤의 첫 왕관의 근위병 처치', r: { xp: 8180000, gear: { id: 'kaira', g: 1 } } },
   { n: '재에 적힌 이름', k: 'kill', t: 'ashsg', c: 15, d: '재를 읽는 현자 처치', r: { xp: 9020000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 왕관', k: 'kill', t: 'kairen', c: 1, d: '첫 왕관의 무덤의 첫 왕관을 쓴 자 카이렌 처치', r: { xp: 13050000, gear: { id: 'kairb', g: 2 } } },
 ];

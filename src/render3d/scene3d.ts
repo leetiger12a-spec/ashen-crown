@@ -19,7 +19,7 @@ import { Light3D } from './light3d';
 import { Props3D } from './props3d';
 import { buildTerrain } from './terrain3d';
 import { Deco3D } from './deco3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
@@ -111,7 +111,8 @@ export class Scene3D {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
     this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
-    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.app.ticker.onFps = f => { tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size}${this.q ? ` · 화질 ${Q3D_NAMES[this.q]}` : ''}`; }; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:12px sans-serif;color:#fffc;text-shadow:0 1px 2px #000'; this.over.append(tag); }
+    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.perf = globalThis.localStorage?.getItem(PERF_KEY) === '1';   // 79 성능 표시: 끄면 판 번호만, 켜면 FPS·몬스터·그리기 수·삼각형·JS 메모리
+      this.app.ticker.onFps = f => { if (!this.perf) { tag.textContent = `3D v${V3D}`; return; } const ri = this.r.info.render, mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size} · 그리기 ${ri.calls} · 삼각형 ${(ri.triangles / 1000).toFixed(0)}천${mem ? ` · 메모리 ${Math.round(mem.usedJSHeapSize / 1048576)}MB` : ''}${this.q ? ` · 화질 ${Q3D_NAMES[this.q]}` : ''}`; }; tag.style.cssText = 'position:absolute;left:6px;bottom:4px;font:12px sans-serif;color:#fffc;text-shadow:0 1px 2px #000'; this.over.append(tag); }
     // 순간이동·귀환 때 잠깐 어둡게(카메라가 지도를 가로질러 날지 않게)
     this.vign = document.createElement('div'); this.vign.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%);opacity:.55'; this.over.append(this.vign);   // 화면 가장자리 어둡게(2D 와 같게 밤엔 더 짙게)
     this.fade = document.createElement('div'); this.fade.style.cssText = 'position:absolute;inset:0;background:#000;opacity:0;transition:opacity .35s'; this.over.append(this.fade);
@@ -515,6 +516,8 @@ export class Scene3D {
   /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
   /** 용량·성능 측정(`npm run metrics`)용: 2D 의 덩어리 굽기 통계와 같은 모양. 3D 는 굽기가 없어 0, tex 는 GPU 질감 수 */
   chunkStat() { return { forced: 0, pending: 0, bakeMs: 0, tex: this.r?.info.memory.textures ?? 0, geo: this.r?.info.memory.geometries ?? 0 }; }
+  perf = false;
+  setPerf(on: boolean) { this.perf = on; globalThis.localStorage?.setItem(PERF_KEY, on ? '1' : '0'); }
   setQuality(q: number, save = true) {
     this.q = q; const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
