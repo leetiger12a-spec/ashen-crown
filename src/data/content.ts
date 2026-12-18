@@ -369,6 +369,11 @@ export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: 
   { c: 50, t: '첫 씨앗의 계승자', def: .01 },   // 93 (다음 10개-9 4번)
 ];
 export const achTier = (n: number) => { const on = ACH_TIER.filter(x => n >= x.c), s = (k: 'atk' | 'def' | 'hp') => on.reduce((a, x) => a + (x[k] || 0), 0); return { t: on.at(-1)?.t || '', atk: s('atk'), def: s('def'), hp: s('hp'), next: ACH_TIER.find(x => n < x.c) }; };
+/** 102 업적 창 분류 탭: 업적 종류(k)마다 하나. 'all' = 전체 */
+export const ACH_CATS = [['all', '전체'], ['grow', '성장'], ['hunt', '사냥'], ['cont', '콘텐츠'], ['col', '수집']] as const;
+export type AchCat = typeof ACH_CATS[number][0];
+const ACH_CAT_OF: Record<AchKey, Exclude<AchCat, 'all'>> = { lv: 'grow', maxE: 'grow', minE: 'grow', q: 'grow', kills: 'hunt', boss: 'hunt', lich: 'hunt', dun: 'cont', tower: 'cont', bty: 'cont', hard: 'cont', beacon: 'cont', dusk: 'cont', raid: 'cont', col: 'col', dexc: 'col', pet: 'col', bestG: 'col' };
+export const achCat = (a: AchDef) => ACH_CAT_OF[a.k];
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
   { id: 'k1000', n: '학살자 · 몬스터 1,000마리', k: 'kills', c: 1000, r: { gold: 3000, items: { sw: 1 } } },

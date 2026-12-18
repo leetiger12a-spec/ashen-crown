@@ -1949,6 +1949,21 @@ test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적
   await page.context().close();
 });
 
+test('102 업적 창 분류 탭: 전체·성장·사냥·콘텐츠·수집, 탭마다 그 종류만 보이고 받을 수 있는 수가 붙는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200 }));
+  await page.evaluate(() => { const P = (window as any).__game.S.P; P.tower.best = 150; P.dexC.wyrm = 1; });
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=ach]');
+  const n = async (v: string) => { await page.click(`button[data-a=acat][data-v=${v}]`); return page.evaluate(() => [...document.querySelectorAll('#panel li')].map(li => li.querySelector('b')!.textContent!)); };
+  const all = await n('all'), grow = await n('grow'), hunt = await n('hunt'), cont = await n('cont'), col = await n('col');
+  const r = await page.evaluate(() => ({ len: document.querySelectorAll('button[data-a=acat]').length, em: document.querySelector('button[data-a=acat][data-v=cont] em')?.textContent }));
+  assert.equal(r.len, 5, '분류 탭 5개');
+  assert.equal(grow.length + hunt.length + cont.length + col.length, all.length, `합 = 전체 ${all.length}`);
+  assert.ok(grow.length && hunt.length && cont.length && col.length, JSON.stringify([grow.length, hunt.length, cont.length, col.length]));
+  assert.ok(cont.some(t => t.includes('150')), '첨탑 150층은 콘텐츠'); assert.ok(Number(r.em) >= 1, `콘텐츠 받을 수 ${r.em}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('96 휴대폰 가로 화면: 도움말 탭 3개·스킬 창(동료·인형 칸)이 창 밖으로 넘치거나 서로 겹치지 않고, 미니맵 날씨 글자가 골드와 안 겹침', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 200, gold: 9e8, pet: { lv: 12, on: true }, doll: { lv: { leaf: 2, grass: 5 }, cur: 'leaf' } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));

@@ -80,6 +80,13 @@ test('40 장비 비교: 착용 대비 수치 차이와 ▲▼ 판정', () => {
   assert.match(gearCompare(better, null), /▲/, '빈 칸이면 무조건 좋음');
 });
 
+test('102 업적 분류: 모든 업적이 성장·사냥·콘텐츠·수집 중 하나', async () => {
+  const { ACH, ACH_CATS, achCat } = await import('../../src/data/content.ts');
+  const ids = ACH_CATS.map(c => c[0]).filter(c => c !== 'all');
+  for (const a of ACH) assert.ok(ids.includes(achCat(a)), a.id);
+  for (const c of ids) assert.ok(ACH.some(a => achCat(a) === c), c);
+});
+
 test('42 업적 단계: 칭호와 누적 보너스, 마지막 칭호까지 업적 수가 충분', () => {
   assert.equal(achTier(4).t, ''); assert.equal(achTier(5).t, '풋내기 모험가'); assert.equal(achTier(5).next?.c, 10);
   const all = achTier(ACH.length);

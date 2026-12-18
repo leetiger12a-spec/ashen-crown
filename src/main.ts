@@ -2,7 +2,7 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { GRADE, COLS, ATTEND, CLS, ACH, achTier, QUESTS, SETS, type ClsId } from './data/content';
+import { GRADE, COLS, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
 import { TOWER, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
@@ -39,7 +39,7 @@ function msg(t: string, c = '#e9e3da') {
 }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
-let pmode: string | null = null, tab = '', resetArm = false, dirty = true, zoneTimer = 0;
+let pmode: string | null = null, tab = '', acat: AchCat = 'all', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
@@ -337,7 +337,7 @@ function renderPanel() {
       <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
         return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}개${it ? '' : ' · 이 장비를 떨구는 보스부터'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
     }
-    else if (t === 'ach') h += `${achLine()}<ul>${[...ACH].sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
+    else if (t === 'ach') h += `${achLine()}<div class="tabs sub">${ACH_CATS.map(([v, n]) => { const r = ACH.filter(a => (v === 'all' || achCat(a) === v) && !P.ach.includes(a.id) && G.achVal(a) >= a.c).length; return `<button data-a="acat" data-v="${v}" class="${acat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div><ul>${ACH.filter(a => acat === 'all' || achCat(a) === acat).sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${G.rewardText(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul>`;
@@ -426,6 +426,7 @@ function act(a: string, v?: string) {
   else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
   else if (a === 'p') { if (pmode === v) closePanel(); else openPanel(v!); return; }
   else if (a === 'tab') tab = v!;
+  else if (a === 'acat') acat = v as AchCat;
   else if (a === 'hlr') S.hlReset();
   else if (a === 'close') { closePanel(); return; }
   else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
