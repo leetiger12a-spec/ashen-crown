@@ -1618,6 +1618,22 @@ test('84 3D 화면: 16장(잿빛 왕관의 들)·17장(잿풀 골짜기)에 들�
   await page.context().close();
 });
 
+test('94 시계 옆 날씨 글자: 비 구역은 "비/갬 m:ss", 눈 구역은 "눈"', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 80, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: Record<number, string> = {};
+    for (const z of [2, 11]) {
+      const ms = S.mons.filter((q: any) => !q.dead && q.d.z === z).slice(0, 4);
+      for (const m of ms) { P.x = m.x; P.y = m.y; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1200)); if (P.zone === z) break; }
+      out[P.zone] = document.getElementById('clock')!.textContent || '';
+    }
+    return out;
+  });
+  assert.match(r[2] ?? '', /· (비|갬) \d+:\d\d$/, JSON.stringify(r));
+  assert.match(r[11] ?? '', /· 눈$/, JSON.stringify(r));
+  assert.deepEqual(errs, []);
+});
+
 test('89 날씨(3D 화면): 잿눈 설원(눈)·잿불 협곡(재)에 서 있어도 3D 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, opt: { hp: .5, ret: false } }), false, '?3d');
   const r = await page.evaluate(async () => {
