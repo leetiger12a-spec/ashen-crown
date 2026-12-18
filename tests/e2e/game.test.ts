@@ -627,7 +627,7 @@ test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
   const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
   assert.equal(end3, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1348,7 +1348,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 19, '보스 19구간(18장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 20, '보스 20구간(19장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1852,6 +1852,30 @@ test('90 18장: 베이라 공터 포털로 첫 잎의 숲에 들어가고, 오�
   await page.context().close();
 });
 
+test('98 19장: 오르윈 공터 포털로 바람 잎 고원에 들어가고, 에일 30초 전투(바람 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 208, wep: { id: 'orwb', e: 8, g: 2 }, arm: { id: 'eila', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '바람 잎 고원으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'eil'), all = ['windw', 'galew', 'cliffg', 'windk', 'windpr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'windk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 1160, `19장 도착 y=${r.inY}`); assert.equal(r.zone, 41);
+  assert.ok(r.all, '19장 몬스터 5종 배치'); assert.ok(r.hit, '에일에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '바람 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('98 오르윈까지 끝낸 저장본(Lv 200)은 19장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, q: { i: 133, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '바람깃 사이로', `19장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('90 베이라까지 끝낸 저장본(Lv 190)은 18장 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 190, q: { i: 126, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
@@ -1896,6 +1920,22 @@ test('91 Lv 195 변신·인형(3D 화면): 씨앗 수호 기사 모습 체력 +1
   await page.context().close();
 });
 
+test('99 Lv 205 변신·인형(3D 화면): 바람 수호 기사 모습 체력 +13% · 바람 잎 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 208, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('wind'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('gust'); P.doll.cur = 'gust';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.gust, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.13) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적을 받을 수 있고, 업적 50개면 칭호 "첫 씨앗의 계승자"', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 200 }));
   const r = await page.evaluate(() => {
@@ -1905,6 +1945,53 @@ test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적
     return { got: ids.filter(id => P.ach.includes(id)), gold: P.gold - g0 };
   });
   assert.deepEqual(r.got, ['bc5', 'dk60', 'rd3', 'dx5', 't150'], JSON.stringify(r)); assert.ok(r.gold >= 1080000, `보상 골드 ${r.gold}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('102 업적 창 분류 탭: 전체·성장·사냥·콘텐츠·수집, 탭마다 그 종류만 보이고 받을 수 있는 수가 붙는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200 }));
+  await page.evaluate(() => { const P = (window as any).__game.S.P; P.tower.best = 150; P.dexC.wyrm = 1; });
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=ach]');
+  const n = async (v: string) => { await page.click(`button[data-a=acat][data-v=${v}]`); return page.evaluate(() => [...document.querySelectorAll('#panel li')].map(li => li.querySelector('b')!.textContent!)); };
+  const all = await n('all'), grow = await n('grow'), hunt = await n('hunt'), cont = await n('cont'), col = await n('col');
+  const r = await page.evaluate(() => ({ len: document.querySelectorAll('button[data-a=acat]').length, em: document.querySelector('button[data-a=acat][data-v=cont] em')?.textContent }));
+  assert.equal(r.len, 5, '분류 탭 5개');
+  assert.equal(grow.length + hunt.length + cont.length + col.length, all.length, `합 = 전체 ${all.length}`);
+  assert.ok(grow.length && hunt.length && cont.length && col.length, JSON.stringify([grow.length, hunt.length, cont.length, col.length]));
+  assert.ok(cont.some(t => t.includes('150')), '첨탑 150층은 콘텐츠'); assert.ok(Number(r.em) >= 1, `콘텐츠 받을 수 ${r.em}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('103 자동 백업 1칸: 저장하면 덮어쓰기 전 저장본이 백업, 되돌리면 맞바꿈, 설정 창에 되돌리기 칸', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120 }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.lv = 150; S.save(); const b1 = S.backupInfo(); P.lv = 160; S.save(); const b2 = S.backupInfo();
+    const ok = S.restoreBackup(), now = S.slotInfo(S.slot), b3 = S.backupInfo();
+    return { b1: b1?.lv, b2: b2?.lv, ok, now: now?.lv, b3: b3?.lv };
+  });
+  assert.deepEqual(r, { b1: 120, b2: 120, ok: true, now: 120, b3: 160 }, '30분 안에는 백업 그대로, 되돌리면 맞바꿈');
+  await page.click('button[data-v=sound]');
+  assert.ok(await page.locator('button[data-a=bak]').isEnabled(), '설정 창 되돌리기 버튼');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('104 첨탑 정상: 150층 첫 돌파 보상(한 번)·날짜·최고 기록, 다시 오르면 기록만 갱신, 첨탑 창에 표시', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, gold: 0, tower: { best: 149 }, inv: { red: 50, tpt: 2 } }));
+  const r = await page.evaluate(() => {
+    const { S, AR } = (window as any).__game, P = S.P;
+    const run = (f?: number) => { AR.enterTower(f); P.auto = true; for (let t = 0; t < 200 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); } };
+    run(); const g1 = P.gold, bsw1 = P.inv.bsw || 0, top = P.tower.top, rec1 = P.tower.rec;
+    run(150); return { g1, bsw1, top, rec1, best: P.tower.best, again: P.inv.bsw === bsw1, rec2: P.tower.rec };
+  });
+  assert.equal(r.best, 150); assert.ok(r.g1 >= 2000000, `정상 골드 ${r.g1}`); assert.ok(r.bsw1 >= 5, `축복 무기 ${r.bsw1}`);
+  assert.ok(r.top && r.rec1 > 0, JSON.stringify(r)); assert.ok(r.again, '두 번째는 주문서 없음'); assert.ok(r.rec2 <= r.rec1, '기록은 줄거나 그대로');
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
+  const txt = await page.locator('#panel').innerText();
+  assert.ok(txt.includes('정상 도달') && txt.includes('최고 기록'), '첨탑 창 기록 표시');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1928,5 +2015,30 @@ test('96 휴대폰 가로 화면: 도움말 탭 3개·스킬 창(동료·인형 
     assert.deepEqual(r.over, [], `${n} 넘침`); assert.equal(r.lapTab, 0, `${n} 탭 겹침`); assert.equal(r.lapLi, 0, `${n} 줄 겹침`); assert.equal(r.lapBtn, 0, `${n} 단추 겹침`); assert.ok(r.inView, `${n} 화면 안`);
   }
   assert.ok(mm.a <= mm.g + 1, `날씨 글자 ${mm.a} · 골드 ${mm.g}`);
+  assert.deepEqual(errs, []); await page.context().close();
+});
+
+test('105 휴대폰 세로 화면(돌린 화면): 도움말·스킬·업적 분류 탭·설정(백업 칸)·도전(첨탑) 창이 넘치거나 겹치지 않고, 시계와 골드가 안 겹침', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, gold: 9e8, pet: { lv: 12, on: true }, doll: { lv: { leaf: 2, grass: 5 }, cur: 'leaf' }, tower: { best: 150, top: '2026-12-18', rec: 95 } }), 'portrait');
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  const check = () => page.evaluate(() => {
+    const pn = document.getElementById('panel')!, pr = pn.getBoundingClientRect();
+    const over = [...pn.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return s.overflowX === 'visible' && (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 2 && (e as HTMLElement).clientWidth > 0; }).map(e => e.tagName + '.' + (e as HTMLElement).className).slice(0, 3);
+    const box = (q: string) => [...pn.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    const hit = (l: DOMRect[]) => l.flatMap((a, i) => l.slice(i + 1).filter(c => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)).length;
+    return { over, lapTab: hit(box('button[data-a=tab]')), lapLi: hit(box('li')), lapBtn: hit(box('button')), inView: pr.left >= -1 && pr.right <= innerWidth + 1 && pr.top >= -1, w: pr.width };
+  });
+  await page.click('button[data-a=p][data-v=help]'); const h0 = await check();
+  await page.click('#panel button[data-a=tab][data-v=cont]'); const h1 = await check();
+  await page.click('#panel button[data-a=tab][data-v=zone]'); const h2 = await check();
+  await page.click('button[data-a=p][data-v=skill]'); const sk = await check();
+  await page.click('button[data-a=p][data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=ach]'); const ac = await check();
+  await page.click('#panel button[data-a=tab][data-v=chal]'); const ch = await check();
+  await page.click('button[data-a=p][data-v=sound]'); const st = await check();
+  const mm = await page.evaluate(() => { const c = document.getElementById('clock')!; c.textContent = '해질녘 · 갬 1:05'; const a = c.getBoundingClientRect(), g = document.getElementById('hGold')!.getBoundingClientRect(); return { lap: a.left < g.right - 1 && g.left < a.right - 1 && a.top < g.bottom - 1 && g.top < a.bottom - 1, rot: document.documentElement.classList.contains('rot') }; });
+  for (const [n, r] of Object.entries({ h0, h1, h2, sk, ac, ch, st })) {
+    assert.deepEqual(r.over, [], `${n} 넘침`); assert.equal(r.lapTab, 0, `${n} 탭 겹침`); assert.equal(r.lapLi, 0, `${n} 줄 겹침`); assert.equal(r.lapBtn, 0, `${n} 단추 겹침`); assert.ok(r.inView, `${n} 화면 안`);
+  }
+  assert.ok(mm.rot, '돌린 화면'); assert.ok(!mm.lap, '시계·골드 겹침');
   assert.deepEqual(errs, []); await page.context().close();
 });

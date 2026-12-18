@@ -64,11 +64,11 @@ export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.6, wyrm: 1 } as Record<string, number>,
-  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.6, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1, eil: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
-  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen', 'veyra', 'orwin'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen', 'veyra', 'orwin', 'eil'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
@@ -79,6 +79,8 @@ export const BOSS = {
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
 export const TOWER = { floors: 150, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
+/** 104 첨탑 정상(마지막 층) 첫 돌파 보상(한 번) */
+export const TOWER_TOP = { gold: 2000000, bsw: 5, bsa: 5 };
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
 export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만
@@ -148,6 +150,7 @@ export const DOLLS = [
   { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
   { id: 'grass', n: '잿풀 인형', lv: 180, col: '#c8e8b0', atk: .03, def: .01, hp: .02 },        // 83 (다음 10개-8 2번)
   { id: 'leaf', n: '첫 잎 인형', lv: 195, col: '#d8f0c8', atk: .035, def: .015, hp: .02 },        // 91 (다음 10개-9 2번)
+  { id: 'gust', n: '바람 잎 인형', lv: 205, col: '#e0f4fc', atk: .04, def: .015, hp: .02 },        // 99 (다음 10개-10 2번)
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -164,6 +167,7 @@ export const FORMS = [
   { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1, as: 1.1, atk: 1.12, def: 1.1, hp: 1.12 },
   { id: 'root', n: '뿌리 기사 모습', mon: 'rootk', lv: 180, mv: 1.04, as: 1.12, atk: 1.14, def: 1.12, hp: 1.1 },   // 83 (다음 10개-8 2번)
   { id: 'seed', n: '씨앗 수호 기사 모습', mon: 'seedk', lv: 195, mv: 1.05, as: 1.14, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
+  { id: 'wind', n: '바람 수호 기사 모습', mon: 'windk', lv: 205, mv: 1.06, as: 1.15, atk: 1.18, def: 1.15, hp: 1.13 },   // 99 (다음 10개-10 2번)
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);

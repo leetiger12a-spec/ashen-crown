@@ -1,6 +1,6 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { TOWER, TOWER_TOP, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
@@ -54,7 +54,12 @@ function clearFloor() {
     hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 첨탑 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
   } else { const g = Math.round(towerGold(f) * TOWER.recl); P.gold += g; hooks.msg(`${f}층 다시 돌파 +${g.toLocaleString()} 골드`, '#e8d6a8'); }   // 70 다시 오르기 보상
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
-  if (f >= TOWER.floors) { hooks.msg('잿불 첨탑 정상에 섰다!', '#ffb070'); leave(); return; }
+  if (f >= TOWER.floors) {   // 104 정상: 첫 도달 보상(한 번) + 날짜·최고 기록(초)
+    const used = Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t), prev = P.tower.rec || 0, best = !prev || used < prev; if (best) P.tower.rec = used;
+    if (!P.tower.top) { P.tower.top = today(); P.gold += TOWER_TOP.gold; P.inv.bsw = (P.inv.bsw || 0) + TOWER_TOP.bsw; P.inv.bsa = (P.inv.bsa || 0) + TOWER_TOP.bsa; hooks.msg(`잿불 첨탑 정상에 섰다! 정상 보상 +${TOWER_TOP.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${TOWER_TOP.bsw}장 · ${IT.bsa.n} ${TOWER_TOP.bsa}장 · 기록 ${used}초`, '#ffb070'); }
+    else hooks.msg(`잿불 첨탑 정상 ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${P.tower.rec}초`}`, '#ffb070');
+    save(); leave(); return;
+  }
   AR.next = TOWER.next; hooks.dirty();
 }
 

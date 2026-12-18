@@ -139,6 +139,9 @@ export const COLS: ColDef[] = [
   // ---- 90 18장에서 추가
   { n: '첫 잎의 고리', req: [['ring20', 0], ['neck20', 0]], b: { atk: 21, hp: 370 } },
   { n: '씨앗의 맹세', req: [['orwb', 0], ['orwa', 0]], b: { atk: 38, def: 19, hp: 380 } },
+  // ---- 98 19장에서 추가
+  { n: '바람 잎 고리', req: [['ring21', 0], ['neck21', 0]], b: { atk: 22, hp: 390 } },
+  { n: '바람의 맹세', req: [['eilb', 0], ['eila', 0]], b: { atk: 40, def: 20, hp: 400 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -163,6 +166,7 @@ export const SETS: SetDef[] = [
   { id: 'kair', n: '첫 왕관', pieces: ['kairb', 'kaira', 'ring18', 'neck18'], b2: { atk: 36, def: 17, hp: 340 }, b4: { atk: 72, def: 35, hp: 700 } },
   { id: 'veyr', n: '첫 뿌리', pieces: ['veyb', 'veya', 'ring19', 'neck19'], b2: { atk: 38, def: 18, hp: 360 }, b4: { atk: 76, def: 37, hp: 740 } },
   { id: 'orw', n: '첫 씨앗', pieces: ['orwb', 'orwa', 'ring20', 'neck20'], b2: { atk: 40, def: 19, hp: 380 }, b4: { atk: 80, def: 39, hp: 780 } },
+  { id: 'eil', n: '첫 바람', pieces: ['eilb', 'eila', 'ring21', 'neck21'], b2: { atk: 42, def: 20, hp: 400 }, b4: { atk: 84, def: 41, hp: 820 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -319,6 +323,14 @@ export const QUESTS: QuestDef[] = [
   { n: '제단을 지키는 기사', k: 'kill', t: 'seedk', c: 15, d: '첫 씨앗의 제단의 씨앗 수호 기사 처치', r: { xp: 10260000, gear: { id: 'orwa', g: 1 } } },
   { n: '잎으로 엮은 기도', k: 'kill', t: 'leafpr', c: 15, d: '잎을 엮는 사제 처치', r: { xp: 11310000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 씨앗', k: 'kill', t: 'orwin', c: 1, d: '첫 씨앗의 제단의 첫 씨앗의 왕 오르윈 처치', r: { xp: 16370000, gear: { id: 'orwb', g: 2 } } },
+  // ---- 98 19장 바람 잎 고원 (6부 1막)
+  { n: '바람이 부는 곳', k: 'level', c: 200, d: '오르윈이 잠든 뒤, 첫 잎이 바람을 타고 제단 너머 고원으로 날아간다. 6부 「바람」 1막 시작. 레벨 200 달성 (오르윈 공터 동쪽 포털 "바람 잎 고원으로")', r: { items: { red: 200, blue: 190 } } },
+  { n: '바람깃 사이로', k: 'kill', t: 'windw', c: 20, d: '바람 잎 고원의 바람깃 정령 처치', r: { xp: 8800000, gear: { id: 'ring21', g: 0 } } },
+  { n: '돌개바람 속 그림자', k: 'kill', t: 'galew', c: 15, d: '돌개 그림자 처치', r: { xp: 9520000, items: { sa: 3 } } },
+  { n: '절벽을 걷는 거인', k: 'kill', t: 'cliffg', c: 15, d: '절벽 거인 처치', r: { xp: 10380000, items: { sw: 3 } } },
+  { n: '탑을 지키는 기사', k: 'kill', t: 'windk', c: 15, d: '첫 바람의 탑의 바람 수호 기사 처치', r: { xp: 11490000, gear: { id: 'eila', g: 1 } } },
+  { n: '바람을 부르는 노래', k: 'kill', t: 'windpr', c: 15, d: '바람을 부르는 사제 처치', r: { xp: 12670000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 바람', k: 'kill', t: 'eil', c: 1, d: '첫 바람의 탑의 첫 바람의 날개 에일 처치', r: { xp: 18330000, gear: { id: 'eilb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -357,6 +369,11 @@ export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: 
   { c: 50, t: '첫 씨앗의 계승자', def: .01 },   // 93 (다음 10개-9 4번)
 ];
 export const achTier = (n: number) => { const on = ACH_TIER.filter(x => n >= x.c), s = (k: 'atk' | 'def' | 'hp') => on.reduce((a, x) => a + (x[k] || 0), 0); return { t: on.at(-1)?.t || '', atk: s('atk'), def: s('def'), hp: s('hp'), next: ACH_TIER.find(x => n < x.c) }; };
+/** 102 업적 창 분류 탭: 업적 종류(k)마다 하나. 'all' = 전체 */
+export const ACH_CATS = [['all', '전체'], ['grow', '성장'], ['hunt', '사냥'], ['cont', '콘텐츠'], ['col', '수집']] as const;
+export type AchCat = typeof ACH_CATS[number][0];
+const ACH_CAT_OF: Record<AchKey, Exclude<AchCat, 'all'>> = { lv: 'grow', maxE: 'grow', minE: 'grow', q: 'grow', kills: 'hunt', boss: 'hunt', lich: 'hunt', dun: 'cont', tower: 'cont', bty: 'cont', hard: 'cont', beacon: 'cont', dusk: 'cont', raid: 'cont', col: 'col', dexc: 'col', pet: 'col', bestG: 'col' };
+export const achCat = (a: AchDef) => ACH_CAT_OF[a.k];
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
   { id: 'k1000', n: '학살자 · 몬스터 1,000마리', k: 'kills', c: 1000, r: { gold: 3000, items: { sw: 1 } } },
@@ -403,6 +420,7 @@ export const ACH: AchDef[] = [
   { id: 'l180', n: '첫 왕관을 본 자 · Lv 180', k: 'lv', c: 180, r: { gold: 1100000, items: { bsw: 12, bsa: 12 } } },
   { id: 'l190', n: '첫 뿌리를 만난 자 · Lv 190', k: 'lv', c: 190, r: { gold: 1200000, items: { bsw: 13, bsa: 13 } } },
   { id: 'l200', n: '첫 씨앗을 지킨 자 · Lv 200', k: 'lv', c: 200, r: { gold: 1300000, items: { bsw: 14, bsa: 14 } } },
+  { id: 'l210', n: '첫 바람을 만난 자 · Lv 210', k: 'lv', c: 210, r: { gold: 1400000, items: { bsw: 15, bsa: 15 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },
