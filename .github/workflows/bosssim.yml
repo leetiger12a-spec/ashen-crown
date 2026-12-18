@@ -7,6 +7,7 @@ on:
       only: { description: 'ONLY 보스(쉼표)', default: 'lich,halv,noera' }
       raid: { description: '1 = 레이드판, 빈칸 = 일반', default: '' }
       beacon: { description: '1 = 봉화 보스판(68)', default: '1' }
+      hard: { description: '1 = 하드 모드판(18), beacon·raid 는 빈칸으로', default: '' }
       n: { description: '조합마다 시행 횟수', default: '3' }
   push:
     branches: ['claude/**']
@@ -35,6 +36,7 @@ jobs:
           ONLY: ${{ inputs.only || 'lich,halv,noera' }}
           RAID: ${{ github.event_name == 'workflow_dispatch' && inputs.raid || '' }}
           BEACON: ${{ github.event_name == 'workflow_dispatch' && inputs.beacon || '1' }}
+          HARD: ${{ github.event_name == 'workflow_dispatch' && inputs.hard || '' }}
           N: ${{ inputs.n || '3' }}
           CLASS: ${{ matrix.cls }}
         run: node tests/sim/boss.ts 2>/dev/null | tee boss.txt && cat boss.txt >> "$GITHUB_STEP_SUMMARY"

@@ -9,8 +9,8 @@ const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate'
 // 14c 가속 A/B: HASTE=0(없음) · 1(1단 상시) · 2(1단+직업 2단 상시)
 const HST = +(process.env.HASTE || 0), bufsOf = (cls: string): Record<string, number> => HST ? { h1: 1e5, ...(HST > 1 ? { [IT[CPOT[cls]].buf!]: 1e5 } : {}) } : {};
 const RAIDM = !!process.env.RAID;   // RAID=1: 39 주간 레이드판으로 (제한 600초)
-const BEAM = !!process.env.BEACON;   // BEACON=1: 68 봉화 보스판으로 (제한 300초)
-const N = +(process.env.N || 3), LIMIT = RAIDM ? 600 : 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
+const BEAM = !!process.env.BEACON, HARDM = !!process.env.HARD;   // HARD=1: 18 보스 하드 모드판으로 (제한 360초, 101)   // BEACON=1: 68 봉화 보스판으로 (제한 300초)
+const N = +(process.env.N || 3), LIMIT = RAIDM ? 600 : HARDM ? 360 : 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; t: number; pots: number; deaths: number; kills: number; errs: number; src: string; minHp: string }[] = [];
@@ -18,9 +18,9 @@ try {
   for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) {   // CLASS=lord: 일부 직업만
     const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0, rageLow = 0; const MH: number[] = [];
     for (let i = 0; i < N; i++) {
-      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, bufs: bufsOf(cls), ...(RAIDM || BEAM ? { bossK: { [k]: 1 } } : {}) }));
-      const r = await page.evaluate(async ([k, LIMIT, RAIDM, BEAM]) => {
-        const { S, AR } = (window as any).__game, P = S.P; if (RAIDM) AR.enterRaid(); if (BEAM) AR.enterBeacon(true); const boss = S.mons.find((m: any) => m.key === k && (!(RAIDM || BEAM) || m.inst));
+      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, bufs: bufsOf(cls), ...(RAIDM || BEAM || HARDM ? { bossK: { [k]: 1 } } : {}) }));
+      const r = await page.evaluate(async ([k, LIMIT, RAIDM, BEAM, HARDM]) => {
+        const { S, AR } = (window as any).__game, P = S.P; if (RAIDM) AR.enterRaid(); if (BEAM) AR.enterBeacon(true); if (HARDM) AR.enterHard(k); const boss = S.mons.find((m: any) => m.key === k && (!(RAIDM || BEAM || HARDM) || m.inst));
         P.x = boss.x - 3; P.y = boss.y + 3; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true; P.tgt = boss;
         const red0 = P.inv.red, tr: string[] = []; let t = 0, dead = false, minHp = 1, minRage = false; for (const k2 in S.dmgStat) delete S.dmgStat[k2];
         for (; t < (LIMIT as number); t += .05) {
@@ -33,7 +33,7 @@ try {
         }
         const tot = Object.values(S.dmgStat as Record<string, number>).reduce((a, b) => a + b, 0) || 1;
         return { minHp, minRage, tot, tr: dead ? tr.slice(-25) : [], t, pots: red0 - P.inv.red, dead, kill: boss.dead, src: Object.fromEntries(Object.entries(S.dmgStat as Record<string, number>).map(([k2, v]) => [k2, v / tot])) as Record<string, number> };
-      }, [k, LIMIT, RAIDM, BEAM] as const);
+      }, [k, LIMIT, RAIDM, BEAM, HARDM] as const);
       if (process.env.DPS) console.error(cls, k, 'taken/s', Math.round(r.tot / r.t), 't', Math.round(r.t), 'pots', r.pots, r.dead ? 'DEAD' : '');
       if (process.env.TRACE && r.tr.length) console.error(cls, k, '\n' + r.tr.join('\n'));
       T.push(r.t); Pt.push(r.pots); for (const [k2, v] of Object.entries(r.src)) SRC[k2] = (SRC[k2] || 0) + v / N; deaths += +r.dead; MH.push(r.minHp); rageLow += +r.minRage; kills += +r.kill; errsN += errs.length;
