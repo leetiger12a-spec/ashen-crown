@@ -142,6 +142,9 @@ export const COLS: ColDef[] = [
   // ---- 98 19장에서 추가
   { n: '바람 잎 고리', req: [['ring21', 0], ['neck21', 0]], b: { atk: 22, hp: 390 } },
   { n: '바람의 맹세', req: [['eilb', 0], ['eila', 0]], b: { atk: 40, def: 20, hp: 400 } },
+  // ---- 107 20장에서 추가
+  { n: '폭풍 깃 고리', req: [['ring22', 0], ['neck22', 0]], b: { atk: 23, hp: 410 } },
+  { n: '폭풍의 맹세', req: [['tesb', 0], ['tesa', 0]], b: { atk: 42, def: 21, hp: 420 } },
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -172,6 +175,7 @@ export const SETS: SetDef[] = [
   { id: 'veyr', n: '첫 뿌리', pieces: ['veyb', 'veya', 'ring19', 'neck19'], b2: { atk: 38, def: 18, hp: 360 }, b4: { atk: 76, def: 37, hp: 740 } },
   { id: 'orw', n: '첫 씨앗', pieces: ['orwb', 'orwa', 'ring20', 'neck20'], b2: { atk: 40, def: 19, hp: 380 }, b4: { atk: 80, def: 39, hp: 780 } },
   { id: 'eil', n: '첫 바람', pieces: ['eilb', 'eila', 'ring21', 'neck21'], b2: { atk: 42, def: 20, hp: 400 }, b4: { atk: 84, def: 41, hp: 820 } },
+  { id: 'tes', n: '첫 폭풍', pieces: ['tesb', 'tesa', 'ring22', 'neck22'], b2: { atk: 44, def: 21, hp: 420 }, b4: { atk: 88, def: 43, hp: 860 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -336,6 +340,14 @@ export const QUESTS: QuestDef[] = [
   { n: '탑을 지키는 기사', k: 'kill', t: 'windk', c: 15, d: '첫 바람의 탑의 바람 수호 기사 처치', r: { xp: 11490000, gear: { id: 'eila', g: 1 } } },
   { n: '바람을 부르는 노래', k: 'kill', t: 'windpr', c: 15, d: '바람을 부르는 사제 처치', r: { xp: 12670000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 바람', k: 'kill', t: 'eil', c: 1, d: '첫 바람의 탑의 첫 바람의 날개 에일 처치', r: { xp: 18330000, gear: { id: 'eilb', g: 2 } } },
+  // ---- 107 20장 구름 바람 협곡 (6부 2막)
+  { n: '폭풍이 이는 곳', k: 'level', c: 210, d: '에일이 흩어진 자리에서 바람이 모여 먹구름이 된다. 6부 「바람」 2막 시작. 레벨 210 달성 (에일 공터 동쪽 포털 "구름 바람 협곡으로")', r: { items: { red: 210, blue: 200 } } },
+  { n: '폭풍 깃 사이로', k: 'kill', t: 'stormw', c: 20, d: '구름 바람 협곡의 폭풍 깃 정령 처치', r: { xp: 9680000, gear: { id: 'ring22', g: 0 } } },
+  { n: '소나기 속 그림자', k: 'kill', t: 'squallw', c: 15, d: '소나기 그림자 처치', r: { xp: 10470000, items: { sa: 3 } } },
+  { n: '협곡을 막는 거인', k: 'kill', t: 'canyg', c: 15, d: '협곡 바위 거인 처치', r: { xp: 11420000, items: { sw: 3 } } },
+  { n: '둥지를 지키는 기사', k: 'kill', t: 'gustk', c: 15, d: '첫 폭풍의 둥지의 폭풍 수호 기사 처치', r: { xp: 12640000, gear: { id: 'tesa', g: 1 } } },
+  { n: '돌풍을 엮는 노래', k: 'kill', t: 'gustpr', c: 15, d: '돌풍을 엮는 사제 처치', r: { xp: 13940000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 폭풍', k: 'kill', t: 'tesra', c: 1, d: '첫 폭풍의 둥지의 첫 폭풍의 눈 테스라 처치', r: { xp: 20160000, gear: { id: 'tesb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -426,6 +438,7 @@ export const ACH: AchDef[] = [
   { id: 'l190', n: '첫 뿌리를 만난 자 · Lv 190', k: 'lv', c: 190, r: { gold: 1200000, items: { bsw: 13, bsa: 13 } } },
   { id: 'l200', n: '첫 씨앗을 지킨 자 · Lv 200', k: 'lv', c: 200, r: { gold: 1300000, items: { bsw: 14, bsa: 14 } } },
   { id: 'l210', n: '첫 바람을 만난 자 · Lv 210', k: 'lv', c: 210, r: { gold: 1400000, items: { bsw: 15, bsa: 15 } } },
+  { id: 'l220', n: '첫 폭풍을 만난 자 · Lv 220', k: 'lv', c: 220, r: { gold: 1500000, items: { bsw: 16, bsa: 16 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },
