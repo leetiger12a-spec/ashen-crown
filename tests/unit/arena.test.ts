@@ -64,19 +64,19 @@ test('71 별빛 주문서: 성공하면 +1 50% · +2 35% · +3 15%, 제작·레�
   assert.ok(RSHOP.some(r => r.id === 'gsw') && RSHOP.some(r => r.id === 'gsa'));
 });
 
-test('72·77·83·91 마법인형: 레벨 순서 · 5단계 효과 · 단계마다 값이 오름', async () => {
+test('72·77·83·91·99 마법인형: 레벨 순서 · 5단계 효과 · 단계마다 값이 오름', async () => {
   const { DOLLS, DOLL, dollCost, dollBonus } = await import('../../src/data/balance.ts');
-  assert.deepEqual(DOLLS.map(d => d.lv), [20, 45, 70, 110, 140, 165, 180, 195]);
+  assert.deepEqual(DOLLS.map(d => d.lv), [20, 45, 70, 110, 140, 165, 180, 195, 205]);
   assert.deepEqual(dollBonus('ember', DOLL.max), { atk: .1, def: 0, hp: 0 });
   assert.deepEqual(dollBonus('', 3), { atk: 0, def: 0, hp: 0 }); assert.deepEqual(dollBonus('frost', 0), { atk: 0, def: 0, hp: 0 });
   for (let i = 0; i < DOLLS.length; i++) for (let l = 1; l < DOLL.max; l++) assert.ok(dollCost(i, l) > dollCost(i, l - 1));
   assert.ok(dollCost(3, 0) > dollCost(0, 4), '높은 인형이 더 비쌈');
 });
 
-test('73 변신: 모습 9종 레벨 순서 · 몬스터가 있음 · 배율 범위', async () => {
+test('73 변신: 모습 10종 레벨 순서 · 몬스터가 있음 · 배율 범위', async () => {
   const { FORMS, FORM, formOf } = await import('../../src/data/balance.ts');
   const { MD } = await import('../../src/data/defs.ts');
-  assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117, 140, 165, 180, 195]); assert.equal(FORM.time, 1800);
+  assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117, 140, 165, 180, 195, 205]); assert.equal(FORM.time, 1800);
   for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= 1.2, `${f.id}.${k}`); }
   assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
