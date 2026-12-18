@@ -486,7 +486,7 @@ test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end2 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 500000, true); assert.equal(r1.bsw, 3);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('왕관 너머'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('왕관 너머'), null, { timeout: 15000, polling: 250 });
   const end2 = await page.evaluate(() => (window as any).__game.S.P.end2);
   assert.equal(end2, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1500,7 +1500,7 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end5 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1200000, true); assert.ok(r1.bsw >= 6, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('빛고리」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('빛고리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end5 = await page.evaluate(() => (window as any).__game.S.P.end5);
   assert.equal(end5, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1544,7 +1544,7 @@ test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end6 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1300000, true); assert.ok(r1.bsw >= 7, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end6 = await page.evaluate(() => (window as any).__game.S.P.end6);
   assert.equal(end6, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1949,7 +1949,7 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end7 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1400000, true); assert.ok(r1.bsw >= 8, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end7 = await page.evaluate(() => (window as any).__game.S.P.end7);
   assert.equal(end7, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
