@@ -1892,3 +1892,25 @@ test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('96 휴대폰 가로 화면: 도움말 탭 3개·스킬 창(동료·인형 칸)이 창 밖으로 넘치거나 서로 겹치지 않고, 미니맵 날씨 글자가 골드와 안 겹침', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, gold: 9e8, pet: { lv: 12, on: true }, doll: { lv: { leaf: 2, grass: 5 }, cur: 'leaf' } }), true);
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  const check = () => page.evaluate(() => {
+    const pn = document.getElementById('panel')!, pr = pn.getBoundingClientRect();
+    const over = [...pn.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return s.overflowX === 'visible' && (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 2 && (e as HTMLElement).clientWidth > 0; }).map(e => e.tagName + '.' + (e as HTMLElement).className).slice(0, 3);
+    const box = (q: string) => [...pn.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+    const hit = (l: DOMRect[]) => l.flatMap((a, i) => l.slice(i + 1).filter(c => a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1)).length;
+    return { over, lapTab: hit(box('button[data-a=tab]')), lapLi: hit(box('li')), lapBtn: hit(box('button')), inView: pr.left >= -1 && pr.right <= innerWidth + 1 && pr.top >= -1, w: pr.width };
+  });
+  await page.click('button[data-a=p][data-v=help]'); const h0 = await check();
+  await page.click('#panel button[data-a=tab][data-v=cont]'); const h1 = await check();
+  await page.click('#panel button[data-a=tab][data-v=zone]'); const h2 = await check();
+  await page.click('button[data-a=p][data-v=skill]'); const sk = await check();
+  const mm = await page.evaluate(() => { const c = document.getElementById('clock')!; c.textContent = '해질녘 · 갬 1:05'; const a = c.getBoundingClientRect(), g = document.getElementById('hGold')!.getBoundingClientRect(); return { a: a.right, g: g.left }; });
+  for (const [n, r] of Object.entries({ h0, h1, h2, sk })) {
+    assert.deepEqual(r.over, [], `${n} 넘침`); assert.equal(r.lapTab, 0, `${n} 탭 겹침`); assert.equal(r.lapLi, 0, `${n} 줄 겹침`); assert.equal(r.lapBtn, 0, `${n} 단추 겹침`); assert.ok(r.inView, `${n} 화면 안`);
+  }
+  assert.ok(mm.a <= mm.g + 1, `날씨 글자 ${mm.a} · 골드 ${mm.g}`);
+  assert.deepEqual(errs, []); await page.context().close();
+});
