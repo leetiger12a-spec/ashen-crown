@@ -1348,7 +1348,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 19, '보스 19구간(18장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 20, '보스 20구간(19장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1848,6 +1848,30 @@ test('90 18장: 베이라 공터 포털로 첫 잎의 숲에 들어가고, 오�
   });
   assert.ok(r.inY >= 1100, `18장 도착 y=${r.inY}`); assert.equal(r.zone, 39);
   assert.ok(r.all, '18장 몬스터 5종 배치'); assert.ok(r.hit, '오르윈에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '씨앗 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('98 19장: 오르윈 공터 포털로 바람 잎 고원에 들어가고, 에일 30초 전투(바람 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 208, wep: { id: 'orwb', e: 8, g: 2 }, arm: { id: 'eila', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '바람 잎 고원으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'eil'), all = ['windw', 'galew', 'cliffg', 'windk', 'windpr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'windk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 1160, `19장 도착 y=${r.inY}`); assert.equal(r.zone, 41);
+  assert.ok(r.all, '19장 몬스터 5종 배치'); assert.ok(r.hit, '에일에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '바람 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('98 오르윈까지 끝낸 저장본(Lv 200)은 19장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, q: { i: 133, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '바람깃 사이로', `19장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

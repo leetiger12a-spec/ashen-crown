@@ -1,6 +1,6 @@
 # 사냥 시뮬(tests/sim/sim.ts)을 GitHub 에서 돌린다. 이 환경(Duet)에는 브라우저 의존성이 없어 로컬 실행이 안 됨(61).
 # variants: 줄마다 "이름|스킬=배율,스킬=배율" — content.ts 의 해당 스킬 mul 만 바꿔 빌드한 뒤 같은 사냥터를 잰다. base 는 그대로. bal.키=값 은 balance.ts 의 그 키 숫자를 바꿈.
-# 95 주 1회 자동(월요일 02:00 KST)과 이 파일 푸시 때: 최근 3개 장 대표 사냥터(ashgnt,mossg,barkg) 5분씩, 결과는 실행 요약에만 남김(다음 10개-9 7번).
+# 95 주 1회 자동(월요일 02:00 KST)과 이 파일 푸시 때: 최근 3개 장 대표 사냥터(mossg,barkg,cliffg) 5분씩, 결과는 실행 요약에만 남김(다음 10개-9 7번).
 # 손으로 돌리기(main): Actions → Hunt sim → Run workflow. 작업 브랜치에서는 이 파일을 고쳐 푸시하면 돈다.
 name: Hunt sim
 on:
@@ -44,5 +44,5 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: sim
-        env: { ONLY: "${{ github.event_name != 'workflow_dispatch' && 'ashgnt,mossg,barkg' || inputs.only || 'reefg,skygol,ashtr,brgol' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ github.event_name != 'workflow_dispatch' && '5' || inputs.min || '15' }}" }
+        env: { ONLY: "${{ github.event_name != 'workflow_dispatch' && 'mossg,barkg,cliffg' || inputs.only || 'reefg,skygol,ashtr,brgol' }}", PORT: '4199', CLASS: '${{ matrix.cls }}', MIN: "${{ github.event_name != 'workflow_dispatch' && '5' || inputs.min || '15' }}" }
         run: node tests/sim/sim.ts 2>/dev/null | tee sim.txt && cat sim.txt >> "$GITHUB_STEP_SUMMARY"
