@@ -422,5 +422,21 @@
   "neck21": [
     "neck",
     "#d8f0c8"
+  ],
+  "tesb": [
+    "wep",
+    "#e0f4fc"
+  ],
+  "tesa": [
+    "arm",
+    "#d0e8f4"
+  ],
+  "ring22": [
+    "ring",
+    "#e0f4fc"
+  ],
+  "neck22": [
+    "neck",
+    "#e0f4fc"
   ]
 }
