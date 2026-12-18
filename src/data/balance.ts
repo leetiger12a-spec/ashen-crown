@@ -79,6 +79,8 @@ export const BOSS = {
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
 export const TOWER = { floors: 150, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
+/** 104 첨탑 정상(마지막 층) 첫 돌파 보상(한 번) */
+export const TOWER_TOP = { gold: 2000000, bsw: 5, bsa: 5 };
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
 export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만

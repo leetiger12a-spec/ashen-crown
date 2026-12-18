@@ -40,7 +40,8 @@ export const P = {
   att: { day: 0, date: '' }, ts: 0, kills: 0,
   opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
-  tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
+  tower: { best: 0, top: '', rec: 0 },   // 104 top: 정상 첫 도달 날짜, rec: 정상 층 최고 기록(초)
+  rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
   raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
