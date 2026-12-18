@@ -692,7 +692,7 @@ function mvToward(m: Mon, tx: number, ty: number, s: number) {
 }
 // 보스 전용: 장판(바닥 경고 후 폭발), 모르반은 번갈아 구울 소환, 체력 30% 아래면 격노
 // 보스가 불러내는 약화 구울
-const minion = (k: string, n: string): MonDef => ({ ...MD[k], n, hp: Math.round(MD[k].hp * BOSS.minionHp), atk: Math.round(MD[k].atk * BOSS.minionAtk), xp: Math.round(MD[k].xp * BOSS.minionXp), gd: [0, 0] });
+const minion = (k: string, n: string, b = ''): MonDef => ({ ...MD[k], n, hp: Math.round(MD[k].hp * BOSS.minionHp), atk: Math.round(MD[k].atk * (BOSS.minionAtkBy[b] ?? BOSS.minionAtk)), xp: Math.round(MD[k].xp * BOSS.minionXp), gd: [0, 0] });
 // 소환하는 보스: 모르반 → 구울, 여왕 세르벨 → 물의 사제
 const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> = {
   lich: { k: 'ghoul', d: minion('ghoul', '불려 나온 구울'), say: '모르반이 구울을 불러낸다!', c: '#c8a8ff' },
@@ -706,8 +706,8 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   solen: { k: 'dawng', d: minion('dawng', '불려 나온 여명의 근위병'), say: '솔렌이 햇빛 속에서 근위병을 불러낸다!', c: '#ffd060' },
   veyra: { k: 'rootk', d: minion('rootk', '불려 나온 뿌리 기사'), say: '베이라가 땅을 울려 뿌리 기사를 깨운다!', c: '#c8e8b0' },
   orwin: { k: 'seedk', d: minion('seedk', '불려 나온 씨앗 기사'), say: '오르윈이 씨앗을 흩뿌려 수호 기사를 깨운다!', c: '#d8f0c8' },
-  eil: { k: 'windk', d: minion('windk', '불려 나온 바람 기사'), say: '에일이 날개를 펼쳐 바람 기사를 부른다!', c: '#e0f4fc' },
-  tesra: { k: 'gustk', d: minion('gustk', '불려 나온 폭풍 기사'), say: '테스라가 먹구름을 모아 폭풍 기사를 부른다!', c: '#b8c8e0' },
+  eil: { k: 'windk', d: minion('windk', '불려 나온 바람 기사', 'eil'), say: '에일이 날개를 펼쳐 바람 기사를 부른다!', c: '#e0f4fc' },
+  tesra: { k: 'gustk', d: minion('gustk', '불려 나온 폭풍 기사', 'tesra'), say: '테스라가 먹구름을 모아 폭풍 기사를 부른다!', c: '#b8c8e0' },
   kairen: { k: 'kaigd', d: minion('kaigd', '불려 나온 왕관 근위병'), say: '카이렌이 잿빛 왕관을 들어 근위병을 깨운다!', c: '#e8dcc0' },
   iseren: { k: 'gatek', d: minion('gatek', '불려 나온 관문의 기사'), say: '이세른이 관문을 두드려 기사들을 불러낸다!', c: '#d8f0e0' },
   noera: { k: 'apexk', d: minion('apexk', '불려 나온 정점의 기사'), say: '노에라가 빛의 실로 정점의 기사들을 엮어 낸다!', c: '#e0f0ff' },

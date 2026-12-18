@@ -73,6 +73,7 @@ export const BOSS = {
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
   minionAtk: .7,        // 소환 구울: 공격력
+  minionAtkBy: { eil: .6, tesra: .55 } as Record<string, number>,   // 114: 19·20장 소환 기사는 일반 몬스터 공격이 커서 따로 낮춤(레이드판 군주 죽음)
   minionXp: .2,
 };
 
