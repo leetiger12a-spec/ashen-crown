@@ -32,10 +32,11 @@ export const WEP                           = {
   orwb: { kg: 2.3, len: 1.3, grip: 1 },
   eilb: { kg: 2.3, len: 1.35, grip: 1 },
   tesb: { kg: 2.4, len: 1.38, grip: 1 },
+  urvb: { kg: 2.45, len: 1.4, grip: 1 },
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM                           = {
-  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 }, isera: { cls: 3 }, kaira: { cls: 3 }, veya: { cls: 3 }, orwa: { cls: 3 }, eila: { cls: 3 }, tesa: { cls: 3 },
+  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 }, isera: { cls: 3 }, kaira: { cls: 3 }, veya: { cls: 3 }, orwa: { cls: 3 }, eila: { cls: 3 }, tesa: { cls: 3 }, urvp: { cls: 3 },
 };
 
 /** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */
