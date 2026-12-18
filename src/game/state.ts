@@ -217,6 +217,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   if ((P.bufs.msh || 0) > 0) { const c = Math.min(Math.round(r.v * MSHIELD), Math.floor(P.mp)); P.mp -= c; r = { ...r, v: r.v - c }; }   // 마나 보호막
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
   if (P.hp <= 0) {
+    if (P.auto) { const k = P.tgt && !P.tgt.dead ? P.tgt : nearestMon(3, m => m.st === 'chase'); if (k && !k.d.boss) fearMon(k); }   // 123 자동 사냥: 나를 쓰러뜨린 종류는 잠시 고르지 않음
     P.hp = 0; P.dead = 4; P.path = []; P.tgt = null; hooks.sfx('death');
     const l = Math.floor(need(P.lv) * .05); P.xp = Math.max(0, P.xp - l);
     hooks.msg(`쓰러졌다… 경험치 ${l} 손실. 마을에서 다시 일어난다.`, '#ff8080');
@@ -461,7 +462,12 @@ let chBest = Infinity, chTgt: Mon | null = null;   // 쫓는 길이 가장 짧�
 const skipMon = new Map<number, number>(); let clock = 0;
 /** 자동 사냥 거점: 마지막으로 잡은 몬스터 위치(또는 자동 사냥을 켠 위치). 주변에 몬스터가 없으면 이리로 돌아온다 */
 let anchor: { x: number; y: number } | null = null;
-const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + 4 && !((skipMon.get(m.id) || 0) > clock);
+// 123 쓰러뜨린 몬스터 종류(key → 그때 내 레벨·다시 노릴 시각). 레벨이 오르거나 5분이 지나면 다시 고른다
+// (2026-12-18: Lv 1 자동 사냥이 죽고 살아나서 같은 늑대를 또 쫓다 죽기를 10번 되풀이하던 문제. 퀘스트 대상은 빼지 않음)
+const fearK = new Map<string, { lv: number; t: number }>();
+function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
+const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t; };
+const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + 4 && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
