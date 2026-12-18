@@ -77,7 +77,7 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 120, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
+export const TOWER = { floors: 150, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배
 export const towerLv = (f: number) => Math.round(3 + 1.25 * f);
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
@@ -147,6 +147,7 @@ export const DOLLS = [
   { id: 'dawn', n: '여명 인형', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
   { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
   { id: 'grass', n: '잿풀 인형', lv: 180, col: '#c8e8b0', atk: .03, def: .01, hp: .02 },        // 83 (다음 10개-8 2번)
+  { id: 'leaf', n: '첫 잎 인형', lv: 195, col: '#d8f0c8', atk: .035, def: .015, hp: .02 },        // 91 (다음 10개-9 2번)
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -162,6 +163,7 @@ export const FORMS = [
   { id: 'halo', n: '빛고리 정령 모습', mon: 'halow', lv: 140, mv: 1.12, as: 1.12, atk: 1.1, def: 1.02, hp: 1 },   // 77 (다음 10개-7 2번)
   { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1, as: 1.1, atk: 1.12, def: 1.1, hp: 1.12 },
   { id: 'root', n: '뿌리 기사 모습', mon: 'rootk', lv: 180, mv: 1.04, as: 1.12, atk: 1.14, def: 1.12, hp: 1.1 },   // 83 (다음 10개-8 2번)
+  { id: 'seed', n: '씨앗 수호 기사 모습', mon: 'seedk', lv: 195, mv: 1.05, as: 1.14, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);

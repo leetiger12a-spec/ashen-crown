@@ -42,7 +42,7 @@ export const P = {
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0 }, rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
-  raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄

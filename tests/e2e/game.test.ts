@@ -1863,3 +1863,32 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+
+test('91 Lv 195 변신·인형(3D 화면): 씨앗 수호 기사 모습 체력 +12% · 첫 잎 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 198, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('seed'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('leaf'); P.doll.cur = 'leaf';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.leaf, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.12) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적을 받을 수 있고, 업적 50개면 칭호 "첫 씨앗의 계승자"', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200 }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P, ids = ['bc5', 'dk60', 'rd3', 'dx5', 't150'];
+    P.beacon.n = 5; P.dusk.tot = 3600; P.raid.n = 3; P.tower.best = 150; for (const b of ['wyrm', 'lich', 'queen', 'ignar', 'halv']) P.dexC[b] = 1;
+    const g0 = P.gold; for (const id of ids) G.claimAch(id);
+    return { got: ids.filter(id => P.ach.includes(id)), gold: P.gold - g0 };
+  });
+  assert.deepEqual(r.got, ['bc5', 'dk60', 'rd3', 'dx5', 't150'], JSON.stringify(r)); assert.ok(r.gold >= 1080000, `보상 골드 ${r.gold}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});

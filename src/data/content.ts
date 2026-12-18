@@ -344,9 +344,9 @@ export const ATTEND: Reward[] = [
 ];
 
 // 업적: 평생 누적 기록 기준, 한 번만 받음
-export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty' | 'hard';
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'pet' | 'minE' | 'bty' | 'hard' | 'beacon' | 'dusk' | 'raid' | 'dexc';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
-/** 42 업적 단계: 받은 업적 수 c 이상이면 칭호 + 능력치(누적, 소량). 합계 공격 +3% · 방어 +2% · 체력 +3% */
+/** 42 업적 단계: 받은 업적 수 c 이상이면 칭호 + 능력치(누적, 소량). 합계 공격 +3% · 방어 +3% · 체력 +3% (93 칭호 하나 추가) */
 export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: number }[] = [
   { c: 5, t: '풋내기 모험가', atk: .01 },
   { c: 10, t: '이름난 모험가', hp: .01 },
@@ -354,6 +354,7 @@ export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: 
   { c: 20, t: '왕국의 수호자', atk: .01 },
   { c: 28, t: '잿빛 영웅', hp: .02, def: .01 },
   { c: 35, t: '잿빛 왕관의 전설', atk: .01 },
+  { c: 50, t: '첫 씨앗의 계승자', def: .01 },   // 93 (다음 10개-9 4번)
 ];
 export const achTier = (n: number) => { const on = ACH_TIER.filter(x => n >= x.c), s = (k: 'atk' | 'def' | 'hp') => on.reduce((a, x) => a + (x[k] || 0), 0); return { t: on.at(-1)?.t || '', atk: s('atk'), def: s('def'), hp: s('hp'), next: ACH_TIER.find(x => n < x.c) }; };
 export const ACH: AchDef[] = [
@@ -402,6 +403,16 @@ export const ACH: AchDef[] = [
   { id: 'l180', n: '첫 왕관을 본 자 · Lv 180', k: 'lv', c: 180, r: { gold: 1100000, items: { bsw: 12, bsa: 12 } } },
   { id: 'l190', n: '첫 뿌리를 만난 자 · Lv 190', k: 'lv', c: 190, r: { gold: 1200000, items: { bsw: 13, bsa: 13 } } },
   { id: 'l200', n: '첫 씨앗을 지킨 자 · Lv 200', k: 'lv', c: 200, r: { gold: 1300000, items: { bsw: 14, bsa: 14 } } },
+  // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
+  { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
+  { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },
+  { id: 'dk60', n: '황혼을 걷는 자 · 황혼 사냥터 60분', k: 'dusk', c: 60, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
+  { id: 'dk600', n: '황혼의 주인 · 황혼 사냥터 600분', k: 'dusk', c: 600, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },
+  { id: 'rd3', n: '레이드 동료 · 레이드 보스 3번', k: 'raid', c: 3, r: { gold: 100000, items: { bsw: 1, bsa: 1 } } },
+  { id: 'rd20', n: '레이드 대장 · 레이드 보스 20번', k: 'raid', c: 20, r: { gold: 500000, items: { bsw: 3, bsa: 3 } } },
+  { id: 'dx5', n: '도감 편찬자 · 도감 구간 5개 완성', k: 'dexc', c: 5, r: { gold: 80000, items: { sw: 3, sa: 3 } } },
+  { id: 'dx19', n: '도감의 끝 · 도감 구간 19개 완성', k: 'dexc', c: 19, r: { gold: 600000, items: { bsw: 4, bsa: 4 } } },
+  { id: 't150', n: '첨탑의 정상 · 잿불 첨탑 150층', k: 'tower', c: 150, r: { gold: 800000, items: { bsw: 4, bsa: 4 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

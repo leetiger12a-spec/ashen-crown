@@ -141,7 +141,7 @@ export function raidBuy(i: number) {
 const clearTmp = () => { for (const m of mons) if (m.tmp && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } };
 
 /* ---------- 69 황혼 사냥터 ---------- */
-const duskReset = () => { const t = today(); if (P.dusk.date !== t) P.dusk = { date: t, used: 0 }; };
+const duskReset = () => { const t = today(); if (P.dusk.date !== t) P.dusk = { date: t, used: 0, tot: P.dusk.tot || 0 }; };   // 93 tot: 누적 초(업적)
 /** 오늘 남은 초 */
 export const duskLeft = () => { duskReset(); return Math.max(0, DUSK.min * 60 - P.dusk.used); };
 export const duskReady = () => duskLeft() >= 60 ? 1 : 0;
@@ -203,7 +203,7 @@ export function arenaTick(dt: number) {
     return;
   }
   if (AR.mode === 'dusk') {
-    duskReset(); P.dusk.used += dt; AR.t = duskLeft(); AR.refill -= dt;
+    duskReset(); P.dusk.used += dt; P.dusk.tot = (P.dusk.tot || 0) + dt; AR.t = duskLeft(); AR.refill -= dt;
     if (AR.refill <= 0) { AR.refill = DUSK.refill; duskFill(); }
     if (AR.t <= 0) { hooks.msg('오늘 황혼 사냥터 시간이 끝났다.', '#e8d6a8'); leave(); }
     return;

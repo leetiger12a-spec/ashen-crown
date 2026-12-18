@@ -91,6 +91,7 @@ export function achVal(a: AchDef): number {
     case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
     case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best; case 'pet': return P.pet.lv;
     case 'minE': return Math.min(P.wep?.e || 0, P.arm?.e || 0); case 'bty': return P.bounty.n; case 'hard': return Object.keys(P.hard.clr || {}).length;
+    case 'beacon': return P.beacon.n || 0; case 'dusk': return Math.floor((P.dusk.tot || 0) / 60); case 'raid': return P.raid.n || 0; case 'dexc': return Object.values(P.dexC).filter(v => v > 0).length;   // 93
   }
 }
 export const achReady = () => ACH.filter(a => !P.ach.includes(a.id) && achVal(a) >= a.c).length;
