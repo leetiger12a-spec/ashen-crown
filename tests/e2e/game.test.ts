@@ -1884,6 +1884,26 @@ test('107 20장: 에일 공터 포털로 구름 바람 협곡에 들어가고, �
   await page.context().close();
 });
 
+test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 218, wep: { id: 'eilb', e: 8, g: 2 }, arm: { id: 'tesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: any = {};
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
+    for (const k of ['eil', 'tesra']) {
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      let hz = 0, mn = 0;
+      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
+      out[k] = { zone: P.zone, hit: q.hp < q.mhp, hz, mn };
+    }
+    out.three = !!document.querySelector('canvas'); return out;
+  });
+  assert.ok(r.three, JSON.stringify(r));
+  for (const k of ['eil', 'tesra']) { assert.ok(r[k].hit, `${k} 피해`); assert.ok(r[k].hz > 0 || r[k].mn > 0, `${k} 장판·소환 ${JSON.stringify(r[k])}`); }
+  assert.equal(r.eil.zone, 42); assert.equal(r.tesra.zone, 44);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('107 에일까지 끝낸 저장본(Lv 210)은 20장 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
