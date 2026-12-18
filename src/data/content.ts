@@ -362,7 +362,7 @@ export const QUESTS: QuestDef[] = [
   { n: '첫 천둥', k: 'kill', t: 'urva', c: 1, d: '첫 천둥의 제단의 첫 천둥의 목소리 우르바 처치', r: { xp: 22180000, gear: { id: 'urvb', g: 2 } } },
 ];
 
-export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
+export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)
 export const MISSIONS: MissionDef[] = [
   { id: 'kill', n: '몬스터 50마리 처치', c: 50, r: { gold: 300, items: { red: 5 } } },
   { id: 'skill', n: '스킬 30회 사용', c: 30, r: { items: { blue: 5 } } },
@@ -378,6 +378,8 @@ export const MISSIONS: MissionDef[] = [
   { id: 'beacon', n: '봉화 보스 1마리 격파', c: 1, r: { gold: 20000, items: { sw: 1, sa: 1 } }, lv: 40 },
   { id: 'dusk', n: '황혼 사냥터에서 30마리 처치', c: 30, r: { gold: 15000, items: { red: 30 } }, lv: 40 },
   { id: 'raid', n: '레이드 보스 1회 격파', c: 1, r: { items: { bsw: 1 } }, lv: 40 },
+  // ---- 121 첨탑 오르기(다음 10개-12 8번): 하루에 첨탑 10층을 오름(1층 미션과 같은 "층 돌파" 사건을 셈)
+  { id: 'climb', n: '시련의 첨탑 하루 10층 오르기', c: 10, r: { gold: 30000, items: { bsw: 1, bsa: 1 } }, lv: 60, ev: 'tower' },
 ];
 // 출석 7일 주기
 export const ATTEND: Reward[] = [

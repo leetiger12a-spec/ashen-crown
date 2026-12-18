@@ -441,6 +441,23 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
   await page.context().close();
 });
 
+test('121 일일 미션 첨탑 오르기: Lv 65 에 보이고, 첨탑 10층 돌파로 1층 미션과 함께 달성된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 65, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id);
+    AR.enterTower(); P.auto = true; for (let t = 0; t < 600 && (P.daily.prog.climb || 0) < 10; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const climb = P.daily.prog.climb || 0, tower = P.daily.prog.tower || 0, g0 = P.gold; G.claimMission('climb'); AR.leave();
+    return { ids, climb, tower, got: !!P.daily.got.climb, gold: P.gold - g0 };
+  });
+  assert.ok(r.ids.includes('climb') && r.ids.includes('tower'), JSON.stringify(r.ids));
+  assert.ok(r.climb >= 10, `첨탑 ${r.climb}층`); assert.equal(r.tower, r.climb, '1층 미션과 같은 사건을 셈');
+  assert.ok(r.got && r.gold >= 30000, `보상 ${r.gold}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('85 일일 미션: Lv 45 에 봉화·황혼·레이드 미션이 보이고, 황혼 사냥터 처치로 진행된다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 45, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
@@ -471,6 +488,25 @@ test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받�
   });
   assert.equal(r.n1, 1, '처치 1 기록'); assert.ok(r.can && r.ready >= 1, '50마리 단계'); assert.equal(r.tier, 1);
   assert.ok(r.gold > 0 && !r.again, `보상 ${r.gold}`); assert.ok(r.txt, '도감 탭(못 본 종은 ???)');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('120 몬스터 도감 장별 탭: 1~5장 탭엔 1장 몬스터만, 16장~ 탭엔 21장 우르바가 보이고, 받을 보상 수가 탭에 붙는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 230 }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P;
+    P.dex.wolf = 60; P.dex.urva = 1; P.dex.tesra = 1;
+    const ch = { wolf: G.mobCh('wolf'), tesra: G.mobCh('tesra'), urva: G.mobCh('urva') };
+    (document.querySelector('[data-a="p"][data-v="col"]') as HTMLElement).click(); (document.querySelector('[data-a="tab"][data-v="dex"]') as HTMLElement).click();
+    const click = (v: string) => { (document.querySelector(`[data-a="dcat"][data-v="${v}"]`) as HTMLElement).click(); return document.getElementById('panel')!.textContent!; };
+    const badge = (v: string) => document.querySelector(`[data-a="dcat"][data-v="${v}"] em`)?.textContent ?? '';
+    const ba = badge('a'), bd = badge('d'), ta = click('a'), td = click('d'), tall = click('all');
+    return { ch, ba, bd, a: { wolf: ta.includes('회색 늑대'), urva: ta.includes('우르바') }, d: { urva: td.includes('우르바'), tesra: td.includes('테스라') }, all: tall.includes('우르바') };
+  });
+  assert.equal(r.ch.wolf, 1); assert.equal(r.ch.tesra, 20); assert.equal(r.ch.urva, 21);
+  assert.ok(r.a.wolf && !r.a.urva, '1~5장 탭: 늑대만, 우르바 없음'); assert.ok(r.d.urva && r.d.tesra, '16장~ 탭에 우르바·테스라'); assert.ok(r.all, '전체 탭');
+  assert.ok(+r.ba >= 1, `1~5장 받을 보상 ${r.ba}`); assert.ok(+r.bd >= 2, `16장~ 받을 보상 ${r.bd}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
