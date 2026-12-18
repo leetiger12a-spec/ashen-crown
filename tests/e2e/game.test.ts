@@ -1964,6 +1964,21 @@ test('102 업적 창 분류 탭: 전체·성장·사냥·콘텐츠·수집, 탭�
   await page.context().close();
 });
 
+test('103 자동 백업 1칸: 저장하면 덮어쓰기 전 저장본이 백업, 되돌리면 맞바꿈, 설정 창에 되돌리기 칸', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120 }));
+  const r = await page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P;
+    P.lv = 150; S.save(); const b1 = S.backupInfo(); P.lv = 160; S.save(); const b2 = S.backupInfo();
+    const ok = S.restoreBackup(), now = S.slotInfo(S.slot), b3 = S.backupInfo();
+    return { b1: b1?.lv, b2: b2?.lv, ok, now: now?.lv, b3: b3?.lv };
+  });
+  assert.deepEqual(r, { b1: 120, b2: 120, ok: true, now: 120, b3: 160 }, '30분 안에는 백업 그대로, 되돌리면 맞바꿈');
+  await page.click('button[data-v=sound]');
+  assert.ok(await page.locator('button[data-a=bak]').isEnabled(), '설정 창 되돌리기 버튼');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('96 휴대폰 가로 화면: 도움말 탭 3개·스킬 창(동료·인형 칸)이 창 밖으로 넘치거나 서로 겹치지 않고, 미니맵 날씨 글자가 골드와 안 겹침', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 200, gold: 9e8, pet: { lv: 12, on: true }, doll: { lv: { leaf: 2, grass: 5 }, cur: 'leaf' } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));

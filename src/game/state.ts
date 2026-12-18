@@ -836,13 +836,38 @@ const KEY0 = 'ashen-crown-iso-v1', SLOT_KEY = 'ashen-crown-slot';
 // 캐릭터 슬롯 3개: 0번은 예전 저장 키를 그대로 쓴다
 export const slotKey = (i: number) => i ? `${KEY0}-s${i}` : KEY0;
 export let slot = 0;
+let bakT = -1;   // 103 백업 시각(읽은 값 기억, 슬롯 바꾸면 다시 읽음)
 try { slot = Math.max(0, Math.min(2, +(localStorage.getItem(SLOT_KEY) || 0))); } catch { /* 기본 0 */ }
-export function setSlot(i: number) { slot = i; try { localStorage.setItem(SLOT_KEY, String(i)); } catch { /* 무시 */ } }
+export function setSlot(i: number) { slot = i; bakT = -1; try { localStorage.setItem(SLOT_KEY, String(i)); } catch { /* 무시 */ } }
 export function slotInfo(i: number): { cls: ClsId; lv: number; ts: number; q: number } | null {
   try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
 }
-export function deleteSlot(i: number) { try { localStorage.removeItem(slotKey(i)); } catch { /* 무시 */ } }
+export function deleteSlot(i: number) { try { localStorage.removeItem(slotKey(i)); localStorage.removeItem(slotKey(i) + BAK); } catch { /* 무시 */ } }
 const keyNow = () => slotKey(slot);
+/** 103 자동 백업 1칸(같은 브라우저): 저장할 때 백업이 BAK_MIN분보다 오래됐으면 덮어쓰기 전 저장본을 백업으로. 초기화·코드 붙여넣기 직전에도 백업 */
+const BAK = '-bak', BAK_MIN = 30;
+function backup(force: boolean) {
+  try {
+    if (bakT < 0) bakT = JSON.parse(localStorage.getItem(keyNow() + BAK) || 'null')?.bts || 0;
+    if (!force && Date.now() - bakT <= BAK_MIN * 60e3) return;
+    const o = JSON.parse(localStorage.getItem(keyNow()) || 'null'); if (!o?.lv) return;
+    o.bts = bakT = Date.now(); localStorage.setItem(keyNow() + BAK, JSON.stringify(o));
+  } catch { /* 무시 */ }
+}
+/** 백업 정보: 레벨·직업·저장된 시각(백업 안의 게임 저장 시각) */
+export function backupInfo(): { lv: number; cls: ClsId; ts: number } | null {
+  try { const o = JSON.parse(localStorage.getItem(keyNow() + BAK) || 'null'); return o?.lv ? { lv: o.lv, cls: o.cls || 'knight', ts: o.ts || o.bts || 0 } : null; } catch { return null; }
+}
+/** 백업으로 되돌리기: 지금 저장본은 백업과 맞바꿈(한 번 더 누르면 원래대로). 성공하면 이 화면의 저장을 막음(다시 불러와야 함) */
+export function restoreBackup(): boolean {
+  try {
+    const b = localStorage.getItem(keyNow() + BAK), cur = localStorage.getItem(keyNow()); if (!b || !JSON.parse(b)?.lv) return false;
+    save(); const now = localStorage.getItem(keyNow()) || cur;
+    localStorage.setItem(keyNow(), b);
+    if (now) { const o = JSON.parse(now); o.bts = bakT = Date.now(); localStorage.setItem(keyNow() + BAK, JSON.stringify(o)); }
+  } catch { return false; }
+  saveLock = true; return true;
+}
 let saveLock = false;
 export const lockSave = () => { saveLock = true; };
 export function save() {
@@ -850,6 +875,7 @@ export function save() {
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
   if (zoneOf(P.x, P.y) === 8) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
+  backup(false);
   try { localStorage.setItem(keyNow(), JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
 }
 export function load() {
@@ -873,7 +899,7 @@ export function exportSave(): string { save(); try { return encodeSave(localStor
 /** 코드를 지금 슬롯에 덮어씀. 틀린 코드면 false(기존 저장 그대로). 성공하면 이 화면의 저장을 막음(다시 불러와야 함) */
 export function importSave(code: string): boolean {
   const d = decodeSave(code, c => !!CLS[c as ClsId]); if (!d) return false;
-  try { localStorage.setItem(keyNow(), d.json); } catch { return false; }
+  backup(true); try { localStorage.setItem(keyNow(), d.json); } catch { return false; }
   saveLock = true; return true;
 }
-export function resetSave() { saveLock = true; try { localStorage.removeItem(keyNow()); } catch { /* 무시 */ } }
+export function resetSave() { saveLock = true; backup(true); try { localStorage.removeItem(keyNow()); } catch { /* 무시 */ } }
