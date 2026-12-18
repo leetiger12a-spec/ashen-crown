@@ -58,10 +58,13 @@ export function plan(): Plan | null {
 
 /* ---------- 일일 미션 ---------- */
 function dailyReset() { const t = today(); if (P.daily.date !== t) P.daily = { date: t, prog: {}, got: {} }; }
-function mission(id: string) {
-  dailyReset(); const m = MISSIONS.find(x => x.id === id); if (!m) return;
-  const was = P.daily.prog[id] || 0; P.daily.prog[id] = was + 1;
-  if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
+function mission(ev: string) {
+  dailyReset();
+  for (const m of MISSIONS) {   // 121: 같은 사건을 세는 미션이 여럿일 수 있음(첨탑 1층·10층)
+    if ((m.ev ?? m.id) !== ev) continue;
+    const was = P.daily.prog[m.id] || 0; P.daily.prog[m.id] = was + 1;
+    if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
+  }
 }
 /* ---------- 29 몬스터 도감 ---------- */
 export const dexTiers = (k: string) => MD[k].boss ? DEX.boss : DEX.tiers;
@@ -77,6 +80,12 @@ export function claimDex(k: string) {
 }
 /** 43 도감 구간: 보스마다 (이전 보스 지역, 이 보스 지역] 의 모든 종 */
 export const dexChapters = () => { const bs = Object.keys(MD).filter(k => MD[k].boss && MD[k].z !== 8).sort((a, b) => MD[a].lv - MD[b].lv); return bs.map((b, i) => ({ b, keys: Object.keys(MD).filter(k => MD[k].z !== 8 && MD[k].z! <= MD[b].z! && (i === 0 || MD[k].z! > MD[bs[i - 1]].z!)).sort((x, y) => MD[x].lv - MD[y].lv) })); };
+// 120 도감 장별 탭: 종 → 장 (그 종이 든 보스 구간의 보스 처치 퀘스트가 속한 장, 퀘스트 없으면 1장)
+const mobChs: Record<string, number> = {};
+export function mobCh(k: string) {
+  if (!Object.keys(mobChs).length) for (const c of dexChapters()) { const qi = QUESTS.findIndex(q => q.k === 'kill' && q.t === c.b), ch = qi >= 0 ? questCh(qi)?.ch ?? 1 : 1; for (const m of c.keys) mobChs[m] = ch; }
+  return mobChs[k] ?? 1;
+}
 const dexChNeed = (keys: string[]) => Math.min(...keys.map(k => P.dexG[k] || 0));   // 구간에서 가장 낮은 별 수
 export const dexChCan = (b: string, keys: string[]) => { const g = P.dexC[b] || 0; return g < 2 && dexChNeed(keys) >= (g ? 3 : 1); };
 export const dexChReward = (b: string, g: number): Reward => ({ gold: MD[b].lv * DEXC.gold[g], items: g ? { bsw: 1, bsa: 1 } : { sw: 1, sa: 1 } });

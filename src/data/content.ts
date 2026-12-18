@@ -145,6 +145,9 @@ export const COLS: ColDef[] = [
   // ---- 107 20장에서 추가
   { n: '폭풍 깃 고리', req: [['ring22', 0], ['neck22', 0]], b: { atk: 23, hp: 410 } },
   { n: '폭풍의 맹세', req: [['tesb', 0], ['tesa', 0]], b: { atk: 42, def: 21, hp: 420 } },
+  // ---- 115 21장에서 추가
+  { n: '천둥 깃 고리', req: [['ring23', 0], ['neck23', 0]], b: { atk: 24, hp: 430 } },
+  { n: '천둥의 맹세', req: [['urvb', 0], ['urvp', 0]], b: { atk: 44, def: 22, hp: 440 } },
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -176,6 +179,7 @@ export const SETS: SetDef[] = [
   { id: 'orw', n: '첫 씨앗', pieces: ['orwb', 'orwa', 'ring20', 'neck20'], b2: { atk: 40, def: 19, hp: 380 }, b4: { atk: 80, def: 39, hp: 780 } },
   { id: 'eil', n: '첫 바람', pieces: ['eilb', 'eila', 'ring21', 'neck21'], b2: { atk: 42, def: 20, hp: 400 }, b4: { atk: 84, def: 41, hp: 820 } },
   { id: 'tes', n: '첫 폭풍', pieces: ['tesb', 'tesa', 'ring22', 'neck22'], b2: { atk: 44, def: 21, hp: 420 }, b4: { atk: 88, def: 43, hp: 860 } },
+  { id: 'urv', n: '첫 천둥', pieces: ['urvb', 'urvp', 'ring23', 'neck23'], b2: { atk: 46, def: 22, hp: 440 }, b4: { atk: 92, def: 45, hp: 900 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -348,9 +352,17 @@ export const QUESTS: QuestDef[] = [
   { n: '둥지를 지키는 기사', k: 'kill', t: 'gustk', c: 15, d: '첫 폭풍의 둥지의 폭풍 수호 기사 처치', r: { xp: 12640000, gear: { id: 'tesa', g: 1 } } },
   { n: '돌풍을 엮는 노래', k: 'kill', t: 'gustpr', c: 15, d: '돌풍을 엮는 사제 처치', r: { xp: 13940000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 폭풍', k: 'kill', t: 'tesra', c: 1, d: '첫 폭풍의 둥지의 첫 폭풍의 눈 테스라 처치', r: { xp: 20160000, gear: { id: 'tesb', g: 2 } } },
+  // ---- 115 21장 번개 구름 고개 (6부 3막)
+  { n: '천둥이 우는 곳', k: 'level', c: 220, d: '테스라가 걷힌 하늘 끝에서 첫 천둥이 울린다. 6부 「바람」 3막 시작. 레벨 220 달성 (테스라 공터 동쪽 포털 "번개 구름 고개로")', r: { items: { red: 220, blue: 210 } } },
+  { n: '번개 깃 사이로', k: 'kill', t: 'sparkw', c: 20, d: '번개 구름 고개의 번개 깃 정령 처치', r: { xp: 10650000, gear: { id: 'ring23', g: 0 } } },
+  { n: '천둥 속 그림자', k: 'kill', t: 'thunsh', c: 15, d: '천둥 그림자 처치', r: { xp: 11520000, items: { sa: 3 } } },
+  { n: '고개를 막는 거인', k: 'kill', t: 'passg', c: 15, d: '고개 바위 거인 처치', r: { xp: 12560000, items: { sw: 3 } } },
+  { n: '제단을 지키는 기사', k: 'kill', t: 'thunk', c: 15, d: '첫 천둥의 제단의 천둥 수호 기사 처치', r: { xp: 13900000, gear: { id: 'urvp', g: 1 } } },
+  { n: '천둥을 부르는 노래', k: 'kill', t: 'thunpr', c: 15, d: '천둥을 부르는 사제 처치', r: { xp: 15330000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 천둥', k: 'kill', t: 'urva', c: 1, d: '첫 천둥의 제단의 첫 천둥의 목소리 우르바 처치', r: { xp: 22180000, gear: { id: 'urvb', g: 2 } } },
 ];
 
-export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
+export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)
 export const MISSIONS: MissionDef[] = [
   { id: 'kill', n: '몬스터 50마리 처치', c: 50, r: { gold: 300, items: { red: 5 } } },
   { id: 'skill', n: '스킬 30회 사용', c: 30, r: { items: { blue: 5 } } },
@@ -366,6 +378,8 @@ export const MISSIONS: MissionDef[] = [
   { id: 'beacon', n: '봉화 보스 1마리 격파', c: 1, r: { gold: 20000, items: { sw: 1, sa: 1 } }, lv: 40 },
   { id: 'dusk', n: '황혼 사냥터에서 30마리 처치', c: 30, r: { gold: 15000, items: { red: 30 } }, lv: 40 },
   { id: 'raid', n: '레이드 보스 1회 격파', c: 1, r: { items: { bsw: 1 } }, lv: 40 },
+  // ---- 121 첨탑 오르기(다음 10개-12 8번): 하루에 첨탑 10층을 오름(1층 미션과 같은 "층 돌파" 사건을 셈)
+  { id: 'climb', n: '시련의 첨탑 하루 10층 오르기', c: 10, r: { gold: 30000, items: { bsw: 1, bsa: 1 } }, lv: 60, ev: 'tower' },
 ];
 // 출석 7일 주기
 export const ATTEND: Reward[] = [
@@ -439,6 +453,7 @@ export const ACH: AchDef[] = [
   { id: 'l200', n: '첫 씨앗을 지킨 자 · Lv 200', k: 'lv', c: 200, r: { gold: 1300000, items: { bsw: 14, bsa: 14 } } },
   { id: 'l210', n: '첫 바람을 만난 자 · Lv 210', k: 'lv', c: 210, r: { gold: 1400000, items: { bsw: 15, bsa: 15 } } },
   { id: 'l220', n: '첫 폭풍을 만난 자 · Lv 220', k: 'lv', c: 220, r: { gold: 1500000, items: { bsw: 16, bsa: 16 } } },
+  { id: 'l230', n: '첫 천둥을 들은 자 · Lv 230', k: 'lv', c: 230, r: { gold: 1650000, items: { bsw: 18, bsa: 18 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },

@@ -441,6 +441,23 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
   await page.context().close();
 });
 
+test('121 일일 미션 첨탑 오르기: Lv 65 에 보이고, 첨탑 10층 돌파로 1층 미션과 함께 달성된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 65, wep: { id: 'ember', e: 8, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, G, AR } = (window as any).__game, P = S.P;
+    for (let t = 0; t < .5; t += .05) S.update(.05);
+    const ids = G.missionOpen().map((m: any) => m.id);
+    AR.enterTower(); P.auto = true; for (let t = 0; t < 600 && (P.daily.prog.climb || 0) < 10; t += .05) { S.update(.05); P.hp = S.maxHp(); S.mons.filter((m: any) => m.inst && !m.dead).forEach((m: any) => m.hp = 1); }
+    const climb = P.daily.prog.climb || 0, tower = P.daily.prog.tower || 0, g0 = P.gold; G.claimMission('climb'); AR.leave();
+    return { ids, climb, tower, got: !!P.daily.got.climb, gold: P.gold - g0 };
+  });
+  assert.ok(r.ids.includes('climb') && r.ids.includes('tower'), JSON.stringify(r.ids));
+  assert.ok(r.climb >= 10, `첨탑 ${r.climb}층`); assert.equal(r.tower, r.climb, '1층 미션과 같은 사건을 셈');
+  assert.ok(r.got && r.gold >= 30000, `보상 ${r.gold}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('85 일일 미션: Lv 45 에 봉화·황혼·레이드 미션이 보이고, 황혼 사냥터 처치로 진행된다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 45, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'tidep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
@@ -471,6 +488,25 @@ test('29 몬스터 도감: 종별 처치 수가 쌓이고 단계 보상을 받�
   });
   assert.equal(r.n1, 1, '처치 1 기록'); assert.ok(r.can && r.ready >= 1, '50마리 단계'); assert.equal(r.tier, 1);
   assert.ok(r.gold > 0 && !r.again, `보상 ${r.gold}`); assert.ok(r.txt, '도감 탭(못 본 종은 ???)');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('120 몬스터 도감 장별 탭: 1~5장 탭엔 1장 몬스터만, 16장~ 탭엔 21장 우르바가 보이고, 받을 보상 수가 탭에 붙는다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 230 }));
+  const r = await page.evaluate(() => {
+    const { S, G } = (window as any).__game, P = S.P;
+    P.dex.wolf = 60; P.dex.urva = 1; P.dex.tesra = 1;
+    const ch = { wolf: G.mobCh('wolf'), tesra: G.mobCh('tesra'), urva: G.mobCh('urva') };
+    (document.querySelector('[data-a="p"][data-v="col"]') as HTMLElement).click(); (document.querySelector('[data-a="tab"][data-v="dex"]') as HTMLElement).click();
+    const click = (v: string) => { (document.querySelector(`[data-a="dcat"][data-v="${v}"]`) as HTMLElement).click(); return document.getElementById('panel')!.textContent!; };
+    const badge = (v: string) => document.querySelector(`[data-a="dcat"][data-v="${v}"] em`)?.textContent ?? '';
+    const ba = badge('a'), bd = badge('d'), ta = click('a'), td = click('d'), tall = click('all');
+    return { ch, ba, bd, a: { wolf: ta.includes('회색 늑대'), urva: ta.includes('우르바') }, d: { urva: td.includes('우르바'), tesra: td.includes('테스라') }, all: tall.includes('우르바') };
+  });
+  assert.equal(r.ch.wolf, 1); assert.equal(r.ch.tesra, 20); assert.equal(r.ch.urva, 21);
+  assert.ok(r.a.wolf && !r.a.urva, '1~5장 탭: 늑대만, 우르바 없음'); assert.ok(r.d.urva && r.d.tesra, '16장~ 탭에 우르바·테스라'); assert.ok(r.all, '전체 탭');
+  assert.ok(+r.ba >= 1, `1~5장 받을 보상 ${r.ba}`); assert.ok(+r.bd >= 2, `16장~ 받을 보상 ${r.bd}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1348,7 +1384,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 21, '보스 21구간(20장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 22, '보스 22구간(21장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1904,12 +1940,56 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
   await page.context().close();
 });
 
+test('118 21장 3D 화면: 고개 바위 거인과 우르바 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 228, wep: { id: 'tesb', e: 8, g: 2 }, arm: { id: 'urvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: any = {};
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
+    for (const k of ['passg', 'urva']) {
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      let hz = 0, mn = 0, lo = 1;
+      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); lo = Math.min(lo, q.dead ? 0 : q.hp / q.mhp); await frame(); }
+      out[k] = { zone: P.zone, hit: lo < 1, hz, mn };   // 잡혀서 다시 나와도 맞은 적이 있으면 됨
+    }
+    out.three = !!document.querySelector('canvas'); return out;
+  });
+  assert.ok(r.three, JSON.stringify(r));
+  for (const k of ['passg', 'urva']) assert.ok(r[k].hit, `${k} 피해`); assert.ok(r.urva.hz > 0 || r.urva.mn > 0, `우르바 장판·소환 ${JSON.stringify(r.urva)}`);
+  assert.equal(r.passg.zone, 45); assert.equal(r.urva.zone, 46);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
   await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
-  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(147) }; });
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(154), f: G.questCh(147) }; });
   assert.equal(r.now.ch, 20); assert.equal(r.now.of, 7); assert.equal(r.c20, ` · 20장 ${r.now.n + 1}/7`);   // 퀘스트가 곧바로 넘어갈 수 있어 지금 값과 비교
-  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.equal(r.e, null);
+  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.deepEqual(r.f, { ch: 21, n: 0, of: 7 }); assert.equal(r.e, null);   // 115: 21장이 붙어 끝 번호가 154로
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('115 21장: 테스라 공터 포털로 번개 구름 고개에 들어가고, 우르바 30초 전투(천둥 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 228, wep: { id: 'tesb', e: 8, g: 2 }, arm: { id: 'urvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '번개 구름 고개로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'urva'), all = ['sparkw', 'thunsh', 'passg', 'thunk', 'thunpr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'thunk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 1280, `21장 도착 y=${r.inY}`); assert.equal(r.zone, 45);
+  assert.ok(r.all, '21장 몬스터 5종 배치'); assert.ok(r.hit, '우르바에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '천둥 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('115 테스라까지 끝낸 저장본(Lv 220)은 21장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 220, q: { i: 147, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '번개 깃 사이로', `21장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2002,6 +2082,22 @@ test('108 Lv 215 변신·인형(3D 화면): 폭풍 수호 기사 모습 체력 +
   });
   assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.14) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('116 Lv 225 변신·인형(3D 화면): 천둥 수호 기사 모습 체력 +15% · 천둥 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 228, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('thunder'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('thunder'); P.doll.cur = 'thunder';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.thunder, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.15) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.044) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
