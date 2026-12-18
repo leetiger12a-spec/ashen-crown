@@ -83,8 +83,8 @@ test('40 장비 비교: 착용 대비 수치 차이와 ▲▼ 판정', () => {
 test('42 업적 단계: 칭호와 누적 보너스, 마지막 칭호까지 업적 수가 충분', () => {
   assert.equal(achTier(4).t, ''); assert.equal(achTier(5).t, '풋내기 모험가'); assert.equal(achTier(5).next?.c, 10);
   const all = achTier(ACH.length);
-  assert.equal(all.t, '잿빛 왕관의 전설', `업적 ${ACH.length}개면 마지막 칭호`);
-  assert.deepEqual([all.atk, all.def, all.hp].map(v => +v.toFixed(3)), [.03, .02, .03]); assert.equal(all.next, undefined);
+  assert.equal(all.t, '첫 씨앗의 계승자', `업적 ${ACH.length}개면 마지막 칭호`);
+  assert.deepEqual([all.atk, all.def, all.hp].map(v => +v.toFixed(3)), [.03, .03, .03]); assert.equal(all.next, undefined);
 });
 
 test('51 Lv 110 직업 패시브: 109는 그대로, 110부터 직업별 배율', () => {
