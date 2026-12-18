@@ -18,6 +18,7 @@ import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
 import { Q3D_KEY, Q3D_NAMES, readQ, PERF_KEY } from './render3d/parity3d';
+import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate } from './game/playlog';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
 
@@ -369,7 +370,9 @@ function renderPanel() {
     const hp = Math.round(P.opt.hp * 100);
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li>
-      <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li>${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업 되돌리기</b><small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 저장본 (30분마다 · 초기화·코드 붙여넣기 전에 자동, 지금 진행과 맞바꿈)` : '아직 백업 없음 (30분마다 자동)'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>`; })()}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
+      <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li>${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업 되돌리기</b><small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 저장본 (30분마다 · 초기화·코드 붙여넣기 전에 자동, 지금 진행과 맞바꿈)` : '아직 백업 없음 (30분마다 자동)'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>`; })()}</ul>
+      <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b><small>재미있었는지 1~5 (이 브라우저에만 기록)</small></div>${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
+      <li><div><b>기록 보내기</b><small>머문 곳·쓴 기능·끈 시점·별점 요약 코드 (게임 고칠 때 참고)</small></div><button data-a="p" data-v="plog">열기</button></li></ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
@@ -380,6 +383,10 @@ function renderPanel() {
       <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
+  }
+  if (pmode === 'plog') {
+    h = `<div class="ph"><h2>기록 보내기</h2>${X}</div>
+      <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣어 주세요. 저장본은 들어 있지 않아요</small></div><button data-a="pcopy">복사</button></li></ul>`;
   }
   if (pmode === 'xfer') {
     const code = S.exportSave();
@@ -415,6 +422,7 @@ function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPi
 panel.addEventListener('scroll', moreHint, { passive: true });
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
+  plogFeat(a === 'p' && v ? `p:${v}` : a);
   if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
   if (a === 'use') S.useItem(v!);
@@ -472,6 +480,8 @@ function act(a: string, v?: string) {
     msg('저장 파일을 내려받았다.', '#4fd1a5'); return;
   }
   else if (a === 'xopen') { (document.getElementById('xfilein') as HTMLInputElement)?.click(); return; }
+  else if (a === 'rate') { plogRate(+v!, P.lv); msg(`별점 ${v}점, 고마워요.`, '#4fd1a5'); }
+  else if (a === 'pcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('기록 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('기록 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
   else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
   else if (a === 'xin') {
     const t = document.getElementById('xin') as HTMLTextAreaElement | null, code = (t?.value ?? xIn).trim();
@@ -699,12 +709,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (off) queue.push('offline');
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);
-  setInterval(S.save, 8000); addEventListener('visibilitychange', () => { if (document.hidden) S.save(); });
-  addEventListener('pagehide', () => S.save());
+  setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
+  addEventListener('pagehide', () => { S.save(); plogQuit(P.zone ?? 0, P.lv); });
   let acc = 0;
   scene.app.ticker.add(t => {
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt); show(dt);
+    S.update(dt); scene.update(dt); show(dt); plogTick(dt, P.zone ?? 0);
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
