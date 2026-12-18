@@ -2,7 +2,7 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { GRADE, COLS, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
+import { GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
 import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
@@ -40,7 +40,7 @@ function msg(t: string, c = '#e9e3da') {
 }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
-let pmode: string | null = null, tab = '', acat: AchCat = 'all', resetArm = false, dirty = true, zoneTimer = 0;
+let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
@@ -268,7 +268,9 @@ function renderPanel() {
     const b = S.colBonus(), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
+    <div class="tabs sub">${COL_TABS.map(([v, n, lo, hi]) => { const r = COLS.filter((c, ci) => colCh(ci) >= lo && colCh(ci) <= hi && c.req.some(([id, g], j) => !P.col.includes(`${ci}:${j}`) && G.findFor(id, g) >= 0)).length; return `<button data-a="ccat" data-v="${v}" class="${ccat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
     ${COLS.map((c, ci) => {
+      const ct = COL_TABS.find(x => x[0] === ccat)!; if (colCh(ci) < ct[2] || colCh(ci) > ct[3]) return '';
       const done = c.req.every((_, j) => P.col.includes(`${ci}:${j}`));
       const eff = [c.b.atk && `공격 +${c.b.atk}`, c.b.def && `방어 +${c.b.def}`, c.b.hp && `체력 +${c.b.hp}`].filter(Boolean).join(' · ');
       return `<div class="col ${done ? 'done' : ''}"><header><b>${c.n}</b><small>${done ? '완성 · ' : ''}${eff}</small></header><div class="req">${c.req.map(([id, g], j) => {
@@ -435,6 +437,7 @@ function act(a: string, v?: string) {
   else if (a === 'p') { if (pmode === v) closePanel(); else openPanel(v!); return; }
   else if (a === 'tab') tab = v!;
   else if (a === 'acat') acat = v as AchCat;
+  else if (a === 'ccat') ccat = v as ColTab;   // 106 컬렉션 장별 탭
   else if (a === 'hlr') S.hlReset();
   else if (a === 'close') { closePanel(); return; }
   else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
