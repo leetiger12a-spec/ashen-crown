@@ -144,6 +144,11 @@ export const COLS: ColDef[] = [
   { n: '바람의 맹세', req: [['eilb', 0], ['eila', 0]], b: { atk: 40, def: 20, hp: 400 } },
 ];
 
+// 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
+export const colCh = (i: number) => i < 14 ? 1 : i < 16 ? 2 : i < 18 ? 3 : 4 + ((i - 18) >> 1);
+export const COL_TABS = [['all', '전체', 1, 999], ['a', '1~5장', 1, 5], ['b', '6~10장', 6, 10], ['c', '11~15장', 11, 15], ['d', '16장~', 16, 999]] as const;
+export type ColTab = typeof COL_TABS[number][0];
+
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
 export interface SetDef { id: string; n: string; pieces: string[]; b2: { atk?: number; def?: number; hp?: number }; b4: { atk?: number; def?: number; hp?: number } }
 export const SETS: SetDef[] = [
