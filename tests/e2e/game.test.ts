@@ -627,7 +627,7 @@ test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000, polling: 250 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
   const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
   assert.equal(end3, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1423,7 +1423,7 @@ test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000, polling: 250 });
   const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
   assert.equal(end4, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1907,8 +1907,8 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
 test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
   await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
-  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(147) }; });
-  assert.equal(r.c20, ' · 20장 1/7');
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(147) }; });
+  assert.equal(r.now.ch, 20); assert.equal(r.now.of, 7); assert.equal(r.c20, ` · 20장 ${r.now.n + 1}/7`);   // 퀘스트가 곧바로 넘어갈 수 있어 지금 값과 비교
   assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.equal(r.e, null);
   assert.deepEqual(errs, []);
   await page.context().close();
