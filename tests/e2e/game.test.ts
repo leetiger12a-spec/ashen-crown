@@ -1384,7 +1384,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 21, '보스 21구간(20장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 22, '보스 22구간(21장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
