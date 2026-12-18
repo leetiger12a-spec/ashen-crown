@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -98,7 +98,7 @@ export function achVal(a: AchDef): number {
   switch (a.k) {
     case 'kills': return P.kills; case 'lv': return P.lv; case 'boss': return P.boss; case 'maxE': return P.maxE;
     case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
-    case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best; case 'pet': return P.pet.lv;
+    case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best; case 'towerT': return P.tower.rec ? Math.max(0, TOWER.bossTime - P.tower.rec) : 0; case 'pet': return P.pet.lv;   // 112 towerT: 정상(150층) 남긴 초
     case 'minE': return Math.min(P.wep?.e || 0, P.arm?.e || 0); case 'bty': return P.bounty.n; case 'hard': return Object.keys(P.hard.clr || {}).length;
     case 'beacon': return P.beacon.n || 0; case 'dusk': return Math.floor((P.dusk.tot || 0) / 60); case 'raid': return P.raid.n || 0; case 'dexc': return Object.values(P.dexC).filter(v => v > 0).length;   // 93
   }

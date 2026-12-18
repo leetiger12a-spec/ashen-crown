@@ -2066,6 +2066,18 @@ test('104 첨탑 정상: 150층 첫 돌파 보상(한 번)·날짜·최고 기�
   await page.context().close();
 });
 
+test('112 첨탑 정상 기록 업적: 150층을 85초에 깨면(95초 남김) 두 업적 모두 받을 수 있고, 기록이 없으면 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, tower: { best: 150, top: '2026-12-18', rec: 85 } }));
+  const r = await page.evaluate(() => {
+    const { G } = (window as any).__game, S = (window as any).__game.S, P = S.P, A = (id: string) => G.achVal({ id, k: 'towerT', c: 0 });
+    const v = A('tt60'), g0 = P.gold; G.claimAch('tt60'); G.claimAch('tt90'); const got = P.ach.filter((x: string) => x === 'tt60' || x === 'tt90').length;
+    P.tower.rec = 0; return { v, got, gold: P.gold - g0, v0: A('tt60') };
+  });
+  assert.equal(r.v, 95); assert.equal(r.got, 2); assert.ok(r.gold >= 2100000, `골드 ${r.gold}`); assert.equal(r.v0, 0);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('96 휴대폰 가로 화면: 도움말 탭 3개·스킬 창(동료·인형 칸)이 창 밖으로 넘치거나 서로 겹치지 않고, 미니맵 날씨 글자가 골드와 안 겹침', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 200, gold: 9e8, pet: { lv: 12, on: true }, doll: { lv: { leaf: 2, grass: 5 }, cur: 'leaf' } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
