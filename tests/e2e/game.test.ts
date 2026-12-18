@@ -1904,6 +1904,26 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
   await page.context().close();
 });
 
+test('118 21장 3D 화면: 번개 구름 고개를 지나 우르바 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 228, wep: { id: 'tesb', e: 8, g: 2 }, arm: { id: 'urvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: any = {};
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
+    for (const k of ['sparkw', 'urva']) {
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      let hz = 0, mn = 0;
+      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
+      out[k] = { zone: P.zone, hit: q.hp < q.mhp, hz, mn };
+    }
+    out.three = !!document.querySelector('canvas'); return out;
+  });
+  assert.ok(r.three, JSON.stringify(r));
+  for (const k of ['sparkw', 'urva']) assert.ok(r[k].hit, `${k} 피해`); assert.ok(r.urva.hz > 0 || r.urva.mn > 0, `우르바 장판·소환 ${JSON.stringify(r.urva)}`);
+  assert.equal(r.sparkw.zone, 45); assert.equal(r.urva.zone, 46);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
   await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
