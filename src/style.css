@@ -280,3 +280,4 @@ li.got { opacity: .55 }
 #rotHint { display: none }
 html.rot #rotHint { display: block; position: fixed; z-index: 99; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: #000c; border: 1px solid var(--gold2); color: #f4e4c0; font-size: 14px; white-space: nowrap; pointer-events: none; animation: rotHint 6s forwards }
 @keyframes rotHint { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
+.qcard small i { font-style: normal; color: var(--gold); }   /* 111 장별 진행 */

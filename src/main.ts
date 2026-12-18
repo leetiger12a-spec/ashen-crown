@@ -571,11 +571,12 @@ function hud() {
   const q = G.quest(), card = $('qCard');
   card.classList.toggle('on', P.qAuto); card.classList.toggle('done', G.questDone());
   const bi = q ? -1 : G.bountyNext(), bl = P.bounty.list, bb = bl[bi]; let bk: string | null = null;
-  const qs = q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
+  const qc = q ? G.questCh() : null;   // 111 장별 진행
+  const qs = (qc ? ` · ${qc.ch}장 ${qc.n + 1}/${qc.of}` : '') + '|' + (q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
     : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length} — 눌러서 자동 진행|${bb.p} / ${bb.c}`
     : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝 — 현상금 보스 (눌러서 자동 진행)|`
-    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|';
-  if (qs !== lastQ) { lastQ = qs; const [n, d, p] = qs.split('|'); $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
+    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|');
+  if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);

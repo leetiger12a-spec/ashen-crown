@@ -1904,6 +1904,16 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
   await page.context().close();
 });
 
+test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
+  await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(147) }; });
+  assert.equal(r.c20, ' · 20장 1/7');
+  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.equal(r.e, null);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('107 에일까지 끝낸 저장본(Lv 210)은 20장 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });

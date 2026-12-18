@@ -6,6 +6,15 @@ import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './s
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
+/** 111 퀘스트 장별 진행: 보스 처치 퀘스트가 장의 끝. 첫 두 구간(용·리치)은 1장. {ch: 장, n: 이 장에서 끝낸 수, of: 이 장 퀘스트 수} */
+let qEnds: number[] = [];
+export function questCh(i = P.q.i) {
+  if (!qEnds.length) QUESTS.forEach((q, j) => { if (q.k === 'kill' && MD[q.t!]?.boss) qEnds.push(j); });
+  if (i >= QUESTS.length) return null;
+  const s = qEnds.findIndex(e => e >= i); if (s < 0) return null;
+  const ch = Math.max(1, s), st = ch === 1 ? 0 : qEnds[s - 1] + 1, en = qEnds[ch === 1 ? Math.max(1, s) : s];
+  return { ch, n: i - st, of: en - st + 1 };
+}
 export const questDone = () => { const q = quest(); return !!q && (q.k === 'level' ? P.lv >= q.c : P.q.c >= q.c); };
 
 export function rewardText(r: Reward) {
