@@ -1960,6 +1960,22 @@ test('99 Lv 205 변신·인형(3D 화면): 바람 수호 기사 모습 체력 +1
   await page.context().close();
 });
 
+test('108 Lv 215 변신·인형(3D 화면): 폭풍 수호 기사 모습 체력 +14% · 폭풍 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 218, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('storm'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('storm'); P.doll.cur = 'storm';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.storm, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.14) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('93 새 업적: 봉화·황혼·레이드·도감 장·첨탑 150층 업적을 받을 수 있고, 업적 50개면 칭호 "첫 씨앗의 계승자"', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 200 }));
   const r = await page.evaluate(() => {
