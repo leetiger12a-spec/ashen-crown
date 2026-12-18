@@ -454,5 +454,21 @@
   "neck23": [
     "neck",
     "#e0d890"
+  ],
+  "arvb": [
+    "wep",
+    "#a8d8f0"
+  ],
+  "arvp": [
+    "arm",
+    "#c8d8e8"
+  ],
+  "ring24": [
+    "ring",
+    "#a8d8f0"
+  ],
+  "neck24": [
+    "neck",
+    "#a8d8f0"
   ]
 }
