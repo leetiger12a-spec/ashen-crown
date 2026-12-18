@@ -37,11 +37,11 @@ const repeatTop = kTot ? top[1] / kTot : 1;
 
 // 1b) 보상 간격(후반): 10레벨 구간별 1레벨당 사냥 시간 = need ÷ 분당 경험치 (balance.ts 공식 그대로)
 const lvBands: { a: number; min: number }[] = [];
-for (let a = 1; a < 210; a += 10) { let s = 0; for (let l = a; l < a + 10; l++) s += B.need(l) / B.huntXpMin(l); lvBands.push({ a, min: s / 10 }); }
+for (let a = 1; a < 230; a += 10) { let s = 0; for (let l = a; l < a + 10; l++) s += B.need(l) / B.huntXpMin(l); lvBands.push({ a, min: s / 10 }); }
 
 // 2) 난이도 띠: 보스 6종 × 4직업, 실제 전투 로직 (장비는 tests/sim/boss.ts 표와 같음)
 type Gr = [string, number, number];
-const BOSSES: [string, number, Gr, Gr][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['orden', 100, ['starb', 8, 2], ['originp', 5, 2]], ['solen', 140, ['dawnb', 8, 2], ['sunp', 5, 2]], ['eil', 210, ['orwb', 8, 2], ['eila', 5, 2]]];
+const BOSSES: [string, number, Gr, Gr][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['orden', 100, ['starb', 8, 2], ['originp', 5, 2]], ['solen', 140, ['dawnb', 8, 2], ['sunp', 5, 2]], ['eil', 210, ['orwb', 8, 2], ['eila', 5, 2]], ['urva', 230, ['tesb', 8, 2], ['urvp', 5, 2]]];
 const bossRows: { k: string; t: number; deaths: number; n: number }[] = [];
 for (const [k, blv, w, a] of BOSSES) {
   const T: number[] = []; let dN = 0;
@@ -58,7 +58,7 @@ const bossKill = med(bossRows.map(r => r.t)), bossDeath = bossRows.reduce((s, r)
 
 // 3) 할 거리: 10레벨 구간마다 새로 열리는 몬스터 종·보스·퀘스트·직업당 스킬
 const nCls = Object.keys(CLS).length, content: { a: number; n: number; mon: number; boss: number; q: number; sk: number }[] = [];
-for (let a = 1; a <= 201; a += 10) {
+for (let a = 1; a <= 221; a += 10) {   // 119: 21장까지(구간 221~230)
   const inB = (l: number) => l >= a && l < a + 10, mds = Object.values(MD) as any[];
   const mon = mds.filter(m => !m.boss && inB(m.lv)).length, boss = mds.filter(m => m.boss && inB(m.lv)).length;
   const q = (QUESTS as any[]).filter(x => x.t && MD[x.t] && inB(MD[x.t].lv)).length, sk = Math.round((SK as any[]).filter(s => inB(s.lv)).length / nCls);
