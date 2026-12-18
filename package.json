@@ -14,6 +14,7 @@
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/*.test.ts",
     "test:smoke": "node --test --test-name-pattern=\"^새 게임: \" tests/e2e/game.test.ts",
     "sim": "node tests/sim/sim.ts",
+    "fun": "node tools/fun/report.ts",
     "metrics": "node tests/metrics/metrics.ts",
     "shots": "node tools/shots/shots.ts",
     "style:check": "bash tools/art/stylecheck.sh"
