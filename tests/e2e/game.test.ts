@@ -1348,7 +1348,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 18, '보스 18구간(17장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 19, '보스 19구간(18장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1818,4 +1818,48 @@ test('57 휴대폰 조작: 단추 44px 이상, 가로에서 창은 오른쪽 절
   const p2 = await open(b, saveOf({ lv: 5 }), 'portrait'); await p2.page.waitForTimeout(300);
   const hint = await p2.page.evaluate(() => getComputedStyle(document.getElementById('rotHint')!).display);
   assert.equal(hint, 'block', '세로면 가로 안내'); await p2.page.context().close();
+});
+
+test('90 18장: 베이라 공터 포털로 첫 잎의 숲에 들어가고, 오르윈 30초 전투(씨앗 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 198, wep: { id: 'veyb', e: 8, g: 2 }, arm: { id: 'orwa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '첫 잎의 숲으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'orwin'), all = ['leafw', 'thornw', 'barkg', 'seedk', 'leafpr'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'seedk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 1100, `18장 도착 y=${r.inY}`); assert.equal(r.zone, 39);
+  assert.ok(r.all, '18장 몬스터 5종 배치'); assert.ok(r.hit, '오르윈에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '씨앗 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('90 베이라까지 끝낸 저장본(Lv 190)은 18장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 190, q: { i: 126, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '잎 사이의 날개', `18장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번째는 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, gold: 0, inv: { red: 50 }, wep: { id: 'veyb', e: 8, g: 2 }, arm: { id: 'orwa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const kill = () => page.evaluate(() => {
+    const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'orwin');
+    if (q.dead) { q.dead = false; q.hp = q.mhp; q.die = 0; }
+    P.x = q.x - 2; P.y = q.y - 2; q.hp = 1; P.tgt = q; P.auto = true;
+    for (let t = 0; t < 8 && !q.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); }
+    return { dead: q.dead, end7: P.end7, gold: P.gold, bsw: P.inv.bsw || 0 };
+  });
+  const r1 = await kill();
+  assert.ok(r1.dead && r1.end7 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1400000, true); assert.ok(r1.bsw >= 8, `축복 주문서 ${r1.bsw}`);
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000 });
+  const end7 = await page.evaluate(() => (window as any).__game.S.P.end7);
+  assert.equal(end7, 2, '엔딩 본 뒤 2');
+  const r2 = await kill();
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
 });

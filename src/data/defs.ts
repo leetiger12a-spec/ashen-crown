@@ -119,6 +119,11 @@ export const IT: Record<string, ItemDef> = {
   veya: { n: '첫 뿌리 판금', k: 'arm', def: 114, col: '#b8d8a0', price: 150000 },
   ring19: { n: '잿풀 골짜기의 반지', k: 'ring', atk: 74, col: '#c8e8b0', price: 190000 },
   neck19: { n: '잿풀 골짜기의 목걸이', k: 'neck', def: 36, hp: 740, col: '#c8e8b0', price: 172000 },
+  // ---- 90 18장 (드롭·퀘스트 전용)
+  orwb: { n: '오르윈의 씨앗검', k: 'wep', atk: 160, col: '#d8f0c8', price: 184000 },
+  orwa: { n: '첫 씨앗 판금', k: 'arm', def: 120, col: '#c8e8b8', price: 160000 },
+  ring20: { n: '첫 잎의 반지', k: 'ring', atk: 78, col: '#d8f0c8', price: 202000 },
+  neck20: { n: '첫 잎의 목걸이', k: 'neck', def: 38, hp: 780, col: '#d8f0c8', price: 184000 },
 };
 export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'tpt', 'poly', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
@@ -250,6 +255,13 @@ export const MD: Record<string, MonDef> = {
   rootk: { n: '뿌리 감긴 기사', lv: 187, hp: 9380, atk: 825, def: 155, xp: 9600, gd: [790, 1300], spd: 1.6, sz: 18, col: '#b0d098', agg: true, z: 38, gb: 3, sh: 'dknight', tint: 0xb0d098 },
   seedp: { n: '씨앗을 읽는 자', lv: 189, hp: 10300, atk: 839, def: 135, xp: 10170, gd: [825, 1360], spd: 1.4, sz: 17, col: '#d8f0c0', agg: true, z: 38, gb: 3, rng: 6, sh: 'priest', tint: 0xd8f0c0 },
   veyra: { n: '첫 뿌리의 어머니 베이라', lv: 190, hp: 43000, atk: 342, def: 140, xp: 1075000, gd: [62000, 80000], spd: 1.4, sz: 34, col: '#c8e8b0', agg: true, z: 38, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xccecb4, sc: 1.5 },   // 17장 보스(5부 1막), fly: 제자리
+  // ---- 90 18장 (구역 39 첫 잎의 숲 · 40 첫 씨앗의 제단). 임시 그림: 다른 시트 + 색조. 17장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
+  leafw: { n: '잎날개 정령', lv: 191, hp: 8920, atk: 857, def: 135, xp: 9000, gd: [735, 1220], spd: 2.6, sz: 16, col: '#d8f0c8', agg: true, z: 39, gb: 3, fly: true, sh: 'imp', tint: 0xd8f0c8, fast: true },
+  thornw: { n: '가시 그림자', lv: 193, hp: 8640, atk: 875, def: 140, xp: 9530, gd: [755, 1260], spd: 2, sz: 18, col: '#98c088', agg: true, z: 39, gb: 3, fly: true, sh: 'wraith', tint: 0x98c088 },
+  barkg: { n: '껍질 거인', lv: 195, hp: 9910, atk: 892, def: 163, xp: 10260, gd: [795, 1310], spd: 1.2, sz: 24, col: '#a89878', agg: true, z: 39, gb: 3, sh: 'golem', tint: 0xa89c7c, sc: 1.15 },
+  seedk: { n: '씨앗 수호 기사', lv: 197, hp: 10080, atk: 908, def: 160, xp: 10750, gd: [830, 1365], spd: 1.6, sz: 18, col: '#c0e0a8', agg: true, z: 40, gb: 3, sh: 'dknight', tint: 0xc0e0a8 },
+  leafpr: { n: '잎을 엮는 사제', lv: 199, hp: 11070, atk: 923, def: 140, xp: 11390, gd: [865, 1430], spd: 1.4, sz: 17, col: '#e8f8d8', agg: true, z: 40, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f8d8 },
+  orwin: { n: '첫 씨앗의 왕 오르윈', lv: 200, hp: 46200, atk: 360, def: 146, xp: 1204000, gd: [66000, 85000], spd: 1.4, sz: 34, col: '#d8f0c8', agg: true, z: 40, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xd8f4c8, sc: 1.5 },   // 18장 보스(5부 엔딩), fly: 제자리
   queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 /** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
@@ -351,12 +363,18 @@ export const DROP: Record<string, [string, number][]> = {
   rootk: [['red', .6], ['blue', .45], ['kairb', .02], ['veya', .006], ['sw', .13], ['sa', .13], ['ring19', .0024], ['neck19', .0024], ['haste2', .004], ['cpot', .006]],
   seedp: [['red', .6], ['blue', .5], ['veyb', .004], ['veya', .006], ['sw', .13], ['sa', .13], ['ring19', .0026], ['neck19', .0026], ['haste2', .004], ['cpot', .006]],
   veyra: [['veyb', .6], ['veya', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring19', .5], ['neck19', .5], ['bsw', .55], ['bsa', .55]],
+  leafw: [['red', .55], ['blue', .4], ['sw', .12], ['sa', .12], ['ring20', .0022], ['neck20', .0022], ['haste2', .004], ['cpot', .006]],
+  thornw: [['red', .55], ['blue', .45], ['veya', .02], ['sw', .12], ['sa', .12], ['ring20', .0024], ['neck20', .0024], ['haste2', .004], ['cpot', .006]],
+  barkg: [['red', .55], ['blue', .4], ['veyb', .02], ['sw', .12], ['sa', .12], ['ring20', .0024], ['neck20', .0024], ['haste2', .004], ['cpot', .006]],
+  seedk: [['red', .6], ['blue', .45], ['veyb', .02], ['orwa', .006], ['sw', .13], ['sa', .13], ['ring20', .0024], ['neck20', .0024], ['haste2', .004], ['cpot', .006]],
+  leafpr: [['red', .6], ['blue', .5], ['orwb', .004], ['orwa', .006], ['sw', .13], ['sa', .13], ['ring20', .0026], ['neck20', .0026], ['haste2', .004], ['cpot', .006]],
+  orwin: [['orwb', .6], ['orwa', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring20', .5], ['neck20', .5], ['bsw', .55], ['bsa', .55]],
   seraph: [['halob', .6], ['haloa', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring15', .5], ['neck15', .5], ['bsw', .35], ['bsa', .35]],
   nyx: [['voidb', .6], ['voidp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring8', .5], ['neck8', .5], ['stormb', .5]],
   aurel: [['stormb', .6], ['stormp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring7', .5], ['neck7', .5], ['rimeb', .5]],
   halv: [['rimeb', .6], ['rimep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring6', .5], ['neck6', .5], ['ignw', .5]],
   queen: [['tide', .6], ['tidep', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring4', .5], ['neck4', .5], ['ember', .5], ['wave', .08]],
 };
-export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1, vhound: 18, vwraith: 12, vgiant: 12, vknight: 14, oracle: 12, nyx: 1, glskel: 18, crystal: 12, mirage: 12, starkn: 14, astro: 12, elion: 1, ashwg: 18, cinder: 12, husk: 12, crowng: 14, seer: 12, orden: 1, ashhd: 18, saltw: 12, reefg: 12, silkn: 14, keeper: 12, velas: 1, skyhk: 18, emberw: 12, skygol: 12, flamek: 14, pyrem: 12, ashara: 1, embrg: 18, dawnw: 12, ashtr: 12, dawnk: 14, choir: 12, riel: 1, lightb: 18, sunw: 12, brgol: 12, dawng: 14, sunpr: 12, solen: 1, halow: 18, mistw: 12, crgol: 12, halok: 14, halopr: 12, seraph: 1, cloudw: 18, ringw: 12, clgol: 12, apexk: 14, weaver: 12, noera: 1, isleh: 18, driftw: 12, islgol: 12, gatek: 14, farsr: 12, iseren: 1, ashcr: 18, crownw: 12, ashgnt: 12, kaigd: 14, ashsg: 12, kairen: 1, sprtw: 18, rootw: 12, mossg: 12, rootk: 14, seedp: 12, veyra: 1 };
-export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌', '공허 해안', '공허의 성소', '유리 사막', '별빛 신전', '잿하늘 고원', '근원의 제단', '재빛 해협', '침묵의 탑', '부서진 하늘길', '첫 불의 옥좌', '불씨의 정원', '새벽의 대성당', '빛바랜 성벽 길', '여명의 왕좌', '빛고리 고원', '고리의 성소', '운해의 계단', '고리의 정점', '떠도는 하늘섬', '먼 땅의 관문', '잿빛 왕관의 들', '첫 왕관의 무덤', '잿풀 골짜기', '첫 뿌리의 굴'];
-export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680', '#a898d0', '#c890ff', '#f4e8c8', '#dce8ff', '#e0c8b8', '#ffc890', '#c8d4e0', '#a8c0d8', '#f0d8c0', '#ffb070', '#ffd890', '#ffe8a8', '#fff0a8', '#ffd060', '#f4f8e0', '#fff4c8', '#e8f4ff', '#e0f0ff', '#e0f8e8', '#d8f0e0', '#e8dcc0', '#e0d4bc', '#c8e8b0', '#b8d8a0'];
+export const COUNTS: Record<string, number> = { jelly: 22, rat: 14, wolf: 16, gob: 12, skel: 14, wraith: 10, imp: 12, wyrm: 1, ghoul: 16, dknight: 12, lich: 1, leech: 18, golem: 12, drown: 14, priest: 12, queen: 1, scale: 18, obsid: 12, pilgr: 14, pyre: 12, ignar: 1, frwolf: 18, frost: 12, yeti: 12, rimek: 14, witch: 12, halv: 1, stgob: 18, spark: 12, stgol: 12, crownk: 14, herald: 12, aurel: 1, vhound: 18, vwraith: 12, vgiant: 12, vknight: 14, oracle: 12, nyx: 1, glskel: 18, crystal: 12, mirage: 12, starkn: 14, astro: 12, elion: 1, ashwg: 18, cinder: 12, husk: 12, crowng: 14, seer: 12, orden: 1, ashhd: 18, saltw: 12, reefg: 12, silkn: 14, keeper: 12, velas: 1, skyhk: 18, emberw: 12, skygol: 12, flamek: 14, pyrem: 12, ashara: 1, embrg: 18, dawnw: 12, ashtr: 12, dawnk: 14, choir: 12, riel: 1, lightb: 18, sunw: 12, brgol: 12, dawng: 14, sunpr: 12, solen: 1, halow: 18, mistw: 12, crgol: 12, halok: 14, halopr: 12, seraph: 1, cloudw: 18, ringw: 12, clgol: 12, apexk: 14, weaver: 12, noera: 1, isleh: 18, driftw: 12, islgol: 12, gatek: 14, farsr: 12, iseren: 1, ashcr: 18, crownw: 12, ashgnt: 12, kaigd: 14, ashsg: 12, kairen: 1, sprtw: 18, rootw: 12, mossg: 12, rootk: 14, seedp: 12, veyra: 1, leafw: 18, thornw: 12, barkg: 12, seedk: 14, leafpr: 12, orwin: 1 };
+export const ZN = ['평온의 마을 로아', '바람 언덕', '검은 숲', '무너진 성채', '잿불 협곡', '잿빛 지하 성채', '물에 잠긴 외곽', '수몰 왕궁', '잿불 전장', '그을린 황무지', '잿불 심연', '잿눈 설원', '얼어붙은 왕릉', '폭풍 절벽', '잿빛 왕좌', '공허 해안', '공허의 성소', '유리 사막', '별빛 신전', '잿하늘 고원', '근원의 제단', '재빛 해협', '침묵의 탑', '부서진 하늘길', '첫 불의 옥좌', '불씨의 정원', '새벽의 대성당', '빛바랜 성벽 길', '여명의 왕좌', '빛고리 고원', '고리의 성소', '운해의 계단', '고리의 정점', '떠도는 하늘섬', '먼 땅의 관문', '잿빛 왕관의 들', '첫 왕관의 무덤', '잿풀 골짜기', '첫 뿌리의 굴', '첫 잎의 숲', '첫 씨앗의 제단'];
+export const ZC = ['#f1e3c2', '#c6eb9c', '#9bd394', '#c0cbf0', '#ff9a6a', '#c8a8ff', '#8fd8d0', '#6fb8e8', '#ffb070', '#e0a070', '#ff7a4a', '#d8e8f8', '#9fc8f0', '#c8ccd8', '#ffe680', '#a898d0', '#c890ff', '#f4e8c8', '#dce8ff', '#e0c8b8', '#ffc890', '#c8d4e0', '#a8c0d8', '#f0d8c0', '#ffb070', '#ffd890', '#ffe8a8', '#fff0a8', '#ffd060', '#f4f8e0', '#fff4c8', '#e8f4ff', '#e0f0ff', '#e0f8e8', '#d8f0e0', '#e8dcc0', '#e0d4bc', '#c8e8b0', '#b8d8a0', '#b0e0a0', '#d8f0c8'];

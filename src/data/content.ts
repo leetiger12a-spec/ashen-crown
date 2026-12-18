@@ -136,6 +136,9 @@ export const COLS: ColDef[] = [
   // ---- 82 17장에서 추가
   { n: '잿풀 골짜기의 고리', req: [['ring19', 0], ['neck19', 0]], b: { atk: 20, hp: 350 } },
   { n: '뿌리의 약속', req: [['veyb', 0], ['veya', 0]], b: { atk: 36, def: 18, hp: 360 } },
+  // ---- 90 18장에서 추가
+  { n: '첫 잎의 고리', req: [['ring20', 0], ['neck20', 0]], b: { atk: 21, hp: 370 } },
+  { n: '씨앗의 맹세', req: [['orwb', 0], ['orwa', 0]], b: { atk: 38, def: 19, hp: 380 } },
 ];
 
 // 세트 효과: 같은 단계 장비를 2개/4개 착용하면 마지막에 더해지는 고정값 (등급·강화 무관)
@@ -159,6 +162,7 @@ export const SETS: SetDef[] = [
   { id: 'iser', n: '관문', pieces: ['iserb', 'isera', 'ring17', 'neck17'], b2: { atk: 34, def: 16, hp: 320 }, b4: { atk: 68, def: 33, hp: 660 } },
   { id: 'kair', n: '첫 왕관', pieces: ['kairb', 'kaira', 'ring18', 'neck18'], b2: { atk: 36, def: 17, hp: 340 }, b4: { atk: 72, def: 35, hp: 700 } },
   { id: 'veyr', n: '첫 뿌리', pieces: ['veyb', 'veya', 'ring19', 'neck19'], b2: { atk: 38, def: 18, hp: 360 }, b4: { atk: 76, def: 37, hp: 740 } },
+  { id: 'orw', n: '첫 씨앗', pieces: ['orwb', 'orwa', 'ring20', 'neck20'], b2: { atk: 40, def: 19, hp: 380 }, b4: { atk: 80, def: 39, hp: 780 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -307,6 +311,14 @@ export const QUESTS: QuestDef[] = [
   { n: '굴을 지키는 기사', k: 'kill', t: 'rootk', c: 15, d: '첫 뿌리의 굴의 뿌리 감긴 기사 처치', r: { xp: 9160000, gear: { id: 'veya', g: 1 } } },
   { n: '씨앗의 말', k: 'kill', t: 'seedp', c: 15, d: '씨앗을 읽는 자 처치', r: { xp: 10100000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 뿌리', k: 'kill', t: 'veyra', c: 1, d: '첫 뿌리의 굴의 첫 뿌리의 어머니 베이라 처치', r: { xp: 14620000, gear: { id: 'veyb', g: 2 } } },
+  // ---- 90 18장 첫 잎의 숲 (5부 2막·엔딩)
+  { n: '처음 펼친 잎', k: 'level', c: 190, d: '베이라가 잠든 굴 너머, 처음 돋은 잎들이 숲을 이룬다. 5부 2막 「첫 잎」 시작. 레벨 190 달성 (베이라 공터 동쪽 포털 "첫 잎의 숲으로")', r: { items: { red: 190, blue: 180 } } },
+  { n: '잎 사이의 날개', k: 'kill', t: 'leafw', c: 20, d: '첫 잎의 숲의 잎날개 정령 처치', r: { xp: 7860000, gear: { id: 'ring20', g: 0 } } },
+  { n: '가시 아래 그림자', k: 'kill', t: 'thornw', c: 15, d: '가시 그림자 처치', r: { xp: 8500000, items: { sa: 3 } } },
+  { n: '껍질 속 걸음', k: 'kill', t: 'barkg', c: 15, d: '껍질 거인 처치', r: { xp: 9270000, items: { sw: 3 } } },
+  { n: '제단을 지키는 기사', k: 'kill', t: 'seedk', c: 15, d: '첫 씨앗의 제단의 씨앗 수호 기사 처치', r: { xp: 10260000, gear: { id: 'orwa', g: 1 } } },
+  { n: '잎으로 엮은 기도', k: 'kill', t: 'leafpr', c: 15, d: '잎을 엮는 사제 처치', r: { xp: 11310000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 씨앗', k: 'kill', t: 'orwin', c: 1, d: '첫 씨앗의 제단의 첫 씨앗의 왕 오르윈 처치', r: { xp: 16370000, gear: { id: 'orwb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number }   // lv: 28 이 레벨부터 보임
@@ -389,6 +401,7 @@ export const ACH: AchDef[] = [
   { id: 'l170', n: '먼 땅에 닿은 자 · Lv 170', k: 'lv', c: 170, r: { gold: 1000000, items: { bsw: 11, bsa: 11 } } },
   { id: 'l180', n: '첫 왕관을 본 자 · Lv 180', k: 'lv', c: 180, r: { gold: 1100000, items: { bsw: 12, bsa: 12 } } },
   { id: 'l190', n: '첫 뿌리를 만난 자 · Lv 190', k: 'lv', c: 190, r: { gold: 1200000, items: { bsw: 13, bsa: 13 } } },
+  { id: 'l200', n: '첫 씨앗을 지킨 자 · Lv 200', k: 'lv', c: 200, r: { gold: 1300000, items: { bsw: 14, bsa: 14 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

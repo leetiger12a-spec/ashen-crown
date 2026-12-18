@@ -83,7 +83,7 @@ const VOICE: Record<string, [number, number, number]> = {
   ashwg: [520, .4, .3], cinder: [300, .3, .45], husk: [80, .8, .5], crowng: [130, .7, .45], seer: [360, .3, .55], orden: [70, .6, 1],
   ashhd: [480, .4, .3], saltw: [280, .3, .45], reefg: [75, .8, .5], silkn: [125, .7, .45], keeper: [340, .3, .55], velas: [65, .6, 1],
   skyhk: [560, .4, .3], emberw: [320, .3, .45], skygol: [70, .8, .5], flamek: [120, .7, .45], pyrem: [380, .3, .55], ashara: [60, .6, 1], embrg: [600, .35, .3], dawnw: [340, .3, .45], ashtr: [60, .8, .55], dawnk: [130, .7, .45], choir: [420, .3, .55], riel: [70, .6, 1], lightb: [640, .35, .3], sunw: [360, .3, .45], brgol: [60, .8, .55], dawng: [140, .7, .45], sunpr: [440, .3, .55], solen: [80, .6, 1], halow: [680, .35, .3], mistw: [380, .3, .45], crgol: [55, .8, .55], halok: [150, .7, .45], halopr: [460, .3, .55], seraph: [90, .6, 1], cloudw: [700, .35, .3], ringw: [400, .3, .45], clgol: [52, .8, .55], apexk: [160, .7, .45], weaver: [480, .3, .55], noera: [100, .6, 1],
-  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], kaigd: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1], sprtw: [640, .4, .3], rootw: [290, .3, .45], mossg: [60, .8, .5], rootk: [108, .7, .45], seedp: [360, .3, .55], veyra: [50, .6, 1]
+  isleh: [580, .4, .3], driftw: [330, .3, .45], islgol: [68, .8, .5], gatek: [118, .7, .45], farsr: [400, .3, .55], iseren: [58, .6, 1], ashcr: [620, .4, .3], crownw: [300, .3, .45], ashgnt: [62, .8, .5], kaigd: [112, .7, .45], ashsg: [380, .3, .55], kairen: [52, .6, 1], sprtw: [640, .4, .3], rootw: [290, .3, .45], mossg: [60, .8, .5], rootk: [108, .7, .45], seedp: [360, .3, .55], veyra: [50, .6, 1], leafw: [660, .4, .3], thornw: [280, .3, .45], barkg: [58, .8, .5], seedk: [104, .7, .45], leafpr: [370, .3, .55], orwin: [48, .6, 1]
 };
 function voice(mk: string, die: boolean) {
   const v = VOICE[mk]; if (!ac || !v || !v[0]) { if (mk === 'skel' || mk === 'lich') for (let i = 0; i < (die ? 4 : 1); i++) smp('hit_b', .35, 1.3, i * .07); return; }
@@ -179,10 +179,11 @@ const MOODS: Mood[] = [
   { root: 53, sc: SC.maj, prog: [0, 4, 5, 3], bpm: 62, mel: .32, lead: 'sine', drum: 0, pad: 2400 },   // 22 떠도는 하늘섬·먼 땅의 관문 (74): 트이고 낯설게
   { root: 50, sc: SC.min, prog: [0, 5, 3, 4], bpm: 58, mel: .3, lead: 'sine', drum: 0, pad: 2000 },   // 23 잿빛 왕관의 들·첫 왕관의 무덤 (76): 쓸쓸하고 무겁게
   { root: 53, sc: SC.maj, prog: [0, 3, 4, 5], bpm: 60, mel: .32, lead: 'triangle', drum: 0, pad: 1900 },   // 24 잿풀 골짜기·첫 뿌리의 굴 (82): 조용히 새로 돋게
+  { root: 55, sc: SC.maj, prog: [0, 4, 5, 3], bpm: 62, mel: .34, lead: 'triangle', drum: 0, pad: 2000 },   // 25 첫 잎의 숲·첫 씨앗의 제단 (90): 맑게 끝맺기
 ];
 /** 구역 → 분위기 번호 (11: 구역 8 전장은 9번 곡, 보스전 중에는 8번 곡) */
 export const MOOD_BOSS = 8;
-export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 37 ? 24 : z >= 35 ? 23 : z >= 33 ? 22 : z >= 31 ? 21 : z >= 29 ? 20 : z >= 27 ? 19 : z >= 25 ? 18 : z >= 23 ? 17 : z >= 21 ? 16 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
+export const moodOf = (z: number, boss = false) => boss ? MOOD_BOSS : z === 8 ? 9 : z >= 39 ? 25 : z >= 37 ? 24 : z >= 35 ? 23 : z >= 33 ? 22 : z >= 31 ? 21 : z >= 29 ? 20 : z >= 27 ? 19 : z >= 25 ? 18 : z >= 23 ? 17 : z >= 21 ? 16 : z >= 19 ? 15 : z >= 17 ? 14 : z >= 15 ? 13 : z >= 13 ? 12 : z >= 11 ? 11 : z >= 9 ? 10 : Math.max(0, Math.min(7, z));
 const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let zone = 0, battle = 0, nextT = 0, beat = 0, timer = 0, area = 0, boss = false;
 export function setZone(z: number) { area = z; zone = moodOf(area, boss); }
