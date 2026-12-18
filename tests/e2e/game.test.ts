@@ -627,7 +627,7 @@ test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
   const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
   assert.equal(end3, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
