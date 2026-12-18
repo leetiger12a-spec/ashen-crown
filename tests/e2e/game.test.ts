@@ -486,7 +486,7 @@ test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end2 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 500000, true); assert.equal(r1.bsw, 3);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('왕관 너머'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('왕관 너머'), null, { timeout: 15000, polling: 250 });
   const end2 = await page.evaluate(() => (window as any).__game.S.P.end2);
   assert.equal(end2, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -627,7 +627,7 @@ test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000, polling: 250 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
   const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
   assert.equal(end3, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1423,7 +1423,7 @@ test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000, polling: 250 });
   const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
   assert.equal(end4, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1500,7 +1500,7 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end5 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1200000, true); assert.ok(r1.bsw >= 6, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('빛고리」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('빛고리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end5 = await page.evaluate(() => (window as any).__game.S.P.end5);
   assert.equal(end5, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1544,7 +1544,7 @@ test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end6 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1300000, true); assert.ok(r1.bsw >= 7, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end6 = await page.evaluate(() => (window as any).__game.S.P.end6);
   assert.equal(end6, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1884,6 +1884,36 @@ test('107 20장: 에일 공터 포털로 구름 바람 협곡에 들어가고, �
   await page.context().close();
 });
 
+test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 218, wep: { id: 'eilb', e: 8, g: 2 }, arm: { id: 'tesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, out: any = {};
+    const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
+    for (const k of ['eil', 'tesra']) {
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      let hz = 0, mn = 0;
+      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
+      out[k] = { zone: P.zone, hit: q.hp < q.mhp, hz, mn };
+    }
+    out.three = !!document.querySelector('canvas'); return out;
+  });
+  assert.ok(r.three, JSON.stringify(r));
+  for (const k of ['eil', 'tesra']) { assert.ok(r[k].hit, `${k} 피해`); assert.ok(r[k].hz > 0 || r[k].mn > 0, `${k} 장판·소환 ${JSON.stringify(r[k])}`); }
+  assert.equal(r.eil.zone, 42); assert.equal(r.tesra.zone, 44);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
+  await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(147) }; });
+  assert.equal(r.now.ch, 20); assert.equal(r.now.of, 7); assert.equal(r.c20, ` · 20장 ${r.now.n + 1}/7`);   // 퀘스트가 곧바로 넘어갈 수 있어 지금 값과 비교
+  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.equal(r.e, null);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('107 에일까지 끝낸 저장본(Lv 210)은 20장 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
@@ -1919,7 +1949,7 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end7 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1400000, true); assert.ok(r1.bsw >= 8, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end7 = await page.evaluate(() => (window as any).__game.S.P.end7);
   assert.equal(end7, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1955,6 +1985,22 @@ test('99 Lv 205 변신·인형(3D 화면): 바람 수호 기사 모습 체력 +1
     return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.gust, three: !!document.querySelector('canvas') };
   });
   assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.13) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('108 Lv 215 변신·인형(3D 화면): 폭풍 수호 기사 모습 체력 +14% · 폭풍 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 218, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('storm'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('storm'); P.doll.cur = 'storm';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.storm, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.14) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -2016,6 +2062,18 @@ test('104 첨탑 정상: 150층 첫 돌파 보상(한 번)·날짜·최고 기�
   await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
   const txt = await page.locator('#panel').innerText();
   assert.ok(txt.includes('정상 도달') && txt.includes('최고 기록'), '첨탑 창 기록 표시');
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('112 첨탑 정상 기록 업적: 150층을 85초에 깨면(95초 남김) 두 업적 모두 받을 수 있고, 기록이 없으면 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 200, tower: { best: 150, top: '2026-12-18', rec: 85 } }));
+  const r = await page.evaluate(() => {
+    const { G } = (window as any).__game, S = (window as any).__game.S, P = S.P, A = (id: string) => G.achVal({ id, k: 'towerT', c: 0 });
+    const v = A('tt60'), g0 = P.gold; G.claimAch('tt60'); G.claimAch('tt90'); const got = P.ach.filter((x: string) => x === 'tt60' || x === 'tt90').length;
+    P.tower.rec = 0; return { v, got, gold: P.gold - g0, v0: A('tt60') };
+  });
+  assert.equal(r.v, 95); assert.equal(r.got, 2); assert.ok(r.gold >= 2100000, `골드 ${r.gold}`); assert.equal(r.v0, 0);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

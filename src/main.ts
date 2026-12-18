@@ -373,7 +373,7 @@ function renderPanel() {
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li>
       <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li>${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업 되돌리기</b><small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 저장본 (30분마다 · 초기화·코드 붙여넣기 전에 자동, 지금 진행과 맞바꿈)` : '아직 백업 없음 (30분마다 자동)'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>`; })()}</ul>
-      <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b><small>재미있었는지 1~5 (이 브라우저에만 기록)</small></div>${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
+      <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b><small>재미있었는지 1~5 (이 브라우저에만 기록)</small></div></li><li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b><small>머문 곳·쓴 기능·끈 시점·별점 요약 코드 (게임 고칠 때 참고)</small></div><button data-a="p" data-v="plog">열기</button></li></ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
@@ -571,11 +571,12 @@ function hud() {
   const q = G.quest(), card = $('qCard');
   card.classList.toggle('on', P.qAuto); card.classList.toggle('done', G.questDone());
   const bi = q ? -1 : G.bountyNext(), bl = P.bounty.list, bb = bl[bi]; let bk: string | null = null;
-  const qs = q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
+  const qc = q ? G.questCh() : null;   // 111 장별 진행
+  const qs = (qc ? ` · ${qc.ch}장 ${qc.n + 1}/${qc.of}` : '') + '|' + (q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
     : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length} — 눌러서 자동 진행|${bb.p} / ${bb.c}`
     : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝 — 현상금 보스 (눌러서 자동 진행)|`
-    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|';
-  if (qs !== lastQ) { lastQ = qs; const [n, d, p] = qs.split('|'); $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
+    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|');
+  if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);
