@@ -4,14 +4,14 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
@@ -139,11 +139,12 @@ let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
   const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
 }
-let end2Q = false, end3Q = false, end4Q = false, end5Q = false, end6Q = false, end7Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
+let end2Q = false, end3Q = false, end4Q = false, end5Q = false, end6Q = false, end7Q = false, end8Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
 function show(dt: number) {
   if (P.end5 === 1 && !end5Q) { end5Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end5'); else queue.push('end5'); }, END5.delay * 1000); }
   if (P.end6 === 1 && !end6Q) { end6Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end6'); else queue.push('end6'); }, END6.delay * 1000); }
   if (P.end7 === 1 && !end7Q) { end7Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end7'); else queue.push('end7'); }, END7.delay * 1000); }
+  if (P.end8 === 1 && !end8Q) { end8Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end8'); else queue.push('end8'); }, END8.delay * 1000); }
   if (P.end4 === 1 && !end4Q) { end4Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end4'); else queue.push('end4'); }, END4.delay * 1000); }
   if (P.end3 === 1 && !end3Q) { end3Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end3'); else queue.push('end3'); }, END3.delay * 1000); }
   if (P.end2 === 1 && !end2Q) { end2Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end2'); else queue.push('end2'); }, END2.delay * 1000); }
@@ -168,6 +169,16 @@ function renderPanel() {
       <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
       <p class="st" style="color:#ffd27a">2부 완료 보상: ${END2.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END2.bsw} · 축복 갑옷 주문서 ${END2.bsa}</p>
       <p><small>3부 「침묵의 바다」: 오르덴 공터 동쪽 포털 "재빛 해협으로"(Lv 100)에서 이어집니다.</small></p></div>
+      <button class="go" data-a="close">계속</button>`;
+  }
+  if (pmode === 'end8') {   // 122 6부 엔딩
+    P.end8 = 2; S.save();
+    h = `<div class="ph"><h2>6부 「바람」 — 끝</h2>${X}</div><div class="story">
+      <p>첫 하늘의 숨 아르벤이 마지막 바람이 되어 흩어지자, 왕좌 위로 구름 한 점 없는 하늘이 열렸다.</p>
+      <p>에일의 날개도, 테스라의 폭풍도, 우르바의 천둥도 — 모두 이 하늘이 처음 숨을 쉰 날부터 불던 바람이었다.</p>
+      <p>씨앗은 숲이 되었고, 숲 위로 바람이 지나간다. 이제 그 바람은 누구의 것도 아니다.</p>
+      <p class="st" style="color:#e0eef8">6부 완료 보상: ${END8.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END8.bsw} · 축복 갑옷 주문서 ${END8.bsa}</p>
+      <p><small>7부는 준비 중입니다. 그동안 시련의 첨탑·레이드·도감을 채워 보세요.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end7') {   // 90 5부 엔딩
@@ -588,7 +599,7 @@ function hud() {
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone === 48 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -600,8 +611,8 @@ function mmBase(y0: number, y1: number) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, H)];
-const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, G23), mmBase(G23, H)];
+const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];

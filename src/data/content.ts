@@ -148,6 +148,9 @@ export const COLS: ColDef[] = [
   // ---- 115 21장에서 추가
   { n: '천둥 깃 고리', req: [['ring23', 0], ['neck23', 0]], b: { atk: 24, hp: 430 } },
   { n: '천둥의 맹세', req: [['urvb', 0], ['urvp', 0]], b: { atk: 44, def: 22, hp: 440 } },
+  // ---- 122 22장에서 추가
+  { n: '하늘 깃 고리', req: [['ring24', 0], ['neck24', 0]], b: { atk: 25, hp: 450 } },
+  { n: '하늘의 맹세', req: [['arvb', 0], ['arvp', 0]], b: { atk: 46, def: 23, hp: 460 } },
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -180,6 +183,7 @@ export const SETS: SetDef[] = [
   { id: 'eil', n: '첫 바람', pieces: ['eilb', 'eila', 'ring21', 'neck21'], b2: { atk: 42, def: 20, hp: 400 }, b4: { atk: 84, def: 41, hp: 820 } },
   { id: 'tes', n: '첫 폭풍', pieces: ['tesb', 'tesa', 'ring22', 'neck22'], b2: { atk: 44, def: 21, hp: 420 }, b4: { atk: 88, def: 43, hp: 860 } },
   { id: 'urv', n: '첫 천둥', pieces: ['urvb', 'urvp', 'ring23', 'neck23'], b2: { atk: 46, def: 22, hp: 440 }, b4: { atk: 92, def: 45, hp: 900 } },
+  { id: 'arv', n: '첫 하늘', pieces: ['arvb', 'arvp', 'ring24', 'neck24'], b2: { atk: 48, def: 23, hp: 460 }, b4: { atk: 96, def: 47, hp: 940 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -360,6 +364,14 @@ export const QUESTS: QuestDef[] = [
   { n: '제단을 지키는 기사', k: 'kill', t: 'thunk', c: 15, d: '첫 천둥의 제단의 천둥 수호 기사 처치', r: { xp: 13900000, gear: { id: 'urvp', g: 1 } } },
   { n: '천둥을 부르는 노래', k: 'kill', t: 'thunpr', c: 15, d: '천둥을 부르는 사제 처치', r: { xp: 15330000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 천둥', k: 'kill', t: 'urva', c: 1, d: '첫 천둥의 제단의 첫 천둥의 목소리 우르바 처치', r: { xp: 22180000, gear: { id: 'urvb', g: 2 } } },
+  // ---- 122 22장 맑은 하늘 들판 (6부 4막, 엔딩)
+  { n: '하늘이 열리는 곳', k: 'level', c: 230, d: '우르바의 마지막 천둥이 그치자 비 갠 하늘 끝에 길이 열린다. 6부 「바람」 마지막 막. 레벨 230 달성 (우르바 공터 동쪽 포털 "맑은 하늘 들판으로")', r: { items: { red: 230, blue: 220 } } },
+  { n: '하늘 깃 사이로', k: 'kill', t: 'skyw', c: 20, d: '맑은 하늘 들판의 하늘 깃 정령 처치', r: { xp: 11720000, gear: { id: 'ring24', g: 0 } } },
+  { n: '갠 하늘 속 그림자', k: 'kill', t: 'clrsh', c: 15, d: '갠 하늘 그림자 처치', r: { xp: 12670000, items: { sa: 3 } } },
+  { n: '들판을 막는 거인', k: 'kill', t: 'meadg', c: 15, d: '들판 바위 거인 처치', r: { xp: 13820000, items: { sw: 3 } } },
+  { n: '왕좌를 지키는 기사', k: 'kill', t: 'skyk', c: 15, d: '첫 하늘의 왕좌의 하늘 수호 기사 처치', r: { xp: 15290000, gear: { id: 'arvp', g: 1 } } },
+  { n: '하늘을 여는 노래', k: 'kill', t: 'skypr', c: 15, d: '하늘을 여는 사제 처치', r: { xp: 16860000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 하늘', k: 'kill', t: 'arven', c: 1, d: '첫 하늘의 왕좌의 첫 하늘의 숨 아르벤 처치', r: { xp: 24400000, gear: { id: 'arvb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)
@@ -454,6 +466,7 @@ export const ACH: AchDef[] = [
   { id: 'l210', n: '첫 바람을 만난 자 · Lv 210', k: 'lv', c: 210, r: { gold: 1400000, items: { bsw: 15, bsa: 15 } } },
   { id: 'l220', n: '첫 폭풍을 만난 자 · Lv 220', k: 'lv', c: 220, r: { gold: 1500000, items: { bsw: 16, bsa: 16 } } },
   { id: 'l230', n: '첫 천둥을 들은 자 · Lv 230', k: 'lv', c: 230, r: { gold: 1650000, items: { bsw: 18, bsa: 18 } } },
+  { id: 'l240', n: '첫 하늘에 닿은 자 · Lv 240', k: 'lv', c: 240, r: { gold: 1800000, items: { bsw: 20, bsa: 20 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },
