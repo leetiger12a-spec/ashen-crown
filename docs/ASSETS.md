@@ -35,6 +35,7 @@
 | 사람형 몬스터 13(lich·queen·skel·gob·ghoul·priest·leech·golem·imp 등) | 몬스터 | HF + 사람형 뼈대 | 변환 실행 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | wyrm·wraith·wolf·rat·jelly·obsid | 몬스터 | HF + 전용 뼈대 | 변환 실행 → 뼈대 → 렌더 핵심 | 기사·흑기사 대신 씀 |
 | 동료 늑대 | 동료 | HF(wolf 재사용, 색만 바꿈) | 렌더 핵심 | 늑대 대역(흑기사, v35) |
+| 갑옷 아이콘 50(`robe_*`·`lite_*`) | 마법사 로브·엘프 경갑 25종씩 | 자체 제작(12-23): 게임 3D 모델 옷 앞모습 + 코드 장식, `tools/art/icons_robe.py` |
 | 무기 단계 19(wep_dagger·wep_sword·wep_lsword·wep_great·wep_ember·wep_tide·wep_ignw·wep_bow0~5·wep_staff0~5) | 직업 무기 6단계(`defs.ts` wep, 기사·군주 공유 5) | HF(움직임 없음, 손 뼈에 붙임, 2026-12-11 결정 ③) | 변환 준비 → 변환 실행 → 렌더 핵심 | 활·지팡이 4단계씩은 코드로 만든 모양을 계속 씀(변환 목록에서 뺌, 사용자 12-23). 가방 아이콘도 그 모양(`tools/art/icons_wep.py`). 검은 단계마다 길이·굵기·색만 다름 |
 | 갑옷 단계 20(arm_<직업>1·2·4·5·6) | 직업 갑옷 6단계(`defs.ts` arm, 기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 갑옷 |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
