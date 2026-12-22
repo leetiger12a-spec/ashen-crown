@@ -3,6 +3,7 @@
 // 동작 JSON 은 public/lab/3d/motion/clips/ (retarget.py 출력), 읽는 법은 lab/3d/motion/lab.js clipOf 와 같다.
 // 칼 길이: 변환한 기사 모델의 칼은 손에서 칼끝이 키의 약 85%라 무기마다 BLADE(키 비율)로 줄인다(lab.js weaponize 와 같은 방법).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { WEP } from '../data/heft.ts';
 
@@ -29,11 +30,11 @@ export const MX_SET = {
   '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', atk: 'mx_atk_1h_a', hit: 'mx_hit_1h', die: 'mx_die_1h' },
   '2h': { idle: 'mx_idle_2h', walk: 'mx_walk_2h', atk: 'mx_atk_2h_c', hit: 'mx_hit_2h', die: 'mx_die_2h' },
   bow: { idle: 'mx_bow_idle', walk: 'mx_bow_run', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71. 이동은 달리기(게임 3.5m/초에 걷기는 3.3배속이라 종종걸음, 동작 점검 12-23)
-  mag: { idle: 'mx_mag_idle', walk: 'mx_mag_run', atk: 'mx_mag_atk1_1', hit: 'mx_mag_hit', die: 'mx_mag_die' },   // 마법사: 검·방패 동작을 빌려 쓰던 것(12-12~12-23)을 마법 동작으로. 주문은 모델의 cast
+  mag: { idle: 'mx_mag_idle', walk: 'mx_mag_run', atk: 'mx_mag_atk2_1', hit: 'mx_mag_hit', die: 'mx_mag_die', cast: 'mx_mag_cast1' },   // 마법사: 검·방패 동작을 빌려 쓰던 것(12-12~12-23)을 지팡이 든 마법 동작으로
 } as const;
 /** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
 export const HERO_BOW: Record<string, true> = { archer: true };
-/** 모델이 든 것(마법사 지팡이)을 접지 않고 그대로 쥐는 직업: 칼을 따로 쥐여 주지 않음(12-12 마법사 GLB) */
+/** 칼 대신 지팡이(staffRig)를 쥐는 직업. 모델 몸은 접지 않음(사용자 12-23 "지팡이도 따로 만들어서 손에 쥐여줘") */
 export const HERO_OWN: Record<string, true> = { mage: true };
 export const MX_FILES = [...new Set(Object.values(MX_SET).flatMap(s => Object.values(s)))];
 
@@ -153,7 +154,7 @@ const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null;
 /** 강화 빛 재질(가산 혼합, 색·밝기는 매 칸 scene3d 가 glowOf 로 정함) */
 export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /** 쥔 칼날·활 줄기 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
-export const BLADE_STEEL = 0xd0d4dc, BOW_WOOD = 0x5a3a1e, WEP_MIX = { blade: .6, bow: .45 };
+export const BLADE_STEEL = 0xd0d4dc, BOW_WOOD = 0x5a3a1e, STAFF_GEM = 0x4aa8ff, WEP_MIX = { blade: .6, bow: .45, gem: .12 };
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
 export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind) {
@@ -176,6 +177,47 @@ export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeK
   return { o, tip: new THREE.Vector3(0, .08 + L, 0), gl, bm };
 }
 
+/** 동작마다 지팡이가 향하는 쪽(몸 기준: x 왼쪽 +, y 위, z 앞). p 는 동작 진행 0~1. 공격은 들었다가 닿는 순간 수정이 앞을 겨눔, 쓰러지면 땅에 누움 */
+export function staffDir(act: string, p: number, contact: number): [number, number, number] {
+  if (act === 'walk') return [-.12, 1, .4];
+  if (act === 'atk') return p < contact - .12 ? [-.1, 1, -.15] : p < contact + .2 ? [.05, .6, .85] : [-.06, 1, .08];
+  if (act === 'cast') return p > .15 && p < .85 ? [0, 1, .2] : [-.06, 1, .08];
+  if (act === 'hit') return [-.3, 1, -.1];
+  if (act === 'die') return p < .5 ? [-.3, 1, 0] : [-.95, .04, .3];
+  return [-.06, 1, .08];
+}
+/** 오른손 지팡이: 나무 자루(마디)·금 고리와 발톱·푸른 수정. 길이는 대기 자세(clip 가운데)의 손 높이에 맞춰 끝이 땅을 짚음.
+ *  g 는 오른손뼈에 붙임. 손목을 그대로 따라가면 흔들리고 몸을 뚫어서, 방향은 매 칸 pose 가 몸 기준(staffDir)으로 정함. cm 은 수정 재질(무기 색을 섞음), gl 은 강화 빛, tip 은 g 안의 수정 자리 */
+export function staffRig(base: THREE.Object3D, clip: THREE.AnimationClip) {
+  const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip).play(); a.time = clip.duration / 2; mx.update(0); o.updateMatrixWorld(true);
+  const hb = o.getObjectByName(SAN('hand.R'))!, s = hb.getWorldScale(new THREE.Vector3()).x || 1, el = o.getObjectByName(SAN('farm.R'))!.getWorldPosition(new THREE.Vector3()), hp = hb.getWorldPosition(new THREE.Vector3());
+  const iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert(), H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
+  const palm = hp.clone().sub(el).normalize().multiplyScalar(.07).applyQuaternion(iq);   // 손뼈는 손목 → 손바닥 가운데로
+  const dn = -Math.min(hp.y - .02, .8 * H), top = dn + 1.02 * H, g = new THREE.Group(), std = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const pt = (r: number, y: number) => new THREE.Vector2(r, y), L = top - dn;
+  const shaft: THREE.Vector2[] = [pt(0, dn)]; for (let i = 0; i <= 14; i++) shaft.push(pt(.0135 + i / 14 * .004 + (i % 4 === 2 ? .0035 : 0), dn + L * i / 14)); shaft.push(pt(0, top));
+  const wm = std(0x4a2f1c, 0, .75), gm = std(0xc79a3e, .85, .32), cm = new THREE.MeshStandardMaterial({ color: STAFF_GEM, emissive: STAFF_GEM, emissiveIntensity: .9, roughness: .15, metalness: 0 });
+  const gold: THREE.BufferGeometry[] = [], ring = (y: number, r: number, t: number) => { const k = new THREE.TorusGeometry(r, t, 6, 14); k.rotateX(Math.PI / 2); k.translate(0, y, 0); gold.push(k); };
+  ring(dn + .03, .016, .007); ring(top - .2, .02, .006); ring(top - .03, .024, .01); ring(top, .03, .008);
+  for (let i = 0; i < 4; i++) { const q = i * Math.PI / 2, c = Math.cos(q), z = Math.sin(q), P = [[.024, 0], [.072, .05], [.066, .125], [.024, .185]].map(([r, y]) => new THREE.Vector3(r * c, top + y, r * z)); gold.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 10, .0075, 5)); }   // 수정을 감싼 발톱 4개
+  const gem = new THREE.OctahedronGeometry(.045); gem.scale(1, 1.75, 1); gem.translate(0, top + .1, 0);
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(shaft, 8), wm), new THREE.Mesh(mergeGeometries(gold), gm), new THREE.Mesh(gem, cm));
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .03, .42, 10, 1, true), glowMat()); gl.position.y = top + .02; gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 수정 둘레 가산 원통
+  palm.divideScalar(s); g.position.copy(palm); g.scale.setScalar(1 / s);
+  const Y = new THREE.Vector3(0, 1, 0), cur = new THREE.Vector3(...staffDir('idle', 0, .5)).normalize(), v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+  return {
+    g, gl, cm, tip: new THREE.Vector3(0, top + .1, 0), foot: new THREE.Vector3(0, dn, 0),
+    /** 매 칸(동작을 돌리고 세계 행렬을 갱신한 뒤): 몸 기준 방향으로 부드럽게 돌리고, 끝이 땅에 묻히면 손 안에서 위로 밀어 올림 */
+    pose(o: THREE.Object3D, act: string, p: number, contact: number, dt: number) {
+      const hand = g.parent; if (!hand) return;
+      cur.lerp(v.set(...staffDir(act, p, contact)).normalize(), 1 - Math.exp(-14 * dt)).normalize();
+      v.copy(cur).applyQuaternion(o.getWorldQuaternion(q)).normalize(); g.quaternion.copy(hand.getWorldQuaternion(q)).invert().multiply(q2.setFromUnitVectors(Y, v));
+      w.copy(palm); hand.localToWorld(w); const low = w.y + dn * v.y - o.getWorldPosition(new THREE.Vector3()).y, up = (act === 'idle' ? .02 - low : Math.max(0, .02 - low)) / Math.max(.3, v.y);   // 대기는 늘 땅을 짚음
+      g.position.copy(palm); if (up) { w.addScaledVector(v, Math.max(-.3, Math.min(up, .5 * H))); g.position.copy(hand.worldToLocal(w)); }
+      g.updateMatrixWorld(true);
+    },
+  };
+}
 /** 다 당긴 순간(t 초)의 두 손: 화살 방향(오른손→왼손), 활 줄기(위쪽을 화살 방향에 수직으로). 비교 화면 lab.js drawPose 와 같음 */
 export function drawPose(base: THREE.Object3D, clip: THREE.AnimationClip, t: number) {
   const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip).play(); a.time = t; mx.update(0); o.updateMatrixWorld(true);
