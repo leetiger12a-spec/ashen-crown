@@ -25,7 +25,7 @@ for (const q of ['lo', 'mid']) test(`뼈 묶음 바로잡기(${q})`, async () =>
   assert.ok(tip.length > 20 && tip.some(i => wOf(d.m, i, /^(foot|shin)/) > .5), '고치기 전에는 칼끝이 다리에 묶여 있음');
   const f0 = d.m.geometry.index!.count; assert.ok(skinFix('dknight', d.root) > 0);
   assert.equal(tip.filter(i => wOf(d.m, i, /^hand\.?_?R/) < .99).length, 0, '칼끝은 모두 오른손'); assert.ok(d.m.geometry.index!.count > f0 * .97, '면을 너무 많이 빼지 않음'); assert.equal(sums(d.m), 0);
-  const g = await load('mage', q), R = g.m.geometry.attributes.position, f1 = g.m.geometry.index!.count; assert.ok(skinFix('mage', g.root) > 0);
+  const g = await load('mage', q), R = g.m.geometry.attributes.position, f1 = g.m.geometry.index!.count; skinFix('mage', g.root);   // 다시 변환한 모델은 고칠 것이 없을 수도 있음
   let low = 0; for (let i = 0; i < R.count; i++) if (R.getY(i) < .6 && wOf(g.m, i, /^(hand|farm|uarm)/) > .01) low++;
   assert.equal(low, 0, '무릎 위 60cm 아래 치마는 팔에 안 묶임'); assert.ok(g.m.geometry.index!.count > f1 * .95); assert.equal(sums(g.m), 0);
   assert.equal(skinFix('knight', d.root), 0, '기사는 그대로');

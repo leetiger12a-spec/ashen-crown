@@ -38,11 +38,11 @@
   {
    "id": "mage",
    "kind": "hero",
-   "prio": 1,
+   "prio": 1.5,
    "rig": "biped",
    "height": 1.86,
    "retry": 2,
-   "prompt": "Full body fantasy MMORPG wizard 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, long ivory robe with deep violet layered panels and gold embroidered trim, high collar, leather belt with small pouches, hood down, silver hair, wooden staff with glowing blue crystal held upright in right hand beside body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG wizard 3D character model, tall slender heroic proportions, 8 heads tall, small head, very long legs, standing straight front view in A-pose, legs apart, both arms stretched out sideways and down at 45 degrees, hands far away from the robe with clear empty background between arms and body, empty hands, no weapon, no staff, no cape, narrow fitted sleeves, slim ivory robe with deep violet layered panels and gold embroidered trim, robe split at the front showing leather boots, hem above ankles, high collar, leather belt, hood down, silver hair, plain light grey background, even soft lighting, game asset render"
   },
   {
    "id": "lord",
