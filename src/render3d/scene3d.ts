@@ -42,7 +42,7 @@ import { MOVE, BOSS, DOLLS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, MAG_CAST, CAST_TS, castStart, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
@@ -51,7 +51,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 52;
+const V3D = 53;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -291,6 +291,23 @@ export class Scene3D {
     }
     return out;
   }
+  private skN = -1; private sk: { t: number; hit: number; bow: boolean; lead: number } | null = null; private skC = new WeakMap<THREE.AnimationClip, THREE.AnimationClip>();
+  /** 스킬을 쓰면 그 스킬 동작을 틀고, 보이는 동안 true. 움직이거나 다음 기본 공격이 시작되면 끊음. 공격 스킬은 걷던 중에도 틀고 닿을 때까지는 안 끊음(적을 따라가며 쓰면 헛휘두른 듯 보이던 것) */
+  private skillAct(u: Unit, dt: number): boolean {
+    if (this.skN < 0) this.skN = P.skN;
+    if (P.skN !== this.skN) {
+      this.skN = P.skN; const a = SKILL_ACT[P.castId], c = a && u.mk ? (this.heroId === 'knight' ? this.MX : this.MXR.get(this.heroId))?.[a.c] : undefined;
+      if (c && (!P.mv || P.swing > 0)) {
+        let k = this.skC.get(c); if (!k) this.skC.set(c, k = c.clone());   // 기본 공격과 같은 원본이어도 따로 돌게
+        const p = skillPlan(a, c.duration, (c.userData as { contact?: number }).contact), n = u.mx.clipAction(k);
+        if (u.ac.cast !== n) { if (u.cur === 'cast') { u.ac.cast?.fadeOut(.08); u.cur = ''; } n.setLoop(THREE.LoopOnce, 1); n.clampWhenFinished = true; u.ac.cast = n; }
+        this.play(u, 'cast', .08, true, p.ts, p.at); this.sk = { t: p.hold, hit: p.hit, bow: /_bow_/.test(a.c), lead: P.swing > 0 ? a.lead ?? CAST_LEAD : 0 }; return true;
+      }
+    }
+    if (!this.sk) return false; this.sk.t -= dt; this.sk.lead -= dt;
+    if ((this.sk.lead <= 0 && (P.mv || P.swing > this.pSwing + 1e-4)) || u.cur !== 'cast' || (this.sk.t <= 0 && P.swing <= 0)) { this.sk = null; return false; }
+    return true;
+  }
   private lifeW = 0; private mzV = new THREE.Vector3();
   private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1, at = 0) {
     const a = u.ac[k]; if (!a) return;
@@ -383,19 +400,12 @@ export class Scene3D {
     if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }   // 사망: Mixamo 사망 동작으로 쓰러져 누운 채 머묾
     else if (this.pDead > 0 && me.ac.die) { const L = this.clipLen(me, 'die'); this.play(me, 'die', 0, true, riseRate(L), L); this.rise = RISE_T; this.fx.rise(P.x, P.y); }   // 부활: 같은 동작을 거꾸로 재생해 일어섬 + 빛기둥
     else if (this.rise > 0 && me.cur === 'die' && !P.mv && !(P.swing > 0) && !(P.castT > 0)) this.rise -= dt;   // 일어서는 중(움직이거나 공격하면 바로 끊음)
-    else if (me.staff && !P.mv && P.castT > 0 && (P.castT > this.pCast + 1e-4 || me.cur === 'cast')) {   // 마법사 스킬: 스킬마다 다른 동작
-      if (P.castT > this.pCast + 1e-4 || me.cur !== 'cast') {
-        const c = (this.MXR.get(this.heroId) ?? {})[MAG_CAST[P.castId] ?? MX_SET.mag.cast]; if (c) { const a = me.mx.clipAction(c); if (me.ac.cast !== a) { if (me.cur === 'cast') { me.ac.cast?.fadeOut(.08); me.cur = ''; } a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; me.ac.cast = a; } }
-        const g = me.ac.cast!.getClip(); this.play(me, 'cast', .08, true, CAST_TS, castStart(g.duration, (g.userData as { contact?: number }).contact));
-      }
-      if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true);
-    }
+    else if (this.skillAct(me, dt)) { if (P.tgt && !P.tgt.dead && P.castId !== 'evade') this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); }   // 스킬마다 다른 동작
     else if (P.swing > 0 && (me.bow || me.staff)) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { me.bs = { tc: P.swT * BOW_SHOT, tot: Math.max(P.swT, P.cd) }; me.bt = 0; this.play(me, 'atk', .1, true, 0, 0); } if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); }   // 활·지팡이: 든 자세에서 시작해 게임 화살이 나가는 순간에 놓음
     else if (P.swing > 0 && CLS[P.cls]?.proj && me.ac.cast) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.swT)); }   // 활·마법: 시전 동작으로 쏨
     else if (P.swing > 0) { if (P.swing > this.pSwing + 1e-4 || me.cur !== 'atk') { if (me.mk) { me.ms = fitSwing(swingOf(WEP[P.wep?.id || 'none'] ?? WEP.sword), P.swT * ATK_CONTACT, Math.max(P.swT, P.cd)); me.mt = 0; this.play(me, 'atk', fadeOf(me.cur || 'idle', 'atk'), true, 0, 0); } else this.swing(me, P.swT * ATK_CONTACT, Math.max(P.swT, P.cd), .25); if (P.tgt && !P.tgt.dead) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); } }
-    else if (P.castT > 0 && me.ac.cast && !P.mv) { if (P.castT > this.pCast + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.castT)); }   // 주문(치유·강화): 시전 동작이 있는 모델만
+    else if (!me.mk && P.castT > 0 && me.ac.cast && !P.mv) { if (P.castT > this.pCast + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.castT)); }   // 주문(치유·강화): 시전 동작이 있는 모델만
     else if (me.cur === 'atk' && !P.mv && me.ac.atk && me.ac.atk.time < this.clipLen(me, 'atk') - .02) { /* 칼질 마무리 */ }
-    else if (me.staff && me.cur === 'cast' && !P.mv && me.ac.cast && me.ac.cast.time < this.clipLen(me, 'cast') - .15) { /* 주문 마무리 */ }
     else if (!P.mv && me.ac.hit && (P.hitT > this.pHit + 1e-4 || (me.cur === 'hit' && me.ac.hit.time < this.clipLen(me, 'hit') - .02))) { if (me.cur !== 'hit' || P.hitT > this.pHit + 1e-4) this.play(me, 'hit', .05, true, 1.4); }   // 맞으면 움찔(서 있을 때)
     else if (P.mv) this.play(me, 'walk', me.mk ? fadeOf(me.cur || 'idle', 'walk') : .15, false, me.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * spd().mv * armMv() * TS, me.wsp))) : Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv * armMv())));   // 새 동작은 발 속도로 맞춤(15 설계서 3-3)   // 갑옷 무게 이동 배율(15 설계서 3-3)도 곱해 발이 미끄러지지 않게
     else this.play(me, 'idle', me.mk ? fadeOf(me.cur || 'idle', 'idle') : .15);
@@ -407,7 +417,7 @@ export class Scene3D {
     if (me.bow) idleUndo(me.o);
     me.mx.update(dt);
     if (me.bow) { this.lifeW += ((me.cur === 'idle' ? 1 : 0) - this.lifeW) * Math.min(1, dt * 5); idleLife(me.o, this.time, this.lifeW); }   // 엘프 대기: 둘러보기·숨쉬기
-    if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
+    if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, k === 'cast' && this.sk ? this.sk.bow && p < this.sk.hit : !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
     if (me.staff && me.cur) { const a = me.ac[me.cur], c = a?.getClip(), hit = me.cur === 'cast' && !!c && /_atk/.test(c.name); me.o.updateMatrixWorld(true); me.staff.pose(me.o, hit ? 'atk' : me.cur, a ? a.time / this.clipLen(me, me.cur) : 0, (hit ? (c!.userData as { contact?: number }).contact : me.mk?.contact) ?? .45, dt); }
     // 상인: 가까우면 주인공을 봄
     if (!this.npcF) { const n = this.npc; if (Math.hypot(P.x - NPC.x, P.y - NPC.y) < 6) this.face(n, P.x - NPC.x, P.y - NPC.y, dt); n.mx.update(dt); }   // 상인: 마을 동작을 못 받았을 때만 예전대로
