@@ -153,8 +153,8 @@ export function emptyHandGeo(m: THREE.SkinnedMesh): THREE.BufferGeometry {
 const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; }); return s as THREE.SkinnedMesh | null; };
 /** 강화 빛 재질(가산 혼합, 색·밝기는 매 칸 scene3d 가 glowOf 로 정함) */
 export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-/** 쥔 칼날·활 줄기 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
-export const BLADE_STEEL = 0xd0d4dc, BOW_WOOD = 0x5a3a1e,  WEP_MIX = { blade: .6, bow: .45 };
+/** 쥔 칼날 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
+export const BLADE_STEEL = 0xd0d4dc, WEP_MIX = { blade: .6 };
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
 export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind) {
@@ -192,14 +192,16 @@ const STAFF_OF: Record<string, StaffKind> = { dagger: 'novice', sword: 'mana', g
 export const staffKind = (id?: string): StaffKind => (id ? STAFF_OF[id] ?? 'silver' : 'novice');
 /** 수정 색: 기본 4종은 정해진 색, 보스 무기는 그 무기 색 */
 export const staffGem = (id?: string, col?: string): number | string => (id && !STAFF_OF[id] && col ? col : GEM[staffKind(id)]);
+/** 굵기가 변하는 관(r: 진행 0~1 → 반지름) */
+function taper(P: THREE.Vector3[], r: (u: number) => number, n = 18, rs = 6) {
+  const c = new THREE.CatmullRomCurve3(P), t = new THREE.TubeGeometry(c, n, 1, rs), a = t.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) { const o = c.getPointAt(i / n), q = r(i / n); for (let k = 0; k <= rs; k++) { const x = i * (rs + 1) + k; v.fromBufferAttribute(a, x).sub(o).multiplyScalar(q).add(o); a.setXYZ(x, v.x, v.y, v.z); } }
+  return t;
+}
 /** 지팡이 모양(자루·장식·수정). y 는 손 기준, dn 끝 ~ top 자루 위 */
 function staffArt(kind: StaffKind, dn: number, top: number) {
   const L = top - dn, V = (x: number, y: number, z = 0) => new THREE.Vector3(x, top + y, z), trim: THREE.BufferGeometry[] = [];
-  const horn = (P: THREE.Vector3[], r0: number, r1: number, mid = Math.max(r0, r1), n = 18) => {   // 끝으로 갈수록 가늘어지는 관
-    const rs = 6, c = new THREE.CatmullRomCurve3(P), t = new THREE.TubeGeometry(c, n, 1, rs), a = t.attributes.position, v = new THREE.Vector3();
-    for (let i = 0; i <= n; i++) { const u = i / n, o = c.getPointAt(u), r = (1 - u) * (1 - u) * r0 + 2 * u * (1 - u) * mid + u * u * r1; for (let k = 0; k <= rs; k++) { const x = i * (rs + 1) + k; v.fromBufferAttribute(a, x).sub(o).multiplyScalar(r).add(o); a.setXYZ(x, v.x, v.y, v.z); } }
-    return t;
-  };
+  const horn = (P: THREE.Vector3[], r0: number, r1: number, mid = Math.max(r0, r1), n = 18) => taper(P, u => (1 - u) * (1 - u) * r0 + 2 * u * (1 - u) * mid + u * u * r1, n);
   const ring = (y: number, r: number, t: number) => { const k = new THREE.TorusGeometry(r, t, 6, 14); k.rotateX(Math.PI / 2); k.translate(0, y, 0); trim.push(k); };
   const pole = (r0: number, r1: number, knot: number, every: number) => { const P = [new THREE.Vector2(0, dn)]; for (let i = 0; i <= 20; i++) P.push(new THREE.Vector2(r0 + (r1 - r0) * i / 20 + (i % every === 2 ? knot : 0), dn + L * i / 20)); P.push(new THREE.Vector2(0, top)); return new THREE.LatheGeometry(P, 8); };
   const ball = (r: number, y: number, x = 0) => { const k = new THREE.SphereGeometry(r, 14, 10); k.translate(x, top + y, 0); return k; }, oct = (r: number, h: number, y: number, x = 0) => { const k = new THREE.OctahedronGeometry(r); k.scale(1, h, 1); k.translate(x, top + y, 0); return k; };
@@ -263,22 +265,53 @@ export function drawPose(base: THREE.Object3D, clip: THREE.AnimationClip, t: num
   const up = new THREE.Vector3(0, 1, 0), axis = up.clone().addScaledVector(arrow, -up.dot(arrow)).normalize();
   return { o, arrow, axis };
 }
-/** 왼손 활(줄기 호 + 시위). 다 당긴 자세에서 줄기가 서고 시위가 오른손 쪽에 오도록 왼손뼈 좌표로 맞춤(lab.js bowRig 와 같음).
+/** 활 4종(사용자 12-23, 단계는 지팡이와 같음): 낡은 단궁(짧고 옹이진 나무), 요정의 장궁(되말린 끝·금 장식·잎), 은빛 활(초승달 날·구슬), 잿불활(탄 나무·불꽃 가시·불씨 금). 보스 무기는 은빛 모양에 제 색.
+ *  활 좌표: y 줄기(위 +), x 시위 쪽 +, 손잡이가 원점. H 는 몸 키 */
+function bowArt(kind: StaffKind, H: number) {
+  const len = { novice: .68, mana: .9, silver: .84, ember: .86 }[kind] * H, end = (u: number, k: number) => Math.max(0, (Math.abs(u) - k) / (1 - k)) ** 1.6;
+  const X = (u: number) => { const a = Math.abs(u); return len * (kind === 'novice' ? .11 * u * u + Math.sin(u * 9) * .006 : kind === 'mana' ? .17 * a ** 2 - .05 * end(u, .74) : kind === 'silver' ? .15 * a ** 1.7 + .035 * Math.exp(-((u / .17) ** 2)) - .03 * end(u, .8) : .16 * a ** 1.3 - .03 * end(u, .85)) - .03; };
+  const at = (u: number, x = 0, z = 0) => new THREE.Vector3(X(u) + x, u * len / 2, z), pts: THREE.Vector3[] = []; for (let i = 0; i <= 32; i++) pts.push(at(i / 16 - 1));
+  const trim: THREE.BufferGeometry[] = [], gem: THREE.BufferGeometry[] = []; let glow: THREE.BufferGeometry | undefined;
+  const ring = (u: number, r: number, t: number) => { const k = new THREE.TorusGeometry(r, t, 5, 12); k.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), at(u + .01).sub(at(u - .01)).normalize())); const p = at(u); k.translate(p.x, p.y, p.z); trim.push(k); };
+  const horn = (P: THREE.Vector3[], r0: number, r1: number, mid = r0) => taper(P, u => (1 - u) * (1 - u) * r0 + 2 * u * (1 - u) * mid + u * u * r1, 10, 5);
+  const orb = (u: number, x: number, r: number, h = 1) => { const k = new THREE.SphereGeometry(r, 12, 8); k.scale(1, h, 1); const p = at(u, x); k.translate(p.x, p.y, 0); gem.push(k); };
+  const S = [-1, 1]; let r: (a: number) => number, flat = 1;
+  if (kind === 'novice') { r = a => .019 - .009 * a + (Math.sin(a * 23) > .8 ? .003 : 0); for (let i = -3; i <= 3; i++) ring(i * .035, .02, .006); for (const k of S) for (let i = 0; i < 3; i++) ring(k * (.55 + i * .03), .0155, .004); const c = new THREE.OctahedronGeometry(.012).toNonIndexed(); c.translate(X(.15) - .02, .15 * len / 2, 0); gem.push(c); }
+  else if (kind === 'mana') {
+    r = a => .017 - .011 * a; for (const k of S) { ring(k * .1, .02, .007); ring(k * .13, .018, .004); ring(k * .72, .012, .005); }
+    for (const k of S) for (const [u, d] of [[.2, .075], [.32, .06], [.44, .045]]) for (const z of S) trim.push(horn([at(k * u, -.004, z * .006), at(k * (u + .07), -.03, z * d * .45), at(k * (u + .16), -.018, z * .012)], .004, .001, .017));   // 잎 장식
+    orb(0, -.024, .02, 1.5);
+  } else if (kind === 'silver') {
+    r = a => .013 + .012 * Math.sin(Math.min(1, a * 1.5) * Math.PI) * (1 - a) + .004 * (1 - a); flat = .7;
+    for (const k of S) { trim.push(horn([at(k * .1, -.01), at(k * .26, -.075), at(k * .5, -.075), at(k * .66, -.03)], .003, .001, .021)); ring(k * .09, .02, .007); ring(k * .7, .014, .005); orb(k * .42, -.03, .015); orb(k * .97, 0, .012); }   // 초승달 날
+    orb(0, -.03, .026);
+  } else {
+    r = a => .02 - .012 * a + (Math.sin(a * 17) > .6 ? .002 : 0); flat = .85;
+    for (const k of S) { ring(k * .1, .023, .008); [.22, .36, .5, .64, .78].forEach((u, i) => trim.push(horn([at(k * u, -.004), at(k * (u + .05), -.045 + i * .004), at(k * (u + .15), -.085 + i * .011)], .012, .001))); }   // 불꽃 가시
+    const v = [-1, 1].map(k => { const P: THREE.Vector3[] = []; for (let i = 0; i <= 16; i++) { const u = .13 + i * .045, a = i * .9; P.push(at(k * u, Math.cos(a) * (.0185 - .011 * u), Math.sin(a) * (.0185 - .011 * u) * flat)); } return taper(P, q => .0042 * (1 - q * .6), 40, 4); }); glow = mergeGeometries(v);
+    orb(0, -.03, .024, 1.4);
+  }
+  const limb = taper(pts, u => r(Math.abs(u * 2 - 1)), 60, 7); limb.scale(1, 1, flat);
+  const M: Record<StaffKind, { limb: [number, number, number]; trim: [number, number, number] }> = { novice: { limb: [0x6b4a2c, 0, .9], trim: [0x8a7658, 0, .95] }, mana: { limb: [0x7a4a22, 0, .5], trim: [0xd0a848, .8, .35] }, silver: { limb: [0xaeb8c8, .8, .35], trim: [0xe4ebf5, .85, .25] }, ember: { limb: [0x1c1614, .1, .75], trim: [0x4a2a20, .4, .5] } };
+  return { limb, trim: mergeGeometries(trim), gem: mergeGeometries(gem)!, glow, curve: new THREE.CatmullRomCurve3(pts), top: pts[32], bot: pts[0], ...{ limbM: M[kind].limb, trimM: M[kind].trim } };
+}
+/** 왼손 활(모양은 bowArt + 시위). 다 당긴 자세에서 줄기가 서고 시위가 오른손 쪽에 오도록 왼손뼈 좌표로 맞춤.
  *  g 는 왼손뼈에 붙이고, pull(o, on) 은 매 칸 시위 가운데를 오른손(on) 또는 제자리로. face 는 다 당겼을 때 화살이 몸 앞에서 비껴 나가는 각(라디안, 오른쪽 +) */
-export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: number) {
+export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: number, kind: StaffKind = 'mana') {
   const d = drawPose(base, clip, t), hb = d.o.getObjectByName(SAN('hand.L'))!, iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const ax = d.axis.clone().applyQuaternion(iq), bk = d.arrow.clone().negate().applyQuaternion(iq);
-  const H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y, len = .78 * H, bend = .1 * len, s = hb.getWorldScale(new THREE.Vector3()).x || 1, pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 16; i++) { const u = i / 16 * 2 - 1; pts.push(ax.clone().multiplyScalar(u * len / 2).addScaledVector(bk, u * u * bend - bend * .35)); }
-  const g = new THREE.Group(); g.scale.setScalar(1 / s);
-  const curve = new THREE.CatmullRomCurve3(pts), wm = new THREE.MeshStandardMaterial({ color: BOW_WOOD, roughness: .7 });
-  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .016, 5), wm));
-  const top = pts[0], bot = pts[16], mid = top.clone().lerp(bot, .5), sg = new THREE.BufferGeometry().setFromPoints([top, mid.clone(), bot]);
+  const ax = d.axis.clone().applyQuaternion(iq), bk = d.arrow.clone().negate().applyQuaternion(iq), H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y, s = hb.getWorldScale(new THREE.Vector3()).x || 1;
+  const A = bowArt(kind, H), std = ([color, metalness, roughness]: [number, number, number]) => new THREE.MeshStandardMaterial({ color, metalness, roughness }), g = new THREE.Group(); g.scale.setScalar(1 / s);
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bk, ax, bk.clone().cross(ax)));
+  const cm = std([GEM[kind], 0, .2]); cm.emissive.setHex(GEM[kind]); cm.emissiveIntensity = .9;
+  g.add(new THREE.Mesh(A.limb, std(A.limbM)));
+  const mid = A.top.clone().lerp(A.bot, .5), sg = new THREE.BufferGeometry().setFromPoints([A.top, mid.clone(), A.bot]);
   g.add(new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xe8e2d4 })));
-  const gl = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, .045, 6), glowMat()); gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 활 줄기를 감싼 가산 관
+  g.add(new THREE.Mesh(A.trim, std(A.trimM)), new THREE.Mesh(A.gem, cm));
+  if (A.glow) { const m = std([0x1a0a04, 0, .8]); m.emissive.setHex(0xff5a14); m.emissiveIntensity = 1.6; g.add(new THREE.Mesh(A.glow, m)); }
+  const gl = new THREE.Mesh(new THREE.TubeGeometry(A.curve, 32, .045, 6), glowMat()); gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 활 줄기를 감싼 가산 관
   const w = new THREE.Vector3();
   return {
-    g, gl, wm, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
+    g, gl, cm, kind, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
     pull(o: THREE.Object3D, on: boolean) {
       const P = sg.attributes.position as THREE.BufferAttribute;
       if (on) { o.getObjectByName(SAN('hand.R'))!.getWorldPosition(w); g.worldToLocal(w); P.setXYZ(1, w.x, w.y, w.z); } else P.setXYZ(1, mid.x, mid.y, mid.z);

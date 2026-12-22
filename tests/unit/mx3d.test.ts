@@ -111,6 +111,14 @@ test('궁수 활: 쏘기 시간표·왼손 활·시위가 오른손을 따라감
   const top = new THREE.Vector3().fromBufferAttribute(P as InstanceType<typeof THREE.BufferAttribute>, 0), bot = new THREE.Vector3().fromBufferAttribute(P as InstanceType<typeof THREE.BufferAttribute>, 2); r.g.localToWorld(top); r.g.localToWorld(bot);
   assert.ok(Math.abs(top.y - bot.y) > .9, `다 당겼을 때 활이 섬 ${(top.y - bot.y).toFixed(2)}`);
   r.pull(A, false); const m2 = new THREE.Vector3().fromBufferAttribute(P as InstanceType<typeof THREE.BufferAttribute>, 1); assert.ok(m2.distanceTo(r.mid) < 1e-6, '놓으면 시위 제자리');
+  // 활 4종(12-23): 모양이 서로 다르고, 놓은 시위가 줄기를 뚫지 않음(줄기는 시위보다 앞)
+  const sig = (['novice', 'mana', 'silver', 'ember'] as const).map(k => {
+    const q = bowRig(A0, c, full, k), limb = (q.g.children[0] as InstanceType<typeof THREE.Mesh>).geometry.attributes.position, sx = q.mid.x; let over = 0, n = 0, h = 0;
+    for (let i = 0; i < limb.count; i++) { assert.ok(Number.isFinite(limb.getX(i))); over = Math.max(over, limb.getX(i) - sx); h = Math.max(h, limb.getY(i)); }
+    q.g.traverse(o => { const m = o as InstanceType<typeof THREE.Mesh>; if (m.isMesh && m !== q.gl) n += m.geometry.attributes.position.count; });
+    assert.ok(over < .025, `${k}: 줄기가 시위 뒤로 ${over.toFixed(3)}`); assert.ok(n < 5000, `${k}: 정점 ${n}`); return `${h.toFixed(3)}/${n}`;
+  });
+  assert.equal(new Set(sig).size, 4, sig.join(' '));
 });
 
 test('활은 화살 쏘는 직업만, 활 쏠 때는 앞으로 내딛지 않음(사용자 12-11 "원거리인데 왜 붙어서 쏴")', async () => {
