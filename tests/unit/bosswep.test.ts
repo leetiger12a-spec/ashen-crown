@@ -1,0 +1,12 @@
+// 마법사 보스 무기 이름(사용자 12-23 "마법사 보스 무기 이름도 지팡이로"): 전부 지팡이, 다른 직업은 원래 이름
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { IT } from '../../src/data/defs.ts';
+import { WEP_IDS, bossWepName } from '../../src/data/content.ts';
+
+test('보스 무기 이름: 마법사는 지팡이, 다른 직업은 그대로', () => {
+  const L = Object.keys(IT).filter(k => IT[k].k === 'wep' && !WEP_IDS.includes(k)).map(k => IT[k].n); assert.ok(L.length >= 21, String(L.length));
+  const M = L.map(n => bossWepName(n, 'mage')); for (const n of M) assert.match(n, /[^검] 지팡이$/, n);
+  assert.equal(new Set(M).size, L.length); assert.equal(bossWepName('카이렌의 잿빛 왕검', 'mage'), '카이렌의 잿빛 왕의 지팡이');
+  for (const c of ['knight', 'archer', 'lord'] as const) for (const n of L) assert.equal(bossWepName(n, c), n);
+});
