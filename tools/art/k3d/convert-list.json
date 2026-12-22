@@ -550,7 +550,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, ember sword, blackened jagged blade with glowing orange ember cracks, obsidian crossguard, faint smoke, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow0",
+   "id": "wep_bow0", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -560,7 +560,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, worn simple short bow of plain wood with a frayed string, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow1",
+   "id": "wep_bow1", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -570,7 +570,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, elegant elven longbow of pale wood with leaf carvings and green silk grip wrap, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow2",
+   "id": "wep_bow2", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -580,7 +580,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, silver recurve bow with engraved silver limbs and white leather grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow3",
+   "id": "wep_bow3", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -590,7 +590,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, ember bow, blackened curved limbs with glowing orange ember veins, obsidian grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff0",
+   "id": "wep_staff0", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -600,7 +600,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, plain apprentice wooden staff, straight oak shaft with a simple knotted top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff1",
+   "id": "wep_staff1", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -610,7 +610,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, magic staff, dark wood shaft with silver bands, glowing blue crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff2",
+   "id": "wep_staff2", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -620,7 +620,7 @@
    "prompt": "Fantasy MMORPG weapon 3D model, silver staff with an ornate silver filigree head holding a white glowing orb, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff3",
+   "id": "wep_staff3", "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",

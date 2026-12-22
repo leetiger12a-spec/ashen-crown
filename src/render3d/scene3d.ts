@@ -655,9 +655,9 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', url = lootUrl(id);
+        const id = l.id ?? 'gold', url = lootUrl(id, P.cls);
         if (url) {
-          let t = this.icoT.get(id); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(id, t); }
+          let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .3, transparent: true })); sp.center.set(.5, .15); sp.scale.setScalar(l.id ? .62 : .5); o = sp;
         } else {
           const gold = !l.id, col = gold ? 0xe8c15a : new THREE.Color(IT[l.id!]?.col ?? '#cccccc').getHex();
