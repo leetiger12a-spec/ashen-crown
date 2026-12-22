@@ -28,7 +28,8 @@ export function heroBlade(hero: string, id?: string): BladeKind {
 export const MX_SET = {
   '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', atk: 'mx_atk_1h_a', hit: 'mx_hit_1h', die: 'mx_die_1h' },
   '2h': { idle: 'mx_idle_2h', walk: 'mx_walk_2h', atk: 'mx_atk_2h_c', hit: 'mx_hit_2h', die: 'mx_die_2h' },
-  bow: { idle: 'mx_bow_idle', walk: 'mx_bow_walk', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71
+  bow: { idle: 'mx_bow_idle', walk: 'mx_bow_run', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71. 이동은 달리기(게임 3.5m/초에 걷기는 3.3배속이라 종종걸음, 동작 점검 12-23)
+  mag: { idle: 'mx_mag_idle', walk: 'mx_mag_run', atk: 'mx_mag_atk1_1', hit: 'mx_mag_hit', die: 'mx_mag_die' },   // 마법사: 검·방패 동작을 빌려 쓰던 것(12-12~12-23)을 마법 동작으로. 주문은 모델의 cast
 } as const;
 /** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
 export const HERO_BOW: Record<string, true> = { archer: true };
@@ -70,7 +71,17 @@ export function retarget(c: THREE.AnimationClip, src: THREE.Object3D, dst: THREE
     else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i++) v[i] *= k;
     const T = t.clone(); T.values = v; return T;
   });
+  if (!/_die|^die/.test(c.name)) ground(dst, tr);
   const out = new THREE.AnimationClip(c.name, c.duration, tr); out.userData = { ...c.userData, speed: (c.userData.speed as number | undefined) && (c.userData.speed as number) * k }; return out;
+}
+/** 다리 길이 비율이 달라 발이 땅에 묻히는 만큼(동작 동안 가장 낮은 발) 엉덩이를 올림. 쓰러짐은 빼고, 이상한 값(25cm 넘음)은 그대로 */
+function ground(dst: THREE.Object3D, tr: THREE.KeyframeTrack[]) {
+  const feet = ['footL', 'footR'], pt = tr.find(t => t.name === 'hips.position'), hp = dst.getObjectByName('hips'); if (!pt || !hp?.parent || !feet.every(n => dst.getObjectByName(n))) return;
+  const v = new THREE.Vector3(), low = (o: THREE.Object3D) => Math.min(...feet.map(n => o.getObjectByName(n)!.getWorldPosition(v).y)), rest = low(dst), o = SkeletonUtils.clone(dst), mx = new THREE.AnimationMixer(o), cl = new THREE.AnimationClip('g', -1, tr), a = mx.clipAction(cl).play();
+  let m = 9; for (let i = 0; i <= 24; i++) { a.time = Math.min(cl.duration * i / 24, cl.duration - 1e-4); mx.update(0); o.updateMatrixWorld(true); m = Math.min(m, low(o)); }
+  const d = rest - m; if (d < .01 || d > .25) return;
+  const q = hp.parent.getWorldQuaternion(new THREE.Quaternion()).invert(), s = hp.parent.getWorldScale(new THREE.Vector3()), up = new THREE.Vector3(0, d, 0).applyQuaternion(q).divide(s);
+  for (let i = 0; i < pt.values.length; i += 3) { pt.values[i] += up.x; pt.values[i + 1] += up.y; pt.values[i + 2] += up.z; }
 }
 /** 묶음 동작 모두 받기. 하나라도 못 받으면 예외(부르는 쪽이 예전 동작으로 둠) */
 export async function loadMx(base: string, ver: string | number, names: readonly string[] = MX_FILES): Promise<Record<string, THREE.AnimationClip>> {
