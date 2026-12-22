@@ -5,7 +5,7 @@ import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } fr
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
-import { seeThru, tiles } from './see3d.ts';
+import { drum, seeThru, stucco, tiles } from './see3d.ts';
 import { bandOf } from './bands.ts';
 import { slot, at, STILL, mergeStatic } from './assets3d';
 
@@ -30,7 +30,7 @@ export class Props3D {
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
     const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0x7a3b2a, .8), stone = std(0x8f877b), dark = std(0x2a1e16);
-    roof.flatShading = true; for (const m of [plaster, timber, tiles(roof), this.win]) seeThru(m);
+    roof.flatShading = true; for (const m of [stucco(plaster), timber, tiles(roof), this.win]) seeThru(m);
     const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = shadow; o.receiveShadow = true; this.sc.add(o); return o;
     };
@@ -44,17 +44,26 @@ export class Props3D {
       add(new THREE.BoxGeometry(.5, .95, .06), dark, cx + .3, .48, cy + .96, 0, false);   // 문(카메라 쪽 남면)
       add(new THREE.BoxGeometry(.4, .34, .06), this.win, cx - .45, 1.05, cy + .96, 0, false);
       add(new THREE.BoxGeometry(.06, .34, .4), this.win, cx + .96, 1.05, cy, 0, false);
+      const beam = (w: number, hh: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0) => add(new THREE.BoxGeometry(w, hh, d).rotateX(rx).rotateZ(rz), timber, cx + x, y, cy + z);   // 나무 뼈대: 같은 재질이라 한 덩어리로 합쳐짐
+      beam(1.9, .1, .1, 0, .38, -.95); beam(.1, .1, 1.9, -.95, .38, 0); beam(.1, .1, 1.9, .95, .38, 0); beam(.98, .1, .1, -.46, .38, .95);   // 기초 위 받침(문 자리는 비움)
+      for (const x of [.02, .58]) beam(.07, 1.02, .1, x, .51, .96); beam(.63, .08, .1, .3, 1.03, .96);   // 문틀
+      beam(.5, .06, .1, -.45, 1.25, .96); beam(.54, .06, .14, -.45, .85, .97); for (const x of [-.68, -.22]) beam(.05, .4, .1, x, 1.05, .96);   // 앞 창틀
+      beam(.1, .06, .5, .96, 1.25, 0); beam(.14, .06, .54, .97, .85, 0); for (const z of [-.23, .23]) beam(.1, .4, .05, .96, 1.05, z);   // 옆 창틀
+      for (const k of [1, -1]) { beam(.08, 1.32, .09, .95, 1.06, k * .6, k * .42); beam(.08, 1.32, .09, -.95, 1.06, k * .6, k * .42); }   // 옆벽 버팀대
       add(new THREE.CylinderGeometry(.12, .14, .7, 6).translate(0, .35, 0), stone, cx + .55, 2.1, cy - .45);   // 굴뚝
       this.srcs.push({ x: cx + .2, y: cy + 1.4, h: 1.2, c: 0xffa848, r: 5, a: .6, night: true, flick: 0 });
     } });
     // 분수(FO 칸)
+    const fst = drum(new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: .85, side: THREE.DoubleSide }), 0, 14, .6), fwa = new THREE.MeshStandardMaterial({ color: 0x3f7890, roughness: .12, metalness: .2, transparent: true, opacity: .85 });
     const fo: number[] = []; for (let i = 0; i < map.length; i++) if (map[i] === Tl.FO) fo.push(i);
     inSlot('fountain', fo.map(i => at(i % W + .5, Math.floor(i / W) + .5)), () => { for (const i of fo) {
       const x = i % W + .5, y = Math.floor(i / W) + .5;
-      add(new THREE.CylinderGeometry(1.05, 1.15, .4, 20).translate(0, .2, 0), stone, x, 0, y);
-      add(new THREE.CylinderGeometry(.95, .95, .05, 20), new THREE.MeshStandardMaterial({ color: 0x3f7890, roughness: .15, metalness: .2, transparent: true, opacity: .85 }), x, .37, y, 0, false);
-      add(new THREE.CylinderGeometry(.12, .2, 1.1, 8).translate(0, .55, 0), stone, x, 0, y);
-      add(new THREE.CylinderGeometry(.42, .2, .18, 12), stone, x, 1.1, y);
+      // 물 담는 통은 속을 파서(예전엔 통짜라 물이 돌 속에 묻혀 안 보였음) 테두리·받침·물그릇까지 돌려 깎음
+      const lathe = (p: [number, number][], n = 28) => new THREE.LatheGeometry(p.map(q => new THREE.Vector2(...q)), n);
+      add(lathe([[1.18, 0], [1.18, .07], [1.08, .1], [1.05, .33], [1.14, .36], [1.14, .45], [.92, .45], [.92, .08]]), fst, x, 0, y);
+      add(new THREE.CircleGeometry(.95, 28).rotateX(-Math.PI / 2), fwa, x, .33, y, 0, false);
+      add(lathe([[.26, 0], [.26, .4], [.17, .46], [.12, .6], [.12, .95], [.2, 1.04], [.44, 1.14], [.48, 1.22], [.42, 1.23], [.12, 1.12], [.0, 1.12]], 20), fst, x, 0, y);
+      add(new THREE.CircleGeometry(.41, 20).rotateX(-Math.PI / 2), fwa, x, 1.205, y, 0, false);
       this.fount.push({ x, y });
     } });
     // 화로(늘 켜짐), 가로등(밤), 지하 벽 횃불(늘)

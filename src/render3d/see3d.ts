@@ -89,6 +89,44 @@ export function tiles<T extends THREE.Material>(m: T): T {
   return m;
 }
 
+/** 둥근 돌(축이 모양 가운데 y): flute > 0 이면 세로 골이 팬 기둥(골 수), 0 이면 둘러 쌓은 돌(분수). r = 둘레 돌 나누는 수 */
+export function drum<T extends THREE.Material>(m: T, flute: number, r = 16, moss = .5): T {
+  chain(m, `drum${flute}:${r}:${moss}`, s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec3 vLo;').replace('#include <begin_vertex>', WORLD + '\n  vLo = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec3 vLo; float gH;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { bool top = normalize(vSn).y > .7; float rad = length(vLo.xz), an = atan(vLo.z, vLo.x) / 6.2831853, g = n3(vSw * 9.) * .6 + n3(vSw * 23.) * .4, wy = vSw.y;
+    ${flute > 0 ? `float seg = wy / .52 + h3(vec3(floor(vSw.xz), 3.)) * .5, id = floor(seg), fs = fract(seg), aw = fwidth(seg), j = top ? 1. : smoothstep(.02, .05 + aw, min(fs, 1. - fs)), fl = top ? .5 : abs(cos(an * 3.14159265 * ${flute.toFixed(1)}));
+    float t = h3(vec3(id, floor(vSw.xz))), rings = top ? .85 + .15 * smoothstep(.2, .8, n3(vSw * 6.)) : 1., cut = 1. - .38 * (1. - fl) * (top ? 0. : 1.), rel = fl * .02;`
+    : `float row = top ? 9. : floor(wy / .2), q = an * ${r.toFixed(1)} + .5 * mod(row, 2.), id = floor(q), fq = fract(q), wd = 6.2831853 * rad / ${r.toFixed(1)}, e = min(fq, 1. - fq) * wd; if (!top) { float fy = fract(wy / .2); e = min(e, min(fy, 1. - fy) * .2); }
+    float px = length(fwidth(vSw)) * .7, j = smoothstep(.006, .022 + px, e), t = h3(vec3(mod(id, ${r.toFixed(1)}), row, floor(vSw.x))), rings = 1., cut = 1., rel = 0.;`}
+    vec3 c = diffuseColor.rgb * (.74 + t * .42) * (.74 + g * .52) * rings * cut * mix(vec3(1.05, 1., .93), vec3(.94, .98, 1.05), t);
+    float ck = abs(n3(vSw * vec3(3.1, 2.2, 3.1) + 7.) - .5), crack = mix(.55, 1., smoothstep(.0, .022, ck)); c *= mix(1., crack, step(.45, n3(vSw * .9 + 3.)));
+    float ms = ${moss.toFixed(2)} * (1. - smoothstep(0., .8, wy)) * smoothstep(.35, .65, n3(vSw * 2.3)); c = mix(c, vec3(.13, .17, .07) * (.7 + g * .6), ms);
+    diffuseColor.rgb = mix(c * .5, c, j); gH = j * .012 + g * .008 + rel; }`)
+      .replace('#include <normal_fragment_maps>', BUMP);
+  });
+  return m;
+}
+
+/** 집 벽: 아래는 막돌 기초, 위는 얼룩지고 군데군데 벗겨져 벽돌이 드러난 회벽 */
+export function stucco<T extends THREE.Material>(m: T, base = .36): T {
+  chain(m, 'stucco' + base, s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn;').replace('#include <begin_vertex>', WORLD);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; float gH;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { vec3 n = abs(normalize(vSn)); vec2 p = vec2(n.x > n.z ? vSw.z : vSw.x, vSw.y); float g = n3(vSw * 11.) * .55 + n3(vSw * 29.) * .45, big = n3(vSw * 1.9 + 3.), md = n3(vSw * 4.7 + 8.);
+    float low = step(p.y, ${base.toFixed(2)}); vec2 sz = low > .5 ? vec2(.34, .18) : vec2(.21, .085), q = p / sz; float row = floor(q.y); q.x += .5 * mod(row, 2.) + low * (h3(vec3(row, 1., 4.)) - .5) * .4; vec2 f = fract(q), aw = fwidth(p);
+    vec2 e = min(f, 1. - f) * sz; float j = smoothstep(.004, .02 + max(aw.x, aw.y), min(e.x, e.y)), t = h3(vec3(floor(q), low + 2.));
+    vec3 stone = vec3(.33, .31, .28) * (.7 + t * .6) * (.7 + g * .6) * mix(.5, 1., j), brick = vec3(.36, .19, .12) * (.75 + t * .5) * (.75 + g * .5) * mix(.6, 1., j);
+    vec3 wall = diffuseColor.rgb * (.80 + g * .22) * (.82 + big * .34); wall *= mix(.68, 1., smoothstep(${base.toFixed(2)}, ${(base + .45).toFixed(2)}, p.y + (md - .5) * .4)) * mix(1., .84, smoothstep(1.35, 1.7, p.y + (md - .5) * .2));   // 아래는 흙물, 처마 밑은 그늘때
+    float peel = smoothstep(.655, .675, big * .62 + md * .38), rim = smoothstep(.625, .655, big * .62 + md * .38) - peel; wall = mix(wall * (1. - rim * .3), brick, peel);
+    diffuseColor.rgb = mix(wall, stone, low); gH = mix((1. - peel) * .014 + peel * j * .006 + g * .003, j * .016 + g * .008, low); }`)
+      .replace('#include <normal_fragment_maps>', BUMP);
+  });
+  return m;
+}
+
 /** 바위산·숲 언덕(cliff3d): 줄무늬 대신 실사 흙돌 그림(terrain3d 의 tD)을 세 방향에서 비춰 두 크기로 겹치고, 그 밝기로 울퉁불퉁하게. kind = 1 바위, 0 풀 언덕 */
 export function crag<T extends THREE.Material>(m: T, q: 'lo' | 'mid', tex: Record<string, { value: unknown }>): T {
   const tri = (k: string, sc: string, blur = '0.') => `(texture2D(${k}, vSw.zy * ${sc}, ${blur}).rgb * bw.x + texture2D(${k}, vSw.xz * ${sc}, ${blur}).rgb * bw.y + texture2D(${k}, vSw.xy * ${sc}, ${blur}).rgb * bw.z)`;
