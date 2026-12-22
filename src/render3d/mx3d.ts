@@ -29,14 +29,44 @@ export function heroBlade(hero: string, id?: string): BladeKind {
 export const MX_SET = {
   '1h': { idle: 'mx_idle_1h', walk: 'mx_walk_1h', atk: 'mx_atk_1h_a', hit: 'mx_hit_1h', die: 'mx_die_1h' },
   '2h': { idle: 'mx_idle_2h', walk: 'mx_walk_2h', atk: 'mx_atk_2h_c', hit: 'mx_hit_2h', die: 'mx_die_2h' },
-  bow: { idle: 'mx_bow_idle', walk: 'mx_bow_run', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71. 이동은 달리기(게임 3.5m/초에 걷기는 3.3배속이라 종종걸음, 동작 점검 12-23)
+  bow: { idle: 'mx_loc_idle', walk: 'mx_bow_run', atk: 'mx_bow_atk', hit: 'mx_bow_hit', die: 'mx_bow_die' },   // 궁수 활(Mixamo Pro Longbow, 15 설계서 7장): 쏘기 들기 .59·놓기 .71. 이동은 달리기(게임 3.5m/초에 걷기는 3.3배속이라 종종걸음, 동작 점검 12-23)
   mag: { idle: 'mx_mag_idle', walk: 'mx_mag_run', atk: 'mx_mag_atk2_1', hit: 'mx_mag_hit', die: 'mx_mag_die', cast: 'mx_mag_cast1' },   // 마법사: 검·방패 동작을 빌려 쓰던 것(12-12~12-23)을 지팡이 든 마법 동작으로
 } as const;
 /** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
 export const HERO_BOW: Record<string, true> = { archer: true };
 /** 칼 대신 지팡이(staffRig)를 쥐는 직업. 모델 몸은 접지 않음(사용자 12-23 "지팡이도 따로 만들어서 손에 쥐여줘") */
 export const HERO_OWN: Record<string, true> = { mage: true };
-export const MX_FILES = [...new Set(Object.values(MX_SET).flatMap(s => Object.values(s)))];
+/** 마법사 스킬별 동작(사용자 12-23): 쏘기 셋은 서로 다른 내지르기, 유성은 두 팔 들기·유성우는 돌며 부르기, 치유는 지팡이 들기 */
+export const MAG_CAST: Record<string, string> = { bolt: 'mx_mag_atk2_5', frost: 'mx_mag_atk1_3', chain: 'mx_mag_atk1_1', meteor: 'mx_mag_area_2', storm: 'mx_mag_area_1', vow: 'mx_mag_cast1', rebirth: 'mx_mag_cast2' };
+/** 스킬 동작 재생: 원본이 2~3초라 다 틀면 4배속이 됨 → 내지르는 순간(contact) 바로 앞에서 시작해 CAST_LEAD 초 뒤 내지르고 나머지는 CAST_TS 배로 마무리 */
+export const CAST_TS = 1.7, CAST_LEAD = .16;
+export const castStart = (dur: number, contact = .45) => Math.max(0, contact * dur - CAST_LEAD * CAST_TS);
+/** 기사 달리기의 다리(발 속도 3.23m/초: 게임 이동 3.5 에 딱 맞음). 팔·몸통은 걷기의 칼·방패 든 자세를 그대로 씀 */
+export const RUN_LEGS = 'mx_axe_run';
+export const MX_FILES = [...new Set([...Object.values(MX_SET).flatMap(s => Object.values(s) as string[]), ...Object.values(MAG_CAST), RUN_LEGS])];
+const LEG = /^(hips|thigh|shin|foot)/;
+/** 다리는 legs, 나머지는 upper 동작으로 합침(upper 를 legs 길이에 맞춤, 둘 다 한 바퀴 = 두 걸음). off: upper 를 앞당길 몫(0~1, 왼발 딛는 때 맞춤) */
+export function runMix(legs: THREE.AnimationClip, upper: THREE.AnimationClip, off = 0): THREE.AnimationClip {
+  const D = legs.duration, tr = legs.tracks.filter(t => LEG.test(t.name)).map(t => t.clone());
+  for (const t of upper.tracks) {
+    if (LEG.test(t.name)) continue;
+    const f = (t as unknown as { createInterpolant(): { evaluate(x: number): ArrayLike<number> } }).createInterpolant(), N = 24, k = t.getValueSize(), v = new Float32Array((N + 1) * k), T = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) { T[i] = i / N * D; v.set(f.evaluate(((i / N + off) % 1) * upper.duration), i * k); }
+    tr.push(new (t.constructor as new (n: string, t: Float32Array, v: Float32Array) => THREE.KeyframeTrack)(t.name, T, v));
+  }
+  const c = new THREE.AnimationClip(legs.name + '+' + upper.name, D, tr); c.userData = { ...legs.userData }; return c;
+}
+/** 대기 때 살아 있게(엘프: 원본은 머리가 2cm 만 움직임): 천천히 둘러보는 고개와 숨쉬기. 동작을 돌린 뒤 매 칸 더함. w 는 세기(다른 동작으로 넘어갈 때 0 으로) */
+const LIFE = new WeakMap<THREE.Object3D, [THREE.Object3D, THREE.Quaternion][]>();
+/** 더한 것을 되돌림: 믹서는 값이 그대로인 뼈를 다시 쓰지 않아, 안 되돌리면 쌓임. 동작을 돌리기 전에 부름 */
+export function idleUndo(o: THREE.Object3D) { for (const [b, q] of LIFE.get(o) ?? []) b.quaternion.copy(q); LIFE.delete(o); }
+export function idleLife(o: THREE.Object3D, t: number, w: number) {
+  if (w <= .001) return;
+  const sv: [THREE.Object3D, THREE.Quaternion][] = []; LIFE.set(o, sv);
+  const look = Math.sin(t * .45) + .6 * Math.sin(t * .83 + 1.3), q = new THREE.Quaternion(), e = new THREE.Quaternion(), pq = new THREE.Quaternion();
+  const turn = (n: string, ax: THREE.Vector3, a: number) => { const b = o.getObjectByName(n); if (!b?.parent) return; sv.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(pq); o.getWorldQuaternion(q); const d = ax.applyQuaternion(q).applyQuaternion(pq.invert()); b.quaternion.premultiply(e.setFromAxisAngle(d.normalize(), a * w)); };
+  turn('spine', new THREE.Vector3(1, 0, 0), Math.sin(t * 1.5) * .018); turn('chest', new THREE.Vector3(0, 1, 0), look * .05); o.updateMatrixWorld(true); turn('head', new THREE.Vector3(0, 1, 0), look * .2);
+}
 
 /** 옮긴 동작 JSON(retarget.py) 한 개 */
 export interface MxData { name: string; fps: number; n: number; loop: boolean; bones: string[]; q: string; p: string; speed?: number; raise?: number; contact?: number }

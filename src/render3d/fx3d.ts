@@ -20,6 +20,7 @@ const FS = `
 varying vec3 vC; varying float vA; varying float vS;
 void main() { float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0) discard; float a = vS > .5 ? pow(1.0 - d, 2.5) * 1.6 : (1.0 - d * d); gl_FragColor = vec4(vC * (1.0 + vS * .6), a * vA); }`;
 
+export const MUZZLE_T = .18;   // 투사체 그림이 무기 끝에서 게임 위치로 옮겨 가는 시간(초)
 export class Fx3D {
   shake = 0;
   private pos = new Float32Array(N * 3); private col = new Float32Array(N * 3); private sz = new Float32Array(N); private al = new Float32Array(N); private sp = new Float32Array(N);
@@ -147,6 +148,9 @@ export class Fx3D {
     this.updProj(proj);
   }
 
+  /** 주인공 투사체가 나가는 곳(지팡이 수정·활). 없으면 게임 위치 그대로 */
+  muzzle: () => THREE.Vector3 | null = () => null;
+  private mz = new WeakMap<Proj, THREE.Vector3>();
   /** 투사체: 불덩이·마법은 빛나는 공 + 꼬리 알갱이, 화살·얼음은 진행 방향 막대 */
   private updProj(proj: readonly Proj[]) {
     while (this.pm.length < proj.length) {
@@ -157,17 +161,19 @@ export class Fx3D {
       const p = proj[i]; m.visible = !!p; if (!p) return;
       const pk = p.enemy ? (p.pk === 'bolt' || p.pk === 'frost' ? p.pk : 'enemy') : p.pk || 'fire';
       const C = { enemy: 0xff5a2a, fire: 0xffa040, arrow: 0xfff6d0, bolt: 0xc8a0ff, frost: 0x9fe8ff }[pk];
-      const h = p.z * PX; m.position.set(p.x, h, p.y); (m.material as THREE.MeshBasicMaterial).color.setHex(C);
-      if (!p.enemy && pk !== 'arrow' && !this.seenP.has(p)) { this.seenP.add(p); this.emit(p.x, p.y, h, { n: 10, c: C, spd: 70, up: 30, life: .3, size: .24, spark: true }); this.ring(p.x, p.y, C, .1, .5, .25, .7, h); }   // 67 시전 섬광
+      if (!p.enemy && !this.mz.has(p) && p.t < .1) { const z = this.muzzle(); if (z) this.mz.set(p, z.clone()); }
+      m.position.set(p.x, p.z * PX, p.y); { const z = this.mz.get(p); if (z && p.t < MUZZLE_T) m.position.lerpVectors(z, m.position, p.t / MUZZLE_T); }   // 수정·활에서 나와 잠깐 사이에 게임 위치로(판정은 그대로)
+      const X = m.position.x, h = m.position.y, Y = m.position.z; (m.material as THREE.MeshBasicMaterial).color.setHex(C);
+      if (!p.enemy && pk !== 'arrow' && !this.seenP.has(p)) { this.seenP.add(p); this.emit(X, Y, h, { n: 10, c: C, spd: 70, up: 30, life: .3, size: .24, spark: true }); this.ring(X, Y, C, .1, .5, .25, .7, h); }   // 67 시전 섬광
       if (pk === 'arrow' || pk === 'frost') {
         m.geometry = this.stick; m.scale.setScalar(pk === 'arrow' ? 1 : 1.4);
         const tx = p.m ? p.m.x : p.x + (p.vx || 0), ty = p.m ? p.m.y : p.y + (p.vy || 0); m.lookAt(tx, h, ty);
-        if (pk === 'arrow' && p.c) { const c = hex(p.c); (m.material as THREE.MeshBasicMaterial).color.setHex(c); m.scale.setScalar(1.3); this.emit(p.x, p.y, h, { n: 2, c, spd: 10, up: 4, life: .35, size: .2, grow: -.5, spark: true }); }   // 75 스킬 화살: 빛깔 꼬리
-        if (pk === 'frost') this.emit(p.x, p.y, h, { n: 2, c: 0xbff4ff, spd: 14, up: 4, life: .4, g: 40, size: .16, spark: true });   // 67 얼음 조각 꼬리
+        if (pk === 'arrow' && p.c) { const c = hex(p.c); (m.material as THREE.MeshBasicMaterial).color.setHex(c); m.scale.setScalar(1.3); this.emit(X, Y, h, { n: 2, c, spd: 10, up: 4, life: .35, size: .2, grow: -.5, spark: true }); }   // 75 스킬 화살: 빛깔 꼬리
+        if (pk === 'frost') this.emit(X, Y, h, { n: 2, c: 0xbff4ff, spd: 14, up: 4, life: .4, g: 40, size: .16, spark: true });   // 67 얼음 조각 꼬리
       } else {
         m.geometry = this.ball; m.scale.setScalar((pk === 'enemy' ? .2 : pk === 'bolt' ? .15 : .16) * (1 + Math.sin(performance.now() / 40 + i) * .15));   // 67 마력 탄 크게 + 맥박
-        this.emit(p.x, p.y, h, { n: 2, c: pk === 'enemy' ? 0xff4a1a : pk === 'bolt' ? 0xa070ff : 0xff8a2a, spd: 20, up: 10, life: .35, size: pk === 'enemy' ? .4 : .26, grow: -.5 });
-        if (pk === 'bolt') this.emit(p.x, p.y, h, { c: 0xf0e0ff, spd: 30, up: 20, life: .25, size: .12, spark: true });   // 67 반짝이 꼬리
+        this.emit(X, Y, h, { n: 2, c: pk === 'enemy' ? 0xff4a1a : pk === 'bolt' ? 0xa070ff : 0xff8a2a, spd: 20, up: 10, life: .35, size: pk === 'enemy' ? .4 : .26, grow: -.5 });
+        if (pk === 'bolt') this.emit(X, Y, h, { c: 0xf0e0ff, spd: 30, up: 20, life: .25, size: .12, spark: true });   // 67 반짝이 꼬리
       }
     });
   }

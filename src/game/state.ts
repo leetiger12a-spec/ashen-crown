@@ -59,7 +59,7 @@ export const P = {
   bounty: { date: '', list: [] as { k: string; c: number; p: number; got: boolean }[], boss: {} as Record<string, boolean>, n: 0 },   // 16 토벌 의뢰·보스 현상금(오늘), n = 해결한 의뢰 누계   // 04 첨탑 최고 층·균열 오늘 입장 수, 05 동료 단계(0 = 미합류)·켜짐
   // 실행 중 상태(저장 안 함)
   dir: 0, path: [] as { x: number; y: number }[], tgt: null as Mon | null, cd: 0, swing: 0, swT: .35, dead: 0, bufs: {} as Bufs, slowT: 0,
-  walk: 0, hitT: 0, castT: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
+  walk: 0, hitT: 0, castT: 0, castId: '', cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
 const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
@@ -277,7 +277,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
   if (P.mp < sk.mp) return no('마나가 부족하다.');
-  if (sk.cast) P.castT = CAST_T;
+  if (sk.cast) { P.castT = CAST_T; P.castId = id; }
   let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
   if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y, c: sk.col }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf === 'blk' ? '막기' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' || sk.buf === 'blk' ? sk.col : '#ff8a6a', big: true }); }
