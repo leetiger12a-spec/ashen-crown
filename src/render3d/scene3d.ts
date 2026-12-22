@@ -17,7 +17,7 @@ import { Fx3D } from './fx3d';
 import { Hud3D, type Label } from './hud3d';
 import { Light3D } from './light3d';
 import { Props3D } from './props3d';
-import { buildTerrain, ANTI_TILE } from './terrain3d';
+import { buildTerrain, ANTI_TILE, PAVE } from './terrain3d';
 import { Weather3D } from './weather3d';
 import { weatherNow } from '../data/weather';
 import { Deco3D } from './deco3d';
@@ -60,7 +60,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 58;
+const V3D = 59;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -138,7 +138,7 @@ export class Scene3D {
     progress(.15, '대지를 펼치는 중');
     const goStill = holdStill();
     await this.buildWorld();
-    new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
+    new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE + PAVE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.wx = new Weather3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = this.ldr, prep = Scene3D.prep;

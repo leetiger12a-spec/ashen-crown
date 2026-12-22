@@ -5,7 +5,7 @@ import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } fr
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
-import { seeThru } from './see3d.ts';
+import { seeThru, tiles } from './see3d.ts';
 import { bandOf } from './bands.ts';
 import { slot, at, STILL, mergeStatic } from './assets3d';
 
@@ -30,7 +30,7 @@ export class Props3D {
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
     const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0x7a3b2a, .8), stone = std(0x8f877b), dark = std(0x2a1e16);
-    for (const m of [plaster, timber, roof, this.win]) seeThru(m);
+    roof.flatShading = true; for (const m of [plaster, timber, tiles(roof), this.win]) seeThru(m);
     const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = shadow; o.receiveShadow = true; this.sc.add(o); return o;
     };
