@@ -42,7 +42,7 @@ import { MOVE, BOSS, DOLLS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
@@ -51,7 +51,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 48;
+const V3D = 49;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -317,7 +317,7 @@ export class Scene3D {
    *  기사: 몸에 붙은 칼 길이를 바꿈. 다른 직업 모델(궁수 등): 기사 동작을 뼈 비틀림 맞춰 옮기고(retarget), 든 것(활)을 접고 따로 만든 칼을 쥐여 줌 */
   private dressHero() {
     const u = this.me, MX0 = this.MX, hid = this.heroId; if (!MX0) return;
-    if (u.staff && u.staff.kind !== staffKind(P.wep?.id)) u.wk = undefined;   // 지팡이 모양이 바뀌면 다시 쥠
+    { const h = u.staff ?? u.bow; if (h && h.kind !== staffKind(P.wep?.id)) u.wk = undefined; }   // 지팡이·활 모양이 바뀌면 다시 쥠
     const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : HERO_BOW[hid] && CLS[P.cls]?.proj === 'arrow' ? 'bow' : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;   // 활은 화살 쏘는 직업일 때만(겉모습만 궁수인 기사는 칼로 붙어 싸움, 사용자 12-11)
     let MX = MX0;
     if (!knight) {
@@ -332,7 +332,7 @@ export class Scene3D {
         m.geometry = g0.userData.empty as THREE.BufferGeometry; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
       });
       u.held?.o.removeFromParent(); u.held = undefined; u.bow?.g.removeFromParent(); u.bow = undefined; u.staff?.g.removeFromParent(); u.staff = undefined;
-      if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
+      if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration, staffKind(P.wep?.id)); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
       else if (own) { u.staff = staffRig(M.base, MX[MX_SET.mag.idle], staffKind(P.wep?.id)); u.o.getObjectByName('handR')!.add(u.staff.g); }
       else { u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o); }
       u.bl?.removeFromParent(); u.bl = u.staff?.gl ?? u.bow?.gl ?? u.held?.gl;   // 강화 빛: 지팡이 수정·활 줄기·쥔 칼날(기사는 몸에 붙은 칼)
@@ -549,8 +549,7 @@ export class Scene3D {
     { const me = this.me, wc = P.wep ? IT[P.wep.id]?.col : undefined, ac = P.arm ? IT[P.arm.id]?.col : undefined;   // 장비 색(2D 갑옷 색·무기 색 단계, tint3d.ts)
       if (me?.ht) { const tv = tintVals(ac, wc); me.ht.armK.value = tv.armK; me.ht.wepK.value = tv.wepK; if (ac) me.ht.arm.value.set(ac); if (wc) me.ht.wep.value.set(wc); }
       if (me?.held) me.held.bm.color.setHex(BLADE_STEEL).lerp(this.tcol.set(wc ?? BLADE_STEEL), WEP_MIX.blade);
-      if (me?.staff) { me.staff.cm.color.set(staffGem(P.wep?.id, wc)); me.staff.cm.emissive.copy(me.staff.cm.color); }
-      if (me?.bow) me.bow.wm.color.setHex(BOW_WOOD).lerp(this.tcol.set(wc ?? BOW_WOOD), WEP_MIX.bow); }
+      const gm = (me?.staff ?? me?.bow)?.cm; if (gm) { gm.color.set(staffGem(P.wep?.id, wc)); gm.emissive.copy(gm.color); } }   // 지팡이·활 수정 색
     { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
       if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }
     const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;

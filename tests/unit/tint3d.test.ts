@@ -16,7 +16,7 @@ test('갑옷 색: 갑옷이 있으면 섞고 없으면 그대로, 무기 색은 
 test('궁수 강화 빛: 쥔 칼·활에 빛을 붙이고 주인공 빛(bl)으로 씀', () => {
   const mx = readFileSync('src/render3d/mx3d.ts', 'utf8'), sc = readFileSync('src/render3d/scene3d.ts', 'utf8');
   assert.match(mx, /return \{ o, tip: .*, gl, bm \};/);
-  assert.match(mx, /g, gl, wm, face:/);
+  assert.match(mx, /g, gl, cm, kind, face:/);
   assert.match(sc, /u\.bl = u\.staff\?\.gl \?\? u\.bow\?\.gl \?\? u\.held\?\.gl/);
   assert.match(sc, /me\.ht = heroTint\(this\.me\.o\)/);
 });
