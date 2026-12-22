@@ -6,6 +6,7 @@ export const RIGGED: Record<string, { h: number; lit?: number }> = {
   archer: { h: 1.86, lit: 1.7 },
   mage: { h: 1.86 },
   // lord: 12-17 변환본이 납작한 그림판(두께 0)이라 뺌(12-23 동작 점검). 다시 변환해 오면 hookup.sh 가 넣음, 그동안 기사 모습
+  skel: { h: 1.86 },
   // hookup: 여기 위에 추가
 };
 /** 이 직업·몬스터가 쓸 모델 파일 이름(없으면 대역) */
