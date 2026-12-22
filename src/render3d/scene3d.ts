@@ -40,6 +40,7 @@ import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
 import { MOVE, BOSS, DOLLS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
+import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, bowPhase, BLADE_STEEL, BOW_WOOD, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
@@ -50,7 +51,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 45;
+const V3D = 46;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -133,7 +134,7 @@ export class Scene3D {
     let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
     const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb?v=${V3D}`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb?v=${V3D}`).then(g => (tick(), g))]);
     loadMx('lab/3d/motion/clips/', V3D).then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
-    this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
+    skinFix('dknight', d.scene); this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
     this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     this.folkUp();
@@ -226,7 +227,7 @@ export class Scene3D {
   private model(id: string): Model | null {
     const v = this.models.get(id); if (v && v !== 'loading') return v; if (v === 'loading' || v === null) return null;
     this.models.set(id, 'loading');
-    this.ldr.loadAsync(`lab/3d/${id}_${Q}.glb?v=${V3D}`).then(g => this.models.set(id, Scene3D.prep(g)), e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); });
+    this.ldr.loadAsync(`lab/3d/${id}_${Q}.glb?v=${V3D}`).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); });
     return null;
   }
   /** 주인공 모델: 직업 모델이 들어와 있으면 그것(models3d.ts), 아니면 기사 */
@@ -334,7 +335,7 @@ export class Scene3D {
       else if (!own) { u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o); }
       u.bl?.removeFromParent(); u.bl = own ? this.bladeGlow(u.o) : u.bow?.gl ?? u.held?.gl;   // 강화 빛: 활 줄기·쥔 칼날(기사는 몸에 붙은 칼)
     } else { this.bladeTo(u.o, kind as BladeKind); u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o); }
-    const st = kind === 'bow' ? MX_SET.bow : MX_SET[setOf(kind)];
+    const st = kind === 'bow' ? MX_SET.bow : HERO_OWN[hid] ? MX_SET.mag : MX_SET[setOf(kind)];
     // 동작: 같은 묶음의 대기·걷기·칼질(쏘기)·맞음·쓰러짐. 활은 기사 대기와 섞지 않게 한 묶음(15 설계서 7장). 활 주인공의 주문 동작도 쏘기
     u.mx.stopAllAction();
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die'] as const) { const c = MX[st[k]]; if (!c) continue; const a = u.mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }

@@ -28,6 +28,14 @@ for ID in "${IDS[@]}"; do
   read KIND RIG H < <(info "$ID"); W=work/$ID; mkdir -p "$W" cfg
   GLB=${SRC:-$W/$ID.glb}; [ -f "$GLB" ] || { echo "GLB 없음: $GLB"; continue; }
   echo "== $ID ($KIND/$RIG) $(stat -c %s "$GLB") 바이트"
+  # 납작한 모델 막기(12-17 군주: 그림판이 그대로 게임에 들어감). 바닥판(맨 아래 3%)을 뺀 몸의 앞뒤 두께가 키의 8% 아래면 버림
+  if [ $RIG = biped ]; then TH=$("$BPY" - "$GLB" <<'P' 2>/dev/null | sed -n 's/^thick //p'
+import bpy, sys
+[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]; bpy.ops.import_scene.gltf(filepath=sys.argv[-1])
+V = [o.matrix_world @ v.co for o in bpy.data.objects if o.type == 'MESH' for v in o.data.vertices]; z0 = min(v.z for v in V); H = max(v.z for v in V) - z0
+Y = sorted(v.y for v in V if z0 + .1 * H < v.z < z0 + .9 * H); print('thick', round((Y[int(len(Y) * .98)] - Y[int(len(Y) * .02)]) / H, 3) if Y else 0)
+P
+); echo "두께/키 $TH"; python3 -c "import sys;sys.exit(float('${TH:-0}' or 0) < .08)" || { echo "실패: $ID (납작함)"; continue; }; fi
   case $RIG in
     biped)
       [ -f cfg/$ID.measure.json ] || "$BPY" measure.py -- "$GLB" cfg/$ID.measure.json $W/measure.png 2>&1 | grep -iE "error" || true
