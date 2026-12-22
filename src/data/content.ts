@@ -11,8 +11,8 @@ export const CLS: Record<ClsId, ClsDef> = {
   mage: { n: '마법사', desc: '몸은 약하지만 마법이 강하다. 유성 낙하로 무리를 한꺼번에 태운다', range: 5.6, cd: 1, proj: 'bolt', hp: .74, mp: 1.6, atk: 1, def: .6, wep: ['견습 지팡이', '마력의 지팡이', '은빛 지팡이', '카르각의 잿불 지팡이'], arm: ['견습 로브', '마력의 로브', '대마법사의 로브', '잿불 로브'] },
   lord: { n: '군주', desc: '진홍 망토의 지휘관. 함성으로 힘을 끌어올리고 칼바람으로 무리를 벤다', range: 0, cd: .8, hp: .95, mp: 1.15, atk: 1, def: 1, wep: ['녹슨 단검', '군주의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '군주의 판금', '잿불 판갑'] },
 };
-/** 보스 무기 이름을 직업에 맞게: 마법사는 검 → 지팡이(사용자 12-23) */
-export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : n;
+/** 보스 무기 이름을 직업에 맞게: 마법사는 검 → 지팡이, 엘프는 검 → 활(사용자 12-23) */
+export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
 export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
