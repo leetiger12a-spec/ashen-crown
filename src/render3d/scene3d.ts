@@ -23,7 +23,7 @@ import { weatherNow } from '../data/weather';
 import { Deco3D } from './deco3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
-import { slot, cells, setAssetVer, type StillId } from './assets3d';
+import { slot, cells, a3d, holdStill, type StillId } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
 import { Sky3D, camPitch } from './sky3d';
@@ -50,8 +50,8 @@ const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .3
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
-/** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 54;
+/** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
+const V3D = 55;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -126,14 +126,17 @@ export class Scene3D {
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
+    const goStill = holdStill();
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q); this.sky = new Sky3D(sc, Q); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.wx = new Weather3D(sc); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사와 흑기사를 깨우는 중');
     const ldr = this.ldr, prep = Scene3D.prep;
     let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
-    const [k, d] = await Promise.all([ldr.loadAsync(`lab/3d/knight_${Q}.glb?v=${V3D}`).then(g => (tick(), g)), ldr.loadAsync(`lab/3d/dknight_${Q}.glb?v=${V3D}`).then(g => (tick(), g))]);
-    loadMx('lab/3d/motion/clips/', V3D).then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
+    const my = modelOf(P.cls, 'knight'); if (my !== 'knight') this.model(my);   // 저장된 직업 모델도 같이 받아, 처음에 기사가 잠깐 보이던 것 없앰(12-23)
+    const [k, d] = await Promise.all([ldr.loadAsync(a3d(`lab/3d/knight_${Q}.glb`)).then(g => (tick(), g)), ldr.loadAsync(a3d(`lab/3d/dknight_${Q}.glb`)).then(g => (tick(), g))]);
+    await this.got.get(my); goStill();
+    loadMx('lab/3d/motion/clips/').then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
     skinFix('dknight', d.scene); this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
     this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
@@ -166,7 +169,7 @@ export class Scene3D {
 
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
   private async buildWorld() {
-    setAssetVer(V3D); this.terr = await buildTerrain(this.sc);
+    this.terr = await buildTerrain(this.sc);
     const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [], ruins: THREE.Matrix4[] = [], pillars: THREE.Matrix4[] = [];
     const m4 = (x: number, y: number, z: number, s: number, sy: number, rot: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, sy, s));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -195,7 +198,7 @@ export class Scene3D {
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
     // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 원뿔 두 겹 잎 + 줄기 대체물(더 다듬지 않음, docs/ASSETS.md)
     // 참나무·소나무: 사진판(tree3d.ts) + 원뿔 모양 그림자만. 마른 참나무(어두운 땅)는 원뿔 그대로
-    const cardTex = TREE_CARD.on ? new THREE.TextureLoader().load(`${TREE_CARD.url}?v=${V3D}`) : null;
+    const cardTex = TREE_CARD.on ? new THREE.TextureLoader().load(a3d(TREE_CARD.url)) : null;
     for (const [id, trees] of Object.entries(treeOf)) if (cardTex && TREE_CARD.ids.includes(id) && trees.length) {
       treeCards(this.sc, trees, cardTex); const sm = shadowOnly();
       inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), sm, trees, true, 0);
@@ -224,11 +227,12 @@ export class Scene3D {
     g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
   }
+  private got = new Map<string, Promise<void>>();   // 받는 중인 모델(실패해도 끝남)
   /** 변환 모델 꺼내기: 있으면 바로, 처음이면 받기 시작하고 null(그동안 대역) */
   private model(id: string): Model | null {
     const v = this.models.get(id); if (v && v !== 'loading') return v; if (v === 'loading' || v === null) return null;
     this.models.set(id, 'loading');
-    this.ldr.loadAsync(`lab/3d/${id}_${Q}.glb?v=${V3D}`).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); });
+    this.got.set(id, this.ldr.loadAsync(a3d(`lab/3d/${id}_${Q}.glb`)).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); }));
     return null;
   }
   /** 주인공 모델: 직업 모델이 들어와 있으면 그것(models3d.ts), 아니면 기사 */
@@ -594,7 +598,7 @@ export class Scene3D {
   private folkU: { u: Unit; i: number; x: number; y: number; yaw: number; loop: THREE.AnimationAction; re?: THREE.AnimationAction; rt: number; near?: boolean }[] = [];
   private npcF = false;   // 상인이 마을 동작으로 바뀌었는지
   private folkUp() {
-    loadMx('lab/3d/motion/clips/', V3D, FOLK_ACTS).then(c => {
+    loadMx('lab/3d/motion/clips/', FOLK_ACTS).then(c => {
       const put = (u: Unit, L: FolkLook, i: number, x: number, y: number, yaw: number) => {
         const clip = c[L.act]; if (!clip) return false;
         this.bladeTo(u.o, L.w); u.mx.stopAllAction();
@@ -634,7 +638,7 @@ export class Scene3D {
   private mobClips(s: MobSet) {
     const v = this.mobMx.get(s); if (v !== undefined) return v === 'loading' ? null : v;
     this.mobMx.set(s, 'loading'); const L = MOB_SETS[s];
-    loadMx('lab/3d/motion/clips/', V3D, [...new Set(Object.values(L))]).then(c => {
+    loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
       if (!this.DK.base.getObjectByName('handR')) { this.mobMx.set(s, null); return; }   // 뼈 이름이 다른 모델은 옮기지 않음
       const R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) R[k] = retarget(c[L[k]], this.KN.base, this.DK.base);
       this.mobMx.set(s, R);
@@ -647,7 +651,7 @@ export class Scene3D {
     const n = BOSS_ROAR[m.key]; if (!n || u.mid !== 'dknight' || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
     if (u.rk === m.key && u.ac.roar) return;
     const c = this.roarC.get(n);
-    if (c === undefined) { this.roarC.set(n, 'loading'); loadMx('lab/3d/motion/clips/', V3D, [n]).then(r => this.roarC.set(n, retarget(r[n], this.KN.base, this.DK.base)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(n, null); }); return; }
+    if (c === undefined) { this.roarC.set(n, 'loading'); loadMx('lab/3d/motion/clips/', [n]).then(r => this.roarC.set(n, retarget(r[n], this.KN.base, this.DK.base)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(n, null); }); return; }
     if (c === 'loading' || c === null) return;
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);
   }

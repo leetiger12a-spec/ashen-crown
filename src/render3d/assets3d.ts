@@ -23,9 +23,12 @@ export const STILL_IDS = ['house', 'oak', 'pine', 'doak', 'rock', 'fountain', 'p
 export const CC0_IDS = ['barrel', 'crate'] as const;
 export type StillId = typeof STILL_IDS[number] | typeof CC0_IDS[number];
 
-let ver = 0;
-/** glb 주소에 붙일 3D 판 번호(서비스 워커 캐시 넘기기) */
-export const setAssetVer = (v: number) => { ver = v; };
+declare const __A3D__: Record<string, string> | undefined;   // vite.config.ts 가 빌드 때 채움
+/** 3D 파일 주소 + 내용 표시: 내용이 같으면 주소도 같아 저장해 둔 것을 다시 씀(public/sw.js) */
+export const a3d = (url: string): string => { const h = typeof __A3D__ === 'undefined' ? undefined : __A3D__[url]; return h ? `${url}?h=${h}` : url; };
+let gate: Promise<void> = Promise.resolve();
+/** 소품 모델 받기를 미룸 → 돌려준 함수를 부르면 시작. 느린 통신에서 주인공 모델과 한꺼번에 받아 둘 다 늦던 것(그동안은 대체물) */
+export const holdStill = (): (() => void) => { let go = () => {}; gate = new Promise(r => { go = r; }); return go; };
 
 /** 모델의 메쉬를 한 덩어리로 굽고, 바닥 가운데를 원점에 두고 키를 h 로 맞춤 → 재질별 조각 */
 export function fitStill(root: THREE.Object3D, h: number, sink = 0): { geo: THREE.BufferGeometry; mat: THREE.Material }[] {
@@ -46,7 +49,7 @@ const cache = new Map<string, Promise<ReturnType<typeof fitStill>>>();
 async function loadStill(d: StillDef) {
   let p = cache.get(d.url);
   if (!p) {
-    p = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${d.url}?v=${ver}`).then(g => fitStill(g.scene, d.h, d.sink));
+    p = gate.then(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(a3d(d.url))).then(g => fitStill(g.scene, d.h, d.sink));
     cache.set(d.url, p);
   }
   return p;

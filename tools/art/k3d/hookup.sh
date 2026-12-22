@@ -52,6 +52,7 @@ P
       "$BPY" towebp.py -- "$GLB" $OUT/$ID.glb 80 ${STILLF:-6000} 2>&1 | grep towebp || true ;;
     *) echo "처리 틀 없음: $ID ($RIG)"; continue ;;
   esac
+  [ -f $OUT/${ID}_lo.glb ] && "$BPY" texslim.py $OUT/${ID}_lo.glb   # 겉면 그림 용량 줄임(12-23)
   if [ $RIG = still ]; then [ -f $OUT/$ID.glb ] || { echo "실패: $ID"; continue; }
     python3 - "$REPO/src/render3d/assets3d.ts" "$ID" "$H" <<'P'
 import re, sys
