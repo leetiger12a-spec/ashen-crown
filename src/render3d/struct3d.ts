@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash } from '../world/map';
 import { bridges, gates, fenceEdges } from './envmap';
+import { masonry, seeThru } from './see3d';
 
 const DECK = .04;   // 다리 판 윗면 높이(유닛 발이 땅 높이 0 근처라 낮게, 가운데만 살짝 솟음)
 
@@ -12,6 +13,7 @@ export class Struct3D {
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: .95 }), dark = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
     const stone = new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: .9 }), stoneD = new THREE.MeshStandardMaterial({ color: 0x6d665d, roughness: .95 });
     const iron = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: .5, metalness: .6 }), banner = new THREE.MeshStandardMaterial({ color: 0x7a1f22, roughness: .85, side: THREE.DoubleSide });
+    for (const m of [stone, stoneD]) seeThru(masonry(m, .3)); seeThru(iron); seeThru(banner);
     const G: Record<string, THREE.BufferGeometry[]> = { wood: [], dark: [], stone: [], stoneD: [], iron: [], banner: [] };
     const box = (k: string, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rz = 0) =>
       G[k].push(new THREE.BoxGeometry(w, h, d).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz)), new THREE.Vector3(1, 1, 1))));

@@ -15,7 +15,8 @@ test('장식이 한 번에 그려지고 불빛이 생김', () => {
   const sc = new THREE.Scene(), d = new Deco3D(sc);
   const ims: THREE.InstancedMesh[] = []; sc.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) ims.push(o as THREE.InstancedMesh); });
   assert.equal(ims.reduce((a, m) => a + m.count, 0), decos.length);
-  assert.ok(ims.length <= 12, `그리기 묶음 ${ims.length}`);
+  const by = new Map<number, number>(); for (const m of ims) by.set(m.userData.band, (by.get(m.userData.band) ?? 0) + 1);   // 한 번에 한 띠만 그림(bands.ts)
+  assert.ok(!by.has(undefined as never) && Math.max(...by.values()) <= 12, `띠마다 그리기 묶음 ${[...by.values()]}`);
   const vents = decos.filter(x => x.kind === 'vent').length, glow = decos.filter(x => x.kind === 'mush' && x.v % 2 > 1).length;
   assert.equal(d.srcs.length, vents + glow);
 });
