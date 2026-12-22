@@ -77,6 +77,9 @@ export function tiles<T extends THREE.Material>(m: T): T {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn;').replace('#include <begin_vertex>', WORLD);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; float gH;' + NOISE)
       .replace('#include <map_fragment>', `
+#ifdef USE_COLOR
+  diffuseColor.rgb *= vColor.rgb;   // 집마다 다른 지붕 색: 이끼까지 물들지 않게 무늬보다 먼저 곱함
+#endif
   { vec3 fn = abs(cross(dFdx(vSw), dFdy(vSw))); vec2 q = vec2((fn.x > fn.z ? vSw.z : vSw.x) / .2, vSw.y / .125), aw = fwidth(q);
     float row = floor(q.y), v = fract(q.y); q.x += .5 * mod(row, 2.); float u = fract(q.x) - .5, lip = .30 * (1. - 4. * u * u);   // lip: 둥근 기와 끝(가운데가 아래로)
     float over = step(v, .30 - lip); if (over > .5) { row -= 1.; q.x += .5; u = fract(q.x) - .5; v += 1.; }   // 끝 사이로 아랫줄 기와가 보임
@@ -84,6 +87,7 @@ export function tiles<T extends THREE.Material>(m: T): T {
     float edge = smoothstep(.0, .10 + aw.x, .5 - abs(u)), top = v - (.30 - lip), sh = mix(1., .55, over);
     vec3 c = diffuseColor.rgb * mix(1., (.70 + t * .62) * mix(.62, 1., edge) * sh * (1.12 - .3 * clamp(top, 0., 1.)), fade) * (.82 + g * .36) * mix(vec3(1.), vec3(.92, 1.02, 1.0), step(.8, t));
     float ms = smoothstep(.58, .74, n3(vSw * 1.7 + 5.)) * .45; diffuseColor.rgb = mix(c, vec3(.14, .17, .08) * (.7 + g * .6), ms); gH = (edge * .012 - clamp(top, 0., 1.) * .018 - over * .012) * fade; }`)
+      .replace('#include <color_fragment>', '')
       .replace('#include <normal_fragment_maps>', BUMP);
   });
   return m;
