@@ -45,7 +45,7 @@ import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing
 import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
-import { SEE, masonry, rimGlow, seeAt, seeThru } from './see3d';
+import { SEE, drum, masonry, rimGlow, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
@@ -60,7 +60,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 59;
+const V3D = 60;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -228,7 +228,7 @@ export class Scene3D {
     const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
     inst(box(1), seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }))), walls);
     inst(box(1), seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x7d766c, roughness: 1 }), .8)), ruins);
-    inst(new THREE.CylinderGeometry(.3, .38, 1, 10).translate(0, .5, 0), seeThru(new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: .9 })), pillars);
+    inst(new THREE.CylinderGeometry(.3, .38, 1, 14).translate(0, .5, 0), seeThru(drum(new THREE.MeshStandardMaterial({ color: 0x8a8478, roughness: .9 }), 12)), pillars);
     inst(box(1), seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x4c4558, roughness: .9 }), 0)), dwalls);
   }
 
