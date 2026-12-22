@@ -41,9 +41,26 @@ export const MAG_CAST: Record<string, string> = { bolt: 'mx_mag_atk2_5', frost: 
 /** 스킬 동작 재생: 원본이 2~3초라 다 틀면 4배속이 됨 → 내지르는 순간(contact) 바로 앞에서 시작해 CAST_LEAD 초 뒤 내지르고 나머지는 CAST_TS 배로 마무리 */
 export const CAST_TS = 1.7, CAST_LEAD = .16;
 export const castStart = (dur: number, contact = .45) => Math.max(0, contact * dur - CAST_LEAD * CAST_TS);
+/** 스킬 → 동작(사용자 12-23, 네 직업). hit: 원본에서 닿는 때(초, 없으면 표지 contact) · lead: 게임에서 스킬을 쓰고 닿기까지(초) · ts: 배속 · hold: 닿은 뒤 이어 보일 시간(초).
+ *  lead 는 게임 판정에 맞춤: 칼 스킬은 ATK.HIT(.39), 둘레 스킬·쏘기는 거의 바로 */
+export interface SkillAct { c: string; hit?: number; lead?: number; ts?: number; hold?: number }
+export const SKILL_ACT: Record<string, SkillAct> = {
+  ...Object.fromEntries(Object.entries(MAG_CAST).map(([k, c]) => [k, { c, hold: .6 }])),
+  // 기사: 크게 내려찍기·돌며 베기·한 바퀴·방패 들기·뛰어 찍기·칼 들어 맹세·돌아 꿇어 찍기·넓게 돌려 베기
+  strike: { c: 'mx_atk_1h_b', lead: .39 }, charge: { c: 'mx_atk_1h_h', lead: .39 }, spin: { c: 'mx_axe_spin_h', hold: .55 }, block: { c: 'mx_block_1h', ts: 1.6, hold: .6 },
+  quake: { c: 'mx_mut_jump_atk', lead: .2, hold: .5 }, guard: { c: 'mx_act_victory', hit: 2.6, lead: .3, ts: 2, hold: .6 }, judge: { c: 'mx_atk_1h_f', lead: .39, hold: .5 }, kingblade: { c: 'mx_atk_1h_i', hold: .5 },
+  // 군주: 내리치기·함성·칼바람·깃발 들기·진격 베기·두 팔 벌려 버티기·뛰어 찍기·넓게 돌려 베기
+  royal: { c: 'mx_atk_1h_e', lead: .39 }, cry: { c: 'mx_boss_taunt', hit: 1.4, lead: .3, hold: .7 }, gale: { c: 'mx_axe_spin_l', hold: .5 }, banner: { c: 'mx_act_victory', hit: 2.6, lead: .3, ts: 2, hold: .6 },
+  march: { c: 'mx_atk_1h_h', lead: .39 }, aegis: { c: 'mx_boss_power', hit: .85, lead: .3, hold: .7 }, crown: { c: 'mx_mut_jump_atk', lead: .2, hold: .5 }, kingflag: { c: 'mx_atk_1h_i', hold: .5 },
+  // 엘프: 앞으로 쏘기(연발·폭풍은 짧게, 하늘 꿰뚫기는 느리고 무겁게)·하늘로 쏘기 둘·숲의 숨결·구르기
+  pierce: { c: 'mx_bow_atk', lead: .1 }, volley: { c: 'mx_bow_shoot', lead: .06, ts: 1.6 }, gust: { c: 'mx_bow_shoot', lead: .1, ts: 1 }, skyshot: { c: 'mx_bow_atk', lead: .22, ts: 1.1, hold: .6 },
+  rain: { c: 'mx_bow_shoot_up', lead: .1 }, starrain: { c: 'mx_bow_atk_up', lead: .2, hold: .6 }, wind: { c: 'mx_mag_cast1', hit: .95, lead: .3, hold: .6 }, evade: { c: 'mx_adv_roll', hit: 0, lead: 0, ts: 1.6, hold: .85 },
+};
+/** 스킬 동작 시간표: 원본의 시작 자리(초)·배속·보이는 시간(초) */
+export function skillPlan(a: SkillAct, dur: number, contact = .45) { const ts = a.ts ?? CAST_TS, lead = a.lead ?? CAST_LEAD, hit = a.hit ?? contact * dur; return { at: Math.max(0, hit - lead * ts), ts, hold: lead + (a.hold ?? .4), hit: hit / dur }; }
 /** 기사 달리기의 다리(발 속도 3.23m/초: 게임 이동 3.5 에 딱 맞음). 팔·몸통은 걷기의 칼·방패 든 자세를 그대로 씀 */
 export const RUN_LEGS = 'mx_axe_run';
-export const MX_FILES = [...new Set([...Object.values(MX_SET).flatMap(s => Object.values(s) as string[]), ...Object.values(MAG_CAST), RUN_LEGS])];
+export const MX_FILES = [...new Set([...Object.values(MX_SET).flatMap(s => Object.values(s) as string[]), ...Object.values(SKILL_ACT).map(a => a.c), RUN_LEGS])];
 const LEG = /^(hips|thigh|shin|foot)/;
 /** 다리는 legs, 나머지는 upper 동작으로 합침(upper 를 legs 길이에 맞춤, 둘 다 한 바퀴 = 두 걸음). off: upper 를 앞당길 몫(0~1, 왼발 딛는 때 맞춤) */
 export function runMix(legs: THREE.AnimationClip, upper: THREE.AnimationClip, off = 0): THREE.AnimationClip {
