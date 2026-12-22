@@ -50,8 +50,14 @@ const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .3
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
+const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
+/** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
+export function cullBox(o: THREE.Object3D) {
+  o.updateMatrixWorld(true); const s0 = o.getWorldScale(new THREE.Vector3()).x, c = o.localToWorld(new THREE.Vector3(0, .95, 0));
+  o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
+}
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 55;
+const V3D = 56;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -254,7 +260,7 @@ export class Scene3D {
     this.sc.add(o);
     const u: Unit = { o, mx, ac, cur: '', mats, px: 0, py: 0, yaw: 0, atkA: 0, key };
     if (key === 'hero') u.bl = this.bladeGlow(o);
-    u.xr = this.xray(o, key === 'hero');
+    u.xr = this.xray(o, key === 'hero'); if (key !== 'hero') cullBox(o);
     this.play(u, 'idle', 0); return u;
   }
   /** 무기 강화 빛(2D 11장 "무기 빛 덧씌우기"): 손뼈에 묶인 칼날을 따라 가산 혼합 원통. 칼이 손에 안 묶인 모델은 없음 */

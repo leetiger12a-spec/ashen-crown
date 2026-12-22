@@ -2,6 +2,7 @@
 // 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** id = tools/art/k3d/convert-list.json 의 id. h = 게임 안 높이(m), 모델을 이 키로 맞춤 */
@@ -53,6 +54,16 @@ async function loadStill(d: StillDef) {
     cache.set(d.url, p);
   }
   return p;
+}
+
+/** 움직이지 않는 코드 대체물 묶음: 재질·그림자가 같은 조각을 한 덩어리로(집 하나가 상자 11개라 마을 그리기가 많던 것, 12-23). 자식이 있거나 못 합치는 조각은 그대로 */
+export function mergeStatic(g: THREE.Object3D) {
+  const by = new Map<string, THREE.Mesh[]>();
+  for (const o of g.children) { const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.children.length || Array.isArray(m.material)) continue; const k = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}`; const l = by.get(k); if (l) l.push(m); else by.set(k, [m]); }
+  for (const l of by.values()) if (l.length > 1) {
+    const geo = mergeGeometries(l.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); if (!geo) continue;
+    const o = new THREE.Mesh(geo, l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; for (const m of l) { g.remove(m); m.geometry.dispose(); } g.add(o);
+  }
 }
 
 export const CELL = 20;   // 많이 까는 소품을 나누는 구역 크기(m)
