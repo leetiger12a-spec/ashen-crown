@@ -9,3 +9,8 @@ test('바닥에 떨어진 그림: 아이콘마다 짝이 있고 서로 다름(12
   const I = readdirSync('src/assets/icons'), seen = new Map<string, string>();
   for (const f of I) { assert.ok(existsSync(`src/assets/loot/${f}`), `${f}: tools/art/loot_cut.py(활·지팡이는 packicons_wep.py)로 만들 것`); const h = readFileSync(`src/assets/loot/${f}`).toString('base64'); assert.ok(!seen.has(h), `${f} = ${seen.get(h)}`); seen.set(h, f); }
 });
+test('갑옷마다 마법사 로브·엘프 경갑 아이콘이 있고 서로 다름(12-23)', () => {
+  const W = Object.keys(IT).filter(k => IT[k].k === 'arm'), seen = new Set<string>();
+  for (const p of ['robe', 'lite']) for (const id of W) { assert.ok(existsSync(`src/assets/icons/${p}_${id}.webp`), `${p}_${id}: tools/art/icons_robe.py 의 TH 에 더하고 다시`); seen.add(readFileSync(`src/assets/icons/${p}_${id}.webp`).toString('base64')); }
+  assert.equal(seen.size, W.length * 2);
+});
