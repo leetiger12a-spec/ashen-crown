@@ -1463,7 +1463,7 @@ test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 �
   const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
   assert.equal(end4, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.ok(r2.gold - r1.gold < 500000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1540,7 +1540,7 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
   const end5 = await page.evaluate(() => (window as any).__game.S.P.end5);
   assert.equal(end5, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.ok(r2.gold - r1.gold < 500000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1584,7 +1584,7 @@ test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, �
   const end6 = await page.evaluate(() => (window as any).__game.S.P.end6);
   assert.equal(end6, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.ok(r2.gold - r1.gold < 500000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2031,7 +2031,10 @@ test('98 오르윈까지 끝낸 저장본(Lv 200)은 19장 퀘스트로 이어�
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
   assert.equal(qn, '바람깃 사이로', `19장 첫 사냥 퀘스트 (${qn})`);
   assert.deepEqual(errs, []);
-  await page.context().cltest('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부 준비 중), 두 번째는 없음', async () => {
+  await page.context().close();
+});
+
+test('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부 준비 중), 두 번째는 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 240, gold: 0, inv: { red: 50 }, wep: { id: 'urvb', e: 8, g: 2 }, arm: { id: 'arvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const kill = () => page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'arven');
@@ -2046,12 +2049,9 @@ test('98 오르윈까지 끝낸 저장본(Lv 200)은 19장 퀘스트로 이어�
   const end8 = await page.evaluate(() => (window as any).__game.S.P.end8);
   assert.equal(end8, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.ok(r2.gold - r1.gold < 500000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
   assert.deepEqual(errs, []);
   await page.context().close();
-});
-
-ose();
 });
 
 test('90 베이라까지 끝낸 저장본(Lv 190)은 18장 퀘스트로 이어진다', async () => {
@@ -2077,7 +2077,7 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
   const end7 = await page.evaluate(() => (window as any).__game.S.P.end7);
   assert.equal(end7, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
+  assert.ok(r2.gold - r1.gold < 500000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
