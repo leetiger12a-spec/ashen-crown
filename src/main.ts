@@ -54,7 +54,7 @@ S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent
 const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st">칭호 <b style="color:#ffd27a">${at.t || '없음'}</b> · 업적 보너스 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}%${at.next ? ` · 다음 칭호 「${at.next.t}」 업적 ${at.next.c}개` : ''}</p>`; };
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
-const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
+const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
 const gstat = gearText;
 const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
