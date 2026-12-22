@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { map, W, H, Tl, GH, hash } from '../world/map';
 import { stairs } from './envmap';
 import { bandOf, ceilBand, rowMarks } from './bands';
+import { cave, masonry, seeThru, timbered } from './see3d';
 
 const WALL_H = 2.2;   // scene3d 의 지하 벽 높이와 같게
 
@@ -32,6 +33,8 @@ export class Dungeon3D {
     const fp: number[] = [], fu: number[] = [], fc: number[] = [], fi: number[] = [];
     // 천장 덩어리: 벽(DW)에 닿은 빈 칸(VD)을 벽 꼭대기 높이 바위로 덮음(벽이 두꺼운 바위 속에 파인 굴처럼 보이게)
     const cp: number[] = [], cc: number[] = [], ci: number[] = [];
+    // 벽에서 멀수록 어둠에 잠김(예전엔 2칸 밖이 뚝 끊겨 검은 구멍이 보였음)
+    const REACH = 4, fall = (gx: number, gy: number) => { for (let r = 1; r <= REACH; r++) for (let y = gy - r; y < gy + r; y++) for (let x = gx - r; x < gx + r; x++) if (at(x, y) === Tl.DW) return 1 - (r - 1) / REACH * .97; return .03; };
     const col = new THREE.Color(), fr = rowMarks(), cr = rowMarks();
     for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
       if (!x) { fr.mark(y, fi.length); cr.mark(y, ci.length, ceilBand(y)); }
@@ -45,11 +48,11 @@ export class Dungeon3D {
         }
         fi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
       } else if (t === Tl.VD) {
-        let near = false; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) if (at(x + dx, y + dy) === Tl.DW) { near = true; break; }
+        let near = false; for (let dy = -REACH; dy <= REACH && !near; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (at(x + dx, y + dy) === Tl.DW) { near = true; break; }
         if (!near) continue;
         const b = cp.length / 3, hh = (gx: number, gy: number) => WALL_H + .02 + hash(gx, gy, 89) * .12;
         cp.push(x, hh(x, y), y, x + 1, hh(x + 1, y), y, x, hh(x, y + 1), y + 1, x + 1, hh(x + 1, y + 1), y + 1);
-        for (let k = 0; k < 4; k++) { const v = .55 + hash(x * 4 + k, y, 90) * .25; cc.push(v * .26, v * .24, v * .29); }
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const v = .85 * fall(x + dx, y + dy); cc.push(v * .30, v * .27, v * .29); }
         ci.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
       }
     }
@@ -61,28 +64,37 @@ export class Dungeon3D {
       const m = new THREE.Mesh(geo(fp, fi, fc, fu), new THREE.MeshStandardMaterial({ map: flagstone(q), vertexColors: true, color: 0x8a8494, roughness: .85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
       m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = fr.done(fi.length); sc.add(m);
     }
-    if (ci.length) { const m = new THREE.Mesh(geo(cp, ci, cc), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = cr.done(ci.length); sc.add(m); }
+    if (ci.length) { const m = new THREE.Mesh(geo(cp, ci, cc), seeThru(cave(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })))); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = cr.done(ci.length); sc.add(m); }
     // 들보: 폭 2칸 복도(벽-바닥-바닥-벽)를 가로지르는 나무 들보, 4~6칸마다
-    const beams: THREE.BufferGeometry[] = [];
+    const beams: THREE.BufferGeometry[] = [], iron: THREE.BufferGeometry[] = [];
+    /** 통나무 각재: uv 를 (가로, 길이 방향)으로 바꿔 결이 길이를 따라가게 */
+    const log = (w: number, h: number, d: number) => { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position, u = g.attributes.uv, a = h >= w && h >= d ? 1 : w >= d ? 0 : 2; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; u.setXY(i, v[(a + 1) % 3] + v[(a + 2) % 3] * 1.7, v[a]); } return g; };
+    /** 받침 틀 하나: 기둥 둘 + 들보 + 버팀목 + 쇠띠. vert = 들보가 남북으로 놓임 */
+    const frame = (cx: number, cy: number, vert: boolean) => { const M = new THREE.Matrix4().makeRotationY(vert ? Math.PI / 2 : 0).setPosition(cx, 0, cy), put = (L: THREE.BufferGeometry[], g: THREE.BufferGeometry) => L.push(g.applyMatrix4(M)), k = hash(cx * 2 | 0, cy | 0, 92) * .03;
+      put(beams, log(3.1, .24, .28).rotateZ(k - .015).translate(0, WALL_H - .12, 0));
+      for (const s of [-1, 1]) { put(beams, log(.22, WALL_H - .2, .22).translate(s * .88, WALL_H / 2 - .1, 0)); put(beams, log(.13, .62, .14).rotateZ(s * .785).translate(s * .64, WALL_H - .42, 0)); put(beams, log(.3, .12, .34).translate(s * .88, .06, 0));
+        put(iron, new THREE.BoxGeometry(.05, .27, .31).translate(s * .5, WALL_H - .12, 0)); put(iron, new THREE.BoxGeometry(.25, .05, .25).translate(s * .88, .75, 0)); put(iron, new THREE.BoxGeometry(.25, .05, .25).translate(s * .88, 1.5, 0)); } };
     for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 3; x++) {
       if (hash(x, y, 91) > .16) continue;
       if (at(x, y) === Tl.DW && at(x + 1, y) === Tl.DF && at(x + 2, y) === Tl.DF && at(x + 3, y) === Tl.DW && at(x + 1, y - 1) === Tl.DF && at(x + 1, y + 1) === Tl.DF)
-        beams.push(new THREE.BoxGeometry(3.1, .22, .26).translate(x + 2, WALL_H - .12, y + .5), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + 1.12, WALL_H / 2, y + .5), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + 2.88, WALL_H / 2, y + .5));
+        frame(x + 2, y + .5, false);
       if (at(x, y) === Tl.DW && at(x, y + 1) === Tl.DF && at(x, y + 2) === Tl.DF && at(x, y + 3) === Tl.DW && at(x - 1, y + 1) === Tl.DF && at(x + 1, y + 1) === Tl.DF)
-        beams.push(new THREE.BoxGeometry(.26, .22, 3.1).translate(x + .5, WALL_H - .12, y + 2), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + .5, WALL_H / 2, y + 1.12), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + .5, WALL_H / 2, y + 2.88));
+        frame(x + .5, y + 2, true);
     }
     const split = (L: THREE.BufferGeometry[], mt: THREE.Material) => {   // 띠마다 한 덩어리
       const by = new Map<number, THREE.BufferGeometry[]>(); for (const g of L) { g.computeBoundingBox(); const k = bandOf((g.boundingBox!.min.z + g.boundingBox!.max.z) / 2), l = by.get(k); if (l) l.push(g); else by.set(k, [g]); }
       for (const [b, l] of by) { const m = new THREE.Mesh(mergeGeometries(l), mt); m.castShadow = true; m.receiveShadow = true; m.userData.band = b; sc.add(m); } L.forEach(g => g.dispose());
     };
-    split(beams, new THREE.MeshStandardMaterial({ color: 0x3e2a1c, roughness: 1 }));
+    split(beams, seeThru(timbered(new THREE.MeshStandardMaterial({ color: 0x6a4a30, roughness: .95 })))); split(iron, seeThru(new THREE.MeshStandardMaterial({ color: 0x2c2a2a, roughness: .55, metalness: .5 })));
     // 계단: 출구 포털 옆 벽 쪽으로 올라가는 돌계단 7단(벽 꼭대기까지) + 옆 난간 돌
-    const st: THREE.BufferGeometry[] = [];
+    const st: THREE.BufferGeometry[] = [], lit = (g: THREE.BufferGeometry, v: number) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(v), 3));   // 디딤면은 밝게, 세운 면은 어둡게 → 단이 또렷
     for (const s of stairs()) {
       const ry = Math.atan2(s.dx, s.dy), M = new THREE.Matrix4().compose(new THREE.Vector3(s.x, 0, s.y), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(1, 1, 1));
-      for (let k = 0; k < 7; k++) { const h = (k + 1) * WALL_H / 7; st.push(new THREE.BoxGeometry(1.5, h, 1 / 7 + .01).translate(0, h / 2, -.5 + (k + .5) / 7).applyMatrix4(M)); }
-      for (const side of [-1, 1]) st.push(new THREE.BoxGeometry(.18, WALL_H + .1, 1).translate(side * .84, (WALL_H + .1) / 2, 0).applyMatrix4(M));
+      for (let k = 0; k < 7; k++) { const h = (k + 1) * WALL_H / 7; st.push(lit(new THREE.BoxGeometry(1.5, h - .05, 1 / 7 + .01).translate(0, (h - .05) / 2, -.5 + (k + .5) / 7).applyMatrix4(M), .38), lit(new THREE.BoxGeometry(1.54, .055, 1 / 7 + .05).translate(0, h - .027, -.52 + (k + .5) / 7).applyMatrix4(M), 1.5)); }   // 디딤돌이 앞으로 조금 나옴
+      // 난간: 계단을 따라 층층이 낮아지는 돌 + 갓돌, 앞 끝에 기둥(예전엔 벽 높이 통짜 판이 계단을 가렸음)
+      for (const side of [-1, 1]) { for (let k = 0; k < 4; k++) { const h = (k * 2 + 2) * WALL_H / 8 + .22; st.push(lit(new THREE.BoxGeometry(.2, h, .26).translate(side * .86, h / 2, -.375 + k * .25).applyMatrix4(M), .8), lit(new THREE.BoxGeometry(.28, .07, .29).translate(side * .86, h + .035, -.375 + k * .25).applyMatrix4(M), 1.2)); }
+        st.push(lit(new THREE.BoxGeometry(.3, .8, .3).translate(side * .86, .4, -.62).applyMatrix4(M), .85), lit(new THREE.BoxGeometry(.38, .09, .38).translate(side * .86, .84, -.62).applyMatrix4(M), 1.2), lit(new THREE.SphereGeometry(.13, 10, 8).translate(side * .86, 1, -.62).applyMatrix4(M), 1.1)); }
     }
-    split(st, new THREE.MeshStandardMaterial({ color: 0x77707c, roughness: .9 }));
+    split(st, seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x8a8288, roughness: .9, vertexColors: true }), .2)));
   }
 }
