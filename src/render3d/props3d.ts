@@ -34,7 +34,7 @@ export class Props3D {
   constructor(sc: THREE.Scene) {
     this.sc = sc;
     /** HF 모델 자리: 대체물은 묶음 안에 그리고, 모델이 오면 assets3d 가 바꿔 끼움 */
-    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp') mergeStatic(g); else for (const o of g.children) o.userData.band ??= bandOf(o.position.z); });
+    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp' || id === 'torch') mergeStatic(g); else for (const o of g.children) o.userData.band ??= bandOf(o.position.z); });
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
     const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0xffffff, .8), curb = masonry(std(0x8f877b), .4), paintM = std(0xffffff, .75), dark = std(0x2a1e16);
@@ -88,7 +88,7 @@ export class Props3D {
       add(new THREE.SphereGeometry(.18, 8, 6), std(0xff7a2a, .5, 2), p.x, .78, p.y, 0, false);
       this.srcs.push({ x: p.x, y: p.y, h: 1.1, c: 0xff9040, r: 7, a: 1, night: false, flick: 1 }); this.flames.push({ x: p.x, y: p.y, h: STILL.brazier ? .3 : .8, big: true });   // 모델은 땅 위 돌 화덕
     } });
-    const town = new THREE.Group(); town.name = 'town'; sc.add(town); this.sc = town; const post = std(0x2a2826, .5);
+    const town = new THREE.Group(); town.name = 'town'; sc.add(town); this.sc = town; const post = std(0x2a2826, .5), ember = std(0xff7a2a, .6, 1.6);
     // 상점 옆은 과일 가판대, 다른 하나는 화단(예전엔 둘 다 돌 상자 위 색 공). 이동 판정 없음
     townProps.filter(p => p.k !== 'brazier').forEach((p, n) => {
       const put = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, shadow = true) => add(g, m, p.x + x, y, p.y + z, 0, shadow), rnd = (k: number, s: number) => hash(k, n + 11, s);
@@ -127,7 +127,10 @@ export class Props3D {
     } });
     inSlot('torch', torches.map(t => at(t.x + .5, t.y + 1.06, 0, 1, 1.2)), () => { for (const t of torches) {
       const x = t.x + .5, y = t.y + 1.06;   // 벽(칸 전체) 남쪽 면에 붙임
-      add(new THREE.CylinderGeometry(.04, .05, .5, 5).translate(0, .25, 0), timber, x, 1.2, y, 0, false);
+      // 벽에 박은 쇠판·팔·고리에 비스듬히 꽂은 횃불(머리는 기름천, 끝은 숯불)
+      add(new THREE.BoxGeometry(.13, .34, .03), post, x, 1.35, y - .045, 0, false); add(new THREE.BoxGeometry(.035, .035, .16), post, x, 1.42, y + .03, 0, false); add(new THREE.TorusGeometry(.055, .014, 5, 10).rotateX(Math.PI / 2 + .3), post, x, 1.42, y + .1, 0, false); add(new THREE.BoxGeometry(.03, .03, .12), post, x, 1.24, y + .01, 0, false);
+      const tl = (g: THREE.BufferGeometry, m: THREE.Material, h: number) => add(g.translate(0, h, 0).rotateX(.3), m, x, 1.18, y + .03, 0, false);
+      tl(new THREE.CylinderGeometry(.038, .026, .46, 7), timber, .23); tl(paint(new THREE.CylinderGeometry(.062, .046, .15, 8), 0x4a3826), paintM, .47); tl(new THREE.CylinderGeometry(.04, .06, .05, 8), ember, .565);
       this.srcs.push({ x, y, h: 2.0, c: 0xff8a3a, r: 6, a: .9, night: false, flick: 1 }); this.flames.push({ x, y, h: 1.75, big: false });
     } });
     // 집 옆 통·상자(CC0 실사 모델만, 대체물 없음): 집마다 한쪽에 통, 반대쪽에 상자
@@ -152,7 +155,7 @@ export class Props3D {
 
   /** 밤 정도로 창 밝기·판 밝기를 맞추고, 가까운 불꽃·분수·포털 알갱이를 뿜음 */
   update(dt: number, time: number, night: number, light: number, fx: Fx3D, px: number, py: number) {
-    this.win.emissiveIntensity = .15 + night * 1.6; this.glass.emissiveIntensity = .12 + night * 2.2;
+    this.win.emissiveIntensity = .15 + night * .6; this.glass.emissiveIntensity = .12 + night * .75;   // 더 올리면 하얗게 날아감(번짐은 glow3d)
     for (const f of this.folk) (f.s.material as THREE.SpriteMaterial).color.setScalar(light);
     for (const g of this.gates) { g.m.rotation.y = time * .8; g.m.scale.setScalar(1 + Math.sin(time * 3) * .05); }
     this.acc += dt; if (this.acc < .05) return; this.acc = 0;

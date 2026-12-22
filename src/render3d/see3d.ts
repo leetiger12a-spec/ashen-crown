@@ -131,6 +131,34 @@ export function stucco<T extends THREE.Material>(m: T, base = .36): T {
   return m;
 }
 
+/** 굴 천장 바위(위에서 본 면): 갈라진 덩어리 + 거친 결. 꼭짓점 색(벽에서 멀수록 어둠)은 그대로 곱해짐 */
+export function cave<T extends THREE.Material>(m: T): T {
+  chain(m, 'cave', s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn;').replace('#include <begin_vertex>', WORLD);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; float gH;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { vec2 p = vSw.xz * 1.3 + (vec2(n3(vSw * .9), n3(vSw * .9 + 17.)) - .5) * .9, ip = floor(p); float d1 = 9., d2 = 9., id = 0.;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = ip + vec2(float(i), float(j)); vec2 o = c + .5 + (vec2(h3(vec3(c, 1.)), h3(vec3(c, 2.))) - .5) * .8; float d = distance(p, o); if (d < d1) { d2 = d1; d1 = d; id = h3(vec3(c, 3.)); } else d2 = min(d2, d); }
+    float e = d2 - d1, j = smoothstep(.02, .16, e), a = n3(vSw * 3.1), g = n3(vSw * 8.) * .6 + n3(vSw * 19.) * .4, rg = 1. - abs(a * 2. - 1.);
+    diffuseColor.rgb *= (.55 + id * .6) * (.55 + g * .75) * mix(.38, 1., j) * (.8 + rg * .3); gH = smoothstep(0., .5, e) * .10 + a * .06 + g * .025; }`)
+      .replace('#include <normal_fragment_maps>', BUMP);
+  });
+  return m;
+}
+
+/** 나무 들보: uv = (가로 자리, 길이 방향 자리 m). 길이를 따라 결·갈라짐, 끝은 어둡게 */
+export function timbered<T extends THREE.Material>(m: T): T {
+  chain(m, 'timber', s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec2 vGr;').replace('#include <begin_vertex>', WORLD + '\n  vGr = uv;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec2 vGr; float gH;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { float w = n3(vec3(vGr.x * 4., vGr.y * 1.3, 2.)) * 2., gr = n3(vec3(vGr.x * 46. + w * 4., vGr.y * 2.2, 5.)), kn = n3(vec3(vGr * vec2(9., 3.), 8.)), ck = smoothstep(.0, .05, abs(n3(vec3(vGr.x * 15., vGr.y * .8, 11.)) - .5));
+    diffuseColor.rgb *= (.62 + gr * .7) * (.75 + kn * .45) * mix(.45, 1., ck); gH = gr * .008 + ck * .008; }`)
+      .replace('#include <normal_fragment_maps>', BUMP);
+  });
+  return m;
+}
+
 /** 바위산·숲 언덕(cliff3d): 줄무늬 대신 실사 흙돌 그림(terrain3d 의 tD)을 세 방향에서 비춰 두 크기로 겹치고, 그 밝기로 울퉁불퉁하게. kind = 1 바위, 0 풀 언덕 */
 export function crag<T extends THREE.Material>(m: T, q: 'lo' | 'mid', tex: Record<string, { value: unknown }>): T {
   const tri = (k: string, sc: string, blur = '0.') => `(texture2D(${k}, vSw.zy * ${sc}, ${blur}).rgb * bw.x + texture2D(${k}, vSw.xz * ${sc}, ${blur}).rgb * bw.y + texture2D(${k}, vSw.xy * ${sc}, ${blur}).rgb * bw.z)`;
