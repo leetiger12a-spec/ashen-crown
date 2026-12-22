@@ -1,4 +1,4 @@
-# icons_wep.py 렌더 → src/assets/icons/<bow|staff>_<id>.webp(어두운 틀 + 무기 색 배경), 기본 4단계는 src/assets/loot 에 투명 그림도(보스 무기는 은빛 그림을 같이 씀)
+# icons_wep.py 렌더 → src/assets/icons/<bow|staff>_<id>.webp(어두운 틀 + 무기 색 배경), src/assets/loot 에 투명 그림도
 import sys, json, os
 from PIL import Image, ImageFilter, ImageEnhance
 import numpy as np
@@ -12,4 +12,4 @@ for t in ('bow', 'staff'):
         gl = Image.new('RGBA', im.size, (*[int(v) for v in np.clip(h * .5 + 90, 0, 255)], 0)); gl.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .55)))
         o = Image.alpha_composite(Image.alpha_composite(bg, gl), im).convert('RGB'); q = Image.new('RGB', (256, 256), (6, 5, 5)); q.paste(o.crop((8, 8, 248, 248)), (8, 8))
         ImageEnhance.Contrast(q.resize((64, 64), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.6, 70, 0))).enhance(1.08).save(f'{A}/icons/{t}_{i}.webp', quality=88, method=6)
-        if i in BASE: im.resize((64, 64), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.6, 70, 0)).save(f'{A}/loot/{t}_{i}.webp', lossless=True)
+        im.resize((64, 64), Image.LANCZOS).filter(ImageFilter.UnsharpMask(.6, 70, 0)).save(f'{A}/loot/{t}_{i}.webp', quality=86, method=6, alpha_quality=90)
