@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { STYLE } from '../render/style';
 import { dayPhase } from './daynight';
+import { bandOf } from './bands.ts';
 
 const LIGHTS = 4;   // 늘 같은 개수(켜고 끄면 셰이더를 다시 만들어 끊김) → 안 쓰는 건 밝기 0
 
@@ -32,7 +33,7 @@ export class Light3D {
     const fog = this.sc.fog as THREE.Fog, bg = this.sc.background as THREE.Color;
     fog.color.copy(this.fogDay).lerp(this.fogNight, ug ? .85 : n).multiply(this.tint); bg.copy(fog.color);
     // 가까운 불빛 4개 고르기(밤에만 켜는 것은 낮엔 뺌) + 밤·지하엔 주인공 등불
-    const on = this.srcs.filter(s => s.a > 0 && (!s.night || n > .05) && Math.abs(s.x - px) < 14 && Math.abs(s.y - py) < 14)
+    const on = this.srcs.filter(s => s.a > 0 && (!s.night || n > .05) && Math.abs(s.x - px) < 14 && Math.abs(s.y - py) < 14 && bandOf(s.y) === bandOf(py))
       .map(s => ({ s, d: Math.hypot(s.x - px, s.y - py) })).sort((a, b) => a.d - b.d).slice(0, LIGHTS - 1).map(q => q.s);
     on.unshift({ x: px, y: py, h: 2.2, c: 0xffd8a0, r: 6 + n, a: .2 + .35 * n, night: false, flick: 0 });   // 주인공 둘레 따뜻한 빛: 2D 처럼 낮에도 약하게, 밤엔 짙게
     this.pool.forEach((l, i) => {

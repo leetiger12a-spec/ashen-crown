@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { map, W, H, Tl, GH, hash } from '../world/map';
 import { stairs } from './envmap';
+import { bandOf, ceilBand, rowMarks } from './bands';
 
 const WALL_H = 2.2;   // scene3d 의 지하 벽 높이와 같게
 
@@ -31,8 +32,9 @@ export class Dungeon3D {
     const fp: number[] = [], fu: number[] = [], fc: number[] = [], fi: number[] = [];
     // 천장 덩어리: 벽(DW)에 닿은 빈 칸(VD)을 벽 꼭대기 높이 바위로 덮음(벽이 두꺼운 바위 속에 파인 굴처럼 보이게)
     const cp: number[] = [], cc: number[] = [], ci: number[] = [];
-    const col = new THREE.Color();
+    const col = new THREE.Color(), fr = rowMarks(), cr = rowMarks();
     for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!x) { fr.mark(y, fi.length); cr.mark(y, ci.length, ceilBand(y)); }
       const t = at(x, y);
       if (t === Tl.DF) {
         const b = fp.length / 3; fp.push(x, .012, y, x + 1, .012, y, x, .012, y + 1, x + 1, .012, y + 1);
@@ -57,9 +59,9 @@ export class Dungeon3D {
     };
     if (fi.length) {
       const m = new THREE.Mesh(geo(fp, fi, fc, fu), new THREE.MeshStandardMaterial({ map: flagstone(q), vertexColors: true, color: 0x8a8494, roughness: .85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-      m.receiveShadow = true; sc.add(m);
+      m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = fr.done(fi.length); sc.add(m);
     }
-    if (ci.length) { const m = new THREE.Mesh(geo(cp, ci, cc), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); m.receiveShadow = true; sc.add(m); }
+    if (ci.length) { const m = new THREE.Mesh(geo(cp, ci, cc), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = cr.done(ci.length); sc.add(m); }
     // 들보: 폭 2칸 복도(벽-바닥-바닥-벽)를 가로지르는 나무 들보, 4~6칸마다
     const beams: THREE.BufferGeometry[] = [];
     for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 3; x++) {
@@ -69,7 +71,11 @@ export class Dungeon3D {
       if (at(x, y) === Tl.DW && at(x, y + 1) === Tl.DF && at(x, y + 2) === Tl.DF && at(x, y + 3) === Tl.DW && at(x - 1, y + 1) === Tl.DF && at(x + 1, y + 1) === Tl.DF)
         beams.push(new THREE.BoxGeometry(.26, .22, 3.1).translate(x + .5, WALL_H - .12, y + 2), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + .5, WALL_H / 2, y + 1.12), new THREE.BoxGeometry(.2, WALL_H, .2).translate(x + .5, WALL_H / 2, y + 2.88));
     }
-    if (beams.length) { const m = new THREE.Mesh(mergeGeometries(beams), new THREE.MeshStandardMaterial({ color: 0x3e2a1c, roughness: 1 })); m.castShadow = true; m.receiveShadow = true; sc.add(m); beams.forEach(g => g.dispose()); }
+    const split = (L: THREE.BufferGeometry[], mt: THREE.Material) => {   // 띠마다 한 덩어리
+      const by = new Map<number, THREE.BufferGeometry[]>(); for (const g of L) { g.computeBoundingBox(); const k = bandOf((g.boundingBox!.min.z + g.boundingBox!.max.z) / 2), l = by.get(k); if (l) l.push(g); else by.set(k, [g]); }
+      for (const [b, l] of by) { const m = new THREE.Mesh(mergeGeometries(l), mt); m.castShadow = true; m.receiveShadow = true; m.userData.band = b; sc.add(m); } L.forEach(g => g.dispose());
+    };
+    split(beams, new THREE.MeshStandardMaterial({ color: 0x3e2a1c, roughness: 1 }));
     // 계단: 출구 포털 옆 벽 쪽으로 올라가는 돌계단 7단(벽 꼭대기까지) + 옆 난간 돌
     const st: THREE.BufferGeometry[] = [];
     for (const s of stairs()) {
@@ -77,6 +83,6 @@ export class Dungeon3D {
       for (let k = 0; k < 7; k++) { const h = (k + 1) * WALL_H / 7; st.push(new THREE.BoxGeometry(1.5, h, 1 / 7 + .01).translate(0, h / 2, -.5 + (k + .5) / 7).applyMatrix4(M)); }
       for (const side of [-1, 1]) st.push(new THREE.BoxGeometry(.18, WALL_H + .1, 1).translate(side * .84, (WALL_H + .1) / 2, 0).applyMatrix4(M));
     }
-    if (st.length) { const m = new THREE.Mesh(mergeGeometries(st), new THREE.MeshStandardMaterial({ color: 0x77707c, roughness: .9 })); m.castShadow = true; m.receiveShadow = true; sc.add(m); st.forEach(g => g.dispose()); }
+    split(st, new THREE.MeshStandardMaterial({ color: 0x77707c, roughness: .9 }));
   }
 }

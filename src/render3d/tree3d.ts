@@ -2,6 +2,7 @@
 // 카메라를 향한 판에 붙여 참나무·소나무 자리에 깐다. 한 그루 삼각형 2개(907곳도 가벼움). 그림자는 예전 원뿔 모양이 보이지 않게 드리움.
 // 그림 만들기 tools/art/props/tree/atlas.py, 되돌리기 = on: false (예전 원뿔 나무).
 import * as THREE from 'three';
+import { seeThru } from './see3d.ts';
 
 /** w·below·above·h: 그림 틀 크기(원본 나무 m, atlas.py 출력). H: 게임 안 나무 키(m). push: 판을 카메라 쪽으로 당기는 거리(땅에 묻히지 않게) */
 export const TREE_CARD = {
@@ -34,7 +35,7 @@ export function treeCards(parent: THREE.Object3D, list: THREE.Matrix4[], tex: TH
   mvPosition.z += uPush;
   gl_Position = projectionMatrix * mvPosition;`);
   };
-  mat.customProgramCacheKey = () => 'treecard1';
+  mat.customProgramCacheKey = () => 'treecard1'; seeThru(mat, -.55);   // 판은 뿌리 깊이라 발치(가슴보다 .67 멂)와 견줌.   // 주인공을 가리면 비춰 보임
   const ms = cardMatrices(list), im = new THREE.InstancedMesh(geo, mat, list.length), c = new THREE.Color();
   ms.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, c.setHSL(0, 0, .86 + hsh(i + 99) * .14)); });
   im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.name = 'treecard';

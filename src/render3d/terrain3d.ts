@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { map, W, H, Tl } from '../world/map';
 import { vertexMix } from './terrainmix.ts';
+import { rowMarks } from './bands.ts';
 
 const GT = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -19,8 +20,9 @@ export async function buildTerrain(sc: THREE.Scene) {
     const i = gy * (W + 1) + gx, { w, col: c, h } = vertexMix(gx, gy);
     pos.set([gx, h, gy], i * 3); col.set([c.r, c.g, c.b], i * 3); spl.set([w[0], w[1], w[2], w[3]], i * 4);
   }
-  const idx: number[] = [];
+  const idx: number[] = [], rm = rowMarks();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!x) rm.mark(y, idx.length);
     if (map[y * W + x] === Tl.VD) continue;
     const a = y * (W + 1) + x, b = a + 1, c = a + W + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
@@ -52,6 +54,6 @@ export async function buildTerrain(sc: THREE.Scene) {
         diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + vec3(rest);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vSp.w);');
   };
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; sc.add(m);
-  return { mesh: m, tick: (t: number) => { U.uT.value = t; } };
+  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = rm.done(idx.length); sc.add(m);
+  return { mesh: m, tex: { tG: U.tG, tS: U.tS, tD: U.tD }, tick: (t: number) => { U.uT.value = t; } };
 }

@@ -5,6 +5,8 @@ import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } fr
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
+import { seeThru } from './see3d.ts';
+import { bandOf } from './bands.ts';
 import { slot, at, STILL, mergeStatic } from './assets3d';
 
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -24,10 +26,11 @@ export class Props3D {
   constructor(sc: THREE.Scene) {
     this.sc = sc;
     /** HF 모델 자리: 대체물은 묶음 안에 그리고, 모델이 오면 assets3d 가 바꿔 끼움 */
-    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp') mergeStatic(g); });
+    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp') mergeStatic(g); else for (const o of g.children) o.userData.band ??= bandOf(o.position.z); });
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
     const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0x7a3b2a, .8), stone = std(0x8f877b), dark = std(0x2a1e16);
+    for (const m of [plaster, timber, roof, this.win]) seeThru(m);
     const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = shadow; o.receiveShadow = true; this.sc.add(o); return o;
     };
@@ -87,7 +90,7 @@ export class Props3D {
     // 포털: 빛나는 고리 + 올라가는 빛
     for (const p of portals) {
       const m = add(new THREE.TorusGeometry(.7, .06, 8, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }), p.x, .08, p.y, 0, false);
-      this.gates.push({ x: p.x, y: p.y, m }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: 0x7fc8ff, r: 5, a: .7, night: false, flick: 0 });
+      m.userData.band = bandOf(p.y); this.gates.push({ x: p.x, y: p.y, m }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: 0x7fc8ff, r: 5, a: .7, night: false, flick: 0 });
     }
     // 마을 사람: 2D 그림을 세운 판(그림 128px 중 발 위치 HERO.ay)
     const tl = new THREE.TextureLoader();
@@ -106,7 +109,7 @@ export class Props3D {
     for (const f of this.folk) (f.s.material as THREE.SpriteMaterial).color.setScalar(light);
     for (const g of this.gates) { g.m.rotation.y = time * .8; g.m.scale.setScalar(1 + Math.sin(time * 3) * .05); }
     this.acc += dt; if (this.acc < .05) return; this.acc = 0;
-    const near = (x: number, y: number) => Math.abs(x - px) < 16 && Math.abs(y - py) < 16;
+    const near = (x: number, y: number) => Math.abs(x - px) < 16 && Math.abs(y - py) < 16 && bandOf(y) === bandOf(py);
     for (const f of this.flames) if (near(f.x, f.y)) fx.emit(f.x, f.y, f.h, { n: f.big ? 2 : 1, c: hash(Math.floor(time * 20), f.x | 0, 3) > .5 ? 0xffb040 : 0xff6a20, spd: 8, up: 40, life: .5, size: f.big ? .3 : .2, grow: -.6, spread: f.big ? 8 : 3 });
     for (const f of this.fount) if (near(f.x, f.y)) fx.emit(f.x, f.y, 1.2, { n: 2, c: 0x9fd8ff, spd: 40, up: 50, life: .7, g: 160, size: .1, spark: true });
     for (const g of this.gates) if (near(g.x, g.y)) fx.emit(g.x, g.y, .1, { c: 0xbfe4ff, spd: 20, up: 70, life: 1, size: .16, spread: 30, spark: true });

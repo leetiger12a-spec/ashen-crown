@@ -1,6 +1,7 @@
 // 3D 자산 한 곳: 움직이지 않는 소품·장식은 "모델이 있으면 GLB, 없으면 코드 대체물".
 // 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
 import * as THREE from 'three';
+import { bandOf } from './bands.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -59,18 +60,18 @@ async function loadStill(d: StillDef) {
 /** 움직이지 않는 코드 대체물 묶음: 재질·그림자가 같은 조각을 한 덩어리로(집 하나가 상자 11개라 마을 그리기가 많던 것, 12-23). 자식이 있거나 못 합치는 조각은 그대로 */
 export function mergeStatic(g: THREE.Object3D) {
   const by = new Map<string, THREE.Mesh[]>();
-  for (const o of g.children) { const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.children.length || Array.isArray(m.material)) continue; const k = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}`; const l = by.get(k); if (l) l.push(m); else by.set(k, [m]); }
-  for (const l of by.values()) if (l.length > 1) {
+  for (const o of g.children) { const m = o as THREE.Mesh; if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || m.children.length || Array.isArray(m.material)) continue; const k = `${m.material.uuid}|${m.castShadow}|${m.receiveShadow}|${bandOf(m.position.z)}`; const l = by.get(k); if (l) l.push(m); else by.set(k, [m]); }
+  for (const l of by.values()) { const band = bandOf(l[0].position.z); if (l.length === 1) { l[0].userData.band = band; continue; }
     const geo = mergeGeometries(l.map(m => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); })); if (!geo) continue;
-    const o = new THREE.Mesh(geo, l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; for (const m of l) { g.remove(m); m.geometry.dispose(); } g.add(o);
+    const o = new THREE.Mesh(geo, l[0].material); o.castShadow = l[0].castShadow; o.receiveShadow = l[0].receiveShadow; o.userData.band = band; for (const m of l) { g.remove(m); m.geometry.dispose(); } g.add(o);
   }
 }
 
 export const CELL = 20;   // 많이 까는 소품을 나누는 구역 크기(m)
 /** 많이 까는 모양을 구역별 묶음으로 나눔: 한 묶음이면 온 세상(바위 2,744개 = 437만 면)이 늘 그려지고 그림자까지 두 번 그려졌음(12-23). 면이 적으면 한 묶음 */
 export function cells(geo: THREE.BufferGeometry, at: THREE.Matrix4[], min = 20000): number[][] {
-  const tri = (geo.index?.count ?? geo.attributes.position.count) / 3, all = at.map((_, i) => i); if (tri * at.length < min) return [all];
-  const by = new Map<string, number[]>(); for (const i of all) { const e = at[i].elements, k = Math.floor(e[12] / CELL) + ',' + Math.floor(e[14] / CELL); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); }
+  const tri = (geo.index?.count ?? geo.attributes.position.count) / 3, all = at.map((_, i) => i); const by = new Map<string, number[]>(), small = tri * at.length < min;
+  for (const i of all) { const e = at[i].elements, k = (small ? '' : Math.floor(e[12] / CELL) + ',' + Math.floor(e[14] / CELL)) + '|' + bandOf(e[14]); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); }
   return [...by.values()];
 }
 
@@ -82,7 +83,7 @@ export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], p
     g.clear();
     for (const p of parts) for (const ix of cells(p.geo, at)) {
       const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, at[n]));
-      im.castShadow = shadow; im.receiveShadow = true; g.add(im);
+      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); g.add(im);
     }
   }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));
   return g;

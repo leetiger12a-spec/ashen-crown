@@ -1,6 +1,7 @@
 // 실시간 3D 장식(2단계): 지도 decos(풀 덤불·꽃·고사리·버섯·뼈·돌무더기·죽은 나무·용암 틈·물풀)를 종류별로 한 번에 그림.
 // 모양은 고유한 낮은 다각형. 용암 틈은 불빛·불티, 일부 버섯은 밤에 빛남.
 import * as THREE from 'three';
+import { bandOf } from './bands.ts';
 import { decos, hash } from '../world/map.ts';
 import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
@@ -41,6 +42,7 @@ export function shapes(): Record<string, THREE.BufferGeometry> {
   };
 }
 const TINT: Record<string, number> = { mush: 0xc8a070 };
+const byBand = <T extends { y: number }>(L: T[]): T[][] => { const m = new Map<number, T[]>(); for (const d of L) { const b = bandOf(d.y), l = m.get(b); if (l) l.push(d); else m.set(b, [d]); } return [...m.values()]; };   // 띠마다 한 묶음
 const HF = new Set(['mush', 'rubble', 'bones', 'deadtree']);
 
 export class Deco3D {
@@ -58,15 +60,14 @@ export class Deco3D {
     for (const [kind, list] of Object.entries(by)) {
       const g = S[kind]; if (!g) continue;
       const groups: [typeof list, THREE.Material][] = kind === 'vent' ? [[list, lava]] : kind === 'mush' ? [[list.filter(d => d.v % 2 <= 1), base], [list.filter(d => d.v % 2 > 1), this.glowMush]] : [[list, base]];
-      for (const [L, mat] of groups) {
-        if (!L.length) continue;
+      for (const [L0, mat] of groups) for (const L of byBand(L0)) {
         const im = new THREE.InstancedMesh(g, mat, L.length);
         L.forEach((d, i) => {
           const r = hash(Math.floor(d.x * 7), Math.floor(d.y * 7), 61), k = (kind === 'deadtree' ? .8 : .75) + r * .6;
           im.setMatrixAt(i, m4.compose(v.set(d.x, 0, d.y), q.setFromAxisAngle(up, r * 6.28 + d.v), s.set(k, k * (.8 + hash(Math.floor(d.x * 5), 1, 62) * .4), k)));
           if (TINT[kind] && mat === base) im.setColorAt(i, c.setHex(TINT[kind]).lerp(new THREE.Color(0xa04030), (d.v % 1) * .6));
         });
-        im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent';
+        im.userData.band = bandOf(L[0].y); im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent';
         // HF 변환 대상(버섯·돌무더기·뼈·죽은 나무)은 모델 자리로: 모델이 오면 바꿔 끼움. 땅 덮개·용암 틈은 코드 고정(docs/ASSETS.md)
         if (HF.has(kind)) { const ms = L.map((_, i) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }); slot(sc, `deco_${kind}` as StillId, ms, g => g.add(im), im.castShadow); } else sc.add(im);
       }
@@ -78,7 +79,7 @@ export class Deco3D {
   update(dt: number, time: number, night: number, fx: Fx3D, px: number, py: number) {
     this.glowMush.emissiveIntensity = .2 + night * 1.4;
     this.acc += dt; if (this.acc < .08) return; this.acc = 0;
-    for (const v of this.vents) if (Math.abs(v.x - px) < 14 && Math.abs(v.y - py) < 14 && hash(Math.floor(time * 12), Math.floor(v.x * 3), 9) < .5)
+    for (const v of this.vents) if (Math.abs(v.x - px) < 14 && Math.abs(v.y - py) < 14 && bandOf(v.y) === bandOf(py) && hash(Math.floor(time * 12), Math.floor(v.x * 3), 9) < .5)
       fx.emit(v.x, v.y, .1, { c: hash(Math.floor(time * 30), Math.floor(v.y), 4) < .5 ? 0xff7a2a : 0xffc060, spd: 14, up: 60, life: .9, size: .12, spark: true, spread: 12 });
   }
 }
