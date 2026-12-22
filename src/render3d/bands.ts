@@ -35,7 +35,7 @@ export class Outside {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vO; uniform vec4 uBox; uniform vec4 uMix; uniform vec3 uCol; uniform vec3 uMist; uniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD;` + anti)
         .replace('#include <map_fragment>', `vec2 q = vO * .25; float rest = max(0., 1. - uMix.x - uMix.y - uMix.z);
-  diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (aTile(tG, q) * 1.9 * uMix.x + aTile(tS, q * .8) / .32 * uMix.y + aTile(tD, q * .7) / .28 * uMix.z + vec3(rest));`)
+  diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (aTile(tG, q) * 1.9 * uMix.x + aTile(tS, q * .8) / .32 * uMix.y + aTile(tD, q * .7) / .28 * uMix.z + pave(vO) * rest);`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
   { vec2 e = max(max(uBox.xy - vO, vO - uBox.zw), 0.); float d = length(e) + (vnz(vO * .3) - .5) * 4.; gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(4., 22., d) * .85); }`);
     };

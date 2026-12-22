@@ -71,6 +71,24 @@ export function masonry<T extends THREE.Material>(m: T, moss = .35): T {
   return m;
 }
 
+/** 기와지붕(네모뿔, 면이 x·z 축을 향함): 둥근 끝 기와를 줄마다 반 칸씩 어긋나게. 줄 아래쪽이 도톰해 그림자가 짐 */
+export function tiles<T extends THREE.Material>(m: T): T {
+  chain(m, 'tiles', s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn;').replace('#include <begin_vertex>', WORLD);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; float gH;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { vec3 fn = abs(cross(dFdx(vSw), dFdy(vSw))); vec2 q = vec2((fn.x > fn.z ? vSw.z : vSw.x) / .2, vSw.y / .125), aw = fwidth(q);
+    float row = floor(q.y), v = fract(q.y); q.x += .5 * mod(row, 2.); float u = fract(q.x) - .5, lip = .30 * (1. - 4. * u * u);   // lip: 둥근 기와 끝(가운데가 아래로)
+    float over = step(v, .30 - lip); if (over > .5) { row -= 1.; q.x += .5; u = fract(q.x) - .5; v += 1.; }   // 끝 사이로 아랫줄 기와가 보임
+    float t = h3(vec3(floor(q.x), row, fn.x > fn.z ? 1. : 2.)), g = n3(vSw * 14.), fade = clamp(1.4 - max(aw.x, aw.y) * 1.6, 0., 1.);
+    float edge = smoothstep(.0, .10 + aw.x, .5 - abs(u)), top = v - (.30 - lip), sh = mix(1., .55, over);
+    vec3 c = diffuseColor.rgb * mix(1., (.70 + t * .62) * mix(.62, 1., edge) * sh * (1.12 - .3 * clamp(top, 0., 1.)), fade) * (.82 + g * .36) * mix(vec3(1.), vec3(.92, 1.02, 1.0), step(.8, t));
+    float ms = smoothstep(.58, .74, n3(vSw * 1.7 + 5.)) * .45; diffuseColor.rgb = mix(c, vec3(.14, .17, .08) * (.7 + g * .6), ms); gH = (edge * .012 - clamp(top, 0., 1.) * .018 - over * .012) * fade; }`)
+      .replace('#include <normal_fragment_maps>', BUMP);
+  });
+  return m;
+}
+
 /** 바위산·숲 언덕(cliff3d): 줄무늬 대신 실사 흙돌 그림(terrain3d 의 tD)을 세 방향에서 비춰 두 크기로 겹치고, 그 밝기로 울퉁불퉁하게. kind = 1 바위, 0 풀 언덕 */
 export function crag<T extends THREE.Material>(m: T, q: 'lo' | 'mid', tex: Record<string, { value: unknown }>): T {
   const tri = (k: string, sc: string, blur = '0.') => `(texture2D(${k}, vSw.zy * ${sc}, ${blur}).rgb * bw.x + texture2D(${k}, vSw.xz * ${sc}, ${blur}).rgb * bw.y + texture2D(${k}, vSw.xy * ${sc}, ${blur}).rgb * bw.z)`;

@@ -14,6 +14,18 @@ float hnz(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float vnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hnz(i), hnz(i + vec2(1., 0.)), f.x), mix(hnz(i + vec2(0., 1.)), hnz(i + vec2(1., 1.)), f.x), f.y); }
 vec3 aTile(sampler2D t, vec2 q) { vec2 r = mat2(.788, .616, -.616, .788) * q * 1.31 + vec2(.37, .71); return mix(texture2D(t, q).rgb, texture2D(t, r).rgb, smoothstep(.3, .7, vnz(q * .55))); }`;
 
+/** 돌바닥(그림 없는 칸: 마을 광장·폐허 바닥, 3D v59): 크기가 조금씩 다른 판석 + 줄눈 + 해 쪽 모서리 밝게 + 돌마다 밝기·얼룩·이끼. 평균 밝기는 1 쯤이라 칸 색 그대로 */
+export const PAVE = `
+vec3 pave(vec2 p) {
+  vec2 q = p * vec2(1.15, 1.5); float row = floor(q.y); q.x += row * .5 + (hnz(vec2(row, 3.)) - .5) * .5; vec2 id = vec2(floor(q.x), row), f = fract(q);
+  float cut = .5 + (hnz(id + 7.) - .5) * .3; if (hnz(id + 19.) > .55) { if (f.x > cut) { f.x = (f.x - cut) / (1. - cut); id.x += .5; } else f.x /= cut; }
+  f += (vnz(p * 7.) - .5) * .05; vec2 e = min(f, 1. - f), aw = fwidth(p) * 1.5; float w = .035 + max(aw.x, aw.y), j = smoothstep(w * .35, w * 1.5, min(e.x, e.y));
+  float t = hnz(id + 31.), g = vnz(p * 5.) * .55 + vnz(p * 17.) * .45, lit = (1. - smoothstep(0., .16, f.y)) * .10 - (1. - smoothstep(0., .16, 1. - f.y)) * .10;
+  vec3 c = vec3(.80 + t * .32) * (.80 + g * .40) * mix(vec3(1.05, 1., .93), vec3(.94, .99, 1.06), hnz(id + 53.)) * (1. + lit);
+  float worn = smoothstep(.45, .75, vnz(p * .35 + 9.)), moss = (1. - j) * smoothstep(.5, .75, vnz(p * .6 + 40.));
+  return mix(mix(vec3(.46), vec3(.36, .46, .24), moss), c, mix(j, 1., worn * .35));
+}`;
+
 export async function buildTerrain(sc: THREE.Scene) {
   const NV = (W + 1) * (H + 1), pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), spl = new Float32Array(NV * 4);
   for (let gy = 0; gy <= H; gy++) for (let gx = 0; gx <= W; gx++) {
@@ -43,7 +55,7 @@ export async function buildTerrain(sc: THREE.Scene) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSp; varying vec2 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vWp = position.xz;');
     // 회색 그림(모래·흙)은 평균 밝기로 나눠 무늬만 쓰고 색은 칸 색으로, 풀은 그림 색 그대로 + 칸 색으로 어둡기만
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE + PAVE)
       .replace('#include <map_fragment>', `
         vec2 q = vWp * .25;
         vec3 gG = aTile(tG, q) * 1.9 * (.92 + .16 * vnz(q * .15 + vec2(5.3, 1.7)));
@@ -51,7 +63,7 @@ export async function buildTerrain(sc: THREE.Scene) {
         vec3 gD = aTile(tD, q * .7) / .28;
         vec3 gW = (texture2D(tW, q * .6 + vec2(uT * .02, uT * .013)).rgb + texture2D(tW, q * .45 - vec2(uT * .015, -uT * .01)).rgb) / vec3(.52, .58, .8);
         float rest = max(0., 1. - vSp.x - vSp.y - vSp.z - vSp.w);
-        diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + vec3(rest);`)
+        diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + (rest > .01 ? pave(vWp) * rest : vec3(0.));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vSp.w);');
   };
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = rm.done(idx.length); sc.add(m);
