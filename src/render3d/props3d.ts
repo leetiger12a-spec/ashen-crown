@@ -5,7 +5,7 @@ import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } fr
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
-import { slot, at, STILL } from './assets3d';
+import { slot, at, STILL, mergeStatic } from './assets3d';
 
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -24,7 +24,7 @@ export class Props3D {
   constructor(sc: THREE.Scene) {
     this.sc = sc;
     /** HF 모델 자리: 대체물은 묶음 안에 그리고, 모델이 오면 assets3d 가 바꿔 끼움 */
-    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; });
+    const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp') mergeStatic(g); });
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
     const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0x7a3b2a, .8), stone = std(0x8f877b), dark = std(0x2a1e16);
@@ -62,13 +62,15 @@ export class Props3D {
       add(new THREE.SphereGeometry(.18, 8, 6), std(0xff7a2a, .5, 2), p.x, .78, p.y, 0, false);
       this.srcs.push({ x: p.x, y: p.y, h: 1.1, c: 0xff9040, r: 7, a: 1, night: false, flick: 1 }); this.flames.push({ x: p.x, y: p.y, h: STILL.brazier ? .3 : .8, big: true });   // 모델은 땅 위 돌 화덕
     } });
+    const town = new THREE.Group(); town.name = 'town'; sc.add(town); this.sc = town; const petal = [0xd85a6a, 0xe8c15a, 0xb07ad8].map(c => std(c, .8)), post = std(0x2a2826, .5);
     for (const p of townProps) if (p.k !== 'brazier') {   // 화단
       add(new THREE.BoxGeometry(1.4, .25, .9).translate(0, .12, 0), stone, p.x, 0, p.y);
-      for (let k = 0; k < 6; k++) add(new THREE.SphereGeometry(.16, 6, 5), std([0xd85a6a, 0xe8c15a, 0xb07ad8][k % 3], .8), p.x - .5 + k * .2, .3, p.y + (k % 2 - .5) * .3, 0, false);
+      for (let k = 0; k < 6; k++) add(new THREE.SphereGeometry(.16, 6, 5), petal[k % 3], p.x - .5 + k * .2, .3, p.y + (k % 2 - .5) * .3, 0, false);
     }
     const lampHead = std(0xffc070, .4, 1.6);
     // 가로등: 기둥은 코드, 머리(등)만 모델 자리(실사 기름등을 기둥 위에 얹음)
-    for (const l of lamps) add(new THREE.CylinderGeometry(.05, .07, 2.2, 6).translate(0, 1.1, 0), std(0x2a2826, .5), l.x, 0, l.y);
+    for (const l of lamps) add(new THREE.CylinderGeometry(.05, .07, 2.2, 6).translate(0, 1.1, 0), post, l.x, 0, l.y);
+    this.sc = sc; mergeStatic(town);
     inSlot('lamp', lamps.map(l => at(l.x, l.y, 0, 1, 2.2)), () => { for (const l of lamps) {
       add(new THREE.BoxGeometry(.2, .26, .2), lampHead, l.x, 2.25, l.y, 0, false);
       this.srcs.push({ x: l.x, y: l.y, h: 2.2, c: 0xffa848, r: 6, a: .9, night: true, flick: 0 });
