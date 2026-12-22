@@ -23,7 +23,7 @@ import { weatherNow } from '../data/weather';
 import { Deco3D } from './deco3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
-import { slot, setAssetVer, type StillId } from './assets3d';
+import { slot, cells, setAssetVer, type StillId } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
 import { Sky3D, camPitch } from './sky3d';
@@ -51,7 +51,7 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 하고, glb 주소에도 붙여 서비스 워커 캐시를 넘김(모델을 바꾸면 올림) */
-const V3D = 50;
+const V3D = 51;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
@@ -186,9 +186,10 @@ export class Scene3D {
       }
     }
     const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc) => {
-      if (!list.length) return; const im = new THREE.InstancedMesh(g, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
-      if (tint) { const c = new THREE.Color(); list.forEach((_, i) => im.setColorAt(i, c.setHSL(.27 + (hash(i, 3, 9) - .5) * tint, .38, .17 + hash(i, 5, 9) * .08, THREE.SRGBColorSpace))); }
-      im.castShadow = shadow; im.receiveShadow = true; to.add(im);
+      if (!list.length) return;
+      for (const ix of cells(g, list)) { const im = new THREE.InstancedMesh(g, mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, list[n]));
+      if (tint) { const c = new THREE.Color(); ix.forEach((n, i) => im.setColorAt(i, c.setHSL(.27 + (hash(n, 3, 9) - .5) * tint, .38, .17 + hash(n, 5, 9) * .08, THREE.SRGBColorSpace))); }
+      im.castShadow = shadow; im.receiveShadow = true; to.add(im); }
     };
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 });
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)

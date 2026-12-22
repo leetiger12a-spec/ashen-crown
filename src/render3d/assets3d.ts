@@ -52,14 +52,22 @@ async function loadStill(d: StillDef) {
   return p;
 }
 
+export const CELL = 20;   // 많이 까는 소품을 나누는 구역 크기(m)
+/** 많이 까는 모양을 구역별 묶음으로 나눔: 한 묶음이면 온 세상(바위 2,744개 = 437만 면)이 늘 그려지고 그림자까지 두 번 그려졌음(12-23). 면이 적으면 한 묶음 */
+export function cells(geo: THREE.BufferGeometry, at: THREE.Matrix4[], min = 20000): number[][] {
+  const tri = (geo.index?.count ?? geo.attributes.position.count) / 3, all = at.map((_, i) => i); if (tri * at.length < min) return [all];
+  const by = new Map<string, number[]>(); for (const i of all) { const e = at[i].elements, k = Math.floor(e[12] / CELL) + ',' + Math.floor(e[14] / CELL); const l = by.get(k); if (l) l.push(i); else by.set(k, [i]); }
+  return [...by.values()];
+}
+
 /** 자리 하나: 대체물을 바로 그리고, 모델이 있으면 받아서 같은 자리에 한 번에(인스턴스) 바꿔 끼움. 받기 실패하면 대체물 유지 */
 export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true): THREE.Group {
   const g = new THREE.Group(); g.name = id; parent.add(g); placeholder(g);
   const d = STILL[id];
   if (d && at.length) loadStill(d).then(parts => {
     g.clear();
-    for (const p of parts) {
-      const im = new THREE.InstancedMesh(p.geo, p.mat, at.length); at.forEach((m, i) => im.setMatrixAt(i, m));
+    for (const p of parts) for (const ix of cells(p.geo, at)) {
+      const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, at[n]));
       im.castShadow = shadow; im.receiveShadow = true; g.add(im);
     }
   }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));

@@ -13,6 +13,8 @@ export const CLS: Record<ClsId, ClsDef> = {
 };
 /** 보스 무기 이름을 직업에 맞게: 마법사는 검 → 지팡이, 엘프는 검 → 활(사용자 12-23) */
 export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
+/** 보스 갑옷 이름: 마법사는 판금 → 로브, 엘프는 판금 → 경갑(사용자 12-23) */
+export const bossArmName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/판금$/, '로브') : c === 'archer' ? n.replace(/판금$/, '경갑') : n;
 export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
