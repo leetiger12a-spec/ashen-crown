@@ -16,7 +16,7 @@ test('마을 사람 3D: 지도의 모든 마을 사람 종류에 겉모습·동�
 test('마을 사람 3D: 장면이 3D 마을 사람을 세우면 같은 자리 그림 판을 숨김(못 받으면 그림 판 그대로)', () => {
   const s = readFileSync('src/render3d/scene3d.ts', 'utf8');
   assert.match(s, /this\.folkUp\(\)/);
-  assert.match(s, /loadMx\('lab\/3d\/motion\/clips\/', V3D, FOLK_ACTS\)/);
+  assert.match(s, /loadMx\('lab\/3d\/motion\/clips\/', FOLK_ACTS\)/);
   assert.match(s, /sp\.s\.visible = false/);
   assert.match(s, /f\.u\.mx\.update\(dt\)/);
 });

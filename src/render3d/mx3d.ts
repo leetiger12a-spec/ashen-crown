@@ -3,6 +3,7 @@
 // 동작 JSON 은 public/lab/3d/motion/clips/ (retarget.py 출력), 읽는 법은 lab/3d/motion/lab.js clipOf 와 같다.
 // 칼 길이: 변환한 기사 모델의 칼은 손에서 칼끝이 키의 약 85%라 무기마다 BLADE(키 비율)로 줄인다(lab.js weaponize 와 같은 방법).
 import * as THREE from 'three';
+import { a3d } from './assets3d.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { WEP } from '../data/heft.ts';
@@ -132,9 +133,9 @@ function ground(dst: THREE.Object3D, tr: THREE.KeyframeTrack[]) {
   for (let i = 0; i < pt.values.length; i += 3) { pt.values[i] += up.x; pt.values[i + 1] += up.y; pt.values[i + 2] += up.z; }
 }
 /** 묶음 동작 모두 받기. 하나라도 못 받으면 예외(부르는 쪽이 예전 동작으로 둠) */
-export async function loadMx(base: string, ver: string | number, names: readonly string[] = MX_FILES): Promise<Record<string, THREE.AnimationClip>> {
+export async function loadMx(base: string, names: readonly string[] = MX_FILES): Promise<Record<string, THREE.AnimationClip>> {
   const out: Record<string, THREE.AnimationClip> = {};
-  await Promise.all(names.map(async n => { const r = await fetch(`${base}${n}.json?v=${ver}`); if (!r.ok) throw new Error(n); out[n] = clipOf(await r.json()); }));
+  await Promise.all(names.map(async n => { const r = await fetch(a3d(`${base}${n}.json`)); if (!r.ok) throw new Error(n); out[n] = clipOf(await r.json()); }));
   return out;
 }
 
