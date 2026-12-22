@@ -1922,14 +1922,15 @@ test('107 20장: 에일 공터 포털로 구름 바람 협곡에 들어가고, �
 
 test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 218, wep: { id: 'eilb', e: 8, g: 2 }, arm: { id: 'tesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  await page.setViewportSize({ width: 320, height: 180 });   // CI 는 소프트웨어 GPU 라 한 장에 2초 넘게 걸림 → 화면을 줄이고 24초를 40장으로(12-23, 9분 → 1분대)
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P, out: any = {};
     const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
     for (const k of ['eil', 'tesra']) {
       const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
-      let hz = 0, mn = 0;
-      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
-      out[k] = { zone: P.zone, hit: q.hp < q.mhp, hz, mn };
+      let hz = 0, mn = 0, hit = false;
+      for (let i = 0; i < 40; i++) { for (let j = 0; j < 12; j++) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); hit ||= q.dead || q.hp < q.mhp; } mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
+      out[k] = { zone: P.zone, hit, hz, mn };
     }
     out.three = !!document.querySelector('canvas'); return out;
   });
@@ -1942,13 +1943,14 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
 
 test('118 21장 3D 화면: 고개 바위 거인과 우르바 곁에서 소환·장판이 나오는 동안 3D 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 228, wep: { id: 'tesb', e: 8, g: 2 }, arm: { id: 'urvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
+  await page.setViewportSize({ width: 320, height: 180 });   // CI 는 소프트웨어 GPU 라 한 장에 2초 넘게 걸림 → 화면을 줄이고 24초를 40장으로(12-23, 9분 → 1분대)
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P, out: any = {};
     const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
     for (const k of ['passg', 'urva']) {
       const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
       let hz = 0, mn = 0, lo = 1;
-      for (let i = 0; i < 120; i++) { for (let j = 0; j < 4; j++) { S.update(.05); P.hp = S.maxHp(); } hz = Math.max(hz, S.hazards.length); mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); lo = Math.min(lo, q.dead ? 0 : q.hp / q.mhp); await frame(); }
+      for (let i = 0; i < 40; i++) { for (let j = 0; j < 12; j++) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); lo = Math.min(lo, q.dead ? 0 : q.hp / q.mhp); } mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
       out[k] = { zone: P.zone, hit: lo < 1, hz, mn };   // 잡혀서 다시 나와도 맞은 적이 있으면 됨
     }
     out.three = !!document.querySelector('canvas'); return out;
