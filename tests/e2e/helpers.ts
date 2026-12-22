@@ -37,6 +37,7 @@ export async function open(b: Browser, save: object | null, phone: boolean | 'po
   }, [KEY, save] as const);
   const page = await ctx.newPage(), errs: string[] = [];
   page.on('pageerror', e => errs.push(e.message));
+  page.on('console', m => { if (/WebGLProgram: Shader Error/.test(m.text())) errs.push(m.text().slice(0, 500)); });   // 재질 코드가 틀리면 그 물체만 조용히 안 보임
   // 기본 화면이 3D 로 바뀜(12-11). 3D 를 고른 시험이 아니면 2D(?2d)로 연다
   const q = /[?&]3d(&|$)/.test(query) ? query : query ? query + '&2d' : '?2d';
   await page.goto(URL + q);
