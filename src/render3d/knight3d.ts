@@ -1,4 +1,4 @@
-// 코드로만 만든 기사(시험판, 미리 보기 ?3d&hero=knight2): 판금 조각을 뼈에 묶어 한 몸으로 합침. 관절 자리는 변환 기사와 같아 기사 동작을 그대로 씀.
+// 코드로만 만든 기사(기본 주인공 몸, v67): 판금 조각을 뼈에 묶어 한 몸으로 합침. 관절 자리는 변환 기사와 같아 기사 동작을 그대로 씀.
 // 방패·칼은 따로(대검이면 방패를 숨김). 앞 +Z, 오른손 -X.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -112,14 +112,14 @@ function body() {
     // 허벅지·무릎·정강이
     const td = sh.clone().sub(th), tl = td.length(); td.normalize(); F.turn(th, sh, [[-.02, .1], [.15, .1], [tl * .6, .082], [tl, .064]], MAIL, T, { seg: 16 });
     F.turn(th, sh, [[.13, .108], [.2, .112], [.32, .104], [.44, .09], [.55, .078]], STEEL, T, { seg: 24, f: a => 1 + .045 * bell(a, 0, .18), rim: [0, 1], rw: .005 });
-    F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .35 + .5 * t], ['hips', .65 - .5 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
+    F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .7 + .25 * t], ['hips', .3 - .25 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
     const KN: W = [['thigh' + s, .5], ['shin' + s, .5]], kz = sh.z + .022; F.ball([sh.x, sh.y, kz], [.076, .082, .078], STEEL, KN, { seg: 20, f: d => 1 + .16 * bell(d.x, 0, .2) * sm(.2, 1, d.z) });
     F.ball([sh.x + k * .068, sh.y, sh.z], [.016, .08, .085], STEEL, KN, { seg: 18, f: d => 1 + .13 * Math.cos(Math.atan2(d.y, d.z) * 6) * (1 - Math.abs(d.x)) }); F.ball([sh.x + k * .086, sh.y, sh.z], [.01, .02, .02], GOLD, KN, { seg: 10 });
     F.turn(sh, ft, [[-.055, .078], [-.03, .083], [.02, .08]], DARKST, C, { arc: [-1.5, 1.5], seg: 14, rim: [0], rw: .004, k: 1.12 }); F.turn(th, sh, [[tl - .115, .08], [tl - .07, .084], [tl - .04, .084]], DARKST, T, { arc: [-1.5, 1.5], seg: 14, k: 1.08 });
     const cl = ft.distanceTo(sh); F.turn(sh, ft, [[.03, .07], [.09, .079], [.17, .084], [.28, .076], [.4, .06], [cl - .05, .053], [cl + .01, .06]], STEEL, C, { seg: 26, f: (a, t) => 1 + .09 * bell(a, 0, .16) + .1 * bell(Math.abs(a), Math.PI, .9) * bell(t, .16, .1), rim: [1], rw: .005 });
     // 쇠구두: 발등으로 겹친 판 5장, 뾰족한 코
     const FW: W = [['foot' + s, 1]], yaw = k * .16, foot = (z0: number, z1: number, r0: number, r1: number, h0: number, h1: number, m: Mt, lap = true) => F.grid((u, v) => { const a = (u - .5) * Math.PI * 1.16, r = r0 + (r1 - r0) * v, h = h0 + (h1 - h0) * v, z = z0 + (z1 - z0) * v, x = Math.sin(a) * r, y = Math.max(.004, .02 + Math.cos(a) * h); return new THREE.Vector3(ft.x + x * Math.cos(yaw) + z * Math.sin(yaw), y, ft.z + z * Math.cos(yaw) - x * Math.sin(yaw)); }, 14, 3, false, m, FW, lap ? { shade: (_u, v) => .5 + .5 * sm(0, .5, v) } : {});
-    F.ball([ft.x, .085, ft.z - .03], [.052, .085, .062], STEEL, FW, { seg: 14 }); foot(-.06, .045, .052, .056, .12, .105, STEEL, false); foot(.03, .09, .054, .06, .1, .082, DARKST); foot(.075, .135, .058, .061, .084, .068, STEEL); foot(.12, .18, .06, .057, .07, .054, DARKST); foot(.165, .3, .058, .004, .056, .012, STEEL);
+    F.ball([ft.x, .085, ft.z - .03], [.052, .085, .062], STEEL, FW, { seg: 14 }); foot(-.06, .045, .052, .056, .12, .105, STEEL, false); foot(.03, .09, .054, .06, .1, .082, DARKST); foot(.075, .135, .058, .061, .084, .068, STEEL); foot(.12, .18, .06, .057, .07, .054, DARKST); foot(.165, .245, .058, .045, .056, .04, STEEL); F.ball([ft.x + .24 * Math.sin(yaw), .03, ft.z + .24 * Math.cos(yaw)], [.044, .03, .03], STEEL, FW, { seg: 14 });
     F.grid((u, v) => { const z = -.055 + v * .345, w = (.056 * (1 - sm(.6, 1.02, v)) + .006) * (u * 2 - 1); return new THREE.Vector3(ft.x + w * Math.cos(yaw) + z * Math.sin(yaw), .004, ft.z + z * Math.cos(yaw) - w * Math.sin(yaw)); }, 2, 8, false, LEATHER, FW, { out: new THREE.Vector3(0, -1, 0) });
   }
   // 앞천(왕관 문장)과 망토. 아래로 갈수록 두 허벅지를 반씩 따라가고 바람에 흔들림
@@ -187,6 +187,6 @@ float crown(vec2 q) { float x = abs(q.x), top = -.02 + .34 * max(max(1. - x / .1
     else if (k > 5.5) { if (vM.w > .02 && vQ.y < -1.2 + .26 * pow(n3(vec3(vQ.x * 13., 0., 1.)) * .6 + n3(vec3(vQ.x * 42., vQ.y * 6., 2.)) * .4, 1.6) * 1.6) discard; vec3 b = vC, wh = vec3(.78, .76, .7), gd = vec3(.86, .52, .1); c = b * (.8 + a * .4); float e = crown(vQ * 1.15 - vec2(0., .1)); 
       c = mix(c, wh * (.8 + a * .3), smoothstep(.06 + fwidth(vQ.y), .06 - fwidth(vQ.y), abs(vQ.y + .26 + (1. - abs(vQ.x)) * .3))); c = mix(c, gd * (.8 + a * .4), e); kMe = mix(kMe, .35, e); kRo = mix(kRo, .38, e); float dt = smoothstep(.4, .75, n3(p * 8. + 5.) * .6 + n3(p * 34.) * .4), l = abs(n3(vec3(p.x + p.y, p.y - p.z * .8, p.z) * vec3(1.5, 44., 1.5) + 20.) - .5), sc = (1. - smoothstep(.02, .06 + px * 24., l)) * smoothstep(.56, .66, n3(p * vec3(8., 12., 8.) + 50.)) * fm * step(vM.w, .02); c *= 1. - dt * .45; c = mix(c, vec3(.32, .31, .3), sc * .6); kRo += dt * .2; gH = e * .002 + (a - .5) * .002 - sc * .001 * fn; }
     diffuseColor.rgb *= c; }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vec3(.34, .42, .58) * .5 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);   // 가장자리 빛: 밤에도 윤곽이 보이게');
   });
 }
