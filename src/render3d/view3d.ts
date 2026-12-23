@@ -6,10 +6,10 @@ import * as THREE from 'three';
 export const SLACK = 5;
 export class View3D {
   /** 시야가 바뀔 때마다 1씩 늚(쓰는 쪽은 이 수가 바뀌면 다시 고름) */
-  ver = 0; private key = ''; private f = new THREE.Frustum(); private s = new THREE.Sphere(); private m = new THREE.Matrix4(); private c = new THREE.PerspectiveCamera();
+  ver = 0; /** 당겨 보는 중(카메라가 13 m 안): 눈앞 나무를 더 촘촘히 */ close = false; private key = ''; private f = new THREE.Frustum(); private s = new THREE.Sphere(); private m = new THREE.Matrix4(); private c = new THREE.PerspectiveCamera();
   /** cam: 화면 카메라, at: 카메라가 보는 점(높이 1) */
   set(cam: THREE.PerspectiveCamera, at: THREE.Vector3) {
-    const o = [cam.position.x - at.x, cam.position.y - at.y, cam.position.z - at.z].map(v => Math.round(v * 2) / 2), k = o.join() + '|' + cam.fov + '|' + cam.aspect.toFixed(2); if (k === this.key) return; this.key = k; this.ver++;
+    const o = [cam.position.x - at.x, cam.position.y - at.y, cam.position.z - at.z].map(v => Math.round(v * 2) / 2), k = o.join() + '|' + cam.fov + '|' + cam.aspect.toFixed(2); if (k === this.key) return; this.key = k; this.ver++; this.close = Math.hypot(o[0], o[1], o[2]) < 13;
     this.c.fov = cam.fov; this.c.aspect = cam.aspect; this.c.near = cam.near; this.c.far = cam.far; this.c.updateProjectionMatrix(); this.c.position.set(o[0], o[1] + 1, o[2]); this.c.lookAt(0, 1, 0); this.c.updateMatrixWorld(true);
     this.f.setFromProjectionMatrix(this.m.multiplyMatrices(this.c.projectionMatrix, this.c.matrixWorldInverse));
   }
