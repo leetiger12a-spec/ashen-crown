@@ -8,6 +8,13 @@ import { Forge, J, rigOf, sm, bell, type Mt, type W } from './knight3d.ts';
 const GOLD: Mt = [0xc09038, .7, .38, 0], ROBE: Mt = [0xffffff, 0, .88, 2], MASK: Mt = [0xd8d2c2, .1, .42, 3], LEATHER: Mt = [0x35241a, 0, .7, 4], VOID: Mt = [0x030304, 0, 1, 5], BAND: Mt = [0xffffff, 0, .75, 6], LIGHT: Mt = [0xffffff, 0, .4, 8];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** 장갑 낀 빈손(여왕도 씀). k: 1 왼손, -1 오른손 */
+export function glove(F: Forge, k: number, m: Mt) {
+  const s = k > 0 ? 'L' : 'R', fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), hw: W = [['hand' + s, 1]];
+  F.tube([fa.clone().lerp(ha, .5), ha.clone()], u => .034 - .008 * u, m, [['farm' + s, 1]], 3, 8); F.ball([ha.x + d.x * .045, ha.y + d.y * .045, ha.z + d.z * .045 + .004], [.036, .052, .021], m, hw, { seg: 10 });
+  for (let i = 0; i < 4; i++) { const a = ha.clone().add(V((i - 1.5) * .0165, 0, .004)).addScaledVector(d, .08), L = [.85, 1, .95, .78][k > 0 ? i : 3 - i]; F.tube([a, a.clone().add(V((i - 1.5) * .003, 0, .01)).addScaledVector(d, .042 * L), a.clone().add(V((i - 1.5) * .003, 0, .034)).addScaledVector(d, .076 * L)], u => .0098 * (1 - .45 * u * u), m, hw, 4, 5); }
+  F.tube([ha.clone().add(V(-k * .02, 0, .012)).addScaledVector(d, .02), ha.clone().add(V(-k * .043, 0, .034)).addScaledVector(d, .055), ha.clone().add(V(-k * .042, 0, .052)).addScaledVector(d, .085)], u => .0115 * (1 - .4 * u * u), m, hw, 4, 5);
+}
 function body() {
   const F = new Forge(), H: W = [['head', 1]], HC: W = p => { const t = sm(1.70, 1.84, p.y); return [['head', t], ['chest', 1 - t]]; };
   // 가면: 콧날과 눈썹뼈가 선 매끈한 얼굴, 가는 눈틈의 빛
@@ -38,14 +45,11 @@ function body() {
   const box = (d: THREE.Vector3) => 1 / (d.x ** 8 + d.y ** 8 + d.z ** 8) ** .125; F.ball([.235, 1.1, .04], [.026, .092, .068], LEATHER, [['hips', 1]], { seg: 16, f: box, rot: [0, 0, .12] }); F.ball([.237, 1.1, .045], [.02, .083, .072], MASK, [['hips', 1]], { seg: 12, f: box, rot: [0, 0, .12] }); F.ball([.262, 1.1, .04], [.006, .03, .03], GOLD, [['hips', 1]], { seg: 10, rot: [0, 0, .12] });
   F.tube([V(.19, 1.265, .045), V(.222, 1.23, .045), V(.226, 1.19, .045)], () => .007, LEATHER, [['hips', 1]], 3, 4);
   for (const k of [1, -1]) {
-    const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), hw: W = [['hand' + s, 1]];
+    const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize();
     const path = new THREE.CatmullRomCurve3([ua.clone().add(V(-k * .05, .02, 0)), ua.clone().lerp(fa, .5), fa.clone(), fa.clone().lerp(ha, .55), ha.clone().addScaledVector(d, -.01)]), sw: W = p => { const e = sm(1.56, 1.39, p.y); return [['uarm' + s, 1 - e], ['farm' + s, e]]; };
     const sl = (q: number) => (u: number, v: number) => { const a = (u - .5) * Math.PI * 2, c = path.getPointAt(v), fl = sm(.45, 1, v), r = (.098 - .026 * sm(0, .35, v) + .055 * fl) * q * Math.sqrt(sm(-.004, .2, v)) * (1 + .05 * Math.sin(a * 6) * (.2 + fl)), b = Math.max(0, Math.cos(a)); return V(c.x + Math.sin(a) * r, c.y - .05 * fl * b, c.z - Math.cos(a) * r - .11 * fl * fl * b); };
     F.grid(sl(1), 22, 12, false, ROBE, sw, { q: (u, v) => [u, (1 - v) * .62], sway: (_u, v) => .1 * sm(.6, 1, v) }); F.grid((u, v) => sl(.9)(u, .5 + v * .47), 14, 5, false, VOID, sw);
-    // 장갑 낀 손
-    F.tube([fa.clone().lerp(ha, .5), ha.clone()], u => .034 - .008 * u, LEATHER, [['farm' + s, 1]], 3, 8); F.ball([ha.x + d.x * .045, ha.y + d.y * .045, ha.z + d.z * .045 + .004], [.036, .052, .021], LEATHER, hw, { seg: 10 });
-    for (let i = 0; i < 4; i++) { const a = ha.clone().add(V((i - 1.5) * .0165, 0, .004)).addScaledVector(d, .08), L = [.85, 1, .95, .78][k > 0 ? i : 3 - i]; F.tube([a, a.clone().add(V((i - 1.5) * .003, 0, .01)).addScaledVector(d, .042 * L), a.clone().add(V((i - 1.5) * .003, 0, .034)).addScaledVector(d, .076 * L)], u => .0098 * (1 - .45 * u * u), LEATHER, hw, 4, 5); }
-    F.tube([ha.clone().add(V(-k * .02, 0, .012)).addScaledVector(d, .02), ha.clone().add(V(-k * .043, 0, .034)).addScaledVector(d, .055), ha.clone().add(V(-k * .042, 0, .052)).addScaledVector(d, .085)], u => .0115 * (1 - .4 * u * u), LEATHER, hw, 4, 5);
+    glove(F, k, LEATHER);
   }
   // 오른손 앞에 뜬 빛 구슬과 금테
   const ha = J.handR, o = ha.clone().addScaledVector(ha.clone().sub(J.farmR).normalize(), .27).add(V(0, 0, .03)), HW: W = [['handR', 1]]; F.ball([o.x, o.y, o.z], [.05, .05, .05], LIGHT, HW, { seg: 14 });

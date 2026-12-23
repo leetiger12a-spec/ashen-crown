@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { KBONES } from '../../src/render3d/knight3d.ts';
 import { wraithBase, wraithGeo, wraithOf } from '../../src/render3d/wraith3d.ts';
 import { dknightBase, dknightGeoOf, dknightGeo, dkOf } from '../../src/render3d/dknight3d.ts';
+import { ORNS, queenBase, queenGeoOf, queenOf } from '../../src/render3d/queen3d.ts';
 import { IBONES, impBase, impGeo, impOf } from '../../src/render3d/imp3d.ts';
 import { priestBase, priestGeo, priestOf } from '../../src/render3d/priest3d.ts';
 import { CODED, RIGGED, mobModel } from '../../src/render3d/models3d.ts';
@@ -44,4 +45,10 @@ test('코드 흑기사: 예전 변환 흑기사(11,792면)보다 가볍고, 칼�
   assert.ok(L.length >= 22 && L.includes('dknight') && L.includes('aurel'), String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(dkOf(k, MD[k])))).size, L.length); assert.equal(new Set(L.map(k => dkOf(k, MD[k]).helm)).size, 3);
   for (const h of [0, 1, 2]) { const q = dknightGeoOf(h), n = new Set(Array.from(q.index!.array, i => z.getZ(i))); assert.ok(n.has(10 + h) && ![10, 11, 12].some(k => k !== 10 + h && n.has(k)), `투구 ${h}`); assert.equal(q.attributes.position, g.attributes.position); }
   assert.equal(mobModel('gob', MD.gob, 'dknight') === 'dknight2', false);
+});
+test('코드 여왕: 9종 모두 빛깔과 등 장식이 다르고, 장식을 바꿔도 뼈 묶음이 온전함', () => {
+  const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'queen').map(x => x[0]); assert.equal(L.length, 9);
+  assert.equal(new Set(L.map(k => queenOf(k, MD[k]).orn)).size, ORNS); assert.equal(new Set(L.map(k => JSON.stringify(queenOf(k, MD[k])))).size, 9);
+  for (let o = 0; o < ORNS; o++) { const g = queenGeoOf(o), w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 32000, `장식 ${o} 면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), `${o} ${k}`); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `장식 ${o} 정점 ${i} 묶음 합`); }
+  const o = queenBase(); for (const [k] of KBONES) assert.ok(o.getObjectByName(k), k);
 });
