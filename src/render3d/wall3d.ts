@@ -74,7 +74,7 @@ export function ashlar<T extends THREE.Material>(m: T, moss = .35): T {
   { float px = length(fwidth(vSw)), fm = 1. - smoothstep(.006, .03, px), a = n3(vSw * 4.) * .5 + n3(vSw * 11.) * .5, g = n3(vSw * 38.), pit = smoothstep(.55, .95, n3(vSw * 27. + 5.) * .75 + g * .3), ck = abs(n3(vSw * vec3(5.1, 3.7, 5.1) + 7. + .8 * n3(vSw * 13.)) - .5), crack = mix(1., smoothstep(.0, .03 + px * 4., ck), 1. - smoothstep(.004, .012, px)), on = smoothstep(.58, .66, n3(vSw * 1.3 + 3.));
     vec3 c = diffuseColor.rgb * (.62 + .62 * a) * (.86 + .28 * g) * (1. - .22 * pit) * mix(1., .55 + .45 * crack, on); c = mix(c, c * vec3(1.12, 1.02, .86), smoothstep(.5, .75, n3(vSw * 1.7 + 11.)) * .6);
     float ms = ${moss.toFixed(2)} * (1. - smoothstep(.0, .85, vSw.y)) * smoothstep(.35, .62, n3(vSw * 3.1)); c = mix(c, vec3(.12, .155, .065) * (.6 + g * .8), ms);
-    c *= .55 + .45 * smoothstep(-.02, .22, vSw.y); diffuseColor.rgb = c; gH = (g * .004 - pit * .006 + a * .012 + crack * on * .006 + ms * g * .006) * fm; ${SNOWY('vSw')} }`)
+    c *= .55 + .45 * smoothstep(-.02, .22, vSw.y); diffuseColor.rgb = c; gH = (a * .012 + crack * on * .006) * fm + (g * .004 - pit * .006 + ms * g * .006) * (1. - smoothstep(.003, .011, px)); ${SNOWY('vSw')} }`)
       .replace('#include <normal_fragment_maps>', '  gD = vec2(dFdx(gH), dFdy(gH));\n' + CARVE);
   });
   return m;

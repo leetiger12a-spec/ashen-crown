@@ -3,7 +3,8 @@
 import { SNOW, SNOWY } from './zonelook.ts';
 import * as THREE from 'three';
 import { bandOf } from './bands.ts';
-import { decos, hash } from '../world/map.ts';
+import { decos, hash, map, Tl, W } from '../world/map.ts';
+import { origWater } from './envmap.ts';
 import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
 import { slot, type StillId } from './assets3d.ts';
@@ -48,6 +49,8 @@ const TINT: Record<string, number> = { mush: 0xc8a070 };
 const byBand = <T extends { y: number }>(L: T[]): T[][] => { const m = new Map<number, T[]>(); for (const d of L) { const b = bandOf(d.y), l = m.get(b); if (l) l.push(d); else m.set(b, [d]); } return [...m.values()]; };   // 띠마다 한 묶음
 const HF = new Set(['mush', 'rubble', 'bones', 'deadtree']);
 
+/** 다리 위(물을 건너는 길)에는 풀이 나지 않음 */
+export const onLand = (d: { x: number; y: number }) => { const x = Math.floor(d.x), y = Math.floor(d.y); return map[y * W + x] !== Tl.PA || !origWater(x, y); };
 /** 장식을 그리는 거리(m) */
 export const DECO_R = 24;
 
@@ -59,7 +62,7 @@ export class Deco3D {
 
   constructor(sc: THREE.Scene) {
     const S0 = shapes(), S: Record<string, THREE.BufferGeometry> = { ...S0, ...themeGeos(), straw: S0.grass, char: S0.deadtree }, by: Record<string, { kind: string; x: number; y: number; v: number }[]> = {};
-    for (const d of [...decos, ...themeDecos()]) (by[d.kind] ??= []).push(d);
+    for (const d of [...decos.filter(onLand), ...themeDecos()]) (by[d.kind] ??= []).push(d);
     const gem: Record<string, THREE.Material> = { ice: gemSkin(0x9cc4dc, 0x24485e, .1), void: gemSkin(0x8a58d0, 0x1a0c34, .55), star: gemSkin(0x7ca4e8, 0x14285c, .6), glass: gemSkin(0xcfe4d0, 0x6c8c78, .2) };
     const base = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }));
     const lava = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }));

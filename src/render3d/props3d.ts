@@ -5,8 +5,10 @@ import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } fr
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
-import { drum, masonry, seeThru, stucco, tiles } from './see3d.ts';
+import { drum, masonry, seeThru, stucco, timbered } from './see3d.ts';
 import { bandOf } from './bands.ts';
+import { houseGeo } from './house3d';
+import { ashlar } from './wall3d';
 import { slot, at, STILL, mergeStatic } from './assets3d';
 
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -37,36 +39,17 @@ export class Props3D {
     const inSlot = (id: Parameters<typeof slot>[1], ats: THREE.Matrix4[], draw: () => void) => slot(sc, id, ats, g => { this.sc = g; draw(); this.sc = sc; if (id === 'house' || id === 'lamp' || id === 'torch') mergeStatic(g); else for (const o of g.children) o.userData.band ??= bandOf(o.position.z); });
     const std = (c: number, r = .9, e = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: e ? c : 0, emissiveIntensity: e });
     this.win = new THREE.MeshStandardMaterial({ color: 0x2a2018, emissive: 0xffb060, emissiveIntensity: 0, roughness: .6 });
-    const plaster = std(0xc9b48c), timber = std(0x5a3e28), roof = std(0xffffff, .8), curb = masonry(std(0x8f877b), .4), paintM = std(0xffffff, .75), dark = std(0x2a1e16);
-    roof.vertexColors = paintM.vertexColors = true; this.glass = std(0xc98a48, .35); this.glass.emissive.setHex(0xff9a3c); roof.flatShading = true; for (const m of [stucco(plaster), timber, tiles(roof), paintM, this.win]) seeThru(m);
+    const plaster = std(0xc9b48c), timber = std(0x5a3e28), curb = masonry(std(0x8f877b), .4), paintM = std(0xffffff, .75);
+    paintM.vertexColors = true; this.glass = std(0xc98a48, .35); this.glass.emissive.setHex(0xff9a3c); for (const m of [stucco(plaster), timber, paintM, this.win]) seeThru(m);
     const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, ry = 0, shadow = true) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = shadow; o.receiveShadow = true; this.sc.add(o); return o;
     };
-    // 집: 2x2 칸(x..x+1, y..y+1) → 회벽 + 기둥 + 네모뿔 지붕 + 문 + 창(밤에 불빛)
-    inSlot('house', houses.map(h => at(h.x + 1, h.y + 1)), () => { for (const h of houses) {
-      const cx = h.x + 1, cy = h.y + 1, v = h.v;
-      add(new THREE.BoxGeometry(1.9, 1.7, 1.9).translate(0, .85, 0), plaster, cx, 0, cy);
-      for (const [ox, oy] of [[-.95, -.95], [.95, -.95], [-.95, .95], [.95, .95]]) add(new THREE.BoxGeometry(.16, 1.75, .16).translate(0, .875, 0), timber, cx + ox, 0, cy + oy);
-      add(new THREE.BoxGeometry(2.0, .14, 2.0), timber, cx, 1.74, cy);
-      add(paint(new THREE.ConeGeometry(1.75, 1.25 + (v % 2) * .25, 4).translate(0, .62, 0), ROOFS[v % 4]), roof, cx, 1.8, cy, Math.PI / 4);
-      add(new THREE.BoxGeometry(.5, .95, .06), dark, cx + .3, .48, cy + .96, 0, false);   // 문(카메라 쪽 남면)
-      add(new THREE.BoxGeometry(.4, .34, .06), this.win, cx - .45, 1.05, cy + .96, 0, false);
-      add(new THREE.BoxGeometry(.06, .34, .4), this.win, cx + .96, 1.05, cy, 0, false);
-      const beam = (w: number, hh: number, d: number, x: number, y: number, z: number, rx = 0, rz = 0) => add(new THREE.BoxGeometry(w, hh, d).rotateX(rx).rotateZ(rz), timber, cx + x, y, cy + z);   // 나무 뼈대: 같은 재질이라 한 덩어리로 합쳐짐
-      beam(1.9, .1, .1, 0, .38, -.95); beam(.1, .1, 1.9, -.95, .38, 0); beam(.1, .1, 1.9, .95, .38, 0); beam(.98, .1, .1, -.46, .38, .95);   // 기초 위 받침(문 자리는 비움)
-      for (const x of [.02, .58]) beam(.07, 1.02, .1, x, .51, .96); beam(.63, .08, .1, .3, 1.03, .96);   // 문틀
-      beam(.5, .06, .1, -.45, 1.25, .96); beam(.54, .06, .14, -.45, .85, .97); for (const x of [-.68, -.22]) beam(.05, .4, .1, x, 1.05, .96);   // 앞 창틀
-      beam(.1, .06, .5, .96, 1.25, 0); beam(.14, .06, .54, .97, .85, 0); for (const z of [-.23, .23]) beam(.1, .4, .05, .96, 1.05, z);   // 옆 창틀
-      for (const k of [1, -1]) { beam(.08, 1.32, .09, .95, 1.06, k * .6, k * .42); beam(.08, 1.32, .09, -.95, 1.06, k * .6, k * .42); }   // 옆벽 버팀대
-      // 굴뚝: 벽돌을 줄마다 어긋나게 쌓고 돌 갓과 토기 연통을 얹음
-      const br = (w: number, hh: number, d: number, x: number, y: number, z: number, c: number, t = 1) => add(paint(new THREE.BoxGeometry(w, hh, d), c, t), paintM, cx + .55 + x, y, cy - .45 + z);
-      br(.33, .86, .33, 0, 2.63, 0, 0x5a5048);
-      for (let q = 0; q < 9; q++) for (let k = 0; k < 4; k++) { const s1 = q % 2 ? 1 : -1, t = .7 + hash(q * 7 + k, v, 21) * .65, y = 2.26 + q * .092, l = .2, o = s1 * .083 * (k < 2 ? 1 : -1);
-        for (const e of [0, 1]) { const u = e ? o - Math.sign(o) * .19 : o + Math.sign(o) * .015, w = e ? .15 : l, tt = t * (e ? .85 : 1); if (k < 2) br(w, .075, .04, u, y, k ? .17 : -.17, 0x7a4632, tt); else br(.04, .075, w, k === 3 ? .17 : -.17, y, u, 0x7a4632, tt); } }
-      br(.48, .07, .48, 0, 3.08, 0, 0x7d766b); br(.4, .05, .4, 0, 3.14, 0, 0x8f877b);
-      add(paint(new THREE.CylinderGeometry(.09, .11, .2, 10), 0x8a4a30), paintM, cx + .55, 3.26, cy - .45); add(paint(new THREE.CylinderGeometry(.07, .07, .01, 10), 0x0c0a08), paintM, cx + .55, 3.362, cy - .45, 0, false);
-      this.srcs.push({ x: cx + .2, y: cy + 1.4, h: 1.2, c: 0xffa848, r: 5, a: .6, night: true, flick: 0 });
-    } });
+    // 집: 2x2 칸(x..x+1, y..y+1). 모양은 house3d.ts(뼈대·회벽·박공 기와지붕·덧창·굴뚝), 창은 밤에 불빛
+    { const wm = seeThru(timbered(new THREE.MeshStandardMaterial({ color: 0x8a6240, vertexColors: true, roughness: .9 }))), sm = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8f877b, vertexColors: true, roughness: 1 }), .4)), bm = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8a4e38, vertexColors: true, roughness: 1 }), .15)), rm = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .85 }), .3)), im = seeThru(new THREE.MeshStandardMaterial({ color: 0x3c3a3c, vertexColors: true, roughness: .5, metalness: .4 }));
+      inSlot('house', houses.map(h => at(h.x + 1, h.y + 1)), () => { for (const h of houses) {
+        const cx = h.x + 1, cy = h.y + 1, g = houseGeo(h.v, ROOFS[h.v % 4]); add(g.wall, plaster, cx, 0, cy); add(g.wood, wm, cx, 0, cy); add(g.stone, sm, cx, 0, cy); add(g.brick, bm, cx, 0, cy); add(g.roof, rm, cx, 0, cy); add(g.iron, im, cx, 0, cy, 0, false); add(g.glass, this.win, cx, 0, cy, 0, false);
+        this.srcs.push({ x: cx + .2, y: cy + 1.4, h: 1.2, c: 0xffa848, r: 5, a: .6, night: true, flick: 0 });
+      } }); }
     // 분수(FO 칸)
     const fst = drum(new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: .85, side: THREE.DoubleSide }), 0, 14, .6), fwa = new THREE.MeshStandardMaterial({ color: 0x3f7890, roughness: .12, metalness: .2, transparent: true, opacity: .85 });
     const fo: number[] = []; for (let i = 0; i < map.length; i++) if (map[i] === Tl.FO) fo.push(i);
