@@ -90,7 +90,7 @@ export function golemBase(): THREE.Group {
 export function plant(base: THREE.Object3D, c: THREE.AnimationClip, die = false) {
   const t = c.tracks.find(k => k.name === 'hips.position'); if (!t) return c;
   const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o); let m!: THREE.SkinnedMesh; o.traverse(k => { if ((k as THREE.SkinnedMesh).isSkinnedMesh) m = k as THREE.SkinnedMesh; });
-  const si = m.geometry.attributes.skinIndex, feet = new Set(BONES.flatMap((b, i) => b[0].startsWith('foot') ? [i] : [])), ids: number[] = []; for (let i = 0; i < si.count; i += die ? 9 : 1) if (die || feet.has(si.getX(i))) ids.push(i);
+  const si = m.geometry.attributes.skinIndex, feet = new Set(BONES.flatMap((b, i) => b[0].startsWith('foot') ? [i] : [])), ids: number[] = []; for (let i = 0; i < si.count; i += die ? 9 : 1) if (die || feet.has(si.getX(i))) ids.push(i); if (!ids.length) for (let i = 0; i < si.count; i += 5) ids.push(i);   // 발이 없는 로브(사제)는 자락 끝이 땅에
   mx.clipAction(c).play(); const v = new THREE.Vector3(), low: number[] = [], T = Array.from(t.times), n = T.length > 2 ? T : Array.from({ length: 25 }, (_, i) => c.duration * i / 24);
   for (const s of n) { mx.setTime(Math.min(s, c.duration - 1e-4)); o.updateMatrixWorld(true); let y = 9; for (const i of ids) y = Math.min(y, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y); low.push(y); }
   if (T.length <= 2) { const d = Math.min(...low); for (let i = 1; i < t.values.length; i += 3) t.values[i] -= d; return c; }
