@@ -179,14 +179,16 @@ export function crag<T extends THREE.Material>(m: T, q: 'lo' | 'mid', tex: Recor
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float kind; varying float vK; varying vec3 vSw; varying vec3 vSn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = kind; vSw = position; vSn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tD; varying float vK; varying vec3 vSw; varying vec3 vSn; float gH;' + NOISE)
       .replace('#include <map_fragment>', `
-  { vec3 nn = normalize(vSn), bw = pow(abs(nn), vec3(4.)); bw /= bw.x + bw.y + bw.z; vec3 lum = vec3(.3, .59, .11);
+  { float low = vSw.y - .012; if (low < .012 + .13 * n3(vec3(vSw.xz * 2.1, 3.)) + .05 * n3(vec3(vSw.xz * vec2(19., 7.), 9.)) - .03) discard;   // 칸 모서리대로 뚝 끊기지 않게: 낮은 가장자리는 들쭉날쭉 땅 그물에 넘김
+    vec3 nn = normalize(vSn), bw = pow(abs(nn), vec3(4.)); bw /= bw.x + bw.y + bw.z; vec3 lum = vec3(.3, .59, .11);
     float big = n3(vSw * .3 + 20.), md = n3(vSw * vec3(1.1, 1.6, 1.1)), f1 = dot(${tri('tD', '.34')}, lum) / .28, f2 = ${q === 'mid' ? `dot(${tri('tD', '.085')}, lum) / .28` : 'f1'};
     float r = clamp(f1 * .45 + f2 * .55, 0., 2.), soft = dot(${tri('tD', '.11', '3.5')}, lum) / .28;   // soft: 흐린 그림(고운 무늬까지 굴곡으로 쓰면 픽셀 잡티)
     vec3 fp = vSw * vec3(.75, 1.1, .75) + (big - .5) * 2.; float fa = 1. - abs(2. * n3(fp) - 1.), fb2 = 1. - abs(2. * n3(fp * 2.3 + 11.) - 1.), hole = smoothstep(.15, .6, 1. - fa * fa * .75 + (soft - 1.) * .3);
     vec3 stone = mix(vec3(.37, .34, .30), vec3(.30, .32, .34), big) * (.45 + r * .6) * mix(.62, 1., hole) * (.85 + md * .3);
-    vec3 grass = texture2D(tG, vSw.xz * .25).rgb * 1.5 * vec3(.62, .70, .50) * (.8 + big * .4);
+    stone *= mix(vec3(.46, .42, .39), vec3(1.), smoothstep(.1, .8, vSw.y));   // 낮은 턱은 둘레 흙빛
+    vec3 grass = texture2D(tG, vSw.xz * .25).rgb * 1.5 * mix(vec3(.72, .8, .55), vec3(.62, .70, .50), smoothstep(.05, .5, vSw.y)) * (.8 + big * .4);
     float ny = nn.y, steep = 1. - smoothstep(.70, .88, ny + (md - .5) * .25), moss = smoothstep(.52, .66, big * .6 + md * .4) * .75 * (1. - steep);
-    diffuseColor.rgb = mix(mix(grass, stone, vK), mix(stone, grass, moss * vK), vK); diffuseColor.rgb = mix(diffuseColor.rgb, stone, steep) * mix(.6, 1., smoothstep(0., 1.2, vSw.y));
+    diffuseColor.rgb = mix(mix(grass, stone, vK), mix(stone, grass, moss * vK), vK); diffuseColor.rgb = mix(diffuseColor.rgb, stone, steep) * mix(.88, 1., smoothstep(0., 1.2, vSw.y));
     gH = (soft * .10 - fa * fa * .13 - fb2 * .035) * max(vK, steep); }`)
       .replace('#include <normal_fragment_maps>', BUMP);
   });
