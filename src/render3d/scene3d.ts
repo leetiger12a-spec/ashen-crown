@@ -185,7 +185,7 @@ export class Scene3D {
     this.pet = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc890 }));
     this.pet.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: STYLE.petLight[0], transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.pet.visible = false; sc.add(this.pet);
-    { const m = new THREE.MeshStandardMaterial(); this.dollH = hideSkin(m); this.dollH.uDr.value = 1; this.dollH.uPt = this.uTime; this.doll = new THREE.Mesh(new THREE.BufferGeometry(), m); this.doll.scale.setScalar(.52); this.doll.castShadow = true; this.doll.visible = false; Scene3D.mine(this.doll); sc.add(this.doll); }   // 72 마법인형(doll3d, v79)
+    { const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide }); this.dollH = hideSkin(m); this.dollH.uDr.value = 1; this.dollH.uPt = this.uTime; this.doll = new THREE.Mesh(new THREE.BufferGeometry(), m); this.doll.scale.setScalar(.52); this.doll.castShadow = true; this.doll.visible = false; Scene3D.mine(this.doll); sc.add(this.doll); }   // 72 마법인형(doll3d, v79)
     // 갑옷 강화 고리(2D pRing: +5 흰빛, +7 푸른빛)
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);

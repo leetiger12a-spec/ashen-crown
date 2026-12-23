@@ -110,7 +110,7 @@ test('동료 새끼늑대(v79): 코드 늑대 몸을 작게 쓰고, 빛 구슬�
 });
 test('마법인형(v79): 인형마다 자기 모양과 색이 있음', () => {
   assert.deepEqual(DOLLS.map(d => d.id).filter(id => !(id in DOLL_SKIN) || !(DOLL_IDS as readonly string[]).includes(id)), []);
-  const n = DOLL_IDS.map(id => { const g = dollGeo(id); assert.ok(g.index!.count / 3 < 10000); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite), id); g.computeBoundingBox(); assert.ok(g.boundingBox!.min.y > -.02 && g.boundingBox!.max.y < 1.3, id); return g.index!.count; });
+  const n = DOLL_IDS.map(id => { const g = dollGeo(id); assert.ok(g.index!.count / 3 < 10000); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite), id); g.computeBoundingBox(); assert.ok(g.boundingBox!.min.y > -.02 && g.boundingBox!.max.y < 1.3, id); return (g.attributes.position.array as Float32Array).reduce((a, v, i) => a + v * (i % 97), 0).toFixed(3); });
   assert.equal(new Set(n).size, DOLL_IDS.length, '서로 다른 모양');
   assert.match(readFileSync('src/render3d/scene3d.ts', 'utf8'), /Scene3D\.mine\(this\.doll\)/, '주인공 앞을 지날 때 가림 실루엣이 인형 위에 덧칠되지 않게');
 });
