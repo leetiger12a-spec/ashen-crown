@@ -5,6 +5,7 @@ import { JBONES, RBONES, jellyBase, jellyClips, jellyGeo, ratBase, ratClips, rat
 import { skelGeoOf, skelOf } from '../../src/render3d/skel3d.ts';
 import { plant } from '../../src/render3d/golem3d.ts';
 import { YBONES, wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar } from '../../src/render3d/wyrm3d.ts';
+import { gobBase, gobGeoOf, gobOf } from '../../src/render3d/gob3d.ts';
 import { WBONES, wolfBase, wolfClips, wolfGeoOf, wolfOf } from '../../src/render3d/wolf3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
@@ -42,4 +43,10 @@ test('3D v77 와이번 계열 넷: 몸 고르기·값·동작, 쓰러지면 몸�
     const d = low('die'); assert.ok(Math.min(...Object.values(d)) > -.03 && d.hips < .15 && d.chest < .25 && d.skull < .2, `쓰러짐 ${d.hips} ${d.chest} ${d.skull}`);
     if (fly) assert.ok(Math.min(...Object.values(low('idle'))) > -.1);
   }
+});
+
+test('3D v78 고블린 둘: 몸 고르기·값, 이제 모든 몬스터가 대역이 아닌 자기 몸을 씀', () => {
+  assert.deepEqual(['gob', 'stgob'].map(k => [mobModel(k, MD[k], '대역'), gobOf(k).geo]), [['gob', 0], ['gob', 1]]); assert.ok(gobBase().getObjectByName('handR'));
+  for (const n of [0, 1]) { const g = gobGeoOf(n), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 20000, `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 5) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
+  assert.deepEqual(Object.keys(MD).filter(k => mobModel(k, MD[k], '대역') === '대역'), []);
 });

@@ -100,7 +100,7 @@
    "prompt": "Dark fantasy MMORPG monster 3D model, skeleton soldier, yellowed bones, rusty iron helmet and broken breastplate, round wooden shield strapped on left forearm, notched short sword held in right hand pointing down beside right leg, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "gob",
+   "id": "gob", "by": "code",
    "kind": "monster",
    "prio": 2,
    "rig": "biped",
