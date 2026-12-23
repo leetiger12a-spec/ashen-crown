@@ -9,31 +9,35 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = 
 const J = Object.fromEntries(FBONES.map(b => [b[0], V(b[2], b[3], b[4])]));
 const cl = (c: number): Mt => [c, 0, .9, 1], GOLD: Mt = [0x94733c, .78, .46, 3], RUBY: Mt = [0x7c1020, .1, .16, 7], AMETH: Mt = [0x4c2a90, .1, .14, 7];
 
-/** 뒤로 넘긴 긴 머리: 이마선에서 뒤로 쓸어 넘긴 층 + 옆·뒤로 늘어지는 층. low 끝 높이, out 어깨 위로 벌어짐 */
-function hairs(B: Body, low: number, out: number) {
-  const hw: W = p => { const t = sm(1.5, 1.62, p.y); return [['head', t], ['chest', 1 - t]]; }; let i = 1; const R = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); };
-  const hang = (a: number, e: number, l: number) => { const x = Math.sin(a), z = Math.cos(a), y1 = low + .07 * l; return [V(x * (.088 + e), 1.6, .004 + z * (.106 + e)), V(x * (.094 + e), 1.53, -.004 + z * (.114 + e)), V(x * (.1 + e + .012 * out), (1.53 + y1) / 2, -.01 + z * (.128 + e + .02 * out)), V(x * (.102 + e + .02 * out), y1, -.014 + z * (.136 + e + .036 * out))].filter((p, j) => j < 2 || p.y < 1.52); };
-  for (const k of [1, -1]) for (let j = 0; j < 9; j++) { const a = k * (.06 + j * .125), r = R(i), A = k * (1.55 + j * .17); card(B, [B.sk(a, .93 - .03 * j * .4, .003), B.sk(a * 1.15, .72, .016 + .005 * r), B.sk(k * Math.max(.7, Math.abs(a)) , .52 + .04 * j, .02), B.sk(k * (1.15 + j * .1), .78, .021), B.sk(A, 1.25, .019), ...hang(A, .006 + .006 * r, r)], .04, hw, i++); }
-  for (const k of [1, -1]) for (let j = 0; j < 8; j++) { const a = k * (.08 + j * .2), b = k * (PI - .08 - j * .2), r = R(i); card(B, [B.sk(a, .62, .017), B.sk(a, .3, .021 + .003 * r), B.sk(b, .2, .021 + .003 * r), B.sk(b, .62, .02), B.sk(b, 1.05, .019)], .046, hw, i++); }   // 정수리를 덮어 뒤로 넘긴 층
-  for (let j = 0; j < 30; j++) { const a = 1.38 + j / 29 * (PI * 2 - 2.76), r = R(i), e = r * .012; card(B, [B.sk(a, j % 2 ? .12 + .3 * r : .6 + .3 * r, .015), B.sk(a, 1.05, .018 + e), B.sk(a, 1.45, .016 + e), ...hang(a, e, r)], .036, hw, i++); }
+/** 뒤로 넘긴 긴 머리: 이마선에서 뒤로 쓸어 넘긴 층 + 옆·뒤로 늘어지는 층. low 끝 높이, out 어깨 위로 벌어짐, lift 머리 부피(왕관 밑은 낮춤) */
+function hairs(B: Body, low: number, out: number, lift = 1) {
+  const hw: W = p => { const t = sm(1.5, 1.62, p.y); return [['head', t], ['chest', 1 - t]]; }; let i = 1; const R = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5; return x - Math.floor(x); }, sk = (a: number, b: number, e: number) => B.sk(a, b, e * lift);
+  // 머리 옆에서 끊김 없이 이어져 내려옴
+  const hang = (P: THREE.Vector3[], l: number) => { const L = P[P.length - 1], y1 = low + .07 * l, q = Math.max(.075, Math.hypot(L.x, L.z)) / Math.max(.02, Math.hypot(L.x, L.z)); return [...P, ...[[.35, 1.02, .002], [.7, 1.06, .008], [1, 1.14, .02]].map(([t, k, o]) => V(L.x * (1 + (q * k - 1) * t) , L.y + (y1 - L.y) * t, L.z * (1 + (q * k - 1) * t) - o * out))]; };
+  for (const k of [1, -1]) for (let j = 0; j < 9; j++) { const a = k * (.06 + j * .125), r = R(i), A = k * (1.55 + j * .17); card(B, hang([sk(a, .86 - .012 * j, .003), sk(a * 1.15, .68, .015 + .005 * r), sk(k * Math.max(.7, Math.abs(a)), .52 + .04 * j, .019), sk(k * (1.15 + j * .1), .78, .02), sk(A, 1.25, .018), B.sk(A, 1.5, .0175 + .004 * r)], r), .04, hw, i++); }
+  for (const k of [1, -1]) for (let j = 0; j < 8; j++) { const a = k * (.08 + j * .2), b = k * (PI - .08 - j * .2), r = R(i); card(B, [sk(a, .6, .016), sk(a, .3, .02 + .003 * r), sk(b, .2, .02 + .003 * r), sk(b, .62, .02), sk(b, 1.05, .019)], .046, hw, i++); }   // 정수리를 덮어 뒤로 넘긴 층
+  for (let j = 0; j < 30; j++) { const a = 1.42 + j / 29 * (PI * 2 - 2.84), r = R(i), e = r * .01; card(B, hang([sk(a, j % 2 ? .12 + .3 * r : .6 + .3 * r, .015), sk(a, 1.05, .018 + e), B.sk(a, 1.5, .0165 + e)], r), .036, hw, i++); }
 }
-/** 짧은 수염과 콧수염 다발. len 턱 밑 길이 */
+/** 눈썹: 뼈를 따라 바깥으로 눕는 짧은 털 다발 */
+function brows(B: Body) { for (const k of [1, -1]) for (let j = 0; j < 9; j++) { const t = j / 8, x = .011 + .029 * t, y = 1.6802 + .0062 * Math.sin(t * 2) - .0012 * t; card(B, [B.face(k * x, y - .0014 * (1 - t), -.0004), B.face(k * (x + .005), y + .0012 * (1 - t), .0009), B.face(k * (x + .0115), y + .0016 - .0034 * t, .0002)], .0052 * (1 - .5 * t), H, 140 + j + (k > 0 ? 10 : 0), .72); } }
+/** 뺨 옆에서 턱까지 겉을 따라 눕는 수염 세 층과 콧수염. len 턱 밑 길이 */
 function whisk(B: Body, len: number) {
-  let i = 80; for (let j = 0; j < 44; j++) { const q = (j / 43) * 2 - 1, a = q * 1.25, b = 2.2 - .62 * Math.abs(q) ** 2.2 + .16 * Math.abs(Math.sin(j * 12.9898) * 43758.5 % 1), p = B.sk(a, b, .003), m = B.sk(a, Math.min(2.62, b + .28), .009), l = len * (1 - .75 * q * q); card(B, [p, m, m.clone().add(V(-m.x * .15, -l * .6, .002)), m.clone().add(V(-m.x * .3, -l, -.004))], .026, H, i++, .7); }
-  for (const k of [1, -1]) for (let j = 0; j < 3; j++) card(B, [B.face(k * .002, 1.613 - j * .0015, .003), B.face(k * .016, 1.61 - j * .002, .0065), B.face(k * .028, 1.602 - j * .002, .005), B.face(k * .034, 1.59 - j * .004, .003)], .011, H, i++, .7);
+  let i = 80; const R = (n: number) => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
+  for (let n = 0; n < 3; n++) for (let j = 0; j < 27; j++) { const q = ((j + n * .33) / 26.7) * 2 - 1, r = R(i), a = q * 1.32, u = Math.abs(q), b = 2.19 - .24 * sm(.1, .3, u) - .44 * sm(.36, 1, u) + n * .17 + .07 * r, l = len * (.35 + .65 * n / 2) * (1 - .8 * u * u) * (.75 + .5 * r), P = [B.sk(a, b, .0006), B.sk(a * .98, b + .12, .0045), B.sk(a * .95, b + .26, .0065)], e = P[2]; card(B, [...P, V(e.x * .9, e.y - l * .55 - .004, e.z + .001), V(e.x * .74, e.y - l - .006, e.z - .004)], .02, H, i++, .72); }
+  for (const k of [1, -1]) for (let j = 0; j < 9; j++) { const t = j / 8, x = .0012 + .0235 * t, y = 1.6135 - .0042 * t, r = R(i); card(B, [B.face(k * x, y, 0), B.face(k * (x + .0035 + .002 * t), y - .0045, .0034), B.face(k * (x + .008 + .003 * t), y - .0085 - .005 * t - .001 * r, .0026)], .0085, H, i++, .72); }
 }
 
 /* ---------- 군주 ---------- */
 const RED: Mt = [0x7c2723, .62, .44, 0], WINE: Mt = [0x5e4a2c, .72, .5, 0], GLD: Mt = [0x96753c, .78, .44, 1], VELVET: Mt = [0x62161f, 0, .92, 2], FUR: Mt = [0x7a6c5c, 0, .98, 4];
 const PAL = new Map<Mt, Mt>([[PL.STEEL, RED], [PL.DARKST, WINE], [PL.GOLD, GLD], [PL.CLOTH, VELVET], [PL.MAIL, [0x34302e, .7, .5, 3]], [PL.CREST, [0x3c0e16, 0, .85, 6]]]);
-const LORD: Folk = { skin: 0xb08468, hair: 0x2a1c14, eye: 0x3c4436, top: 0, leg: 0, boot: 0, wide: 1.12, hero: true, extra: () => {},
+const LORD: Folk = { skin: 0xb08468, hair: 0x2a1c14, eye: 0x3c4436, top: 0, leg: 0, boot: 0, wide: 1.12, hero: { jaw: 1.14, nose: 0, hollow: .4, age: .35 }, extra: () => {},
   head: B => {
-    B.cap(short(.88, 1.5, 2.25), .012); hairs(B, 1.5, 1); whisk(B, .045);
+    B.cap(short(.88, 1.5, 2.25), .007); hairs(B, 1.5, 1, .55); brows(B); whisk(B, .02);
     // 왕관: 금테, 살 8개, 앞의 붉은 보석
     const o = V(0, 1.728, .012), up = V(0, 2.728, -.09), y = up.clone().sub(o).normalize(), z = V(0, 0, 1).addScaledVector(y, -y.z).normalize(), at = (a: number, r: number, h: number) => o.clone().addScaledVector(y, h).add(V(Math.sin(a) * r, 0, 0)).addScaledVector(z, Math.cos(a) * r * 1.2);
-    B.F.turn(o, up, [[-.012, .096], [-.013, .104], [.017, .1035], [.018, .095]], GOLD, H, { k: 1.2, seg: 48 }); for (const h of [-.012, .017]) B.F.tube(Array.from({ length: 20 }, (_, i) => at(i / 20 * PI * 2, .1035, h)), () => .0042, GOLD, H, 56, 8, true);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, h = i ? i % 2 ? .034 : .05 : .066; for (const f of [1, -1]) B.F.grid((u, v) => { const t = Math.sin(PI * Math.min(1, .5 + v * .5)) ** .8, th = a + (u - .5) * .56 * t; return at(th, .1 + .004 * v + f * .0022, .014 + v * h); }, 6, 8, false, GOLD, H, { out: V(Math.sin(a) * f, 0, Math.cos(a) * f) }); const p = at(a, .1045, .02 + h); B.F.ball([p.x, p.y, p.z], [.0068, .0068, .0068], GOLD, H, { seg: 14 }); }
-    for (let i = 0; i < 8; i++) { const p = at(i / 8 * PI * 2, .1055, .002); B.F.ball([p.x, p.y, p.z], i ? [.0055, .0055, .0055] : [.0105, .013, .0075], i && i % 2 ? [0x2a58c0, .1, .12, 7] : RUBY, H, { seg: 16 }); }
+    B.F.turn(o, up, [[-.012, .099], [-.013, .107], [.017, .1065], [.018, .098]], GOLD, H, { k: 1.2, seg: 48 }); for (const h of [-.012, .017]) B.F.tube(Array.from({ length: 20 }, (_, i) => at(i / 20 * PI * 2, .1065, h)), () => .0042, GOLD, H, 56, 8, true);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2, h = i ? i % 2 ? .034 : .05 : .066; for (const f of [1, -1]) B.F.grid((u, v) => { const t = Math.sin(PI * Math.min(1, .5 + v * .5)) ** .8, th = a + (u - .5) * .56 * t; return at(th, .103 + .004 * v + f * .0022, .014 + v * h); }, 6, 8, false, GOLD, H, { out: V(Math.sin(a) * f, 0, Math.cos(a) * f) }); const p = at(a, .1075, .02 + h); B.F.ball([p.x, p.y, p.z], [.0068, .0068, .0068], GOLD, H, { seg: 14 }); }
+    for (let i = 0; i < 8; i++) { const p = at(i / 8 * PI * 2, .1085, .002); B.F.ball([p.x, p.y, p.z], i ? [.0055, .0055, .0055] : [.0105, .013, .0075], i && i % 2 ? [0x2a58c0, .1, .12, 7] : RUBY, H, { seg: 16 }); }
   } };
 const cloak = (u: number, v: number, e = 0) => { const x = u * 2 - 1, a = x * (1.42 - .38 * v), R = .2 + .19 * v ** 1.1 + .02 * Math.sin(x * 10) * v + e; return V(Math.sin(a) * R * (1.2 + .1 * v), 1.83 - .015 * x * x - v * 1.6, -.02 - Math.cos(a) * R * (.8 + .16 * v) - .04 * v + .036 * Math.sin(x * 12.5 + .6) * sm(.08, .8, v)); };
 /** 군주 판금: 문장 앞천·망토는 해지지 않은 새 천(aQ 를 올려 둠) */
@@ -59,13 +63,13 @@ function lordPlate() {
   } });
   const M = g.attributes.aM, Q = g.attributes.aQ; for (let i = 0; i < M.count; i++) { const k = M.getZ(i); if (k < 1.5) M.setW(i, -1); if (k === 6 && M.getW(i) > 0 && Q.getY(i) < -.5) Q.setY(i, -.5 + (Q.getY(i) + .5) * .3); } return g;
 }
-function lordHead() { const B = new Body(LORD, .7); B.skull(); LORD.head(B); const g = B.fin(), s = 1.03; g.translate(0, -1.626, 0); g.scale(s, s, s); g.translate(0, 2.014, .006); g.computeVertexNormals(); return g; }
+function lordHead() { const B = new Body(LORD, .7); B.skull(); LORD.head(B); const g = B.fin(), s = 1.06; g.translate(0, -1.626, 0); g.scale(s, s, s); g.translate(0, 2.044, .012); g.computeVertexNormals(); return g; }
 
 /* ---------- 마법사 ---------- */
 const MK = 1.05, CREAM = 0xb4a88c, VIO: Mt = [0x34347e, 0, .95, 10], TRIM: Mt = [0x7e6438, .3, .6, 1];
-const MAGE: Folk = { skin: 0xb28e74, hair: 0x8a857c, eye: 0x4a5468, top: CREAM, leg: 0x4c4058, boot: 0x4a3226, wide: 1, hero: true, skirt: [CREAM, 1.54], follow: true,
+const MAGE: Folk = { skin: 0xb28e74, hair: 0x8a857c, eye: 0x4a5468, top: CREAM, leg: 0x4c4058, boot: 0x4a3226, wide: 1, hero: { jaw: 1.04, nose: 1, hollow: 1, age: 1 }, skirt: [CREAM, 1.54], follow: true,
   head: B => {
-    B.cap(short(.84, 1.5, 2.25), .012); hairs(B, 1.4, 1.35); whisk(B, .07);
+    B.cap(short(.84, 1.5, 2.25), .012); hairs(B, 1.4, 1.35); brows(B); whisk(B, .07);
     // 낡은 이마 고리와 보랏빛 보석
     B.F.tube(Array.from({ length: 20 }, (_, i) => { const a = i / 20 * PI * 2; return B.sk(a, 1.06 + .1 * (1 - Math.cos(a)) / 2, .017 - .013 * bell(Math.min(a, PI * 2 - a), 0, .6)); }), () => .0042, GOLD, H, 60, 8, true); const p = B.sk(0, 1.1, .006); B.F.ball([p.x, p.y, p.z], [.0085, .0125, .006], AMETH, H, { seg: 18 });
   },
@@ -89,7 +93,7 @@ const MAGE: Folk = { skin: 0xb28e74, hair: 0x8a857c, eye: 0x4a5468, top: CREAM, 
     const mw: W = p => { const t = .8 * sm(.12, .23, Math.abs(p.x)); return [['chest', 1 - t], [p.x > 0 ? 'uarmL' : 'uarmR', t]]; };
     const mant = (a: number, v: number, e: number) => { const c = Math.cos(a), si = Math.sin(a), t = v ** .8, rx = .078 + .185 * Math.sin(v * PI / 2) ** .9 + e, q = si * si, rz = (c > 0 ? .078 + .062 * t : .078 + .07 * t) + e, drop = (.012 + .2 * v ** 1.6 + .035 * v * c * c) * (1 - q) + (.004 + .17 * v ** 3.4) * q, y = 1.518 - drop, b = B.tor(a, Math.min(1.46, y), .012 + e), x = si * rx, z = c * rz - .004 + .006 * Math.sin(a * 12) * v; return V(Math.abs(b.x) > Math.abs(x) && y < 1.46 ? b.x : x, y, Math.abs(b.z) > Math.abs(z) && y < 1.47 ? b.z : z); };
     F.grid((u, v) => mant((u - .5) * PI * 2, v, .012), 64, 14, true, VIO, mw, { shade: (u, v) => .82 + .18 * Math.sin((u - .5) * PI * 24) * v }); F.grid((u, v) => mant((u - .5) * PI * 2, .9 + v * .1, .0155), 64, 3, true, TRIM, mw);
-    for (const f of [1, -1]) F.grid((u, v) => { const a = .5 + (PI * 2 - 1) * u, r = .076 + .03 * v + f * .002; return V(Math.sin(a) * r, 1.49 + v * (.03 + .05 * sm(.3, 1.6, Math.min(a, PI * 2 - a))), -.006 + Math.cos(a) * r); }, 36, 6, false, f > 0 ? VIO : TRIM, CH);
+    for (const f of [1, -1]) F.grid((u, v) => { const a = .5 + (PI * 2 - 1) * u, r = .076 + .03 * v + f * .002; return V(Math.sin(a) * r, 1.49 + v * (.022 + .018 * sm(.3, 1.6, Math.min(a, PI * 2 - a))), -.006 + Math.cos(a) * r); }, 36, 6, false, f > 0 ? VIO : TRIM, CH);
     { const p = mant(0, .3, .018); F.ball([0, p.y - .01, p.z + .004], [.021, .025, .01], GOLD, CH, { seg: 20 }); F.ball([0, p.y - .01, p.z + .012], [.0115, .0145, .007], AMETH, CH, { seg: 16 }); }
   } };
 

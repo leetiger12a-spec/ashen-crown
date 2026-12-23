@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Forge, GRIP, PALM, rigOf, sm, bell, type KBONES, type Mt, type W } from './knight3d.ts';
 import { chain, NOISE, BUMP } from './see3d.ts';
+import { faceH, headMesh, skH, type FaceK } from './face3d.ts';
 import type { HeroTint } from './tint3d.ts';
 
 type V3 = [number, number, number];
@@ -20,15 +21,13 @@ const cl = (c: number): Mt => [c, 0, .92, 1], le = (c: number): Mt => [c, 0, .68
 export interface Folk {
   skin: number; hair: number; eye: number; top: number; leg: number; boot: number;
   fem?: boolean; wide?: number; belly?: number; arm?: number;   // wide 몸 굵기, belly 배, arm 팔 굵기
-  hero?: boolean;   // 주인공 얼굴: 곧고 가는 코, 또렷한 눈, 갸름한 얼굴
+  hero?: FaceK;   // 주인공 얼굴: 한 덩어리로 조각한 실사 머리(face3d)
   follow?: boolean;   // 긴 옷자락이 다리를 따라감(robeW). 속다리를 가늘게
   sleeve?: 'long' | 'roll'; skirt?: [color: number, flare: number];
   head: (B: Body) => void; extra: (B: Body) => void;
 }
 const HC = V(0, 1.662, .018), HR = V(.077, .116, .096);
-const headF = (d: THREE.Vector3, fem: boolean) => { const ax = Math.abs(d.x); return 1 + (fem ? .02 : .045) * bell(d.y, .3, .13) * sm(.55, .9, d.z) - .085 * bell(ax, .4, .16) * bell(d.y, .1, .13) * sm(.5, .85, d.z) + .045 * bell(ax, .6, .17) * bell(d.y, -.14, .16) * sm(.25, .7, d.z) - (fem ? .15 : .09) * sm(-.3, -.85, d.y) * sm(.1, .5, ax) + (fem ? .03 : .06) * bell(d.y, -.86, .14) * sm(.2, .6, d.z) - .1 * sm(-.35, -.95, d.y) * sm(.2, -.4, d.z) + .07 * sm(.1, .8, -d.z) * sm(-.5, .3, d.y) - .075 * sm(.55, 1, d.y); },
-  /** 실사 얼굴 골격: 튀어나온 눈썹뼈, 깊은 눈자리, 높은 광대, 꺼진 볼, 각진 턱 */
-  heroF = (d: THREE.Vector3) => { const ax = Math.abs(d.x), fr = sm(.4, .8, d.z); return headF(d, false) + .035 * bell(d.y, .235, .07) * bell(ax, .3, .3) * fr - .05 * bell(ax, .4, .14) * bell(d.y, .1, .08) * fr + .03 * bell(ax, .66, .1) * bell(d.y, -.06, .09) * sm(.3, .7, d.z) - .055 * bell(ax, .56, .13) * bell(d.y, -.4, .15) * sm(.3, .7, d.z) + .075 * bell(ax, .5, .16) * bell(d.y, -.74, .12) * sm(-.1, .4, d.z) + .03 * bell(ax, 0, .2) * bell(d.y, -.84, .1) * fr; };
+const headF = (d: THREE.Vector3, fem: boolean) => { const ax = Math.abs(d.x); return 1 + (fem ? .02 : .045) * bell(d.y, .3, .13) * sm(.55, .9, d.z) - .085 * bell(ax, .4, .16) * bell(d.y, .1, .13) * sm(.5, .85, d.z) + .045 * bell(ax, .6, .17) * bell(d.y, -.14, .16) * sm(.25, .7, d.z) - (fem ? .15 : .09) * sm(-.3, -.85, d.y) * sm(.1, .5, ax) + (fem ? .03 : .06) * bell(d.y, -.86, .14) * sm(.2, .6, d.z) - .1 * sm(-.35, -.95, d.y) * sm(.2, -.4, d.z) + .07 * sm(.1, .8, -d.z) * sm(-.5, .3, d.y) - .075 * sm(.55, 1, d.y); };
 
 export class Body {
   F: Forge; d: number; s: Folk; w: number; b: number;
@@ -43,11 +42,11 @@ export class Body {
     const p = 2.4, n = (Math.abs(si) ** p + Math.abs(c) ** p) ** (-1 / p); return V(si * n * (x + e) + si * this.b * .03 * bell(y, 1.08, .14), y, c * n * (z + e) + fr * (c > 0 ? 1 : -1) + .008 - .014 * top);
   }
   tw: W = p => { const c = sm(1.14, 1.3, p.y), h = 1 - sm(1.0, 1.14, p.y); return [['chest', c], ['hips', h], ['spine', Math.max(0, 1 - c - h)]]; };
-  hf(d: THREE.Vector3) { return this.s.hero ? heroF(d) : headF(d, !!this.s.fem); }
+  hf(d: THREE.Vector3) { return headF(d, !!this.s.fem); }
   /** 얼굴 겉 한 점(앞쪽): x·y 에서의 z, e 띄움 */
-  face(x: number, y: number, e = 0) { let dx = x / HR.x, dy = (y - HC.y) / HR.y, dz = 0, k = 1; for (let i = 0; i < 7; i++) { dz = Math.sqrt(Math.max(.0001, 1 - dx * dx - dy * dy)); k = this.hf(V(dx, dy, dz)); dx = x / HR.x / k; dy = (y - HC.y) / HR.y / k; } return V(x, y, HC.z + dz * k * HR.z + e); }
+  face(x: number, y: number, e = 0) { if (this.s.hero) return faceH(x, y, e, this.s.hero); let dx = x / HR.x, dy = (y - HC.y) / HR.y, dz = 0, k = 1; for (let i = 0; i < 7; i++) { dz = Math.sqrt(Math.max(.0001, 1 - dx * dx - dy * dy)); k = this.hf(V(dx, dy, dz)); dx = x / HR.x / k; dy = (y - HC.y) / HR.y / k; } return V(x, y, HC.z + dz * k * HR.z + e); }
   /** 머리 겉: a 둘레(0 앞), b 정수리에서 내려온 각, e 띄움 */
-  sk(a: number, b: number, e = 0) { const d = V(Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)), k = this.hf(d); return V(HC.x + d.x * (HR.x * k + e), HC.y + d.y * (HR.y * k + e), HC.z + d.z * (HR.z * k + e)); }
+  sk(a: number, b: number, e = 0) { if (this.s.hero) return skH(a, b, e, this.s.hero); const d = V(Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)), k = this.hf(d); return V(HC.x + d.x * (HR.x * k + e), HC.y + d.y * (HR.y * k + e), HC.z + d.z * (HR.z * k + e)); }
   hairM(rough = .6): Mt { return [this.s.hair, 0, rough, 4]; }
   /** 머리카락 덮개: lim(a) 까지 내려옴 */
   cap(lim: (a: number) => number, th = .014, m = this.hairM(), n = 9) { this.F.grid((u, v) => { const a = (u - .5) * PI * 2, b = v * lim(a); return this.sk(a, b, th * (1 - v ** 7) * (1 + (this.s.hero ? .05 : .25) * Math.sin(a * n + v * 3)) - .003 * v ** 7); }, 54, 20, true, m, H, { q: (u, v) => [u * 9, v], shade: (_u, v) => .8 + .2 * v }); }
@@ -60,25 +59,26 @@ export class Body {
     const { F, s, w } = this, SK: Mt = [s.skin, 0, .56, 0], dark = new THREE.Color(s.skin).multiplyScalar(.55).getHex(), red = new THREE.Color(s.skin).lerp(new THREE.Color(0xa83a30), .55).getHex(), f = !!s.fem;
     // 목과 머리
     F.tube([V(0, 1.45, -.012), V(0, 1.53, -.004), V(0, 1.6, .006)], u => (f ? .046 : .056) * (w > 1.1 ? 1.08 : 1) + .012 * (1 - u) ** 2, SK, p => { const t = sm(1.48, 1.58, p.y); return [['head', t], ['chest', 1 - t]]; }, 9, 20);
-    F.grid((u, v) => this.sk((u - .5) * PI * 2, v * PI), 60, 44, true, SK, H); this.tint(red, p => p.z > .06 ? .42 * bell(Math.abs(p.x), .042, .018) * bell(p.y, 1.632, .02) : 0); this.tint(dark, p => .4 * bell(Math.abs(p.x), .031, .015) * bell(p.y, 1.676, .011) * sm(.06, .09, p.z)); if (s.hero) { this.tint(dark, p => .34 * bell(Math.abs(p.x), .05, .013) * bell(p.y, 1.622, .022) * sm(.03, .07, p.z) + .3 * bell(Math.abs(p.x), .031, .016) * bell(p.y, 1.66, .006) * sm(.06, .09, p.z)); this.tint(s.hair, p => .55 * sm(1.612, 1.59, p.y) * sm(-.02, .03, p.z) * sm(1.53, 1.555, p.y)); }
+    if (s.hero) { headMesh(F, s, s.hero); return; }
+    F.grid((u, v) => this.sk((u - .5) * PI * 2, v * PI), 60, 44, true, SK, H); this.tint(red, p => p.z > .06 ? .42 * bell(Math.abs(p.x), .042, .018) * bell(p.y, 1.632, .02) : 0); this.tint(dark, p => .4 * bell(Math.abs(p.x), .031, .015) * bell(p.y, 1.676, .011) * sm(.06, .09, p.z));
     // 코, 콧방울, 콧구멍
-    { const n = s.hero ? .86 : f ? .85 : 1.08, g = (y: number, o: number) => this.face(0, y, o * n); F.tube([g(1.69, -.0085), g(1.672, -.001), g(1.652, .0085), g(1.637, .0145), g(1.627, .008), g(1.624, -.004)], u => (.0085 + .0052 * sm(.3, .72, u)) * (s.hero ? .8 : f ? .88 : 1.1), SK, H, 20, 16); this.tint(red, p => .3 * sm(1.65, 1.63, p.y)); }
+    { const n = f ? .85 : 1.08, g = (y: number, o: number) => this.face(0, y, o * n); F.tube([g(1.69, -.0085), g(1.672, -.001), g(1.652, .0085), g(1.637, .0145), g(1.627, .008), g(1.624, -.004)], u => (.0085 + .0052 * sm(.3, .72, u)) * (f ? .88 : 1.1), SK, H, 20, 16); this.tint(red, p => .3 * sm(1.65, 1.63, p.y)); }
     for (const k of [1, -1]) {
-      { const m = s.hero ? .84 : 1, p = this.face(k * .0112 * m, 1.632, -.001 - (1 - m) * .006); F.ball([p.x, p.y, p.z], [.0078 * m, .0072 * m, .0105 * m], SK, H, { seg: 18 }); const q = this.face(k * .0075 * m, 1.6245 + (1 - m) * .004, .0075 * m * m); F.ball([q.x, q.y, q.z], [.0036 * m, .002, .0036 * m], VOID, H, { seg: 12 }); }
+      { const p = this.face(k * .0112, 1.632, -.001); F.ball([p.x, p.y, p.z], [.0078, .0072, .0105], SK, H, { seg: 18 }); const q = this.face(k * .0075, 1.6245, .0075); F.ball([q.x, q.y, q.z], [.0036, .002, .0036], VOID, H, { seg: 12 }); }
       // 눈: 흰자, 눈동자, 위아래 눈꺼풀, 눈썹
-      const h = !!s.hero, z = h ? .84 : 1, e = this.face(k * (h ? .0305 : .031), 1.674, h ? -.0072 : -.0065); F.ball([e.x, e.y, e.z], [.0142 * z, .0098 * z, .0118 * z], [h ? 0xa89c90 : 0xe4dcd0, 0, .18, 7], H, { seg: 28 }); F.ball([e.x - k * .0008, e.y, e.z + (h ? .0078 : .0062) * z], [.0066 * z, .0068 * z, .0066 * z], [s.eye, 0, .15, 7], H, { seg: 24 }); F.ball([e.x - k * .0008, e.y, e.z + (h ? .0112 : .0093) * z], [.0034 * z, .0036 * z, .0038 * z], [0x080606, 0, .1, 7], H, { seg: 18 });
-      const lid = (y: number, t: number) => Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - .5) * 2; return V(e.x + a * .0165 * z, e.y + y * z * (1 - a * a) + a * k * .0012, e.z + .0108 * z * Math.sqrt(1 - .72 * a * a) + t); }); F.tube(lid(h ? .0084 : .0074, .0012), u => (h ? .0034 : .0036) * Math.sin(PI * Math.min(.95, .1 + u * .8)) ** .4, SK, H, 14, 10); this.tint(dark, () => h ? .6 : .35); F.tube(lid(h ? .0056 : .0045, h ? .0036 : .0034), () => h ? .0011 : .0013, [f ? 0x1c100c : 0x3a261c, 0, .7, 5], H, 14, 7); F.tube(lid(-.0082, 0), () => h ? .0019 : .0026, SK, H, 14, 9); this.tint(dark, () => h ? .5 : .18);
-      F.tube([0, .33, .66, 1].map(t => this.face(k * ((h ? .013 : .0115) + .037 * t), (h ? 1.689 : 1.6925) + (h ? .0035 : .0065) * Math.sin(t * 2.2) - .004 * t, h ? .0008 : .002)), u => (f ? .0026 : .0044) * (1 - .55 * u) * sm(0, .12, u + .06), s.hero ? [new THREE.Color(s.hair).multiplyScalar(.42).getHex(), 0, .8, 4] : this.hairM(.8), H, 14, 9, false, .7);
+      const e = this.face(k * .031, 1.674, -.0065); F.ball([e.x, e.y, e.z], [.0142, .0098, .0118], [0xe4dcd0, 0, .18, 7], H, { seg: 28 }); F.ball([e.x - k * .0008, e.y, e.z + .0062], [.0066, .0068, .0066], [s.eye, 0, .15, 7], H, { seg: 24 }); F.ball([e.x - k * .0008, e.y, e.z + .0093], [.0034, .0036, .0038], [0x080606, 0, .1, 7], H, { seg: 18 });
+      const lid = (y: number, t: number) => Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - .5) * 2; return V(e.x + a * .0165, e.y + y * (1 - a * a) + a * k * .0012, e.z + .0108 * Math.sqrt(1 - .72 * a * a) + t); }); F.tube(lid(.0074, .0012), u => .0036 * Math.sin(PI * Math.min(.95, .1 + u * .8)) ** .4, SK, H, 14, 10); this.tint(dark, () => .35); F.tube(lid(.0045, .0034), () => .0013, [f ? 0x1c100c : 0x3a261c, 0, .7, 5], H, 14, 7); F.tube(lid(-.0082, 0), () => .0026, SK, H, 14, 9); this.tint(dark, () => .18);
+      F.tube([0, .33, .66, 1].map(t => this.face(k * (.0115 + .037 * t), 1.6925 + .0065 * Math.sin(t * 2.2) - .004 * t, .002)), u => (f ? .0026 : .0044) * (1 - .55 * u) * sm(0, .12, u + .06), this.hairM(.8), H, 14, 9, false, .7);
       // 귀
       F.ball([k * .079, 1.655, .008], [.0085, .029, .018], SK, H, { seg: 24, rot: [-.18, k * .35, k * -.12], f: d => 1 - .32 * bell(d.y, .05, .4) * bell(d.z, .1, .5) * sm(.2, .8, d.x * k) }); this.tint(red, p => .35 * bell(p.y, 1.66, .02));
     }
     // 입술
-    { const lp = (t: number, y: number, o: number) => this.face((t - .5) * (f ? .042 : .049), y, o), M: Mt = [new THREE.Color(s.skin).lerp(new THREE.Color(f ? 0xb04038 : 0x984438), s.hero ? .22 : f ? .62 : .42).getHex(), 0, s.hero ? .62 : .42, 0]; F.tube([lp(0, 1.5945, -.002), lp(.28, 1.5985, .0015), lp(.5, 1.5975, .0025), lp(.72, 1.5985, .0015), lp(1, 1.5945, -.002)], u => (s.hero ? .0032 : .0042) * Math.sin(PI * Math.min(.97, .03 + u * .94)) ** .6, M, H, 20, 10); F.tube([lp(.06, 1.5925, -.001), lp(.5, 1.5885, .0025), lp(.94, 1.5925, -.001)], u => (s.hero ? .0041 : f ? .0058 : .005) * Math.sin(PI * Math.min(.97, .03 + u * .94)) ** .6, M, H, 20, 10); F.tube([lp(-.04, 1.5962, 0), lp(.5, 1.5936, .0058), lp(1.04, 1.5962, 0)], () => .0009, VOID, H, 14, 6); }
+    { const lp = (t: number, y: number, o: number) => this.face((t - .5) * (f ? .042 : .049), y, o), M: Mt = [new THREE.Color(s.skin).lerp(new THREE.Color(f ? 0xb04038 : 0x984438), f ? .62 : .42).getHex(), 0, .42, 0]; F.tube([lp(0, 1.5945, -.002), lp(.28, 1.5985, .0015), lp(.5, 1.5975, .0025), lp(.72, 1.5985, .0015), lp(1, 1.5945, -.002)], u => .0042 * Math.sin(PI * Math.min(.97, .03 + u * .94)) ** .6, M, H, 20, 10); F.tube([lp(.06, 1.5925, -.001), lp(.5, 1.5885, .0025), lp(.94, 1.5925, -.001)], u => (f ? .0058 : .005) * Math.sin(PI * Math.min(.97, .03 + u * .94)) ** .6, M, H, 20, 10); F.tube([lp(-.04, 1.5962, 0), lp(.5, 1.5936, .0058), lp(1.04, 1.5962, 0)], () => .0009, VOID, H, 14, 6); }
   }
   /** 머리는 조금 넓고 크게, 목은 짧게(머리 뼈 3번에 묶인 만큼)로 마무리 */
   fin() {
     const g = this.F.done(), P = g.attributes.position, I = g.attributes.skinIndex, X = g.attributes.skinWeight;
-    for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === 3) k += X.getComponent(i, j); if (k) P.setXYZ(i, P.getX(i) * (1 + (this.s.hero ? .11 : .17) * k), P.getY(i) + k * (.045 * (P.getY(i) - 1.53) - .042), P.getZ(i) * (1 + .11 * k)); }
+    for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === 3) k += X.getComponent(i, j); if (k) P.setXYZ(i, P.getX(i) * (1 + (this.s.hero ? .03 : .17) * k), P.getY(i) + k * (.045 * (P.getY(i) - 1.53) - .042), P.getZ(i) * (1 + (this.s.hero ? .03 : .11) * k)); }
     return g;
   }
   build() {
@@ -151,7 +151,7 @@ export const lock = (B: Body, P: V3[], w: number, hw: W = H, i = 0) => { B.F.tub
 /** 긴 옷자락이 다리를 따라가는 몫(follow): 앞섶·금띠·망토가 모두 같은 값을 써서 서로 뚫지 않음. 좌우 다리 사이는 매끄럽게 이음 */
 export const robeW = (p: THREE.Vector3): [string, number][] => { const t = (.55 + .35 * sm(.62, .34, p.y)) * sm(1.0, .7, p.y), q = sm(-.17, .17, p.x), lo = .85 * sm(.6, .2, p.y); const r = ([['hips', 1 - t], ['thighL', t * q * (1 - lo)], ['thighR', t * (1 - q) * (1 - lo)], ['shinL', t * lo * q], ['shinR', t * lo * (1 - q)]] as [string, number][]).sort((a, b) => b[1] - a[1]).slice(0, 4), s = r.reduce((a, b) => a + b[1], 0); return r.map(([n, w]) => [n, w / s]); };
 /** 가는 머리카락 다발 한 장(실사 주인공): 얇은 띠를 재질에서 가닥가닥 끊어 그림(kind 11). P 길, w 폭, i 다발마다 다른 무늬 */
-export const card = (B: Body, P: THREE.Vector3[], w: number, hw: W, i: number, th = .5) => { const c = new THREE.CatmullRomCurve3(P), n = Math.max(4, P.length * 2 + 1), F = B.F, d0 = F.dens; F.dens = 1;
+export const card = (B: Body, P: THREE.Vector3[], w: number, hw: W, i: number, th = .5) => { const c = new THREE.CatmullRomCurve3(P), n = Math.max(4, P.length + 2), F = B.F, d0 = F.dens; F.dens = 1;
   F.grid((u, v) => { const p = c.getPoint(v), t = c.getTangent(v), o = V(p.x, .0, p.z - .01).normalize(); if (p.y > 1.74) o.lerp(V(0, 1, 0), sm(1.74, 1.79, p.y)).normalize(); const s = t.clone().cross(o).normalize(), q = u * 2 - 1; return p.addScaledVector(s, q * w * .5 * (1 - .75 * v ** 4) * (th > .6 ? .12 + .88 * sm(0, .3, v) : 1)).addScaledVector(o, w * .16 * (1 - q * q)); }, 2, n, false, [B.s.hair, 0, th, 11], hw, { q: (u, v) => [i + .02 + u * .96, v], out: V(P[0].x + P[1].x, .3, P[0].z + P[1].z).normalize(), shade: () => .8 + .4 * ((i * .618) % 1) }); F.dens = d0; };
 export const HW: W = p => { const t = sm(1.4, 1.58, p.y); return [['head', t], ['chest', 1 - t]]; };
 
@@ -244,6 +244,6 @@ export function folkSkin(m: THREE.MeshStandardMaterial, time: { value: number },
     else if (k > 8.5 && k < 10.) { float h = n3(p * vec3(150., 60., 150.)); c *= .4 + h * .85 + a * .2; gH = (h - .5) * .006 * fm; }
     diffuseColor.rgb *= c; }`.replace('uPt2()', 'p.y * 90.'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRo, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vec3(.05, .055, .06) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vec3(.05, .055, .06) * (vM.z < .5 ? .15 : 1.) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');
   });
 }
