@@ -16,6 +16,7 @@ const join = (b: Uint8Array, at: number, n: number, w: number) => { const o = ne
 export function pack(g: Geo): Uint8Array {
   const A = g.attributes, n = A.position.count, f = (k: string) => A[k].array as Float32Array, ix = g.index!.array, cl = (x: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(x))), pal: number[][] = [], pk = new Map<string, number>(), mi = new Uint8Array(n * 2), M = f('aM');
   for (let i = 0; i < n; i++) { const r = [M[i * 4], M[i * 4 + 1], M[i * 4 + 2]].map(x => +x.toFixed(3)), k = r.join(); let q = pk.get(k); if (q === undefined) { q = pal.length; pk.set(k, q); pal.push(r); } mi[i * 2] = q; mi[i * 2 + 1] = cl(M[i * 4 + 3] / SW * 255, 0, 255); }
+  if (pal.length > 256) throw new Error(`재질 묶음 ${pal.length} > 256`);
   const N = f('normal'), W = f('skinWeight'), sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { let s = 0; for (let k = 1; k < 4; k++) s += sw[i * 4 + k] = cl(W[i * 4 + k] * 255, 0, 255); sw[i * 4] = Math.max(0, 255 - s); }
   const vi: number[] = []; let p = 0; for (let i = 0; i < ix.length; i++) { let z = ix[i] - p; p = ix[i]; z = z < 0 ? -z * 2 - 1 : z * 2; while (z > 127) { vi.push(z & 127 | 128); z >>>= 7; } vi.push(z); }
   const parts = [planes(Int16Array.from(f('position'), x => cl(x * PQ, -32767, 32767)), 3), split(Uint8Array.from(N, x => cl(x * 127 + 128, 1, 255)), 3), split(Uint8Array.from(f('aC'), x => cl(Math.sqrt(Math.max(0, x)) * 220, 0, 255)), 3), split(mi, 2), planes(Int16Array.from(f('aQ'), x => cl(x * QQ, -32767, 32767)), 2), split(Uint8Array.from(A.skinIndex.array as Uint16Array), 4), split(sw, 4)];
@@ -34,7 +35,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
   const I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let p = 0; for (let i = 0; i < ni; i++) { let z2 = 0, s = 0, c; do { c = b[at++]; z2 |= (c & 127) << s; s += 7; } while (c & 128); p += z2 & 1 ? -((z2 + 1) >>> 1) : z2 >>> 1; I[i] = p; } g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
