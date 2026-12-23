@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { chain, seeThru } from './see3d.ts';
 import { decoSkin } from './deco3d.ts';
 import { bandOf } from './bands.ts';
+import { VIEW } from './view3d.ts';
 import { LAND } from './lands.ts';
 import { LEAFCUT, oakGeo, pineGeo, TREE_HUE } from './treegeo3d.ts';
 
 /** 사진판 틀(m): w 너비, below·above 발치 아래·위(화면 위쪽 방향). push: 판을 카메라 쪽으로 당기는 거리 */
 export const TREE_CARD = { w: 3.9, below: .95, above: 3.45, push: .25, views: 4, px: 512, pitch: Math.PI / 4 };
 /** 한 번에 그리는 정밀한 나무(near)·가벼운 나무(mid) 수와 거리. 낮은 화질은 가벼운 것 몇 그루만 */
-export const TREE_LOD = { near: 22, nearR: 11, mid: 120, midR: 24, low: 26, lowR: 12, shadow: 70, shadowR: 15 };
+export const TREE_LOD = { near: 10, nearR: 8, mid: 60, midR: 17, low: 26, lowR: 12, shadow: 40, shadowR: 14 };
 export type TreeKind = 'oak' | 'pine'; const GEO = { oak: oakGeo, pine: pineGeo }, SEEDS = [3, 11, 27];
 
 /** 같은 모양을 네 방향에서 찍은 2x2 그림(값은 선형) */
@@ -61,7 +62,7 @@ export const shadowOnly = () => new THREE.MeshBasicMaterial({ colorWrite: false,
 interface Tree { x: number; z: number; kind: TreeKind; v: number; view: number; turn: THREE.Matrix4; flat: THREE.Matrix4; col: THREE.Color }
 type Lod = 'hi' | 'lo' | 'sh' | 'card';
 export class Trees3D {
-  private band = new Map<number, { trees: Tree[]; im: Map<string, THREE.InstancedMesh> }>(); private x = 1e9; private y = 1e9; low = false;
+  private band = new Map<number, { trees: Tree[]; im: Map<string, THREE.InstancedMesh> }>(); private x = 1e9; private y = 1e9; private ver = -1; low = false;
   constructor(sc: THREE.Object3D, of: Record<TreeKind, THREE.Matrix4[]>, tex: (k: TreeKind) => THREE.Texture, zoneOf: (x: number, z: number) => number) {
     /* 숲이 서로 가려 새까매지지 않게 그림자는 받지 않음(속 어두움은 잎 색에 있음) */ const mat = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), sm = shadowOnly(); leafSkin(mat); seeThru(mat, -.2);
     for (const kind of ['oak', 'pine'] as const) { const L = of[kind]; if (!L.length) continue; const turn = treeMatrices(L, true), flat = treeMatrices(L, false), T = tex(kind);
@@ -75,8 +76,8 @@ export class Trees3D {
   setLow(l: boolean) { if (l !== this.low) { this.low = l; this.x = 1e9; } }
   /** 2 m 넘게 움직였을 때만: 가까운 순서로 정밀·가벼움·사진판을 나눔 */
   update(px: number, py: number) {
-    if (Math.hypot(px - this.x, py - this.y) <= 2) return; this.x = px; this.y = py; const B = this.band.get(bandOf(py)); if (!B) return; const Q = TREE_LOD; for (const im of B.im.values()) im.count = 0;
-    const L = B.trees.map(t => ({ t, d: Math.hypot(t.x - px, t.z - py) })).sort((a, b) => a.d - b.d), add = (t: Tree, l: Lod) => { const im = B.im.get(t.kind + l + (l === 'card' ? '' : t.v))!, i = im.count++; im.setMatrixAt(i, l === 'card' ? t.flat : t.turn); im.setColorAt(i, t.col); if (l === 'card') (im.geometry.attributes.aView as THREE.InstancedBufferAttribute).setX(i, t.view); };
+    if (Math.hypot(px - this.x, py - this.y) <= 2 && this.ver === VIEW.ver) return; this.ver = VIEW.ver; this.x = px; this.y = py; const B = this.band.get(bandOf(py)); if (!B) return; const Q = TREE_LOD; for (const im of B.im.values()) im.count = 0;
+    const L = B.trees.filter(t => VIEW.sees(t.x - px, t.z - py, 2.6)).map(t => ({ t, d: Math.hypot(t.x - px, t.z - py) })).sort((a, b) => a.d - b.d), add = (t: Tree, l: Lod) => { const im = B.im.get(t.kind + l + (l === 'card' ? '' : t.v))!, i = im.count++; im.setMatrixAt(i, l === 'card' ? t.flat : t.turn); im.setColorAt(i, t.col); if (l === 'card') (im.geometry.attributes.aView as THREE.InstancedBufferAttribute).setX(i, t.view); };
     L.forEach(({ t, d }, i) => { if (i < Q.shadow && d < Q.shadowR) add(t, 'sh');   /* 그림자는 해 둘레 14 m 안만 */ if (this.low) add(t, i < Q.low && d < Q.lowR ? 'lo' : 'card'); else if (i < Q.near && d < Q.nearR) add(t, 'hi'); else add(t, i < Q.mid && d < Q.midR ? 'lo' : 'card'); });
     for (const im of B.im.values()) { im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; const a = im.geometry.attributes.aView as THREE.InstancedBufferAttribute | undefined; if (a) a.needsUpdate = true; }
   }
