@@ -1,7 +1,7 @@
 // 변환 모델의 뼈 묶음 바로잡기(동작 전체 점검 2026-12-23). 자동 뼈대(rig3d.py)는 가까운 뼈에 묶어서
 //  - 흑기사: 늘어뜨린 칼의 끝쪽 절반이 오른발에 묶여 움직일 때 칼이 꺾임 → 칼 줄기 위의 다리 정점을 오른손으로
 //  - 마법사: 손 옆 치마가 손에 묶여 손을 들면 치마가 막처럼 딸려 올라감 → 손에서 먼 치마는 엉덩이·허벅지로, 다리에서 뜬 치마는 엉덩이에 섞음
-// 받은 직후 한 번만(원본 GLB 는 그대로).
+// 받은 직후 한 번만(원본 GLB 는 그대로). 뼈를 다시 심은 몸(userData.clean, tools/art/k3d/relod.ts)은 고칠 것이 없어 건너뜀.
 import * as THREE from 'three';
 
 const segDist = (p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) => { const ab = b.clone().sub(a), t = Math.min(1, Math.max(0, p.clone().sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()))); return p.distanceTo(ab.multiplyScalar(t).add(a)); };
@@ -68,5 +68,5 @@ export function fixRobe(m: THREE.SkinnedMesh): number {
 const FIX: Record<string, (m: THREE.SkinnedMesh) => number> = { dknight: fixBlade, mage: fixRobe };
 /** 모델 이름별 바로잡기. 반환: 고친 정점 수(시험용) */
 export function skinFix(id: string, root: THREE.Object3D): number {
-  const f = FIX[id]; let n = 0; if (f) root.traverse(o => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.geometry.attributes.position.count > 500) n += f(m); }); return n;
+  const f = FIX[id]; let n = 0; if (f) root.traverse(o => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.clean && m.geometry.attributes.position.count > 500) n += f(m); }); return n;
 }
