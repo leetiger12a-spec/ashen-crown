@@ -23,7 +23,7 @@ import { weatherNow } from '../data/weather';
 import { Deco3D, decoSkin, DECO_R } from './deco3d';
 import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
-import { ashlar, courses, pillarGeo, wallGeo, WALL_R } from './wall3d';
+import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, cells, a3d, holdStill, type StillId } from './assets3d';
@@ -90,7 +90,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 113;
+const V3D = 114;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -142,7 +142,7 @@ export class Scene3D {
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
   private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); private heroId = HERO; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
   private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
-  private deco!: Deco3D; private wx!: Weather3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
+  private deco!: Deco3D; private wx!: Weather3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 2.1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
   private mglow: Src[] = [0, 1, 2].map(() => ({ x: 0, y: 0, h: 1.2, c: 0, r: 3, a: 0, night: false, flick: 0 }));
   private pglow: Src[] = [0, 1].map(() => ({ x: 0, y: 0, h: 1, c: 0, r: 4, a: 0, night: false, flick: 0 }));   // 투사체 불빛(불덩이·번개·얼음·적 투사체, 가까운 2개)
@@ -269,6 +269,10 @@ export class Scene3D {
       const geos = new Map<string, THREE.BufferGeometry>();
       for (const [k, l] of by) { const [h, v, band] = k.split('|'), gk = h + v; let g = geos.get(gk); if (!g) geos.set(gk, g = wallGeo(+h, ruin, +v + 1)); const im = new THREE.InstancedMesh(g, mat, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.userData.band = +band; im.name = 'clad'; this.wallNear.add('wall', im, l.length); im.count = 0; this.sc.add(im); }
     };
+    { const K = kerbSpots(map, W, H, Tl.WA, [Tl.DF, Tl.ST]), geo = [1, 2].map(kerbGeo), by = new Map<string, THREE.Matrix4[]>();
+      for (const k of K) { const id = `${k.dark ? 1 : 0}|${Math.floor(hash(Math.floor(k.x * 2), Math.floor(k.y * 2), 81) * 2)}|${bandOf(k.y)}`, l = by.get(id) ?? []; by.set(id, l); l.push(m4(k.x, 0, k.y, 1, 1, k.ry)); }
+      const mats = [0x9a948a, 0x5c5666].map(c => ashlar(new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: .9 }), .5));
+      for (const [id, l] of by) { const [d, v, b] = id.split('|').map(Number), im = new THREE.InstancedMesh(geo[v], mats[d], l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.userData.band = b; im.name = 'clad'; this.wallNear.add('kerb', im, l.length); im.count = 0; this.sc.add(im); } }
     clad(walls, 0x9a9388, 0, .35); clad(ruins, 0x7d766c, 2, .8); clad(dwalls, 0x4c4558, 1, 0);
     { const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8a8478, vertexColors: true, roughness: 1 }), .5)), by = new Map<string, THREE.Matrix4[]>();
       for (const m of pillars) { m.decompose(p0, q0, s0); const whole = s0.y > 2.6, h = whole ? 2.7 : Math.round(s0.y / .45) * .45, k = h.toFixed(2) + '|' + (whole ? 1 : 0), l = by.get(k) ?? []; by.set(k, l); l.push(new THREE.Matrix4().compose(p0, q0, s0.setY(1))); }

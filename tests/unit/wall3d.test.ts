@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { courses, pillarGeo, wallGeo } from '../../src/render3d/wall3d.ts';
+import { courses, kerbGeo, kerbSpots, pillarGeo, wallGeo } from '../../src/render3d/wall3d.ts';
 import { Near3D } from '../../src/render3d/near3d.ts';
 
 const chk = (g: THREE.BufferGeometry, h: number, max: number, r: number) => {
@@ -16,4 +16,7 @@ test('돌기둥: 부러진 것·온전한 것', () => { for (const h of [.9, 1.3
 test('가까운 것만 그림', () => {
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 3); [10, 20, 60].forEach((x, i) => im.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, 40))); im.userData.band = 0;
   const n = new Near3D(15); n.add('t', im, 3); n.update(12, 40); assert.equal(im.count, 2); n.update(60, 40); assert.equal(im.count, 1); assert.equal(im.instanceMatrix.array[12], 60); n.setFar(100); n.update(60, 40); assert.equal(im.count, 3);
+});
+test('물길 돌 턱: 돌바닥에 닿은 물 가장자리에만', () => {
+  const m = new Uint8Array(25).fill(12); m[12] = 2; m[13] = 0; const K = kerbSpots(m, 5, 5, 2, [12, 4]); assert.equal(K.length, 3); assert.ok(K.every(k => k.dark)); const g = kerbGeo(1); g.computeBoundingBox(); assert.ok(g.boundingBox!.max.y < .09 && g.index!.count / 3 === 132);
 });

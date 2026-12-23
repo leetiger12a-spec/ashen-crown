@@ -30,6 +30,7 @@ export class Water3D {
     const pos: number[] = [], deep: number[] = [], idx: number[] = [];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       let near = false; for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (wet(x + dx, y + dy)) { near = true; break; }
+      if (near && !wet(x, y) && (map[y * W + x] === Tl.DF || map[y * W + x] === Tl.ST)) continue;   // 돌바닥 물가는 돌 턱(wall3d kerb)에서 끊음
       if (!near) continue;   // 물 칸 + 둘레 1칸(물가 밑까지 이어지게)
       const b = pos.length / 3;
       for (const [vx, vy] of [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]]) {
