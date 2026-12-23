@@ -31,6 +31,6 @@ test('골렘 동작: 발바닥이 늘 땅에 붙고, 쓰러지면 몸이 바닥�
 test('골렘 몸을 쓰는 종: sh 로 빌린 종 모두, 변환 모델이 있으면 그쪽이 먼저', () => {
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'golem').map(x => x[0]);
   assert.ok(L.includes('golem') && L.includes('yeti') && L.length === Object.entries(MD).filter(([k, d]) => (k === 'golem' || d.sh === 'golem') && !(k in RIGGED)).length, String(L.length));
-  assert.equal(mobModel('skel', MD.skel, 'dknight'), 'skel'); assert.equal(mobModel('wolf', MD.wolf, 'dknight'), 'dknight');
+  assert.equal(mobModel('skel', MD.skel, 'dknight'), 'skel2'); assert.equal(mobModel('wolf', MD.wolf, 'dknight'), 'dknight');
   assert.equal(new Set(L.map(k => JSON.stringify(skinOf(k, MD[k])))).size, L.length, '종마다 빛깔이 다름');
 });

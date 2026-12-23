@@ -38,6 +38,8 @@ import { knightBase, knightSkin, swordArt, PALM } from './knight3d';
 import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { dknightBase, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
 import { impBase, impSkin, impOf, type ImpU } from './imp3d';
+import { jellyBase, jellyClips, jellySkin, ratBase, ratClips } from './beast3d';
+import { skelBase, skelGeoOf, skelOf } from './skel3d';
 import { ghoulBase, leechBase, drownBase, bogGeoOf, hideOf, hideSkin, DROWN, type HideU } from './bog3d';
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
 import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3d';
@@ -70,7 +72,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 74;
+const V3D = 75;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
 const HERO = 'knight2';
@@ -87,7 +89,7 @@ interface Unit {
   wr?: WraithU;   // 코드 망령(wraith3d)
   dk?: DkU;      // 코드 흑기사(dknight3d)
   im?: ImpU;     // 코드 임프(imp3d)
-  qu?: QueenU; hi?: HideU;   // 코드 여왕·리치(queen3d·lich3d)
+  qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>;   // 코드 여왕·리치(queen3d·lich3d)
   pr?: PriestU;   // 코드 사제(priest3d)
   gl?: GolemU;   // 코드 골렘 살갗(golem3d)
   rim?: { value: number };   // 가장자리 빛(see3d)
@@ -268,9 +270,10 @@ export class Scene3D {
   /** 코드로 만든 몸 + 기사용 동작 묶음을 그 뼈로 옮긴 것. 동작을 못 받으면 대역 그대로 */
   private codedMx = new Map<string, Record<MobAct, THREE.AnimationClip>>();
   private coded(id: keyof typeof CODED): Promise<void> {
-    const L = MOB_SETS[CODED[id]];
+    if (id === 'jelly' || id === 'rat') { const base = id === 'rat' ? ratBase() : jellyBase(), R = id === 'rat' ? ratClips() : jellyClips(); if (id === 'rat') for (const k of ['walk', 'run', 'atk', 'die'] as const) plant(base, R[k], k === 'die'); base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); return Promise.resolve(); }   // 동작도 코드로(beast3d)
+    const L = MOB_SETS[CODED[id] as MobSet];
     return loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
-      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, golem: golemBase, wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
+      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, golem: golemBase, wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }
@@ -642,7 +645,7 @@ export class Scene3D {
 
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
-    for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + 1.95 * u.o.scale.y });
+    for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : 1.95) * u.o.scale.y });
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '상인 오르덴', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
     for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
@@ -682,6 +685,9 @@ export class Scene3D {
     const w = new THREE.Color(1, 1, 1); if (L) w.lerp(new THREE.Color(m.d.col), L.k);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; return; }
+    if (u.mid === 'jelly') { u.je ??= jellySkin(u.mats[0]); u.je.uPt = this.uTime; return; }   // 코드 젤리(beast3d)
+    if (u.mid === 'rat') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; return; }
+    if (u.mid === 'skel2') { u.qu ??= queenSkin(u.mats[0]); const k = skelOf(m.key), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = skelGeoOf(k.orn); }); return; }   // 코드 해골(skel3d)
     if (u.mid === 'ghoul' || u.mid === 'leech') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = k.scale; q.uDr.value = u.mid === 'ghoul' ? 1 : 0; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = bogGeoOf(k.geo); }); return; }   // 코드 구울·거머리(bog3d)
     if (u.mid === 'drown') { u.dk ??= dkSkin(u.mats[0]); const q = u.dk; q.uPl.value.setHex(DROWN.plate); q.uTr.value.setHex(DROWN.trim); q.uCa.value.setHex(DROWN.cloth); q.uGl.value.setHex(DROWN.glow); q.uPt = this.uTime; return; }
     if (u.mid === 'dknight2') { u.dk ??= dkSkin(u.mats[0]); const k = dkOf(m.key, m.d); u.dk.uPl.value.setHex(k.plate); u.dk.uTr.value.setHex(k.trim); u.dk.uCa.value.setHex(k.cloth); u.dk.uGl.value.setHex(k.glow); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = dknightGeoOf(k.helm); }); u.dk.uPt = this.uTime; return; }
@@ -721,15 +727,15 @@ export class Scene3D {
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);
   }
   private mobMotion(u: Unit, m: Mon) {
-    const cs = CODED[u.mid as keyof typeof CODED], s = u.mid === 'dknight' ? mobSetOf(m.key, m.d) : cs, C = cs ? this.codedMx.get(u.mid!)! : s ? this.mobClips(s) : null;
-    if (s && !C && this.mobMx.get(s) === 'loading') return;
+    const cs = CODED[u.mid as keyof typeof CODED], s = u.mid === 'dknight' ? mobSetOf(m.key, m.d) : cs, C = cs ? this.codedMx.get(u.mid!)! : s ? this.mobClips(s as MobSet) : null;
+    if (s && !C && this.mobMx.get(s as MobSet) === 'loading') return;
     const key = C ? s! : ''; if (u.mset === key) return;
     if (u.mset === undefined && key === '') { u.mset = ''; return; }
     u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.lk = undefined; u.rk = undefined;
     if (C) {
       for (const k of ['idle', 'walk', 'run', 'atk', 'die'] as const) { const a = u.mx.clipAction(C[k]); if (k === 'atk' || k === 'die') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
       const ad = C.atk.userData as { raise?: number; contact?: number }, dd = C.die.userData as { raise?: number; contact?: number };
-      u.mc = ad.contact; u.mr = ad.raise; u.wv = [(C.walk.userData.speed as number | undefined) ?? 1.8, (C.run.userData.speed as number | undefined) ?? 0]; u.dp = dieOf(C.die.duration, dd.raise, dd.contact); u.lk = LEAN_K[s!];
+      u.mc = ad.contact; u.mr = ad.raise; u.wv = [(C.walk.userData.speed as number | undefined) ?? 1.8, (C.run.userData.speed as number | undefined) ?? 0]; u.dp = dieOf(C.die.duration, dd.raise, dd.contact); u.lk = LEAN_K[s as MobSet];
     }
     u.mset = key; u.cur = ''; u.sw = undefined; this.play(u, m.dead ? 'die' : 'idle', 0, true, m.dead ? u.dp?.ts ?? 1 : 1, m.dead ? u.dp?.at ?? 0 : 0);
   }

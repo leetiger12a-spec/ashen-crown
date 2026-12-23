@@ -133,7 +133,7 @@ export function queenSkin(m: THREE.MeshStandardMaterial): QueenU {
       gH = (g - .5) * .003 * fm; }
     else if (k > 6.5 && k < 7.5) { c *= uPl * (1.05 + a * .4 + g * .2); kRo += (.5 - g) * .16; float cr = fm > .05 && a > .5 ? (1. - smoothstep(.0, .012 + px * 5., abs(n3(p * 15.) - .5))) * smoothstep(.5, .65, a) * fm : 0.; c = mix(c, uTr, cr * .55); gH = cr * .0012; }
     else if (k > 7.5 && k < 8.5) { c = vec3(0.); kE = uGl * sqrt(uGl) * (1.1 + .2 * sin(uPt * 2.4)); }
-    else if (k > 9.5) { float st = smoothstep(.35, .8, a), cr = fm > .05 ? (1. - smoothstep(.0, .014 + px * 5., abs(n3(p * 17. + 3.) - .5))) * smoothstep(.5, .66, n3(p * 6. + 11.)) * fm : 0.; c *= mix(vec3(1.), vec3(.62, .5, .36), st * .8) * (.82 + g * .36) * (1. - cr * .7); gH = (g - .5) * .003 * fm - cr * .002; }
+    else if (k > 9.5) { float st = smoothstep(.35, .8, a), cr = fm > .05 ? (1. - smoothstep(.0, .014 + px * 5., abs(n3(p * 17. + 3.) - .5))) * smoothstep(.5, .66, n3(p * 6. + 11.)) * fm : 0.; c *= mix(vec3(1.), vec3(.62, .5, .36), st * .8) * (.82 + g * .36) * (1. - cr * .7); gH = (g - .5) * .003 * fm - cr * .002; if (vM.y < .2) { float gf = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); c = mix(c, vC * uGl * .5, .6); kE = uGl * (.1 + .75 * gf * gf); } }   // 거칢 .2 아래는 유리 뼈(유리 해골)
     else if (k > 8.5) { float t = clamp(vQ.y, 0., 1.), e = abs(vQ.x), f = n3(vec3(p.xy * 9., uPt * .5)); c = mix(uTr * .55, uGl * .6, t * .7) * (.7 + g * .5); kE = uGl * sqrt(uGl) * (.12 + .5 * t * t + .4 * smoothstep(.55, 1., e) * (1. - t * .4) + .25 * smoothstep(.12, .0, e)) * (.65 + .6 * f); kRo = .45; }
     gd = clamp(gd, 0., 1.); c = mix(c, uTr * (.6 + g * .5), gd); kMe = mix(kMe, .65, gd); kRo = mix(kRo, .4, gd); gH += gd * .0015 * fm;
     diffuseColor.rgb *= c; }`)
