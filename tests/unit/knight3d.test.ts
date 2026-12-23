@@ -15,8 +15,8 @@ test('새 칼: 길이만큼 길고 대검은 더 넓음', () => {
   const box = (L: number, w: number) => { const g = swordArt(L, w); g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
   assert.ok(Math.abs(box(1, 1).y - 1.25) < .1, String(box(1, 1).y)); assert.ok(box(1.4, 1.35).x > box(1, 1).x);
 });
-test('변환 대기열: 얼굴이 보이는 사람과 짐승만 남고 나머지는 코드 제작(사용자 12-23)', () => {
+test('변환 대기열: 얼굴이 보이는 사람과 고블린·와이번만 남고 나머지는 코드 제작(사용자 12-23)', () => {
   const L = JSON.parse(readFileSync('tools/art/k3d/convert-list.json', 'utf8')).items as { id: string; by?: string; kind: string; done?: boolean; base?: string; rig?: string }[];
   const left = L.filter(e => !e.done && !e.base && e.rig !== 'proc' && e.by !== 'code').map(e => e.id).sort();
-  assert.deepEqual(left, ['archer', 'gob', 'lord', 'mage', 'skel', 'wolf', 'wyrm']);   // archer·skel 은 이미 변환 완료(보내기 기록 있음)
+  assert.deepEqual(left, ['archer', 'gob', 'lord', 'mage', 'skel', 'wyrm']);   // archer·skel 은 이미 변환 완료(보내기 기록 있음)
 });
