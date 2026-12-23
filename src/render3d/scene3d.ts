@@ -34,6 +34,7 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
+import { knightBase, knightSkin, swordArt, PALM } from './knight3d';
 import { golemBase, golemSkin, plant, skinOf, type GolemU } from './golem3d';
 import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
@@ -62,10 +63,10 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 64;
+const V3D = 65;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
-const HERO_PEEK = ((h: string | null) => h && h in RIGGED ? h : null)(new URLSearchParams(location.search).get('hero'));
+const HERO_PEEK = ((h: string | null) => h && (h in RIGGED || h === 'knight2') ? h : null)(new URLSearchParams(location.search).get('hero'));
 
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast' | 'roar';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
@@ -245,6 +246,7 @@ export class Scene3D {
   private model(id: string): Model | null {
     const v = this.models.get(id); if (v && v !== 'loading') return v; if (v === 'loading' || v === null) return null;
     this.models.set(id, 'loading');
+    if (id === 'knight2') { const base = knightBase(), clips: Model['clips'] = {}; for (const [k, c] of Object.entries(this.KN.clips)) clips[k] = retarget(c, this.KN.base, base); base.traverse(o => { o.castShadow = true; }); this.models.set(id, { base, clips }); return this.models.get(id) as Model; }
     if (id in CODED) { this.got.set(id, this.coded(id as keyof typeof CODED)); return null; }
     this.got.set(id, this.ldr.loadAsync(a3d(`lab/3d/${id}_${Q}.glb`)).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); }));
     return null;
@@ -259,10 +261,19 @@ export class Scene3D {
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }
   /** 주인공 모델: 직업 모델이 들어와 있으면 그것(models3d.ts), 아니면 기사 */
+  /** 코드로 만든 기사(시험판 knight3d): 재질 붙이기. 방패도 같은 값 */
+  private skin2(u: Unit): HeroTint {
+    const ht: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 } };
+    for (const m of new Set(u.mats)) knightSkin(m, this.uTime, ht); const s = u.o.getObjectByName('shield') as THREE.Mesh; if (s) Scene3D.mine(s); return ht;
+  }
+  /** 주인공이 든 것(방패·칼)도 몸으로 침: 뒤에 가린 몸에 가림 실루엣이 안 비치게(xray 와 같은 스텐실) */
+  private static mine(m: THREE.Mesh) {
+    m.renderOrder = 1; Object.assign(m.material as THREE.Material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+  }
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, 'knight'); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
-    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = heroTint(this.me.o); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = want === 'knight2' ? this.skin2(this.me) : heroTint(this.me.o); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;
   }
 
@@ -372,7 +383,8 @@ export class Scene3D {
       let R = this.MXR.get(hid); if (!R) { R = {}; for (const [n, c] of Object.entries(MX0)) R[n] = retarget(c, this.KN.base, M.base); this.MXR.set(hid, R); }
       MX = R;
       const own = !!HERO_OWN[hid] && kind !== 'bow';   // 칼 대신 지팡이(아래 staffRig)
-      if (!own) u.o.traverse(n => {   // 든 것 접기(한 번 만들어 둠). 가림 실루엣도 같은 모양
+      if (hid === 'knight2') u.o.getObjectByName('shield')!.visible = kind !== 'great';   // 대검은 두 손
+      else if (!own) u.o.traverse(n => {   // 든 것 접기(한 번 만들어 둠). 가림 실루엣도 같은 모양
         const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
         const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry; if (!g0.userData.empty) { const cur = m.geometry; m.geometry = g0; g0.userData.empty = emptyHandGeo(m); m.geometry = cur; }
         m.geometry = g0.userData.empty as THREE.BufferGeometry; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
@@ -380,7 +392,7 @@ export class Scene3D {
       u.held?.o.removeFromParent(); u.held = undefined; u.bow?.g.removeFromParent(); u.bow = undefined; u.staff?.g.removeFromParent(); u.staff = undefined;
       if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration, staffKind(P.wep?.id)); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
       else if (own) { u.staff = staffRig(M.base, MX[MX_SET.mag.idle], staffKind(P.wep?.id)); u.o.getObjectByName('handR')!.add(u.staff.g); }
-      else { u.held = heldBlade(this.KN.base, M.base, kind); u.o.getObjectByName('handR')!.add(u.held.o); }
+      else { u.held = heldBlade(this.KN.base, M.base, kind, hid === 'knight2' ? { palm: PALM, mesh: (L, w) => { const mt = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(mt, this.uTime, u.ht!, true); const b = new THREE.Mesh(swordArt(L, w), mt); b.castShadow = true; Scene3D.mine(b); return b; } } : undefined); u.o.getObjectByName('handR')!.add(u.held.o); }
       u.bl?.removeFromParent(); u.bl = u.staff?.gl ?? u.bow?.gl ?? u.held?.gl;   // 강화 빛: 지팡이 수정·활 줄기·쥔 칼날(기사는 몸에 붙은 칼)
     } else { this.bladeTo(u.o, kind as BladeKind); u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o); }
     const st = kind === 'bow' ? MX_SET.bow : HERO_OWN[hid] ? MX_SET.mag : MX_SET[setOf(kind)];
@@ -605,7 +617,7 @@ export class Scene3D {
     }
     { const me = this.me, wc = P.wep ? IT[P.wep.id]?.col : undefined, ac = P.arm ? IT[P.arm.id]?.col : undefined;   // 장비 색(2D 갑옷 색·무기 색 단계, tint3d.ts)
       if (me?.ht) { const tv = tintVals(ac, wc); me.ht.armK.value = tv.armK; me.ht.wepK.value = tv.wepK; if (ac) me.ht.arm.value.set(ac); if (wc) me.ht.wep.value.set(wc); }
-      if (me?.held) me.held.bm.color.setHex(BLADE_STEEL).lerp(this.tcol.set(wc ?? BLADE_STEEL), WEP_MIX.blade);
+      if (me?.held && this.heroId !== 'knight2') me.held.bm.color.setHex(BLADE_STEEL).lerp(this.tcol.set(wc ?? BLADE_STEEL), WEP_MIX.blade);
       const gm = (me?.staff ?? me?.bow)?.cm; if (gm) { gm.color.set(staffGem(P.wep?.id, wc)); gm.emissive.copy(gm.color); } }   // 지팡이·활 수정 색
     { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
       if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }

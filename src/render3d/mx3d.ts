@@ -205,7 +205,7 @@ export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, tran
 export const BLADE_STEEL = 0xd0d4dc, WEP_MIX = { blade: .6 };
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
-export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind) {
+export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind, art?: { mesh: (L: number, w: number) => THREE.Mesh; palm: number }) {
   src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
   const k = bigSkin(src)!, hk = src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3());
   const d = k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(hk).normalize();
@@ -216,12 +216,13 @@ export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeK
   const guard = new THREE.BoxGeometry(.13 * w, .022, .03); guard.translate(0, .075, 0);
   const grip = new THREE.CylinderGeometry(.014, .014, .14, 6); grip.translate(0, .01, 0);
   const o = new THREE.Group();
-  o.add(new THREE.Mesh(blade, new THREE.MeshStandardMaterial({ color: BLADE_STEEL, metalness: .85, roughness: .3 })));
-  o.add(new THREE.Mesh(guard, new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .6, roughness: .5 })));
-  o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
+  if (art) o.add(art.mesh(L, w)); else o.add(new THREE.Mesh(blade, new THREE.MeshStandardMaterial({ color: BLADE_STEEL, metalness: .85, roughness: .3 })));
+  if (!art) o.add(new THREE.Mesh(guard, new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .6, roughness: .5 })));
+  if (!art) o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
   const bm = (o.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
   const gl = new THREE.Mesh(new THREE.CylinderGeometry(.012 * w, .06 * w, L, 8, 1, true), glowMat()); gl.position.y = .08 + L / 2; gl.visible = false; gl.renderOrder = 2; o.add(gl);   // 강화 빛(기사 칼 빛과 같은 가산 원통)
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l); o.scale.setScalar(1 / s);
+  if (art) o.position.copy(dst.getObjectByName(SAN('hand.R'))!.position).normalize().multiplyScalar(art.palm);   // 손목이 아니라 손바닥에 쥠
   return { o, tip: new THREE.Vector3(0, .08 + L, 0), gl, bm };
 }
 
