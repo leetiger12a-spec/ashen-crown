@@ -54,7 +54,7 @@ export const VOR = `
 vec2 vor(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), q = o + vec3(h3(i + o), h3(i + o + 17.3), h3(i + o + 41.7)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(vec2(a, b)); }`;
 /** 높이 값 gH(m)로 표면을 울퉁불퉁하게(화면 미분, 그림 없이) */
 export const BUMP = `#include <normal_fragment_maps>
-  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 g = sign(dt) * (dFdx(gH) * r1 + dFdy(gH) * r2); normal = normalize(abs(dt) * normal - g); }`;
+  { vec2 gB = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), ad = abs(dt) + 1e-12; vec3 g = sign(dt) * (gB.x * r1 + gB.y * r2) / ad; float sl = length(g), fc = smoothstep(.06, .35, abs(dot(normal, normalize(vViewPosition)))); normal = normalize(normal - g * fc / max(1., sl / 1.3)); }`;   // 비스듬한 면·모서리에서 기울기가 튀어 생기는 점선 잡티를 누름
 /** 가까이 봐도 매끈한 요철(코드 몬스터): 높이 기울기 gD(화면 가로·세로 변화량)를 받아 가파른 곳을 눌러 모서리 점선 잡티를 없앰 */
 export const CARVE = `#include <normal_fragment_maps>
   { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), ad = abs(dt) + 1e-12; vec3 g = sign(dt) * (gD.x * r1 + gD.y * r2) / ad; float sl = length(g), fc = smoothstep(.08, .4, abs(dot(normal, normalize(vViewPosition)))); normal = normalize(normal - g * fc / max(1., sl / 1.1)); }`;
@@ -164,8 +164,9 @@ export function timbered<T extends THREE.Material>(m: T): T {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec2 vGr;').replace('#include <begin_vertex>', WORLD + '\n  vGr = uv;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; varying vec3 vSn; varying vec2 vGr; float gH;' + NOISE)
       .replace('#include <map_fragment>', `
-  { float w = n3(vec3(vGr.x * 4., vGr.y * 1.3, 2.)) * 2., gr = n3(vec3(vGr.x * 46. + w * 4., vGr.y * 2.2, 5.)), kn = n3(vec3(vGr * vec2(9., 3.), 8.)), ck = smoothstep(.0, .05, abs(n3(vec3(vGr.x * 15., vGr.y * .8, 11.)) - .5));
-    diffuseColor.rgb *= (.62 + gr * .7) * (.75 + kn * .45) * mix(.45, 1., ck); gH = gr * .008 + ck * .008; }`)
+  { float px = fwidth(vGr.x), fa = 1. - smoothstep(.004, .012, px), fb = 1. - smoothstep(.0025, .007, px), w = n3(vec3(vGr.x * 4., vGr.y * 1.3, 2.)) * 2., gr = n3(vec3(vGr.x * 46. + w * 4., vGr.y * 2.2, 5.)), kn = n3(vec3(vGr * vec2(9., 3.), 8.)), ck = smoothstep(.0, .05, abs(n3(vec3(vGr.x * 15., vGr.y * .8, 11.)) - .5));
+    gr = mix(.5, gr, fa); ck = mix(.92, ck, fb);   // 결이 픽셀보다 촘촘하면(비스듬한 모서리) 무늬·요철을 옅게: 점선 잡티 방지
+    diffuseColor.rgb *= (.62 + gr * .7) * (.75 + kn * .45) * mix(.45, 1., ck); gH = (gr * .004 * fa + ck * .004 * fb); }`)
       .replace('#include <normal_fragment_maps>', BUMP);
   });
   return m;
