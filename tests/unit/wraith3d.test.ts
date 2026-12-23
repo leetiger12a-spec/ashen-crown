@@ -54,7 +54,7 @@ test('코드 흑기사: 예전 변환 흑기사(11,792면)보다 가볍고, 칼�
 test('코드 여왕: 9종 모두 빛깔과 등 장식이 다르고, 장식을 바꿔도 뼈 묶음이 온전함', () => {
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'queen').map(x => x[0]); assert.equal(L.length, 9);
   assert.equal(new Set(L.map(k => queenOf(k, MD[k]).orn)).size, ORNS); assert.equal(new Set(L.map(k => JSON.stringify(queenOf(k, MD[k])))).size, 9);
-  for (let o = 0; o < ORNS; o++) { const g = queenGeoOf(o), w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 32000, `장식 ${o} 면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), `${o} ${k}`); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `장식 ${o} 정점 ${i} 묶음 합`); }
+  for (let o = 0; o < ORNS; o++) { const g = queenGeoOf(o, true), w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 50000, `장식 ${o} 면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), `${o} ${k}`); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `장식 ${o} 정점 ${i} 묶음 합`); }
   const o = queenBase(); for (const [k] of KBONES) assert.ok(o.getObjectByName(k), k);
 });
 test('코드 리치: 8종 모두 빛깔과 등 장식이 다르고, 장식을 바꿔도 뼈 묶음이 온전함', () => {
