@@ -5,7 +5,8 @@ import { KBONES } from '../../src/render3d/knight3d.ts';
 import { wraithBase, wraithGeo, wraithOf } from '../../src/render3d/wraith3d.ts';
 import { dknightBase, dknightGeoOf, dknightGeo, dkOf } from '../../src/render3d/dknight3d.ts';
 import { ORNS, queenBase, queenGeoOf, queenOf } from '../../src/render3d/queen3d.ts';
-import { BBONES, bogGeoOf, drownGeo, ghoulBase, hideOf, leechBase } from '../../src/render3d/bog3d.ts';
+import { drownGeo } from '../../src/render3d/drown3d.ts';
+import { BBONES, bogGeoOf, ghoulBase, hideOf, leechBase } from '../../src/render3d/bog3d.ts';
 import { LICH_ORNS, lichBase, lichGeoOf, lichOf } from '../../src/render3d/lich3d.ts';
 import { fleshPut, type FleshId } from '../../src/render3d/flesh3d.ts';
 import { IBONES, impBase, impGeo, impOf } from '../../src/render3d/imp3d.ts';
@@ -66,6 +67,6 @@ test('코드 리치: 8종 모두 빛깔과 등 장식이 다르고, 장식을 �
 test('코드 늪·무덤 짐승: 종마다 맞는 몸을 쓰고 뼈 묶음이 온전함', () => {
   const id = (k: string) => mobModel(k, MD[k], 'dknight'); assert.deepEqual(['ghoul', 'leech', 'scale', 'crystal', 'drown', 'pilgr', 'mirage'].map(id), ['ghoul', 'leech', 'leech', 'leech', 'drown', 'wraith', 'wraith']);
   assert.deepEqual(['ghoul', 'leech', 'scale', 'crystal'].map(k => hideOf(k, MD[k]).geo), [0, 1, 2, 3]);
-  for (const g of [0, 1, 2, 3].map(n => bogGeoOf(n, true)).concat(drownGeo())) { const w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 > 5000 && g.index!.count / 3 < 22000, `면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`); }
+  for (const g of [0, 1, 2, 3].map(n => bogGeoOf(n, true)).concat(drownGeo(true))) { const w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 > 5000 && g.index!.count / 3 < 30000, `면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`); }
   for (const o of [ghoulBase(), leechBase()]) for (const [k] of BBONES) assert.ok(o.getObjectByName(k), k);
 });

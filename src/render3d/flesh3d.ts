@@ -12,6 +12,11 @@ const planes = (a: Int16Array | Uint16Array, w: number) => { const n = a.length 
 const unplanes = (b: Uint8Array, at: number, n: number, w: number) => { const a = new Int32Array(n * w); for (let c = 0; c < w; c++) { let p = 0; const o = at + c * n * 2; for (let i = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; p = (p + ((z >>> 1) ^ -(z & 1))) << 16 >> 16; a[i * w + c] = p; } } return a; };
 const split = (a: Uint8Array, w: number) => { const n = a.length / w, o = new Uint8Array(a.length); for (let c = 0; c < w; c++) for (let i = 0; i < n; i++) o[c * n + i] = a[i * w + c]; return o; };
 const join = (b: Uint8Array, at: number, n: number, w: number) => { const o = new Uint8Array(n * w); for (let c = 0; c < w; c++) for (let i = 0; i < n; i++) o[i * w + c] = b[at + c * n + i]; return o; };
+/** 면에서 구한 정점 법선(0~255). 파일에는 실제 법선과의 차이만 담아 용량을 줄임(제곱근만 써서 어디서나 같은 값) */
+function guess(P: ArrayLike<number>, I: ArrayLike<number>, n: number) {
+  const a = new Float64Array(n * 3), o = new Uint8Array(n * 3); for (let i = 0; i < I.length; i += 3) { const p = I[i] * 3, q = I[i + 1] * 3, r = I[i + 2] * 3, x = P[q] - P[p], y = P[q + 1] - P[p + 1], z = P[q + 2] - P[p + 2], u = P[r] - P[p], v = P[r + 1] - P[p + 1], w = P[r + 2] - P[p + 2], A = y * w - z * v, B = z * u - x * w, C2 = x * v - y * u; for (const k of [p, q, r]) { a[k] += A; a[k + 1] += B; a[k + 2] += C2; } }
+  for (let i = 0; i < n * 3; i += 3) { const l = Math.sqrt(a[i] * a[i] + a[i + 1] * a[i + 1] + a[i + 2] * a[i + 2]) || 1; for (let k = 0; k < 3; k++) o[i + k] = Math.round(a[i + k] / l * 127 + 128); } return o;
+}
 /** 몸 → 파일(굽는 도구가 씀) */
 export function pack(g: Geo): Uint8Array {
   const A = g.attributes, n = A.position.count, f = (k: string) => A[k].array as Float32Array, ix = g.index!.array, cl = (x: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(x))), pal: number[][] = [], pk = new Map<string, number>(), mi = new Uint8Array(n * 2), M = f('aM');
@@ -19,7 +24,7 @@ export function pack(g: Geo): Uint8Array {
   if (pal.length > 256) throw new Error(`재질 묶음 ${pal.length} > 256`);
   const N = f('normal'), W = f('skinWeight'), sw = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { let s = 0; for (let k = 1; k < 4; k++) s += sw[i * 4 + k] = cl(W[i * 4 + k] * 255, 0, 255); sw[i * 4] = Math.max(0, 255 - s); }
   const vi: number[] = []; let p = 0; for (let i = 0; i < ix.length; i++) { let z = ix[i] - p; p = ix[i]; z = z < 0 ? -z * 2 - 1 : z * 2; while (z > 127) { vi.push(z & 127 | 128); z >>>= 7; } vi.push(z); }
-  const parts = [planes(Int16Array.from(f('position'), x => cl(x * PQ, -32767, 32767)), 3), split(Uint8Array.from(N, x => cl(x * 127 + 128, 1, 255)), 3), split(Uint8Array.from(f('aC'), x => cl(Math.sqrt(Math.max(0, x)) * 220, 0, 255)), 3), split(mi, 2), planes(Int16Array.from(f('aQ'), x => cl(x * QQ, -32767, 32767)), 2), split(Uint8Array.from(A.skinIndex.array as Uint16Array), 4), split(sw, 4)];
+  const ps = Int16Array.from(f('position'), x => cl(x * PQ, -32767, 32767)), gs = guess(ps, ix, n), parts = [planes(ps, 3), split(Uint8Array.from(N, (x, i) => cl(x * 127 + 128, 1, 255) - gs[i]), 3), split(Uint8Array.from(f('aC'), x => cl(Math.sqrt(Math.max(0, x)) * 220, 0, 255)), 3), split(mi, 2), planes(Int16Array.from(f('aQ'), x => cl(x * QQ, -32767, 32767)), 2), split(Uint8Array.from(A.skinIndex.array as Uint16Array), 4), split(sw, 4)];
   if (A.aW) parts.push(planes(Int16Array.from(f('aW'), x => cl(x * PQ, -32767, 32767)), 4)); parts.push(Uint8Array.from(vi));
   const h = new TextEncoder().encode(JSON.stringify({ n, ni: ix.length, pal, w: A.aW ? 1 : 0 })), o = new Uint8Array(4 + h.length + parts.reduce((a, b) => a + b.length, 0)); new DataView(o.buffer).setUint32(0, h.length, true); o.set(h, 4); let at = 4 + h.length; for (const q of parts) { o.set(q, at); at += q.length; } return gzipSync(o, { level: 9 });
 }
@@ -27,15 +32,17 @@ export function pack(g: Geo): Uint8Array {
 export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo {
   const b = gunzipSync(z), hl = new DataView(b.buffer, b.byteOffset).getUint32(0, true), { n, ni, pal, w } = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + hl))) as { n: number; ni: number; pal: number[][]; w: number }; let at = 4 + hl;
   const fl = (a: ArrayLike<number>, k: number) => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] * k; return o; }, put = (k: string, a: THREE.TypedArray, s: number, nm = false) => g.setAttribute(k, new THREE.BufferAttribute(a, s, nm));
-  put('position', fl(unplanes(b, at, n, 3), 1 / PQ), 3); at += n * 6;
-  { const q = join(b, at, n, 3), o = new Float32Array(n * 3); at += n * 3; for (let i = 0; i < n; i++) { const x = q[i * 3] - 128, y = q[i * 3 + 1] - 128, zz = q[i * 3 + 2] - 128, l = Math.hypot(x, y, zz) || 1; o[i * 3] = x / l; o[i * 3 + 1] = y / l; o[i * 3 + 2] = zz / l; } put('normal', o, 3); }
+  const ps = unplanes(b, at, n, 3); put('position', fl(ps, 1 / PQ), 3); at += n * 6;
+  const nq = join(b, at, n, 3); at += n * 3;
   { const q = join(b, at, n, 3), o = new Float32Array(n * 3); at += n * 3; for (let i = 0; i < o.length; i++) o[i] = (q[i] / 220) ** 2; put('aC', o, 3); }
   { const q = join(b, at, n, 2), o = new Float32Array(n * 4); at += n * 2; for (let i = 0; i < n; i++) { const r = pal[q[i * 2]]; o[i * 4] = r[0]; o[i * 4 + 1] = r[1]; o[i * 4 + 2] = r[2]; o[i * 4 + 3] = q[i * 2 + 1] / 255 * SW; } put('aM', o, 4); }
   put('aQ', fl(unplanes(b, at, n, 2), 1 / QQ), 2); at += n * 4; put('skinIndex', join(b, at, n, 4), 4); at += n * 4; put('skinWeight', join(b, at, n, 4), 4, true); at += n * 4; if (w) { put('aW', fl(unplanes(b, at, n, 4), 1 / PQ), 4); at += n * 8; }
-  const I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let p = 0; for (let i = 0; i < ni; i++) { let z2 = 0, s = 0, c; do { c = b[at++]; z2 |= (c & 127) << s; s += 7; } while (c & 128); p += z2 & 1 ? -((z2 + 1) >>> 1) : z2 >>> 1; I[i] = p; } g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+  const I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let p = 0; for (let i = 0; i < ni; i++) { let z2 = 0, s = 0, c; do { c = b[at++]; z2 |= (c & 127) << s; s += 7; } while (c & 128); p += z2 & 1 ? -((z2 + 1) >>> 1) : z2 >>> 1; I[i] = p; } g.setIndex(new THREE.BufferAttribute(I, 1));
+  { const gs = guess(ps, I, n), o = new Float32Array(n * 3), c = (i: number) => (nq[i] + gs[i] & 255) - 128; for (let i = 0; i < n * 3; i += 3) { const x = c(i), y = c(i + 1), zz = c(i + 2), l = Math.hypot(x, y, zz) || 1; o[i] = x / l; o[i + 1] = y / l; o[i + 2] = zz / l; } put('normal', o, 3); }
+  return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */

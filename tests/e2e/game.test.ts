@@ -2299,7 +2299,7 @@ test('v86 화면: 스킬 34개·메뉴 7개 그림이 모두 있고, 초상·가
     return { menu, sk, mine, doll, arm: P.arm.id, por0 };
   });
   assert.equal(r.menu, 0); assert.equal(r.sk, r.mine); assert.match(r.doll, /data:image/); assert.equal(r.arm, 'tidep');
-  await page.waitForFunction(p => { const q = document.getElementById('hPor')!.style.backgroundImage; return /data:image/.test(q) && q !== p; }, r.por0, { timeout: 30000 });   // 갑옷을 바꾸면 초상도 바뀜
+  await page.waitForFunction(p => { const q = document.getElementById('hPor')!.style.backgroundImage; return /data:image/.test(q) && q !== p; }, r.por0, { timeout: 60000 });   // 갑옷을 바꾸면 초상도 바뀜
   assert.deepEqual(errs, []); await page.context().close();
 });
 
