@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
-import { FOLK_LOOK, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
+import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
 import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, curForm, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
@@ -38,6 +38,7 @@ import { knightBase, knightSkin, swordArt, PALM } from './knight3d';
 import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { dknightBase, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
 import { impBase, impSkin, impOf, type ImpU } from './imp3d';
+import { folkBase, folkSkin } from './folkbody3d';
 import { dollGeo, DOLL_SKIN } from './doll3d';
 import { gobBase, gobGeoOf, gobOf } from './gob3d';
 import { wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar, wyrmSkin } from './wyrm3d';
@@ -76,7 +77,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 79;
+const V3D = 80;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
 const HERO = 'knight2';
@@ -173,7 +174,7 @@ export class Scene3D {
     loadMx('lab/3d/motion/clips/').then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
     skinFix('dknight', d.scene); this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
     this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.heroModel(); this.hero = true;
-    this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
+    this.npc = this.folkMake('merchant'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     this.folkUp();
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
     this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
@@ -671,24 +672,27 @@ export class Scene3D {
   }
 
   /** 대역 흑기사를 몬스터 종류마다 다르게(mob3d 표): 색·무기·스스로 빛·조각. 몸 비율·숙임은 매 칸. 전용 모델은 제 모습 그대로 */
-  /** 마을 사람 3D(folk3d FOLK_LOOK, v33): 기사 모델에 옷 색·키·손 물건을 입히고 마을 동작을 되풀이. 동작을 못 받으면 2D 그림 판 그대로 */
+  /** 마을 사람 3D(folk3d FOLK_LOOK, v33): 코드로 만든 사람 몸(folkbody3d, v80)이 마을 동작을 되풀이. 동작을 못 받으면 2D 그림 판 그대로 */
   private folkU: { u: Unit; i: number; x: number; y: number; yaw: number; loop: THREE.AnimationAction; re?: THREE.AnimationAction; rt: number; near?: boolean }[] = [];
   private npcF = false;   // 상인이 마을 동작으로 바뀌었는지
+  private folkMake(k: string): Unit { const base = folkBase(k); base.traverse(o => { o.castShadow = true; }); const u = this.make({ base, clips: { idle: retarget(this.KN.clips.idle!, this.KN.base, base) } }, FOLK_LOOK[k].sc * FOLK_K, null, 'folk'); folkSkin(u.mats[0], this.uTime); const w = FOLK_LOOK[k].wide ?? 1; u.o.scale.x *= w; u.o.scale.z *= w; return u; }
   private folkUp() {
-    loadMx('lab/3d/motion/clips/', FOLK_ACTS).then(c => {
+    loadMx('lab/3d/motion/clips/', FOLK_ACTS).then(async c => {
+      const R = new Map<string, THREE.AnimationClip>(), base = folkBase('villager'), clipOf = (n: string) => { if (!c[n]) return undefined; let r = R.get(n); if (!r) { r = plant(base, retarget(c[n], this.KN.base, base)); R.set(n, r); } return r; };   // 뼈가 같아 동작은 한 번만 옮겨 같이 씀
       const put = (u: Unit, L: FolkLook, i: number, x: number, y: number, yaw: number) => {
-        const clip = c[L.act]; if (!clip) return false;
-        this.bladeTo(u.o, L.w); u.mx.stopAllAction();
+        const clip = clipOf(L.act); if (!clip) return false;
+        u.mx.stopAllAction();
         const loop = u.mx.clipAction(clip); loop.time = hash(i + 9, 7, 91) * clip.duration; loop.play(); u.cur = 'idle';
-        const rc = c[L.re ?? FOLK_WAVE], re = rc ? u.mx.clipAction(rc) : undefined; if (re) { re.setLoop(THREE.LoopOnce, 1); re.clampWhenFinished = true; }
+        const rc = clipOf(L.re ?? FOLK_WAVE), re = rc ? u.mx.clipAction(rc) : undefined; if (re) { re.setLoop(THREE.LoopOnce, 1); re.clampWhenFinished = true; }
         u.yaw = yaw; u.o.rotation.y = yaw; u.o.position.set(x * TS, 0, y * TS);
         this.folkU.push({ u, i, x, y, yaw, loop, re, rt: 0 }); return true;
       };
-      folk.forEach((d, i) => {
-        const L = FOLK_LOOK[d.k]; if (!L || !c[L.act]) return;
-        if (put(this.make(this.KN, L.sc, L.tint, 'folk'), L, i, d.x, d.y, Math.atan2(TC.x - d.x, TC.y - d.y))) { const sp = this.props.folk.find(p => p.i === i); if (sp) sp.s.visible = false; }
-      });
       if (put(this.npc, FOLK_LOOK.merchant, -1, NPC.x, NPC.y, this.npc.yaw)) this.npcF = true;
+      for (const [i, d] of folk.entries()) {
+        await new Promise(r => setTimeout(r));   // 한 사람씩: 화면이 한꺼번에 멈추지 않게
+        const L = FOLK_LOOK[d.k]; if (!L || !c[L.act]) continue;
+        if (put(this.folkMake(d.k), L, i, d.x, d.y, Math.atan2(TC.x - d.x, TC.y - d.y))) { const sp = this.props.folk.find(p => p.i === i); if (sp) sp.s.visible = false; }
+      }
     }, e => console.warn('마을 사람 동작 못 받음(그림 판 그대로)', e));
   }
   /** 반응 동작 한 번(누를 때·상인은 다가올 때): 되풀이 동작에서 섞어 들어갔다가 끝나면 돌아옴 */
