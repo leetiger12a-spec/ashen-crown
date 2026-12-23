@@ -1,0 +1,38 @@
+// 그림자·윤곽용 가벼운 면: 본체 면은 그대로, 줄인 면은 바깥 크기가 같음
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { readFileSync } from 'node:fs';
+import { unpack } from '../../src/render3d/flesh3d.ts';
+import { grow } from '../../src/render3d/fur3d.ts';
+import { type Fur, furDraw, addFurLow, addLow, clusterIndex, LOW, pick } from '../../src/render3d/lowdraw.ts';
+
+const file = (id: string, l: boolean) => `src/assets/flesh/${id}_${l ? 'l' : 'h'}.bin`;
+test('줄인 면은 원래의 40% 아래, 겉 크기 차이 5% 안', () => {
+  for (const g of [unpack(readFileSync(file('golem', false))), unpack(readFileSync(file('wraith', false)))]) {
+    const P = g.attributes.position.array, full = [...g.index!.array], l = addLow(g)!; assert.ok(l && l.full === full.length && l.low[1] < l.full * .4 && l.mid[1] < l.full * .9, `${l?.low[1]}/${full.length}`);
+    assert.deepEqual([...g.index!.array.slice(0, l.full)], full); assert.deepEqual([g.drawRange.start, g.drawRange.count], [0, l.full]); assert.equal(addLow(g), l);
+    const box = (ix: ArrayLike<number>) => { const b = new THREE.Box3(), v = new THREE.Vector3(); for (let i = 0; i < ix.length; i++) b.expandByPoint(v.fromArray(P as never, ix[i] * 3)); return b.getSize(new THREE.Vector3()); };
+    const a = box(full), b = box(g.index!.array.slice(l.low[0], l.low[0] + l.low[1])); for (const k of ['x', 'y', 'z'] as const) assert.ok(Math.abs(a[k] - b[k]) < a.y * .05, `${k} ${a[k]} ${b[k]}`);
+  }
+  assert.equal(addLow(new THREE.BoxGeometry()), null); assert.equal(clusterIndex([0, 0, 0, 0, 0, 0, 0, 1, 0], [0, 1, 2], 10).length, 0);
+});
+
+test('보이는 크기에 따라 고름: 작으면 가벼운 면, 크면 원래 면', () => {
+  const l = addLow(new THREE.SphereGeometry(1, 200, 120))!; assert.deepEqual(pick(l, 40), l.mid); assert.deepEqual(pick(l, LOW.mid), l.mid); assert.deepEqual(pick(l, 600), [0, l.full]);
+});
+test('split: 이어지지 않은 조각은 겹쳐 있어도 합치지 않음', () => {
+  const p = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0], i = [0, 1, 2, 3, 4, 5]; assert.equal(clusterIndex(p, i, 10).length, 3); assert.equal(clusterIndex(p, i, 10, true).length, 6);
+});
+
+test('털 짐승: 멀면 줄인 살갗 + 털 겹 넷, 그림자는 가벼운 살갗. 원래 구간은 그대로', () => {
+  const g = grow(unpack(readFileSync(file('rat', false))), 14), f = g.userData.fur as Fur, was = g.index!.array.slice(), m = new THREE.Mesh(g); furDraw(m); addFurLow(g); assert.deepEqual(g.index!.array.slice(0, was.length), was);
+  assert.ok(f.low![1] < f.skin * .4 && f.far![1] < (f.skin + f.one * 4) * .7, `${f.low![1]} ${f.far![1]} / ${f.skin}`); assert.equal(f.far![0] + f.far![1], g.index!.count);
+  const cam = new THREE.PerspectiveCamera(32, 1); cam.position.z = 14; cam.updateMatrixWorld(); m.onBeforeRender(null as never, null as never, cam, null as never, null as never, null as never); assert.deepEqual([g.drawRange.start, g.drawRange.count], f.far);
+  m.onBeforeShadow(null as never, null as never, cam, cam, g, null as never, null as never); assert.deepEqual([g.drawRange.start, g.drawRange.count], f.low);
+});
+
+test('보이는 몸의 줄인 면은 재질이 섞이지 않음(섞이면 색 점이 튐)', () => {
+  for (const id of ['wolf', 'rat', 'dknight', 'wraith', 'golem', 'gob', 'skel', 'priest', 'scorp', 'bat', 'wyrm']) { const g = grow(unpack(readFileSync(file(id, false))), 14), f = g.userData.fur as Fur | undefined; if (f) addFurLow(g); else addLow(g); const l = g.userData.low, [a, n] = f ? f.far! : l.mid, M = g.attributes.aM, I = g.index!;
+    let bad = 0; for (let i = a; i < a + n; i += 3) { const k = Math.round(M.getZ(I.getX(i))); if (Math.round(M.getZ(I.getX(i + 1))) !== k || Math.round(M.getZ(I.getX(i + 2))) !== k) bad++; } assert.equal(bad, 0, `${id} ${bad}`); }
+});
