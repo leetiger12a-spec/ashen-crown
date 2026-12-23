@@ -16,16 +16,20 @@ export const KBONES: [string, string, ...V3][] = [
 export const J = Object.fromEntries(KBONES.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])])), BI = new Map(KBONES.map((b, i) => [b[0], i]));
 /** 재질: [색, 금속, 거칢, 종류]. 종류 0 강철 1 금 2 천 3 가죽·사슬 4 깃털 5 어둠 6 문장(방패·앞천) 7 불씨(스스로 빛) */
 export type Mt = [number, number, number, number];
-const STEEL: Mt = [0xb4bac4, .62, .42, 0], DARKST: Mt = [0x7a818d, .62, .48, 0], GOLD: Mt = [0xb88a3c, .7, .42, 1], CLOTH: Mt = [0x24396c, 0, .85, 2], MAIL: Mt = [0x3a3d44, .7, .55, 3], LEATHER: Mt = [0x3c281a, 0, .75, 3], PLUME: Mt = [0x2a3d70, 0, .8, 4], BLACK: Mt = [0x050506, 0, 1, 5], CREST: Mt = [0x1e3264, .1, .6, 6], ASH: Mt = [0x7c7d84, .6, .5, 0], EMBER: Mt = [0xff6a1a, 0, .5, 7];
+export const STEEL: Mt = [0xb4bac4, .62, .42, 0], DARKST: Mt = [0x7a818d, .62, .48, 0], GOLD: Mt = [0xb88a3c, .7, .42, 1], CLOTH: Mt = [0x24396c, 0, .85, 2], MAIL: Mt = [0x3a3d44, .7, .55, 3], LEATHER: Mt = [0x3c281a, 0, .75, 3], PLUME: Mt = [0x2a3d70, 0, .8, 4], BLACK: Mt = [0x050506, 0, 1, 5], CREST: Mt = [0x1e3264, .1, .6, 6], ASH: Mt = [0x7c7d84, .6, .5, 0], EMBER: Mt = [0xff6a1a, 0, .5, 7];
 export const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2)), v3 = (a: V3) => new THREE.Vector3(...a);
 
 export class Forge {
   L: THREE.BufferGeometry[] = [];
   /** 촘촘함(1 = 주인공). 많이 나오는 몬스터는 낮춤 */
   private d: number;
-  constructor(d = 1) { this.d = d; }
+  get dens() { return this.d; } set dens(d: number) { this.d = d; }
+  /** 재질 바꿔 입히기(같은 판금 몸을 다른 색으로: hero3d) */
+  pal?: Map<Mt, Mt>;
+  constructor(d = 1, pal?: Map<Mt, Mt>) { this.d = d; this.pal = pal; }
   /** 매끈한 곡면(격자) 하나. wrap: 옆으로 이어짐. shade: 겹친 자리 그늘(u 가로, v 세로 0~1) */
   grid(f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, wrap: boolean, m: Mt, w: W, o: { shade?: (u: number, v: number) => number; sway?: (u: number, v: number) => number; q?: (u: number, v: number) => [number, number]; out?: THREE.Vector3 } = {}) {
+    m = this.pal?.get(m) ?? m;
     if (this.d < 1) { nu = Math.max(Math.min(nu, wrap ? 5 : 2), Math.round(nu * this.d)); nv = Math.max(Math.min(nv, 3), Math.round(nv * this.d)); }
     const cu = wrap ? nu : nu + 1, P: number[] = [], C: number[] = [], M: number[] = [], Q: number[] = [], SI: number[] = [], SW: number[] = [], I: number[] = [], c = new THREE.Color(m[0]), mid = new THREE.Vector3();
     for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) {
@@ -61,8 +65,9 @@ export class Forge {
 }
 
 /** 판금 몸. o: 투구와 덧붙일 것을 바꿔 다른 기사로(dknight3d), d 는 촘촘함 */
-export function plateBody(o?: { d: number; head: (F: Forge) => void; extra: (F: Forge) => void }) {
-  const F = new Forge(o?.d), Y = (y: number, z = 0) => new THREE.Vector3(0, y, z), up = (y: number, z = 0) => [Y(y, z), Y(y + 1, z)] as const;
+export interface PlateOpt { d: number; head: (F: Forge) => void; extra: (F: Forge) => void; pal?: Map<Mt, Mt>; cloak?: (F: Forge, w: W) => void }
+export function plateBody(o?: PlateOpt) {
+  const F = new Forge(o?.d, o?.pal), Y = (y: number, z = 0) => new THREE.Vector3(0, y, z), up = (y: number, z = 0) => [Y(y, z), Y(y + 1, z)] as const;
   const torso: W = p => { const y = p.y; if (y > 1.669) return [['chest', 1]]; if (y > 1.464) { const t = sm(1.464, 1.62, y); return [['chest', t], ['spine', 1 - t]]; } const t = sm(1.32, 1.464, y); return [['spine', t], ['hips', 1 - t]]; };
   // 속옷(사슬)·목
   F.turn(...up(0), [[1.24, .15], [1.33, .155], [1.42, .145], [1.52, .16], [1.64, .18], [1.76, .16], [1.82, .09], [1.9, .066], [1.95, .066]], MAIL, torso, { k: .78 });
@@ -107,7 +112,7 @@ export function plateBody(o?: { d: number; head: (F: Forge) => void; extra: (F: 
     { const c = new THREE.Vector3(k * .292, 1.752, -.002), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -k * .5)), b = Math.PI * .56, P: THREE.Vector3[] = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, d = new THREE.Vector3(Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)); P.push(d.multiply(new THREE.Vector3(.129, .119, .143)).applyQuaternion(q).add(c)); } F.tube(P, () => .0075, GOLD, SH, 36, 6, true); }
     const aa = fa.clone().sub(ua).normalize(), A0 = ua.clone().addScaledVector(aa, .02);
     for (let i = 0; i < 3; i++) { const t = .05 + i * .036, r = .108 - i * .008; F.turn(A0, fa, [[t, r - .008], [t + .02, r], [t + .05, r + .004]], i % 2 ? STEEL : DARKST, U, { seg: 24, lap: true, k: 1.06, rim: i === 2 ? [1] : undefined, rw: .005 }); }
-    F.turn(new THREE.Vector3(k * .215, 1.79, 0), new THREE.Vector3(k * .19, 2.0, 0), [[0, .1], [.04, .108], [.085, .118]], STEEL, [['chest', .7], ['uarm' + s, .3]], { fw: out, arc: [-.95, .95], seg: 14, rim: [1], rw: .006, k: .55 });
+    if (!o?.cloak) F.turn(new THREE.Vector3(k * .215, 1.79, 0), new THREE.Vector3(k * .19, 2.0, 0), [[0, .1], [.04, .108], [.085, .118]], STEEL, [['chest', .7], ['uarm' + s, .3]], { fw: out, arc: [-.95, .95], seg: 14, rim: [1], rw: .006, k: .55 });
     // 위팔·팔꿈치·아래팔·장갑
     F.turn(ua, fa, [[.05, .062], [.2, .058], [.3, .055]], MAIL, U, { seg: 14 }); F.turn(ua, fa, [[.13, .066], [.17, .07], [.235, .063]], STEEL, U, { seg: 18, rim: [1], rw: .004 });
     const EL: W = [['uarm' + s, .4], ['farm' + s, .6]]; F.ball(fa.toArray() as V3, [.068, .066, .072], STEEL, EL, { seg: 16, f: d => 1 + .12 * bell(d.z, -1, .5) });
@@ -119,7 +124,7 @@ export function plateBody(o?: { d: number; head: (F: Forge) => void; extra: (F: 
     // 허벅지·무릎·정강이
     const td = sh.clone().sub(th), tl = td.length(); td.normalize(); F.turn(th, sh, [[-.02, .1], [.15, .1], [tl * .6, .082], [tl, .064]], MAIL, T, { seg: 16 });
     F.turn(th, sh, [[.13, .108], [.2, .112], [.32, .104], [.44, .09], [.55, .078]], STEEL, T, { seg: 24, f: a => 1 + .045 * bell(a, 0, .18), rim: [0, 1], rw: .005 });
-    if (!o) F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .7 + .25 * t], ['hips', .3 - .25 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
+    if (!o || o.cloak) F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .7 + .25 * t], ['hips', .3 - .25 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
     const KN: W = [['thigh' + s, .5], ['shin' + s, .5]], kz = sh.z + .022; F.ball([sh.x, sh.y, kz], [.076, .082, .078], STEEL, KN, { seg: 20, f: d => 1 + .16 * bell(d.x, 0, .2) * sm(.2, 1, d.z) });
     F.ball([sh.x + k * .068, sh.y, sh.z], [.016, .08, .085], STEEL, KN, { seg: 18, f: d => 1 + .13 * Math.cos(Math.atan2(d.y, d.z) * 6) * (1 - Math.abs(d.x)) }); F.ball([sh.x + k * .086, sh.y, sh.z], [.01, .02, .02], GOLD, KN, { seg: 10 });
     F.turn(sh, ft, [[-.055, .078], [-.03, .083], [.02, .08]], DARKST, C, { arc: [-1.5, 1.5], seg: 14, rim: [0], rw: .004, k: 1.12 }); F.turn(th, sh, [[tl - .115, .08], [tl - .07, .084], [tl - .04, .084]], DARKST, T, { arc: [-1.5, 1.5], seg: 14, k: 1.08 });
@@ -134,9 +139,11 @@ export function plateBody(o?: { d: number; head: (F: Forge) => void; extra: (F: 
   F.grid((u, v) => { const x = (u * 2 - 1) * (.105 + .02 * v), y = 1.36 - v * .62 - .05 * (1 - Math.abs(u * 2 - 1)) * v; return new THREE.Vector3(x, y, .168 + .078 * sm(0, .2, v) + .012 * Math.sin(u * 14) * v - Math.abs(u * 2 - 1) * .02); }, 14, 14, false, CREST, legs(1.34, .75, 'hips', .85), { q: (u, v) => [(u * 2 - 1) * .62, .55 - v * 1.75], sway: (_u, v) => v * v * .35, out: new THREE.Vector3(0, 0, 1) });
   const cape = (u: number, v: number) => { const x = u * 2 - 1, a = x * (1.15 - .25 * v), R = .19 + .15 * v + .02 * Math.sin(x * 9) * v; return new THREE.Vector3(Math.sin(a) * R * (1 + .22 * v), 1.825 - .02 * x * x - v * 1.5 + .03 * Math.abs(x) * v, -.03 - Math.cos(a) * R * (.88 + .08 * v) - .05 * v + .034 * Math.sin(x * 11.5 + 1) * sm(.1, .8, v)); };
   const cw: W = p => { if (p.y > 1.45) { const t = sm(1.75, 1.45, p.y) * .5; return [['chest', 1 - t], ['hips', t]]; } const t = sm(1.45, .5, p.y) * .42; return [['chest', .5 - t * .5], ['hips', .5 - t * .5], ['thighL', t * sm(-.25, .25, p.x)], ['thighR', t * (1 - sm(-.25, .25, p.x))]]; };
+  if (o?.cloak) o.cloak(F, cw); else {
   F.grid(cape, 34, 22, false, CLOTH, cw, { q: (u, v) => [u, 1 - v], sway: (_u, v) => .001 + v * v, out: new THREE.Vector3(0, 0, -1), shade: (u, v) => .72 + .28 * Math.sin((u * 2 - 1) * 11.5 + 1 + Math.PI) * sm(.05, .6, v) });
   for (const k of [1, -1]) { F.tube(Array.from({ length: 13 }, (_, i) => cape(k > 0 ? 1 : 0, i / 12 * .8)), () => .006, GOLD, cw, 24, 5); F.ball([k * .165, 1.815, .055], [.028, .028, .016], GOLD, [['chest', 1]], { seg: 12 }); }
   F.tube([[-.165, 1.812, .062], [-.08, 1.772, .15], [0, 1.762, .172], [.08, 1.772, .15], [.165, 1.812, .062]].map(p => v3(p as V3)), () => .006, GOLD, [['chest', 1]], 18, 6);   // 망토 줄
+  }
   o?.extra(F);
   return F.done();
 }
@@ -158,15 +165,15 @@ export function knightBase(): THREE.Group {
   const s = new THREE.Mesh(shieldGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; root.getObjectByName('farmL')!.add(s); return root;
 }
 /** 방패(왼 아래팔 뼈 좌표): 위가 넓고 아래가 뾰족한 볼록 방패, 금테와 왕관 문장 */
-export function shieldGeo(d = 1) {
-  if (GS && d === 1) return GS; const F = new Forge(d), n = new THREE.Vector3(.944, .18, .274).normalize(), y = new THREE.Vector3(0, .62, .78); y.addScaledVector(n, -y.dot(n)).normalize(); const x = y.clone().cross(n), c = new THREE.Vector3(.462, 1.33, .02).sub(J.farmL), W0: W = [['farmL', 1]];
+export function shieldGeo(d = 1, pal?: Map<Mt, Mt>) {
+  const own = d === 1 && !pal; if (GS && own) return GS; const F = new Forge(d, pal), n = new THREE.Vector3(.944, .18, .274).normalize(), y = new THREE.Vector3(0, .62, .78); y.addScaledVector(n, -y.dot(n)).normalize(); const x = y.clone().cross(n), c = new THREE.Vector3(.462, 1.33, .02).sub(J.farmL), W0: W = [['farmL', 1]];
   const hw = (v: number) => .255 * (v < .36 ? 1 - .03 * Math.cos(v / .36 * Math.PI) : 1.03 * Math.sqrt(Math.max(0, 1 - ((v - .36) / .64) ** 2.1))), at = (u: number, v: number, d: number) => { const a = u * hw(v), b = .3 - v * .71 + .03 * u * u * (1 - v) ; return c.clone().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(n, .075 * (1 - (a / .29) ** 2) + d + .02 * bell(a, 0, .03)); };
   const q = (u: number, v: number): [number, number] => [u * hw(v) / .255 * .74, (.3 - v * .71) / .255 * .74 + .1];
   F.grid((u, v) => at(u * 2 - 1, v * .995, 0), 22, 24, false, CREST, W0, { q: (u, v) => q(u * 2 - 1, v), out: n }); F.grid((u, v) => at((u * 2 - 1) * .985, v * .99, -.016), 10, 12, false, LEATHER, W0, { out: n.clone().negate() });
   const P: THREE.Vector3[] = []; for (let i = 0; i <= 8; i++) P.push(at(-1 + i / 4, 0, -.006)); for (let i = 1; i <= 12; i++) P.push(at(1, i / 12 * .985, -.006)); for (let i = 12; i >= 1; i--) P.push(at(-1, i / 12 * .985, -.006)); F.tube(P, () => .0125, GOLD, W0, 90, 6, true);
   for (const [a, b] of [[-.8, .06], [.8, .06], [-.8, .4], [.8, .4], [0, .93]]) { const p = at(a, b, .008); F.ball(p.toArray() as V3, [.011, .011, .011], STEEL, W0, { seg: 8 }); }
   for (const b of [-.05, .1]) { const o = c.clone().addScaledVector(y, b).addScaledVector(n, .02); F.tube([o.clone().addScaledVector(x, -.09), o.clone().addScaledVector(n, -.12).addScaledVector(x, -.05), o.clone().addScaledVector(n, -.12).addScaledVector(x, .05), o.clone().addScaledVector(x, .09)], () => .009, LEATHER, W0, 12, 5, false, 2); }
-  const g = F.done(); if (d === 1) GS = g; return g;
+  const g = F.done(); if (own) GS = g; return g;
 }
 /** 새 칼: 피홈 있는 마름모 칼날, 끝이 휜 코등이, 감은 손잡이, 푸른 보석 자루끝. y 가 칼끝 쪽, 손바닥 가운데가 원점 */
 export function swordArt(L: number, w: number) {
@@ -190,7 +197,7 @@ float crown(vec2 q) { float x = abs(q.x), top = -.02 + .34 * max(max(1. - x / .1
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; float px = length(fwidth(p)), fn = 1. - smoothstep(.0015, .006, px), fm = 1. - smoothstep(.005, .018, px), k = floor(vM.z + .5); vec3 c = vC; kMe = vM.x; kRo = vM.y; gH = 0.;
     float a = n3(p * 9.), g = .5; if (fn > 0.) g = mix(.5, n3(p * vec3(260., 40., 260.)), fn);
-    if (k < 1.5) { float d = n3(p * 26.), sc = 0., dt = smoothstep(.42, .75, n3(p * 7. + 3.) * .65 + n3(p * 31.) * .35 + smoothstep(.75, 0., p.y) * .16);   // dt 때, sc 칼자국
+    if (k < 1.5) { float d = n3(p * 26.), sc = 0., dt = smoothstep(.42, .75, n3(p * 7. + 3.) * .65 + n3(p * 31.) * .35 + smoothstep(.75, 0., p.y) * .16) * (vM.w < -.5 ? .65 : 1.);   // dt 때(aM.w -1 = 잘 닦은 갑옷), sc 칼자국
       { vec3 q = vec3(p.x + p.y * .7, p.y - p.x * .5 + p.z * .6, p.z); float l = abs(n3(q * vec3(1.6, 62., 1.6) + 40.) - .5), m = smoothstep(.6, .68, n3(q * vec3(9., 15., 9.) + 60.)); sc = (1. - smoothstep(.02, .06 + px * 30., l)) * m * fm; } c *= .82 + a * .3 + (g - .5) * .16; float rs = smoothstep(.56, .74, n3(p * 13. + 80.) * .6 + n3(p * 47.) * .4) * dt; c *= 1. - dt * .42; c = mix(c, vec3(.17, .075, .03) * (.7 + g * .7), rs * (k < .5 ? .75 : .25)); kMe *= 1. - max(rs * .8, dt * .35); kRo += dt * .22 + rs * .3; c = mix(c, c * .45, sc * .75); kRo = clamp(kRo + (a - .5) * .26 + sc * .15, .12, 1.); gH = (d - .5) * .0022 * fm - sc * .0010 * fn - rs * .0008 * fm;
       if (k < .5) c = mix(c, c * uArm * 1.7, ${sword ? 'uWepK * 0.' : 'uArmK * .45'}); ${sword ? 'if (k < .5) c = mix(c, uWep * 1.2, uWepK * .8);' : ''} }
     else if (k < 2.5) { if (vM.w > 0.) { float t = n3(vec3(vQ.x * 38., 0., 3.)) * .6 + n3(vec3(vQ.x * 110., vQ.y * 14., 9.)) * .4; if (vQ.y < .16 * t * t * 1.7 || (vQ.y < .3 && n3(vec3(vQ * vec2(30., 26.), 5.)) > .87)) discard; c *= mix(.5, 1., smoothstep(.0, .3, vQ.y)); c = mix(c, vec3(.09, .075, .06), smoothstep(.5, .75, n3(p * 8.)) * smoothstep(.6, .0, vQ.y) * .8); } float w = sin(p.x * 900.) * sin(p.y * 900.); c *= .8 + a * .4 + w * .08 * fn; gH = w * .0004 * fn; }
@@ -203,3 +210,4 @@ float crown(vec2 q) { float x = abs(q.x), top = -.02 + .34 * max(max(1. - x / .1
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vec3(.34, .42, .58) * .5 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);   // 가장자리 빛: 밤에도 윤곽이 보이게');
   });
 }
+export const PL = { STEEL, DARKST, GOLD, CLOTH, MAIL, LEATHER, CREST };

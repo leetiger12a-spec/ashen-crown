@@ -36,7 +36,7 @@ export const MX_SET = {
 /** 활 쏘는 주인공 모델(직업 기본 공격이 화살). 이 모델은 활 묶음으로 움직이고 왼손에 활을 쥠 */
 export const HERO_BOW: Record<string, true> = { archer: true };
 /** 칼 대신 지팡이(staffRig)를 쥐는 직업. 모델 몸은 접지 않음(사용자 12-23 "지팡이도 따로 만들어서 손에 쥐여줘") */
-export const HERO_OWN: Record<string, true> = { mage: true };
+export const HERO_OWN: Record<string, true> = { mage: true, mage2: true };
 /** 마법사 스킬별 동작(사용자 12-23): 쏘기 셋은 서로 다른 내지르기, 유성은 두 팔 들기·유성우는 돌며 부르기, 치유는 지팡이 들기 */
 export const MAG_CAST: Record<string, string> = { bolt: 'mx_mag_atk2_5', frost: 'mx_mag_atk1_3', chain: 'mx_mag_atk1_1', meteor: 'mx_mag_area_2', storm: 'mx_mag_area_1', vow: 'mx_mag_cast1', rebirth: 'mx_mag_cast2' };
 /** 스킬 동작 재생: 원본이 2~3초라 다 틀면 4배속이 됨 → 내지르는 순간(contact) 바로 앞에서 시작해 CAST_LEAD 초 뒤 내지르고 나머지는 CAST_TS 배로 마무리 */

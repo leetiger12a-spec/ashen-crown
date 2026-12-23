@@ -37,6 +37,7 @@
   },
   {
    "id": "mage",
+   "by": "code",
    "kind": "hero",
    "prio": 1.5,
    "rig": "biped",
@@ -46,6 +47,7 @@
   },
   {
    "id": "lord",
+   "by": "code",
    "kind": "hero",
    "prio": 1,
    "rig": "biped",
