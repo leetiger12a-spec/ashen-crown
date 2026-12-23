@@ -186,6 +186,17 @@ export function shieldGeo(d = 1, M?: Pal) {
   const g = F.done(); if (d === 1 && !M) GS = g; return g;
 }
 /** 재질: 조각마다 색·금속·거칢, 강철은 긁힘과 두드린 자국, 천은 올, 문장은 왕관. 갑옷 색은 조각에 구워 둠(armor3d) */
+/** 지팡이·활의 빛나는 조각: 안에서 천천히 일렁이는 빛(불빛 색이면 속이 노랗게), 가장자리는 어둡게 */
+export function gemSkin(m: THREE.MeshStandardMaterial, time: { value: number }) {
+  const u = { uKt: time };
+  chain(m, 'gem2', s => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLo;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLo = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLo; uniform float uKt;' + NOISE).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { float n = n3(vLo * vec3(34., 17., 34.) - vec3(0., uKt * .9, 0.)) * .65 + n3(vLo * vec3(90., 45., 90.) - vec3(0., uKt * 1.7, 3.)) * .35, f = abs(dot(normal, normalize(vViewPosition))), h = smoothstep(.38, .72, n) * (.35 + .65 * f);
+    vec3 e = emissive, hot = e.r > e.b * 1.6 ? vec3(1., .74, .2) : vec3(1.); diffuseColor.rgb *= .35 + .5 * n; totalEmissiveRadiance = e * (.2 + .8 * f * n) * 1.1 + mix(e, hot, .55) * h * .75; }`);
+  });
+}
 export function knightSkin(m: THREE.MeshStandardMaterial, time: { value: number }, sword = false) {
   const u = { uKt: time };
   chain(m, 'knight2' + (sword ? 's' : ''), s => {
