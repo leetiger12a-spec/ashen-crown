@@ -12,7 +12,7 @@ try {
       const { S, scene: s } = (window as any).__game, P = S.P, G = s.r, sc = G.setClearColor.bind(G); P.auto = false; s.app.ticker.draw = () => {};
       P.wep = { id: w, e: 0, g: 0 }; P.arm = { id: a, e: 0, g: 0 }; P.mv = false; P.tgt = null; S.mons.length = 0; P.hitT = 0; for (let i = 0; i < 3; i++) s.update(1 / 30);
       s.me.mx.stopAllAction(); const ac = s.me.ac[m] ?? s.me.ac.idle; ac.reset().setEffectiveWeight(1).play(); s.me.mx.update(+q);
-      return [0x000000, 0xffffff].map(c => { G.setClearColor = (k: any, al: number) => sc(al === 1 ? c : k, al); const u = s.shot(1200, 940, false, +t, 1.18); G.setClearColor = sc; return u; });
+      return [0x000000, 0xffffff].map(c => { G.setClearColor = (k: any, al: number) => sc(al === 1 ? c : k, al); const u = s.shot(1200, 940, false, +t, P.cls === 'mage' ? 1.42 : 1.18); G.setClearColor = sc; return u; });
     }, [w, a, t, m, q]);
     r.forEach((u: string, i: number) => writeFileSync(`${out}/${cls}_${w}_${a}${m === 'idle' ? '' : '_' + m + q}_${i}.webp`, Buffer.from(u.split(',')[1], 'base64')));
   }

@@ -186,6 +186,7 @@ export function bladeRatio(m: THREE.SkinnedMesh): number {
 
 /** 오른손에 든 것(궁수의 활 등)을 손·팔로 접어 숨긴 몸 모양. 손 둘레 .12 m 안(손가락)은 그대로 */
 export function emptyHandGeo(m: THREE.SkinnedMesh): THREE.BufferGeometry {
+  if (m.userData.clean) return m.geometry.clone();   // 다시 심은 몸(tools/art/k3d/relod.ts): 붙은 무기를 이미 떼어 둠
   const g = m.geometry.clone(), P = g.attributes.position, sk = g.attributes.skinIndex as THREE.BufferAttribute, sw = g.attributes.skinWeight as THREE.BufferAttribute;
   const h = m.skeleton.bones.findIndex(b => b.name === SAN('hand.R')); if (h < 0) return g;
   const hp = bindPos(m, 'hand.R'), v = new THREE.Vector3();
