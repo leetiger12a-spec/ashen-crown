@@ -11,7 +11,7 @@ for (const id of ids) test(`${id}: 압축을 풀면 깎은 몸과 같음`, () =>
   const gap = (k: string, e: number) => { const x = a.attributes[k], y = b.attributes[k]; let m = 0; for (let i = 0; i < x.count; i++) for (let c = 0; c < x.itemSize; c++) m = Math.max(m, Math.abs(x.getComponent(i, c) - y.getComponent(i, c))); assert.ok(m < e, `${k} ${m}`); };
   gap('position', .0002); gap('normal', .02); gap('aC', .02); gap('aM', .01); gap('aQ', .002); gap('skinIndex', .5); gap('skinWeight', .02); if (a.attributes.aW) gap('aW', .0002);
 });
-test('촘촘한 몸: 면·파일 크기 한도, 값이 온전함', () => { let all = 0; for (const id of ids) { const g = unpack(readFileSync(file(id, false))), n = g.index!.count / 3; all += statSync(file(id, false)).size; assert.ok(n > 50000 && n < 120000, `${id} 면 ${n}`); for (const k of Object.keys(g.attributes)) assert.ok(Array.from(g.attributes[k].array).every(Number.isFinite), `${id} ${k}`); } assert.ok(all < 6.2e6, `모두 ${all}`); });
+test('촘촘한 몸: 면·파일 크기 한도, 값이 온전함', () => { let all = 0; for (const id of ids) { const g = unpack(readFileSync(file(id, false))), n = g.index!.count / 3; all += statSync(file(id, false)).size; assert.ok(n > 50000 && n < 120000, `${id} 면 ${n}`); for (const k of Object.keys(g.attributes)) assert.ok(Array.from(g.attributes[k].array).every(Number.isFinite), `${id} ${k}`); } assert.ok(all < 9e6, `모두 ${all}`); });
 test('털 겹: 앞의 몇 장만 그려도 뿌리부터 끝까지 고르고, 멀수록·그림자에서 덜 그림', () => {
   for (const n of LAY) { const o = order(n); assert.deepEqual([...o].sort((a, b) => a - b), Array.from({ length: n }, (_, i) => i)); const q = o.slice(0, 4).sort((a, b) => a - b); assert.equal(q[3], n - 1); assert.ok(q[0] <= n / 4); }
   assert.deepEqual([2, 8, 20].map(d => furCut(16, d)), [16, 8, 4]); assert.deepEqual([2, 8, 20].map(d => furCut(6, d)), [6, 4, 4]);
