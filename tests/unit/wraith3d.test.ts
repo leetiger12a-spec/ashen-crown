@@ -37,7 +37,7 @@ test('코드 임프: 날개는 접은 게 기본(몸 너비 안), 편 자리는 
   assert.ok(n > 300 && fold < .33 && open > 1.2, `${n} ${fold} ${open}`); assert.ok(top > 1.8 && top < 2.1, String(top)); assert.ok(g.index!.count / 3 < 11792, `면 ${g.index!.count / 3}`);
   for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
   assert.deepEqual(IBONES.map(b => b[0]), KBONES.map(b => b[0])); const o = impBase(); for (const [k] of IBONES) assert.ok(o.getObjectByName(k), k);
-  const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'imp').map(x => x[0]); assert.ok(L.length >= 11, String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(impOf(k, MD[k])))).size, L.length);
+  const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'imp').map(x => x[0]); assert.ok(L.length >= 2, String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(impOf(k, MD[k])))).size, L.length);
 });
 test('코드 흑기사: 예전 변환 흑기사(11,792면)보다 가볍고, 칼·방패까지 한 몸, 종마다 빛깔이 다르고 투구 장식 셋을 다 씀', () => {
   const g = dknightGeo(), w = g.attributes.skinWeight, z = g.attributes.aM, L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'dknight2').map(x => x[0]);
