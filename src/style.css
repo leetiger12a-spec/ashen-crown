@@ -2,7 +2,7 @@
 :root { --ink: #f1e9dc; --mute: #a99fae; --gold: #d9b45a; --gold2: #8a6a2a; --jade: #4fd1a5; --u: 1;
   --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-top, 0px) }
 * { box-sizing: border-box; min-width: 0 }
-html, body { margin: 0; height: 100%; background: #07060a; color: var(--ink); font: 15px/1.5 'Gowun Dodum', sans-serif; overflow: hidden; overscroll-behavior: none }
+html, body { margin: 0; height: 100%; background: #07060a; color: var(--ink); font: 15px/1.5 'Noto Sans KR', sans-serif; overflow: hidden; overscroll-behavior: none }
 #game { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-touch-callout: none }
 #game > canvas, #game .hud { touch-action: none }   /* 게임 화면·HUD 는 브라우저 제스처 금지. #game 전체를 none 으로 두면 아이폰 사파리에서 안쪽 패널 스크롤까지 막힘 */
 #game canvas:first-child { display: block; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M2 2l8 20 3-8 8-3z' fill='%23e8c15a' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E") 2 2, pointer }
@@ -11,7 +11,7 @@ button { font-family: inherit; color: var(--ink); cursor: pointer; -webkit-tap-h
 button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 
 #loading { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; gap: 14px; text-align: center; background: radial-gradient(circle at 50% 40%, #2a1e2c, #07060a 70%); transition: opacity .8s }
-#loading h1 { margin: 0; font: 400 clamp(44px, 9vw, 92px)/1 'Black Han Sans', sans-serif; color: #f4e4c0; text-shadow: 0 0 30px #ff7a3d66, 0 4px 0 #3a1a10 }
+#loading h1 { margin: 0; font: 900 clamp(44px, 9vw, 92px)/1.1 'Noto Serif KR', serif; color: #f4e4c0; text-shadow: 0 0 30px #ff7a3d66, 0 4px 0 #3a1a10 }
 #loading p { margin: 0; color: var(--mute) }
 .ld { width: min(320px, 70vw); height: 6px; border-radius: 3px; background: #ffffff14; overflow: hidden; margin: 0 auto }
 .ld i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8a6a2a, #f2d27a); transition: width .3s }
@@ -23,17 +23,17 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 /* ---- 상태(왼쪽 위) ---- */
 .stat { left: calc(10px + var(--sl)); top: calc(8px + var(--st)); display: flex; align-items: center; gap: calc(var(--u) * 8px) }
 .crest { width: calc(var(--u) * 54px); height: calc(var(--u) * 54px); flex: none; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #3a3040, #120e15); border: 3px solid var(--gold); box-shadow: 0 0 0 2px #000, inset 0 0 12px #000, 0 4px 14px #000a; z-index: 1 }
-.crest b { font: 400 calc(var(--u) * 22px) 'Black Han Sans', sans-serif; color: #f4e4c0 }
+.crest b { font: 700 calc(var(--u) * 22px) 'Noto Sans KR', sans-serif; color: #f4e4c0 }
 .sbox { width: calc(var(--u) * 210px); margin-left: calc(var(--u) * -22px); padding: calc(var(--u) * 4px) calc(var(--u) * 10px) calc(var(--u) * 6px) calc(var(--u) * 24px); border-radius: 0 10px 10px 0; background: linear-gradient(90deg, #120e15f0, #1d1822d8); border: 1px solid #6a5530; border-left: 0; box-shadow: 0 4px 14px #000a }
 .srow { display: flex; justify-content: space-between; align-items: baseline; line-height: 1.2 }
-.srow strong { font: 800 calc(var(--u) * 14px) 'Nanum Myeongjo', serif; color: #f4e4c0 }
-.pw { font-size: calc(var(--u) * 11px); color: var(--mute) } .pw b { font: 400 calc(var(--u) * 15px) 'Black Han Sans', sans-serif; color: #ffd27a; text-shadow: 0 0 8px #ff9a3d66 }
+.srow strong { font: 800 calc(var(--u) * 14px) 'Noto Serif KR', serif; color: #f4e4c0 }
+.pw { font-size: calc(var(--u) * 11px); color: var(--mute) } .pw b { font: 700 calc(var(--u) * 15px) 'Noto Sans KR', sans-serif; color: #ffd27a; text-shadow: 0 0 8px #ff9a3d66 }
 .bar { position: relative; height: calc(var(--u) * 13px); margin-top: calc(var(--u) * 3px); background: #000; border-radius: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px #3a2a2a }
 .bar.mp { height: calc(var(--u) * 9px) }
 .bar i { position: absolute; inset: 0 auto 0 0; transition: width .2s }
 .bar.hp i { background: linear-gradient(#ff7a6a, #c0242c 60%, #7a0c14) }
 .bar.mp i { background: linear-gradient(#8ab4ff, #2a4cc0 60%, #12246a) }
-.bar span { position: relative; display: block; text-align: center; font: 400 calc(var(--u) * 10px)/calc(var(--u) * 13px) 'Black Han Sans', sans-serif; text-shadow: 0 1px 2px #000 }
+.bar span { position: relative; display: block; text-align: center; font: 700 calc(var(--u) * 10px)/calc(var(--u) * 13px) 'Noto Sans KR', sans-serif; text-shadow: 0 1px 2px #000 }
 .bar.mp span { line-height: calc(var(--u) * 9px); font-size: calc(var(--u) * 8.5px) }
 
 /* ---- 퀘스트 추적(왼쪽) ---- */
@@ -45,7 +45,7 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 @keyframes blink { 50% { opacity: .6 } }
 .qcard b { display: block; font-size: calc(var(--u) * 13.5px); color: #fff3d6 }
 .qcard span { display: block; font-size: calc(var(--u) * 11px); color: var(--mute) }
-.qcard em { display: block; font: 400 calc(var(--u) * 12px) 'Black Han Sans', sans-serif; font-style: normal; color: #9fe8ff }
+.qcard em { display: block; font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; font-style: normal; color: #9fe8ff }
 .qcard.done em { color: #7fffb0 }
 .log { margin-top: calc(var(--u) * 6px); font-size: calc(var(--u) * 11.5px); line-height: 1.45; text-shadow: 0 1px 2px #000, 0 0 6px #000 }
 .log div { animation: in .3s }
@@ -53,7 +53,7 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 
 /* ---- 가운데 위 ---- */
 .tc { left: 50%; top: calc(10px + var(--st)); transform: translateX(-50%); text-align: center; width: min(380px, 38vw) }
-.zone { display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transition: opacity .9s, transform .9s; transform: translateY(-6px); font: 800 calc(var(--u) * 24px)/1.1 'Nanum Myeongjo', serif; text-shadow: 0 2px 10px #000, 0 0 2px #000 }
+.zone { display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transition: opacity .9s, transform .9s; transform: translateY(-6px); font: 800 calc(var(--u) * 24px)/1.1 'Noto Serif KR', serif; text-shadow: 0 2px 10px #000, 0 0 2px #000 }
 .zone.on { opacity: 1; transform: none }
 .arbar { display: none; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; font: 700 calc(var(--u) * 15px)/1.2 sans-serif; color: #ffd9b0; text-shadow: 0 1px 4px #000; pointer-events: auto }
 .arbar.on { display: flex }
@@ -71,16 +71,9 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .menu { display: flex; gap: calc(var(--u) * 4px) }
 .menu button { position: relative; width: calc(var(--u) * 46px); height: calc(var(--u) * 48px); padding: 0; border-radius: 8px; border: 1px solid #5a4828; background: radial-gradient(circle at 50% 30%, #342b3a, #141017); box-shadow: 0 2px 8px #0009 }
 .menu button span { position: absolute; left: 0; right: 0; bottom: 1px; font-size: calc(var(--u) * 10px); color: #e8dcc0 }
-.menu u { position: absolute; right: -3px; top: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e2343e; color: #fff; font: 400 10px/16px 'Black Han Sans', sans-serif; text-decoration: none; box-shadow: 0 0 0 2px #000; display: none }
+.menu u { position: absolute; right: -3px; top: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e2343e; color: #fff; font: 700 10px/16px 'Noto Sans KR', sans-serif; text-decoration: none; box-shadow: 0 0 0 2px #000; display: none }
 .menu u.on { display: block }
 .mi { position: absolute; left: 50%; top: calc(var(--u) * 6px); width: calc(var(--u) * 24px); height: calc(var(--u) * 24px); transform: translateX(-50%) }
-.m-mis { border-radius: 4px; background: linear-gradient(#f4e9cc, #c8b48a); box-shadow: inset 0 -6px 0 #a8946a, 0 0 0 1px #000 }
-.m-mis::after { content: '✓'; position: absolute; inset: 0; text-align: center; font: 700 calc(var(--u) * 16px)/calc(var(--u) * 22px) sans-serif; color: #2a6a3a }
-.m-col { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e9d0ff, #8a4ad0 60%, #3a1a5a); box-shadow: 0 0 10px #c77dff88 }
-.m-sk { border-radius: 50%; background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%) }
-.m-chr { background: radial-gradient(circle at 50% 30%, #e8c98a 21%, transparent 23%), radial-gradient(ellipse 48% 34% at 50% 100%, #c8975a 97%, transparent 100%) }   /* 캐릭터 선택: 머리·어깨 */
-.m-bag { border-radius: 40% 40% 30% 30%; background: radial-gradient(circle at 40% 35%, #c8975a, #5a3a20) }
-.m-help::after { content: '?'; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--gold); text-align: center; font: 400 calc(var(--u) * 16px)/calc(var(--u) * 20px) 'Black Han Sans', sans-serif; color: var(--gold) }
 .mmrow { display: flex; align-items: flex-start; gap: 6px }
 .zoom { display: flex; flex-direction: column; gap: 4px }
 .zoom button { width: calc(var(--u) * 32px); height: calc(var(--u) * 28px); padding: 0; border-radius: 6px; border: 1px solid var(--gold2); background: linear-gradient(#352d3a, #1a151e); font-size: calc(var(--u) * 16px); line-height: 1 }
@@ -100,8 +93,6 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .act { right: calc(var(--u) * 14px + var(--sr)); bottom: calc(var(--u) * 14px + var(--sb)); width: calc(var(--u) * 260px); height: calc(var(--u) * 230px) }
 .ring { position: absolute; right: 0; bottom: 0; width: calc(var(--u) * 200px); height: calc(var(--u) * 200px) }
 .atk { position: absolute; right: calc(var(--u) * 8px); bottom: calc(var(--u) * 8px); width: calc(var(--u) * 92px); height: calc(var(--u) * 92px); border-radius: 50%; padding: 0; border: 3px solid var(--gold); background: radial-gradient(circle at 50% 35%, #5a2a2a, #200a0c); box-shadow: 0 0 0 2px #000, 0 6px 18px #000c, inset 0 0 18px #000 }
-.atk i { position: absolute; inset: 22%; background: linear-gradient(135deg, transparent 44%, #f0f4ff 45%, #b8c4d8 55%, transparent 56%); filter: drop-shadow(0 0 4px #fff8) }
-.atk i::after { content: ''; position: absolute; left: 4%; bottom: 4%; width: 34%; height: 8%; background: #d9b45a; transform: rotate(-45deg); transform-origin: left; border-radius: 2px }
 .atk:active, .sk:active, .qs:active { transform: scale(.93) }
 .sk { position: absolute; width: calc(var(--u) * 56px); height: calc(var(--u) * 56px); border-radius: 50%; padding: 0; border: 2px solid #8a6a2a; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); box-shadow: 0 0 0 2px #000, 0 4px 12px #000a; overflow: hidden }
 .sk.s0 { right: calc(var(--u) * 118px); bottom: calc(var(--u) * 4px) } .sk.s1 { right: calc(var(--u) * 108px); bottom: calc(var(--u) * 68px) }
@@ -112,23 +103,16 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .sk i { position: absolute; inset: 18%; border-radius: 50% }
 /* 55 그림 없는 스킬(Lv 30 이상 등): 스킬 색 구슬 + 이름 앞 두 글자 */
 .sk i { background: radial-gradient(circle at 50% 40%, #fff8, var(--sc, #888) 45%, transparent 70%); filter: drop-shadow(0 0 5px var(--sc, #888)) }
-.sk::after { content: attr(data-n); position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; font: 400 calc(var(--u) * 11px) 'Black Han Sans', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
-.sk[data-id=strike] i { border-radius: 0; background: linear-gradient(135deg, transparent 40%, #fff3c0 46%, #ffd27a 54%, transparent 60%); filter: drop-shadow(0 0 5px #ffd27a) }
-.sk[data-id=charge] i { border-radius: 0; background: linear-gradient(90deg, transparent 8%, #ffb070 8% 14%, transparent 14% 22%, #ffb070 22% 28%, transparent 28% 36%, #ffe2b0 36% 70%, transparent 70%) center/100% 18% no-repeat; filter: drop-shadow(0 0 5px #ffb070) }
-.sk[data-id=charge] i::after { content: ''; position: absolute; right: 2%; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-left-color: #ffe2b0 }
-.sk[data-id=fire] i { background: radial-gradient(circle at 50% 60%, #fff4c0, #ffa040 35%, #d0300a 70%, transparent 72%); filter: drop-shadow(0 0 6px #ff7a2a) }
-.sk[data-id=spin] i { background: conic-gradient(from 0deg, transparent, #9fe8ff, transparent 30%, #9fe8ff 50%, transparent 70%, #9fe8ff); -webkit-mask: radial-gradient(circle, transparent 30%, #000 32%); mask: radial-gradient(circle, transparent 30%, #000 32%) }
-.sk[data-id=heal] i, .sk[data-id=wind] i, .sk[data-id=vow] i { border-radius: 0; background: linear-gradient(#7fffb0, #7fffb0) center/28% 100% no-repeat, linear-gradient(#7fffb0, #7fffb0) center/100% 28% no-repeat; filter: drop-shadow(0 0 5px #7fffb0) }
+.sk::after { content: attr(data-n); position: absolute; left: 0; right: 0; bottom: 14%; text-align: center; font: 700 calc(var(--u) * 11px) 'Noto Sans KR', sans-serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none }
 .sk .cool { position: absolute; inset: 0; background: conic-gradient(#000c var(--c, 0%), transparent 0) }
-.sk em { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--u) * 16px) 'Black Han Sans', sans-serif; font-style: normal; text-shadow: 0 1px 3px #000 }
+.sk em { position: absolute; inset: 0; display: grid; place-items: center; font: 700 calc(var(--u) * 16px) 'Noto Sans KR', sans-serif; font-style: normal; text-shadow: 0 1px 3px #000 }
 .sk.lock { filter: grayscale(1) brightness(.5) } .sk.lock em { font-size: calc(var(--u) * 11px); color: #ddd }
 .sk.nomp { border-color: #2a4cc0 }
 /* 56 방패 막기: 방패 모양 */
-.sk[data-id=block] i { border-radius: 8% 8% 50% 50% / 8% 8% 60% 60%; inset: 22% 26%; background: linear-gradient(#cfe4ff, #6f98d8); box-shadow: inset 0 0 0 2px #2a3a5a; filter: drop-shadow(0 0 5px #9fc8ff) }
 .quick { position: absolute; right: calc(var(--u) * 196px); bottom: calc(var(--u) * 4px); display: flex; flex-direction: column-reverse; gap: calc(var(--u) * 6px) }
 .qs { position: relative; width: calc(var(--u) * 46px); height: calc(var(--u) * 46px); padding: 0; border-radius: 10px; border: 1px solid #6a5530; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); box-shadow: 0 0 0 1px #000, 0 3px 10px #0009 }
-.qs em { position: absolute; right: 3px; bottom: 1px; font: 400 calc(var(--u) * 12px) 'Black Han Sans', sans-serif; font-style: normal; text-shadow: 0 1px 2px #000 }
-.qs.auto b { font: 400 calc(var(--u) * 12px) 'Black Han Sans', sans-serif; color: var(--mute) }
+.qs em { position: absolute; right: 3px; bottom: 1px; font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; font-style: normal; text-shadow: 0 1px 2px #000 }
+.qs.auto b { font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; color: var(--mute) }
 .qs.auto.on { border-color: var(--jade); background: radial-gradient(circle at 50% 35%, #1f5a48, #0c241c); animation: pulse 1.6s ease-in-out infinite }
 .qs.auto.on b { color: #b8ffe6 }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 1px #000, 0 0 16px #4fd1a5aa } 50% { box-shadow: 0 0 0 1px #000, 0 0 4px #4fd1a544 } }
@@ -141,15 +125,15 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .ic.scroll { inset: 14px 7px; border-radius: 3px; background: linear-gradient(90deg, #a8946a, #f4e9cc 30%, #f4e9cc 70%, #a8946a); transform: rotate(-20deg) }
 
 /* ---- 경험치(맨 아래) ---- */
-.bufs { display: flex; gap: 6px; min-height: 0; font: 400 calc(var(--u) * 11px) 'Black Han Sans', sans-serif; text-shadow: 0 1px 2px #000 }
+.bufs { display: flex; gap: 6px; min-height: 0; font: 700 calc(var(--u) * 11px) 'Noto Sans KR', sans-serif; text-shadow: 0 1px 2px #000 }
 .bufs:empty { display: none }
 .expb { left: 0; right: 0; bottom: 0; height: calc(5px + var(--sb) * 0); background: #000c }
 .expb i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe48a, #b8862a); box-shadow: 0 0 8px #ffd27a88; transition: width .3s }
-.expb span { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font: 400 11px 'Black Han Sans', sans-serif; color: #ffe9b0; text-shadow: 0 1px 2px #000, 0 0 4px #000 }
+.expb span { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); font: 700 11px 'Noto Sans KR', sans-serif; color: #ffe9b0; text-shadow: 0 1px 2px #000, 0 0 4px #000 }
 
 /* ---- 패널 ---- */
 .panel { position: absolute; z-index: 30; left: 50%; top: calc(var(--u) * 64px + var(--st)); transform: translateX(-50%); width: min(640px, calc(100vw - 24px - var(--sl) - var(--sr))); max-height: calc(100% - var(--u) * 64px - var(--st) - 14px); overflow: auto; padding: 14px 18px; background: linear-gradient(#251f2a, #141017); border: 2px solid var(--gold2); border-radius: 12px; box-shadow: 0 0 0 1px #000, 0 0 0 4px #00000080, 0 30px 80px #000; pointer-events: auto; overscroll-behavior: contain; touch-action: pan-y }
-.panel h2 { margin: 0; font: 800 22px/1.15 'Nanum Myeongjo', serif; color: #f4e4c0 }
+.panel h2 { margin: 0; font: 800 22px/1.15 'Noto Serif KR', serif; color: #f4e4c0 }
 .panel h3 { margin: 10px 0 4px; font-size: 13px; color: var(--gold) }
 .ph { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px }
 .panel ul { list-style: none; margin: 0; padding: 0 }
@@ -169,7 +153,7 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px }
 .att { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 6px 0 }
 .att div { word-break: keep-all; overflow-wrap: anywhere; padding: 6px 2px; border-radius: 8px; text-align: center; font-size: 11px; background: #0006; border: 1px solid #ffffff14; line-height: 1.25 }
-.att div b { display: block; font: 400 13px 'Black Han Sans', sans-serif; color: var(--gold) }
+.att div b { display: block; font: 700 13px 'Noto Sans KR', sans-serif; color: var(--gold) }
 .att .got { opacity: .45 } .att .now { border-color: #ffd27a; box-shadow: 0 0 10px #ffd27a66 }
 .pbar { height: 6px; border-radius: 3px; background: #000; overflow: hidden; margin-top: 3px } .pbar i { display: block; height: 100%; background: linear-gradient(90deg, #4fd1a5, #9fe8ff) }
 .col { padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; background: #0005; border: 1px solid #ffffff10 }
@@ -178,11 +162,11 @@ kbd { position: absolute; left: 3px; top: 1px; font: 9px monospace; color: var(-
 .col .req { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px }
 .col .req span, .col .req button { min-height: 30px; padding: 3px 8px; border-radius: 6px; font-size: 12px; border: 1px solid #ffffff20; background: #0006 }
 .col .req .ok { border-color: currentColor; opacity: 1 } .col .req span.no { opacity: .5 }
-.off { text-align: center } .off p { margin: 6px 0; color: var(--mute) } .off strong { display: block; font: 400 26px 'Black Han Sans', sans-serif; color: #ffd27a }
+.off { text-align: center } .off p { margin: 6px 0; color: var(--mute) } .off strong { display: block; font: 700 26px 'Noto Sans KR', sans-serif; color: #ffd27a }
 
 /* ---- 세로 화면 안내 ---- */
 .rotate { position: absolute; inset: 0; z-index: 80; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; background: radial-gradient(circle at 50% 40%, #2a1e2c, #07060a 75%) }
-.rotate b { font: 800 22px 'Nanum Myeongjo', serif; color: #f4e4c0 } .rotate small { color: var(--mute) }
+.rotate b { font: 800 22px 'Noto Serif KR', serif; color: #f4e4c0 } .rotate small { color: var(--mute) }
 .phone { width: 46px; height: 80px; border: 3px solid var(--gold); border-radius: 9px; animation: turn 2.2s ease-in-out infinite }
 @keyframes turn { 0%, 25% { transform: rotate(0) } 55%, 100% { transform: rotate(-90deg) } }
 /* 세로 휴대폰은 안내 대신 화면 자체를 돌림 (src/rot.ts). 돌린 창은 브라우저 끌기 대신 rotScroll 이 굴림 */
@@ -194,23 +178,14 @@ html.rot #game { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; heig
 
 /* 패널이 열리면 미니맵·대상 표시는 숨김 */
 #game.pop .mmrow, #game.pop .tc { display: none }
-.m-snd { background: radial-gradient(circle at 30% 50%, #d9b45a 22%, transparent 24%), conic-gradient(from 60deg at 30% 50%, transparent 0 0, #d9b45a 0 60deg, transparent 0); border-radius: 0 }
-.m-snd::after { content: ''; position: absolute; right: 0; top: 15%; width: 45%; height: 70%; border: 2px solid var(--gold); border-left: 0; border-radius: 0 50% 50% 0 / 0 50% 50% 0 }
 .snd li div { display: flex; align-items: center; gap: 14px } .snd input { flex: 1; accent-color: #d9b45a; height: 28px } .snd .vv { width: 34px; text-align: right; color: var(--gold) }
 /* 궁수·마법사 스킬 아이콘 */
-.sk[data-id=pierce] i { border-radius: 0; background: linear-gradient(135deg, transparent 46%, #fff6d0 47%, #e8f0a0 53%, transparent 54%); filter: drop-shadow(0 0 4px #e8f0a0) }
-.sk[data-id=pierce] i::after { content: ''; position: absolute; right: 6%; top: 6%; border: 6px solid transparent; border-left-color: #fff; transform: rotate(-45deg) }
-.sk[data-id=volley] i { border-radius: 0; background: repeating-linear-gradient(135deg, transparent 0 7px, #b8ff7a 7px 9px); -webkit-mask: radial-gradient(circle, #000 60%, transparent 62%); mask: radial-gradient(circle, #000 60%, transparent 62%); filter: drop-shadow(0 0 4px #b8ff7a) }
-.sk[data-id=rain] i { border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 5px, #d8ffb0 5px 7px); -webkit-mask: linear-gradient(transparent, #000); mask: linear-gradient(transparent, #000) }
-.sk[data-id=bolt] i { background: radial-gradient(circle at 50% 50%, #fff, #c8a0ff 30%, #6a3ad0 60%, transparent 64%); filter: drop-shadow(0 0 6px #a070ff) }
-.sk[data-id=frost] i { border-radius: 0; background: linear-gradient(45deg, transparent 42%, #e8fbff 46%, #9fe8ff 54%, transparent 58%), linear-gradient(-45deg, transparent 47%, #9fe8ff88 49%, transparent 53%); filter: drop-shadow(0 0 5px #9fe8ff) }
-.sk[data-id=meteor] i { background: radial-gradient(circle at 65% 35%, #fff4c0, #ff8a3a 25%, #c0300a 45%, transparent 48%), linear-gradient(225deg, transparent 50%, #ff8a3a66 52%, transparent 75%); filter: drop-shadow(0 0 6px #ff7a2a) }
 /* 직업 선택 */
 .clsrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px }
 .panel .clscard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px 10px; min-height: 0; text-align: center; border-radius: 10px; background: radial-gradient(circle at 50% 25%, #3a3140, #120e15) }
 .panel .clscard:hover, .panel .clscard:focus-visible { border-color: #ffd27a; box-shadow: 0 0 14px #ffd27a55 }
 .clscard img { width: 90px; height: 100px; filter: drop-shadow(0 6px 6px #000a) }
-.clscard b { font: 800 17px 'Nanum Myeongjo', serif; color: #f4e4c0 } .clscard small { font-size: 11.5px; color: var(--mute); line-height: 1.35; min-height: 3.9em }
+.clscard b { font: 800 17px 'Noto Serif KR', serif; color: #f4e4c0 } .clscard small { font-size: 11.5px; color: var(--mute); line-height: 1.35; min-height: 3.9em }
 .clscard span { font-size: 11px; color: #ffd27a; letter-spacing: -1px }
 @media (max-height: 430px) { .clscard img { width: 64px; height: 71px } .clscard small { min-height: 0 } }
 
@@ -250,7 +225,7 @@ li.got { opacity: .55 }
 /* 11 보스 등장 띠·검은 막 */
 .bossB { position: absolute; left: 0; right: 0; top: 22vh; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0; transform: scale(1.08); transition: opacity .5s, transform .6s; pointer-events: none; z-index: 30; text-shadow: 0 2px 8px #000, 0 0 18px #000 }
 .bossB.on { opacity: 1; transform: none }
-.bossB b { font: 800 calc(var(--u) * 34px)/1.1 'Nanum Myeongjo', serif; color: #ffd0a0; letter-spacing: .06em }
+.bossB b { font: 800 calc(var(--u) * 34px)/1.1 'Noto Serif KR', serif; color: #ffd0a0; letter-spacing: .06em }
 .bossB small { font: 600 calc(var(--u) * 15px)/1 sans-serif; color: #e8c15a; letter-spacing: .3em }
 .bossB.kill b { color: #ffe27a } .bossB.elite b { font-size: calc(var(--u) * 22px); color: #ffa890 }
 .lbox { position: fixed; inset: 0; pointer-events: none; z-index: 25 }
@@ -281,3 +256,87 @@ li.got { opacity: .55 }
 html.rot #rotHint { display: block; position: fixed; z-index: 99; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: #000c; border: 1px solid var(--gold2); color: #f4e4c0; font-size: 14px; white-space: nowrap; pointer-events: none; animation: rotHint 6s forwards }
 @keyframes rotHint { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
 .qcard small i { font-style: normal; color: var(--gold); }   /* 111 장별 진행 */
+
+/* ==== v86 철판·금테(사용자 12-23 "UI UX 도 멋지게 다시 구성", 다른 게임 오마주): 리니지2M 의 얇은 금테와 테두리 없는 메뉴, 디아블로의 모서리 장식 틀. 그림은 모두 자체 제작(tools/art/icons_skill.ts) ==== */
+:root { --iron: linear-gradient(#26212c, #121016); --edge: #7d6134; --line: #c9a35a;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-color='%231d1922' stop-opacity='.97'/%3E%3Cstop offset='1' stop-color='%230b090e' stop-opacity='.97'/%3E%3C/linearGradient%3E%3ClinearGradient id='o' x2='1' y2='1'%3E%3Cstop stop-color='%23f0d290'/%3E%3Cstop offset='.5' stop-color='%23836334'/%3E%3Cstop offset='1' stop-color='%23d8b068'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 3H84L93 12V84L84 93H12L3 84V12Z' fill='url(%23g)' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M12 3H84L93 12V84L84 93H12L3 84V12Z' fill='none' stroke='url(%23o)' stroke-width='1.6'/%3E%3Cpath d='M14 7.500H82L88.500 14V82L82 88.500H14L7.500 82V14Z' fill='none' stroke='%234a3a22'/%3E%3Cg fill='none' stroke='%23e6c47c' stroke-width='1.500'%3E%3Cpath d='M7 24V15L15 7H24M89 24V15L81 7H72M7 72V81L15 89H24M89 72V81L81 89H72'/%3E%3C/g%3E%3Cg fill='%23f4d898' stroke='%23201508' stroke-width='.8'%3E%3Cpath d='M12 7L17 12L12 17L7 12Z M84 7L89 12L84 17L79 12Z M12 79L17 84L12 89L7 84Z M84 79L89 84L84 89L79 84Z'/%3E%3C/g%3E%3C/svg%3E") }
+body { font-weight: 500 }
+/* 상태: 지금 입은 모습 초상 + 레벨 판 */
+.stat { gap: 0 }
+.crest { position: relative; width: calc(var(--u) * 60px); height: calc(var(--u) * 60px); border: 0; background: #0d0a10; box-shadow: 0 0 0 1.5px #000, 0 0 0 3px #e2bd72, 0 0 0 4.5px #6a4e24, 0 0 0 6px #000, 0 6px 16px #000c }
+.crest .por { position: absolute; inset: 0; border-radius: 50%; background: #0d0a10 center/cover no-repeat; box-shadow: inset 0 0 10px #000 }
+.crest b { position: absolute; left: 50%; bottom: calc(var(--u) * -9px); transform: translateX(-50%); min-width: calc(var(--u) * 30px); padding: 0 calc(var(--u) * 7px); text-align: center; font: 700 calc(var(--u) * 13px)/calc(var(--u) * 17px) 'Noto Serif KR', serif; color: #ffe9b8; background: linear-gradient(#4a3518, #1c1208); border: 1px solid #d8b064; clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%) }
+.sbox { position: relative; width: calc(var(--u) * 214px); margin-left: calc(var(--u) * -14px); padding: calc(var(--u) * 5px) calc(var(--u) * 18px) calc(var(--u) * 7px) calc(var(--u) * 24px); border: 0; border-radius: 0; background: linear-gradient(90deg, #0c0a10f2 55%, #1a1620c0); clip-path: polygon(0 0, 100% 0, calc(100% - var(--u) * 14px) 100%, 0 100%); box-shadow: none }
+.sbox::before, .sbox::after { content: ''; position: absolute; left: 0; right: 0; height: 1.5px; background: linear-gradient(90deg, #6a4e24, #e2bd72 40%, #6a4e2400) } .sbox::before { top: 0 } .sbox::after { bottom: 0 }
+.srow strong { font-weight: 700; letter-spacing: .06em } .pw { font-size: calc(var(--u) * 10px) } .pw b { font: 700 calc(var(--u) * 14px) 'Noto Sans KR', sans-serif }
+.bar { border-radius: 0; height: calc(var(--u) * 14px); background: #0a0608; box-shadow: 0 0 0 1px #000, 0 0 0 2px #4a3a22; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%) }
+.bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #0007 calc(10% - 1px) 10%), linear-gradient(#ffffff30, transparent 45%, #0005); pointer-events: none }
+.bar.hp i { background: linear-gradient(#ff5a4a, #b0141c 55%, #6a0810); box-shadow: 0 0 10px #ff3a2a66 } .bar.mp i { background: linear-gradient(#5a9aff, #1c44b0 55%, #0c1e60) }
+.bar span { z-index: 1; font: 700 calc(var(--u) * 9.5px)/calc(var(--u) * 14px) 'Noto Sans KR', sans-serif; letter-spacing: .02em }
+/* 퀘스트: 틀 없이 어둠에서 옅어지는 판 */
+.qtrack { top: calc(var(--u) * 84px + var(--st)) }
+.qcard { position: relative; border: 0; border-radius: 0; padding: calc(var(--u) * 6px) calc(var(--u) * 10px) calc(var(--u) * 7px) calc(var(--u) * 14px); background: linear-gradient(90deg, #0c0a10ea, #0c0a10b0 60%, #0c0a1000); box-shadow: none }
+.qcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: linear-gradient(#e2bd7200, #e2bd72 20% 80%, #e2bd7200) } .qcard::after { content: ''; position: absolute; left: calc(var(--u) * -3px); top: 50%; width: calc(var(--u) * 7px); height: calc(var(--u) * 7px); background: #f4d898; border: 1px solid #2a1a08; transform: translateY(-50%) rotate(45deg) }
+.qcard small u { border-radius: 0; border: 1px solid #c9a35a88; background: #0008 } .qcard b { font-family: 'Noto Serif KR', serif; font-weight: 700 } .qcard span { color: #c8c0b4 }
+.log { padding-left: calc(var(--u) * 14px); font-weight: 500 }
+/* 메뉴: 틀 없는 금속 그림 + 뒤로 옅은 띠 */
+.menu { position: relative; gap: 0; padding: 0 calc(var(--u) * 2px) } .menu::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--u) * -8px) calc(var(--u) * -10px) calc(var(--u) * -3px) calc(var(--u) * -40px); background: linear-gradient(90deg, #0c0a1000, #0c0a10d8 22%); border-bottom: 1.5px solid; border-image: linear-gradient(90deg, #e2bd7200, #8a6a36 40%, #e2bd72) 1 }
+.menu button { border: 0; background: none; box-shadow: none } .menu button:active .mi { transform: translateX(-50%) scale(.9) }
+.mi { top: 0; width: calc(var(--u) * 35px); height: calc(var(--u) * 35px); background: var(--ic) center/contain no-repeat; transition: filter .15s } .menu button:hover .mi { filter: brightness(1.25) }
+.menu button span { bottom: 0; font-size: calc(var(--u) * 10px); font-weight: 700; color: #f0e4c8; text-shadow: 0 1px 2px #000, 0 0 3px #000 }
+.menu u { right: 1px; top: -2px; font: 700 10px/16px 'Noto Sans KR', sans-serif; background: linear-gradient(#ff5a4a, #a8121c) }
+.zoom button, .panel button { border-radius: 2px; border: 1px solid var(--edge); background: linear-gradient(#302a36, #17131b 60%, #100d13); box-shadow: inset 0 1px 0 #ffffff1c, 0 0 0 1px #000; font-weight: 500 }
+.mmwrap { padding: 0; border: calc(var(--u) * 9px) solid transparent; border-radius: 0; background: none; border-image: var(--frame) 20 fill / calc(var(--u) * 13px); box-shadow: none }
+#clock { left: 2px; bottom: -2px } .mmwrap .gold { right: 2px; bottom: -2px; font-weight: 700 }
+.tgt { border: 0; border-radius: 0; background: linear-gradient(90deg, #0c0a1000, #0c0a10e8 20% 80%, #0c0a1000); box-shadow: none } .tgt span { font-family: 'Noto Serif KR', serif; font-weight: 700; color: #ffe2c8; text-shadow: 0 1px 3px #000 }
+.tbar { height: 9px; border-radius: 0; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a6a36; clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%) }
+/* 행동 단추 */
+.jbase { border: 2px solid #c9a35a66; background: radial-gradient(circle, #0c0a1055 40%, #0c0a1088 68%, #c9a35a22 70%, #0c0a1033) } .jknob { background: radial-gradient(circle at 40% 32%, #f4e2b4, #a88044 48%, #3a2810); box-shadow: 0 4px 12px #000c, 0 0 0 2px #1a1208, 0 0 0 3.5px #c9a35a }
+.atk { border: 0; background: radial-gradient(circle at 50% 38%, #6a2018, #1c0708 72%); box-shadow: 0 0 0 2px #000, 0 0 0 4px #f0cc80, 0 0 0 6px #7a5828, 0 0 0 8px #000, 0 8px 20px #000c, inset 0 0 20px #000 }
+.atk::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid #e2bd7266; background: repeating-conic-gradient(#e2bd7255 0 1.5deg, transparent 1.5deg 30deg); -webkit-mask: radial-gradient(circle, transparent 60%, #000 62%); mask: radial-gradient(circle, transparent 60%, #000 62%) }
+.atk i { position: absolute; inset: 9%; background: var(--ic) center/contain no-repeat; filter: drop-shadow(0 3px 5px #000) }
+.sk { border: 0; background: #0d0a10; overflow: hidden; box-shadow: 0 0 0 1.5px #000, 0 0 0 3px #c9a35a, 0 0 0 4px #4a3418, 0 0 0 5px #000, 0 5px 14px #000c }
+.sk i { inset: 0; border-radius: 50%; background: var(--ic, radial-gradient(circle at 50% 40%, #fff8, var(--sc, #888) 45%, transparent 70%)) center/cover no-repeat; filter: none } .sk i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 2px 3px #fff4, inset 0 -6px 10px #000a }
+.sk::after { display: none } .sk .cool { background: conic-gradient(#060408d0 var(--c, 0%), transparent 0) } .sk em { font: 700 calc(var(--u) * 17px) 'Noto Sans KR', sans-serif; color: #fff4d8 }
+.sk.nomp { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px #3a6ae0, 0 0 0 5px #000 } .sk.nomp i { filter: saturate(.3) brightness(.6) } .sk.lock { filter: none } .sk.lock i { filter: grayscale(1) brightness(.35) } .sk.lock em { font-size: calc(var(--u) * 11px); color: #c8b890 }
+.qs { border: 0; border-radius: 3px; background: radial-gradient(circle at 50% 35%, #2c2632, #0e0b12); box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #8a6a36, 0 0 0 3.5px #000, 0 4px 12px #000a, inset 0 0 8px #000 } .quick { gap: calc(var(--u) * 9px) }
+.qs .ic.img { inset: 2px; border-radius: 2px; box-shadow: none; transform: none; background: var(--ic) center/cover no-repeat } .qs em { right: 4px; font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; z-index: 1 } .qs kbd { z-index: 1 }
+.qs.auto { border-radius: 50%; overflow: hidden } .qs.auto::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 1.5px dashed #8a6a36 } .qs.auto b { position: relative; font: 700 calc(var(--u) * 11px) 'Noto Serif KR', serif; color: #c8b890; letter-spacing: .02em }
+.qs.auto.on { background: radial-gradient(circle at 50% 40%, #1f6a50, #08201a) } .qs.auto.on::before { border-color: #8affd8; animation: spin 5s linear infinite } @keyframes spin { to { transform: rotate(360deg) } }
+.expb { height: 6px; background: #050407; box-shadow: 0 -1px 0 #6a4e24 } .expb::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #c9a35a99 calc(10% - 1px) 10%) } .expb i { background: linear-gradient(#ffe9a8, #c08a28) } .expb span { bottom: 8px; font: 700 11px 'Noto Sans KR', sans-serif }
+/* 창 */
+.panel { padding: 8px 12px; border: 14px solid transparent; border-radius: 0; background: none; border-image: var(--frame) 22 fill / 20px; box-shadow: none; filter: drop-shadow(0 16px 30px #000c) }
+.panel h2 { font-weight: 700; letter-spacing: .05em; background: linear-gradient(#fff2cc, #d8b068); -webkit-background-clip: text; background-clip: text; color: transparent }
+.ph { position: relative; padding-bottom: 7px; margin-bottom: 8px } .ph::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, #e2bd72, #6a4e24 50%, #6a4e2400) } .ph:has(+ .tabs)::after { display: none }
+.panel h3 { font: 700 13px/1.5 'Noto Serif KR', serif; color: #e6c47c } .panel h3::before { content: '◆'; margin-right: 6px; font-size: 8px; vertical-align: 2px; color: #c9a35a }
+.panel button:hover { border-color: #f0cc80 } .panel button.on { border-color: #f0cc80; color: #ffe9b0; background: linear-gradient(#5a4322, #2a1e10) }
+.panel button.hl, .panel .go { border: 1px solid #ffe8a8; border-radius: 2px; color: #241505; font-weight: 700; background: linear-gradient(#f8dc90, #c8963c 55%, #9a6c24); box-shadow: 0 0 0 1px #000, inset 0 1px 0 #fff8 }
+.panel .ph > button[data-a=close] { flex: none; position: relative; width: 38px; min-width: 38px; padding: 0; font-size: 0 } .panel .ph > button[data-a=close]::after { content: '✕'; font-size: 16px; color: #f0d8a0 }
+.panel li { border-bottom: 0; padding: 7px 4px; background: linear-gradient(90deg, #ffffff08, #ffffff02) ; margin-bottom: 3px; box-shadow: inset 0 -1px 0 #c9a35a1e }
+.panel li > i { width: 34px; height: 34px; border-radius: 2px } .panel li > i.ic { width: 42px; height: 42px; border-radius: 2px; image-rendering: auto; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6134 } .panel li b { font-weight: 700 }
+.tabs { gap: 0; border-bottom: 1px solid #6a4e24 } .panel .tabs button { border: 0; border-radius: 0; background: none; box-shadow: none; color: #a89c88 } .panel .tabs button.on { color: #ffe9b0; font-weight: 700; background: linear-gradient(#c9a35a00, #c9a35a38); box-shadow: inset 0 -2px 0 #f0cc80 }
+.att div, .col { border-radius: 2px; background: #0006; border-color: #7d613455 } .col.done { background: linear-gradient(90deg, #4a341688, #0006) } .pbar { border-radius: 0; box-shadow: 0 0 0 1px #4a3a22 } .pbar i { background: linear-gradient(90deg, #a87a2c, #ffe09a) } .col .req span, .col .req button { border-radius: 2px } .tabs em { border-radius: 8px }
+.panel .clscard { border-radius: 2px; border: 1px solid #7d6134; background: radial-gradient(circle at 50% 30%, #3a3228, #0f0c12 75%) } .clscard.cur { box-shadow: inset 0 0 0 1px #f0cc80 } .clscard .doll { width: 100%; height: 130px } @media (max-height: 430px) { .clscard .doll { height: 96px } }
+.panel.more::after { background: linear-gradient(#0d0b1000, #0d0b10 70%); margin-left: -12px; margin-right: -12px; bottom: -8px; margin-bottom: -8px }
+/* 가방: 가운데 지금 모습, 양옆 장비 칸 */
+.doll { display: block; background: center/contain no-repeat; -webkit-mask: radial-gradient(ellipse 52% 52%, #000 72%, transparent); mask: radial-gradient(ellipse 52% 52%, #000 72%, transparent) }
+.eq { grid-template-columns: 1fr minmax(90px, 27%) 1fr; gap: 6px 8px; align-items: stretch } .eq > .doll { grid-column: 2; grid-row: 1 / 3; min-height: 124px; padding: 0; border: 0; background-color: transparent }
+.eq > div.slot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 2px; border: 1px solid #7d613488; background: linear-gradient(90deg, #0007, #0003); font-size: 13px; line-height: 1.35; word-break: keep-all } .eq > div.slot > i { flex: none; width: 46px; height: 46px; border-radius: 2px; background-color: #0a080c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #7d6134 } .eq > div.slot > i.none { background: repeating-linear-gradient(45deg, #15111a 0 4px, #0c0a10 4px 8px) } .eq .r { grid-column: 3 } .eq .l { grid-column: 1 } .eq .hl { grid-column: 1 / -1 }
+/* 가방 칸 격자 */
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; padding: 2px } .cells > * { aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 0 0 2px #3a2e1e; background: #0a080c } .cells > i { opacity: .55; box-shadow: 0 0 0 1px #000, 0 0 0 2px #2a2218 }
+.panel .cells button { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; background: #0a080c var(--ic) center/cover no-repeat; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--gc) } .panel .cells button.on { box-shadow: 0 0 0 1px #000, 0 0 0 3px #fff0c0, 0 0 12px #ffd27a }
+.cells em { position: absolute; right: 3px; bottom: 0; font: 700 12px 'Noto Sans KR', sans-serif; color: #fff4d8; text-shadow: 0 1px 2px #000, 0 0 3px #000 } .panel h3 small { font: 500 11px 'Noto Sans KR', sans-serif; color: var(--mute) }
+.pick { margin-top: 8px !important } .panel .pick li { border: 1px solid #c9a35a66; background: linear-gradient(90deg, #c9a35a22, #0004) }
+/* 스킬 창 단축 칸 */
+.bar6 { grid-template-columns: repeat(6, 1fr) } .panel .bar6 button { position: relative; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; background: #0d0a10 var(--ic) center/cover no-repeat; overflow: hidden } .bar6 button span { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 1px 2px; font-size: 10px; font-weight: 700; line-height: 1.15; text-shadow: 0 1px 2px #000; background: linear-gradient(transparent, #000d) } .bar6 button em { position: absolute; left: 4px; top: 2px; font: 700 11px 'Noto Sans KR', sans-serif; color: #f0cc80; text-shadow: 0 1px 2px #000 }
+.zone { font-weight: 700; letter-spacing: .08em } .bossB b { font-weight: 900 }
+.sk { box-shadow: 0 0 0 1px #000, 0 0 0 2.5px #c9a35a, 0 0 0 3.5px #1a1006, 0 5px 14px #000c } .panel .clscard .go { padding: 0 4px; font-size: 13px; white-space: nowrap }
+@media (max-height: 500px) {   /* 휴대폰 가로: 창 틀을 얇게, 안쪽 여백 줄임 */
+  .panel { padding: 2px 6px; border-width: 10px; border-image-width: 16px } .ph { padding-bottom: 4px; margin-bottom: 5px } .ph:has(+ .tabs) { margin-top: 2px } .panel h3 { font-size: 12px; margin: 4px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  .panel.more::after { margin-left: -6px; margin-right: -6px; bottom: -2px; margin-bottom: -2px; height: 22px; margin-top: -22px; padding-top: 6px }
+  .panel li { padding: 4px } .panel li > i.ic { width: 36px; height: 36px } .panel .st { margin-top: 2px; font-size: 12px; line-height: 1.4 }
+  .eq { gap: 4px 6px } .eq > div.slot { padding: 4px 6px; font-size: 12px; line-height: 1.25 } .eq > div.slot > i { width: 40px; height: 40px } .eq > .doll { min-height: 112px } .eq div small { font-size: 10.5px } .eq .hl { min-height: 30px }
+  .mcol li { padding: 3px 4px } .bar6 { gap: 4px; margin-bottom: 6px }
+}
+.pick { position: sticky; bottom: 0; z-index: 2 } .panel .pick li { background: linear-gradient(90deg, #3a2c18, #141017); margin: 0 } .panel:has(.pick).more::after { display: none }   /* 고른 물건 설명은 늘 보이게 */
+.craft p, .craft div { line-height: 2 } .panel .craft button { min-height: 30px; margin: 2px 3px; padding: 0 10px; font-size: 12.5px }

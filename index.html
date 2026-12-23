@@ -11,7 +11,7 @@
   <link rel="icon" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Noto+Sans+KR:wght@500;700&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
 
     <!-- 왼쪽 위: 캐릭터 상태 -->
     <div class="hud stat">
-      <div class="crest"><b id="hLv">1</b></div>
+      <div class="crest"><i class="por" id="hPor"></i><b id="hLv">1</b></div>
       <div class="sbox">
         <div class="srow"><strong id="hCls">기사</strong><span class="pw">전투력 <b id="hPow">0</b></span></div>
         <div class="bar hp"><i id="bHp"></i><span id="tHp"></span></div>
@@ -43,13 +43,13 @@
     <!-- 오른쪽 위: 메뉴 · 미니맵 -->
     <div class="hud tr">
       <div class="menu">
-        <button data-a="p" data-v="mission" title="미션·출석 (M)"><i class="mi m-mis"></i><span>미션</span><u id="dMis"></u></button>
-        <button data-a="p" data-v="col" title="컬렉션 (C)"><i class="mi m-col"></i><span>컬렉션</span><u id="dCol"></u></button>
-        <button data-a="p" data-v="skill" title="스킬 (K)"><i class="mi m-sk"></i><span>스킬</span></button>
-        <button data-a="p" data-v="inv" title="가방 (I)"><i class="mi m-bag"></i><span>가방</span></button>
-        <button data-a="p" data-v="slot" title="캐릭터 선택"><i class="mi m-chr"></i><span>캐릭터</span></button>
-        <button data-a="p" data-v="sound" title="설정"><i class="mi m-snd"></i><span>설정</span></button>
-        <button data-a="p" data-v="help" title="도움말 (H)"><i class="mi m-help"></i><span>도움말</span></button>
+        <button data-a="p" data-v="mission" title="미션·출석 (M)"><i class="mi" data-ui="mission"></i><span>미션</span><u id="dMis"></u></button>
+        <button data-a="p" data-v="col" title="컬렉션 (C)"><i class="mi" data-ui="col"></i><span>컬렉션</span><u id="dCol"></u></button>
+        <button data-a="p" data-v="skill" title="스킬 (K)"><i class="mi" data-ui="skill"></i><span>스킬</span></button>
+        <button data-a="p" data-v="inv" title="가방 (I)"><i class="mi" data-ui="inv"></i><span>가방</span></button>
+        <button data-a="p" data-v="slot" title="캐릭터 선택"><i class="mi" data-ui="slot"></i><span>캐릭터</span></button>
+        <button data-a="p" data-v="sound" title="설정"><i class="mi" data-ui="sound"></i><span>설정</span></button>
+        <button data-a="p" data-v="help" title="도움말 (H)"><i class="mi" data-ui="help"></i><span>도움말</span></button>
       </div>
       <div class="mmrow">
         <div class="zoom"><button data-a="full" aria-label="전체화면">⛶</button><button data-a="zin" aria-label="확대">+</button><button data-a="zout" aria-label="축소">−</button></div>
@@ -63,9 +63,9 @@
     <!-- 오른쪽 아래: 공격 · 스킬 · 물약 -->
     <div class="hud act">
       <div class="quick">
-        <button data-a="use" data-v="red" class="qs" title="붉은 물약 (1)"><i class="ic potion r"></i><em id="cRed"></em><kbd>1</kbd></button>
-        <button data-a="use" data-v="blue" class="qs" title="푸른 물약 (2)"><i class="ic potion b"></i><em id="cBlue"></em><kbd>2</kbd></button>
-        <button data-a="use" data-v="ret" class="qs" title="귀환 주문서 (R)"><i class="ic scroll"></i><em id="cRet"></em><kbd>R</kbd></button>
+        <button data-a="use" data-v="red" class="qs" title="붉은 물약 (1)"><i class="ic img" data-ic="red"></i><em id="cRed"></em><kbd>1</kbd></button>
+        <button data-a="use" data-v="blue" class="qs" title="푸른 물약 (2)"><i class="ic img" data-ic="blue"></i><em id="cBlue"></em><kbd>2</kbd></button>
+        <button data-a="use" data-v="ret" class="qs" title="귀환 주문서 (R)"><i class="ic img" data-ic="ret"></i><em id="cRet"></em><kbd>R</kbd></button>
         <button data-a="auto" id="bAuto" class="qs auto" title="자동 사냥 (F)"><b>AUTO</b><kbd>F</kbd></button>
       </div>
       <div class="ring">

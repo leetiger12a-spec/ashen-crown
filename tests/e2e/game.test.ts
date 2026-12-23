@@ -413,7 +413,7 @@ test('27 강화 창: 성공 확률·실패 결과 표시, 강화 기록이 남�
     const { S } = (window as any).__game, P = S.P, inv = () => (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement).click();
     for (let t = 0; t < .5; t += .05) S.update(.05);
     const i1 = S.enchInfo('sw'), i2 = S.enchInfo('bsa');
-    inv(); const t1 = document.getElementById('panel')!.textContent!;
+    inv(); const cell = (k: string) => { (document.querySelector(`.cells [data-v="i:${k}"]`) as HTMLElement).click(); return document.getElementById('panel')!.textContent!; }, t1 = cell('sw') + cell('bsa');   // v86 칸을 누르면 확률·결과와 사용 단추
     S.useItem('sw'); S.useItem('bsa');
     inv(); inv(); const t2 = document.getElementById('panel')!.textContent!;
     return { i1, i2, t1, t2, n: P.elog.length, saved: Object.values(localStorage).some(v => String(v).includes('"elog":[{')) };
@@ -2281,5 +2281,21 @@ test('105 휴대폰 세로 화면(돌린 화면): 도움말·스킬·업적 분�
     assert.deepEqual(r.over, [], `${n} 넘침`); assert.equal(r.lapTab, 0, `${n} 탭 겹침`); assert.equal(r.lapLi, 0, `${n} 줄 겹침`); assert.equal(r.lapBtn, 0, `${n} 단추 겹침`); assert.ok(r.inView, `${n} 화면 안`);
   }
   assert.ok(mm.rot, '돌린 화면'); assert.ok(!mm.lap, '시계·골드 겹침');
+  assert.deepEqual(errs, []); await page.context().close();
+});
+
+test('v86 화면: 스킬 34개·메뉴 7개 그림이 모두 있고, 초상·가방에 지금 입은 모습이 나오며, 가방 칸에서 장착된다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 }, gear: [{ id: 'tidep', e: 0, g: 3 }] }), false, '?3d');
+  await page.waitForFunction(() => /data:image/.test(document.getElementById('hPor')!.style.backgroundImage), null, { timeout: 60000 });
+  const r = await page.evaluate(async () => {
+    const { S } = (window as any).__game, P = S.P, por0 = document.getElementById('hPor')!.style.backgroundImage, ic = (e: Element) => getComputedStyle(e).getPropertyValue('--ic');
+    const menu = [...document.querySelectorAll('.mi,.atk,.qs .ic.img')].filter(e => !/url\(.+\)/.test(ic(e))).length;
+    (document.querySelector('.menu [data-v=skill]') as HTMLElement).click(); const sk = [...document.querySelectorAll('#panel li > i.ic')].filter(e => /url\(".+"\)/.test((e as HTMLElement).style.background)).length, mine = S.mySkills().length;
+    (document.querySelector('.menu [data-v=inv]') as HTMLElement).click(); const doll = (document.querySelector('.eq .doll') as HTMLElement).style.backgroundImage.slice(0, 16);
+    (document.querySelector('.cells [data-v="g:0"]') as HTMLElement).click(); (document.querySelector('.pick [data-a=eq]') as HTMLElement).click();
+    return { menu, sk, mine, doll, arm: P.arm.id, por0 };
+  });
+  assert.equal(r.menu, 0); assert.equal(r.sk, r.mine); assert.match(r.doll, /data:image/); assert.equal(r.arm, 'tidep');
+  await page.waitForFunction(p => { const q = document.getElementById('hPor')!.style.backgroundImage; return /data:image/.test(q) && q !== p; }, r.por0, { timeout: 30000 });   // 갑옷을 바꾸면 초상도 바뀜
   assert.deepEqual(errs, []); await page.context().close();
 });

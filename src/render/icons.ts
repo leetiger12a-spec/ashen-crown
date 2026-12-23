@@ -7,5 +7,9 @@ export const iconUrl = (id: string, c?: string): string | null => pick(U, 'icons
 // 바닥 드롭용 투명 아이콘: UI 아이콘이 배경 있는 AI 그림으로 바뀐 것만 따로(tools/art/icons_hq.py 렌더), 없으면 UI 아이콘
 const L = import.meta.glob('../assets/loot/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const lootUrl = (id: string, c?: string): string | null => pick(L, 'loot', id, c) ?? iconUrl(id, c);   // 바닥 그림: 아이콘마다 배경 지운 짝이 하나씩(12-23)
+// 스킬·메뉴·공격 단추 그림(tools/art/icons_skill.ts, v86)
+const K = import.meta.glob('../assets/{skill,ui}/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const skillUrl = (id: string): string => K[`../assets/skill/${id}.webp`] ?? '';
+export const uiUrl = (id: string): string => K[`../assets/ui/${id}.webp`] ?? '';
 /** 아이콘 미리 받기(설치 앱 오프라인용: 서비스 워커가 받은 파일만 캐시). 시작 뒤 한가할 때 한 번 */
-export function preloadIcons() { for (const u of Object.values(U)) fetch(u).catch(() => { /* 무시 */ }); }
+export function preloadIcons() { for (const u of [...Object.values(U), ...Object.values(K)]) fetch(u).catch(() => { /* 무시 */ }); }
