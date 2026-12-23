@@ -80,6 +80,7 @@ import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
+import { VIEW } from './view3d';
 import { Land3D } from './land3d';
 import { LAND, isBlock, rockHue } from './lands';
 import { grassHue } from './zonelook';
@@ -88,6 +89,8 @@ const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .3
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
+/** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
+const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
 /** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
@@ -97,7 +100,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 123;
+const V3D = 124;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -116,7 +119,7 @@ interface Unit {
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   wr?: WraithU;   // 코드 망령(wraith3d)
-  dk?: DkU; dkF?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
+  dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
   im?: ImpU;     // 코드 임프(imp3d)
   qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>; wy?: ReturnType<typeof wyrmSkin>; wi?: WildU; tn?: TreantU; sp?: SpriteU;   // 코드 여왕·리치(queen3d·lich3d)
   pr?: PriestU;   // 코드 사제(priest3d)
@@ -563,7 +566,7 @@ export class Scene3D {
       let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && this.model(mid0)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
       if (u?.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; this.dress(u, m); }   // 몸을 받기 전에 나온 흑기사: 받는 대로 다시 입힘
-      if (!u) { const M = this.model(mid0), mid = M ? mid0 : STAND; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
+      if (!u) { const M = this.model(mid0), mid = M ? mid0 : STAND; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dressLod(u, m, false); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
       const [sx, sy] = squashOf(m.hit, m.dead); u.o.scale.set(k * sx, k * sy, k * sx);   // 맞으면 눌림
       const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
@@ -590,6 +593,7 @@ export class Scene3D {
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
       for (const x of this.me.xr ?? []) x.visible = !P.dead; }
+    this.bodyLod(dt, P.x, P.y, P.tgt);
     { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
       { const pr = proj.filter(p => p.pk !== 'arrow' && Math.abs(p.x - P.x) < 14 && Math.abs(p.y - P.y) < 14).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
         this.pglow.forEach((s, k) => { const p = pr[k]; if (!p) { s.a = 0; return; } s.x = p.x; s.y = p.y; s.h = .6 + (p.z || 0) / 32; s.c = p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40; s.a = .8; }); }
@@ -605,7 +609,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone]);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -633,7 +637,7 @@ export class Scene3D {
   private band = -1; private bandT = 0; private outside!: Outside; private tmpC = new THREE.Color();
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
-  private petU?: Unit; private petKey = ''; private petXY = { x: 0, y: 0 };
+  private petU?: Unit; private petKey = ''; private petM?: Mon; private petXY = { x: 0, y: 0 };
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 흑기사 대역 → 들어오면 바꿈 */
   private formU?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0;
   private updForm(dt: number) {
@@ -677,7 +681,7 @@ export class Scene3D {
     // 걸으면 빠르기에 맞춰 걷거나 달리고, 물면 공격 한 번, 아니면 서기
     const dx = PT.x - this.petXY.x, dy = PT.y - this.petXY.y; this.petXY.x = PT.x; this.petXY.y = PT.y;
     u.o.position.set(PT.x * TS, 0, PT.y * TS); const big = P.pet.lv > PET.max, pk = PET_LOOK.k * (big ? PET.sz : 1), key = big ? PET_LOOK.key2 : PET_LOOK.key; u.o.scale.setScalar(pk);   // 86 2단계 몸 ×1.3
-    if (this.petKey !== key) { this.petKey = key; this.dress(u, { key, d: MD.wolf } as unknown as Mon); this.flash(u, 0); u.o.getObjectByName('head')!.scale.setScalar(big ? 1 : PET_LOOK.head); }
+    if (this.petKey !== key) { this.petKey = key; this.petM = { key, d: MD.wolf } as unknown as Mon; this.dressLod(u, this.petM, false); this.flash(u, 0); u.o.getObjectByName('head')!.scale.setScalar(big ? 1 : PET_LOOK.head); }
     if (PT.atkA > 0) { if (u.cur !== 'atk') this.play(u, 'atk', .1, true); }
     else if (PT.mv && Math.hypot(dx, dy) > 1e-4) { this.stride(u, dx, dy, dt, pk); this.face(u, dx, dy, dt); }
     else this.play(u, 'idle');
@@ -691,9 +695,24 @@ export class Scene3D {
   perf = false;
   setPerf(on: boolean) { this.perf = on; globalThis.localStorage?.setItem(PERF_KEY, on ? '1' : '0'); this.app.ticker.onFps(this.app.ticker.fps); }   // 바로 글자 바꿈(다음 0.5초를 기다리지 않음)
   /** 가벼운 몸을 쓸지: 화질을 낮췄거나 휴대폰(화면이 작아 촘촘함이 안 보임) */
-  private get lite() { return this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
+  private lodLo = false;
+  /** 몸의 촘촘함을 바꿔 다시 입힘 */
+  private dressLod(u: Unit, m: Mon, lo: boolean) { this.lodLo = u.lo = lo; u.key = ''; this.dress(u, m); this.lodLo = false; }
+  private lodT = 0;
+  /** 0.4초마다: 가장 가까운 몇 마리·표적·보스만 촘촘한 몸, 나머지는 가벼운 몸(화면에서 손가락만 해 차이가 안 보임) */
+  private bodyLod(dt: number, px: number, py: number, tgt: Mon | null) {
+    if (this.lite || (this.lodT -= dt) > 0) return; this.lodT = .4;
+    const L = [...this.mu].filter(([m, u]) => !!u.mid && !m.dead).map(([m, u]) => ({ m, u, d: Math.hypot(m.x - px, m.y - py) - (m.d.boss || (m === tgt && this.zoom > BODY_LOD.zoom) ? 99 : u.lo ? 0 : 1) })).sort((a, b) => a.d - b.d);   // 이미 촘촘하면 1 m 덤: 경계에서 번갈아 바뀌지 않게
+    L.forEach(({ m, u, d }, i) => { const lo = d > 0 && (this.zoom <= BODY_LOD.zoom || i >= BODY_LOD.n || d > BODY_LOD.r); this.setLod(u, m, lo, () => this.mu.get(m) === u); });
+    const p = this.petU; if (p && p.key && this.petM) this.setLod(p, this.petM, this.zoom <= BODY_LOD.zoom, () => this.petU === p);
+  }
+  private setLod(u: Unit, m: Mon, lo: boolean, ok: () => boolean) {
+    if (lo === !!u.lo || u.lw) return; if (!lo) { this.dressLod(u, m, false); return; }
+    u.lw = true; void fleshReady(u.mid!, true).then(() => { u.lw = false; if (ok()) this.dressLod(u, m, true); });
+  }
+  private get lite() { return this.lodLo || this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
   setQuality(q: number, save = true) {
-    if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dress(u, m); }); }   // 화질이 바뀌면 몸의 촘촘함도
+    if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
     this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
