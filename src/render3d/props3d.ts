@@ -1,12 +1,14 @@
 // 실시간 3D 마을·소품(2단계): 집(지붕·문·밤에 켜지는 창), 분수, 화로, 가로등, 지하 횃불, 포털, 마을 사람.
 // 모양은 고유(오마쥬 원칙). 마을 사람은 3단계 모델 전까지 2D 그림을 세운 판(늘 카메라를 봄).
 import * as THREE from 'three';
-import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash } from '../world/map';
+import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash, solidAt } from '../world/map';
 import { HERO } from '../render/hero';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
 import { seeThru, stucco, timbered } from './see3d.ts';
 import { bandOf } from './bands.ts';
+import { stairs } from './envmap.ts';
+import { makePortal, portalTint, PORTAL } from './portal3d.ts';
 import { houseGeo } from './house3d';
 import { ashlar } from './wall3d';
 import { hallSkin } from './hall3d.ts';
@@ -30,7 +32,7 @@ export class Props3D {
   private win: THREE.MeshStandardMaterial;
   private glass: THREE.MeshStandardMaterial;
   private flames: { x: number; y: number; h: number; big: boolean }[] = [];
-  private gates: { x: number; y: number; m: THREE.Mesh }[] = [];
+  private gates: { x: number; y: number; c: number }[] = [];
   private fount: { x: number; y: number }[] = [];
   private acc = 0;
 
@@ -91,9 +93,11 @@ export class Props3D {
     slot(sc, 'crate', houses.map(h => at(h.x + (h.v % 2 ? -.25 : 2.25), h.y + 1.7, Math.PI / 2 + h.v * .3)), () => {});
     slot(sc, 'portal', portals.map(p => at(p.x, p.y)), () => {});   // 포털 틀(모델이 오면). 빛 고리·알갱이는 코드로 남음
     // 포털: 빛나는 고리 + 올라가는 빛
+    const up = stairs();
     for (const p of portals) {
-      const m = add(new THREE.TorusGeometry(.7, .06, 8, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }), p.x, .08, p.y, 0, false);
-      m.userData.band = bandOf(p.y); this.gates.push({ x: p.x, y: p.y, m }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: 0x7fc8ff, r: 5, a: .7, night: false, flick: 0 });
+      const ok = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4, x = p.x + Math.cos(a) * PORTAL.stoneR, y = p.y + Math.sin(a) * PORTAL.stoneR; return !up.some(s => Math.hypot(s.x - x, s.y - y) < 1.7) && [-.25, .25].every(d => !solidAt(x + d, y) && !solidAt(x, y + d)); });   // 벽·물·계단에 걸리는 선돌은 세우지 않음
+      const m = makePortal(p.lv, this.gates.length + 1, ok, TT); m.position.set(p.x, 0, p.y); m.userData.band = bandOf(p.y); sc.add(m);
+      this.gates.push({ x: p.x, y: p.y, c: portalTint(p.lv) }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: portalTint(p.lv), r: 5, a: .45, night: false, flick: 0 });
     }
     // 마을 사람: 2D 그림을 세운 판(그림 128px 중 발 위치 HERO.ay)
     const tl = new THREE.TextureLoader();
@@ -110,11 +114,10 @@ export class Props3D {
   update(dt: number, time: number, night: number, light: number, fx: Fx3D, px: number, py: number) {
     this.win.emissiveIntensity = .15 + night * .6; this.glass.emissiveIntensity = .12 + night * .75;   // 더 올리면 하얗게 날아감(번짐은 glow3d)
     for (const f of this.folk) (f.s.material as THREE.SpriteMaterial).color.setScalar(light);
-    for (const g of this.gates) { g.m.rotation.y = time * .8; g.m.scale.setScalar(1 + Math.sin(time * 3) * .05); }
     TT.value = time; this.acc += dt; if (this.acc < .05) return; this.acc = 0;
     const near = (x: number, y: number) => Math.abs(x - px) < 16 && Math.abs(y - py) < 16 && bandOf(y) === bandOf(py);
     for (const f of this.flames) if (near(f.x, f.y)) fx.emit(f.x, f.y, f.h, { n: f.big ? 2 : 1, c: hash(Math.floor(time * 20), f.x | 0, 3) > .5 ? 0xffb040 : 0xff6a20, spd: 8, up: 40, life: .5, size: f.big ? .3 : .2, grow: -.6, spread: f.big ? 8 : 3 });
     for (const f of this.fount) if (near(f.x, f.y)) { const a = Math.floor(Math.random() * JET.n) / JET.n * Math.PI * 2; fx.emit(f.x + Math.cos(a) * JET.r1, f.y + Math.sin(a) * JET.r1, JET.y1, { n: 1, c: 0xa8c8d0, spd: 14, up: 26, life: .35, g: 160, size: .05, spark: true }); };
-    for (const g of this.gates) if (near(g.x, g.y)) fx.emit(g.x, g.y, .1, { c: 0xbfe4ff, spd: 20, up: 70, life: 1, size: .16, spread: 30, spark: true });
+    for (const g of this.gates) if (near(g.x, g.y)) fx.emit(g.x, g.y, .1, { c: g.c, spd: 14, up: 46, life: 1.3, size: .07, spread: 26, spark: true });
   }
 }
