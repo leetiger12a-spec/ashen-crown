@@ -1,4 +1,7 @@
 // 몬스터 종마다 움직임(mob3d MOB_SETS, 3D v30): 동작 파일·표·걷기/달리기·쓰러짐 재생, 흑기사 뼈로 옮겨도 기사와 같은 자세
+import { DOLLS } from '../../src/data/balance.ts';
+import { DOLL_IDS, DOLL_SKIN, dollGeo } from '../../src/render3d/doll3d.ts';
+import { wolfOf } from '../../src/render3d/wolf3d.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -99,12 +102,15 @@ test('보스 첫 포효(v31): 보스마다 동작이 있고 멈춤 시간 안에
   assert.match(st, /Object\.assign\(m, \{ roar: 0, rd: false,/, '되살아나면 다시');
 });
 
-test('동료 새끼늑대 대역(v35): 들판 늑대 겉모습을 작게 쓰고, 빛 구슬은 대역이 없을 때만', () => {
-  const { PET_LOOK } = mobPet;
-  assert.ok(MOB_LOOK[PET_LOOK.key], '늑대 겉모습 표');
-  assert.ok(PET_LOOK.k > .4 && PET_LOOK.k < 1, `크기 ${PET_LOOK.k}`);
+test('동료 새끼늑대(v79): 코드 늑대 몸을 작게 쓰고, 빛 구슬은 몸이 없을 때만', () => {
+  const { PET_LOOK } = mobPet; assert.ok(PET_LOOK.k > .4 && PET_LOOK.k < 1 && PET_LOOK.head > 1, `크기 ${PET_LOOK.k}`);
+  assert.deepEqual([wolfOf(PET_LOOK.key).geo, wolfOf(PET_LOOK.key2).geo], [0, 1]); assert.notEqual(wolfOf(PET_LOOK.key).skin, wolfOf('wolf').skin);
   const s = readFileSync('src/render3d/scene3d.ts', 'utf8');
-  assert.match(s, /this\.petU = this\.make\(this\.DK, PET_LOOK\.k/);
-  assert.match(s, /this\.pet\.visible = on && !u/, '대역이 있으면 빛 구슬은 숨김');
-  assert.match(s, /if \(u\) u\.o\.visible = on/);
+  assert.match(s, /this\.make\(M, PET_LOOK\.k, null, ''\)/, '이름표가 비어 있어야 첫 dress 가 색을 입힘'); assert.match(s, /this\.pet\.visible = on && !u/, '몸이 있으면 빛 구슬은 숨김'); assert.match(s, /if \(u\) u\.o\.visible = on/);
+});
+test('마법인형(v79): 인형마다 자기 모양과 색이 있음', () => {
+  assert.deepEqual(DOLLS.map(d => d.id).filter(id => !(id in DOLL_SKIN) || !(DOLL_IDS as readonly string[]).includes(id)), []);
+  const n = DOLL_IDS.map(id => { const g = dollGeo(id); assert.ok(g.index!.count / 3 < 10000); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite), id); g.computeBoundingBox(); assert.ok(g.boundingBox!.min.y > -.02 && g.boundingBox!.max.y < 1.3, id); return g.index!.count; });
+  assert.equal(new Set(n).size, DOLL_IDS.length, '서로 다른 모양');
+  assert.match(readFileSync('src/render3d/scene3d.ts', 'utf8'), /Scene3D\.mine\(this\.doll\)/, '주인공 앞을 지날 때 가림 실루엣이 인형 위에 덧칠되지 않게');
 });
