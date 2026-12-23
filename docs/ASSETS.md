@@ -44,7 +44,7 @@
 | 갑옷 단계 20(arm_<직업>1·2·4·5·6) | 직업 갑옷 6단계(`defs.ts` arm, 기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 갑옷 |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |
-| oak·pine | 나무(TR 타일) | 사진판: Poly Haven CC0 Tree Small 02 를 45도로 4방향 찍은 그림(tree_card.webp, 38KB) + 원뿔 모양 그림자만(`tree3d.ts`) | 렌더 핵심 | 사진판(v39) |
+| oak·pine | 나무(TR 타일) | 코드로 빚음(`treegeo3d.ts`), 먼 곳은 시작할 때 찍은 사진판(`tree3d.ts`). v39 의 Poly Haven 사진판은 쓰지 않음 | 렌더 핵심 | 코드(v118) |
 | doak | 어두운 땅 마른 참나무 | HF | 변환 실행 → 렌더 핵심 | 코드 원뿔(대체물). 푸른 사진판은 어두운 땅에 안 맞아 그대로 |
 | rock | 바위(RK 타일) | Poly Haven CC0 실사(rock.glb ← Rock 07) | 렌더 핵심 | 실사 모델(v36) |
 | pillar·ruin | 폐허 장식 | HF | 변환 실행 → 렌더 핵심 | (없음) |

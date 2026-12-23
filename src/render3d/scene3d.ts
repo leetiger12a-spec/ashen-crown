@@ -72,7 +72,7 @@ import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
-import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
+import { bakeCards, Trees3D } from './tree3d';
 import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
@@ -91,7 +91,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 117;
+const V3D = 118;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -217,7 +217,7 @@ export class Scene3D {
   }
 
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
-  private wallNear = new Near3D(WALL_R);
+  private wallNear = new Near3D(WALL_R); private trees!: Trees3D;
   private async buildWorld() {
     this.terr = await buildTerrain(this.sc);
     const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [], ruins: THREE.Matrix4[] = [], pillars: THREE.Matrix4[] = [];
@@ -248,17 +248,14 @@ export class Scene3D {
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 }); seeThru(leaf);
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
     // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 원뿔 두 겹 잎 + 줄기 대체물(더 다듬지 않음, docs/ASSETS.md)
-    // 참나무·소나무: 사진판(tree3d.ts) + 원뿔 모양 그림자만. 마른 참나무(어두운 땅)는 원뿔 그대로
-    const cardTex = TREE_CARD.on ? new THREE.TextureLoader().load(a3d(TREE_CARD.url)) : null;
-    for (const [id, trees] of Object.entries(treeOf)) if (cardTex && TREE_CARD.ids.includes(id) && trees.length) {
-      for (const ix of cells(new THREE.PlaneGeometry(), trees, 1e9)) treeCards(this.sc, ix.map(i => trees[i]), cardTex).userData.band = bandOf(trees[ix[0]].elements[14]); const sm = shadowOnly();
-      inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), sm, trees, true, 0);
-      inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), sm, trees, true, 0);
-    } else slot(this.sc, id as StillId, trees, g => {
+    // 참나무·소나무: 코드로 빚은 나무 + 먼 곳은 사진판(tree3d.ts). 마른 참나무(어두운 땅)는 모델
+    this.trees = new Trees3D(this.sc, treeOf, k => bakeCards(this.r, k), (x, z) => zoneAt(Math.floor(x), Math.floor(z)));
+    for (const [id, trees] of Object.entries(treeOf)) if (id === 'doak') {
+      slot(this.sc, id as StillId, trees, g => {
       inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08, g);
       inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08, g);
       inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false, 0, g);
-    });
+    }); }
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
     inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false);
     const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
@@ -606,7 +603,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    this.wallNear.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, weatherNow(P.zone));   // 89 날씨
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -695,7 +692,7 @@ export class Scene3D {
   private get lite() { return this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
   setQuality(q: number, save = true) {
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dress(u, m); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }
