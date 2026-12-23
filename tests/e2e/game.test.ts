@@ -1661,7 +1661,8 @@ test('94 시계 옆 날씨 글자: 비 구역은 "비/갬 m:ss", 눈 구역은 "
     for (const z of [2, 11]) {
       const ms = S.mons.filter((q: any) => !q.dead && q.d.z === z).slice(0, 4);
       for (const m of ms) { P.x = m.x; P.y = m.y; P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 1200)); if (P.zone === z) break; }
-      out[P.zone] = document.getElementById('clock')!.textContent || '';
+      const c = document.getElementById('clock')!, ok = z === 11 ? /· 눈$/ : /· (비|갬) \d+:\d\d$/; for (let i = 0; i < 60 && !ok.test(c.textContent || ''); i++) { P.hp = S.maxHp(); await new Promise(res => setTimeout(res, 100)); }   // 느린 컴퓨터: 구역이 바뀐 다음 그림에서 글자가 바뀜
+      out[P.zone] = c.textContent || '';
     }
     return out;
   });
