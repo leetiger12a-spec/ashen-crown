@@ -83,8 +83,8 @@ export const impBase = () => rigOf(impGeo(), 'imp', IBONES);
 /** 종마다 살갗·날개막·빛 색 */
 export interface ImpSkin { skin: number; wing: number; glow: number }
 const SKIN: Record<string, ImpSkin> = {
-  imp: { skin: 0x8a3a22, wing: 0x5a1c12, glow: 0xff7a20 }, spark: { skin: 0x565248, wing: 0xb09a30, glow: 0xfff060 }, ashwg: { skin: 0x5a5250, wing: 0x342c2c, glow: 0xff9060 }, skyhk: { skin: 0x8a6848, wing: 0xb89468, glow: 0xffd080 }, embrg: { skin: 0x3a201a, wing: 0xb8481c, glow: 0xffb030 },
-  lightb: { skin: 0xa89050, wing: 0xd8c070, glow: 0xfff0a0 }, halow: { skin: 0xb0a890, wing: 0xd0c8a8, glow: 0xffe8a0 }, cloudw: { skin: 0x8098b0, wing: 0xb8ccdc, glow: 0xd0f0ff }, isleh: { skin: 0x487860, wing: 0x88b898, glow: 0xa0ffc8 }, ashcr: { skin: 0x2c2a2e, wing: 0x1c1a20, glow: 0xffc870 },
+  imp: { skin: 0x8a3a22, wing: 0x5a1c12, glow: 0xff7a20 }, spark: { skin: 0x565248, wing: 0xb09a30, glow: 0xfff060 }, embrg: { skin: 0x3a201a, wing: 0xb8481c, glow: 0xffb030 },
+  halow: { skin: 0xb0a890, wing: 0xd0c8a8, glow: 0xffe8a0 }, cloudw: { skin: 0x8098b0, wing: 0xb8ccdc, glow: 0xd0f0ff },
   sprtw: { skin: 0x5c7038, wing: 0xa060a8, glow: 0xd0ff80 }, leafw: { skin: 0x3c6028, wing: 0x78a838, glow: 0xb0ff70 }, windw: { skin: 0x5c8890, wing: 0x90c8c8, glow: 0xb0ffff }, stormw: { skin: 0x3c4860, wing: 0x586c90, glow: 0x80c0ff }, sparkw: { skin: 0x44386a, wing: 0xa08c30, glow: 0xffe850 }, skyw: { skin: 0x2c6890, wing: 0x58a8d0, glow: 0xa0e8ff },
 };
 export function impOf(key: string, d: { col: string; tint?: number }): ImpSkin {
