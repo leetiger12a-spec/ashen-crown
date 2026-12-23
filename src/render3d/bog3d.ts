@@ -107,7 +107,7 @@ export const ghoulBase = () => rigOf(bogGeoOf(0), 'ghoul', BBONES), leechBase = 
 /** 살갗·배·지느러미(수정)·천·빛 색, 비늘 0/1, 모양 번호 */
 export interface HideSkin { skin: number; belly: number; fin: number; rag: number; glow: number; scale: number; geo: number }
 const K = (skin: number, belly: number, fin: number, rag: number, glow: number, scale: number, geo: number): HideSkin => ({ skin, belly, fin, rag, glow, scale, geo });
-const SKIN: Record<string, HideSkin> = { ghoul: K(0x9ca294, 0xb8a898, 0x5c6458, 0x6c5444, 0xf0e070, 0, 0), leech: K(0x4c7464, 0xb4b88c, 0x5c9c88, 0x5c5c3c, 0xd8ff80, 0, 1), scale: K(0x8c4424, 0xc8a070, 0xd87030, 0x64483c, 0xffc040, 1, 2), crystal: K(0x587c94, 0xa8c8d4, 0xa0e8ff, 0x4c6080, 0xc0f8ff, 0, 3) };
+const SKIN: Record<string, HideSkin> = { ghoul: K(0x9ca294, 0xb8a898, 0x5c6458, 0x6c5444, 0xf0e070, 0, 0), leech: K(0x4c7464, 0xb4b88c, 0x5c9c88, 0x5c5c3c, 0xd8ff80, 0, 1), scale: K(0x8c4424, 0xc8a070, 0xd87030, 0x64483c, 0xffc040, 1, 2), rat: K(0x8c6c4c, 0xc4b094, 0x5c4a38, 0x40362c, 0xff5030, 0, 0), crystal: K(0x587c94, 0xa8c8d4, 0xa0e8ff, 0x4c6080, 0xc0f8ff, 0, 3) };
 export function hideOf(key: string, d: { sh?: string; col: string; tint?: number }): HideSkin {
   if (SKIN[key]) return SKIN[key]; const h = { h: 0, s: 0, l: 0 }; new THREE.Color(d.tint ?? d.col).getHSL(h); const c = (s: number, l: number) => new THREE.Color().setHSL(h.h, h.s * s, l).getHex();
   return K(c(.4, .32), c(.3, .55), c(.7, .5), 0x40362c, c(1, .75), 0, key === 'ghoul' || d.sh === 'ghoul' ? 0 : 1);
@@ -127,6 +127,7 @@ export function hideSkin(m: THREE.MeshStandardMaterial): HideU {
       else { float w = (1. - smoothstep(.0, .05 + px * 3., abs(n3(p * 8. + 31.) - .5))) * smoothstep(.45, .62, n3(p * 3.1 + 5.)); c = mix(c, c * vec3(.55, .5, .62), w * .6); gH = (g - .5) * .006 * fm + w * .001 * fm; kRo += uDr * (.28 + .2 * (g - .5)) - (1. - uDr) * g * .12; gH += uDr * (n3(p * 70.) - .5) * .003 * fm; } }
     else if (k < 2.5) { float t = n3(vec3(vQ.x * 9., 0., 3.)) * .6 + n3(vec3(vQ.x * 28., vQ.y * 9., 9.)) * .4; if (vQ.y < .2 * t * t * 2. || (vQ.y < .3 && n3(vec3(vQ * vec2(7., 24.), 5.)) > .8)) discard; c *= uRa * (.55 + a * .6 + (g - .5) * .4) * (.5 + .5 * smoothstep(0., .3, vQ.y)); if (!gl_FrontFacing) c *= .5; gH = (g - .5) * .003 * fm; }
     else if (k < 3.5) { c *= .6 + a * .5 + (g - .5) * .5; gH = (g - .5) * .002 * fm; }
+    else if (k > 6.5 && k < 7.5) { float h = n3(vec3(p.xy * 46., p.z * 9.)) * .6 + n3(vec3(p.xy * 110., p.z * 16.)) * .4 * fm + .2 * (1. - fm); vec3 b = mix(uSk, uBe, vQ.x); c *= b * (.35 + h * 1.05) * (.8 + a * .4); c = mix(c, c * .6, smoothstep(.55, .75, n3(p * 5. + 3.)) * .5 * (1. - vQ.x)); gH = (h - .5) * .008 * fm; }   // 털
     else if (k > 5.5 && k < 6.5) { c *= .4 + a * .6 + g * .4; gH = (g - .5) * .004 * fm; }
     else if (k > 8.5) { float f = .5 + .5 * sin(vQ.x * 6.283); c *= uFi * (.45 + a * .5 + .2 * f); kE = uFi * uFi * (.06 + .16 * smoothstep(.2, 1., vQ.y) + .5 * step(.5, uFi.b - uFi.r)); gH = (f - .5) * .002 * fm; }
     else if (k > 7.5) { c = vec3(0.); kE = uGl * sqrt(uGl) * (1.2 + .2 * sin(uPt * 2.)); }
