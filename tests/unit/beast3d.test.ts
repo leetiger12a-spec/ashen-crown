@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -5,11 +6,13 @@ import { JBONES, RBONES, jellyBase, jellyClips, jellyGeo, ratBase, ratClips, rat
 import { skelGeoOf, skelOf } from '../../src/render3d/skel3d.ts';
 import { plant } from '../../src/render3d/golem3d.ts';
 import { YBONES, wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar } from '../../src/render3d/wyrm3d.ts';
+import { fleshPut, type FleshId } from '../../src/render3d/flesh3d.ts';
 import { gobBase, gobGeoOf, gobOf } from '../../src/render3d/gob3d.ts';
 import { WBONES, wolfBase, wolfClips, wolfGeoOf, wolfOf } from '../../src/render3d/wolf3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
 
+for (const f of readdirSync('src/assets/flesh')) if (f.endsWith('.bin')) fleshPut(f.slice(0, -6) as FleshId, f.at(-5) === 'l', readFileSync(`src/assets/flesh/${f}`));   // 구워 둔 몸
 test('젤리·들쥐·늑대·해골: 모델 선택, 값이 모두 유한, 뼈 무게 합 1, 면 수 상한', () => {
   assert.deepEqual(['jelly', 'rat', 'skel', 'glskel'].map(k => mobModel(k, MD[k], 'dknight')), ['jelly', 'rat', 'skel2', 'skel2']);
   assert.deepEqual(['wolf', 'frwolf', 'vhound', 'ashhd'].map(k => [mobModel(k, MD[k], 'dknight'), wolfOf(k).geo]), [['wolf', 0], ['wolf', 1], ['wolf', 2], ['wolf', 3]]);
@@ -47,6 +50,6 @@ test('3D v77 와이번 계열 넷: 몸 고르기·값·동작, 쓰러지면 몸�
 
 test('3D v78 고블린 둘: 몸 고르기·값, 이제 모든 몬스터가 대역이 아닌 자기 몸을 씀', () => {
   assert.deepEqual(['gob', 'stgob'].map(k => [mobModel(k, MD[k], '대역'), gobOf(k).geo]), [['gob', 0], ['gob', 1]]); assert.ok(gobBase().getObjectByName('handR'));
-  for (const n of [0, 1]) { const g = gobGeoOf(n), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 20000, `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 5) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
+  for (const n of [0, 1]) { const g = gobGeoOf(n, true), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 > 5000 && g.index!.count / 3 < 27000, `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 5) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
   assert.deepEqual(Object.keys(MD).filter(k => mobModel(k, MD[k], '대역') === '대역'), []);
 });
