@@ -17,7 +17,7 @@ export const CLOTH: Record<string, [string, string]> = {
 export const CLOTH_OWN: Record<string, Record<string, [string, string]>> = { archer: { chain: ['#7fa89a', '#e4ece4'], plate: ['#aeb8c8', '#f0f2f6'] } };
 const GOLD: SM = [0xd8a848, .85, .3], STEEL: SM = [0xaab2c0, .8, .35];
 export const OUTFITS: Record<string, Outfit> = {
-  leather: { sh: 'pad', m: [0x6a3a22, 0, .75, 3], g: 0xc89050 }, chain: { sh: 'pad', em: 'gem', m: [0x9ab4ac, .7, .4], g: 0x40e0a8 }, plate: { sh: 'pad', em: 'cross', m: STEEL, g: 0xd8e4ff },
+  leather: { sh: 'pad', m: [0x5a3420, 0, .62, 3], g: 0xc89050 }, chain: { sh: 'pad', em: 'gem', m: [0x9ab4ac, .7, .4], g: 0x40e0a8 }, plate: { sh: 'pad', em: 'cross', m: STEEL, g: 0xd8e4ff },
   ashen: { sh: 'flame', em: 'flame', m: [0x3a2c28, .5, .5], g: 0xff6a1a }, tidep: { sh: 'fin', em: 'chev', m: [0x2a9a94, .5, .35], g: 0x40e8d8 }, obsp: { sh: 'spike', em: 'gem', m: [0x2a2228, .7, .35], g: 0xff2a30 },
   rimep: { sh: 'crystal', em: 'cross', m: [0xb4cce0, .6, .3], g: 0x70c8ff }, stormp: { sh: 'bolt', em: 'bolt', m: [0x4a4c54, .7, .4], g: 0xffd030 }, voidp: { sh: 'spike', em: 'eye', m: [0x4a2880, .55, .35], g: 0xb050ff },
   starp: { sh: 'star', em: 'star', m: [0x2a4088, .5, .4], g: 0xffe080 }, originp: { sh: 'pad', em: 'dia', m: [0x8a6038, .6, .45], g: 0x40e8c0 }, silentp: { sh: 'layer', em: 'dia', m: [0x70748a, .7, .4], g: 0xb0b8d8 },

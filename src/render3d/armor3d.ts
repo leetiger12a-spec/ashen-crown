@@ -1,6 +1,7 @@
 // 갑옷 겉모습(v84): 입은 갑옷마다 가방 그림(tools/art/ai/<id>.webp)과 같은 색·문장·어깨 장식, 거기에 어울리는 투구와 망토(사용자 12-23 "착용하는 거에 따라서 모양도 바뀌게").
 // 투구 칸이 따로 없어 투구도 갑옷을 따라감. 몸·뼈·동작은 하나(knight3d plateBody)라 갑옷을 갈아입어도 자세는 그대로.
 import * as THREE from 'three';
+import { leatherBody } from './leather3d.ts';
 import { ashCrown, Forge, PAL, plateBody, plume, rigOf, shieldGeo, visorHelm, J, bell, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts';
 
 type Helm = 'hood' | 'nasal' | 'visor' | 'great' | 'barbute';
@@ -17,8 +18,8 @@ export interface ArmorLook {
 }
 const SILVER = 0x9ea5ae, GOLD = 0xc8943c;
 export const ARMORS: Record<string, ArmorLook> = {
-  none: { form: 'leather', c: 0x5e594c, lm: 0x4a4238, t: 0x6a6258, cape: 0x3a3a34, helm: 'hood' },
-  leather: { form: 'leather', c: 0x74452a, sh: 0x683c24, lm: 0x54321f, t: 0x8a7a68, cape: 0x4a2a1a, helm: 'hood', mark: 'lace', mc: 0x3a1e12 },
+  none: { form: 'leather', c: 0x57493a, sh: 0x463a2e, lm: 0x4a4238, t: 0x7a7670, cape: 0x3a3a34, helm: 'hood' },
+  leather: { form: 'leather', c: 0x6b4228, sh: 0x543220, lm: 0x54321f, t: 0x8e8a84, cape: 0x4a2a1a, helm: 'hood', mark: 'lace', mc: 0x3a1e12 },
   chain: { form: 'mail', c: 0x565a62, sh: 0x82868e, lm: 0x70747c, t: 0x5e6068, cape: 0x30302e, tab: 0x3c4046, helm: 'nasal', sho: 'rivet' },
   plate: { c: 0xb8bdc6, t: SILVER, cape: 0x24396c, helm: 'visor', top: 'plume', sho: 'rivet' },
   ashen: { c: 0x3c3838, sh: 0x4e4a48, dk: 0x2c2828, t: 0x6e5e54, cape: 0x2c2220, helm: 'visor', top: 'ash', crack: 0xff7a1c, sho: 'rivet' },
@@ -168,6 +169,7 @@ function crest(F: Forge, k: ArmorLook, M: Pal) {
 }
 
 function build(k: ArmorLook) {
+  if (k.form === 'leather') { const F = leatherBody(k, palOf(k)); mark(F, k); return F.done(); }   // 가죽은 따로 지은 옷(v90)
   const M = palOf(k), P2 = k.top === 'plume' || k.top === 'ash' ? { ...M, trim: M.trim } : M;
   return plateBody({ pal: M, form: k.form, head: F => { helm(F, k, M); crest(F, k, P2); }, extra: F => { mark(F, k); shoulders(F, k); } });
 }
