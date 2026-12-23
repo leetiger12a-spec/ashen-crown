@@ -98,7 +98,7 @@ export function plant(base: THREE.Object3D, c: THREE.AnimationClip, die = false)
 export interface GolemSkin { stone: number; moss: number; mossK: number; glow: number }
 const GREEN = 0x4c6a2a, SKIN: Record<string, Partial<GolemSkin>> = {
   golem: { stone: 0x7b776c, moss: GREEN, mossK: .85, glow: 0x7dff6a }, mossg: { mossK: 1, glow: 0xa8ff70 }, islgol: { mossK: .8, glow: 0x70ffc0 }, meadg: { mossK: .7 },
-  yeti: { stone: 0x8a98a8, moss: 0xe8f0fa, mossK: 1.1, glow: 0x7fd0ff }, obsid: { stone: 0x2c2832, mossK: 0, glow: 0xff5a1e }, stgol: { stone: 0x5c6478, mossK: .1, glow: 0x6fa8ff }, vgiant: { stone: 0x4a4060, mossK: 0, glow: 0xb070ff },
+  yeti: { stone: 0x8a98a8, moss: 0xe8f0fa, mossK: 1.1, glow: 0x7fd0ff }, stgol: { stone: 0x5c6478, mossK: .1, glow: 0x6fa8ff }, vgiant: { stone: 0x4a4060, mossK: 0, glow: 0xb070ff },
   husk: { stone: 0x6e6460, mossK: 0, glow: 0xff6a30 }, reefg: { stone: 0x8a7468, moss: 0xc0584e, mossK: .5, glow: 0x5ae0d8 }, ashtr: { stone: 0x6a5238, moss: 0x8a8478, mossK: .5 }, barkg: { stone: 0x5e4630, mossK: .6, glow: 0xc0e060 }, brgol: { mossK: .15, glow: 0xffc040 }, crgol: { mossK: .1, glow: 0xffd860 }, ashgnt: { moss: 0x9a948a, mossK: .7 },
 };
 /** 표에 없는 값: 돌은 defs 의 빛깔을 어둡게, 이끼 조금, 호박색 빛 */

@@ -318,7 +318,8 @@ test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마�
     const hp1 = mobs.reduce((a: number, m: any) => a + (m.dead ? 0 : m.hp), 0);
     P.scd = {}; P.mp = 9999; // 뒤(동쪽)가 트인 몬스터 옆에서 시험(무작위 배치로 벽에 붙으면 못 움직였음)
     const { M } = (window as any).__game, BL = [2, 3, 5, 8, 9, 10, 11, 13], open = (x: number, y: number) => !BL.includes(M.map[Math.floor(y) * M.W + Math.floor(x)]);
-    const near = S.mons.find((m: any) => !m.dead && m.key === 'stgob' && [1, 2, 3, 4, 5].every(d => open(m.x + .8 + d, m.y))) || S.mons.find((m: any) => !m.dead && m.key === 'stgob'); P.x = near.x + .8; P.y = near.y; const x0 = P.x, y0 = P.y;
+    const near = S.mons.find((m: any) => !m.dead && m.key === 'stgob' && [1, 2, 3, 4, 5].every(d => open(m.x + .8 + d, m.y))) || S.mons.find((m: any) => !m.dead && m.key === 'stgob'); for (const o of S.mons) if (o !== near && Math.hypot(o.x - near.x, o.y - near.y) < 9) { o.x = near.x - 1; o.y = near.y; }   // 다른 몬스터가 동쪽에 더 가까우면 벽 쪽으로 피했음
+    P.x = near.x + .8; P.y = near.y; const x0 = P.x, y0 = P.y;
     const blink = S.useSkill('blink'), moved = Math.hypot(P.x - x0, P.y - y0), inv = P.bufs.blink > 0;
     P.scd = {}; P.mp = 9999; const sh = S.useSkill('mshield'), msh = P.bufs.msh > 0;
     return { ids, chain, hit, storm, dmg: hp0 - hp1, blink, moved, inv, sh, msh };
