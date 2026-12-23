@@ -6,15 +6,15 @@ import { chain, NOISE, BUMP } from './see3d.ts';
 import { Forge, J, rigOf, sm, bell, type Mt, type W } from './knight3d.ts';
 import { glove } from './priest3d.ts';
 
-/** 종류: 0 장식 금속, 2 치마 천(aQ.y = 단까지 m), 3 가면, 4 머리카락, 5 어둠, 6 앞자락·깃(aQ = 가로 -1~1, 세로 m), 7 판금, 8 빛, 9 빛나는 장식(aQ = 가로 -1~1, 뿌리 0 → 끝 1) */
-const TRIM: Mt = [0xffffff, .5, .36, 0], ROBE: Mt = [0xffffff, 0, .8, 2], MASK: Mt = [0xe6e0d6, .05, .3, 3], HAIR: Mt = [0xffffff, .1, .5, 4], VOID: Mt = [0x030304, 0, 1, 5], BAND: Mt = [0xffffff, 0, .7, 6], PLATE: Mt = [0xffffff, .35, .36, 7], LIGHT: Mt = [0xffffff, 0, .4, 8], AURA: Mt = [0xffffff, 0, .5, 9];
+/** 종류: 0 장식 금속, 2 치마 천(aQ.y = 단까지 m), 3 가면, 4 머리카락, 5 어둠, 6 앞자락·깃(aQ = 가로 -1~1, 세로 m), 7 판금, 8 빛, 9 빛나는 장식(aQ = 가로 -1~1, 뿌리 0 → 끝 1), 10 뼈(리치). 리치(lich3d)도 같은 재질을 씀 */
+export const TRIM: Mt = [0xffffff, .5, .36, 0], ROBE: Mt = [0xffffff, 0, .8, 2], MASK: Mt = [0xe6e0d6, .05, .3, 3], HAIR: Mt = [0xffffff, .1, .5, 4], VOID: Mt = [0x030304, 0, 1, 5], BAND: Mt = [0xffffff, 0, .7, 6], PLATE: Mt = [0xffffff, .35, .36, 7], LIGHT: Mt = [0xffffff, 0, .4, 8], AURA: Mt = [0xffffff, 0, .5, 9];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), H: W = [['head', 1]], C: W = [['chest', 1]], Z = V(0, 0, 1);
 /** 납작한 잎·깃·살: 길 P 를 따라 폭 w(v). n 은 넓은 면이 보는 쪽 */
-function leaf(F: Forge, P: THREE.Vector3[], w: (v: number) => number, m: Mt, b: W, o: { n?: THREE.Vector3; seg?: number; ridge?: number; sway?: number; nu?: number } = {}) {
+export function leaf(F: Forge, P: THREE.Vector3[], w: (v: number) => number, m: Mt, b: W, o: { n?: THREE.Vector3; seg?: number; ridge?: number; sway?: number; nu?: number } = {}) {
   const c = new THREE.CatmullRomCurve3(P), n = o.n ?? Z;
   F.grid((u, v) => { const t = c.getTangentAt(v), s = t.clone().cross(n).normalize(), x = u * 2 - 1, q = w(v); return c.getPointAt(v).addScaledVector(s, x * q).addScaledVector(n, (o.ridge ?? .3) * q * (1 - x * x)); }, o.nu ?? 4, o.seg ?? 10, false, m, b, { q: (u, v) => [u * 2 - 1, v], out: n, sway: o.sway ? (_u, v) => o.sway! * v * v : undefined });
 }
-const ring = (F: Forge, c: THREE.Vector3, r: number, t: number, b: W, rx = 0, ry = 0, m = TRIM, seg = 48) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0)); F.tube(Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return V(Math.sin(a) * r, Math.cos(a) * r, 0).applyQuaternion(q).add(c); }), () => t, m, b, seg, 6, true); };
+export const ring = (F: Forge, c: THREE.Vector3, r: number, t: number, b: W, rx = 0, ry = 0, m = TRIM, seg = 48) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0)); F.tube(Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return V(Math.sin(a) * r, Math.cos(a) * r, 0).applyQuaternion(q).add(c); }), () => t, m, b, seg, 6, true); };
 
 function body() {
   const F = new Forge(.62), HC: W = p => { const t = sm(1.55, 1.86, p.y); return [['head', t], ['chest', 1 - t]]; };
@@ -133,6 +133,7 @@ export function queenSkin(m: THREE.MeshStandardMaterial): QueenU {
       gH = (g - .5) * .003 * fm; }
     else if (k > 6.5 && k < 7.5) { c *= uPl * (1.05 + a * .4 + g * .2); kRo += (.5 - g) * .16; float cr = fm > .05 && a > .5 ? (1. - smoothstep(.0, .012 + px * 5., abs(n3(p * 15.) - .5))) * smoothstep(.5, .65, a) * fm : 0.; c = mix(c, uTr, cr * .55); gH = cr * .0012; }
     else if (k > 7.5 && k < 8.5) { c = vec3(0.); kE = uGl * sqrt(uGl) * (1.1 + .2 * sin(uPt * 2.4)); }
+    else if (k > 9.5) { float st = smoothstep(.35, .8, a), cr = fm > .05 ? (1. - smoothstep(.0, .014 + px * 5., abs(n3(p * 17. + 3.) - .5))) * smoothstep(.5, .66, n3(p * 6. + 11.)) * fm : 0.; c *= mix(vec3(1.), vec3(.62, .5, .36), st * .8) * (.82 + g * .36) * (1. - cr * .7); gH = (g - .5) * .003 * fm - cr * .002; }
     else if (k > 8.5) { float t = clamp(vQ.y, 0., 1.), e = abs(vQ.x), f = n3(vec3(p.xy * 9., uPt * .5)); c = mix(uTr * .55, uGl * .6, t * .7) * (.7 + g * .5); kE = uGl * sqrt(uGl) * (.12 + .5 * t * t + .4 * smoothstep(.55, 1., e) * (1. - t * .4) + .25 * smoothstep(.12, .0, e)) * (.65 + .6 * f); kRo = .45; }
     gd = clamp(gd, 0., 1.); c = mix(c, uTr * (.6 + g * .5), gd); kMe = mix(kMe, .65, gd); kRo = mix(kRo, .4, gd); gH += gd * .0015 * fm;
     diffuseColor.rgb *= c; }`)
