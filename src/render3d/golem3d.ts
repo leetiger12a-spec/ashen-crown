@@ -83,11 +83,17 @@ export function golemBase(): THREE.Group {
   const m = new THREE.SkinnedMesh(golemGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92 })); m.name = 'golem'; rig.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones)); return root;
 }
 
+/** 뼈마다 바깥쪽 끝점만 고름(n 방향): 가장 낮은 점은 늘 그중 하나라, 촘촘한 몸도 모든 정점을 재지 않음(v96, 받을 때 멈칫하던 원인) */
+export function rim(g: THREE.BufferGeometry, use: (bone: number) => boolean, n: number) {
+  const P = g.attributes.position.array, I = g.attributes.skinIndex, L = new Map<number, { m: Float64Array; at: Int32Array }>(), D = Array.from({ length: n }, (_, i) => { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+  for (let i = 0; i < I.count; i++) { const b = I.getX(i); if (!use(b)) continue; let q = L.get(b); if (!q) L.set(b, q = { m: new Float64Array(n).fill(-1e9), at: new Int32Array(n) }); const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let k = 0; k < n; k++) { const d = x * D[k][0] + y * D[k][1] + z * D[k][2]; if (d > q.m[k]) { q.m[k] = d; q.at[k] = i; } } }
+  return [...new Set([...L.values()].flatMap(q => [...q.at]))];
+}
 /** 발 붙이기: 다리 비율이 기사와 달라 발이 묻히거나 뜸 → 칸마다 가장 낮은 발바닥이 땅(0)에 오게 엉덩이 높이를 고침. 쓰러짐은 몸 전체를 보고, 넘어지는 동안엔 묻힐 때만 올리다가 바닥에 닿는 때부터 딱 붙임 */
 export function plant(base: THREE.Object3D, c: THREE.AnimationClip, die = false) {
   const t = c.tracks.find(k => k.name === 'hips.position'); if (!t) return c;
   const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o); let m!: THREE.SkinnedMesh; o.traverse(k => { if ((k as THREE.SkinnedMesh).isSkinnedMesh) m = k as THREE.SkinnedMesh; });
-  const si = m.geometry.attributes.skinIndex, feet = new Set(BONES.flatMap((b, i) => b[0].startsWith('foot') ? [i] : [])), ids: number[] = []; for (let i = 0; i < si.count; i += die ? 9 : 1) if (die || feet.has(si.getX(i))) ids.push(i); if (!ids.length) for (let i = 0; i < si.count; i += 5) ids.push(i);   // 발이 없는 로브(사제)는 자락 끝이 땅에
+  const feet = new Set(BONES.flatMap((b, i) => b[0].startsWith('foot') ? [i] : [])), ids = rim(m.geometry, i => die || feet.has(i), die ? 22 : 70); if (!ids.length) ids.push(...rim(m.geometry, () => true, 40));   // 발이 없는 로브(사제)는 자락 끝이 땅에
   mx.clipAction(c).play(); const v = new THREE.Vector3(), low: number[] = [], T = Array.from(t.times), n = T.length > 2 ? T : Array.from({ length: 25 }, (_, i) => c.duration * i / 24);
   for (const s of n) { mx.setTime(Math.min(s, c.duration - 1e-4)); o.updateMatrixWorld(true); let y = 9; for (const i of ids) y = Math.min(y, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y); low.push(y); }
   if (T.length <= 2) { const d = Math.min(...low); for (let i = 1; i < t.values.length; i += 3) t.values[i] -= d; return c; }

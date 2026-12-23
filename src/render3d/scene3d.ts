@@ -38,7 +38,7 @@ import { gemSkin, knightSkin, PALM } from './knight3d'; import { knightBase, wea
 import { swordGeoOf } from './sword3d';
 import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { dknightBase, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
-import { impBase, impSkin, impOf, type ImpU } from './imp3d';
+import { impBase, impGeo, impSkin, impOf, type ImpU } from './imp3d';
 import { folkBase, folkSkin } from './folkbody3d';
 import { dollGeo, DOLL_SKIN } from './doll3d';
 import { gobBase, gobGeoOf, gobOf } from './gob3d';
@@ -50,6 +50,7 @@ import { paintSprite, spriteBase, spriteClips, spriteGeoOf, spriteOf, spriteSkin
 import { wolfBase, wolfClips, wolfGeoOf, wolfOf } from './wolf3d';
 import { jellyBase, jellyClips, jellySkin, ratBase, ratClips } from './beast3d';
 import { skelBase, skelGeoOf, skelOf } from './skel3d';
+import { fleshFrom, fleshReady } from './flesh3d';
 import { ghoulBase, leechBase, drownBase, bogGeoOf, hideOf, hideSkin, DROWN, type HideU } from './bog3d';
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
 import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3d';
@@ -77,12 +78,13 @@ const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
 /** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
+fleshFrom(import.meta.glob('../assets/flesh/*.bin', { eager: true, query: '?url', import: 'default' }) as Record<string, string>);
 export function cullBox(o: THREE.Object3D) {
   o.updateMatrixWorld(true); const s0 = o.getWorldScale(new THREE.Vector3()).x, c = o.localToWorld(new THREE.Vector3(0, .95, 0));
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 95;
+const V3D = 96;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -296,7 +298,7 @@ export class Scene3D {
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); return Promise.resolve();
     }
     const L = MOB_SETS[CODED[id] as MobSet];
-    return loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
+    return Promise.all([loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]), fleshReady(id, this.lite)]).then(([c]) => {
       const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, gob: gobBase, golem: golemBase, treant: treantBase, wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
@@ -743,7 +745,7 @@ export class Scene3D {
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; return; }
     if (u.mid === 'jelly') { u.je ??= jellySkin(u.mats[0]); u.je.uPt = this.uTime; return; }   // 코드 젤리(beast3d)
-    if (u.mid === 'gob') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = gobOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = 0; q.uDr.value = .5; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = gobGeoOf(k.geo); }); return; }   // 코드 고블린(gob3d)
+    if (u.mid === 'gob') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = gobOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = 0; q.uDr.value = .5; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = gobGeoOf(k.geo, this.lite); }); return; }   // 코드 고블린(gob3d)
     if (u.mid === 'wyrm' || u.mid === 'wyrmf') { u.wy ??= wyrmSkin(u.mats[0]); const k = wyrmOf(m.key), q = u.wy; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uWi.value.setHex(k.wing); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uLa.value = k.lava; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wyrmGeoOf(k.orn); }); return; }   // 코드 와이번·용(wyrm3d)
     if (u.mid === 'wolf') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = wolfOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wolfGeoOf(k.geo); }); return; }   // 코드 늑대 무리(wolf3d)
     if (u.mid === 'treant') { u.tn ??= treantSkin(u.mats[0]); const k = treantOf(m.key); paintTreant(u.tn, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = treantGeoOf(k.geo, this.lite); }); return; }   // 코드 나무 거인(treant3d)
@@ -751,10 +753,10 @@ export class Scene3D {
     if (u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp') { u.wi ??= wildSkin(u.mats[0]); const k = wildOf(m.key), g = u.mid === 'bird' ? birdGeoOf(k.geo, this.lite) : u.mid === 'bat' ? batGeoOf(k.geo, this.lite) : scorpGeoOf(this.lite); paintWild(u.wi, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = g; }); return; }   // 코드 새·박쥐·전갈(wing3d·scorp3d)
     if (u.mid === 'rat') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; return; }
     if (u.mid === 'skel2') { u.qu ??= queenSkin(u.mats[0]); const k = skelOf(m.key), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = skelGeoOf(k.orn); }); return; }   // 코드 해골(skel3d)
-    if (u.mid === 'ghoul' || u.mid === 'leech') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = k.scale; q.uDr.value = u.mid === 'ghoul' ? 1 : 0; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = bogGeoOf(k.geo); }); return; }   // 코드 구울·거머리(bog3d)
+    if (u.mid === 'ghoul' || u.mid === 'leech') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = k.scale; q.uDr.value = u.mid === 'ghoul' ? 1 : 0; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = bogGeoOf(k.geo, this.lite); }); return; }   // 코드 구울·거머리(bog3d)
     if (u.mid === 'drown') { u.dk ??= dkSkin(u.mats[0]); const q = u.dk; q.uPl.value.setHex(DROWN.plate); q.uTr.value.setHex(DROWN.trim); q.uCa.value.setHex(DROWN.cloth); q.uGl.value.setHex(DROWN.glow); q.uPt = this.uTime; return; }
     if (u.mid === 'dknight2') { u.dk ??= dkSkin(u.mats[0]); const k = dkOf(m.key, m.d); u.dk.uPl.value.setHex(k.plate); u.dk.uTr.value.setHex(k.trim); u.dk.uCa.value.setHex(k.cloth); u.dk.uGl.value.setHex(k.glow); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = dknightGeoOf(k.helm); }); u.dk.uPt = this.uTime; return; }
-    if (u.mid === 'imp') { u.im ??= impSkin(u.mats[0]); const k = impOf(m.key, m.d); u.im.uCl.value.setHex(k.skin); u.im.uWi.value.setHex(k.wing); u.im.uGl.value.setHex(k.glow); u.im.uSp.value = m.d.fly ? 1 : 0; u.im.uPt = this.uTime; return; }
+    if (u.mid === 'imp') { u.im ??= impSkin(u.mats[0]); const k = impOf(m.key, m.d); u.im.uCl.value.setHex(k.skin); u.im.uWi.value.setHex(k.wing); u.im.uGl.value.setHex(k.glow); u.im.uSp.value = m.d.fly ? 1 : 0; u.im.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = impGeo(this.lite); }); return; }
     if (u.mid === 'queen' || u.mid === 'lich') { u.qu ??= queenSkin(u.mats[0]); const L = u.mid === 'lich', k = (L ? lichOf : queenOf)(m.key, m.d), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = (L ? lichGeoOf : queenGeoOf)(k.orn); }); return; }
     if (u.mid === 'priest') { u.pr ??= priestSkin(u.mats[0]); const k = priestOf(m.key, m.d); u.pr.uCl.value.setHex(k.robe); u.pr.uBa.value.setHex(k.band); u.pr.uGl.value.setHex(k.glow); u.pr.uPt = this.uTime; return; }
     if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
