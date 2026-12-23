@@ -38,7 +38,7 @@ test('코드로 만든 동작: 없는 뼈를 안 가리킴, 걷기·달리기는
 
 test('3D v77 와이번 계열 넷: 몸 고르기·값·동작, 쓰러지면 몸이 땅에 붙고 나는 용은 꼬리가 땅에 안 묻힘', () => {
   assert.deepEqual(['wyrm', 'ignar', 'nyx', 'eil'].map(k => [mobModel(k, MD[k], 'dknight'), wyrmOf(k).orn]), [['wyrm', 0], ['wyrmf', 1], ['wyrmf', 2], ['wyrmf', 3]]);
-  for (const n of [0, 1, 2, 3]) { const g = wyrmGeoOf(n), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 46000, `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 7) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
+  for (const [n, lite] of [0, 1, 2, 3].flatMap(n => [[n, false], [n, true]] as const)) { const g = wyrmGeoOf(n, lite), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < (lite ? 40000 : 120000), `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 7) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
   for (const fly of [false, true]) {
     const base = wyrmBase(fly), C = wyrmClips(fly), names = new Set(YBONES.map(b => b[0])); plant(base, C.die, true);
     for (const c of [...Object.values(C), wyrmRoar(fly)]) for (const t of c.tracks) { assert.ok(names.has(t.name.split('.')[0]), t.name); assert.ok(t.values.every(Number.isFinite)); }
