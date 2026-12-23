@@ -16,7 +16,7 @@ export const BONES: [string, string, number, number, number][] = [
 ];
 
 const rnd = (s: number) => { let a = (s * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-interface Rock { b: string; c: THREE.Vector3; r: THREE.Vector3; q: THREE.Quaternion; g: THREE.BufferGeometry; glow: number; moss: number }
+interface Rock { b: string; c: THREE.Vector3; r: THREE.Vector3; q: THREE.Quaternion; g: THREE.BufferGeometry; glow: number }
 
 /** 깎은 바위: 공을 고르게 퍼진 평면으로 빈틈없이 잘라 냄(둥근 곳이 안 남음). 법선은 잘린 면의 것. aE = 모서리에 가까운 정도(깨지고 닳아 밝음) */
 function carve(seed: number, detail: number, cuts: number, depth: number) {
@@ -33,9 +33,9 @@ function carve(seed: number, detail: number, cuts: number, depth: number) {
 
 function rocks(): Rock[] {
   const L: Rock[] = []; let seed = 7;
-  const add = (b: string, c: number[], r: number[], o: { d?: number; cuts?: number; depth?: number; rot?: number[]; glow?: number; moss?: number } = {}) => {
+  const add = (b: string, c: number[], r: number[], o: { d?: number; cuts?: number; depth?: number; rot?: number[]; glow?: number } = {}) => {
     const g = carve(seed++, o.d ?? 3, o.cuts ?? 15, o.depth ?? .32), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...((o.rot ?? [0, 0, 0]) as [number, number, number]))), C = new THREE.Vector3(...c), S = new THREE.Vector3(...r);
-    g.applyMatrix4(new THREE.Matrix4().compose(C, q, S)); L.push({ b, c: C, r: S, q, g, glow: o.glow ?? 0, moss: o.moss ?? 0 });
+    g.applyMatrix4(new THREE.Matrix4().compose(C, q, S)); L.push({ b, c: C, r: S, q, g, glow: o.glow ?? 0 });
   };
   // 몸통
   add('hips', [0, .8, 0], [.31, .19, .25], { glow: .5 }); add('hips', [0, .68, .13], [.15, .17, .11], { d: 2 }); add('hips', [.2, .84, .15], [.13, .12, .1], { d: 2 }); add('hips', [-.21, .83, .14], [.12, .13, .1], { d: 2 });
@@ -57,24 +57,21 @@ function rocks(): Rock[] {
     add('thigh' + s, [k * .25, .62, 0], [.19, .2, .2], { d: 3 }); add('shin' + s, [k * .28, .46, .01], [.13, .11, .13], { d: 1, glow: .6 }); add('shin' + s, [k * .3, .3, 0], [.2, .2, .21], { d: 3, cuts: 14 }); add('shin' + s, [k * .285, .45, .15], [.11, .1, .08], { d: 2, cuts: 9 });
     add('foot' + s, [k * .32, .11, .06], [.21, .115, .26], { d: 3 }); for (let i = 0; i < 3; i++) add('foot' + s, [k * (.2 + i * .115), .065, .28], [.062, .065, .085], { d: 1, cuts: 7 });
   }
-  // 이끼 덩이: 어깨·등·머리 위(이끼 없는 종에서는 잔돌로 보임)
-  const M: [string, number, number, number, number][] = [['uarmL', .52, 1.68, .08, .1], ['uarmL', .72, 1.6, .12, .08], ['uarmR', -.55, 1.74, .02, .11], ['uarmR', -.72, 1.66, .13, .09], ['uarmR', -.76, 1.6, -.13, .1], ['chest', .02, 1.66, -.16, .13], ['chest', -.1, 1.6, -.34, .12], ['chest', .24, 1.5, -.36, .1], ['chest', .3, 1.52, .13, .07], ['chest', -.3, 1.5, .14, .08], ['head', .04, 1.78, .12, .09], ['head', -.08, 1.76, .04, .07], ['farmL', .9, 1.06, .03, .07], ['farmR', -.9, 1.05, -.02, .08]];
-  for (const [b, x, y, z, r] of M) add(b, [x, y, z], [r, r * .45, r], { d: 1, cuts: 5, depth: .25, moss: 1 });
   return L;
 }
 
 let G: THREE.BufferGeometry | null = null;
-/** 몸 메시(한 번만 계산). aR = (이음매 그늘, 돌마다 밝기, 틈새 빛, 이끼 덩이) */
+/** 몸 메시(한 번만 계산). aR = (이음매 그늘, 돌마다 밝기, 틈새 빛) */
 export function golemGeo(): THREE.BufferGeometry {
   if (G) return G; const L = rocks(), ix = new Map(BONES.map((b, i) => [b[0], i])), v = new THREE.Vector3(), R = rnd(99);
   const inv = L.map(k => new THREE.Matrix4().compose(k.c, k.q, k.r).invert());
   for (const [n, k] of L.entries()) {
-    const P = k.g.attributes.position, N = P.count, a = new Float32Array(N * 4), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), tone = .78 + R() * .44;
+    const P = k.g.attributes.position, N = P.count, a = new Float32Array(N * 3), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), tone = .78 + R() * .44;
     for (let i = 0; i < N; i++) {
-      let ao = 1; for (let j = 0; j < L.length; j++) { if (j === n || L[j].moss || Math.max(L[j].r.x, L[j].r.y) < .09) continue; const d = v.fromBufferAttribute(P, i).applyMatrix4(inv[j]).length(); if (d < 1.4) ao *= .3 + .7 * Math.max(0, Math.min(1, (d - .85) / .55)); }   // 다른 바위에 가까울수록 어두움
-      a.set([.46 + .54 * Math.max(0, ao), tone, k.glow, k.moss], i * 4); si[i * 4] = ix.get(k.b)!; sw[i * 4] = 1;
+      let ao = 1; for (let j = 0; j < L.length; j++) { if (j === n || Math.max(L[j].r.x, L[j].r.y) < .09) continue; const d = v.fromBufferAttribute(P, i).applyMatrix4(inv[j]).length(); if (d < 1.4) ao *= .3 + .7 * Math.max(0, Math.min(1, (d - .85) / .55)); }   // 다른 바위에 가까울수록 어두움
+      a.set([.46 + .54 * Math.max(0, ao), tone, k.glow], i * 3); si[i * 4] = ix.get(k.b)!; sw[i * 4] = 1;
     }
-    k.g.setAttribute('aR', new THREE.BufferAttribute(a, 4)); k.g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); k.g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    k.g.setAttribute('aR', new THREE.BufferAttribute(a, 3)); k.g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); k.g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   }
   G = mergeGeometries(L.map(k => k.g))!; G.scale(SZ, SZ, SZ); for (const k of L) k.g.dispose(); return G;
 }
@@ -116,8 +113,8 @@ export function golemSkin(m: THREE.MeshStandardMaterial): GolemU {
   chain(m, 'golem', s => {
     Object.assign(s.uniforms, u);
     const at = `vec3(${[EYE.x, EYE.y, EYE.z].map(v => (v * SZ).toFixed(4)).join(', ')})`;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; attribute float aE; varying float vE; varying vec4 vR; varying vec3 vLo; varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vR = aR; vE = aE; vLo = position; vLn = normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vE; varying vec4 vR; varying vec3 vLo; varying vec3 vLn; uniform vec3 uSt, uMo, uGl; uniform float uMk, uGt; float gH; vec3 gE;' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aR; attribute float aE; varying float vE; varying vec3 vR; varying vec3 vLo; varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vR = aR; vE = aE; vLo = position; vLn = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vE; varying vec3 vR; varying vec3 vLo; varying vec3 vLn; uniform vec3 uSt, uMo, uGl; uniform float uMk, uGt; float gH; vec3 gE;' + NOISE)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; const vec3 EYE_AT = ${at}; float px = length(fwidth(p)), fn = 1. - smoothstep(.004, .02, px), fb = 1. - smoothstep(.0012, .0035, px), fm = 1. - smoothstep(.003, .011, px);   // fn·fm·fb = 가까이서만 보이는 잔무늬와 잔굴곡(멀면 화소 크기로 자글거림)
     float a = n3(p * 3.2 + 4.), g = n3(p * 11.) * .55 + n3(p * 27.) * .45, gr = .5, pit = 0.; if (fn > 0.) { gr = mix(.5, n3(p * 95.) * .6 + n3(p * 210.) * .4, fn); pit = smoothstep(.70, .84, n3(p * 46. + 3.)) * fn; }
@@ -125,9 +122,9 @@ export function golemSkin(m: THREE.MeshStandardMaterial): GolemU {
     float ed = smoothstep(.35, 1., vE + (g - .5) * .9);   // 닳은 모서리
     vec3 c = uSt * vR.y * (.8 + g * .75) * (.72 + gr * .56) * (.88 + st * .14) * mix(.5, 1., cr) * (1. - pit * .26) * (1.3 + .55 * smoothstep(.25, -.6, vLn.y));   // 아래쪽 면은 바닥에서 되비친 빛만큼 밝게
      c = mix(c, c * vec3(1.12, .98, .82), a); c = mix(c, c * 1.5 + .012, ed * .7);
-    float up = vLn.y * .75 + (n3(p * 6.) - .5) * 1.1 + (g - .5) * .5, ms = clamp(max(smoothstep(.28, .62, up) * uMk, vR.w * step(.05, uMk) * min(1., uMk * 1.4)), 0., 1.);
+    float up = vLn.y * .75 + (n3(p * 6.) - .5) * 1.1 + (g - .5) * .5, ms = min(smoothstep(.24, .58, up) * uMk, 1.);
     float mt = .5; if (ms > 0.) mt = n3(p * 60.) * .6 + n3(p * 24.) * .4; c = mix(c, uMo * (.45 + mt * 1.15), ms); c *= vR.x;
-    float vein = 0., eye = step(5., vR.z); if (vR.z > 0.) vein = (1. - smoothstep(.0, .034, abs(n3(p * 3.4 + 21.) - .5))) * smoothstep(.0, .5, vR.z) * (1. - ms) * (.4 + .6 * n3(p * 2. + 40.));
+    float vein = 0., eye = step(5., vR.z); if (vR.z > 0.) { float vn = n3(p * 3.4 + 21.), vd = abs(vn - .5); vein = (1. - smoothstep(.0, .034, vd)) * (1. - smoothstep(.01, .022 + px, vd * px / max(fwidth(vn), 1e-5))) * smoothstep(.0, .5, vR.z) * (1. - ms) * (.4 + .6 * n3(p * 2. + 40.)); }   // 무늬가 평평한 곳에서 빛이 얼룩으로 번지지 않게 실제 폭으로도 자름
     vec3 e = (vec3(abs(p.x), p.yz) - EYE_AT) / vec3(1.25, 1., 1.); float ey = length(e.xy) * 30., halo = exp(-dot(e, e) * 420.) * (1. - eye);   // 눈: 속은 밝고 가장자리는 짙게, 둘레 돌에 빛이 번짐
     gE = uGl * (vein * min(vR.z, 1.) * .9 * (.75 + .25 * sin(uGt * 2.2 + p.y * 3.)) + halo * .2) + eye * mix(mix(uGl, vec3(1.), .3), uGl * .45, smoothstep(.0, .75, ey));
     diffuseColor.rgb *= c * (1. - eye * .95); gH = cr * .0035 * fm + (g - .5) * .012 * mix(.35, 1., fm) + (gr - .5) * .0045 * fb - pit * .005 * fb + ms * (mt - .5) * .014 * fm + st * .002 * fm - vein * .008 * fm; }`)
