@@ -66,3 +66,4 @@
 - 몸: `node tools/art/k3d/relod.ts <원본.glb> <mid.glb> <옛 lo.glb> <나갈.glb> cfg/<cls>.body.json 45000`. 원본은 가지 `xfer/glb` 의 glb/<cls>.glb. Blender 면 줄이기로 1만 면대까지 줄이면 질감 이음매가 벌어져 눈과 옷이 찢어지므로 쓰지 않음.
 - 머리(흉상만 크게 변환): `node tools/art/k3d/headfit.ts <머리.glb> public/lab/3d/<cls>_lo.glb public/lab/3d/<cls>_lo.glb cfg/<cls>.head.json [면 수]`. 목(가장 가는 높이)과 꼭대기를 재서 맞추고 옛 머리를 떼고 붙임. 목을 잘못 찾으면 설정에 `src: [목, 꼭대기]`(0~1)를 적음. 12-23 임시 머리로 걷기·공격·염색 확인.
 - 붙이기 전의 몸은 git 에 있으므로 다시 할 때는 머리 없는 v89 몸에서 시작(`git show <v89 커밋>:public/lab/3d/<cls>_lo.glb`). 붙인 뒤에는 옛 머리 면이 이미 없음.
+- 뚫린 머리카락 채우기: `node tools/art/k3d/headfill.ts <머리.glb> <나갈.glb> [목 높이] [r] [칸] [코밑] [입]`. 가닥 밑에 막힌 덩어리와 머리카락 결 그림을 넣음(형태만 확인, 아직 게임에 쓴 머리는 없음). 조각난 면이 많아 `headfit.ts` 로 면을 크게 줄이면 얼굴 그림이 섞여 깨짐.
