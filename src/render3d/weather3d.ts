@@ -5,6 +5,13 @@ import type { Weather } from '../data/weather';
 const R = 12, TOP = 14, NR = 1500, NS = 420, NF = 420;
 /** 땅이 젖은 정도(0 마름 ~ 1): 비가 오면 천천히 차고 그치면 더 천천히 마름. 바닥 재질(terrain3d)이 같이 씀 */
 export const WET = { value: 0 };
+/** 지금 내리는 비의 세기(0~1): 물면에 빗방울 물결 */
+export const RAIN = { value: 0 };
+/** 빗방울이 웅덩이에 만드는 동그란 물결(칸마다 하나씩, 두 겹) */
+export const RIPPLE = `
+#define SKYC vec3(.34, .40, .48)
+vec2 ripples(vec2 p, float t) { vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { vec2 q = p * (l == 0 ? 2.6 : 3.7) + float(l) * 5.3, i = floor(q), f = fract(q); float s = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), c = t * 1.3 + s * 9., n = floor(c), u = fract(c); vec2 o = .3 + .4 * vec2(fract(s * 71. + n * .37), fract(s * 37. + n * .61)), d = f - o; float r = length(d) + 1e-4; g += step(.45, fract(s * 13. + n * .29)) * d / r * sin((r - u * .42) * 60.) * smoothstep(.10, .0, abs(r - u * .42)) * (1. - u) * smoothstep(.5, .3, r); } return g; }
+`;
 /** 빗줄기: 한 가닥이 카메라를 보는 가는 띠. 움직임은 모두 그래픽 장치에서 계산(주인공을 따라 되풀이되는 상자) */
 function rainMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
@@ -48,7 +55,7 @@ export class Weather3D {
     const rt = w === 'rain' ? 1 : 0, ft = w === 'snow' ? .85 : w === 'ash' ? .6 : 0;
     this.ra += Math.sign(rt - this.ra) * Math.min(Math.abs(rt - this.ra), dt * .4); this.fa += Math.sign(ft - this.fa) * Math.min(Math.abs(ft - this.fa), dt * .4);
     if (w === 'snow' || w === 'ash') this.fk = w;
-    for (const o of [this.rain, this.splash]) { o.visible = this.ra > .01; const u = o.material.uniforms; u.uT.value = this.t % 4000; u.uC.value.set(cx, 0, cz); u.uA.value = this.ra * (o === this.rain ? .85 : .9) * (.45 + .55 * light); }
+    RAIN.value = this.ra; for (const o of [this.rain, this.splash]) { o.visible = this.ra > .01; const u = o.material.uniforms; u.uT.value = this.t % 4000; u.uC.value.set(cx, 0, cz); u.uA.value = this.ra * (o === this.rain ? .85 : .9) * (.45 + .55 * light); }
     const fm = this.flake.material as THREE.PointsMaterial; fm.opacity = this.fa; fm.color.setHex(this.fk === 'ash' ? 0x8a8580 : 0xffffff); this.flake.visible = this.fa > .01;
     if (this.flake.visible) {
       const p = this.fp, v = (this.fk === 'ash' ? .55 : .9) * dt, t = performance.now() / 1000;

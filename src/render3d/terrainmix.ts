@@ -8,7 +8,7 @@ import { EARTH, hueOf } from './zonelook.ts';
 /** 칸 종류 → [바닥 그림 번호(0 풀, 1 모래, 2 흙, 3 물, 4 그림 없음), 색] */
 export const KIND: Record<number, [number, number]> = {
   [Tl.G]: [0, 0xb2c49a], [Tl.TR]: [0, 0x94aa78], [Tl.DK]: [0, 0x7f9a66], [Tl.FO]: [4, 0x8e897f],
-  [Tl.PA]: [1, 0xa88e6a], [Tl.WA]: [3, 0x3d7090], [Tl.AS]: [2, 0x6b625b], [Tl.RK]: [2, 0x7a7266],
+  [Tl.PA]: [1, 0xa88e6a], [Tl.WA]: [3, 0x6f6552], [Tl.AS]: [2, 0x6b625b], [Tl.RK]: [2, 0x7a7266],
   [Tl.ST]: [4, 0x8e897f], [Tl.WL]: [4, 0x7d776d], [Tl.HS]: [4, 0x8a8276], [Tl.DF]: [2, 0x55505e], [Tl.DW]: [4, 0x36303f],
 };
 
