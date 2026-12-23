@@ -34,7 +34,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
   const I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let p = 0; for (let i = 0; i < ni; i++) { let z2 = 0, s = 0, c; do { c = b[at++]; z2 |= (c & 127) << s; s += 7; } while (c & 128); p += z2 & 1 ? -((z2 + 1) >>> 1) : z2 >>> 1; I[i] = p; } g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */

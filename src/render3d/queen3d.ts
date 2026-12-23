@@ -23,11 +23,11 @@ type P3 = THREE.Vector3;
 /** 점 (x, y) 들을 매끈하게 잇는 옆모습 */
 export const her = (P: [number, number][], x: number) => { const n = P.length - 1; if (x <= P[0][0]) return P[0][1]; if (x >= P[n][0]) return P[n][1]; let i = 0; while (x > P[i + 1][0]) i++; const m = (k: number) => k <= 0 || k >= n ? 0 : (P[k + 1][1] - P[k - 1][1]) / (P[k + 1][0] - P[k - 1][0]), h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, a = t * t, b = a * t; return (2 * b - 3 * a + 1) * P[i][1] + (b - 2 * a + t) * h * m(i) + (3 * a - 2 * b) * P[i + 1][1] + (b - a) * h * m(i + 1); };
 /** 몸 깎는 도구(여왕·리치): G 이음매 없는 천·판, petal 금 테 두른 꽃잎 판. D 는 촘촘함 */
-export function kit(F: Forge, D: number) {
+export function kit(F: Forge, D: number, trim = TRIM) {
   const G = (f: (u: number, v: number) => P3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o); weld(F.L.at(-1)!); };
   /** 꽃잎 판: 가운데가 솟은 잎 + 금 테두리 + 가운데 줄기 */
   const petal = (P: P3[], w: (v: number) => number, m: Mt, b: W, n: P3, ridge = .3, rim = .0034) => { const c = new THREE.CatmullRomCurve3(P), at = (x: number, v: number, e = 0) => { const t = c.getTangentAt(v), s = t.clone().cross(n).normalize(), q = w(v); return c.getPointAt(v).addScaledVector(s, x * q).addScaledVector(n, ridge * q * (1 - x * x) + .12 * q * (Math.abs(x) < .16 ? 1 - Math.abs(x) / .16 : 0) + e); };
-    G((u, v) => at(u * 2 - 1, v), 14, 18, m, b, { q: (u, v) => [u * 2 - 1, v], out: n, shade: (u, v) => .72 + .28 * sm(0, .25, v) - .18 * sm(.75, 1, Math.abs(u * 2 - 1)) }); F.tube([...Array.from({ length: 11 }, (_, i) => at(-1, i / 11, .0008)), at(0, 1, .001), ...Array.from({ length: 11 }, (_, i) => at(1, (10 - i) / 11, .0008))], () => rim, TRIM, b, 44, 6); };
+    G((u, v) => at(u * 2 - 1, v), 14, 18, m, b, { q: (u, v) => [u * 2 - 1, v], out: n, shade: (u, v) => .72 + .28 * sm(0, .25, v) - .18 * sm(.75, 1, Math.abs(u * 2 - 1)) }); F.tube([...Array.from({ length: 11 }, (_, i) => at(-1, i / 11, .0008)), at(0, 1, .001), ...Array.from({ length: 11 }, (_, i) => at(1, (10 - i) / 11, .0008))], () => rim, trim, b, 44, 6); };
   return { G, petal };
 }
 /** 여왕 몸: 조각한 백자 가면, 가닥 머리와 땋은 머리, 겹판 조끼와 덩굴 돋을새김, 꽃잎 판, 주름 치마. 구워 둠(flesh3d) */
