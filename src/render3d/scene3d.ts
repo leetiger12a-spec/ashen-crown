@@ -36,6 +36,7 @@ import { STYLE } from '../render/style';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
 import { knightBase, knightSkin, swordArt, PALM } from './knight3d';
 import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
+import { dknightBase, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
 import { impBase, impSkin, impOf, type ImpU } from './imp3d';
 import { priestBase, priestSkin, priestOf, type PriestU } from './priest3d';
 import { golemBase, golemSkin, plant, skinOf, type GolemU } from './golem3d';
@@ -66,7 +67,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 70;
+const V3D = 71;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
 const HERO = 'knight2';
@@ -81,6 +82,7 @@ interface Unit {
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   wr?: WraithU;   // 코드 망령(wraith3d)
+  dk?: DkU;      // 코드 흑기사(dknight3d)
   im?: ImpU;     // 코드 임프(imp3d)
   pr?: PriestU;   // 코드 사제(priest3d)
   gl?: GolemU;   // 코드 골렘 살갗(golem3d)
@@ -264,7 +266,7 @@ export class Scene3D {
   private coded(id: keyof typeof CODED): Promise<void> {
     const L = MOB_SETS[CODED[id]];
     return loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
-      const fly = id === 'wraith', base = { golem: golemBase, wraith: wraithBase, priest: priestBase, imp: impBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
+      const fly = id === 'wraith', base = { golem: golemBase, wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }
@@ -676,6 +678,7 @@ export class Scene3D {
     const w = new THREE.Color(1, 1, 1); if (L) w.lerp(new THREE.Color(m.d.col), L.k);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; return; }
+    if (u.mid === 'dknight2') { u.dk ??= dkSkin(u.mats[0]); const k = dkOf(m.key, m.d); u.dk.uPl.value.setHex(k.plate); u.dk.uTr.value.setHex(k.trim); u.dk.uCa.value.setHex(k.cloth); u.dk.uGl.value.setHex(k.glow); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = dknightGeoOf(k.helm); }); u.dk.uPt = this.uTime; return; }
     if (u.mid === 'imp') { u.im ??= impSkin(u.mats[0]); const k = impOf(m.key, m.d); u.im.uCl.value.setHex(k.skin); u.im.uWi.value.setHex(k.wing); u.im.uGl.value.setHex(k.glow); u.im.uSp.value = m.d.fly ? 1 : 0; u.im.uPt = this.uTime; return; }
     if (u.mid === 'priest') { u.pr ??= priestSkin(u.mats[0]); const k = priestOf(m.key, m.d); u.pr.uCl.value.setHex(k.robe); u.pr.uBa.value.setHex(k.band); u.pr.uGl.value.setHex(k.glow); u.pr.uPt = this.uTime; return; }
     if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
@@ -702,10 +705,11 @@ export class Scene3D {
   /** 보스 포효 동작(mob3d BOSS_ROAR): 그 보스가 처음 보일 때 받고, 같은 몸을 다른 보스가 쓰면 바꿈 */
   private roarC = new Map<string, THREE.AnimationClip | 'loading' | null>();
   private mobRoar(u: Unit, m: Mon) {
-    const n = BOSS_ROAR[m.key]; if (!n || u.mid !== 'dknight' || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
+    const n = BOSS_ROAR[m.key]; const cm = u.mid! in CODED ? this.models.get(u.mid!) : null, B = cm && cm !== 'loading' ? cm.base : this.DK.base, rid = `${n}:${B === this.DK.base ? '' : u.mid}`;
+    if (!n || (u.mid !== 'dknight' && B === this.DK.base) || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
     if (u.rk === m.key && u.ac.roar) return;
-    const c = this.roarC.get(n);
-    if (c === undefined) { this.roarC.set(n, 'loading'); loadMx('lab/3d/motion/clips/', [n]).then(r => this.roarC.set(n, retarget(r[n], this.KN.base, this.DK.base)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(n, null); }); return; }
+    const c = this.roarC.get(rid);
+    if (c === undefined) { this.roarC.set(rid, 'loading'); loadMx('lab/3d/motion/clips/', [n]).then(r => this.roarC.set(rid, retarget(r[n], this.KN.base, B)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(rid, null); }); return; }
     if (c === 'loading' || c === null) return;
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);
   }

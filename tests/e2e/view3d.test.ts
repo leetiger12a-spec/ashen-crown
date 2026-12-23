@@ -29,13 +29,13 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
   assert.ok(r.xr > 0 && r.xrv, '주인공 가림 실루엣');
   assert.ok(r.loot, '바닥 전리품 그림');
   assert.equal(r.wk, 'sword', '장검 새 동작·칼 길이'); assert.equal(r.mk, .43, '고른 장검 칼질 닿는 순간');
-  await page.evaluate(() => { (window as any).__game.scene.model('golem'); (window as any).__game.scene.model('wraith'); (window as any).__game.scene.model('priest'); (window as any).__game.scene.model('imp'); }); await page.waitForFunction(() => ['golem', 'wraith', 'priest', 'imp'].every(k => !!(window as any).__game.scene.models.get(k)?.base), null, { timeout: 30000 });   // 코드로 만든 골렘(golem3d)
+  await page.evaluate(() => { (window as any).__game.scene.model('golem'); (window as any).__game.scene.model('wraith'); (window as any).__game.scene.model('priest'); (window as any).__game.scene.model('imp'); (window as any).__game.scene.model('dknight2'); }); await page.waitForFunction(() => ['golem', 'wraith', 'priest', 'imp', 'dknight2'].every(k => !!(window as any).__game.scene.models.get(k)?.base), null, { timeout: 30000 });   // 코드로 만든 골렘(golem3d)
   // 재질 코드(see3d.ts 등) 오류는 실제로 그려야 드러남: 마을·폐허 나무·바위산·던전·수몰 폐허를 한 번씩 그림
   const calls = await page.evaluate(() => { const { S, scene: s } = (window as any).__game, P = S.P, out: number[] = [];
-    for (const [x, y] of [[17, 41], [24.5, 6.5], [77, 40], [27, 88], [40, 128]]) { P.x = x; P.y = y; P.path = []; P.tgt = null; const G = S.mons.find((m: any) => m.key === 'golem' && !m.dead); const W = S.mons.find((m: any) => m.key === 'wraith' && !m.dead), Pr = S.mons.find((m: any) => m.key === 'priest' && !m.dead), Im = S.mons.find((m: any) => m.key === 'imp' && !m.dead); if (y === 128) { G.x = x + 2; G.y = y; W.x = x - 2; W.y = y; Pr.x = x; Pr.y = y - 2; Im.x = x + 2; Im.y = y - 2; }
-      for (let i = 0; i < 25; i++) { P.hp = 1e5; S.update(1 / 30); s.update(1 / 30); } s.r.render(s.sc, s.cam); out.push(s.r.info.render.calls); if (y === 128 && (s.mu.get(G)?.mid !== 'golem' || s.mu.get(W)?.mid !== 'wraith' || s.mu.get(Pr)?.mid !== 'priest' || s.mu.get(Im)?.mid !== 'imp')) out.push(-1); }
+    for (const [x, y] of [[17, 41], [24.5, 6.5], [77, 40], [27, 88], [40, 128]]) { P.x = x; P.y = y; P.path = []; P.tgt = null; const G = S.mons.find((m: any) => m.key === 'golem' && !m.dead); const W = S.mons.find((m: any) => m.key === 'wraith' && !m.dead), Pr = S.mons.find((m: any) => m.key === 'priest' && !m.dead), Im = S.mons.find((m: any) => m.key === 'imp' && !m.dead), Dk = S.mons.find((m: any) => m.key === 'dknight' && !m.dead); if (y === 128) { G.x = x + 2; G.y = y; W.x = x - 2; W.y = y; Pr.x = x; Pr.y = y - 2; Im.x = x + 2; Im.y = y - 2; Dk.x = x - 2; Dk.y = y - 2; }
+      for (let i = 0; i < 25; i++) { P.hp = 1e5; S.update(1 / 30); s.update(1 / 30); } s.r.render(s.sc, s.cam); out.push(s.r.info.render.calls); if (y === 128 && (s.mu.get(G)?.mid !== 'golem' || s.mu.get(W)?.mid !== 'wraith' || s.mu.get(Pr)?.mid !== 'priest' || s.mu.get(Im)?.mid !== 'imp' || s.mu.get(Dk)?.mid !== 'dknight2')) out.push(-1); }
     return out; });
-  assert.ok(calls.every((c: number) => c > 20), `그린 묶음 ${calls} (-1 = 골렘·망령·사제·임프가 대역으로 나옴)`); await page.waitForTimeout(300);
+  assert.ok(calls.every((c: number) => c > 20), `그린 묶음 ${calls} (-1 = 골렘·망령·사제·임프·흑기사가 대역으로 나옴)`); await page.waitForTimeout(300);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

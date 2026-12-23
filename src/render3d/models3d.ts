@@ -9,9 +9,9 @@ export const RIGGED: Record<string, { h: number; lit?: number }> = {
   skel: { h: 1.86 },
   // hookup: 여기 위에 추가
 };
-/** 코드로 만든 모델(파일 없음, golem3d.ts·wraith3d.ts·priest3d.ts·imp3d.ts): 몸 이름 → 입힐 동작 묶음(mob3d MOB_SETS) */
-export const CODED = { golem: 'mut', wraith: 'mag', priest: 'mag', imp: 'axe' } as const;
+/** 코드로 만든 모델(파일 없음, golem3d.ts·wraith3d.ts·priest3d.ts·imp3d.ts·dknight3d.ts). dknight 는 변환 흑기사(남은 종의 대역) 이름이라 새 몸은 dknight2: 몸 이름 → 입힐 동작 묶음(mob3d MOB_SETS) */
+export const CODED = { golem: 'mut', wraith: 'mag', priest: 'mag', imp: 'axe', dknight2: '1h' } as const;
 /** 몬스터가 쓸 모델: 변환 모델 → 코드 모델(같은 몸을 빌려 쓰는 종 sh 포함) → 대역 */
-export const mobModel = (key: string, d: { sh?: string } | undefined, fallback: string) => key in RIGGED ? key : key in CODED ? key : d?.sh && d.sh in CODED ? d.sh : fallback;
+export const mobModel = (key: string, d: { sh?: string } | undefined, fallback: string) => key in RIGGED ? key : key === 'dknight' || d?.sh === 'dknight' ? 'dknight2' : key in CODED ? key : d?.sh && d.sh in CODED ? d.sh : fallback;
 /** 이 직업·몬스터가 쓸 모델 파일 이름(없으면 대역) */
 export const modelOf = (id: string, fallback: string) => (id in RIGGED ? id : fallback);

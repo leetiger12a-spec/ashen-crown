@@ -21,8 +21,12 @@ export const sm = (a: number, b: number, x: number) => { const t = Math.min(1, M
 
 export class Forge {
   L: THREE.BufferGeometry[] = [];
+  /** 촘촘함(1 = 주인공). 많이 나오는 몬스터는 낮춤 */
+  private d: number;
+  constructor(d = 1) { this.d = d; }
   /** 매끈한 곡면(격자) 하나. wrap: 옆으로 이어짐. shade: 겹친 자리 그늘(u 가로, v 세로 0~1) */
   grid(f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, wrap: boolean, m: Mt, w: W, o: { shade?: (u: number, v: number) => number; sway?: (u: number, v: number) => number; q?: (u: number, v: number) => [number, number]; out?: THREE.Vector3 } = {}) {
+    if (this.d < 1) { nu = Math.max(Math.min(nu, wrap ? 5 : 2), Math.round(nu * this.d)); nv = Math.max(Math.min(nv, 3), Math.round(nv * this.d)); }
     const cu = wrap ? nu : nu + 1, P: number[] = [], C: number[] = [], M: number[] = [], Q: number[] = [], SI: number[] = [], SW: number[] = [], I: number[] = [], c = new THREE.Color(m[0]), mid = new THREE.Vector3();
     for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) {
       const u = i / nu, v = j / nv, p = f(u, v), s = o.shade?.(u, v) ?? 1, q = o.q?.(u, v) ?? [0, 0]; mid.add(p); P.push(p.x, p.y, p.z); C.push(c.r * s, c.g * s, c.b * s); M.push(m[1], m[2], m[3], o.sway?.(u, v) ?? 0); Q.push(...q);
@@ -42,7 +46,7 @@ export class Forge {
     const n = prof.length - 1, S = (v: number): [number, number] => { const i = Math.min(n - 1, Math.floor(v * n + 1e-6)), t = v * n - i; return [prof[i][0] + (prof[i + 1][0] - prof[i][0]) * t, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t]; };
     this.grid((u, v) => { const [t, r] = S(v); return at(a0 + (a1 - a0) * u, t, r); }, seg, n, !o.arc, m, w, o.lap ? { shade: (_u, v) => .45 + .55 * sm(0, .55, v) } : {});
     const rw = o.rw ?? .007;
-    for (const e of o.rim ?? []) { const [t, r] = S(e); const ring: [number, number][] = []; for (let i = 0; i <= 5; i++) { const a = i / 5 * Math.PI; ring.push([t - Math.cos(a) * rw * 1.3, r + .001 + Math.sin(a) * rw]); } this.turn(A, B, ring, o.rimM ?? GOLD, w, { ...o, rim: undefined, lap: false }); }
+    for (const e of o.rim ?? []) { const [t, r] = S(e); const ring: [number, number][] = []; const rn = this.d < .5 ? 2 : 5; for (let i = 0; i <= rn; i++) { const a = i / rn * Math.PI; ring.push([t - Math.cos(a) * rw * 1.3, r + .001 + Math.sin(a) * rw]); } this.turn(A, B, ring, o.rimM ?? GOLD, w, { ...o, rim: undefined, lap: false }); }
     if (o.arc && o.rim) for (const th of o.arc) this.tube(Array.from({ length: 7 }, (_, i) => { const [t, r] = S(i / 6); return at(th, t, r); }), () => rw, o.rimM ?? GOLD, w, 6);
   }
   tube(P: THREE.Vector3[], r: (u: number) => number, m: Mt, w: W, n = 10, rs = 6, closed = false, flat = 1) {
@@ -56,8 +60,9 @@ export class Forge {
   done() { const g = mergeGeometries(this.L)!; for (const k of this.L) k.dispose(); return g; }
 }
 
-function body() {
-  const F = new Forge(), Y = (y: number, z = 0) => new THREE.Vector3(0, y, z), up = (y: number, z = 0) => [Y(y, z), Y(y + 1, z)] as const;
+/** 판금 몸. o: 투구와 덧붙일 것을 바꿔 다른 기사로(dknight3d), d 는 촘촘함 */
+export function plateBody(o?: { d: number; head: (F: Forge) => void; extra: (F: Forge) => void }) {
+  const F = new Forge(o?.d), Y = (y: number, z = 0) => new THREE.Vector3(0, y, z), up = (y: number, z = 0) => [Y(y, z), Y(y + 1, z)] as const;
   const torso: W = p => { const y = p.y; if (y > 1.669) return [['chest', 1]]; if (y > 1.464) { const t = sm(1.464, 1.62, y); return [['chest', t], ['spine', 1 - t]]; } const t = sm(1.32, 1.464, y); return [['spine', t], ['hips', 1 - t]]; };
   // 속옷(사슬)·목
   F.turn(...up(0), [[1.24, .15], [1.33, .155], [1.42, .145], [1.52, .16], [1.64, .18], [1.76, .16], [1.82, .09], [1.9, .066], [1.95, .066]], MAIL, torso, { k: .78 });
@@ -73,6 +78,7 @@ function body() {
   // 목가리개
   F.turn(...up(0, -.005), [[1.80, .185], [1.825, .16], [1.85, .128]], STEEL, [['chest', 1]], { k: .82, seg: 28, lap: true }); F.turn(...up(0, .002), [[1.838, .132], [1.87, .116], [1.9, .113], [1.915, .118]], STEEL, [['chest', 1]], { k: .95, seg: 28, rim: [1] });
   // 투구: 속은 어둡게, 머리통 + 정수리 능선, 이마판, 앞으로 뾰족한 얼굴가리개(사이 틈이 눈구멍)
+  if (o) o.head(F); else {
   const H: W = [['head', 1]], hc = .022;
   F.ball([0, 2.005, hc], [.104, .128, .122], BLACK, H, { seg: 14 });
   const ridge = (th: number, y: number) => 1 + (.05 * bell(Math.abs(th), Math.PI, .16) + .05 * bell(th, 0, .1)) * sm(1.98, 2.1, y);
@@ -91,6 +97,7 @@ function body() {
   // 정수리 금 능선과 뒤로 흐르는 깃털
   F.tube([[0, 2.115, .1], [0, 2.168, .04], [0, 2.168, -.03], [0, 2.11, -.092], [0, 2.03, -.118]].map(p => v3(p as V3)), u => .009 - .003 * Math.abs(u - .5), GOLD, H, 14, 6);
   for (let i = 0; i < 11; i++) { const s = (i - 5) / 5, a = Math.abs(s), l = 1 - a * .3; F.tube([[s * .012, 2.165, -.012], [s * .03, 2.25 - a * .02, -.07], [s * .055, 2.24 - a * .03, -.17 * l], [s * .075, 2.1, -.26 * l], [s * .07, 1.93 + a * .05, -.27 * l], [s * .06, 1.8 + a * .1, -.24 * l]].map(p => v3(p as V3)), u => .006 + .02 * Math.sin(Math.min(1, u * 1.15) * Math.PI) ** .8, PLUME, p => { const t = sm(2.05, 1.8, p.y) * .4; return [['head', 1 - t], ['chest', t]]; }, 14, 6); }
+  }
 
   for (const k of [1, -1]) {
     const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], th = J['thigh' + s], sh = J['shin' + s], ft = J['foot' + s], U: W = [['uarm' + s, 1]], A: W = [['farm' + s, 1]], T: W = [['thigh' + s, 1]], C: W = [['shin' + s, 1]], out = new THREE.Vector3(k, 0, 0);
@@ -112,7 +119,7 @@ function body() {
     // 허벅지·무릎·정강이
     const td = sh.clone().sub(th), tl = td.length(); td.normalize(); F.turn(th, sh, [[-.02, .1], [.15, .1], [tl * .6, .082], [tl, .064]], MAIL, T, { seg: 16 });
     F.turn(th, sh, [[.13, .108], [.2, .112], [.32, .104], [.44, .09], [.55, .078]], STEEL, T, { seg: 24, f: a => 1 + .045 * bell(a, 0, .18), rim: [0, 1], rw: .005 });
-    F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .7 + .25 * t], ['hips', .3 - .25 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
+    if (!o) F.turn(th.clone().add(new THREE.Vector3(k * .055, .02, .02)), sh, [[-.045, .098], [.02, .121], [.1, .13], [.19, .133]], STEEL, p => { const t = sm(1.33, 1.2, p.y); return [['thigh' + s, .7 + .25 * t], ['hips', .3 - .25 * t]]; }, { arc: k > 0 ? [-.42, 1.5] : [-1.5, .42], seg: 16, rim: [1], k: 1.02 });   // 허벅지 앞 덮개
     const KN: W = [['thigh' + s, .5], ['shin' + s, .5]], kz = sh.z + .022; F.ball([sh.x, sh.y, kz], [.076, .082, .078], STEEL, KN, { seg: 20, f: d => 1 + .16 * bell(d.x, 0, .2) * sm(.2, 1, d.z) });
     F.ball([sh.x + k * .068, sh.y, sh.z], [.016, .08, .085], STEEL, KN, { seg: 18, f: d => 1 + .13 * Math.cos(Math.atan2(d.y, d.z) * 6) * (1 - Math.abs(d.x)) }); F.ball([sh.x + k * .086, sh.y, sh.z], [.01, .02, .02], GOLD, KN, { seg: 10 });
     F.turn(sh, ft, [[-.055, .078], [-.03, .083], [.02, .08]], DARKST, C, { arc: [-1.5, 1.5], seg: 14, rim: [0], rw: .004, k: 1.12 }); F.turn(th, sh, [[tl - .115, .08], [tl - .07, .084], [tl - .04, .084]], DARKST, T, { arc: [-1.5, 1.5], seg: 14, k: 1.08 });
@@ -130,6 +137,7 @@ function body() {
   F.grid(cape, 34, 22, false, CLOTH, cw, { q: (u, v) => [u, 1 - v], sway: (_u, v) => .001 + v * v, out: new THREE.Vector3(0, 0, -1), shade: (u, v) => .72 + .28 * Math.sin((u * 2 - 1) * 11.5 + 1 + Math.PI) * sm(.05, .6, v) });
   for (const k of [1, -1]) { F.tube(Array.from({ length: 13 }, (_, i) => cape(k > 0 ? 1 : 0, i / 12 * .8)), () => .006, GOLD, cw, 24, 5); F.ball([k * .165, 1.815, .055], [.028, .028, .016], GOLD, [['chest', 1]], { seg: 12 }); }
   F.tube([[-.165, 1.812, .062], [-.08, 1.772, .15], [0, 1.762, .172], [.08, 1.772, .15], [.165, 1.812, .062]].map(p => v3(p as V3)), () => .006, GOLD, [['chest', 1]], 18, 6);   // 망토 줄
+  o?.extra(F);
   return F.done();
 }
 /** 손에 쥔 것의 축(쉴 때). 오른손은 변환 기사의 칼 방향, 왼손은 거울 */
@@ -137,7 +145,7 @@ export const GRIP: Record<string, THREE.Vector3> = { R: new THREE.Vector3(-.426,
 export const PALM = .052;
 
 let G: THREE.BufferGeometry | null = null, GS: THREE.BufferGeometry | null = null;
-export const knightGeo = () => G ??= body();
+export const knightGeo = () => G ??= plateBody();
 /** 기사 뼈대에 몸 하나를 묶음(다른 코드 모델도 씀: wraith3d) */
 export function rigOf(g: THREE.BufferGeometry, name: string, BO = KBONES): THREE.Group {
   const J = Object.fromEntries(BO.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])]));
@@ -150,15 +158,15 @@ export function knightBase(): THREE.Group {
   const s = new THREE.Mesh(shieldGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; root.getObjectByName('farmL')!.add(s); return root;
 }
 /** 방패(왼 아래팔 뼈 좌표): 위가 넓고 아래가 뾰족한 볼록 방패, 금테와 왕관 문장 */
-function shieldGeo() {
-  if (GS) return GS; const F = new Forge(), n = new THREE.Vector3(.944, .18, .274).normalize(), y = new THREE.Vector3(0, .62, .78); y.addScaledVector(n, -y.dot(n)).normalize(); const x = y.clone().cross(n), c = new THREE.Vector3(.462, 1.33, .02).sub(J.farmL), W0: W = [['farmL', 1]];
+export function shieldGeo(d = 1) {
+  if (GS && d === 1) return GS; const F = new Forge(d), n = new THREE.Vector3(.944, .18, .274).normalize(), y = new THREE.Vector3(0, .62, .78); y.addScaledVector(n, -y.dot(n)).normalize(); const x = y.clone().cross(n), c = new THREE.Vector3(.462, 1.33, .02).sub(J.farmL), W0: W = [['farmL', 1]];
   const hw = (v: number) => .255 * (v < .36 ? 1 - .03 * Math.cos(v / .36 * Math.PI) : 1.03 * Math.sqrt(Math.max(0, 1 - ((v - .36) / .64) ** 2.1))), at = (u: number, v: number, d: number) => { const a = u * hw(v), b = .3 - v * .71 + .03 * u * u * (1 - v) ; return c.clone().addScaledVector(x, a).addScaledVector(y, b).addScaledVector(n, .075 * (1 - (a / .29) ** 2) + d + .02 * bell(a, 0, .03)); };
   const q = (u: number, v: number): [number, number] => [u * hw(v) / .255 * .74, (.3 - v * .71) / .255 * .74 + .1];
   F.grid((u, v) => at(u * 2 - 1, v * .995, 0), 22, 24, false, CREST, W0, { q: (u, v) => q(u * 2 - 1, v), out: n }); F.grid((u, v) => at((u * 2 - 1) * .985, v * .99, -.016), 10, 12, false, LEATHER, W0, { out: n.clone().negate() });
   const P: THREE.Vector3[] = []; for (let i = 0; i <= 8; i++) P.push(at(-1 + i / 4, 0, -.006)); for (let i = 1; i <= 12; i++) P.push(at(1, i / 12 * .985, -.006)); for (let i = 12; i >= 1; i--) P.push(at(-1, i / 12 * .985, -.006)); F.tube(P, () => .0125, GOLD, W0, 90, 6, true);
   for (const [a, b] of [[-.8, .06], [.8, .06], [-.8, .4], [.8, .4], [0, .93]]) { const p = at(a, b, .008); F.ball(p.toArray() as V3, [.011, .011, .011], STEEL, W0, { seg: 8 }); }
   for (const b of [-.05, .1]) { const o = c.clone().addScaledVector(y, b).addScaledVector(n, .02); F.tube([o.clone().addScaledVector(x, -.09), o.clone().addScaledVector(n, -.12).addScaledVector(x, -.05), o.clone().addScaledVector(n, -.12).addScaledVector(x, .05), o.clone().addScaledVector(x, .09)], () => .009, LEATHER, W0, 12, 5, false, 2); }
-  return GS = F.done();
+  const g = F.done(); if (d === 1) GS = g; return g;
 }
 /** 새 칼: 피홈 있는 마름모 칼날, 끝이 휜 코등이, 감은 손잡이, 푸른 보석 자루끝. y 가 칼끝 쪽, 손바닥 가운데가 원점 */
 export function swordArt(L: number, w: number) {
