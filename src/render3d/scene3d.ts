@@ -26,7 +26,7 @@ import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
-import { slot, cells, a3d, holdStill, type StillId } from './assets3d';
+import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
 import { Sky3D, camPitch } from './sky3d';
@@ -80,6 +80,9 @@ import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
+import { Land3D } from './land3d';
+import { LAND, isBlock, rockHue } from './lands';
+import { grassHue } from './zonelook';
 import { SNOW, hueOf, snowOf, snowy, wallOf } from './zonelook';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
 
@@ -94,7 +97,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 121;
+const V3D = 122;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -152,7 +155,7 @@ export class Scene3D {
   private pglow: Src[] = [0, 1].map(() => ({ x: 0, y: 0, h: 1, c: 0, r: 4, a: 0, night: false, flick: 0 }));   // 투사체 불빛(불덩이·번개·얼음·적 투사체, 가까운 2개)
   private vign!: HTMLDivElement; private glow!: Glow3D; private uTime = { value: 0 };
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private props!: Props3D;
+  private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private land!: Land3D; private props!: Props3D;
   private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
   private pDead = 0; private pSwing = 0; private pHit = 0; private pCast = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
@@ -230,9 +233,10 @@ export class Scene3D {
       const cx = (x + .5) * TS, cy = (y + .5) * TS, hr = hash(x, y, 3);
       const zz = t === Tl.TR ? zoneAt(x, y) : -1, toGrass = t === Tl.TR && (zz < 2 ? hash(x, y, 33) < STYLE.veg.fieldTreeToGrass : zz === 2 && hash(x, y, 33) < STYLE.veg.forestTreeToGrass);   // 2D 와 같게 나무 칸 일부는 풀 덤불(들판 45%·숲 30%)
       if (toGrass) for (let k = 0; k < 3; k++) tufts.push(m4(x + .1 + hash(x, y, 11 + k) * .8, tileH(x, y), y + .1 + hash(x, y, 21 + k) * .8, .9 + hash(x, y, 31 + k) * .6, .8 + hash(x, y, 41 + k) * .9, hash(x, y, 51 + k) * 6.28));
-      else if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
+      else if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] || hash(x, y, 8) < (LAND[zoneAt(x, y)]?.dead ?? 0) ? 'doak' : hash(x, y, 6) < 1 - (LAND[zoneAt(x, y)]?.pine ?? .5) ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
       else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
       else if (t === Tl.RK || t === Tl.HS && zoneAt(x, y) === 9) { const r = rockSpot(x, y), up = new THREE.Vector3(0, 1, 0), m = m4(0, 0, 0, .7 + hr * .55, .65 + hr * .45, hr * 6.28).premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-r.sx, 1, -r.sy).normalize()))); rocks.push(m.setPosition(r.x, r.h, r.y)); }
+      else if (isBlock(x, y)) continue;   // 떨어진 막힌 칸은 기념물(land3d)
       else if (t === Tl.WL || t === Tl.DW) {   // 벽 종류(2D 와 같은 구분): 마을 성벽 / 2장 외곽 무너진 기둥 / 폐허 6종 높이 / 수몰 왕궁 홀 기둥 / 던전 벽 4종 높이
         const z = zoneAt(x, y), h = hash(x, y, 31);
         if (t === Tl.WL && z === 0) walls.push(m4(cx, 0, cy, 1, 1.7, 0));
@@ -248,21 +252,16 @@ export class Scene3D {
       if (hue) ix.forEach((n, i) => im.setColorAt(i, hue(list[n].elements[12], list[n].elements[14])));
       im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); to.add(im); }
     };
-    const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 }); seeThru(leaf);
+    const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }); seeThru(leaf);
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
-    // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 원뿔 두 겹 잎 + 줄기 대체물(더 다듬지 않음, docs/ASSETS.md)
+    // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 없음: 모두 코드 나무
     // 참나무·소나무: 코드로 빚은 나무 + 먼 곳은 사진판(tree3d.ts). 마른 참나무(어두운 땅)는 모델
     this.trees = new Trees3D(this.sc, treeOf, k => bakeCards(this.r, k), (x, z) => zoneAt(Math.floor(x), Math.floor(z)));
-    for (const [id, trees] of Object.entries(treeOf)) if (id === 'doak') {
-      slot(this.sc, id as StillId, trees, g => {
-      inst(new THREE.ConeGeometry(.72, 1.3, 8).translate(0, 1.15, 0), leaf, trees, true, .08, g);
-      inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08, g);
-      inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false, 0, g);
-    }); }
+    this.land = new Land3D(this.sc, treeOf.doak);   // 마른 나무도 코드로(land3d)
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
-    inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false);
+    inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false, 0, this.sc, (x, z) => grassHue(zoneAt(Math.floor(x), Math.floor(z))));
     const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
-    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => zhue(x, z, .5) });
+    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => { const h = rockHue(zoneAt(Math.floor(x), Math.floor(z))); return h ? new THREE.Color(...h) : zhue(x, z, .5); } });
     // 석벽: 속 상자(윗켜 하나만큼 낮게) + 가까이만 그리는 겉돌(wall3d). 높이별 두 모양을 90도씩 돌려 씀
     const m0 = new THREE.Matrix4(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     const clad = (list: THREE.Matrix4[], color: number, ruin: 0 | 1 | 2, moss: number, hue: (x: number, z: number) => THREE.Color) => {
@@ -606,7 +605,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone]);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -695,7 +694,7 @@ export class Scene3D {
   private get lite() { return this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
   setQuality(q: number, save = true) {
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dress(u, m); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }

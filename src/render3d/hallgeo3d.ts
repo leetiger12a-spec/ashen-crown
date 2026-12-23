@@ -7,7 +7,7 @@ import { stone } from './wall3d.ts';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, C = (h: number, k = 1) => new THREE.Color(h).multiplyScalar(k);
 const rnd = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const STONE = 0, WOOD = 1, METAL = 2, GLOW = 3, CLOTH = 4, FLAME = 5, IRON = 0x3a3634, GOLD = 0xb08a40, WAX = 0xd8c8a4;
-class Kit extends Mold {
+export class Kit extends Mold {
   id = 1;
   /** fn 이 넣은 점의 종류·결 방향을 바꿈 */
   as(kind: number, dir: number, fn: () => void) { const a = this.K.length; fn(); for (let i = a; i < this.K.length; i += 2) { this.K[i] = dir; this.K[i + 1] = kind; } return this; }

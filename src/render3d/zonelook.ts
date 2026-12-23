@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ZC } from '../data/defs.ts';
 import { NOISE, chain } from './see3d.ts';
+import { LAND } from './lands.ts';
 import { HALL } from './halls.ts';
 import { STYLE } from '../render/style.ts';
 
@@ -17,6 +18,8 @@ export function hueOf(zone: number, k: number): THREE.Color {
   c = new THREE.Color(1, 1, 1); if (zone >= FROM && ZC[zone]) { const t = new THREE.Color(ZC[zone]), l = .2126 * t.r + .7152 * t.g + .0722 * t.b; for (const q of ['r', 'g', 'b'] as const) c[q] = 1 + ((t[q] / l) ** 1.35 - 1) * k; const m = .2126 * c.r + .7152 * c.g + .0722 * c.b; c.multiplyScalar(1 / m); }
   cache.set(id, c); return c;
 }
+/** 풀포기에 곱할 색: 바닥 풀 색(LAND)과 어울리게. 기본 풀 바탕 대비 */
+export const grassHue = (zone: number, out = new THREE.Color()) => { const g = LAND[zone]?.grass; return g ? out.setRGB(g[0] / .445, g[1] / .55, g[2] / .32) : out.setRGB(1, 1, 1); };
 /** 지하 벽 칸 색: 어두운 구역은 검보라 돌, 하늘 아래 지역은 밝은 돌 */
 export const wallOf = (zone: number, out = new THREE.Color()) => HALL[zone] ? out.setHex(HALL[zone].wall).multiplyScalar(1.75) : out.setHex(STYLE.dark[zone] || zone < FROM ? 0x4c4558 : 0x857d72).multiply(hueOf(zone, STYLE.dark[zone] ? .4 : .5));
 /** 눈 덮기(색 계산 뒤에 넣음): 위를 보는 면에만. p = 세계 자리 */

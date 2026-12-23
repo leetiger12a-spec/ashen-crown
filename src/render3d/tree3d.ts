@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { chain, seeThru } from './see3d.ts';
 import { decoSkin } from './deco3d.ts';
 import { bandOf } from './bands.ts';
+import { LAND } from './lands.ts';
 import { LEAFCUT, oakGeo, pineGeo, TREE_HUE } from './treegeo3d.ts';
 
 /** 사진판 틀(m): w 너비, below·above 발치 아래·위(화면 위쪽 방향). push: 판을 카메라 쪽으로 당기는 거리 */
@@ -64,7 +65,7 @@ export class Trees3D {
   constructor(sc: THREE.Object3D, of: Record<TreeKind, THREE.Matrix4[]>, tex: (k: TreeKind) => THREE.Texture, zoneOf: (x: number, z: number) => number) {
     /* 숲이 서로 가려 새까매지지 않게 그림자는 받지 않음(속 어두움은 잎 색에 있음) */ const mat = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), sm = shadowOnly(); leafSkin(mat); seeThru(mat, -.2);
     for (const kind of ['oak', 'pine'] as const) { const L = of[kind]; if (!L.length) continue; const turn = treeMatrices(L, true), flat = treeMatrices(L, false), T = tex(kind);
-      L.forEach((m, i) => { const x = m.elements[12], z = m.elements[14], b = bandOf(z), c = new THREE.Color().setScalar(.82 + hsh(i + 99) * .34), h = TREE_HUE[zoneOf(x, z)]; c.r *= .92 + .2 * hsh(i + 7); if (h) c.setRGB(c.r * h[0], c.g * h[1], c.b * h[2]); let B = this.band.get(b); if (!B) this.band.set(b, B = { trees: [], im: new Map() }); B.trees.push({ x, z, kind, v: Math.floor(hsh(i + 31) * SEEDS.length) % SEEDS.length, view: Math.floor(hsh(i) * 4) % 4, turn: turn[i], flat: flat[i], col: c }); });
+      L.forEach((m, i) => { const x = m.elements[12], z = m.elements[14], b = bandOf(z), c = new THREE.Color().setScalar(.82 + hsh(i + 99) * .34), h = LAND[zoneOf(x, z)]?.tree ?? TREE_HUE[zoneOf(x, z)]; c.r *= .92 + .2 * hsh(i + 7); if (h) c.setRGB(c.r * h[0], c.g * h[1], c.b * h[2]); let B = this.band.get(b); if (!B) this.band.set(b, B = { trees: [], im: new Map() }); B.trees.push({ x, z, kind, v: Math.floor(hsh(i + 31) * SEEDS.length) % SEEDS.length, view: Math.floor(hsh(i) * 4) % 4, turn: turn[i], flat: flat[i], col: c }); });
       const geo = SEEDS.map(s => ({ hi: GEO[kind](s, true), lo: GEO[kind](s, false) }));
       for (const [b, B] of this.band) { const n = B.trees.filter(t => t.kind === kind).length; if (!n) continue; const put = (id: string, im: THREE.InstancedMesh, cast: boolean) => { im.setColorAt(0, new THREE.Color(1, 1, 1)); im.castShadow = cast; im.frustumCulled = false; im.count = 0; im.userData.band = b; im.name ||= 'tree'; sc.add(im); B.im.set(id, im); };
         put(kind + 'card', treeCards(sc, n, T), false); const near = Math.min(n, TREE_LOD.near), mid = Math.min(n, TREE_LOD.mid);

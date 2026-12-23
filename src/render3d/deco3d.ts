@@ -1,9 +1,9 @@
 // 실시간 3D 장식(2단계): 지도 decos(풀 덤불·꽃·고사리·버섯·뼈·돌무더기·죽은 나무·용암 틈·물풀)를 종류별로 한 번에 그림.
 // 모양은 decogeo3d(3D v112: 하나씩 빚은 정밀한 모양), 플레이어 둘레 DECO_R 안의 것만 그림. 용암 틈은 불빛·불티, 일부 버섯은 밤에 빛남.
-import { SNOW, SNOWY } from './zonelook.ts';
+import { SNOW, SNOWY, grassHue } from './zonelook.ts';
 import * as THREE from 'three';
 import { bandOf } from './bands.ts';
-import { decos, hash, map, Tl, W } from '../world/map.ts';
+import { decos, hash, map, Tl, W, zoneAt } from '../world/map.ts';
 import { origWater } from './envmap.ts';
 import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
@@ -76,6 +76,7 @@ export class Deco3D {
         L.forEach((d, i) => {
           const r = hash(Math.floor(d.x * 7), Math.floor(d.y * 7), 61), k = (kind === 'deadtree' || kind === 'char' ? .8 : gem[kind] ? .5 : .75) + r * .6;
           im.setMatrixAt(i, m4.compose(v.set(d.x, 0, d.y), q.setFromAxisAngle(up, r * 6.28 + d.v), s.set(k, k * (.8 + hash(Math.floor(d.x * 5), 1, 62) * .4), k)));
+          if (kind === 'grass' || kind === 'fern') im.setColorAt(i, grassHue(zoneAt(Math.floor(d.x), Math.floor(d.y)), c));
           if (MUL[kind]) im.setColorAt(i, c.setRGB(...MUL[kind]));
           if (TINT[kind] && mat === base) im.setColorAt(i, c.setHex(TINT[kind]).lerp(new THREE.Color(0xa04030), (d.v % 1) * .6));
         });
