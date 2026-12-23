@@ -12,16 +12,16 @@ export const KIND: Record<number, [number, number]> = {
   [Tl.ST]: [4, 0x8e897f], [Tl.WL]: [4, 0x7d776d], [Tl.HS]: [4, 0x8a8276], [Tl.DF]: [2, 0x55505e], [Tl.DW]: [4, 0x36303f],
 };
 
-/** 꼭짓점(gx,gy) 둘레 칸 4개의 섞임 비율·색·높이(시험에서 씀) */
+/** 꼭짓점(gx,gy) 둘레 칸 4개의 섞임 비율·색·높이(시험에서 씀). gr·pv = 색 가운데 풀·돌바닥 몫(비율이 곱해진 값): 경계에서 풀 색과 돌 색이 서로 물들지 않게 나눠 칠함 */
 export function vertexMix(gx: number, gy: number) {
-  const w = [0, 0, 0, 0, 0], c = new THREE.Color(), col = new THREE.Color(0, 0, 0); let n = 0, h = 0;
+  const w = [0, 0, 0, 0, 0], c = new THREE.Color(), col = new THREE.Color(0, 0, 0), gr = new THREE.Color(0, 0, 0), pv = new THREE.Color(0, 0, 0); let n = 0, h = 0;
   for (const [dx, dy] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) {
     const x = gx + dx, y = gy + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
     const t = map[y * W + x]; if (t === Tl.VD) continue;
     const [k, hx] = KIND[t] ?? [4, 0x555555];
     const z = zoneAt(x, y), L = LAND[z], blk = isBlock(x, y), e = L && (blk || t === Tl.AS || t === Tl.RK) ? L.rock : t === Tl.AS || t === Tl.RK ? EARTH[z] : t === Tl.HS && STYLE.dark[z] ? 0x55505e : undefined;
-    w[blk ? 2 : k]++; c.setHex(e ?? hx); if (L && e) c.multiplyScalar(.5); if (L && k === 0) c.setRGB(...L.grass).multiplyScalar(t === Tl.TR ? .8 : 1); if (!blk && k === 4 || t === Tl.DF) c.multiply(hueOf(z, STYLE.dark[z] ? .3 : .4)); c.multiplyScalar(.92 + hash(x, y, 7) * .16); col.add(c); h += t === Tl.WA ? -.1 : 0; n++;
+    const kk = blk ? 2 : k; w[kk]++; c.setHex(e ?? hx); if (L && e) c.multiplyScalar(.5); if (L && k === 0) c.setRGB(...L.grass).multiplyScalar(t === Tl.TR ? .8 : 1); if (!blk && k === 4 || t === Tl.DF) c.multiply(hueOf(z, STYLE.dark[z] ? .3 : .4)); c.multiplyScalar(.92 + hash(x, y, 7) * .16); col.add(c); if (kk === 0) gr.add(c); else if (kk === 4) pv.add(c); h += t === Tl.WA ? -.1 : 0; n++;
   }
-  if (n) { for (let i = 0; i < 5; i++) w[i] /= n; col.multiplyScalar(1 / n); h /= n; }
-  return { w, col, h, n };
+  if (n) { for (let i = 0; i < 5; i++) w[i] /= n; for (const q of [col, gr, pv]) q.multiplyScalar(1 / n); h /= n; }
+  return { w, col, gr, pv, h, n };
 }
