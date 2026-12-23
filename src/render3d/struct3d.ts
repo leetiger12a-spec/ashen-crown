@@ -4,17 +4,19 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash } from '../world/map';
 import { bridges, gates, fenceEdges } from './envmap';
-import { masonry, seeThru } from './see3d';
+import { seeThru, timbered } from './see3d';
+import { ashlar } from './wall3d';
+import { decoSkin } from './deco3d';
+import { GATE, bannerGeo, gateIron, gateStone, gateWood } from './gate3d';
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const DECK = .04;   // 다리 판 윗면 높이(유닛 발이 땅 높이 0 근처라 낮게, 가운데만 살짝 솟음)
 
 export class Struct3D {
   constructor(sc: THREE.Scene) {
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: .95 }), dark = new THREE.MeshStandardMaterial({ color: 0x4a3322, roughness: 1 });
-    const stone = new THREE.MeshStandardMaterial({ color: 0x9a9184, roughness: .9 }), stoneD = new THREE.MeshStandardMaterial({ color: 0x6d665d, roughness: .95 });
-    const iron = new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: .5, metalness: .6 }), banner = new THREE.MeshStandardMaterial({ color: 0x7a1f22, roughness: .85, side: THREE.DoubleSide });
-    for (const m of [stone, stoneD]) seeThru(masonry(m, .3)); seeThru(iron); seeThru(banner);
-    const G: Record<string, THREE.BufferGeometry[]> = { wood: [], dark: [], stone: [], stoneD: [], iron: [], banner: [] };
+    const G: Record<string, THREE.BufferGeometry[]> = { wood: [], dark: [] };
     const box = (k: string, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0, rz = 0) =>
       G[k].push(new THREE.BoxGeometry(w, h, d).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz)), new THREE.Vector3(1, 1, 1))));
 
@@ -39,24 +41,17 @@ export class Struct3D {
         }
       }
     }
-    // 성문: 성벽 틈 양쪽 돌탑(톱니 머리) + 아치 들보 + 활짝 열린 나무문 + 깃발. nx,ny 가 마을 밖 방향
-    for (const g of gates()) {
-      const px = -g.ny, py = g.nx, ry = Math.atan2(g.nx, g.ny);   // px,py: 틈을 따라가는 방향
-      for (const s of [-1, 1]) {
-        const tx = g.x + px * s * 2.05, tz = g.y + py * s * 2.05;
-        box('stone', 1.15, 3.1, 1.15, tx, 1.55, tz, ry); box('stoneD', 1.3, .22, 1.3, tx, 3.15, tz, ry);
-        for (const [a, b2] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) box('stone', .3, .32, .3, tx + (a * px + b2 * g.nx) * .5, 3.42, tz + (a * py + b2 * g.ny) * .5, ry);
-        box('banner', .03, 1.1, .5, tx + g.nx * .6, 2.1, tz + g.ny * .6, ry + Math.PI / 2);
-        // 열린 문짝: 탑 안쪽에 붙어 마을 쪽으로 젖혀짐
-        const hx = g.x + px * s * 1.45 - g.nx * .5, hz = g.y + py * s * 1.45 - g.ny * .5;
-        box('wood', .1, 2.1, .95, hx - g.nx * .0, 1.05, hz, ry + s * .25); box('iron', .12, .08, 1.0, hx, 1.6, hz, ry + s * .25); box('iron', .12, .08, 1.0, hx, .5, hz, ry + s * .25);
-      }
-      box('stone', 5.2, .55, 1.0, g.x, 2.75, g.y, ry + Math.PI / 2 * 0 + (g.nx ? Math.PI / 2 : 0));
-      box('stoneD', 2.9, .14, .9, g.x, 2.42, g.y, g.nx ? Math.PI / 2 : 0);
-      box('iron', 2.6, .5, .08, g.x + g.nx * .44, 2.1, g.y + g.ny * .44, g.nx ? Math.PI / 2 : 0);   // 올라간 쇠살문 끝
-    }
+    // 성문 네 곳(gate3d.ts). nx,ny 가 마을 밖 방향
+    { const parts: [THREE.BufferGeometry, THREE.Material, boolean][] = [
+        [gateStone(), seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x9a9388, vertexColors: true, roughness: 1 }), .35), .55, true), true],
+        [gateWood(), seeThru(timbered(new THREE.MeshStandardMaterial({ color: 0x7a5232, vertexColors: true, roughness: .9 })), .55, true), true],
+        [gateIron(), seeThru(new THREE.MeshStandardMaterial({ color: 0x4c4d52, vertexColors: true, roughness: .5, metalness: .35 }), .55, true), true]];
+      const L = gates(), bn = new THREE.InstancedMesh(bannerGeo(), seeThru(decoSkin(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .9 }))), L.length * 2), m4 = new THREE.Matrix4();
+      L.forEach((g, i) => { const ry = Math.atan2(g.nx, g.ny); for (const [geo, mat, cast] of parts) { const o = new THREE.Mesh(geo, mat); o.position.set(g.x, 0, g.y); o.rotation.y = ry; o.castShadow = cast; o.receiveShadow = true; o.userData.band = 0; sc.add(o); }
+        [-1, 1].forEach((s, k) => bn.setMatrixAt(i * 2 + k, m4.makeRotationY(ry).setPosition(V(s * GATE.tx, 2.85, GATE.tw + .16).applyAxisAngle(V(0, 1, 0), ry).add(V(g.x, 0, g.y))))); });
+      bn.receiveShadow = bn.castShadow = true; bn.userData.band = 0; sc.add(bn); }
     for (const [k, list] of Object.entries(G)) if (list.length) {
-      const m = new THREE.Mesh(mergeGeometries(list), { wood, dark, stone, stoneD, iron, banner }[k]!); m.castShadow = k !== 'banner'; m.receiveShadow = true; sc.add(m);
+      const m = new THREE.Mesh(mergeGeometries(list), { wood, dark }[k]!); m.castShadow = true; m.receiveShadow = true; sc.add(m);
       for (const g of list) g.dispose();
     }
     // 울타리: 경계마다 기둥 1개 + 가로대 2개(인스턴스)
