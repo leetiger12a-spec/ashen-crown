@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Weather } from '../data/weather';
 
-const R = 12, TOP = 14, NR = 1500, NS = 420, NF = 420;
+const R = 12, TOP = 14, NR = 1500, NS = 420, NF = 800;
 /** 땅이 젖은 정도(0 마름 ~ 1): 비가 오면 천천히 차고 그치면 더 천천히 마름. 바닥 재질(terrain3d)이 같이 씀 */
 export const WET = { value: 0 };
 /** 지금 내리는 비의 세기(0~1): 물면에 빗방울 물결 */
@@ -38,15 +38,26 @@ void main() { float R = ${(R - 2).toFixed(1)}, q = uT / .42 + aR.x * 7., n = flo
 }`.replace(' #include', '\n#include') });
   return new THREE.Mesh(g, m);
 }
+/** 눈·재: 하늘하늘 내려오는 조각. uK 0 눈(폭신한 덩이) 1 재(구르는 납작한 조각, 몇은 불티) */
+function flakeMesh(): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
+  const a = new Float32Array(NF * 4); for (let i = 0; i < NF * 4; i++) a[i] = Math.random(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = NF;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uA: { value: 0 }, uK: { value: 0 }, uD: { value: 1 } },
+    vertexShader: `attribute vec4 aR; uniform float uT; uniform vec3 uC; uniform float uK; varying vec2 vP; varying float vK; varying vec4 vR;
+void main() { float R = ${R.toFixed(1)}, H = ${TOP.toFixed(1)}, v = mix(.75 + .7 * aR.w, .4 + .35 * aR.w, uK), y = H - mod(aR.y * H + uT * v, H), s = uT * (.5 + aR.x) + aR.z * 40.; vec2 b = aR.xz * 2. * R + vec2(sin(s) + .5 * sin(s * 2.3 + 1.), cos(s * .8)) * (.28 + .22 * uK) + vec2(uT * .35, uT * .12);
+  vec3 p = vec3(uC.x + mod(b.x - uC.x + R, 2. * R) - R, y, uC.z + mod(b.y - uC.z + R, 2. * R) - R); float z = mix(.020 + .036 * aR.w * aR.w, .024 + .046 * aR.w * aR.w, uK), an = s * mix(.6, 2., uK), sq = mix(1., .25 + .75 * abs(sin(s * 1.7)), uK); vec2 q = position.xy * vec2(1., sq); q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q * z;
+  vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += q; vP = position.xy; vR = aR; vK = smoothstep(1., .75, length(p.xz - uC.xz) / R) * smoothstep(0., .25, y) * smoothstep(2., 5., -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uA; uniform float uK; uniform float uD; uniform float uT; varying vec2 vP; varying float vK; varying vec4 vR;
+void main() { float r = length(vP), an = atan(vP.y, vP.x), a; vec3 c; if (uK < .5) { r += .05 * sin(an * 4. + vR.x * 30.) + .04 * sin(an * 7. + vR.z * 50.); a = smoothstep(1., .2, r) * .9; c = mix(vec3(.55, .64, .78), vec3(.95, .97, 1.), smoothstep(-.8, .6, vP.y)) * uD; }
+  else { r += .22 * sin(an * 2. + vR.x * 30.) + .16 * sin(an * 5. + vR.z * 50.); a = smoothstep(.95, .75, r) * .85; c = vec3(.10, .095, .09) * (1. + 1.4 * vR.w) * (.5 + .5 * uD); if (vR.x > .86) { float g = .55 + .45 * sin(uT * 6. + vR.z * 90.); c = vec3(1.5, .42, .06) * g; } }
+  a *= vK * uA; if (a < .01) discard; gl_FragColor = vec4(c, a); #include <colorspace_fragment>
+}`.replace(' #include', '\n#include') });
+  return new THREE.Mesh(g, m);
+}
 export class Weather3D {
-  private rain = rainMesh(); private splash = splashMesh(); private flake: THREE.Points; private fp: Float32Array; private t = 0;
+  private rain = rainMesh(); private splash = splashMesh(); private flake = flakeMesh(); private t = 0;
   private ra = 0; private fa = 0; private fk: Weather = '';
   constructor(sc: THREE.Scene) {
-    this.fp = new Float32Array(NF * 3);
-    for (let i = 0; i < NF; i++) { this.fp[i * 3] = (Math.random() * 2 - 1) * R; this.fp[i * 3 + 1] = Math.random() * TOP; this.fp[i * 3 + 2] = (Math.random() * 2 - 1) * R; }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(this.fp, 3));
-    this.flake = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: .09, transparent: true, opacity: 0, depthWrite: false }));
-    (this.flake.material as THREE.PointsMaterial).onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(.5, .12, length(gl_PointCoord - .5));\n#include <opaque_fragment>'); };   // 네모 점 → 가장자리가 풀린 둥근 눈송이
     for (const o of [this.rain, this.splash, this.flake]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 5; sc.add(o); }
   }
   /** cx·cz: 주인공 위치(m), w: 지금 날씨 */
@@ -56,14 +67,6 @@ export class Weather3D {
     this.ra += Math.sign(rt - this.ra) * Math.min(Math.abs(rt - this.ra), dt * .4); this.fa += Math.sign(ft - this.fa) * Math.min(Math.abs(ft - this.fa), dt * .4);
     if (w === 'snow' || w === 'ash') this.fk = w;
     RAIN.value = this.ra; for (const o of [this.rain, this.splash]) { o.visible = this.ra > .01; const u = o.material.uniforms; u.uT.value = this.t % 4000; u.uC.value.set(cx, 0, cz); u.uA.value = this.ra * (o === this.rain ? .85 : .9) * (.45 + .55 * light); }
-    const fm = this.flake.material as THREE.PointsMaterial; fm.opacity = this.fa; fm.color.setHex(this.fk === 'ash' ? 0x8a8580 : 0xffffff); this.flake.visible = this.fa > .01;
-    if (this.flake.visible) {
-      const p = this.fp, v = (this.fk === 'ash' ? .55 : .9) * dt, t = performance.now() / 1000;
-      for (let i = 0; i < NF; i++) { const j = i * 3; p[j + 1] -= v * (1 + (i % 5) * .12); p[j] += Math.sin(t + i) * .3 * dt;
-        if (p[j + 1] < 0) p[j + 1] = TOP;
-        if (p[j] - cx > R) p[j] -= 2 * R; else if (cx - p[j] > R) p[j] += 2 * R;
-        if (p[j + 2] - cz > R) p[j + 2] -= 2 * R; else if (cz - p[j + 2] > R) p[j + 2] += 2 * R; }
-      this.flake.geometry.attributes.position.needsUpdate = true;
-    }
+    { const o = this.flake, u = o.material.uniforms; o.visible = this.fa > .01; u.uT.value = this.t % 4000; u.uC.value.set(cx, 0, cz); u.uA.value = this.fa; u.uK.value = this.fk === 'ash' ? 1 : 0; u.uD.value = .45 + .55 * light; }
   }
 }
