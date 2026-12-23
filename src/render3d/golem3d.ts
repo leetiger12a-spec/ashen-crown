@@ -1,0 +1,129 @@
+// 골렘(3D v63, 코드로만 만든 첫 몬스터): 깎은 바위 덩어리를 뼈 하나씩에 단단히 묶어 한 몸(그리기 1번)으로 합침.
+// 뼈 이름은 기사와 같아 "무거운 괴물" 동작(mob3d MOB_SETS.mut)을 옮겨 입힘. 골렘 몸을 빌려 쓰는 종(defs sh:'golem')은 돌 색·이끼·틈새 빛만 바꿈.
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { chain, NOISE, BUMP } from './see3d.ts';
+
+const SZ = 1.16;   // 기사(1.86m)보다 큰 몸
+/** 뼈: [이름, 부모, 자리]. 쉴 때 회전이 없음(동작 옮기기가 방향 차이만 옮김) → 팔은 기사처럼 조금 벌려 늘어뜨린 자세 */
+export const BONES: [string, string, number, number, number][] = [
+  ['hips', 'rig', 0, .8, 0], ['spine', 'hips', 0, .95, 0], ['chest', 'spine', 0, 1.15, 0], ['head', 'chest', 0, 1.52, .1],
+  ...(['L', 'R'] as const).flatMap(s => { const k = s === 'L' ? 1 : -1; return [
+    ['uarm' + s, 'chest', k * .55, 1.44, 0], ['farm' + s, 'uarm' + s, k * .69, 1.03, 0], ['hand' + s, 'farm' + s, k * .81, .66, .02],
+    ['thigh' + s, 'hips', k * .24, .75, 0], ['shin' + s, 'thigh' + s, k * .28, .45, .01], ['foot' + s, 'shin' + s, k * .31, .15, 0]] as [string, string, number, number, number][]; }),
+];
+
+const rnd = (s: number) => { let a = (s * 2654435761) >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+interface Rock { b: string; c: THREE.Vector3; r: THREE.Vector3; q: THREE.Quaternion; g: THREE.BufferGeometry; glow: number; moss: number }
+
+/** 깎은 바위: 공을 여러 평면으로 잘라 냄. 법선은 잘린 면의 것이라 면은 평평하고 모서리만 살짝 둥긂 */
+function carve(seed: number, detail: number, cuts: number, depth: number) {
+  const R = rnd(seed), g0 = new THREE.IcosahedronGeometry(1, detail); g0.deleteAttribute('uv'); g0.deleteAttribute('normal'); const g = mergeVertices(g0, 1e-3), P = g.attributes.position, N = new Float32Array(P.count * 3);
+  const pl = Array.from({ length: cuts }, () => { const z = R() * 2 - 1, a = R() * 6.2832, s = Math.sqrt(1 - z * z); return { n: new THREE.Vector3(s * Math.cos(a), z, s * Math.sin(a)), o: 1 - depth * (.55 + R() * .6) }; });
+  const d = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    d.fromBufferAttribute(P, i).normalize(); let r = 1; n.copy(d);
+    for (const p of pl) { const k = d.dot(p.n); if (k > 0 && p.o / k < r) { r = p.o / k; n.copy(p.n); } }
+    P.setXYZ(i, d.x * r, d.y * r, d.z * r); n.toArray(N, i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
+
+function rocks(): Rock[] {
+  const L: Rock[] = []; let seed = 7;
+  const add = (b: string, c: number[], r: number[], o: { d?: number; cuts?: number; depth?: number; rot?: number[]; glow?: number; moss?: number } = {}) => {
+    const g = carve(seed++, o.d ?? 3, o.cuts ?? 13, o.depth ?? .34), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...((o.rot ?? [0, 0, 0]) as [number, number, number]))), C = new THREE.Vector3(...c), S = new THREE.Vector3(...r);
+    g.applyMatrix4(new THREE.Matrix4().compose(C, q, S)); L.push({ b, c: C, r: S, q, g, glow: o.glow ?? 0, moss: o.moss ?? 0 });
+  };
+  // 몸통
+  add('hips', [0, .8, 0], [.31, .19, .25], { glow: .5 }); add('hips', [0, .68, .13], [.15, .17, .11], { d: 2 }); add('hips', [.2, .84, .15], [.13, .12, .1], { d: 2 }); add('hips', [-.21, .83, .14], [.12, .13, .1], { d: 2 });
+  add('spine', [0, 1, .01], [.29, .19, .24], { glow: 1 }); add('spine', [.17, .98, .15], [.13, .11, .1], { d: 2 }); add('spine', [-.15, 1.02, .16], [.14, .1, .1], { d: 2 });
+  add('chest', [0, 1.27, -.01], [.44, .27, .3], { d: 5, cuts: 16, glow: 1 }); add('chest', [.21, 1.31, .2], [.23, .19, .15], { d: 4, rot: [0, .25, .15], glow: .5 }); add('chest', [-.21, 1.3, .2], [.22, .2, .15], { d: 4, rot: [0, -.25, -.1], glow: .5 });
+  add('chest', [.03, 1.42, -.22], [.37, .27, .21], { d: 4, cuts: 14, rot: [-.3, 0, .1] }); add('chest', [-.2, 1.58, -.2], [.16, .2, .13], { d: 2, rot: [-.4, 0, .35], cuts: 9, depth: .42 }); add('chest', [.17, 1.6, -.22], [.13, .22, .11], { d: 2, rot: [-.45, 0, -.25], cuts: 9, depth: .42 });
+  add('chest', [0, 1.5, .02], [.27, .12, .2], { d: 2 });
+  // 머리: 눌린 얼굴, 튀어나온 눈썹 바위, 턱, 빛나는 눈
+  add('head', [0, 1.62, .15], [.17, .17, .18], { d: 3, cuts: 11 }); add('head', [0, 1.7, .27], [.18, .055, .085], { d: 2, rot: [.25, 0, .04], cuts: 9 }); add('head', [0, 1.525, .26], [.135, .075, .1], { d: 2, cuts: 9 }); add('head', [0, 1.62, .325], [.04, .06, .045], { d: 1, cuts: 7 });
+  add('head', [.085, 1.635, .312], [.036, .022, .022], { d: 1, cuts: 1, depth: .05, glow: 9 }); add('head', [-.085, 1.635, .312], [.036, .022, .022], { d: 1, cuts: 1, depth: .05, glow: 9 });
+  for (const k of [1, -1]) {
+    const s = k > 0 ? 'L' : 'R';
+    // 어깨 바위(오른쪽이 조금 큼) + 위에 얹힌 판
+    const w = k > 0 ? 1 : 1.12;
+    add('uarm' + s, [k * .59, 1.47, 0], [.27 * w, .25 * w, .27 * w], { d: 4, cuts: 15 }); add('uarm' + s, [k * .66, 1.64, -.03], [.17 * w, .1, .17], { d: 2, rot: [.1, 0, -k * .4], cuts: 9 }); add('uarm' + s, [k * .62, 1.24, .01], [.155, .19, .16], { d: 3, glow: .6 });
+    add('farm' + s, [k * .69, 1.03, 0], [.13, .13, .13], { d: 2, glow: .8 }); add('farm' + s, [k * .76, .85, .01], [.2, .23, .2], { d: 4, cuts: 14, rot: [0, 0, k * .28] }); add('farm' + s, [k * .9, .9, -.01], [.09, .19, .15], { d: 2, rot: [0, 0, k * .28], cuts: 9 });
+    add('hand' + s, [k * .81, .65, .02], [.12, .1, .12], { d: 1, glow: .6 }); add('hand' + s, [k * .85, .5, .04], [.2, .17, .2], { d: 3, cuts: 12 });
+    for (let i = 0; i < 3; i++) add('hand' + s, [k * (.75 + i * .1), .4, .17], [.055, .1, .075], { d: 1, rot: [.35, 0, 0], cuts: 7 }); add('hand' + s, [k * .68, .5, .14], [.06, .09, .07], { d: 1, rot: [.2, 0, k * .4], cuts: 7 });
+    add('thigh' + s, [k * .25, .62, 0], [.19, .2, .2], { d: 3 }); add('shin' + s, [k * .28, .46, .01], [.13, .11, .13], { d: 1, glow: .6 }); add('shin' + s, [k * .3, .3, 0], [.2, .2, .21], { d: 3, cuts: 14 }); add('shin' + s, [k * .285, .45, .15], [.11, .1, .08], { d: 2, cuts: 9 });
+    add('foot' + s, [k * .32, .11, .06], [.21, .115, .26], { d: 3 }); for (let i = 0; i < 3; i++) add('foot' + s, [k * (.2 + i * .115), .065, .28], [.062, .065, .085], { d: 1, cuts: 7 });
+  }
+  // 이끼 덩이: 어깨·등·머리 위(이끼 없는 종에서는 잔돌로 보임)
+  const M: [string, number, number, number, number][] = [['uarmL', .52, 1.68, .08, .1], ['uarmL', .72, 1.6, .12, .08], ['uarmR', -.55, 1.74, .02, .11], ['uarmR', -.72, 1.66, .13, .09], ['uarmR', -.76, 1.6, -.13, .1], ['chest', .02, 1.66, -.16, .13], ['chest', -.1, 1.6, -.34, .12], ['chest', .24, 1.5, -.36, .1], ['chest', .3, 1.52, .13, .07], ['chest', -.3, 1.5, .14, .08], ['head', .04, 1.78, .12, .09], ['head', -.08, 1.76, .04, .07], ['farmL', .9, 1.06, .03, .07], ['farmR', -.9, 1.05, -.02, .08]];
+  for (const [b, x, y, z, r] of M) add(b, [x, y, z], [r, r * .45, r], { d: 1, cuts: 5, depth: .25, moss: 1 });
+  return L;
+}
+
+let G: THREE.BufferGeometry | null = null;
+/** 몸 메시(한 번만 계산). aR = (이음매 그늘, 돌마다 밝기, 틈새 빛, 이끼 덩이) */
+export function golemGeo(): THREE.BufferGeometry {
+  if (G) return G; const L = rocks(), ix = new Map(BONES.map((b, i) => [b[0], i])), v = new THREE.Vector3(), R = rnd(99);
+  const inv = L.map(k => new THREE.Matrix4().compose(k.c, k.q, k.r).invert());
+  for (const [n, k] of L.entries()) {
+    const P = k.g.attributes.position, N = P.count, a = new Float32Array(N * 4), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), tone = .78 + R() * .44;
+    for (let i = 0; i < N; i++) {
+      let ao = 1; for (let j = 0; j < L.length; j++) { if (j === n || L[j].moss || Math.max(L[j].r.x, L[j].r.y) < .09) continue; const d = v.fromBufferAttribute(P, i).applyMatrix4(inv[j]).length(); if (d < 1.4) ao *= .3 + .7 * Math.max(0, Math.min(1, (d - .85) / .55)); }   // 다른 바위에 가까울수록 어두움
+      a.set([Math.max(.16, ao), tone, k.glow, k.moss], i * 4); si[i * 4] = ix.get(k.b)!; sw[i * 4] = 1;
+    }
+    k.g.setAttribute('aR', new THREE.BufferAttribute(a, 4)); k.g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); k.g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  }
+  G = mergeGeometries(L.map(k => k.g))!; G.scale(SZ, SZ, SZ); for (const k of L) k.g.dispose(); return G;
+}
+/** 뼈대째 묶은 몸. 앞 +Z, 오른손 -X(기사 모델과 같음) */
+export function golemBase(): THREE.Group {
+  const root = new THREE.Group(), rig = new THREE.Object3D(); rig.name = 'rig'; root.add(rig);
+  const B = new Map<string, THREE.Object3D>([['rig', rig]]), at = new Map<string, number[]>([['rig', [0, 0, 0]]]), bones: THREE.Bone[] = [];
+  for (const [n, p, x, y, z] of BONES) { const b = new THREE.Bone(), q = at.get(p)!; b.name = n; b.position.set((x - q[0]) * SZ, (y - q[1]) * SZ, (z - q[2]) * SZ); B.get(p)!.add(b); B.set(n, b); at.set(n, [x, y, z]); bones.push(b); }
+  const m = new THREE.SkinnedMesh(golemGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .92 })); m.name = 'golem'; rig.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones)); return root;
+}
+
+/** 발 붙이기: 다리 비율이 기사와 달라 발이 묻히거나 뜸 → 칸마다 가장 낮은 발바닥이 땅(0)에 오게 엉덩이 높이를 고침. 쓰러짐은 몸 전체를 보고, 넘어지는 동안엔 묻힐 때만 올리다가 바닥에 닿는 때부터 딱 붙임 */
+export function plant(base: THREE.Object3D, c: THREE.AnimationClip, die = false) {
+  const t = c.tracks.find(k => k.name === 'hips.position'); if (!t) return c;
+  const o = SkeletonUtils.clone(base), mx = new THREE.AnimationMixer(o); let m!: THREE.SkinnedMesh; o.traverse(k => { if ((k as THREE.SkinnedMesh).isSkinnedMesh) m = k as THREE.SkinnedMesh; });
+  const si = m.geometry.attributes.skinIndex, feet = new Set(BONES.flatMap((b, i) => b[0].startsWith('foot') ? [i] : [])), ids: number[] = []; for (let i = 0; i < si.count; i += die ? 9 : 1) if (die || feet.has(si.getX(i))) ids.push(i);
+  mx.clipAction(c).play(); const v = new THREE.Vector3(), low: number[] = [], T = Array.from(t.times), n = T.length > 2 ? T : Array.from({ length: 25 }, (_, i) => c.duration * i / 24);
+  for (const s of n) { mx.setTime(Math.min(s, c.duration - 1e-4)); o.updateMatrixWorld(true); let y = 9; for (const i of ids) y = Math.min(y, m.getVertexPosition(i, v).applyMatrix4(m.matrixWorld).y); low.push(y); }
+  if (T.length <= 2) { const d = Math.min(...low); for (let i = 1; i < t.values.length; i += 3) t.values[i] -= d; return c; }
+  for (let i = 0; i < T.length; i++) t.values[i * 3 + 1] -= die ? Math.min(0, low[i]) + Math.max(0, low[i]) * THREE.MathUtils.smoothstep(i / T.length, .4, (c.userData.contact as number | undefined) ?? .7) : low[i]; return c;
+}
+
+/** 종마다 겉모습: 돌 색, 이끼(눈·산호) 색과 양, 틈새 빛 색 */
+export interface GolemSkin { stone: number; moss: number; mossK: number; glow: number }
+const GREEN = 0x4c6a2a, SKIN: Record<string, Partial<GolemSkin>> = {
+  golem: { stone: 0x7b776c, moss: GREEN, mossK: 1, glow: 0x7dff6a }, mossg: { mossK: 1, glow: 0xa8ff70 }, islgol: { mossK: .8, glow: 0x70ffc0 }, meadg: { mossK: .7 },
+  yeti: { stone: 0x8a98a8, moss: 0xe8f0fa, mossK: 1.1, glow: 0x7fd0ff }, obsid: { stone: 0x2c2832, mossK: 0, glow: 0xff5a1e }, stgol: { stone: 0x5c6478, mossK: .1, glow: 0x6fa8ff }, vgiant: { stone: 0x4a4060, mossK: 0, glow: 0xb070ff },
+  husk: { stone: 0x6e6460, mossK: 0, glow: 0xff6a30 }, reefg: { stone: 0x8a7468, moss: 0xc0584e, mossK: .5, glow: 0x5ae0d8 }, ashtr: { stone: 0x6a5238, moss: 0x8a8478, mossK: .5 }, barkg: { stone: 0x5e4630, mossK: .6, glow: 0xc0e060 }, brgol: { mossK: .15, glow: 0xffc040 }, crgol: { mossK: .1, glow: 0xffd860 }, ashgnt: { moss: 0x9a948a, mossK: .7 },
+};
+/** 표에 없는 값: 돌은 defs 의 빛깔을 어둡게, 이끼 조금, 호박색 빛 */
+export function skinOf(key: string, d: { col: string; tint?: number }): GolemSkin {
+  const s = SKIN[key] ?? {}, base = new THREE.Color(d.tint ?? d.col).lerp(new THREE.Color(0x9a948a), .25).multiplyScalar(.5);
+  return { stone: s.stone ?? base.getHex(), moss: s.moss ?? GREEN, mossK: s.mossK ?? .3, glow: s.glow ?? 0xffb050 };
+}
+export type GolemU = { uSt: { value: THREE.Color }; uMo: { value: THREE.Color }; uMk: { value: number }; uGl: { value: THREE.Color }; uGt: { value: number } };
+/** 바위 살갗: 쉴 때 자리로 무늬를 그려 움직여도 무늬가 몸에 붙어 있음 */
+export function golemSkin(m: THREE.MeshStandardMaterial): GolemU {
+  const u: GolemU = { uSt: { value: new THREE.Color() }, uMo: { value: new THREE.Color() }, uMk: { value: 1 }, uGl: { value: new THREE.Color() }, uGt: { value: 0 } };
+  chain(m, 'golem', s => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aR; varying vec4 vR; varying vec3 vLo; varying vec3 vLn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vR = aR; vLo = position; vLn = normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vR; varying vec3 vLo; varying vec3 vLn; uniform vec3 uSt, uMo, uGl; uniform float uMk, uGt; float gH; vec3 gE;' + NOISE)
+      .replace('#include <map_fragment>', `
+  { vec3 p = vLo; float g = n3(p * 11.) * .55 + n3(p * 27.) * .45, a = n3(p * 3.2 + 4.), ck = abs(n3(p * 5.5 + 9.) - .5), cr = mix(1., smoothstep(.0, .03, ck), smoothstep(.5, .62, n3(p * 2.3 + 30.))), st = .5 + .5 * sin(p.y * 46. + a * 9.);
+    vec3 c = uSt * vR.y * (.85 + g * 1.05) * (.86 + st * .16) * mix(.42, 1., cr); c = mix(c, c * vec3(1.12, .98, .82), a);
+    float up = vLn.y * .75 + (n3(p * 6.) - .5) * 1.1 + (g - .5) * .5, ms = clamp(max(smoothstep(.28, .62, up) * uMk, vR.w * step(.05, uMk) * min(1., uMk * 1.4)), 0., 1.);
+    float mt = n3(p * 60.) * .6 + n3(p * 24.) * .4; c = mix(c, uMo * (.35 + mt * 1.25), ms); c *= vR.x;
+    float vein = 1. - smoothstep(.0, .034, abs(n3(p * 3.4 + 21.) - .5)), eye = step(5., vR.z); vein *= smoothstep(.0, .5, vR.z) * (1. - ms) * (.4 + .6 * n3(p * 2. + 40.));
+    gE = uGl * (vein * min(vR.z, 1.) * .9 * (.75 + .25 * sin(uGt * 2.2 + p.y * 3.)) + eye * .85); diffuseColor.rgb *= c * (1. - eye * .8); gH = cr * .012 + g * .010 + ms * mt * .014 + st * .003 - vein * .01; }`)
+      .replace('#include <normal_fragment_maps>', BUMP).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += gE;');
+  });
+  return u;
+}
