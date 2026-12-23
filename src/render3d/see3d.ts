@@ -46,6 +46,9 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 /** 높이 값 gH(m)로 표면을 울퉁불퉁하게(화면 미분, 그림 없이) */
 export const BUMP = `#include <normal_fragment_maps>
   { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); vec3 g = sign(dt) * (dFdx(gH) * r1 + dFdy(gH) * r2); normal = normalize(abs(dt) * normal - g); }`;
+/** 가까이 봐도 매끈한 요철(코드 몬스터): 높이 기울기 gD(화면 가로·세로 변화량)를 받아 가파른 곳을 눌러 모서리 점선 잡티를 없앰 */
+export const CARVE = `#include <normal_fragment_maps>
+  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), ad = abs(dt) + 1e-12; vec3 g = sign(dt) * (gD.x * r1 + gD.y * r2) / ad; float sl = length(g), fc = smoothstep(.08, .4, abs(dot(normal, normalize(vViewPosition)))); normal = normalize(normal - g * fc / max(1., sl / 1.1)); }`;
 const WORLD = `#include <begin_vertex>
   { vec4 w = vec4(transformed, 1.); vec3 n = objectNormal;
   #ifdef USE_INSTANCING
