@@ -40,7 +40,7 @@ function body() {
   for (const k of [1, -1]) {
     const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), hw: W = [['hand' + s, 1]];
     const path = new THREE.CatmullRomCurve3([ua.clone().add(V(-k * .05, .02, 0)), ua.clone().lerp(fa, .5), fa.clone(), fa.clone().lerp(ha, .55), ha.clone().addScaledVector(d, -.01)]), sw: W = p => { const e = sm(1.56, 1.39, p.y); return [['uarm' + s, 1 - e], ['farm' + s, e]]; };
-    const sl = (q: number) => (u: number, v: number) => { const a = (u - .5) * Math.PI * 2, c = path.getPointAt(v), fl = sm(.45, 1, v), r = (.098 - .026 * sm(0, .35, v) + .055 * fl) * q * Math.sqrt(.12 + .88 * sm(-.02, .2, v)) * (1 + .05 * Math.sin(a * 6) * (.2 + fl)), b = Math.max(0, Math.cos(a)); return V(c.x + Math.sin(a) * r, c.y - .05 * fl * b, c.z - Math.cos(a) * r - .11 * fl * fl * b); };
+    const sl = (q: number) => (u: number, v: number) => { const a = (u - .5) * Math.PI * 2, c = path.getPointAt(v), fl = sm(.45, 1, v), r = (.098 - .026 * sm(0, .35, v) + .055 * fl) * q * Math.sqrt(sm(-.004, .2, v)) * (1 + .05 * Math.sin(a * 6) * (.2 + fl)), b = Math.max(0, Math.cos(a)); return V(c.x + Math.sin(a) * r, c.y - .05 * fl * b, c.z - Math.cos(a) * r - .11 * fl * fl * b); };
     F.grid(sl(1), 22, 12, false, ROBE, sw, { q: (u, v) => [u, (1 - v) * .62], sway: (_u, v) => .1 * sm(.6, 1, v) }); F.grid((u, v) => sl(.9)(u, .5 + v * .47), 14, 5, false, VOID, sw);
     // 장갑 낀 손
     F.tube([fa.clone().lerp(ha, .5), ha.clone()], u => .034 - .008 * u, LEATHER, [['farm' + s, 1]], 3, 8); F.ball([ha.x + d.x * .045, ha.y + d.y * .045, ha.z + d.z * .045 + .004], [.036, .052, .021], LEATHER, hw, { seg: 10 });

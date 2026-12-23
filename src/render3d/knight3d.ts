@@ -139,9 +139,10 @@ export const PALM = .052;
 let G: THREE.BufferGeometry | null = null, GS: THREE.BufferGeometry | null = null;
 export const knightGeo = () => G ??= body();
 /** 기사 뼈대에 몸 하나를 묶음(다른 코드 모델도 씀: wraith3d) */
-export function rigOf(g: THREE.BufferGeometry, name: string): THREE.Group {
+export function rigOf(g: THREE.BufferGeometry, name: string, BO = KBONES): THREE.Group {
+  const J = Object.fromEntries(BO.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])]));
   const root = new THREE.Group(), rig = new THREE.Object3D(); rig.name = 'rig'; root.add(rig); const B = new Map<string, THREE.Object3D>([['rig', rig]]), bones: THREE.Bone[] = [];
-  for (const [n, p] of KBONES) { const b = new THREE.Bone(); b.name = n; b.position.copy(J[n]).sub(J[p] ?? new THREE.Vector3()); B.get(p)!.add(b); B.set(n, b); bones.push(b); }
+  for (const [n, p] of BO) { const b = new THREE.Bone(); b.name = n; b.position.copy(J[n]).sub(J[p] ?? new THREE.Vector3()); B.get(p)!.add(b); B.set(n, b); bones.push(b); }
   const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); m.name = name; rig.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones)); return root;
 }
 export function knightBase(): THREE.Group {

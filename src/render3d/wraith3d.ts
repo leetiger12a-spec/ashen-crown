@@ -33,7 +33,7 @@ function body() {
     // 소매: 손목에서 나팔처럼 벌어지고 아래로 늘어짐
     const path = new THREE.CatmullRomCurve3([ua.clone().add(V(-k * .05, .02, 0)), ua.clone().lerp(fa, .5), fa.clone(), fa.clone().lerp(ha, .55), ha.clone().addScaledVector(d, .03)]);
     const sw: W = p => { const e = sm(1.56, 1.39, p.y); return [['uarm' + s, 1 - e], ['farm' + s, e]]; };
-    const sl = (q: number, end = 1) => (u: number, v0: number) => { const v = v0 * end, a = (u - .5) * Math.PI * 2, c = path.getPointAt(v), fl = sm(.5, 1, v), r = (.094 - .026 * sm(0, .35, v) + .062 * fl * fl) * q * Math.sqrt(.12 + .88 * sm(-.02, .2, v)) * (1 + .07 * Math.sin(a * 6 + v * 9) * (.3 + fl)), b = Math.max(0, Math.cos(a)); return V(c.x + Math.sin(a) * r, c.y - .14 * fl * fl * b, c.z - Math.cos(a) * r - .13 * fl * fl * b); };
+    const sl = (q: number, end = 1) => (u: number, v0: number) => { const v = v0 * end, a = (u - .5) * Math.PI * 2, c = path.getPointAt(v), fl = sm(.5, 1, v), r = (.094 - .026 * sm(0, .35, v) + .062 * fl * fl) * q * Math.sqrt(sm(-.004, .2, v)) * (1 + .07 * Math.sin(a * 6 + v * 9) * (.3 + fl)), b = Math.max(0, Math.cos(a)); return V(c.x + Math.sin(a) * r, c.y - .14 * fl * fl * b, c.z - Math.cos(a) * r - .13 * fl * fl * b); };
     F.grid(sl(1), 20, 12, false, ROBE, sw, { q: (u, v) => [u * .45 + 3 * k, 1 - v], sway: (_u, v) => .001 + .25 * sm(.6, 1, v) }); F.grid((u, v) => sl(.9)(u, .5 + v * .43), 14, 5, false, VOID, sw);
     // 뼈 손: 팔뚝뼈 둘, 손바닥뼈, 길고 굽은 손가락
     for (const q of [1, -1]) F.tube([fa.clone().lerp(ha, .45).add(V(q * .012, 0, 0)), fa.clone().lerp(ha, .75).add(V(q * .016, 0, .004)), ha.clone().add(V(q * .011, 0, 0))], u => .0085 + .004 * bell(u, 1, .2), BONE, [['farm' + s, 1]], 3, 4);
