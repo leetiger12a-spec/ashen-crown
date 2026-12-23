@@ -91,7 +91,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 116;
+const V3D = 117;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -262,7 +262,7 @@ export class Scene3D {
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
     inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false);
     const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
-    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => zhue(x, z, .8) });
+    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => zhue(x, z, .5) });
     // 석벽: 속 상자(윗켜 하나만큼 낮게) + 가까이만 그리는 겉돌(wall3d). 높이별 두 모양을 90도씩 돌려 씀
     const m0 = new THREE.Matrix4(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     const clad = (list: THREE.Matrix4[], color: number, ruin: 0 | 1 | 2, moss: number, hue: (x: number, z: number) => THREE.Color) => {

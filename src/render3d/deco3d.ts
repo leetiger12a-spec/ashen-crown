@@ -8,6 +8,7 @@ import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
 import { slot, type StillId } from './assets3d.ts';
 import { Near3D } from './near3d.ts';
+import { gemSkin, themeDecos, themeGeos } from './themedeco.ts';
 import { decoGeos } from './decogeo3d.ts';
 import { chain, NOISE, VOR, CARVE } from './see3d.ts';
 
@@ -41,6 +42,8 @@ export function decoSkin(m: THREE.MeshStandardMaterial) {
   });
   return m;
 }
+/** 있는 모양에 색만 곱해 쓰는 지역 소품: 마른 풀, 탄 나무 */
+const MUL: Record<string, [number, number, number]> = { straw: [1.7, 1.2, .9], char: [.32, .28, .27] };
 const TINT: Record<string, number> = { mush: 0xc8a070 };
 const byBand = <T extends { y: number }>(L: T[]): T[][] => { const m = new Map<number, T[]>(); for (const d of L) { const b = bandOf(d.y), l = m.get(b); if (l) l.push(d); else m.set(b, [d]); } return [...m.values()]; };   // 띠마다 한 묶음
 const HF = new Set(['mush', 'rubble', 'bones', 'deadtree']);
@@ -55,29 +58,32 @@ export class Deco3D {
   near = new Near3D(DECO_R);
 
   constructor(sc: THREE.Scene) {
-    const S = shapes(), by: Record<string, typeof decos> = {};
-    for (const d of decos) (by[d.kind] ??= []).push(d);
+    const S0 = shapes(), S: Record<string, THREE.BufferGeometry> = { ...S0, ...themeGeos(), straw: S0.grass, char: S0.deadtree }, by: Record<string, { kind: string; x: number; y: number; v: number }[]> = {};
+    for (const d of [...decos, ...themeDecos()]) (by[d.kind] ??= []).push(d);
+    const gem: Record<string, THREE.Material> = { ice: gemSkin(0x9cc4dc, 0x24485e, .1), void: gemSkin(0x8a58d0, 0x1a0c34, .55), star: gemSkin(0x7ca4e8, 0x14285c, .6), glass: gemSkin(0xcfe4d0, 0x6c8c78, .2) };
     const base = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }));
     const lava = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .92 }));
     this.glowMush = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x6ad8ff, emissive: 0x40e0ff, emissiveIntensity: 0, roughness: .6 }));
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color();
     for (const [kind, list] of Object.entries(by)) {
       const g = S[kind]; if (!g) continue;
-      const groups: [typeof list, THREE.Material][] = kind === 'vent' ? [[list, lava]] : kind === 'mush' ? [[list.filter(d => d.v % 2 <= 1), base], [list.filter(d => d.v % 2 > 1), this.glowMush]] : [[list, base]];
+      const groups: [typeof list, THREE.Material][] = kind === 'vent' ? [[list, lava]] : kind === 'mush' ? [[list.filter(d => d.v % 2 <= 1), base], [list.filter(d => d.v % 2 > 1), this.glowMush]] : [[list, gem[kind] ?? base]];
       for (const [L0, mat] of groups) for (const L of byBand(L0)) {
         const im = new THREE.InstancedMesh(g, mat, L.length);
         L.forEach((d, i) => {
-          const r = hash(Math.floor(d.x * 7), Math.floor(d.y * 7), 61), k = (kind === 'deadtree' ? .8 : .75) + r * .6;
+          const r = hash(Math.floor(d.x * 7), Math.floor(d.y * 7), 61), k = (kind === 'deadtree' || kind === 'char' ? .8 : gem[kind] ? .5 : .75) + r * .6;
           im.setMatrixAt(i, m4.compose(v.set(d.x, 0, d.y), q.setFromAxisAngle(up, r * 6.28 + d.v), s.set(k, k * (.8 + hash(Math.floor(d.x * 5), 1, 62) * .4), k)));
+          if (MUL[kind]) im.setColorAt(i, c.setRGB(...MUL[kind]));
           if (TINT[kind] && mat === base) im.setColorAt(i, c.setHex(TINT[kind]).lerp(new THREE.Color(0xa04030), (d.v % 1) * .6));
         });
         this.near.add(kind, im, L.length);
-        im.userData.band = bandOf(L[0].y); im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent';
+        im.userData.band = bandOf(L[0].y); im.castShadow = kind === 'deadtree' || kind === 'char' || kind in gem; im.receiveShadow = kind !== 'vent';
         // HF 변환 대상(버섯·돌무더기·뼈·죽은 나무)은 모델 자리로: 모델이 오면 바꿔 끼움. 땅 덮개·용암 틈은 코드 고정(docs/ASSETS.md)
         if (HF.has(kind)) { const ms = L.map((_, i) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }); slot(sc, `deco_${kind}` as StillId, ms, g => g.add(im), im.castShadow); } else sc.add(im);
       }
     }
     for (const d of by.vent ?? []) { this.vents.push({ x: d.x, y: d.y }); this.srcs.push({ x: d.x, y: d.y, h: .6, c: 0xff5a1a, r: 5, a: .8, night: false, flick: 1 }); }
+    for (const [k, c0] of [['void', 0x9a50ff], ['star', 0x70a0ff]] as const) for (const d of by[k] ?? []) if (d.v > 5) this.srcs.push({ x: d.x, y: d.y, h: .7, c: c0, r: 4, a: .38, night: false, flick: 0 });
     for (const d of by.mush ?? []) if (d.v % 2 > 1) this.srcs.push({ x: d.x, y: d.y, h: .5, c: 0x40e0ff, r: 3.5, a: .5, night: true, flick: 0 });
   }
 
