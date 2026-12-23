@@ -1,12 +1,12 @@
-// 소리(94-소리): 재질·목소리 갈래표와 배경음 악보 확인
+// 소리(94-소리): 재질·목소리 갈래표와 배경음 곡표 확인
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MD } from '../../src/data/defs.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { matOf, famOf, groundOf, roomOf } from '../../src/audio/kind.ts';
-import { compose, FORM, MOODS, moodOf, pitch, SC, styleOf } from '../../src/audio/mood.ts';
+import { HAS_WAR, LEN, trackOf, TRACKS } from '../../src/audio/mood.ts';
 import { AMB, AMB_NAMES } from '../../src/audio/amb.ts';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 const body = (k: string) => mobModel(k, MD[k as keyof typeof MD], '');
 test('맞는 소리·목소리가 몸 모양과 맞는다: 골렘 돌, 갑옷 기사 쇠, 나무 거인 나무, 새·박쥐·정령', () => {
@@ -27,14 +27,8 @@ test('구역마다 울림이 있고 동굴이 들판보다 길게 울리며, 눈
   for (let z = 0; z < AMB.length; z++) assert.ok(roomOf(z)[0] > .5, String(z)); assert.ok(roomOf(5)[0] > roomOf(1)[0] * 2);
   assert.deepEqual([groundOf(1, false), groundOf(0, true), groundOf(11, false), groundOf(4, false), groundOf(6, false)], ['grass', 'stone', 'snow', 'ash', 'wet']);
 });
-test('배경음 악보: 곡마다 늘 같은 주제, 서로 다른 가락, 강박은 화음 안의 음, 주제 끝은 으뜸음', () => {
-  const seen = new Set<string>(), bars = FORM.reduce((a, f) => a + f[1], 0);
-  for (let i = 0; i < MOODS.length; i++) {
-    const s = compose(i), L = s.notes.filter(n => n.w === 'lead'); assert.deepEqual(s, compose(i)); assert.equal(s.bars, bars); assert.equal(s.prog.length, bars);
-    const th = L.filter(n => n.b >= 16 && n.b < 48); assert.ok(th.length >= 8, `${i}: ${th.length}`); seen.add(th.map(n => `${n.b}:${n.n}`).join(' '));
-    for (const n of L) { assert.ok(n.b >= 0 && n.b + n.l <= bars * 4 + .01); if (n.b % 4 === 0) { const r = ((n.n - s.prog[n.b / 4]) % 7 + 7) % 7; assert.ok([0, 2, 4].includes(r), `${i} 박 ${n.b}`); } const p = pitch(MOODS[i], n.n, 1); assert.ok(p > 40 && p < 89, `${i} 음 ${p}`); }
-    assert.ok([0, 2, 4].includes(((th.at(-1)!.n % 7) + 7) % 7), `${i} 끝음`);
-    for (let k = 1; k < s.notes.length; k++) assert.ok(s.notes[k].b >= s.notes[k - 1].b);
-  }
-  assert.equal(seen.size, MOODS.length); assert.equal(new Set(MOODS.map(styleOf)).size, 5); assert.equal(moodOf(3, true), 8); assert.ok(SC.min);
+test('배경음: 모든 구역에 곡이 있고, 이어진 구역끼리 곡이나 빠르기가 다르며, 곡 파일 길이가 곡표와 맞는다', () => {
+  for (let z = 0; z < AMB.length; z++) { const [t, r] = trackOf(z); assert.ok(LEN[t] > 60 && r > .85 && r < 1.1, String(z)); if (z) assert.notDeepEqual(trackOf(z - 1), trackOf(z), String(z)); }
+  assert.equal(trackOf(3, true)[0], 'boss'); assert.equal(trackOf(0)[0], 'town'); assert.equal(new Set(AMB.split('').map((_, z) => trackOf(z)[0])).size, TRACKS.length - 1);
+  for (const t of TRACKS) for (const f of HAS_WAR(t) ? [t, t + '_war'] : [t]) { const n = statSync(`src/assets/music/${f}.mp3`).size * 8 / (f.endsWith('_war') ? 56000 : 96000); assert.ok(Math.abs(n - LEN[t] - 1.2) < .6, `${f}: ${n}`); }   // 고정 비트율이라 크기로 길이를 앎(앞뒤 여유 1.2초)
 });
