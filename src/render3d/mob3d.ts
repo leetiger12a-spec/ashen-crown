@@ -125,4 +125,4 @@ export function strideOf(v: number, walk: number, run: number): { k: 'walk' | 'r
 
 // ── 동료 새끼늑대(2026-12-12, 3D v35, 승인자 위임): 빛 구슬 대신 들판 늑대와 같은 대역(흑기사 + MOB_LOOK.wolf), 작고 잿불 빛깔.
 // 전용 늑대 모델(ASSETS.md 동료 늑대, HF)이 오면 그것으로 바꿈. 동료 빛·불티는 그대로.
-export const PET_LOOK = { key: 'wolf', col: 0xd8783a, k: .6, glow: 0x3a1606, walkTs: 1.4 } as const;
+export const PET_LOOK = { key: 'pet', key2: 'pet2', k: .62, head: 1.3 } as const;   // 1단계는 머리가 큰 새끼, 2단계는 불꽃 갈기
