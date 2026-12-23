@@ -2,6 +2,7 @@
 // 꼭짓점이 이웃 칸 4개의 평균을 가지므로 칸 경계가 부드럽게 번짐(네모 타일 티가 안 남). 물은 살짝 낮고 무늬가 흐름.
 import * as THREE from 'three';
 import { map, W, H, Tl } from '../world/map';
+import { WET } from './weather3d.ts';
 import { vertexMix } from './terrainmix.ts';
 import { SNOW, SNOWFIELD } from './zonelook.ts';
 import { rowMarks } from './bands.ts';
@@ -27,6 +28,11 @@ vec3 pave(vec2 p) {
   return mix(mix(vec3(.46), vec3(.36, .46, .24), moss), c, mix(j, 1., worn * .35));
 }`;
 
+/** 빗방울이 웅덩이에 만드는 동그란 물결(칸마다 하나씩, 두 겹) */
+const RIPPLE = `
+#define SKYC vec3(.34, .40, .48)
+vec2 ripples(vec2 p, float t) { vec2 g = vec2(0.); for (int l = 0; l < 2; l++) { vec2 q = p * (l == 0 ? 2.6 : 3.7) + float(l) * 5.3, i = floor(q), f = fract(q); float s = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453), c = t * 1.3 + s * 9., n = floor(c), u = fract(c); vec2 o = .3 + .4 * vec2(fract(s * 71. + n * .37), fract(s * 37. + n * .61)), d = f - o; float r = length(d) + 1e-4; g += step(.45, fract(s * 13. + n * .29)) * d / r * sin((r - u * .42) * 60.) * smoothstep(.10, .0, abs(r - u * .42)) * (1. - u) * smoothstep(.5, .3, r); } return g; }
+`;
 export async function buildTerrain(sc: THREE.Scene) {
   const NV = (W + 1) * (H + 1), pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), spl = new Float32Array(NV * 4);
   for (let gy = 0; gy <= H; gy++) for (let gx = 0; gx <= W; gx++) {
@@ -49,14 +55,14 @@ export async function buildTerrain(sc: THREE.Scene) {
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; return tx;
   };
   const [tG, tS, tD, tW] = await Promise.all(['grass', 'sand', 'dirt', 'water'].map(load));
-  const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, tW: { value: tW }, uT: { value: 0 }, uSnow: SNOW };
+  const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, tW: { value: tW }, uT: { value: 0 }, uSnow: SNOW, uWet: WET, skyK: { value: 1 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSp; varying vec2 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vWp = position.xz;');
     // 회색 그림(모래·흙)은 평균 밝기로 나눠 무늬만 쓰고 색은 칸 색으로, 풀은 그림 색 그대로 + 칸 색으로 어둡기만
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; uniform float uSnow; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE + PAVE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; uniform float uSnow; uniform float uWet; uniform float skyK; varying vec4 vSp; varying vec2 vWp; float pud, wetK; vec2 rg;\n' + ANTI_TILE + PAVE + RIPPLE)
       .replace('#include <map_fragment>', `
         vec2 q = vWp * .25;
         vec3 gG = aTile(tG, q) * 1.9 * (.92 + .16 * vnz(q * .15 + vec2(5.3, 1.7)));
@@ -66,9 +72,14 @@ export async function buildTerrain(sc: THREE.Scene) {
         float rest = max(0., 1. - vSp.x - vSp.y - vSp.z - vSp.w);
         diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + (rest > .01 ? pave(vWp) * rest : vec3(0.));`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${SNOWFIELD('vWp', '(1. - vSp.w)')}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vSp.w);');
+        ${SNOWFIELD('vWp', '(1. - vSp.w)')}
+        // 젖은 땅: 돌·흙은 짙어지고 낮은 자리엔 물이 고임(풀밭엔 조금)
+        wetK = uWet * (1. - vSp.w); pud = 0.; rg = vec2(0.); if (wetK > .01) { float hard = clamp(rest + vSp.y * .7 + vSp.z * .9, 0., 1.), lo = vnz(vWp * .42 + 3.7) * .62 + vnz(vWp * 1.3 + 9.1) * .28 + vnz(vWp * 4.1) * .10; pud = smoothstep(.58, .62, lo + (wetK - 1.) * .3) * smoothstep(.55, .9, hard);
+          diffuseColor.rgb *= mix(1., mix(.84, .55, hard), wetK); diffuseColor.rgb *= 1. - .55 * pud; diffuseColor.rgb *= 1. - .22 * smoothstep(.50, .59, lo + (wetK - 1.) * .3) * hard; if (pud > .01) rg = ripples(vWp, uT) * .26; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vSp.w); roughnessFactor = mix(mix(roughnessFactor, .62, wetK), .1, pud);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (pud > .01) normal = normalize(normal + (viewMatrix * vec4(-rg.x, 0., -rg.y, 0.)).xyz * pud);')
+      .replace('#include <opaque_fragment>', 'if (pud > .01) { vec3 V = normalize(vViewPosition), rf = inverseTransformDirection(reflect(-V, normal), viewMatrix); float fr = .28 + .6 * pow(1. - max(dot(normal, V), 0.), 3.); vec3 sky = SKYC * (.40 + .62 * smoothstep(.15, .9, vnz(rf.xz / max(rf.y, .2) * 2.2 + vWp * .55 + uT * .03))) * skyK; outgoingLight = mix(outgoingLight, sky, pud * fr); }\n#include <opaque_fragment>');
   };
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = rm.done(idx.length); sc.add(m);
-  return { mesh: m, tex: { tG: U.tG, tS: U.tS, tD: U.tD }, tick: (t: number) => { U.uT.value = t; } };
+  return { mesh: m, tex: { tG: U.tG, tS: U.tS, tD: U.tD }, tick: (t: number, day = 1) => { U.uT.value = t; U.skyK.value = .25 + .75 * day; } };
 }

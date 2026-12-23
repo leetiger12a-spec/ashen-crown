@@ -30,7 +30,7 @@ test('바닥 반복 줄 없애기(v32): 풀·모래·흙을 두 좌표로 읽어
   const { readFileSync } = await import('node:fs');
   const s = readFileSync('src/render3d/terrain3d.ts', 'utf8');
   for (const t of ['tG', 'tS', 'tD']) assert.match(s, new RegExp(`aTile\\(${t}, q`), `${t} 반복 줄 없애기`);
-  assert.match(s, /'\s*\+ ANTI_TILE \+ PAVE\)/, '셰이더 앞머리에 함수 넣음');
+  assert.match(s, /'\s*\+ ANTI_TILE \+ PAVE \+ RIPPLE\)/, '셰이더 앞머리에 함수 넣음');
   assert.match(s, /pave\(vWp\) \* rest/, '그림 없는 칸(마을 광장·폐허)은 돌바닥 무늬(v59)');
   assert.match(s, /mat2\(\.788, \.616, -\.616, \.788\)/, '두 번째 좌표는 돌림(약 38°)');
 });
