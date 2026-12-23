@@ -13,6 +13,8 @@ export const KBONES: [string, string, ...V3][] = [
     ['thigh' + s, 'hips', k * .119, 1.355, .005], ['shin' + s, 'thigh' + s, k * .213, .727, .076], ['foot' + s, 'shin' + s, k * .284, .157, .068]] as [string, string, ...V3][]; }),
 ];
 export const J = Object.fromEntries(KBONES.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])])), BI = new Map(KBONES.map((b, i) => [b[0], i]));
+/** 뼈 이름 → 번호. 등록 안 된 이름을 0번 뼈로 조용히 넘기지 않고 멈춤 */
+export const bone = (n: string) => { const i = BI.get(n); if (i === undefined) throw new Error('없는 뼈 ' + n); return i; };
 /** 재질: [색, 금속, 거칢, 종류]. 종류 0 강철 1 금 2 천 3 가죽·사슬 4 깃털 5 어둠 6 문장(방패·앞천) 7 불씨(스스로 빛) 8 새긴 빛 9 보석 10 불길 11 빛이 도는 띠(검, sword3d) */
 export type Mt = [number, number, number, number];
 export const STEEL: Mt = [0xb4bac4, .62, .42, 0], DARKST: Mt = [0x7a818d, .62, .48, 0], GOLD: Mt = [0xb88a3c, .7, .42, 1], CLOTH: Mt = [0x24396c, 0, .85, 2], MAIL: Mt = [0x3a3d44, .7, .55, 3], LEATHER: Mt = [0x3c281a, 0, .75, 3], PLUME: Mt = [0x2a3d70, 0, .8, 4], BLACK: Mt = [0x050506, 0, 1, 5], CREST: Mt = [0x1e3264, .1, .6, 6], ASH: Mt = [0x7c7d84, .6, .5, 0], EMBER: Mt = [0xff6a1a, 0, .5, 7];
@@ -31,7 +33,7 @@ export class Forge {
     const cu = wrap ? nu : nu + 1, P: number[] = [], C: number[] = [], M: number[] = [], Q: number[] = [], SI: number[] = [], SW: number[] = [], I: number[] = [], c = new THREE.Color(m[0]), mid = new THREE.Vector3();
     for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) {
       const u = i / nu, v = j / nv, p = f(u, v), s = o.shade?.(u, v) ?? 1, q = o.q?.(u, v) ?? [0, 0]; mid.add(p); P.push(p.x, p.y, p.z); C.push(c.r * s, c.g * s, c.b * s); M.push(m[1], m[2], m[3], o.sway?.(u, v) ?? 0); Q.push(...q);
-      const ws = typeof w === 'function' ? w(p) : w; for (let k = 0; k < 4; k++) { SI.push(ws[k] ? BI.get(ws[k][0])! : 0); SW.push(ws[k]?.[1] ?? 0); }
+      const ws = typeof w === 'function' ? w(p) : w; for (let k = 0; k < 4; k++) { SI.push(ws[k] ? bone(ws[k][0]) : 0); SW.push(ws[k]?.[1] ?? 0); }
     }
     mid.divideScalar(cu * (nv + 1));
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * cu + i, b = j * cu + (i + 1) % cu, d = a + cu, e = b + cu; I.push(a, b, d, b, e, d); }
