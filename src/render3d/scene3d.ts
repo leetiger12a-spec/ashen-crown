@@ -56,7 +56,7 @@ import { ghoulBase, leechBase, drownBase, bogGeoOf, hideOf, hideSkin, DROWN, typ
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
 import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3d';
 import { priestBase, priestGeo, priestSkin, priestOf, type PriestU } from './priest3d';
-import { golemBase, golemSkin, plant, skinOf, type GolemU } from './golem3d';
+import { golemBase, golemGeoOf, golemSkin, plant, skinOf, type GolemU } from './golem3d';
 import { MOB_SETS, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
@@ -85,7 +85,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 103;
+const V3D = 104;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -762,7 +762,7 @@ export class Scene3D {
     if (u.mid === 'imp') { u.im ??= impSkin(u.mats[0]); const k = impOf(m.key, m.d); u.im.uCl.value.setHex(k.skin); u.im.uWi.value.setHex(k.wing); u.im.uGl.value.setHex(k.glow); u.im.uSp.value = m.d.fly ? 1 : 0; u.im.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = impGeo(this.lite); }); return; }
     if (u.mid === 'queen' || u.mid === 'lich') { u.qu ??= queenSkin(u.mats[0]); const L = u.mid === 'lich', k = (L ? lichOf : queenOf)(m.key, m.d), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = L ? lichGeoOf(k.orn, this.lite) : queenGeoOf(k.orn, this.lite); }); return; }
     if (u.mid === 'priest') { u.pr ??= priestSkin(u.mats[0]); const k = priestOf(m.key, m.d); u.pr.uCl.value.setHex(k.robe); u.pr.uBa.value.setHex(k.band); u.pr.uGl.value.setHex(k.glow); u.pr.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = priestGeo(this.lite); }); return; }
-    if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
+    if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.o.traverse((n: THREE.Object3D) => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = golemGeoOf(k.orn, this.lite); }); u.gl.uGt = this.uTime; return; }
   }
   /** 보스 포효 동작(mob3d BOSS_ROAR): 그 보스가 처음 보일 때 받고, 같은 몸을 다른 보스가 쓰면 바꿈 */
   private roarC = new Map<string, THREE.AnimationClip | 'loading' | null>();

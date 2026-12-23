@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { BONES, golemBase, golemGeo, plant, skinOf } from '../../src/render3d/golem3d.ts';
+import { fleshPut } from '../../src/render3d/flesh3d.ts';
+import { BONES, ORN, golemBase, golemGeo, golemGeoOf, plant, skinOf } from '../../src/render3d/golem3d.ts';
 import { CODED, RIGGED, mobModel } from '../../src/render3d/models3d.ts';
 import { MOB_SETS } from '../../src/render3d/mob3d.ts';
 import { MD } from '../../src/data/defs.ts';
@@ -11,13 +12,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 (globalThis as unknown as { self: unknown }).self = globalThis;
+fleshPut('golem', true, readFileSync('src/assets/flesh/golem_l.bin'));   // 구워 둔 몸
 
-test('코드 골렘: 한 몸·한 재질, 돌마다 뼈 하나, 흑기사(11,792면)와 비슷한 무게', () => {
-  const g = golemGeo(), sk = g.attributes.skinIndex, sw = g.attributes.skinWeight; assert.equal(g, golemGeo(), '한 번만 계산');
-  assert.ok(g.index!.count / 3 < 15000, `면 ${g.index!.count / 3}`); g.computeBoundingBox(); const b = g.boundingBox!;
-  assert.ok(b.min.y > -.01 && b.min.y < .03 && b.max.y > 1.9 && b.max.y < 2.3, `키 ${b.min.y}~${b.max.y}`);
+test('코드 골렘: 한 몸·한 재질, 돌마다 뼈 하나, 장식은 종마다 하나만 그림', () => {
+  const g = golemGeo(true), sk = g.attributes.skinIndex, sw = g.attributes.skinWeight; assert.equal(g, golemGeo(true), '한 번만 풂');
+  assert.ok(g.index!.count / 3 < 30000, `면 ${g.index!.count / 3}`); g.computeBoundingBox(); const b = g.boundingBox!;
+  assert.ok(b.min.y > -.01 && b.min.y < .03 && b.max.y > 1.9 && b.max.y < 2.7, `키 ${b.min.y}~${b.max.y}`);
   const used = new Set<number>(); for (let i = 0; i < sk.count; i++) { assert.equal(sw.getX(i), 1); used.add(sk.getX(i)); } assert.equal(used.size, BONES.length, '모든 뼈에 돌이 있음');
-  for (const k of ['position', 'normal', 'aR']) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
+  const z = g.attributes.aM; for (const o of Object.values(ORN)) { const h = golemGeoOf(o, true), n = new Set(Array.from(h.index!.array, i => z.getZ(i))); assert.ok(n.has(o) && ![10, 11, 12, 13, 14].some(k => k !== o && n.has(k)), `장식 ${o}`); assert.ok(h.index!.count / 3 < 24000, `장식 ${o} 면 ${h.index!.count / 3}`); }
+  for (const k of ['position', 'normal', 'aC', 'aM', 'aQ']) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
 });
 test('골렘 동작: 발바닥이 늘 땅에 붙고, 쓰러지면 몸이 바닥에 닿음', async () => {
   const f = readFileSync('public/lab/3d/knight_lo.glb'), kn = await new Promise<{ scene: THREE.Group }>((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(f.buffer.slice(f.byteOffset, f.byteOffset + f.length) as ArrayBuffer, '', ok, no)); kn.scene.getObjectByName('rig')?.quaternion.identity();   // 게임과 같이 기사 뼈에서 옮김
