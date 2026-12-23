@@ -5,6 +5,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { map, W, H, Tl, GH, hash, zoneAt } from '../world/map';
 import { STYLE } from '../render/style';
 import { hueOf } from './zonelook';
+import { HALL } from './halls';
+import { isHallFloor } from './hall3d';
 import { stairs } from './envmap';
 import { bandOf, ceilBand, rowMarks } from './bands';
 import { cave, masonry, seeThru, timbered } from './see3d';
@@ -41,7 +43,7 @@ export class Dungeon3D {
     for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
       if (!x) { fr.mark(y, fi.length); cr.mark(y, ci.length, ceilBand(y)); }
       const t = at(x, y);
-      if (t === Tl.DF) {
+      if (t === Tl.DF && !isHallFloor(x, y)) {
         const hz = hueOf(zoneAt(x, y), .3), b = fp.length / 3; fp.push(x, .012, y, x + 1, .012, y, x, .012, y + 1, x + 1, .012, y + 1);
         fu.push(x * .5, y * .5, (x + 1) * .5, y * .5, x * .5, (y + 1) * .5, (x + 1) * .5, (y + 1) * .5);
         for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {   // 벽 가까운 모서리는 어둡게(구석 그늘)
@@ -77,7 +79,7 @@ export class Dungeon3D {
       for (const s of [-1, 1]) { put(beams, log(.22, WALL_H - .2, .22).translate(s * .88, WALL_H / 2 - .1, 0)); put(beams, log(.13, .62, .14).rotateZ(s * .785).translate(s * .64, WALL_H - .42, 0)); put(beams, log(.3, .12, .34).translate(s * .88, .06, 0));
         put(iron, new THREE.BoxGeometry(.05, .27, .31).translate(s * .5, WALL_H - .12, 0)); put(iron, new THREE.BoxGeometry(.25, .05, .25).translate(s * .88, .75, 0)); put(iron, new THREE.BoxGeometry(.25, .05, .25).translate(s * .88, 1.5, 0)); } };
     for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 3; x++) {
-      if (hash(x, y, 91) > .16) continue;
+      if (hash(x, y, 91) > .16 || HALL[zoneAt(x, y)]) continue;   // 넓은 홀에는 갱도 받침이 어울리지 않음
       if (at(x, y) === Tl.DW && at(x + 1, y) === Tl.DF && at(x + 2, y) === Tl.DF && at(x + 3, y) === Tl.DW && at(x + 1, y - 1) === Tl.DF && at(x + 1, y + 1) === Tl.DF)
         frame(x + 2, y + .5, false);
       if (at(x, y) === Tl.DW && at(x, y + 1) === Tl.DF && at(x, y + 2) === Tl.DF && at(x, y + 3) === Tl.DW && at(x - 1, y + 1) === Tl.DF && at(x + 1, y + 1) === Tl.DF)

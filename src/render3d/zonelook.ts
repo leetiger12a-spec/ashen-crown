@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { ZC } from '../data/defs.ts';
 import { NOISE, chain } from './see3d.ts';
+import { HALL } from './halls.ts';
 import { STYLE } from '../render/style.ts';
 
 /** 쌓인 눈 정도(0~1). 땅·벽·바위 재질이 함께 읽음 */
@@ -17,7 +18,7 @@ export function hueOf(zone: number, k: number): THREE.Color {
   cache.set(id, c); return c;
 }
 /** 지하 벽 칸 색: 어두운 구역은 검보라 돌, 하늘 아래 지역은 밝은 돌 */
-export const wallOf = (zone: number, out = new THREE.Color()) => out.setHex(STYLE.dark[zone] || zone < FROM ? 0x4c4558 : 0x857d72).multiply(hueOf(zone, STYLE.dark[zone] ? .4 : .5));
+export const wallOf = (zone: number, out = new THREE.Color()) => HALL[zone] ? out.setHex(HALL[zone].wall).multiplyScalar(1.75) : out.setHex(STYLE.dark[zone] || zone < FROM ? 0x4c4558 : 0x857d72).multiply(hueOf(zone, STYLE.dark[zone] ? .4 : .5));
 /** 눈 덮기(색 계산 뒤에 넣음): 위를 보는 면에만. p = 세계 자리 */
 export const SNOWY = (p: string) => `{ float up = (vec4(normalize(vNormal), 0.) * viewMatrix).y, sn = uSnow * smoothstep(.45, .72, up + (n3(${p} * 6.) - .5) * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .47, .53) * (.85 + .2 * n3(${p} * 14.)), sn); }`;
 /** 받은 모델(바위)에 눈 덮기. 한 재질에 한 번만 */
