@@ -42,7 +42,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
   return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'], bat: ['bat'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'], bat: ['bat'], sprite: ['spirit'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
