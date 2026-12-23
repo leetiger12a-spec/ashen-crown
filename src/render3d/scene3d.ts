@@ -87,7 +87,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 106;
+const V3D = 107;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -290,13 +290,13 @@ export class Scene3D {
   /** 코드로 만든 몸 + 기사용 동작 묶음을 그 뼈로 옮긴 것. 동작을 못 받으면 대역 그대로 */
   private codedMx = new Map<string, Record<MobAct, THREE.AnimationClip>>();
   private coded(id: keyof typeof CODED): Promise<void> {
-    if (id === 'bird' || id === 'bat' || id === 'sprite') {   // 새·박쥐·정령(wing3d·sprite3d): 동작도 코드로
-      const base = id === 'bird' ? birdBase() : id === 'bat' ? batBase() : spriteBase(), R = id === 'bird' ? birdClips() : id === 'bat' ? batClips() : spriteClips(); if (id !== 'sprite') plant(base, R.die, true);
+    if (id === 'bird' || id === 'sprite') {   // 새·정령(wing3d·sprite3d): 동작도 코드로
+      const base = id === 'bird' ? birdBase() : spriteBase(), R = id === 'bird' ? birdClips() : spriteClips(); if (id !== 'sprite') plant(base, R.die, true);
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); return Promise.resolve();
     }
-    if (id === 'jelly' || id === 'rat' || id === 'wolf' || id === 'scorp' || id === 'wyrm' || id === 'wyrmf') {   // 동작도 코드로(beast3d·wolf3d·scorp3d·wyrm3d)
-      return fleshReady(id, this.lite).then(() => { const base = id === 'rat' ? ratBase() : id === 'wolf' ? wolfBase() : id === 'jelly' ? jellyBase() : id === 'scorp' ? scorpBase() : wyrmBase(id === 'wyrmf'), R = id === 'rat' ? ratClips() : id === 'wolf' ? wolfClips() : id === 'jelly' ? jellyClips() : id === 'scorp' ? scorpClips() : wyrmClips(id === 'wyrmf');
-      if (id !== 'jelly') for (const k of id === 'wyrmf' || id === 'scorp' ? ['die'] as const : ['walk', 'run', 'atk', 'die'] as const) plant(base, R[k], k === 'die' || id === 'scorp');
+    if (id === 'jelly' || id === 'rat' || id === 'wolf' || id === 'scorp' || id === 'bat' || id === 'wyrm' || id === 'wyrmf') {   // 동작도 코드로(beast3d·wolf3d·scorp3d·wyrm3d)
+      return fleshReady(id, this.lite).then(() => { const base = id === 'rat' ? ratBase() : id === 'wolf' ? wolfBase() : id === 'jelly' ? jellyBase() : id === 'scorp' ? scorpBase() : id === 'bat' ? batBase() : wyrmBase(id === 'wyrmf'), R = id === 'rat' ? ratClips() : id === 'wolf' ? wolfClips() : id === 'jelly' ? jellyClips() : id === 'scorp' ? scorpClips() : id === 'bat' ? batClips() : wyrmClips(id === 'wyrmf');
+      if (id !== 'jelly') for (const k of id === 'wyrmf' || id === 'scorp' || id === 'bat' ? ['die'] as const : ['walk', 'run', 'atk', 'die'] as const) plant(base, R[k], k === 'die');
       if (id === 'wyrmf') { const t = R.die.tracks.find(t => t.name === 'hips.position')!; for (let i = 0; i < t.times.length; i++) t.values[i * 3 + 1] -= .24 * Math.min(1, t.times[i] / R.die.duration / .6); }   // 나는 몬스터는 .35m 띄워 그림: 쓰러질 때 그만큼 내림
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); });
     }
@@ -755,7 +755,7 @@ export class Scene3D {
     if (u.mid === 'wolf') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = wolfOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wolfGeoOf(k.geo, this.lite), furry(n as THREE.SkinnedMesh); }); return; }   // 코드 늑대 무리(wolf3d)
     if (u.mid === 'treant') { u.tn ??= treantSkin(u.mats[0]); const k = treantOf(m.key); paintTreant(u.tn, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = treantGeoOf(k.geo, this.lite); }); return; }   // 코드 나무 거인(treant3d)
     if (u.mid === 'sprite') { u.sp ??= spriteSkin(u.mats[0]); const k = spriteOf(m.key); paintSprite(u.sp, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = spriteGeoOf(k.geo, this.lite); }); return; }   // 코드 정령(sprite3d)
-    if (u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp') { u.wi ??= wildSkin(u.mats[0]); const k = wildOf(m.key), g = u.mid === 'bird' ? birdGeoOf(k.geo, this.lite) : u.mid === 'bat' ? batGeoOf(k.geo, this.lite) : scorpGeoOf(this.lite); paintWild(u.wi, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = g; }); return; }   // 코드 새·박쥐·전갈(wing3d·scorp3d)
+    if (u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp') { u.wi ??= wildSkin(u.mats[0]); const k = wildOf(m.key), g = u.mid === 'bird' ? birdGeoOf(k.geo, this.lite) : u.mid === 'bat' ? batGeoOf(this.lite) : scorpGeoOf(this.lite); paintWild(u.wi, k, this.uTime, u.mid === 'bat' && k.geo ? .24 : 0); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) { (n as THREE.SkinnedMesh).geometry = g; if (u.mid === 'bat') furry(n as THREE.SkinnedMesh); } }); return; }   // 코드 새·박쥐·전갈(wing3d·scorp3d)
     if (u.mid === 'rat') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = ratGeo(this.lite), furry(n as THREE.SkinnedMesh); }); return; }
     if (u.mid === 'skel2') { u.qu ??= queenSkin(u.mats[0]); const k = skelOf(m.key), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = skelGeoOf(k.orn, this.lite); }); return; }   // 코드 해골(skel3d)
     if (u.mid === 'ghoul' || u.mid === 'leech') { u.hi ??= hideSkin(u.mats[0]); const k = hideOf(m.key, m.d), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = k.scale; q.uDr.value = u.mid === 'ghoul' ? 1 : 0; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = bogGeoOf(k.geo, this.lite); }); return; }   // 코드 구울·거머리(bog3d)

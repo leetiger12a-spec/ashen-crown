@@ -1,7 +1,7 @@
 // 살 조각 도구(3D v96): 몸을 관 여러 개로 꽂지 않고 한 덩어리로 깎음. 근육·뼈·힘줄을 부드럽게 이어 붙이고(add) 눈구멍·입·주름을 파낸(cut) 거리장을
 // 고른 격자로 떠서(surface nets) 이음매 없는 살갗 한 장을 만듦. 접힌 자리 그늘과 뼈 무게도 같은 거리장에서 구함.
 import * as THREE from 'three';
-import { BI, type Mt, type W } from './knight3d.ts';
+import { bone, type Mt, type W } from './knight3d.ts';
 
 type P3 = THREE.Vector3; type A3 = [number, number, number];
 interface Prim { cut: boolean; k: number; w?: W; c: P3; R: number; m?: number[]; r?: A3; s?: Float64Array[] }
@@ -70,7 +70,7 @@ export class Sculpt {
         vi[id(i, j, k)] = P.length / 3; P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); C.push(base.r * sh, base.g * sh, base.b * sh); M.push(m[1], m[2], m[3], pt.sway ?? 0); Q.push(q[0], q[1]);
         mix.clear(); let near = 9; const ds = L.map(({ q: a, s: b }) => { const dd = a.w && !a.cut ? Math.abs(dist(a, b, p.x, p.y, p.z)) : 9; if (dd < near) near = dd; return dd; });
         L.forEach(({ q: a }, ix) => { if (ds[ix] >= near + .09 || !a.w) return; const wt = Math.exp(-(ds[ix] - near) * 1000 / EX); for (const [b, u] of typeof a.w === 'function' ? a.w(p) : a.w) if (u > 0) mix.set(b, (mix.get(b) ?? 0) + u * wt); });
-        const top = [...mix].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, b) => a + b[1], 0) || 1; for (let a = 0; a < 4; a++) { SI.push(top[a] ? BI.get(top[a][0])! : 0); SW.push(top[a] ? top[a][1] / sum : 0); }
+        const top = [...mix].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, b) => a + b[1], 0) || 1; for (let a = 0; a < 4; a++) { SI.push(top[a] ? bone(top[a][0]) : 0); SW.push(top[a] ? top[a][1] / sum : 0); }
       }
     }
     for (const [bi, bj, bk] of live) for (let k = bk; k < bk + B; k++) for (let j = bj; j < bj + B; j++) for (let i = bi; i < bi + B; i++) {
