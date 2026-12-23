@@ -9,7 +9,7 @@ import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
-import { iconUrl, preloadIcons } from './render/icons';
+import { iconUrl, preloadIcons, skillUrl, uiUrl } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
@@ -56,8 +56,20 @@ const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
+const skRow = (id: string, name: string, desc: string, btn: string) => `<li><i class="ic" style="background:url(${skillUrl(id)}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
 const gstat = gearText;
 const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
+/** 가방 칸(v86): 누르면 아래에 설명과 단추(bagInfo). sel 은 'i:소모품' 또는 'g:보관 장비 번호' */
+let bagSel = '';
+const cell = (sel: string, id: string, c: string, n: string, name: string) => { const u = iconUrl(id, P.cls); return `<button data-a="bag" data-v="${sel}" title="${name}" class="${bagSel === sel ? 'on' : ''}" style="--gc:${c};${u ? `--ic:url(${u})` : `background-color:${IT[id].col}`}"><em>${n}</em></button>`; };
+const bagInfo = () => {
+  const [t, v] = [bagSel[0], bagSel.slice(2)];
+  if (t === 'i' && P.inv[v] > 0) return `<ul class="pick">${row(IT[v].col, `<b>${IT[v].n}</b> ×${P.inv[v]}`, encTxt(v) || IT[v].desc!, `<button class="hl" data-a="use" data-v="${v}">사용</button>`, v)}</ul>`;
+  const x = t === 'g' ? P.gear[+v] : undefined; if (!x) return '';
+  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>`, `${gstat(x)} · 분해 시 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
+};
+/** 장비 칸 그림 */
+const slotIco = (x: S.Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
 const X = '<button data-a="close">닫기</button>';
 
 // 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
@@ -235,7 +247,7 @@ function renderPanel() {
   else if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}<ul class="help">
     <li><b>이동</b> 왼쪽 조이스틱 · 땅 터치 · PC는 WASD/방향키 또는 클릭</li>
     <li><b>공격</b> 오른쪽 아래 큰 칼 버튼(가장 가까운 적) · 몬스터를 직접 터치</li>
-    <li><b>스킬</b> 칼 버튼 주위 4개. 레벨 1·3·6·10에 하나씩 열림. <b>AUTO</b> 중에는 알아서 사용</li>
+    <li><b>스킬</b> 공격 버튼 주위 6개. 레벨이 오르면 하나씩 열림. <b>AUTO</b> 중에는 알아서 사용</li>
     <li><b>퀘스트</b> 왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료</li>
     <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
     <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
@@ -253,15 +265,16 @@ function renderPanel() {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>
-      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div><small>${SLOT_NAME[k]}</small>${gline(P[k])}</div>`).join('')}<button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}${engLine()}${encLog()}${craftLine()}${accLine()}
+      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button></div>
+      ${setLine()}<h3>보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length} — 칸을 누르면 설명과 단추가 나옵니다</small></h3>
+      <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
+      ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
       <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
-      <div class="grid2"><div><h3>소모품</h3><ul>${st.map(k => row(IT[k].col, `${IT[k].n} ×${P.inv[k]}`, encTxt(k) || IT[k].desc!, `<button data-a="use" data-v="${k}">사용</button>`, k)).join('') || '<li><small>비어 있음</small></li>'}</ul></div>
-      <div><h3>보관 장비 (${P.gear.length}) ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 분해</button>' : ''}</h3><ul>${gear.map(({ x, i }) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${gstat(x)} · 분해 시 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button data-a="eq" data-v="${i}">장착</button><button data-a="salv" data-v="${i}">분해</button>`, x.id, GRADE[x.g].c)).join('') || '<li><small>몬스터가 떨어뜨린 장비가 여기 쌓입니다</small></li>'}</ul></div></div>`;
+      <h3>강화 · 각인 · 제작</h3><div class="craft">${engLine()}${encLog()}${craftLine()}${accLine()}</div>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
-    <h3>단축 칸 ${skPick ? '— 넣을 칸을 누르세요' : '— 스킬의 「칸 지정」을 누른 뒤 칸을 고르세요'}</h3><div class="bar6${skPick ? ' pick' : ''}">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}">${i + 3}. ${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</button>`).join('')}</div>
-    <ul>${S.mySkills().map(s => row(s.col, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
+    <h3>단축 칸 ${skPick ? '— 넣을 칸을 누르세요' : '— 스킬의 「칸 지정」을 누른 뒤 칸을 고르세요'}</h3><div class="bar6${skPick ? ' pick' : ''}">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div>
+    <ul>${S.mySkills().map(s => skRow(s.id, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat)!, inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady();
@@ -414,7 +427,7 @@ ${Q3D ? '' : `
       const o = i === S.slot && clsPicked ? { cls: P.cls, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), cur = i === S.slot;
       if (!o) return `<div class="clscard empty"><b>슬롯 ${i + 1}</b><small>비어 있음</small><button class="go" data-a="slot" data-v="${i}">새 캐릭터</button></div>`;
       const ago = cur ? '접속 중' : `${Math.max(1, Math.round((Date.now() - o.ts) / 60000)).toLocaleString()}분 전`;
-      return `<div class="clscard ${cur ? 'cur' : ''}"><img src="${portrait(o.cls)}" alt=""><b>${CLS[o.cls].n} · Lv ${o.lv}</b><small>슬롯 ${i + 1} · ${ago} · 퀘스트 ${o.q}/${QUESTS.length}</small>
+      return `<div class="clscard ${cur ? 'cur' : ''}">${cur && dollUrl ? `<i class="doll" style="background-image:url(${dollUrl})"></i>` : `<img src="${portrait(o.cls)}" alt="">`}<b>${CLS[o.cls].n} · Lv ${o.lv}</b><small>슬롯 ${i + 1} · ${ago} · 퀘스트 ${o.q}/${QUESTS.length}</small>
         <button class="go" data-a="slot" data-v="${i}">${cur ? '이 캐릭터로 계속' : '선택'}</button>${cur ? '' : `<button class="del" data-a="sdel" data-v="${i}">${delArm === i ? '한 번 더 누르면 삭제' : '삭제'}</button>`}</div>`;
     }).join('')}</div>`;
   }
@@ -433,7 +446,7 @@ panel.addEventListener('pointerdown', () => { panelPress = true; }, { capture: t
 addEventListener('pointerup', () => { setTimeout(() => { panelPress = false; }, 0); }, { capture: true }); addEventListener('pointercancel', () => { panelPress = false; }, { capture: true });
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
-function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
+function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
@@ -442,6 +455,7 @@ function act(a: string, v?: string) {
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
+  else if (a === 'bag') bagSel = bagSel === v ? '' : v!;   // 가방 칸 고르기
   else if (a === 'pick') skPick = skPick === v ? '' : v!;   // 55 스킬 창: 단축 칸에 넣을 스킬 고르기
   else if (a === 'bar') { if (skPick) { S.setBar(+v!, skPick); skPick = ''; } }
   else if (a === 'attack') S.attackNearest();
@@ -454,12 +468,12 @@ function act(a: string, v?: string) {
   else if (a === 'dcat') dcat = v as ColTab;   // 120 도감 장별 탭
   else if (a === 'hlr') S.hlReset();
   else if (a === 'close') { closePanel(); return; }
-  else if (a === 'eq') S.equip(+v!); else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
+  else if (a === 'eq') { S.equip(+v!); bagSel = ''; } else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
-  else if (a === 'salv') S.salvage(+v!); else if (a === 'salvLow') S.salvageLow(); else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
+  else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
   else if (a === 'dex') G.claimDex(v!);
   else if (a === 'dexc') G.claimDexCh(v!);
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
@@ -562,6 +576,16 @@ let lastQ = '', lastBuf = '';
 /** 14b 버프 표시(남은 분:초) */
 const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'], blk: ['막기', '#9fc8ff'], form: ['변신', '#e0a0ff'] };
 const slowTxt = () => P.slowT > 0 ? `<span style="color:#9fe8ff">둔화 ${Math.ceil(P.slowT)}</span>` : '';
+document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProperty('--ic', `url(${uiUrl(e.dataset.ui!)})`)); document.querySelectorAll<HTMLElement>('[data-ic]').forEach(e => e.style.setProperty('--ic', `url(${iconUrl(e.dataset.ic!)})`));
+/** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */
+let dollUrl = '', dollKey = '', dollWait = 0;
+function dollTick() {
+  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}`; if (k !== dollKey) { dollKey = k; dollWait = 6; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
+  if (dollWait <= 0 || --dollWait > 0) return;
+  const s3 = scene as unknown as { shot?: (w: number, h: number, bust: boolean) => string | null } | null; if (!s3?.shot) return;
+  const b = s3.shot(96, 96, true); if (!b) { dollWait = 5; return; }
+  $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
+}
 function hud() {
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
@@ -572,10 +596,11 @@ function hud() {
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; }
   $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
+  dollTick();
   const bar = S.bar(), my = S.mySkills();
   skBtn.forEach((b, i) => { const s = my.find(x => x.id === bar[i]); b.hidden = !s; if (!s) return;
     const lock = P.lv < s.lv, cd = Math.max(0, P.scd[s.id] || 0);
-    if (b.dataset.id !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; b.dataset.n = s.n.replace(/[ ·].*$/, '').slice(0, 2); b.style.setProperty('--sc', s.col); }   // data-id 기준(기사는 index.html data-v 가 처음부터 같아 아이콘이 안 붙던 버그)
+    if (b.dataset.id !== s.id) { b.dataset.v = s.id; b.dataset.id = s.id; b.dataset.n = s.n.replace(/[ ·].*$/, '').slice(0, 2); b.style.setProperty('--sc', s.col); b.style.setProperty('--ic', `url(${skillUrl(s.id)})`); }   // data-id 기준(기사는 index.html data-v 가 처음부터 같아 아이콘이 안 붙던 버그)
     b.classList.toggle('lock', lock); b.classList.toggle('nomp', !lock && P.mp < s.mp);
     b.style.setProperty('--c', (cd / s.cd * 100).toFixed(1) + '%');
     b.querySelector('em')!.textContent = lock ? `Lv${s.lv}` : cd > 0 ? Math.ceil(cd) + '' : '';
@@ -706,7 +731,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
 /* ---------- 시작 ---------- */
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* 지원 안 함 */ }));
 (async () => {
-  try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('800 20px "Nanum Myeongjo"')]); } catch { /* 글꼴 없이 진행 */ }
+  try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }
   const had = S.load();
   off = had ? G.offline() : null;
   G.initProgress();

@@ -5,7 +5,7 @@ import type { Mon } from '../game/state';
 type Scr = (x: number, h: number, y: number) => { x: number; y: number; z: number };
 const css = (e: HTMLElement, s: string) => (e.style.cssText = s, e);
 const place = (e: HTMLElement, x: number, y: number, extra = '') => { e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-100%)${extra}`; };
-const NAME = 'position:absolute;left:0;top:0;font:700 13px "Nanum Myeongjo",serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform';
+const NAME = 'position:absolute;left:0;top:0;font:700 13px "Noto Serif KR",serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform';
 
 export interface Label { x: number; y: number; h: number; text: string; color: string }
 
@@ -24,7 +24,7 @@ export class Hud3D {
 
   num(x: number, y: number, s: string, c: string, big?: boolean) {
     const e = document.createElement('div');
-    e.textContent = s; css(e, `position:absolute;left:0;top:0;font:800 ${big ? 26 : 18}px "Nanum Myeongjo",serif;color:${c};text-shadow:0 2px 3px #000,0 0 2px #000;white-space:nowrap;will-change:transform`);
+    e.textContent = s; css(e, `position:absolute;left:0;top:0;font:800 ${big ? 26 : 18}px "Noto Serif KR",serif;color:${c};text-shadow:0 2px 3px #000,0 0 2px #000;white-space:nowrap;will-change:transform`);
     this.over.append(e); this.nums.push({ e, x: x + (Math.random() - .5) * .3, y, t: 0 });
     if (this.nums.length > 40) this.nums.shift()!.e.remove();
   }
