@@ -60,7 +60,8 @@
    "rig": "biped",
    "height": 2.6,
    "retry": 2,
-   "prompt": "Dark fantasy MMORPG monster 3D model, undead ash king, tall gaunt skeletal lord in tattered grey and violet royal robes, cracked bone crown, glowing violet eyes, skeletal hands, ornate bone staff held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, undead ash king, tall gaunt skeletal lord in tattered grey and violet royal robes, cracked bone crown, glowing violet eyes, skeletal hands, ornate bone staff held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "queen",
@@ -69,7 +70,8 @@
    "rig": "biped",
    "height": 2.6,
    "retry": 2,
-   "prompt": "Dark fantasy MMORPG monster 3D model, drowned sunken queen, pale blue-green skin, flowing wet teal gown with coral and pearl ornaments, seaweed hair, trident held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, drowned sunken queen, pale blue-green skin, flowing wet teal gown with coral and pearl ornaments, seaweed hair, trident held upright in right hand beside body, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wyrm",
@@ -113,7 +115,8 @@
    "rig": "biped",
    "height": 1.8,
    "retry": 1,
-   "prompt": "Dark fantasy MMORPG monster 3D model, hungry ghoul, emaciated grey-green undead with long claws, hunched shoulders, torn burial rags, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, hungry ghoul, emaciated grey-green undead with long claws, hunched shoulders, torn burial rags, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "dknight",
@@ -136,7 +139,8 @@
      "note": "drown 질감 + 색조(지금처럼)"
     }
    ],
-   "note": "같은 모델을 질감만 바꿔 3종"
+   "note": "같은 모델을 질감만 바꿔 3종",
+   "by": "code"
   },
   {
    "id": "priest",
@@ -153,7 +157,8 @@
      "ref": "priest 컨셉(변환 날 생성). 색 참고: defs.ts pyre tint",
      "edit": "Keep the exact same pose, silhouette, framing, camera angle and robe shapes. Repaint only the surface as an ember priestess: robes in crimson and charcoal black with ember-orange trim, ash-smudged hem, the staff orb keeps its shape but glows orange like a live ember. plain light grey background, even soft lighting, game asset render"
     }
-   ]
+   ],
+   "by": "code"
   },
   {
    "id": "leech",
@@ -170,7 +175,8 @@
      "ref": "leech 컨셉(변환 날 생성). 색 참고: defs.ts scale tint",
      "edit": "Keep the exact same pose, silhouette, framing, camera angle and body shape. Repaint only the skin as overlapping orange-amber scales with dark brown edges and an ash-grey belly, dry matte finish instead of slime. plain light grey background, even soft lighting, game asset render"
     }
-   ]
+   ],
+   "by": "code"
   },
   {
    "id": "golem",
@@ -179,7 +185,8 @@
    "rig": "biped",
    "height": 2.4,
    "retry": 1,
-   "prompt": "Dark fantasy MMORPG monster 3D model, moss golem, massive stone body covered in thick green moss and small ferns, glowing green cracks, huge fists, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, moss golem, massive stone body covered in thick green moss and small ferns, glowing green cracks, huge fists, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "imp",
@@ -188,7 +195,8 @@
    "rig": "biped",
    "height": 1.2,
    "retry": 1,
-   "prompt": "Dark fantasy MMORPG monster 3D model, ember imp, small horned demon with bat wings folded on back, red-orange skin with glowing cracks, long thin tail, claws, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, ember imp, small horned demon with bat wings folded on back, red-orange skin with glowing cracks, long thin tail, claws, full body, standing straight front view, legs slightly apart, arms hanging slightly away from body, no cape, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wraith",
@@ -198,7 +206,8 @@
    "height": 1.86,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, castle wraith, translucent pale blue ghost in tattered hooded shroud, skeletal hands, lower body fading into mist, floating above ground, full body front view, arms hanging slightly away from body, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "뜬 몸 틀 있음(rigmon.py float)"
+   "note": "뜬 몸 틀 있음(rigmon.py float)",
+   "by": "code"
   },
   {
    "id": "wolf",
@@ -224,7 +233,8 @@
    "rig": "quad",
    "height": 0.6,
    "retry": 1,
-   "prompt": "Dark fantasy MMORPG monster 3D model, hill rat, giant round-bodied rat, long bare tail, pink ears, brown fur, full body side three-quarter view standing on four legs, tail straight back, mouth closed, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Dark fantasy MMORPG monster 3D model, hill rat, giant round-bodied rat, long bare tail, pink ears, brown fur, full body side three-quarter view standing on four legs, tail straight back, mouth closed, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "jelly",
@@ -234,7 +244,8 @@
    "height": 0.6,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, green jelly slime, glossy translucent green blob with small bubbles inside, simple dome shape, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "젤리 틀 있음(rigmon.py blob: 늘었다 줄었다)"
+   "note": "젤리 틀 있음(rigmon.py blob: 늘었다 줄었다)",
+   "by": "code"
   },
   {
    "id": "obsid",
@@ -244,7 +255,8 @@
    "height": 1.4,
    "retry": 1,
    "prompt": "Dark fantasy MMORPG monster 3D model, obsidian scorpion, giant scorpion made of black volcanic glass with glowing orange cracks, raised stinger tail, big pincers, full body front three-quarter view, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
-   "note": "지금은 골렘 시트 공유. 전갈 틀 있음(rigmon.py scorp)"
+   "note": "지금은 골렘 시트 공유. 전갈 틀 있음(rigmon.py scorp)",
+   "by": "code"
   },
   {
    "id": "merchant",
@@ -253,7 +265,8 @@
    "rig": "biped",
    "height": 1.75,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG friendly town merchant, green tunic, leather apron, felt cap 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG friendly town merchant, green tunic, leather apron, felt cap 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "smith",
@@ -262,7 +275,8 @@
    "rig": "biped",
    "height": 1.75,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG burly blacksmith, leather apron over bare arms, hammer hanging from belt 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG burly blacksmith, leather apron over bare arms, hammer hanging from belt 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "keeper",
@@ -271,7 +285,8 @@
    "rig": "biped",
    "height": 1.75,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG old warehouse keeper, brown coat, big ring of keys on belt 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG old warehouse keeper, brown coat, big ring of keys on belt 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "scholar",
@@ -280,7 +295,8 @@
    "rig": "biped",
    "height": 1.75,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG refugee scholar, worn blue robe, satchel of scrolls 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG refugee scholar, worn blue robe, satchel of scrolls 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "dwarf",
@@ -289,7 +305,8 @@
    "rig": "biped",
    "height": 1.3,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG stout dwarf traveler, braided beard, travel cloak tied back 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG stout dwarf traveler, braided beard, travel cloak tied back 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "villager",
@@ -298,7 +315,8 @@
    "rig": "biped",
    "height": 1.75,
    "retry": 1,
-   "prompt": "Full body fantasy MMORPG male villager, simple linen shirt and trousers, straw hat 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Full body fantasy MMORPG male villager, simple linen shirt and trousers, straw hat 3D character model, standing straight front view, arms hanging slightly away from body, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "woman",
@@ -315,7 +333,8 @@
      "ref": "woman 컨셉(변환 날 생성). 색 참고: src/assets/npc/woman2.webp",
      "edit": "Keep the exact same pose, silhouette, framing, camera angle and clothing shapes. Repaint only the colors: dress in muted forest green, cream apron, brown headscarf. plain light grey background, even soft lighting, game asset render"
     }
-   ]
+   ],
+   "by": "code"
   },
   {
    "id": "guard",
@@ -337,7 +356,8 @@
    "height": 6.0,
    "retry": 1,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, medieval timber-frame village house with red clay tile roof, plain light grey background, even soft lighting, game asset render",
-   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "oak",
@@ -347,7 +367,8 @@
    "height": 7.0,
    "retry": 1,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, large broad oak tree with dense summer foliage, plain light grey background, even soft lighting, game asset render",
-   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "pine",
@@ -357,7 +378,8 @@
    "height": 8.0,
    "retry": 1,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, tall dark green pine tree, plain light grey background, even soft lighting, game asset render",
-   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "doak",
@@ -366,7 +388,8 @@
    "rig": "still",
    "height": 6.0,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, dead leafless twisted oak tree, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, dead leafless twisted oak tree, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "pillar",
@@ -375,7 +398,8 @@
    "rig": "still",
    "height": 4.0,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ruined carved stone pillar, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ruined carved stone pillar, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "ruin",
@@ -385,7 +409,8 @@
    "height": 4.0,
    "retry": 1,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, crumbling ruined stone wall fragment with arch, plain light grey background, even soft lighting, game asset render",
-   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기"
+   "note": "모델 2개 → 지금 변형 수만큼 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "rock",
@@ -394,7 +419,8 @@
    "rig": "still",
    "height": 1.5,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, mossy grey boulder, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, mossy grey boulder, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "fountain",
@@ -403,7 +429,8 @@
    "rig": "still",
    "height": 2.5,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, round stone town fountain with water, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, round stone town fountain with water, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "portal",
@@ -412,7 +439,8 @@
    "rig": "still",
    "height": 4.0,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ancient stone teleport gate with glowing blue runes, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, ancient stone teleport gate with glowing blue runes, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "lamp",
@@ -421,7 +449,8 @@
    "rig": "still",
    "height": 3.0,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron street lamp post, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron street lamp post, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "torch",
@@ -430,7 +459,8 @@
    "rig": "still",
    "height": 1.2,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, wall torch on iron bracket, burning, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, wall torch on iron bracket, burning, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "brazier",
@@ -439,7 +469,8 @@
    "rig": "still",
    "height": 1.4,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron brazier bowl on tripod with burning coals, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, iron brazier bowl on tripod with burning coals, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "bed",
@@ -448,7 +479,8 @@
    "rig": "still",
    "height": 1.0,
    "retry": 1,
-   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, simple wooden bed with linen blanket, plain light grey background, even soft lighting, game asset render"
+   "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, simple wooden bed with linen blanket, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "deco_mush",
@@ -458,7 +490,8 @@
    "height": 0.6,
    "retry": 0,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, cluster of forest mushrooms, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
+   "note": "4변형 = 1모델 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "deco_rubble",
@@ -468,7 +501,8 @@
    "height": 0.6,
    "retry": 0,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small pile of stone rubble, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
+   "note": "4변형 = 1모델 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "deco_bones",
@@ -478,7 +512,8 @@
    "height": 0.6,
    "retry": 0,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, scattered old bones and skull, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
+   "note": "4변형 = 1모델 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "deco_deadtree",
@@ -488,7 +523,8 @@
    "height": 0.6,
    "retry": 0,
    "prompt": "fantasy MMORPG environment 3D model, isolated single object, front three-quarter view from slightly above, Lineage 2 style quality, small dead tree stump with bare branches, plain light grey background, even soft lighting, game asset render",
-   "note": "4변형 = 1모델 돌려 찍기"
+   "note": "4변형 = 1모델 돌려 찍기",
+   "by": "code"
   },
   {
    "id": "walls",
@@ -507,7 +543,8 @@
    "height": 0.45,
    "retry": 1,
    "note": "녹슨 단검(기사·군주 1단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, rusty short dagger with worn leather-wrapped grip and simple iron crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, rusty short dagger with worn leather-wrapped grip and simple iron crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_sword",
@@ -517,7 +554,8 @@
    "height": 1.1,
    "retry": 1,
    "note": "기사의 장검(기사 2단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, knight's longsword, polished steel straight blade, blue leather-wrapped grip, simple steel crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, knight's longsword, polished steel straight blade, blue leather-wrapped grip, simple steel crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_lsword",
@@ -527,7 +565,8 @@
    "height": 1.1,
    "retry": 1,
    "note": "군주의 장검(군주 2단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, royal longsword, polished steel blade, gold crossguard, crimson leather grip, ruby pommel, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, royal longsword, polished steel blade, gold crossguard, crimson leather grip, ruby pommel, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_great",
@@ -537,7 +576,8 @@
    "height": 1.5,
    "retry": 1,
    "note": "은빛 대검(기사·군주 3단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, silver greatsword, long broad shining silver blade with engraved fuller, ornate silver crossguard, long two-handed grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, silver greatsword, long broad shining silver blade with engraved fuller, ornate silver crossguard, long two-handed grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_ember",
@@ -547,10 +587,12 @@
    "height": 1.2,
    "retry": 1,
    "note": "카르각의 잿불검(기사·군주 4단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, ember sword, blackened jagged blade with glowing orange ember cracks, obsidian crossguard, faint smoke, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, ember sword, blackened jagged blade with glowing orange ember cracks, obsidian crossguard, faint smoke, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
-   "id": "wep_bow0", "done": true,
+   "id": "wep_bow0",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -560,7 +602,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, worn simple short bow of plain wood with a frayed string, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow1", "done": true,
+   "id": "wep_bow1",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -570,7 +613,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, elegant elven longbow of pale wood with leaf carvings and green silk grip wrap, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow2", "done": true,
+   "id": "wep_bow2",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -580,7 +624,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, silver recurve bow with engraved silver limbs and white leather grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_bow3", "done": true,
+   "id": "wep_bow3",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -590,7 +635,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, ember bow, blackened curved limbs with glowing orange ember veins, obsidian grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff0", "done": true,
+   "id": "wep_staff0",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -600,7 +646,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, plain apprentice wooden staff, straight oak shaft with a simple knotted top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff1", "done": true,
+   "id": "wep_staff1",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -610,7 +657,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, magic staff, dark wood shaft with silver bands, glowing blue crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff2", "done": true,
+   "id": "wep_staff2",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -620,7 +668,8 @@
    "prompt": "Fantasy MMORPG weapon 3D model, silver staff with an ornate silver filigree head holding a white glowing orb, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
   },
   {
-   "id": "wep_staff3", "done": true,
+   "id": "wep_staff3",
+   "done": true,
    "kind": "weapon",
    "prio": 10,
    "rig": "still",
@@ -637,7 +686,8 @@
    "height": 1.2,
    "retry": 1,
    "note": "세르벨의 조류검(기사·군주 5단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, tide sword, sea-steel blade with a teal sheen and wave-shaped edge, coral and pearl crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, tide sword, sea-steel blade with a teal sheen and wave-shaped edge, coral and pearl crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_ignw",
@@ -647,7 +697,8 @@
    "height": 1.3,
    "retry": 1,
    "note": "이그나르의 불꽃검(기사·군주 6단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, flame sword, black-red blade wreathed in glowing orange fire patterns, molten gold crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, flame sword, black-red blade wreathed in glowing orange fire patterns, molten gold crossguard, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_bow4",
@@ -657,7 +708,8 @@
    "height": 1.4,
    "retry": 1,
    "note": "조류 활(궁수 5단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, tide bow, curved sea-steel limbs with a teal sheen, coral tips and pearl grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, tide bow, curved sea-steel limbs with a teal sheen, coral tips and pearl grip, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_bow5",
@@ -667,7 +719,8 @@
    "height": 1.4,
    "retry": 1,
    "note": "불꽃 활(궁수 6단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, flame bow, black-red limbs with glowing orange fire patterns and molten gold tips, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, flame bow, black-red limbs with glowing orange fire patterns and molten gold tips, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_staff4",
@@ -677,7 +730,8 @@
    "height": 1.8,
    "retry": 1,
    "note": "조류 지팡이(마법사 5단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, tide staff, sea-steel shaft wrapped in coral with a glowing teal water orb at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, tide staff, sea-steel shaft wrapped in coral with a glowing teal water orb at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "wep_staff5",
@@ -687,7 +741,8 @@
    "height": 1.8,
    "retry": 1,
    "note": "불꽃 지팡이(마법사 6단계). 손 뼈에 붙임",
-   "prompt": "Fantasy MMORPG weapon 3D model, flame staff, black-red shaft with molten gold bands and a burning fire crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render"
+   "prompt": "Fantasy MMORPG weapon 3D model, flame staff, black-red shaft with molten gold bands and a burning fire crystal at the top, single weapon shown whole, standing upright vertical, front view, centered, no hands, no character, highly detailed realistic textures, Lineage 2 style quality, plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_knight1",
@@ -698,7 +753,8 @@
    "retry": 1,
    "note": "가죽 갑옷(knight 1단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "knight 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor: studded leather jerkin, leather bracers and boots, plain cloth trousers, no helmet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor: studded leather jerkin, leather bracers and boots, plain cloth trousers, no helmet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_knight2",
@@ -709,7 +765,8 @@
    "retry": 1,
    "note": "사슬 갑옷(knight 2단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "knight 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to grey chainmail hauberk over a padded gambeson, leather belt, steel gorget, steel-rimmed boots, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to grey chainmail hauberk over a padded gambeson, leather belt, steel gorget, steel-rimmed boots, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_knight4",
@@ -720,7 +777,8 @@
    "retry": 1,
    "note": "잿불 판갑(knight 4단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "knight 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened steel plate armor with glowing orange ember cracks, ash-grey trim, small smoldering runes on the breastplate, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened steel plate armor with glowing orange ember cracks, ash-grey trim, small smoldering runes on the breastplate, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_archer1",
@@ -731,7 +789,8 @@
    "retry": 1,
    "note": "가죽 조끼(archer 1단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "archer 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a light brown leather vest over a green tunic, leather bracers, soft leather boots, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a light brown leather vest over a green tunic, leather bracers, soft leather boots, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_archer2",
@@ -742,7 +801,8 @@
    "retry": 1,
    "note": "요정 사슬옷(archer 2단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "archer 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a fine silver-green elven mail shirt with leaf-shaped scales over a green tunic, leather bracers, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a fine silver-green elven mail shirt with leaf-shaped scales over a green tunic, leather bracers, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_archer4",
@@ -753,7 +813,8 @@
    "retry": 1,
    "note": "잿불 경갑(archer 4단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "archer 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light ember armor: dark leather with slim blackened plates and glowing orange ember veins, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light ember armor: dark leather with slim blackened plates and glowing orange ember veins, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_mage1",
@@ -764,7 +825,8 @@
    "retry": 1,
    "note": "견습 로브(mage 1단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "mage 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a plain undyed grey-brown apprentice robe with a rope belt and simple hem, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a plain undyed grey-brown apprentice robe with a rope belt and simple hem, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_mage2",
@@ -775,7 +837,8 @@
    "retry": 1,
    "note": "마력의 로브(mage 2단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "mage 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep blue layered robe with faintly glowing silver rune trim, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep blue layered robe with faintly glowing silver rune trim, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_mage4",
@@ -786,7 +849,8 @@
    "retry": 1,
    "note": "잿불 로브(mage 4단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "mage 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a charcoal black robe with glowing orange ember embroidery and ash-grey layered panels, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a charcoal black robe with glowing orange ember embroidery and ash-grey layered panels, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_lord1",
@@ -797,7 +861,8 @@
    "retry": 1,
    "note": "가죽 갑옷(lord 1단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor with a plain crimson sash, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to simple brown leather armor with a plain crimson sash, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_lord2",
@@ -808,7 +873,8 @@
    "retry": 1,
    "note": "사슬 갑옷(lord 2단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a grey chainmail hauberk with a short crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a grey chainmail hauberk with a short crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_lord4",
@@ -819,7 +885,8 @@
    "retry": 1,
    "note": "잿불 판갑(lord 4단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened royal plate armor with glowing orange ember cracks, gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to blackened royal plate armor with glowing orange ember cracks, gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_knight5",
@@ -830,7 +897,8 @@
    "retry": 1,
    "note": "조류 판금(knight 5단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "knight 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel plate armor with wave engravings, coral and pearl trim, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel plate armor with wave engravings, coral and pearl trim, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_knight6",
@@ -841,7 +909,8 @@
    "retry": 1,
    "note": "흑요석 판금(knight 6단계). 기본 knight 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "knight 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian plate armor, glossy black-purple stone-like plates with sharp edges and faint violet glints, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian plate armor, glossy black-purple stone-like plates with sharp edges and faint violet glints, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_archer5",
@@ -852,7 +921,8 @@
    "retry": 1,
    "note": "조류 판금(archer 5단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "archer 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light teal sea-steel scale armor over a dark green tunic, coral trim, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light teal sea-steel scale armor over a dark green tunic, coral trim, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_archer6",
@@ -863,7 +933,8 @@
    "retry": 1,
    "note": "흑요석 판금(archer 6단계). 기본 archer 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "archer 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light dark obsidian scale armor over a black tunic, faint violet glints, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to light dark obsidian scale armor over a black tunic, faint violet glints, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_mage5",
@@ -874,7 +945,8 @@
    "retry": 1,
    "note": "조류 판금(mage 5단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "mage 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep teal robe with flowing wave-pattern silver embroidery and pearl clasps, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a deep teal robe with flowing wave-pattern silver embroidery and pearl clasps, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_mage6",
@@ -885,7 +957,8 @@
    "retry": 1,
    "note": "흑요석 판금(mage 6단계). 기본 mage 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "mage 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a black-purple robe with glossy obsidian shoulder pieces and faint violet runes, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to a black-purple robe with glossy obsidian shoulder pieces and faint violet runes, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_lord5",
@@ -896,7 +969,8 @@
    "retry": 1,
    "note": "조류 판금(lord 5단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to teal sea-steel royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   },
   {
    "id": "arm_lord6",
@@ -907,7 +981,8 @@
    "retry": 1,
    "note": "흑요석 판금(lord 6단계). 기본 lord 모델이 3단계 모습. 컨셉은 기본 컨셉을 kontext 로 고친 뒤 3D 변환",
    "ref": "lord 컨셉",
-   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render"
+   "edit": "Keep the exact same pose, body proportions, framing, camera angle, face, hair and weapon. Change only the armor and clothing to dark obsidian royal plate armor with gold trim and a crimson tabard, keep the thin golden circlet, no cape. plain light grey background, even soft lighting, game asset render",
+   "by": "code"
   }
  ],
  "kontext": {

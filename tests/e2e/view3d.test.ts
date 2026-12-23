@@ -21,10 +21,11 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
     for (let i = 0; i < 20; i++) { S.update(.05); scene.update(.05); }
     S.loots.push({ x: P.x + 3, y: P.y, id: 'sword', g: 3, t: 0, uid: 999999 });   // 게임 진행(자동 줍기)과 떼어 3D 만 돌림
     for (let i = 0; i < 3; i++) scene.update(.05);
-    return { fx: S.fx.length, bl: !!scene.me.bl, blv: !!scene.me.bl?.visible, xr: scene.me.xr?.length ?? 0, xrv: !!scene.me.xr?.[0]?.visible, loot: scene.lu.has(999999), wk: scene.me.wk, mk: scene.me.mk?.contact };
+    return { fx: S.fx.length, bl: !!scene.me.bl, blv: !!scene.me.bl?.visible, xr: scene.me.xr?.length ?? 0, xrv: !!scene.me.xr?.[0]?.visible, loot: scene.lu.has(999999), wk: scene.me.wk, mk: scene.me.mk?.contact, id: scene.heroId, sh: !!scene.me.o.getObjectByName('shield')?.visible };
   });
   assert.equal(r.fx, 0, '효과 대기열을 비움');
   assert.ok(r.bl && r.blv, '+9 무기 강화 빛');
+  assert.equal(r.id, 'knight2', '기본 주인공은 코드 기사'); assert.ok(r.sh, '장검이면 방패가 보임');
   assert.ok(r.xr > 0 && r.xrv, '주인공 가림 실루엣');
   assert.ok(r.loot, '바닥 전리품 그림');
   assert.equal(r.wk, 'sword', '장검 새 동작·칼 길이'); assert.equal(r.mk, .43, '고른 장검 칼질 닿는 순간');

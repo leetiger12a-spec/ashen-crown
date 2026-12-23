@@ -63,10 +63,12 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 66;
+const V3D = 67;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
+/** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
+const HERO = 'knight2';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
-const HERO_PEEK = ((h: string | null) => h && (h in RIGGED || h === 'knight2') ? h : null)(new URLSearchParams(location.search).get('hero'));
+const HERO_PEEK = ((h: string | null) => h && (h in RIGGED || h === 'knight' || h === HERO) ? h : null)(new URLSearchParams(location.search).get('hero'));
 
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'hit' | 'die' | 'cast' | 'roar';
 interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationClip> }
@@ -152,7 +154,7 @@ export class Scene3D {
     await this.got.get(my); goStill();
     loadMx('lab/3d/motion/clips/').then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
     skinFix('dknight', d.scene); this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
-    this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.hero = true;
+    this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.heroModel(); this.hero = true;
     this.npc = this.make(this.KN, 1, 0xd9b26a, 'npc'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     this.folkUp();
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
@@ -271,7 +273,7 @@ export class Scene3D {
     m.renderOrder = 1; Object.assign(m.material as THREE.Material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
   }
   private heroModel() {
-    const want = HERO_PEEK ?? modelOf(P.cls, 'knight'); if (want === this.heroId) return;
+    const want = HERO_PEEK ?? modelOf(P.cls, HERO); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
     const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = want === 'knight2' ? this.skin2(this.me) : heroTint(this.me.o); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;

@@ -31,7 +31,7 @@ L = json.load(open('convert-list.json'))['items']; S = json.load(open('status.js
 M = [json.loads(l) for l in open('work/.manifest.jsonl') if l.strip()]
 out = []
 for e in sorted(L, key=lambda e: e.get('prio', 9)):
-    if e.get('base') or e.get('rig') == 'proc' or e.get('done'): continue   # 색만 바꾸기·코드 그림·완료는 변환 없음
+    if e.get('base') or e.get('rig') == 'proc' or e.get('done') or e.get('by') == 'code': continue   # 색만 바꾸기·코드 그림·완료·코드 제작(by=code)은 변환 없음
     i = e['id']; tries = [m for m in M if m['id'] == i]; st = S.get(i, {})
     if st.get('state') == 'ok': continue
     oks = [m for m in tries if m['status'] == 'ok']
