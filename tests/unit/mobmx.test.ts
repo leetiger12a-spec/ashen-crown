@@ -10,9 +10,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MD } from '../../src/data/defs.ts';
 import { BOSS } from '../../src/data/balance.ts';
-import { MOB_SETS, MOB_MX, MOB_LOOK, MOB_MX_FILES, mobSetOf, strideOf, dieOf, RUN_AT, DIE_HIT, BOSS_ROAR, roarRate, type MobAct } from '../../src/render3d/mob3d.ts';
+import { MOB_SETS, MOB_MX_FILES, strideOf, dieOf, RUN_AT, DIE_HIT, BOSS_ROAR, roarRate, type MobAct } from '../../src/render3d/mob3d.ts';
 import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
 import * as mobPet from '../../src/render3d/mob3d.ts';
+import { mobModel, CODED } from '../../src/render3d/models3d.ts';
+import { dknightBase } from '../../src/render3d/dknight3d.ts';
 import { upright } from '../../src/render3d/upright.ts';
 
 (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
@@ -30,13 +32,8 @@ test('동작 묶음 파일이 모두 있고 표지가 맞음', () => {
   }
 });
 
-test('사람 모양 몬스터는 모두 동작 묶음, 젤리·들쥐·늑대는 예전 동작', () => {
-  for (const k of Object.keys(MOB_MX)) assert.ok(MD[k], `${k} 없는 몬스터`);
-  for (const k of Object.keys(MD)) {
-    const s = mobSetOf(k, MD[k]), L = MOB_LOOK[k] ?? (MD[k].sh ? MOB_LOOK[MD[k].sh!] : undefined);
-    if (['jelly', 'rat', 'wolf'].includes(MD[k].sh ?? k)) assert.equal(s, undefined, k); else assert.ok(s, `${k} 동작 묶음 없음`);
-    if (s === '1h') assert.equal(L?.w, 'sword', `${k}: 장검 묶음은 장검 든 종만`);
-  }
+test('모든 몬스터가 코드 몸과 그 동작을 가짐: 대역으로 남는 종 없음(v81)', () => {
+  for (const [k, d] of Object.entries(MD)) { const id = mobModel(k, d, '없음'); assert.ok(id in CODED, `${k} → ${id}`); const c = CODED[id as keyof typeof CODED]; assert.ok(c === 'own' || c in MOB_SETS, `${id} 동작 ${c}`); }
 });
 
 test('걷기·달리기: 실제 속도에 발을 맞추고 빠르면 달리기', () => {
@@ -54,12 +51,13 @@ test('쓰러짐: 넘어지기 시작부터 재생해 바닥에 닿는 순간이 
   }
 });
 
-async function load(f: string) {   // 그림 뺀 glTF(노드에는 이미지 디코더가 없음)
+const load = async (f: string) => (await gltf(f)).scene;
+async function gltf(f: string) {   // 그림 뺀 glTF(노드에는 이미지 디코더가 없음)
   const b = readFileSync(f), l = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + l).toString()), bin = b.subarray(20 + l + 8);
   delete j.images; delete j.textures; delete j.samplers; delete j.extensionsUsed; delete j.extensionsRequired;
   for (const m of j.materials || []) { const p = m.pbrMetallicRoughness || {}; delete p.baseColorTexture; delete p.metallicRoughnessTexture; delete m.normalTexture; delete m.emissiveTexture; delete m.occlusionTexture; }
   j.buffers = [{ byteLength: bin.length, uri: 'data:application/octet-stream;base64,' + bin.toString('base64') }];
-  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene); return g.scene;
+  const g = await new GLTFLoader().parseAsync(JSON.stringify(j), ''); upright(g.scene); return g;
 }
 /** 엉덩이→머리 방향의 기울기(도)와 엉덩이 높이(키 비율) */
 function pose(o: THREE.Object3D, H: number) {
@@ -69,7 +67,7 @@ function pose(o: THREE.Object3D, H: number) {
 }
 
 test('흑기사 뼈로 옮긴 동작이 기사와 같은 자세(꼬임·NaN 없음), 쓰러짐 끝은 낮게', async () => {
-  const KN = await load('public/lab/3d/knight_lo.glb'), DK = await load('public/lab/3d/dknight_lo.glb');
+  const KN = await load('public/lab/3d/knight_lo.glb'), DK = dknightBase();
   assert.ok(DK.getObjectByName('handR'), '흑기사 뼈 이름이 기사와 같음');
   const height = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y;
   const Hk = height(KN), Hd = height(DK);
@@ -88,6 +86,15 @@ test('흑기사 뼈로 옮긴 동작이 기사와 같은 자세(꼬임·NaN 없�
     if (k === 'die') assert.ok(last.tilt > 50 || last.hy < .3, `${s} 쓰러짐 끝 눕기(${last.tilt.toFixed(0)}°, ${last.hy.toFixed(2)})`);
     else if (k === 'idle') assert.ok(last.tilt < 50, `${s} 대기 서 있음 ${last.tilt.toFixed(0)}°`);
   }
+});
+
+test('rig.glb(v81): 기사 GLB 에서 몸만 뺀 것 — 뼈 자리·동작 값이 같고 작음', async () => {
+  const [a, b] = await Promise.all(['knight_lo', 'rig'].map(n => gltf(`public/lab/3d/${n}.glb`)));
+  assert.ok(readFileSync('public/lab/3d/rig.glb').length < 100e3); b.scene.traverse(o => assert.ok(!(o as THREE.Mesh).isMesh));
+  a.scene.updateMatrixWorld(true); b.scene.updateMatrixWorld(true); let n = 0;
+  a.scene.traverse(o => { if (!(o as THREE.Bone).isBone) return; const q = b.scene.getObjectByName(o.name)!; n++; q.matrixWorld.elements.forEach((v, i) => assert.ok(Math.abs(v - o.matrixWorld.elements[i]) < 1e-6, o.name)); });
+  assert.ok(n >= 15); assert.deepEqual(b.animations.map(c => c.name), a.animations.map(c => c.name));
+  a.animations.forEach((c, i) => c.tracks.forEach((t, k) => { const u = b.animations[i].tracks[k]; assert.equal(u.name, t.name); assert.deepEqual(u.times, t.times); assert.deepEqual(u.values, t.values); }));
 });
 
 test('보스 첫 포효(v31): 보스마다 동작이 있고 멈춤 시간 안에 끝나며, 게임은 한 생애 한 번 제자리', () => {

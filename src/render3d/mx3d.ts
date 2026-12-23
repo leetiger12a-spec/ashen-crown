@@ -203,12 +203,13 @@ const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null;
 export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /** 쥔 칼날 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
 export const BLADE_STEEL = 0xd0d4dc, WEP_MIX = { blade: .6 };
+/** 쉴 때 손→칼끝 방향(변환 기사 knight_lo 에서 잰 값). src 가 몸 없는 뼈대(rig.glb)일 때 씀 */
+export const REST_TIP: [number, number, number] = [-.426027, -.584489, -.69056];
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
 export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind, art?: { mesh: (L: number, w: number) => THREE.Mesh; palm: number }) {
   src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
-  const k = bigSkin(src)!, hk = src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3());
-  const d = k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(hk).normalize();
+  const k = bigSkin(src), d = k ? k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())).normalize() : new THREE.Vector3(...REST_TIP);
   const hb = dst.getObjectByName(SAN('hand.R'))!, s = hb.getWorldScale(new THREE.Vector3()).x || 1;
   const l = d.applyQuaternion(hb.getWorldQuaternion(new THREE.Quaternion()).invert()), H = new THREE.Box3().setFromObject(dst).getSize(new THREE.Vector3()).y;
   const L = BLADE[kind] * H, w = WIDTH[kind];
