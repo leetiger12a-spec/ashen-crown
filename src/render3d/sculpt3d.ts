@@ -47,9 +47,9 @@ export class Sculpt {
   }
   /** 밖(p)에서 d 쪽으로 나아가다 살갗에 닿는 자리(비늘·사마귀·가시를 붙일 곳) */
   hit(p: P3, d: P3, e = 0) { const L: Act = this.L.map(q => ({ q, s: q.s })), o = p.clone(), v = d.clone().normalize(); for (let i = 0; i < 60; i++) { const f = field(L, o.x, o.y, o.z); if (f < .0006) break; o.addScaledVector(v, Math.min(.05, f * .85)); } return o.addScaledVector(v, -e); }
-  /** 살갗 뜨기. h 칸 크기(m), box 범위, skip 촘촘히 따로 뜨는 상자들(한 칸씩 겹침) */
-  mesh(h: number, box: THREE.Box3, m: Mt, paint?: (p: P3, n: P3) => Paint, skip: THREE.Box3[] = []) {
-    const B = 8, nx = Math.ceil((box.max.x - box.min.x) / h / B) * B, ny = Math.ceil((box.max.y - box.min.y) / h / B) * B, nz = Math.ceil((box.max.z - box.min.z) / h / B) * B, X = nx + 1, Y = ny + 1, o = box.min, F = new Float32Array(X * Y * (nz + 1)).fill(1), id = (i: number, j: number, k: number) => i + X * (j + Y * k), half = B * h * .5, diag = half * Math.sqrt(3), c = new THREE.Vector3(), live: [number, number, number, Act][] = [], sk = skip.map(b => b.clone().expandByScalar(-1.2 * h));
+  /** 살갗 뜨기. h 칸 크기(m), box 범위, skip 촘촘히 따로 뜨는 상자들(lap 칸씩 겹침) */
+  mesh(h: number, box: THREE.Box3, m: Mt, paint?: (p: P3, n: P3) => Paint, skip: THREE.Box3[] = [], lap = 1.2) {
+    const B = 8, nx = Math.ceil((box.max.x - box.min.x) / h / B) * B, ny = Math.ceil((box.max.y - box.min.y) / h / B) * B, nz = Math.ceil((box.max.z - box.min.z) / h / B) * B, X = nx + 1, Y = ny + 1, o = box.min, F = new Float32Array(X * Y * (nz + 1)).fill(1), id = (i: number, j: number, k: number) => i + X * (j + Y * k), half = B * h * .5, diag = half * Math.sqrt(3), c = new THREE.Vector3(), live: [number, number, number, Act][] = [], sk = skip.map(b => b.clone().expandByScalar(-lap * h));
     for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) for (let bi = 0; bi < nx; bi += B) {
       c.set(o.x + bi * h + half, o.y + bj * h + half, o.z + bk * h + half); if (sk.some(b => b.min.x < c.x - half && b.max.x > c.x + half && b.min.y < c.y - half && b.max.y > c.y + half && b.min.z < c.z - half && b.max.z > c.z + half)) continue;
       const L = this.near(c, diag * 1.15 + .012), v = L.length ? field(L, c.x, c.y, c.z) : 1, far = v > diag * 1.7 + .02 || v < -diag * 1.7 - .05;
