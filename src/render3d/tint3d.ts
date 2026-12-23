@@ -10,7 +10,7 @@ export const WEP_TINT = { k: .6, minSat: .35, gain: 2.6 };
  *  하늘빛(반구광)을 못 받아 얼굴이 어둡게 묻혔음(2026-12-12 사용자 "확대하면 얼굴이 안 나온다") */
 export const HEAD_METAL_CUT = .9;
 
-export interface HeroTint { arm: { value: THREE.Color }; armK: { value: number }; wep: { value: THREE.Color }; wepK: { value: number } }
+export interface HeroTint { arm: { value: THREE.Color }; armK: { value: number }; wep: { value: THREE.Color }; wepK: { value: number }; main: { value: THREE.Color }; mainK: { value: number } }
 
 /** 색(#rrggbb)의 채도(0~1, sRGB 값 기준) */
 export function satOf(hex: string): number {
@@ -25,13 +25,13 @@ export function tintVals(armCol?: string, wepCol?: string) {
 /** 주인공 재질에 장비 색 섞기를 붙임. 모든 재질이 같은 값(uniform)을 씀 */
 /** headCut: 머리 금속성 빼기(주인공만, 몬스터 대역은 투구라 그대로) */
 export function heroTint(o: THREE.Object3D, headCut = true): HeroTint {
-  const U: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 } };
+  const U: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 }, main: { value: new THREE.Color(1, 1, 1) }, mainK: { value: 0 } };
   o.traverse(n => {
     const m = n as THREE.SkinnedMesh; if (!m.isMesh || m.userData.xr) return;
     const bi = (k: string) => m.isSkinnedMesh ? m.skeleton.bones.findIndex(b => b.name.replace(/[._]/g, '') === k) : -1, hand = bi('handR'), head = headCut ? bi('head') : -1;
     const mt = m.material as THREE.MeshStandardMaterial; if (!mt.isMeshStandardMaterial) return;   // 강화 빛(가산 원통)은 빼고
     mt.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uArm: U.arm, uArmK: U.armK, uWep: U.wep, uWepK: U.wepK, uHand: { value: hand }, uHead: { value: head } });
+      Object.assign(sh.uniforms, { uArm: U.arm, uArmK: U.armK, uWep: U.wep, uWepK: U.wepK, uMain: U.main, uMainK: U.mainK, uHand: { value: hand }, uHead: { value: head } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uHand; uniform float uHead;\nvarying float vBlade; varying float vHead;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
   vBlade = 0.0; vHead = 0.0;
@@ -43,10 +43,14 @@ export function heroTint(o: THREE.Object3D, headCut = true): HeroTint {
     vBlade = uHand >= 0.0 && abs(j - uHand) < 0.5 ? 1.0 : 0.0;
     vHead = uHead >= 0.0 && abs(j - uHead) < 0.5 ? 1.0 : 0.0; }
   #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uArm; uniform float uArmK; uniform vec3 uWep; uniform float uWepK;\nvarying float vBlade; varying float vHead;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uArm; uniform float uArmK; uniform vec3 uWep; uniform float uWepK; uniform vec3 uMain; uniform float uMainK;\nvarying float vBlade; varying float vHead;')
         .replace('#include <map_fragment>', `#include <map_fragment>
   { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn) / max(mx, 1e-3), lum = dot(c, vec3(.299, .587, .114));
+    // 엘프·마법사 옷감(v87): 초록·청록·보라 천(붉은 기가 가장 약한 곳 = 살·머리·가죽 아님)과 어두운 천은 겉감 색, 밝은 천은 안감 색
+    float cl = max(smoothstep(.10, .28, (max(c.g, c.b) - c.r) / max(mx, 1e-3)), (1.0 - smoothstep(.02, .07, lum)) * (1.0 - smoothstep(.3, .5, sat))) * uMainK * (1.0 - vBlade) * (1.0 - .7 * vHead);
+    vec3 dyed = uMain * clamp(lum * 9.0 + .12, 0.0, 1.25);
     c = mix(c, min(uArm * lum * ${ARM_TINT.gain.toFixed(2)}, vec3(1.0)), uArmK * (1.0 - smoothstep(${ARM_TINT.s0.toFixed(2)}, ${ARM_TINT.s1.toFixed(2)}, sat)) * (1.0 - vBlade));
+    c = mix(c, dyed, cl);
     c = mix(c, min(uWep * lum * ${WEP_TINT.gain.toFixed(2)}, vec3(1.0)), uWepK * vBlade);
     diffuseColor.rgb = c; }`)
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
