@@ -20,7 +20,7 @@ export function dressStick(k: G, [c, me, ro, kd]: SM): G {
 /** 무기 색을 보석 색으로: 밝은 파스텔이 빛나면 하얗게 날아가서 진하게 */
 export function gemTone(c: THREE.Color) { const m = Math.max(c.r, c.g, c.b, 1e-3); return c.setRGB(...([c.r, c.g, c.b].map(v => (v / m) ** 2.6 * m * .8) as V3)); }
 /** 조각 모으개: t 는 쇠·나무 장식, g 는 빛나는 조각 */
-class Kit {
+export class Kit {
   t: G[] = []; g: G[] = []; k: number;   // k: 굵기 배율(활 장식은 멀리서도 보이게 굵게)
   constructor(k = 1) { this.k = k; }
   private put(k: G, lit: boolean) { (lit ? this.g : this.t).push(k.index ? k.toNonIndexed() : k); }
