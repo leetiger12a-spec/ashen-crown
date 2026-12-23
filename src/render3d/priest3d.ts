@@ -2,6 +2,7 @@
 // 뼈대는 코드 기사와 같아(KBONES) 마법 동작(mob3d MOB_SETS.mag)을 옮겨 입힘. 사제 몸을 빌려 쓰는 종(defs sh:'priest')은 로브·띠·빛 색만 바꿈.
 import * as THREE from 'three';
 import { chain, NOISE, BUMP } from './see3d.ts';
+import { PI, T2, hash, pleats, weld } from './cloth3d.ts';
 import { arm } from './anat3d.ts';
 import { flesh } from './flesh3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';
@@ -19,13 +20,10 @@ export function glove(F: Forge, k: number, m: Mt) {
   F.tube([ha.clone().add(V(-k * .02, 0, .012)).addScaledVector(d, .02), ha.clone().add(V(-k * .043, 0, .034)).addScaledVector(d, .055), ha.clone().add(V(-k * .042, 0, .052)).addScaledVector(d, .085)], u => .0115 * (1 - .4 * u * u), m, hw, 4, 5);
 }
 const HAND: Mt = [0x9a8878, 0, .62, 3], NAIL: Mt = [0x3a3028, 0, .4, 4], PAGE: Mt = [0xb8a888, 0, .9, 3];
-const PI = Math.PI, T2 = PI * 2, fr = (x: number) => x - Math.floor(x), hash = (i: number) => fr(Math.sin(i * 127.1 + 3.7) * 43758.5), wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** 천 주름: 한 가닥씩 자리·폭·시작 높이가 다르고, 골은 좁고 등은 둥긂. 0(골)~1(등) */
-const pleats = (n: number, seed: number, wf = 1) => { const L = Array.from({ length: n }, (_, i) => ({ a: (i + .5 + (hash(i + seed) - .5) * .7) / n * T2 - PI, w: T2 / n * (.42 + .3 * hash(i * 3.1 + seed)) * wf, h: .55 + .45 * hash(i * 7.7 + seed), v: .3 * hash(i * 5.3 + seed), d: (hash(i * 9.1 + seed) - .5) * .5 })); return (a: number, v: number) => { let m = 0; for (const f of L) { const x = Math.abs(wrapA(a - f.a - f.d * v)) / f.w; if (x < 1) m = Math.max(m, Math.cos(x * PI / 2) ** .8 * f.h * sm(f.v - .02, f.v + .3, v + .001)); } return m; }; };
 /** 사제 몸: 깊은 주름의 로브와 뒤 망토, 어깨 덧옷, 조각한 가면, 앙상한 손, 높은 관과 해살 고리. 구워 둠(flesh3d) */
 export function carvePriest(lite: boolean) {
   const F = new Forge(lite ? .42 : .68), H: W = [['head', 1]], CH: W = [['chest', 1]], HC: W = p => { const t = sm(1.70, 1.84, p.y); return [['head', t], ['chest', 1 - t]]; }, D = lite ? .8 : .97;
-  const G = (f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o);
+  const G = (f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o); weld(F.L.at(-1)!); };
   // ── 가면: 눈구멍·콧날·광대·다문 입술을 깎음
   const S = new Sculpt(); S.add([0, 1.9, -.004], [.086, .122, .096], .03, H); S.add([0, 1.8, .045], [.042, .034, .044], .03, H); S.rod([V(0, 1.945, .092), V(0, 1.905, .104), V(0, 1.872, .118)], u => .0085 + .004 * u, .014, H, 6); S.add([0, 1.868, .116], [.0125, .009, .011], .008, H); S.add([0, 1.99, .06], [.06, .035, .035], .03, H);
   for (const k of [1, -1]) { S.rod([V(k * .012, 1.936, .098), V(k * .04, 1.944, .09), V(k * .072, 1.928, .058)], u => .0085 - .002 * u, .012, H, 7); S.cut([k * .0375, 1.913, .098], [.0225, .0115, .02], .012, [0, k * .3, k * -.1]); S.add([k * .052, 1.874, .062], [.022, .017, .02], .02, H); S.add([k * .0125, 1.869, .108], [.0065, .006, .008], .005, H); S.groove([V(k * .018, 1.872, .108), V(k * .032, 1.845, .092), V(k * .03, 1.815, .082)], () => .0022, .01, 6); }
