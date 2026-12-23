@@ -6,12 +6,15 @@ import { SBONES, scorpBase, scorpClips, scorpGeoOf } from '../../src/render3d/sc
 import { plant } from '../../src/render3d/golem3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
+import { readFileSync } from 'node:fs';
+import { fleshPut } from '../../src/render3d/flesh3d.ts';
+for (const l of [true, false]) fleshPut('scorp', l, readFileSync(`src/assets/flesh/scorp_${l ? 'l' : 'h'}.bin`));   // 구워 둔 전갈
 
 test('3D v91 새·박쥐·전갈: 이름에 맞는 몸, 값 유한, 뼈 무게 합 1, 면 수 상한', () => {
   assert.deepEqual(['skyhk', 'isleh', 'ashcr', 'ashwg', 'lightb', 'obsid'].map(k => [mobModel(k, MD[k], '대역'), wildOf(k).geo]), [['bird', 0], ['bird', 1], ['bird', 2], ['bat', 0], ['bat', 1], ['scorp', 0]]);
   for (const k of Object.keys(MD)) if (/새$|매$|까마귀$|박쥐$|전갈$/.test(MD[k].n)) assert.ok(['bird', 'bat', 'scorp'].includes(mobModel(k, MD[k], '대역')), `${MD[k].n} 의 몸이 ${mobModel(k, MD[k], '대역')}`);
   for (const lite of [true, false]) for (const [g, n] of [...[0, 1, 2].map(i => [birdGeoOf(i, lite), BBONES.length] as const), ...[0, 1].map(i => [batGeoOf(i, lite), VBONES.length] as const), [scorpGeoOf(lite), SBONES.length] as const]) {
-    const w = g.attributes.skinWeight, I = g.attributes.skinIndex.array; assert.ok(g.index!.count / 3 < (lite ? 17000 : 35000), `면 ${g.index!.count / 3}`); assert.ok((I as Uint16Array).every(i => i < n), '없는 뼈');
+    const w = g.attributes.skinWeight, I = g.attributes.skinIndex.array; assert.ok(g.index!.count / 3 < (n === SBONES.length ? lite ? 32000 : 120000 : lite ? 17000 : 35000), `면 ${g.index!.count / 3}`); assert.ok((I as Uint16Array).every(i => i < n), '없는 뼈');
     for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .02, `무게 ${i}`);
   }
 });
