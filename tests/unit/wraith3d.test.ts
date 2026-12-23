@@ -4,6 +4,7 @@ import { KBONES } from '../../src/render3d/knight3d.ts';
 import { wraithBase, wraithGeo, wraithOf } from '../../src/render3d/wraith3d.ts';
 import { dknightBase, dknightGeoOf, dknightGeo, dkOf } from '../../src/render3d/dknight3d.ts';
 import { ORNS, queenBase, queenGeoOf, queenOf } from '../../src/render3d/queen3d.ts';
+import { BBONES, bogGeoOf, drownGeo, ghoulBase, hideOf, leechBase } from '../../src/render3d/bog3d.ts';
 import { LICH_ORNS, lichBase, lichGeoOf, lichOf } from '../../src/render3d/lich3d.ts';
 import { IBONES, impBase, impGeo, impOf } from '../../src/render3d/imp3d.ts';
 import { priestBase, priestGeo, priestOf } from '../../src/render3d/priest3d.ts';
@@ -19,7 +20,7 @@ test('코드 망령: 흑기사(11,792면)보다 가볍고, 값과 정점 묶음�
 });
 test('망령 몸을 쓰는 종: sh 로 빌린 종 모두, 종마다 빛깔이 다름', () => {
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'wraith').map(x => x[0]);
-  assert.equal(CODED.wraith, 'mag'); assert.equal(L.length, Object.entries(MD).filter(([k, d]) => (k === 'wraith' || d.sh === 'wraith') && !(k in RIGGED)).length); assert.ok(L.length >= 18, String(L.length));
+  assert.equal(CODED.wraith, 'mag'); assert.equal(L.length, Object.entries(MD).filter(([k, d]) => (k === 'wraith' || d.sh === 'wraith' || k === 'pilgr' || k === 'mirage') && !(k in RIGGED)).length); assert.ok(L.length >= 18, String(L.length));
   assert.equal(new Set(L.map(k => JSON.stringify(wraithOf(k, MD[k])))).size, L.length);
 });
 test('코드 사제: 흑기사보다 가볍고, 값과 묶음이 맞고, 몸을 쓰는 종마다 빛깔이 다름', () => {
@@ -58,4 +59,10 @@ test('코드 리치: 8종 모두 빛깔과 등 장식이 다르고, 장식을 �
   assert.equal(new Set(L.map(k => lichOf(k, MD[k]).orn)).size, LICH_ORNS); assert.equal(new Set(L.map(k => JSON.stringify(lichOf(k, MD[k])))).size, 8);
   for (let o = 0; o < LICH_ORNS; o++) { const g = lichGeoOf(o), w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 32000, `장식 ${o} 면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), `${o} ${k}`); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `장식 ${o} 정점 ${i} 묶음 합`); }
   const o = lichBase(); for (const [k] of KBONES) assert.ok(o.getObjectByName(k), k);
+});
+test('코드 늪·무덤 짐승: 종마다 맞는 몸을 쓰고 뼈 묶음이 온전함', () => {
+  const id = (k: string) => mobModel(k, MD[k], 'dknight'); assert.deepEqual(['ghoul', 'leech', 'scale', 'crystal', 'drown', 'pilgr', 'mirage'].map(id), ['ghoul', 'leech', 'leech', 'leech', 'drown', 'wraith', 'wraith']);
+  assert.deepEqual(['ghoul', 'leech', 'scale', 'crystal'].map(k => hideOf(k, MD[k]).geo), [0, 1, 2, 3]);
+  for (const g of [0, 1, 2, 3].map(bogGeoOf).concat(drownGeo())) { const w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 12000, `면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`); }
+  for (const o of [ghoulBase(), leechBase()]) for (const [k] of BBONES) assert.ok(o.getObjectByName(k), k);
 });

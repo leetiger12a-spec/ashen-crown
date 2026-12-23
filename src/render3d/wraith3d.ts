@@ -51,7 +51,7 @@ export const wraithBase = () => rigOf(wraithGeo(), 'wraith');
 /** 종마다 천 색과 넋불 색 */
 export interface WraithSkin { cloth: number; glow: number }
 const SKIN: Record<string, Partial<WraithSkin>> = {
-  wraith: { cloth: 0x232838, glow: 0x7fa0ff }, frost: { cloth: 0x2c4454, glow: 0x7fe4ff }, vwraith: { cloth: 0x2a1c3c, glow: 0xb060ff }, cinder: { cloth: 0x2c1812, glow: 0xff6a20 }, saltw: { cloth: 0x8a8c8c, glow: 0xd8f0ff }, emberw: { cloth: 0x3a2214, glow: 0xffa030 },
+  pilgr: { cloth: 0x74584c, glow: 0xff7040 }, mirage: { cloth: 0x94784c, glow: 0xfff0b0 }, wraith: { cloth: 0x232838, glow: 0x7fa0ff }, frost: { cloth: 0x2c4454, glow: 0x7fe4ff }, vwraith: { cloth: 0x2a1c3c, glow: 0xb060ff }, cinder: { cloth: 0x2c1812, glow: 0xff6a20 }, saltw: { cloth: 0x8a8c8c, glow: 0xd8f0ff }, emberw: { cloth: 0x3a2214, glow: 0xffa030 },
   dawnw: { cloth: 0x6a5234, glow: 0xffd890 }, sunw: { cloth: 0x7a6428, glow: 0xffe050 }, mistw: { cloth: 0x59636c, glow: 0xb8d0e8 }, ringw: { cloth: 0x3c4a68, glow: 0xa8c8ff }, driftw: { cloth: 0x2c4c44, glow: 0x80ffd0 }, crownw: { cloth: 0x3a3428, glow: 0xffc860 },
   rootw: { cloth: 0x2e2a1a, glow: 0x9ee060 }, thornw: { cloth: 0x1e3020, glow: 0xff5a70 }, galew: { cloth: 0x34444e, glow: 0x90e0e8 }, squallw: { cloth: 0x222c3c, glow: 0x5a8ae0 }, thunsh: { cloth: 0x26223a, glow: 0xe0d0ff }, clrsh: { cloth: 0x3c6078, glow: 0x90d8ff },
 };
