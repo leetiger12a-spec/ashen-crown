@@ -20,7 +20,7 @@ export class Glow3D {
     for (const [k, l] of groups([...props, ...deco])) {
       const u = { uK: k.endsWith('n') ? this.night : { value: 1 }, uT: this.t }, opt = { uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
       const p: number[] = [], q: number[] = [], c: number[] = [], ix: number[] = [], col = new THREE.Color();
-      for (const s of l) { const b = p.length / 3, r = s.r * .55; col.setHex(s.c); if (s.flick) col.lerp(WARM, .55); col.multiplyScalar((s.flick ? .085 : .14) * s.a);   // 불꽃 색 그대로면 어두운 바닥에서 새빨갛게 보임
+      for (const s of l) { const b = p.length / 3, r = s.r * .55; col.setHex(s.c); if (s.flick && (s.c & 255) < 0x98) col.lerp(WARM, .55); col.multiplyScalar((s.flick ? .085 : .14) * s.a);   // 불꽃 색 그대로면 어두운 바닥에서 새빨갛게 보임
         for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { p.push(s.x + i * r, .035, s.y + j * r); q.push(i, j); c.push(col.r, col.g, col.b); } ix.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(q, 2)); g.setAttribute('aC', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix);
       const pool = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...opt, vertexShader: 'attribute vec2 aP; attribute vec3 aC; varying vec2 vP; varying vec3 vC; void main() { vP = aP; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',

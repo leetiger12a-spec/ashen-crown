@@ -22,7 +22,8 @@ export class Weather3D {
     p[j] = x; p[j + 1] = y; p[j + 2] = z; p[j + 3] = x - .06; p[j + 4] = y - .55; p[j + 5] = z - .03;
   }
   /** cx·cz: 주인공 위치(m), w: 지금 날씨 */
-  update(dt: number, cx: number, cz: number, w: Weather) {
+  update(dt: number, cx: number, cz: number, w: Weather, roof = false) {
+    if (roof) this.ra = this.fa = 0;
     const rt = w === 'rain' ? .45 : 0, ft = w === 'snow' ? .85 : w === 'ash' ? .6 : 0;
     this.ra += Math.sign(rt - this.ra) * Math.min(Math.abs(rt - this.ra), dt * .4); this.fa += Math.sign(ft - this.fa) * Math.min(Math.abs(ft - this.fa), dt * .4);
     if (w === 'snow' || w === 'ash') this.fk = w;
