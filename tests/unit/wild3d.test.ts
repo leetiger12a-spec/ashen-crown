@@ -10,8 +10,8 @@ import { MD } from '../../src/data/defs.ts';
 test('3D v91 새·박쥐·전갈: 이름에 맞는 몸, 값 유한, 뼈 무게 합 1, 면 수 상한', () => {
   assert.deepEqual(['skyhk', 'isleh', 'ashcr', 'ashwg', 'lightb', 'obsid'].map(k => [mobModel(k, MD[k], '대역'), wildOf(k).geo]), [['bird', 0], ['bird', 1], ['bird', 2], ['bat', 0], ['bat', 1], ['scorp', 0]]);
   for (const k of Object.keys(MD)) if (/새$|매$|까마귀$|박쥐$|전갈$/.test(MD[k].n)) assert.ok(['bird', 'bat', 'scorp'].includes(mobModel(k, MD[k], '대역')), `${MD[k].n} 의 몸이 ${mobModel(k, MD[k], '대역')}`);
-  for (const [g, n] of [...[0, 1, 2].map(i => [birdGeoOf(i), BBONES.length] as const), ...[0, 1].map(i => [batGeoOf(i), VBONES.length] as const), [scorpGeoOf(), SBONES.length] as const]) {
-    const w = g.attributes.skinWeight, I = g.attributes.skinIndex.array; assert.ok(g.index!.count / 3 < 14500, `면 ${g.index!.count / 3}`); assert.ok((I as Uint16Array).every(i => i < n), '없는 뼈');
+  for (const lite of [true, false]) for (const [g, n] of [...[0, 1, 2].map(i => [birdGeoOf(i, lite), BBONES.length] as const), ...[0, 1].map(i => [batGeoOf(i, lite), VBONES.length] as const), [scorpGeoOf(lite), SBONES.length] as const]) {
+    const w = g.attributes.skinWeight, I = g.attributes.skinIndex.array; assert.ok(g.index!.count / 3 < (lite ? 17000 : 35000), `면 ${g.index!.count / 3}`); assert.ok((I as Uint16Array).every(i => i < n), '없는 뼈');
     for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .02, `무게 ${i}`);
   }
 });

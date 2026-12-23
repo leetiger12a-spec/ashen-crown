@@ -115,7 +115,7 @@ export function retarget(c: THREE.AnimationClip, src: THREE.Object3D, dst: THREE
   const C: Record<string, THREE.Quaternion> = {}, par: Record<string, string | undefined> = {};
   for (const t of c.tracks) { const n = t.name.split('.')[0]; if (C[n]) continue; const a = W(src, n), b = W(dst, n); if (!a || !b) continue; C[n] = a.invert().multiply(b); par[n] = dst.getObjectByName(n)!.parent?.name; }
   const hy = (o: THREE.Object3D) => o.getObjectByName(SAN('hips'))!.getWorldPosition(new THREE.Vector3()).y, k = hy(dst) / Math.max(1e-3, hy(src));
-  const q = new THREE.Quaternion(), tr = c.tracks.map(t => {
+  const q = new THREE.Quaternion(), tr = c.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === `${SAN('hips')}.position` || !dst.getObjectByName(t.name.split('.')[0])).map(t => {   // 엉덩이 말고 다른 뼈의 자리·크기는 원래 뼈대 축의 값이라 옮기면 정강이가 머리 위로 솟음(v92)
     const n = t.name.split('.')[0], v = Float32Array.from(t.values);
     if (t.name.endsWith('.quaternion') && C[n]) { const cp = C[par[n] ?? ''] ? C[par[n]!].clone().invert() : new THREE.Quaternion(); for (let i = 0; i < v.length; i += 4) { q.fromArray(v, i); q.premultiply(cp).multiply(C[n]).toArray(v, i); } }
     else if (t.name.endsWith('.position')) for (let i = 0; i < v.length; i++) v[i] *= k;

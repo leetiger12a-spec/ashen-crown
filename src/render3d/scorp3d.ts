@@ -20,8 +20,8 @@ export const SBONES: Bn = [
   ...LR.flatMap(s => { const k = sg(s); return [['sa' + s, 'chest', k * .16, .38, .36], ['sb' + s, 'sa' + s, k * .48, .52, .52], ['sc' + s, 'sb' + s, k * .5, .46, .86], ['sd' + s, 'sc' + s, k * .47, .47, 1.08], ...LEG.flatMap((_, i) => { const q = legAt(k, i); return [['sl' + i + s, i < 2 ? 'chest' : 'hips', ...q.a.toArray()], ['sm' + i + s, 'sl' + i + s, ...q.kn.toArray()], ['sn' + i + s, 'sm' + i + s, ...q.an.toArray()]]; })] as Bn; }),
 ];
 SBONES.forEach((b, i) => { if (!BI.has(b[0])) BI.set(b[0], i); });
-function build() {
-  const F = new Forge(.68), one = (n: string): W => [[n, 1]], bw: W = p => { const c = sm(-.12, .06, p.z), h = 1 - sm(-.3, -.12, p.z); return [['chest', c], ['hips', h], ['spine', Math.max(0, 1 - c - h)]]; };
+function build(lite: boolean) {
+  const F = new Forge(lite ? .66 : 1), one = (n: string): W => [[n, 1]], bw: W = p => { const c = sm(-.12, .06, p.z), h = 1 - sm(-.3, -.12, p.z); return [['chest', c], ['hips', h], ['spine', Math.max(0, 1 - c - h)]]; };
   // 몸통: 머리가슴 방패(가운데 골, 앞이 파임)
   F.grid((u, v) => { const a = (u * 2 - 1) * 1.62, z = -.06 + .5 * v, w = .245 - .055 * v * v + .03 * S(v * PI), notch = .055 * bell(u, .5, .12) * sm(.7, 1, v); return V(S(a) * w, Y0 - .015 + Math.cos(a) * (.155 - .05 * v * v) * (1 - .14 * bell(a, 0, .16)) + .012 * bell(Math.abs(a), .55, .2), z - notch); }, 28, 16, false, CHIT, bw, { out: V(0, 1, 0), shade: (_u, v) => .7 + .3 * sm(0, .15, v) });
   F.grid((u, v) => { const a = (u * 2 - 1) * 1.62, r = 1 - v; return V(S(a) * .2 * r, Y0 - .02 + Math.cos(a) * .105 * r - .02 * v, .44 - .055 * bell(u, .5, .12) * r - .02 * v); }, 20, 4, false, CHIT, bw, { out: V(0, 0, 1) });
@@ -59,7 +59,7 @@ function build() {
   }
   return F.done();
 }
-let G: THREE.BufferGeometry | null = null; export const scorpGeoOf = (_n = 0) => G ??= build(), scorpBase = () => rigOf(scorpGeoOf(), 'scorp', SBONES);
+const G: THREE.BufferGeometry[] = []; export const scorpGeoOf = (lite = false) => G[lite ? 1 : 0] ??= build(lite), scorpBase = () => rigOf(scorpGeoOf(true), 'scorp', SBONES);
 const rx = (x: number, y = 0, z = 0): Pose[string] => ({ e: [x, y, z] });
 export function scorpClips(): Record<MobAct, THREE.AnimationClip> {
   /** 다리: 네 발씩 번갈아(좌1 우2 좌3 우4) 들어 앞으로 */
