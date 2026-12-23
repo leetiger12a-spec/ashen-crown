@@ -78,7 +78,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 87;
+const V3D = 88;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -405,7 +405,7 @@ export class Scene3D {
   /** 주인공에 새 동작·칼 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았으면 예전 그대로.
    *  기사: 몸에 붙은 칼 길이를 바꿈. 다른 직업 모델(궁수 등): 기사 동작을 뼈 비틀림 맞춰 옮기고(retarget), 든 것(활)을 접고 따로 만든 칼을 쥐여 줌 */
   /** 지금 입은 모습 사진(v86, 초상·가방): 주인공만 층 5 로 골라 화면 왼쪽 아래 구석에 한 번 그려 옮겨 담음(다음 칸이 바로 덮어씀). 낮빛으로, 해를 비스듬히 보게 */
-  shot(w: number, h: number, bust: boolean, turn = 0): string | null {
+  shot(w: number, h: number, bust: boolean, turn = 0, far = 1): string | null {
     const u = this.me, r = this.r; if (!u?.o || P.dead || this.dressing()) return null; const pr = r.getPixelRatio(), cv = r.domElement, k = Math.min(1.5, cv.width / pr / w, cv.height / pr / h), W = Math.floor(w * k), H = Math.floor(h * k); if (W < 40) return null;
     const o = u.o, sc = this.sc, L: THREE.Light[] = [], on: THREE.Object3D[] = [], back: (() => void)[] = []; sc.traverse(q => { if ((q as THREE.Light).isLight && !(q as THREE.PointLight).isPointLight) L.push(q as THREE.Light); });
     for (const q of L) { const i = q.intensity, c = q.color.clone(); back.push(() => { q.intensity = i; q.color.copy(c); }); q.layers.enable(5); }
@@ -414,7 +414,7 @@ export class Scene3D {
     for (const m of u.mats) { const e = m.emissive.getHex(); m.emissive.setHex(0); back.push(() => m.emissive.setHex(e)); }   // 맞는 순간의 붉은 번쩍임은 사진에 넣지 않음
     const ry = o.rotation.y, s = this.sun.position.clone().sub(this.sun.target.position), yaw = Math.atan2(s.x, s.z) - .55; o.rotation.y = yaw + turn; o.updateMatrixWorld(true);
     const box = new THREE.Box3(), v = new THREE.Vector3(), hd = o.getObjectByName('head') ?? o.getObjectByName('Head'), at = o.getWorldPosition(new THREE.Vector3()), tall = hd ? (hd.getWorldPosition(new THREE.Vector3()).y - at.y) * 1.14 : box.setFromObject(o).getSize(v).y, cam = new THREE.PerspectiveCamera(20, W / H, .1, 60); cam.layers.set(5);
-    const mid = bust && hd ? hd.getWorldPosition(new THREE.Vector3()).add(v.set(0, tall * .035, 0)) : at.clone().add(v.set(0, tall * (bust ? .86 : .5), 0)), d = (bust ? tall * .17 : tall * .62) / Math.tan(10 * Math.PI / 180), a = yaw + (bust ? .3 : .22);
+    const mid = bust && hd ? hd.getWorldPosition(new THREE.Vector3()).add(v.set(0, tall * .035, 0)) : at.clone().add(v.set(0, tall * (bust ? .86 : .5), 0)), d = (bust ? tall * .17 : tall * .62 * far) / Math.tan(10 * Math.PI / 180), a = yaw + (bust ? .3 : .22);
     cam.position.set(mid.x + Math.sin(a) * d, mid.y + d * .08, mid.z + Math.cos(a) * d); cam.lookAt(mid); cam.updateMatrixWorld(true);
     const bg = sc.background, fog = sc.fog as THREE.Fog, fn = fog.near, ff = fog.far, au = r.shadowMap.autoUpdate, cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), sz = r.getSize(new THREE.Vector2());
     sc.background = null; fog.near = 900; fog.far = 1000; r.shadowMap.autoUpdate = false; r.setClearColor(0x17131a, 1); r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); r.clear(); r.render(sc, cam);
