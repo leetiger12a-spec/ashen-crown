@@ -32,9 +32,10 @@ export function hallItems(): HallItem[] {
 }
 const uT = { value: 0 };
 /** 세간 재질: 정점 종류로 돌·나무·쇠·천·가죽·빛·불꽃을 한 번에. 자리 색(instanceColor)은 천·빛에만 */
-export function hallSkin() {
+/** tint: 몸 전체를 묶음 색으로 물들임(야외 바위) */
+export function hallSkin(tint = false) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 });
-  chain(m, 'hall', s => {
+  chain(m, tint ? 'hallt' : 'hall', s => {
     s.uniforms.uT = uT;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK; varying vec2 vK; varying vec3 vO; varying vec3 vSd; varying vec3 vTh; uniform float uT;')
       .replace('#include <color_vertex>', `#include <color_vertex>
@@ -43,7 +44,7 @@ export function hallSkin() {
   vColor.rgb = color.rgb;
   #endif
   #ifdef USE_INSTANCING_COLOR
-  vTh = instanceColor.rgb;
+  vTh = instanceColor.rgb;${tint ? ' vColor.rgb *= vTh;' : ''}
   #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vK = aK; vO = position; vSd = vec3(0.);
