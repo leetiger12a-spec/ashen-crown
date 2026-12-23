@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { chain, NOISE, BUMP } from './see3d.ts';
 import { PI, T2, around, pleats, weld } from './cloth3d.ts';
 import { flesh } from './flesh3d.ts';
-import { Sculpt, bx } from './sculpt3d.ts';
+import { boneHand, boneHead } from './bone3d.ts';
 import { Forge, J, rigOf, sm, bell, type Mt, type W } from './knight3d.ts';
 
 /** 종류: 2 천, 5 어둠(두건·소매 속), 8 눈, 9 뼈, 10 쇠사슬 */
@@ -13,7 +13,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** 망령 몸: 깊게 접힌 해진 로브 두 겹, 어깨 겹 둘, 끌리는 수의 자락, 두건 속 해골, 뼈 손. 구워 둠(flesh3d) */
 export function carveWraith(lite: boolean) {
-  const F = new Forge(lite ? .4 : .76), D = lite ? .74 : .97, H: W = [['head', 1]], HC: W = p => { const t = sm(1.68, 1.86, p.y); return [['head', t], ['chest', 1 - t]]; };
+  const F = new Forge(lite ? .4 : .76), D = lite ? .74 : .97, HC: W = p => { const t = sm(1.68, 1.86, p.y); return [['head', t], ['chest', 1 - t]]; };
   const G = (f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o); weld(F.L.at(-1)!); };
   // ── 두건: 앞이 깊게 열리고 챙이 나오며 끝은 뒤로 처짐. 목에 천이 쌓이고 정수리에서 당긴 주름
   const hood = (s: number) => (u: number, v: number) => { const open = .86 * (1 - sm(.55, .9, v)) + .02, a = open + (T2 - open * 2) * u, c = sm(.36, .02, v), y = 1.62 + v * .58 - sm(.8, 1, v) * .03 + .014 * c * Math.cos(a * 3 + 1), edge = Math.min(u, 1 - u), front = bell(Math.min(a, T2 - a), open, .5) * sm(.12, .45, v) * (1 - sm(.85, 1, v)),
@@ -21,11 +21,7 @@ export function carveWraith(lite: boolean) {
   G(hood(1), 110, 64, ROBE, HC, { q: u => [u * .6, 1], shade: (u, v) => (.55 + .45 * sm(0, .08, Math.min(u, 1 - u)) + .1 * v) * (1 - .3 * sm(.36, .02, v) * (.5 - .5 * Math.sin(v * 58 + Math.sin((u - .5) * T2 * 2) * 1.7))) }); G((u, v) => hood(.9)(u, v * .82), 40, 20, VOID, HC);
   for (const u of [0, 1]) F.tube(Array.from({ length: 12 }, (_, i) => hood(1)(u, .02 + i / 11 * .86)), () => .0115, ROBE, HC, 34, 9);
   // ── 해골: 어둠에 잠겨 윤곽만 보임
-  { const S = new Sculpt(); S.add([0, 1.942, -.012], [.078, .084, .094], .03, H); S.add([0, 1.878, .036], [.05, .058, .05], .03, H); S.add([0, 1.968, .045], [.055, .035, .035], .03, H); S.rod([V(0, 1.9, .092), V(0, 1.886, .1)], () => .008, .01, H, 2);
-    for (const k of [1, -1]) { S.rod([V(k * .008, 1.926, .09), V(k * .036, 1.936, .083), V(k * .064, 1.922, .05)], u => .0095 - .002 * u, .012, H, 6); S.rod([V(k * .024, 1.874, .084), V(k * .05, 1.878, .064), V(k * .07, 1.888, .018)], () => .0088, .01, H, 6); S.rod([V(k * .06, 1.862, -.004), V(k * .054, 1.815, .02), V(k * .026, 1.786, .066), V(0, 1.783, .076)], u => .0105 + .002 * u, .01, H, 9); S.cut([k * .034, 1.904, .09], [.0215, .0185, .034], .008); S.cut([k * .052, 1.845, .052], [.013, .026, .024], .014); S.cut([k * .0055, 1.866, .098], [.0055, .0125, .02], .004, [0, 0, k * -.25]); }
-    S.cut([0, 1.822, .1], [.034, .0065, .05], .006); F.L.push(S.mesh(lite ? .0085 : .0042, bx([0, 1.89, .03], [.1, .15, .13]), DIM, p => ({ shade: .5 + .5 * sm(.02, .1, p.z) })));
-    for (const [y, h, z] of [[1.835, .0095, .002], [1.812, .0085, -.004]]) for (let i = 0; i < 10; i++) { const a = (i - 4.5) * .2; F.ball([Math.sin(a) * .036, y, .038 + Math.cos(a) * .046 + z], [.0036, h, .0036], DIM, H, { seg: 8 }); }
-    for (const k of [1, -1]) F.ball([k * .034, 1.903, .06], [.0125, .0085, .008], EYE, H, { seg: 14, rot: [0, 0, k * .3] }); }
+  boneHead(F, lite ? .0085 : .0042, DIM, EYE, 1);
   // ── 로브 두 겹
   const bw: W = p => { const c = sm(1.42, 1.62, p.y), h = 1 - sm(1.28, 1.46, p.y); return [['chest', c], ['hips', h], ['spine', Math.max(0, 1 - c - h)]]; }, WA = .295, P1 = pleats(17, 31, .95), P2 = pleats(29, 37, .8), P3 = pleats(15, 41, 1);
   const fold = (a: number, v: number) => (P1(a, (v - WA) / (1 - WA)) * .85 + P2(a, v) * .3) * sm(WA, .72, v), rb = (a: number, v: number, e = 0) => { const d = sm(.28, 1, v), q = v < WA ? sm(WA - .16, WA, v) : 1 - sm(WA, WA + .22, v), r = .1 + .118 * sm(0, .09, v) - .058 * bell(v, WA, .12) + .125 * d * d + .045 * d + .085 * d * fold(a, v) + .006 * q * Math.sin(a * 24 + Math.sin(a * 5) * 2) + (v < WA ? .008 * Math.sin(a * 5 + v * 30) * sm(.05, .2, v) + .006 * Math.sin(a * 11 - v * 24) * q : 0) + .02 * d * Math.sin(a * 4 - v * 3) + e; return V(Math.sin(a) * r * 1.05, 1.75 - v * 1.62, Math.cos(a) * r * .84 - v * v * .2); };
@@ -45,17 +41,12 @@ export function carveWraith(lite: boolean) {
   { const L = [rb(.2, .3, .02), rb(.24, .37, .024), rb(.26, .45, .03)]; link(L, HP, 7); const c = L[2].clone().add(V(.002, -.045, .006)); F.tube([c.clone().add(V(-.015, .012, 0)), c.clone().add(V(-.014, .034, 0)), c.clone().add(V(0, .043, 0)), c.clone().add(V(.014, .034, 0)), c.clone().add(V(.015, .012, 0))], () => .0052, IRON, HP, 16, 8); F.ball([c.x, c.y - .004, c.z], [.026, .023, .0125], IRON, HP, { seg: 22, f: d => 1 / (d.x ** 8 + d.y ** 8 + d.z ** 8) ** .125 }); F.ball([c.x, c.y - .001, c.z + .012], [.0045, .0045, .003], VOID, HP, { seg: 8 }); F.ball([c.x, c.y - .009, c.z + .012], [.002, .007, .003], VOID, HP, { seg: 8 }); }
   for (const [i, a, w, l] of [[0, -.95, .075, .34], [1, -.5, .055, .24], [2, 1.05, .08, .4], [3, 1.7, .06, .28], [4, -1.8, .07, .36]]) G((u, v) => rb(a + (u - .5) * w / .17 + .06 * Math.sin(v * 5 + i), WA + .012 + v * l / 1.62, .016 + .02 * v + .005 * Math.sin(u * 7 + v * 9 + i)), 10, 22, ROBE, HP, { q: (u, v) => [u * w * .8 + 24 + i, 1 - v], sway: (_u, v) => .001 + v * v * .9, shade: (_u, v) => .55 + .3 * v, out: V(Math.sin(a), 0, Math.cos(a)) });
   for (const k of [1, -1]) {
-    const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), hw: W = [['hand' + s, 1]], fw: W = [['farm' + s, 1]], P6 = pleats(9, 50 + k);
+    const s = k > 0 ? 'L' : 'R', ua = J['uarm' + s], fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), P6 = pleats(9, 50 + k);
     // 소매: 팔꿈치에 주름이 몰리고 손목에서 나팔처럼 벌어져 아래로 늘어짐
     const path = new THREE.CatmullRomCurve3([ua.clone().add(V(-k * .05, .005, 0)), ua.clone().lerp(fa, .5), fa.clone(), fa.clone().lerp(ha, .55), ha.clone().addScaledVector(d, .03)]), sw: W = p => { const e = sm(1.56, 1.39, p.y); return [['uarm' + s, 1 - e], ['farm' + s, e]]; };
     const sl = (e: number) => (u: number, v: number) => { const a = ang(u), c = path.getPointAt(v), fl = sm(.42, 1, v), b = Math.max(0, Math.cos(a)), r = (.09 - .02 * sm(0, .35, v) + .05 * fl + .034 * fl * P6(a, v) + .006 * bell(v, .5, .2) * Math.sin(v * 74 + Math.sin(a) * 2.4) + .004 * Math.sin(v * 38 + a * 2) * (1 - fl)) * Math.sqrt(sm(-.004, .14, v)) + e; return V(c.x + Math.sin(a) * r, c.y - .15 * fl * fl * b + .006 * Math.sin(a * 5) * fl, c.z - Math.cos(a) * r - .13 * fl * fl * b); };
     G(sl(0), 84, 60, ROBE, sw, { q: (u, v) => [u * .45 + 3 * k, 1 - v], sway: (_u, v) => .001 + .25 * sm(.6, 1, v), shade: (u, v) => 1 - .5 * sm(.45, .8, v) * (1 - sm(0, .7, P6(ang(u), v))) - .16 * bell(v, .5, .12) }); G((u, v) => sl(-.016)(u, .45 + v * .4), 40, 14, VOID, sw);
-    // 뼈 손: 팔뚝뼈 둘, 손목 잔뼈, 손등뼈, 마디 불거진 긴 손가락
-    for (const q of [1, -1]) F.tube([fa.clone().lerp(ha, .4).add(V(q * .012, 0, 0)), fa.clone().lerp(ha, .75).add(V(q * .017, 0, .004)), ha.clone().add(V(q * .0125, .004, 0))], u => .0082 + .0045 * bell(u, 1, .14), BONE, fw, 14, 10);
-    for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .0125, y = i < 3 ? -.004 : -.018; F.ball([ha.x + x, ha.y + y, ha.z + .002 + .003 * (i % 2)], [.0082, .0085, .0095], BONE, hw, { seg: 10 }); }
-    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * .0195, L = [.88, 1, .96, .8][k > 0 ? i : 3 - i], a = ha.clone().add(V(x * .6, 0, 0)).addScaledVector(d, .02), kn = ha.clone().add(V(x, 0, .006)).addScaledVector(d, .084), q = [kn, kn.clone().add(V(x * .35, 0, .012)).addScaledVector(d, .052 * L), kn.clone().add(V(x * .5, 0, .038)).addScaledVector(d, .092 * L), kn.clone().add(V(x * .55, 0, .082)).addScaledVector(d, .124 * L)];
-      const bone = (A: THREE.Vector3, B: THREE.Vector3, r: number) => F.tube([A, A.clone().lerp(B, .5).add(V(0, 0, -.0012)), B], u => r * (1 + .55 * bell(u, .04, .13) + .45 * bell(u, .95, .11) - .12 * Math.sin(u * PI)), BONE, hw, 12, 9); bone(a, kn, .0062); bone(q[0], q[1], .0064); bone(q[1], q[2], .0057); F.tube([q[2], q[2].clone().lerp(q[3], .5).add(V(0, -.005, 0)), q[3]], u => .0068 * (1 - .95 * u ** 1.3) + .0012 * bell(u, .05, .1), BONE, hw, 12, 9); for (const [p, r] of [[kn, .0088], [q[1], .0078], [q[2], .007]] as const) F.ball([p.x, p.y, p.z], [r, r, r], BONE, hw, { seg: 10 }); }
-    { const a = ha.clone().add(V(-k * .014, 0, .008)).addScaledVector(d, .015), b = ha.clone().add(V(-k * .04, 0, .03)).addScaledVector(d, .045), c = ha.clone().add(V(-k * .046, 0, .062)).addScaledVector(d, .08), e = ha.clone().add(V(-k * .034, 0, .096)).addScaledVector(d, .102); F.tube([a, a.clone().lerp(b, .5), b], u => .0072 * (1 + .45 * bell(u, 0, .15) + .45 * bell(u, 1, .15)), BONE, hw, 10, 9); F.tube([b, b.clone().lerp(c, .5), c], u => .0064 * (1 + .45 * bell(u, 0, .15) + .4 * bell(u, 1, .15)), BONE, hw, 10, 9); F.tube([c, c.clone().lerp(e, .5).add(V(-k * .003, 0, 0)), e], u => .0068 * (1 - .95 * u ** 1.3), BONE, hw, 10, 9); }
+    boneHand(F, k, BONE);
   }
   return F.done();
 }

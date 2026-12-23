@@ -21,15 +21,20 @@ export const ring = (F: Forge, c: THREE.Vector3, r: number, t: number, b: W, rx 
 
 type P3 = THREE.Vector3;
 /** 점 (x, y) 들을 매끈하게 잇는 옆모습 */
-const her = (P: [number, number][], x: number) => { const n = P.length - 1; if (x <= P[0][0]) return P[0][1]; if (x >= P[n][0]) return P[n][1]; let i = 0; while (x > P[i + 1][0]) i++; const m = (k: number) => k <= 0 || k >= n ? 0 : (P[k + 1][1] - P[k - 1][1]) / (P[k + 1][0] - P[k - 1][0]), h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, a = t * t, b = a * t; return (2 * b - 3 * a + 1) * P[i][1] + (b - 2 * a + t) * h * m(i) + (3 * a - 2 * b) * P[i + 1][1] + (b - a) * h * m(i + 1); };
+export const her = (P: [number, number][], x: number) => { const n = P.length - 1; if (x <= P[0][0]) return P[0][1]; if (x >= P[n][0]) return P[n][1]; let i = 0; while (x > P[i + 1][0]) i++; const m = (k: number) => k <= 0 || k >= n ? 0 : (P[k + 1][1] - P[k - 1][1]) / (P[k + 1][0] - P[k - 1][0]), h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, a = t * t, b = a * t; return (2 * b - 3 * a + 1) * P[i][1] + (b - 2 * a + t) * h * m(i) + (3 * a - 2 * b) * P[i + 1][1] + (b - a) * h * m(i + 1); };
+/** 몸 깎는 도구(여왕·리치): G 이음매 없는 천·판, petal 금 테 두른 꽃잎 판. D 는 촘촘함 */
+export function kit(F: Forge, D: number) {
+  const G = (f: (u: number, v: number) => P3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o); weld(F.L.at(-1)!); };
+  /** 꽃잎 판: 가운데가 솟은 잎 + 금 테두리 + 가운데 줄기 */
+  const petal = (P: P3[], w: (v: number) => number, m: Mt, b: W, n: P3, ridge = .3, rim = .0034) => { const c = new THREE.CatmullRomCurve3(P), at = (x: number, v: number, e = 0) => { const t = c.getTangentAt(v), s = t.clone().cross(n).normalize(), q = w(v); return c.getPointAt(v).addScaledVector(s, x * q).addScaledVector(n, ridge * q * (1 - x * x) + .12 * q * (Math.abs(x) < .16 ? 1 - Math.abs(x) / .16 : 0) + e); };
+    G((u, v) => at(u * 2 - 1, v), 14, 18, m, b, { q: (u, v) => [u * 2 - 1, v], out: n, shade: (u, v) => .72 + .28 * sm(0, .25, v) - .18 * sm(.75, 1, Math.abs(u * 2 - 1)) }); F.tube([...Array.from({ length: 11 }, (_, i) => at(-1, i / 11, .0008)), at(0, 1, .001), ...Array.from({ length: 11 }, (_, i) => at(1, (10 - i) / 11, .0008))], () => rim, TRIM, b, 44, 6); };
+  return { G, petal };
+}
 /** 여왕 몸: 조각한 백자 가면, 가닥 머리와 땋은 머리, 겹판 조끼와 덩굴 돋을새김, 꽃잎 판, 주름 치마. 구워 둠(flesh3d) */
 export function carveQueen(lite: boolean) {
   const F = new Forge(lite ? .27 : .56), D = lite ? .5 : .84, HC: W = p => { const t = sm(1.70, 1.84, p.y); return [['head', t], ['chest', 1 - t]]; };
-  const G = (f: (u: number, v: number) => P3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.round(nu * D), Math.round(nv * D), false, m, w, o); weld(F.L.at(-1)!); };
+  const { G, petal } = kit(F, D);
   const HW: W = p => { const t = sm(1.66, 1.88, p.y), h = 1 - sm(1.12, 1.6, p.y); return [['head', t], ['chest', (1 - t) * (1 - h)], ['hips', (1 - t) * h]]; };   // 긴 머리: 끝은 허리를 따라가 몸을 숙여도 등에 늘어짐
-  /** 꽃잎 판: 가운데가 솟은 잎 + 금 테두리 + 가운데 줄기 */
-  const petal = (P: P3[], w: (v: number) => number, m: Mt, b: W, n: P3, ridge = .3, rim = .0034) => { const c = new THREE.CatmullRomCurve3(P), at = (x: number, v: number, e = 0) => { const t = c.getTangentAt(v), s = t.clone().cross(n).normalize(), q = w(v); return c.getPointAt(v).addScaledVector(s, x * q).addScaledVector(n, ridge * q * (1 - x * x) + .12 * q * (Math.abs(x) < .16 ? 1 - Math.abs(x) / .16 : 0) + e); };
-    G((u, v) => at(u * 2 - 1, v), 14, 18, m, b, { q: (u, v) => [u * 2 - 1, v], out: n, shade: (u, v) => .72 + .28 * sm(0, .25, v) - .18 * sm(.75, 1, Math.abs(u * 2 - 1)) }); const E = Array.from({ length: 21 }, (_, i) => { const t = i / 20 * 2 - 1; return at(Math.sign(t || 1), 1 - Math.abs(t) * .985, .0008); }); F.tube([...Array.from({ length: 11 }, (_, i) => at(-1, i / 11, .0008)), at(0, 1, .001), ...Array.from({ length: 11 }, (_, i) => at(1, (10 - i) / 11, .0008))], () => rim, TRIM, b, 44, 6); void E; };
   // ── 가면: 갸름한 턱, 콧날, 눈두덩, 다문 입술
   const S = new Sculpt(); S.add([0, 1.925, -.004], [.078, .094, .09], .03, H); S.add([0, 1.85, .03], [.047, .047, .053], .035, H); S.add([0, 1.807, .061], [.0165, .0125, .018], .026, H); S.rod([V(0, 1.932, .083), V(0, 1.902, .094), V(0, 1.876, .102)], u => .0055 + .0025 * u, .011, H, 6); S.add([0, 1.8725, .1015], [.0078, .0062, .0075], .007, H);
   for (const k of [1, -1]) { S.rod([V(k * .01, 1.928, .083), V(k * .034, 1.935, .074), V(k * .062, 1.926, .046)], u => .0062 - .002 * u, .014, H, 7); S.cut([k * .033, 1.909, .084], [.021, .0092, .016], .01, [0, k * .32, k * .16]); S.add([k * .042, 1.868, .062], [.022, .02, .02], .026, H); S.add([k * .008, 1.8705, .095], [.0048, .0042, .006], .005, H); }

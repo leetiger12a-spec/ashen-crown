@@ -85,7 +85,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 101;
+const V3D = 102;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -758,7 +758,7 @@ export class Scene3D {
     if (u.mid === 'drown') { u.dk ??= dkSkin(u.mats[0]); const q = u.dk; q.uPl.value.setHex(DROWN.plate); q.uTr.value.setHex(DROWN.trim); q.uCa.value.setHex(DROWN.cloth); q.uGl.value.setHex(DROWN.glow); q.uPt = this.uTime; return; }
     if (u.mid === 'dknight2') { u.dk ??= dkSkin(u.mats[0]); const k = dkOf(m.key, m.d); u.dk.uPl.value.setHex(k.plate); u.dk.uTr.value.setHex(k.trim); u.dk.uCa.value.setHex(k.cloth); u.dk.uGl.value.setHex(k.glow); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = dknightGeoOf(k.helm); }); u.dk.uPt = this.uTime; return; }
     if (u.mid === 'imp') { u.im ??= impSkin(u.mats[0]); const k = impOf(m.key, m.d); u.im.uCl.value.setHex(k.skin); u.im.uWi.value.setHex(k.wing); u.im.uGl.value.setHex(k.glow); u.im.uSp.value = m.d.fly ? 1 : 0; u.im.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = impGeo(this.lite); }); return; }
-    if (u.mid === 'queen' || u.mid === 'lich') { u.qu ??= queenSkin(u.mats[0]); const L = u.mid === 'lich', k = (L ? lichOf : queenOf)(m.key, m.d), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = L ? lichGeoOf(k.orn) : queenGeoOf(k.orn, this.lite); }); return; }
+    if (u.mid === 'queen' || u.mid === 'lich') { u.qu ??= queenSkin(u.mats[0]); const L = u.mid === 'lich', k = (L ? lichOf : queenOf)(m.key, m.d), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = L ? lichGeoOf(k.orn, this.lite) : queenGeoOf(k.orn, this.lite); }); return; }
     if (u.mid === 'priest') { u.pr ??= priestSkin(u.mats[0]); const k = priestOf(m.key, m.d); u.pr.uCl.value.setHex(k.robe); u.pr.uBa.value.setHex(k.band); u.pr.uGl.value.setHex(k.glow); u.pr.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = priestGeo(this.lite); }); return; }
     if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
   }
