@@ -34,7 +34,7 @@ import { Cliff3D } from './cliff3d';
 import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
-import { knightSkin, PALM } from './knight3d'; import { knightBase, wear } from './armor3d';
+import { gemSkin, knightSkin, PALM } from './knight3d'; import { knightBase, wear } from './armor3d'; import { BOSS_STICK, gemTone } from './stick3d';
 import { swordGeoOf } from './sword3d';
 import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { dknightBase, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
@@ -78,7 +78,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 84;
+const V3D = 85;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -402,6 +402,8 @@ export class Scene3D {
 
   /** 주인공에 새 동작·칼 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았으면 예전 그대로.
    *  기사: 몸에 붙은 칼 길이를 바꿈. 다른 직업 모델(궁수 등): 기사 동작을 뼈 비틀림 맞춰 옮기고(retarget), 든 것(활)을 접고 따로 만든 칼을 쥐여 줌 */
+  /** 지팡이·활에 기사 장비와 같은 재질 */
+  private stickSkin(g: THREE.Object3D, gem: THREE.MeshStandardMaterial) { gemSkin(gem, this.uTime); g.traverse(o => { if (!o.userData.stick) return; const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; m.color.set(0xffffff); knightSkin(m, this.uTime); Scene3D.mine(o as THREE.Mesh); }); }
   private dressHero() {
     const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (hid === 'knight2' && u.armId !== a) { u.armId = a; wear(u.o, a); } } if (!MX0) return;
     { const h = u.staff ?? u.bow; if (h && h.kind !== staffKind(P.wep?.id)) u.wk = undefined; if (u.held && u.heldId !== P.wep?.id) u.wk = undefined; }   // 지팡이·활·검 모양이 바뀌면 다시 쥠
@@ -420,8 +422,8 @@ export class Scene3D {
         m.geometry = g0.userData.empty as THREE.BufferGeometry; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
       });
       u.held?.o.removeFromParent(); u.held = undefined; u.bow?.g.removeFromParent(); u.bow = undefined; u.staff?.g.removeFromParent(); u.staff = undefined;
-      if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration, staffKind(P.wep?.id)); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
-      else if (own) { u.staff = staffRig(M.base, MX[MX_SET.mag.idle], staffKind(P.wep?.id)); u.o.getObjectByName('handR')!.add(u.staff.g); }
+      if (kind === 'bow') { const c = MX[MX_SET.bow.atk], am = c.userData as { contact?: number }; u.bow = bowRig(M.base, c, ((am.contact ?? .71) - .04) * c.duration, staffKind(P.wep?.id)); this.stickSkin(u.bow.g, u.bow.cm); u.o.getObjectByName('handL')!.add(u.bow.g); }   // 활: 왼손, 다 당긴 자세에 맞춤
+      else if (own) { u.staff = staffRig(M.base, MX[MX_SET.mag.idle], staffKind(P.wep?.id)); this.stickSkin(u.staff.g, u.staff.cm); u.o.getObjectByName('handR')!.add(u.staff.g); }
       else { u.held = heldBlade(this.KN.base, M.base, kind, hid === 'knight2' ? { palm: PALM, mesh: (L, w) => { const mt = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(mt, this.uTime, true); const b = new THREE.Mesh(swordGeoOf(L, w, P.wep?.id), mt); b.castShadow = true; Scene3D.mine(b); return b; } } : undefined); u.heldId = P.wep?.id; u.o.getObjectByName('handR')!.add(u.held.o); }
       u.bl?.removeFromParent(); u.bl = u.staff?.gl ?? u.bow?.gl ?? u.held?.gl;   // 강화 빛: 지팡이 수정·활 줄기·쥔 칼날(기사는 몸에 붙은 칼)
     } else { this.bladeTo(u.o, kind as BladeKind); u.bl?.removeFromParent(); u.bl = this.bladeGlow(u.o); }
@@ -650,7 +652,7 @@ export class Scene3D {
     { const me = this.me, wc = P.wep ? IT[P.wep.id]?.col : undefined, ac = P.arm ? IT[P.arm.id]?.col : undefined;   // 장비 색(2D 갑옷 색·무기 색 단계, tint3d.ts)
       if (me?.ht) { const tv = tintVals(ac, wc); me.ht.armK.value = tv.armK; me.ht.wepK.value = tv.wepK; if (ac) me.ht.arm.value.set(ac); if (wc) me.ht.wep.value.set(wc); }
       if (me?.held && this.heroId !== 'knight2') me.held.bm.color.setHex(BLADE_STEEL).lerp(this.tcol.set(wc ?? BLADE_STEEL), WEP_MIX.blade);
-      const gm = (me?.staff ?? me?.bow)?.cm; if (gm) { gm.color.set(staffGem(P.wep?.id, wc)); gm.emissive.copy(gm.color); } }   // 지팡이·활 수정 색
+      const gm = (me?.staff ?? me?.bow)?.cm; if (gm) { gm.color.set(staffGem(P.wep?.id, wc)); if (BOSS_STICK[P.wep?.id ?? '']) gemTone(gm.color); gm.emissive.copy(gm.color); } }   // 지팡이·활 수정 색
     { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
       if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }
     const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;

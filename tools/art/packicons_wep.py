@@ -2,10 +2,12 @@
 import sys, json, os
 from PIL import Image, ImageFilter, ImageEnhance
 import numpy as np
-D = sys.argv[1]; A = 'src/assets'; BASE = {'dagger': (96, 34, 20), 'sword': (30, 62, 120), 'great': (70, 82, 110), 'ember': (120, 34, 8)}
+D = sys.argv[1]; BOSS = 'boss' in sys.argv[2:];   # boss: 보스 무기 21종만(icons_stick.ts 로 찍은 것)
+A = 'src/assets'; BASE = {'dagger': (96, 34, 20), 'sword': (30, 62, 120), 'great': (70, 82, 110), 'ember': (120, 34, 8)}
 yy, xx = np.mgrid[0:256, 0:256]; r = np.clip(np.hypot(xx - 128, yy - 128) / 181, 0, 1)[..., None]
 for t in ('bow', 'staff'):
     for i, c in json.load(open(os.path.join(os.path.dirname(__file__), 'wep/wep.json'))):
+        if BOSS and i in BASE: continue
         im = Image.open(f'{D}/{t}_{i}.png').convert('RGBA').resize((256, 256), Image.LANCZOS)
         h = np.array([int(c[k:k + 2], 16) for k in (1, 3, 5)], float); col = np.array(BASE[i], float) if i in BASE else (h / h.max()) ** 2.6 * 125
         bg = Image.fromarray(np.uint8(np.clip(col * (1.15 - r) + 8, 0, 255))).convert('RGBA')

@@ -7,6 +7,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clipOf, retarget, staffRig, staffKind, staffGem, MX_SET } from '../../src/render3d/mx3d.ts';
+import { BOSS_STICK, bossBow, bossStaff, gemTone } from '../../src/render3d/stick3d.ts';
 import { WEP_IDS } from '../../src/data/content.ts';
 import { upright } from '../../src/render3d/upright.ts';
 
@@ -40,4 +41,19 @@ test('지팡이 4종: 모양이 서로 다르고, 보스 무기는 제 색', asy
   const sig = kinds.map(k => { const r = staffRig(M, c, k); let n = 0; r.g.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || m === r.gl) return; const P = m.geometry.attributes.position; n += P.count; for (let i = 0; i < P.count * 3; i++) assert.ok(Number.isFinite(P.array[i]), `${k}: 깨진 정점`); }); assert.ok(n < 4000, `${k}: 정점 ${n}`); return `${n}/${r.tip.y.toFixed(3)}/${r.cm.color.getHexString()}`; });
   assert.equal(new Set(sig).size, 4, sig.join(' '));
   assert.equal(staffGem('tide', '#6fd6e8'), '#6fd6e8'); assert.notEqual(staffGem('sword', '#cfdbe6'), '#cfdbe6'); assert.equal(staffKind(undefined), 'novice');
+});
+test('보스 지팡이·활 21종: 모두 모양이 있고 서로 다르며, 깨진 정점이 없고, 재질을 적을 수 있음', () => {
+  const BOSS = (JSON.parse(readFileSync('tools/art/wep/wep.json', 'utf8')) as [string, string][]).slice(4).map(x => x[0]);   // 가방 그림이 있는 보스 무기 전부
+  assert.deepEqual(Object.keys(BOSS_STICK).sort(), [...BOSS].sort());
+  const seen = { s: new Set<string>(), b: new Set<string>() };
+  for (const id of BOSS) {
+    assert.equal(staffKind(id), id); const s = bossStaff(id, -.9, 1), b = bossBow(id, 1.8);
+    for (const [k, L] of [['s', [s.shaft, s.trim, s.gem]], ['b', [b.limb, b.trim, b.gem]]] as [('s' | 'b'), THREE.BufferGeometry[]][]) {
+      let n = 0, far = 0; for (const g of L) { const P = g.attributes.position.array; n += (g.index?.count ?? g.attributes.position.count) / 3; for (let i = 0; i < P.length; i++) { assert.ok(Number.isFinite(P[i]), `${id}: 깨진 정점`); far = Math.max(far, Math.abs(P[i])); } }
+      assert.ok(n < 9000, `${id} ${k}: 면 ${n}`); assert.ok(far < 1.5, `${id} ${k}: 너무 큼 ${far.toFixed(2)}`); seen[k].add(L.map(g => g.attributes.position.count).join('/') + far.toFixed(4));
+    }
+    assert.ok(s.gemY > 1 && s.gemY < 1.3, `${id}: 수정 자리`); assert.ok(b.top.y > .5 && b.bot.y < -.5, `${id}: 활 길이`);
+  }
+  assert.equal(seen.s.size, 21); assert.equal(seen.b.size, 21);
+  const c = gemTone(new THREE.Color('#c890ff')); assert.ok(c.b > c.g * 3, '보석 색이 진함');
 });

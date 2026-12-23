@@ -844,13 +844,13 @@ test('군주: 지휘의 함성으로 10초간 공격력 25% 증가, 자동 사�
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
     const a0 = S.atk(); P.mp = 999; const ok = S.useSkill('cry'); const a1 = S.atk();
-    for (let t = 0; t < 12; t += .05) S.update(.05);   // 타격 정지 프레임은 update 를 건너뛰므로 여유(PR #88 같은 유형)
+    let on = 0; for (let n = 0; n < 800 && P.bufs.cry > 0; n++) { if (!(S.feel.stop > 0)) on += .05; S.update(.05); P.hp = S.maxHp(); }   // 타격 정지 프레임은 시간이 안 흐르므로 빼고 잼(많이 때리면 12초로도 모자랐음)
     const a2 = S.atk();
     P.x = S.START.x; P.y = S.START.y; P.auto = true; const k0 = P.kills;
     for (let t = 0; t < 90; t += .05) { S.update(.05); P.hp = S.maxHp(); }
-    return { ok, a0, a1, a2, kills: P.kills - k0, cls: P.cls };
+    return { ok, a0, a1, a2, on, kills: P.kills - k0, cls: P.cls };
   });
-  assert.equal(r.cls, 'lord'); assert.ok(r.ok, '함성 사용');
+  assert.equal(r.cls, 'lord'); assert.ok(r.ok, '함성 사용'); assert.ok(Math.abs(r.on - 10) < .2, `함성 길이 ${r.on.toFixed(2)}초`);
   assert.equal(r.a1, Math.round(r.a0 * 1.25), `함성 중 공격력 ${r.a0} → ${r.a1}`);
   assert.equal(r.a2, r.a0, '10초 뒤 원래대로');
   assert.ok(r.kills >= 5, `90초 동안 처치 ${r.kills}마리`);
