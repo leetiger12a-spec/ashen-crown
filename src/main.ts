@@ -17,6 +17,7 @@ import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
+import { dayPhase } from './render3d/daynight';
 import { Q3D_KEY, Q3D_NAMES, readQ, PERF_KEY } from './render3d/parity3d';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate } from './game/playlog';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
@@ -46,7 +47,7 @@ let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
-S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y); A.sfx(k, v, mk, at); };
+S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, P.cls); A.sfx(k, v, mk, at); };
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
@@ -403,7 +404,7 @@ function renderPanel() {
       <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li>${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업 되돌리기</b><small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 저장본 (30분마다 · 초기화·코드 붙여넣기 전에 자동, 지금 진행과 맞바꿈)` : '아직 백업 없음 (30분마다 자동)'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b><small>재미있었는지 1~5 (이 브라우저에만 기록)</small></div></li><li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b><small>머문 곳·쓴 기능·끈 시점·별점 요약 코드 (게임 고칠 때 참고)</small></div><button data-a="p" data-v="plog">열기</button></li></ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
-      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul>
+      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul><p class="sub">효과음 녹음: "Oculus Audio Pack 01" by Oculus VR, LLC (CC BY 4.0, 편집함) · Kenney · VSCO 2 CE · 그 밖의 CC0 녹음</p>
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
@@ -603,7 +604,7 @@ function hud() {
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; }
-  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0);
+  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); A.setNight(dayPhase(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
   dollTick();
   const bar = S.bar(), my = S.mySkills();
   skBtn.forEach((b, i) => { const s = my.find(x => x.id === bar[i]); b.hidden = !s; if (!s) return;

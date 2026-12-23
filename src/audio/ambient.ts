@@ -1,26 +1,29 @@
-// 지역 배경 효과음(80·89): 바람·숲·물·불·동굴·마을·날씨를 코드로 합성
+// 지역 배경 소리(95-소리): 실제 자연 녹음(바람·숲·마을·물가·불·동굴·밤벌레·비·눈바람)을 이어 틀고, 구역이 바뀌면 서서히 넘어간다
 import { ambOf } from './amb';
 import { weatherNow } from '../data/weather';
-import { X, noise, now, rnd, tone } from './synth';
+import { X, now } from './synth';
 import { ear } from './sfx';
-/* ---------- 80 지역 배경 효과음: 코드 합성(녹음 없음). 구역마다 바람·숲·물·불·동굴·마을 중 하나 ---------- */
-let ambT = 0;
-function gust(g: number, lo: number, hi: number) { const up = Math.random() < .5; noise({ d: rnd(2.5, 4), g: rnd(g * .6, g), ft: 'lowpass', f: up ? lo : hi, f2: up ? hi : lo, q: .7, at: rnd(.9, 1.5), out: X.amb }); }
-function chirp(t: number) { const f = rnd(2400, 4200), n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone({ f, f2: f * rnd(.75, 1.3), d: .07, type: 'sine', g: .03, at: .01, t: t + i * .1, out: X.amb }); }
-export function ambTick(ahead = .5) {
-  if (ambT < now()) ambT = now() + .05;
-  const k = ambOf(ear.z);
-  while (ambT < now() + ahead) {
-    const t = ambT - now(), p = Math.random();
-    if (k === 'W') { if (p < .11) gust(.09, 260, 900); }
-    else if (k === 'f') { if (p < .05) gust(.04, 300, 800); else if (p < .1) chirp(t); }
-    else if (k === 't') { if (p < .03) gust(.03, 300, 700); else if (p < .07) chirp(t); }
-    else if (k === 'w') { if (p < .22) noise({ d: rnd(.6, 1.3), g: .045, f: rnd(400, 900), f2: rnd(300, 700), q: 2, at: .3, t, out: X.amb }); else if (p < .27) tone({ f: rnd(500, 800), f2: rnd(1000, 1500), d: .05, type: 'sine', g: .025, t, out: X.amb }); }
-    else if (k === 'F') { for (let i = 0; i < 3; i++) if (Math.random() < .17) noise({ d: rnd(.015, .04), g: rnd(.03, .07), ft: 'highpass', f: rnd(2500, 5000), t: t + Math.random() * .25, out: X.amb }); if (p < .07) noise({ d: rnd(1.8, 3), g: .07, ft: 'lowpass', f: 220, f2: 140, at: .8, t, out: X.amb }); }
-    else if (k === 'c') { if (p < .045) { const f = rnd(1400, 2300); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .04, t, out: X.amb }); tone({ f, f2: f * .6, d: .12, type: 'sine', g: .015, t: t + .28, out: X.amb }); } else if (p < .1) noise({ d: rnd(2.5, 3.5), g: .05, ft: 'lowpass', f: 160, f2: 120, at: 1.2, t, out: X.amb }); }
-    const wx = weatherNow(ear.z);   // 89 날씨 소리: 비는 쏴 하는 잔소리, 눈은 낮은 바람
-    if (wx === 'rain') noise({ d: rnd(.45, .7), g: .035, ft: 'bandpass', f: rnd(2800, 4200), f2: rnd(2200, 3200), q: .6, at: .15, t, out: X.amb });
-    else if (wx === 'snow' && p > .93) gust(.05, 200, 520);
-    ambT += .25;
+const URLS = import.meta.glob('../assets/amb/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FILE: Record<string, string> = { W: 'wind', f: 'forest', t: 'town', w: 'water', F: 'fire', c: 'cave', n: 'night', R: 'rain', S: 'snow' };
+type Bed = { g: GainNode; v: number; b?: AudioBuffer; next: number; on: AudioBufferSourceNode[] };
+let beds: Record<string, Bed> = {}, ac: BaseAudioContext | null = null;
+const PAD = .6;   // 파일 앞뒤에 이음 여유 0.6초: 다음 판을 그만큼 겹쳐 틀어 끊김이 없음
+/** 지금 구역·날씨·밤에서 깔릴 소리와 크기 */
+export function want(z: number, wx: string, night: number): Record<string, number> {
+  const k = ambOf(z), o: Record<string, number> = { [k]: 1 }; if (wx === 'rain') { o.R = 1; o[k] = .45; } else if (wx === 'snow') { o.S = 1; o[k] = .4; }
+  if (night > .02 && 'Wft'.includes(k) && wx !== 'snow') { o.n = night * (wx === 'rain' ? .3 : .9); o[k] *= 1 - night * (k === 'W' ? .3 : .75); } return o;
+}
+function bed(k: string): Bed {
+  if (beds[k]) return beds[k]; const g = X.ac.createGain(); g.gain.value = 0; g.connect(X.amb); const o: Bed = beds[k] = { g, v: 0, next: 0, on: [] }, my = X.ac;
+  fetch(URLS[`../assets/amb/${FILE[k]}.mp3`]).then(r => r.arrayBuffer()).then(a => my.decodeAudioData(a)).then(b => { o.b = b; }).catch(() => { /* 없으면 조용히 */ }); return o;
+}
+export function ambTick(night = 0, quiet = false) {
+  if (ac !== X.ac) { ac = X.ac; beds = {}; } const t = now(), w = quiet ? {} : want(ear.z, weatherNow(ear.z), night) as Record<string, number>;
+  for (const k of Object.keys(w)) bed(k);
+  for (const [k, o] of Object.entries(beds)) {
+    const v = o.b ? w[k] || 0 : 0; if (Math.abs(v - o.v) > .02) { o.v = v; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(v, t, 1.1); if (v) o.next = Math.max(o.next, t + .05); else { o.next = 0; for (const s of o.on) s.stop(t + 7); o.on = []; } }
+    if (!o.b || !o.v || o.next > t + 1) continue;
+    const s = X.ac.createBufferSource(), e = X.ac.createGain(), L = o.b.duration, at = Math.max(t, o.next), from = o.on.length ? 0 : Math.random() * (L - 6), end = at + L - from; s.buffer = o.b;
+    e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(1, at + PAD * 2); e.gain.setValueAtTime(1, end - PAD * 2); e.gain.linearRampToValueAtTime(0, end); s.connect(e); e.connect(o.g); s.start(at, from); s.stop(end); o.on = [...o.on.slice(-1), s]; o.next = end - PAD * 2;
   }
 }

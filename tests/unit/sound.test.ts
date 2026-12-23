@@ -5,7 +5,8 @@ import { MD } from '../../src/data/defs.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { matOf, famOf, groundOf, roomOf } from '../../src/audio/kind.ts';
 import { compose, FORM, MOODS, moodOf, pitch, SC, styleOf } from '../../src/audio/mood.ts';
-import { AMB } from '../../src/audio/amb.ts';
+import { AMB, AMB_NAMES } from '../../src/audio/amb.ts';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const body = (k: string) => mobModel(k, MD[k as keyof typeof MD], '');
 test('맞는 소리·목소리가 몸 모양과 맞는다: 골렘 돌, 갑옷 기사 쇠, 나무 거인 나무, 새·박쥐·정령', () => {
@@ -13,6 +14,14 @@ test('맞는 소리·목소리가 몸 모양과 맞는다: 골렘 돌, 갑옷 �
   for (const k of Object.keys(MD)) { const w = want[body(k)]; if (!w) continue; seen.add(body(k)); if (matOf(k) !== 'g') assert.equal(matOf(k), w[0], k); assert.equal(famOf(k), w[1], k); }
   assert.deepEqual([...seen].sort(), Object.keys(want).sort());
   assert.ok(new Set(Object.keys(MD).map(matOf)).size >= 8); assert.ok(new Set(Object.keys(MD).map(famOf)).size >= 17);
+});
+test('모든 몬스터의 맞는·쓰러지는·덤비는·쓰러질 때 목소리 녹음이 있고, 효과음 표가 부르는 묶음이 모두 파일로 있다', () => {
+  const g = new Set(readdirSync('src/assets/sfx').map(f => f.replace(/\d*\.mp3$/, '')));
+  for (const k of Object.keys(MD)) for (const n of ['hit_' + matOf(k), 'die_' + matOf(k), 'v_' + famOf(k), 'x_' + famOf(k)]) assert.ok(g.has(n), `${k}: ${n}`);
+  const src = readFileSync('src/audio/sfx.ts', 'utf8'); for (const m of src.matchAll(/smp\('([a-z_A-Z]+)'(?! \+)/g)) assert.ok(g.has(m[1]), m[1]);
+  for (const n of ['swing', 'cast', 'boom', 'meteor', 'bow', 'zap', 'rain', 'breath', 'summon', 'splash', 'warp', 'portal', 'coin', 'pick', 'potion', 'open', 'close', 'talk', 'ui', 'slash', 'spin', 'heal', 'lvl', 'win', 'quest', 'enchantOk', 'enchantNo', 'gear', 'gearb', 'gearc', 'geard', 'step_s', 'step_w', 'step_d', 'step_p', 'step_g', 'ouch_m', 'ouch_l', 'fall_m', 'fall_l', 'eff_m', 'eff_l']) assert.ok(g.has(n), n);
+  assert.ok(!/createOscillator|tone\(|bell\(/.test(src + readFileSync('src/audio/ambient.ts', 'utf8')), '효과음·지역 소리에 전자음이 없다');
+  assert.equal(readdirSync('src/assets/amb').length, Object.keys(AMB_NAMES).length + 3);
 });
 test('구역마다 울림이 있고 동굴이 들판보다 길게 울리며, 눈밭·물가·돌바닥 발소리가 다르다', () => {
   for (let z = 0; z < AMB.length; z++) assert.ok(roomOf(z)[0] > .5, String(z)); assert.ok(roomOf(5)[0] > roomOf(1)[0] * 2);

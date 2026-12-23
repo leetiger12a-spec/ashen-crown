@@ -1,0 +1,153 @@
+# 효과음 조리표(95-소리). 한 줄 = 한 파일, 겹마다 실제 녹음. python3 tools/audio/sfx.py <창고> <나올 폴더> [이름 앞글자]
+import sys, os
+from concurrent.futures import ProcessPoolExecutor
+from mix import lay, mix, fin, save
+LIB, OUT, ONLY = sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else ''
+O = lambda n: f'{LIB}/Meta-open-sound/corpora/oculus-audio-pack/ogg/{n}.ogg'
+_L = f'{LIB}/free-sfx-library/sounds/lavender-cc0-sounds/'
+def C(n): d = '80-CC0-RPG-SFX' if n.startswith('creature_') else '80-CC0-creature-SFX'; p = f'{_L}{d}/{n}.ogg'; return p if os.path.exists(p) else f'{_L}80-CC0-creature-sfx-2/{n}.ogg'
+G = lambda n: f'{_L}80-CC0-RPG-SFX/{n}.ogg'
+W = lambda n: f'{_L}40-cc0-water-splash-slime-sfx/{n}.ogg'
+B = lambda n: f'{_L}75-cc0-breaking-falling-hit-sfx/bfh1_{n}.ogg'
+M = lambda n: f'{_L}100-CC0-wood-metal-SFX/{n}.ogg'
+Q = lambda n: f'{_L}100-cc0-sfx-2/sfx100v2_{n}.ogg'
+E = lambda n: f'{_L}25-CC0-bang-sfx/{n}.ogg'
+D = lambda n: f'{_L}25-CC0-mud-sfx/{n}.ogg'
+I = lambda n: f'{_L}kenney_impactsounds/Audio/{n}.ogg'
+P = lambda n: f'{_L}kenney_rpgaudio/Audio/{n}.ogg'
+T = lambda n: f'{LIB}/free-sfx-library/sounds/soundkit/sfx/{n}.wav'
+Y = lambda n: f'{LIB}/free-sfx-library/sounds/stargate-sample-pack/{n}.wav'
+A = lambda n: f'{_L}beast_or_animal/{n}.wav'
+HP = lambda n: f'{LIB}/VSCO-2-CE/Strings/Harp/KSHarp_{n}_mf.wav'
+HN = lambda n: f'{LIB}/VSCO-2-CE/Brass/F Horn/sus/MOHorn_sus_{n}_1.wav'
+PC = lambda n: f'{LIB}/VSCO-2-CE/Percussion/{n}.wav'
+R = {}
+def snd(name, layers, lv=-14, mx=0, tail=.03): R[name] = (layers, lv, mx, tail)
+def L(f, db=0, r=1, at=0, **k): return (f, db, r, at, k)
+def each(name, lst, **k):
+    for i, x in enumerate(lst): snd(f'{name}{i}', x, **k)
+
+# ---------- 무기가 닿는 소리: 몸 재질 ----------
+pu = lambda i: O(f'FGHTImpt_PunchRegular_OS_0{i}'); ph = lambda i: O(f'FGHTImpt_PunchHarder_OS_0{i}')
+sq = lambda a: L(O('GORESqsh_BloodSquishSlimy_OS_02'), -7, 1.05, .01, a=a, d=.28, lo=300)
+each('hit_f', [[L(ph(2)), L(P('knifeSlice'), -8, 1.1), sq(.05)], [L(ph(3)), L(P('knifeSlice2'), -8, 1), sq(.75)], [L(ph(4)), L(P('chop'), -9, 1.2), sq(1.5)], [L(pu(5)), L(P('knifeSlice'), -7, .92), sq(2.0)]], lv=-13)
+sc = O('WEAPSwrd_SwordClash_OS_01')
+each('hit_m', [[L(sc), L(I('impactPlate_heavy_001'), -4), L(pu(1), -5)], [L(O('WEAPSwrd_Sword_OS_01')), L(I('impactPlate_heavy_003'), -3), L(pu(3), -5)], [L(O('WEAPSwrd_SwordScrape_OS_02'), -2), L(I('impactMetal_heavy_002'), -3), L(pu(2), -4)], [L(O('METLImpt_MetalHitSurface_OS_04'), -3), L(sc, -4, 1.12), L(pu(4), -5)]], lv=-15)
+bb = lambda n, a: L(O(f'GOREBone_{n}'), -3, 1, 0, a=a, d=.25)
+each('hit_b', [[bb('BonesBreaking_OS_02', 0), L(pu(3), -3), L(I('impactWood_light_001'), -4, 1.25)], [bb('BonesBreaking_OS_03', .3), L(pu(4), -3), L(I('impactWood_light_003'), -4, 1.2)], [bb('SkullCracking_OS_01', 0), L(pu(1), -3), L(I('impactWood_medium_002'), -5, 1.4)], [bb('SkullCracking_OS_02', .2), L(pu(5), -4), L(I('impactWood_light_004'), -4, 1.3)]], lv=-14)
+each('hit_s', [[L(I('impactMining_000')), L(G('stones_02'), -5, .9), L(pu(1), -2, .8)], [L(I('impactMining_002')), L(G('stones_03'), -5, .85), L(pu(2), -2, .8)], [L(I('impactMining_003')), L(Q('stones_02'), -5, .9), L(pu(4), -2, .75)], [L(I('impactMining_004')), L(Q('stones_01'), -6, .9), L(pu(3), -2, .8)]], lv=-13.5, mx=.55)
+each('hit_j', [[L(D('mud_18')), L(W('slime_04'), -4), L(pu(5), -8)], [L(W('slime_16'), 0, 1.05), L(W('slime_08'), -3), L(pu(2), -5)], [L(W('slime_16'), 0, .85), L(D('mud_20'), -3), L(pu(3), -8)], [L(D('mud_13')), L(W('slime_03'), -4, .9), L(pu(4), -8)]], lv=-15, mx=.45)
+ax = lambda a: L(O('WEAPAxe_WoodCutAxe_OS_01'), 0, .95, 0, a=a, d=.34)
+each('hit_w', [[L(P('chop'), 0, .9), L(I('impactPlank_medium_000'), -2, .85), L(M('wood_cracking_03'), -6)], [L(I('impactPlank_medium_002'), 0, .8), L(M('wood_breaking_02'), -6), L(pu(3), -4)], [L(P('chop'), 0, .8), L(I('impactPlank_medium_003'), -2, .9), L(B('wood_breaking_03'), -5)], [L(I('impactPlank_medium_004'), 0, .85), L(M('wood_cracking_04'), -5), L(pu(1), -4)]], lv=-14, mx=.5)
+each('hit_g', [[L(I('impactGlass_heavy_000')), L(I('impactMining_001'), -5), L(pu(3), -6)], [L(I('impactGlass_heavy_002')), L(I('impactMining_003'), -5, 1.1), L(pu(4), -6)], [L(I('impactGlass_heavy_004')), L(I('impactMining_000'), -5, 1.1), L(pu(1), -6)]], lv=-16, mx=.6)
+wh = lambda n: O(f'WHSH_WhooshMedium_OS_0{n}'); br = O('HMNBrth_FemaleBreathing_OS_01')
+each('hit_e', [[L(C('human_02'), 0, .8, .01, hi=3500), L(O('CLOTHMvmt_ClothingMovement_OS_02'), 0, .9), L(pu(5), -7)], [L(C('human_06'), 0, .75, .01, hi=3200), L(O('CLOTHMvmt_ClothingMovement_OS_01'), 0, .9), L(pu(2), -7)], [L(C('breath_02'), 0, .7, .01, hi=3500), L(O('CLOTHMvmt_ClothingMovement_OS_03'), 0, .85), L(pu(4), -7)]], lv=-16)
+each('hit_c', [[L(O('FGHTImpt_PunchHardest_OS_01'), 0, .9), L(sc, -6, .85), L(B('hit_06'), -4, .7)], [L(O('FGHTImpt_PunchHardest_OS_01'), 0, .82), L(O('WEAPSwrd_Sword_OS_02'), -6, .9), L(B('hit_01'), -5, .8)]], lv=-12, mx=.6)
+each('hit_a', [[L(B('wood_hit_03'), 0, 1.3), L(P('knifeSlice2'), -5, 1.25)], [L(I('impactWood_light_002'), 0, 1.1), L(P('knifeSlice'), -5, 1.3)], [L(B('wood_hit_01'), 0, 1.35), L(P('chop'), -4, 1.5)]], lv=-16, mx=.25)
+fr = lambda n: G(f'spell_fire_0{n}')
+each('hit_x', [[L(fr(2), 0, .9, d=.5), L(E('shot_01'), -4, .8)], [L(fr(1), 0, .85, d=.5), L(E('shot_03'), -4, .75)], [L(fr(6), 0, .9, d=.5), L(E('bang_08'), -6, .8)]], lv=-15, mx=.55)
+
+# ---------- 휘두름 · 기술 ----------
+ss = lambda n: O(f'SWSH_Swoosh_OS_0{n}')
+each('swing', [[L(ss(1), 0, .85), L(wh(2), -3, .8)], [L(ss(3), 0, .88), L(wh(3), -3, .75)], [L(ss(4), 0, .82), L(wh(1), -3, .8)], [L(ss(6), 0, .9), L(wh(2), -3, .7)]], lv=-20)
+each('slash', [[L(ss(2), 0, .75), L(P('drawKnife2'), -6), L(sc, -5, .95, .12), L(ph(1), -1, .85, .12)], [L(ss(5), 0, .72), L(P('drawKnife1'), -6), L(O('WEAPSwrd_Sword_OS_01'), -4, .9, .12), L(ph(4), -1, .85, .12)]], lv=-13)
+snd('spin0', [L(ss(1), 0, .7), L(ss(4), 0, .74, .13), L(ss(2), 1, .66, .27), L(ss(6), 0, .7, .42), L(P('drawKnife3'), -9, 1, .05), L(ph(2), -3, .85, .3)], lv=-14)
+each('cast', [[L(fr(7), 0, .85), L(fr(5), -3, .9, .03), L(ss(2), -5, .7)], [L(fr(7), 0, .78), L(fr(3), -3, 1, .03), L(ss(5), -5, .7)]], lv=-15, mx=1.1)
+each('boom', [[L(E('cannon_02'), 0, .75), L(E('fw_05'), -3, .7), L(fr(5), -5, .7, .05), L(B('rock_falling_03'), -9, .8, .25)], [L(E('bang_10'), 0, .6), L(E('fw_03'), -2, .75), L(fr(3), -5, .75, .05), L(B('rock_falling_09'), -9, .7, .3)]], lv=-11.5, mx=1.6)
+snd('meteor0', [L(ss(2), -6, .4, 0), L(fr(4), -5, .8, .02, d=.7), L(E('cannon_02'), 0, .62, .55), L(E('fw_03'), -2, .65, .55), L(B('falling_01'), -8, .7, .75), L(fr(5), -7, .7, .6)], lv=-11, mx=2.2)
+each('bow', [[L(M('wood_squeak_01'), -10, .8), L(B('breaking_03'), 0, 1.35, .03, d=.16), L(ss(3), -3, 1.35, .04), L(P('clothBelt'), -10, 1.2)], [L(M('wood_squeak_02'), -10, .85), L(B('breaking_03'), 0, 1.25, .03, d=.16), L(ss(6), -3, 1.4, .04), L(P('clothBelt2'), -10, 1.2)]], lv=-17, mx=.4)
+each('zap', [[L(fr(7), 0, 1.15), L(ss(4), -2, .95), L(fr(5), -5, 1.5, d=.6)], [L(fr(7), 0, 1.05), L(ss(6), -2, .9), L(fr(3), -5, 1.4, d=.7)]], lv=-16, mx=.6)
+def rain(s): return [x for i in range(7) for x in (L(ss(1 + (i + s) % 6), -3, 1.3 + .07 * (i % 3), i * .055 + .012 * ((i * 5) % 3)), L((B('wood_hit_03'), I('impactWood_light_002'), B('wood_hit_01'))[(i + s) % 3], -1, 1.2 + .08 * (i % 4), i * .055 + .2 + .015 * ((i * 7) % 3)))]
+snd('rain0', rain(0), lv=-14); snd('rain1', rain(2), lv=-14)
+snd('breath0', [L(fr(5), 0, .6), L(fr(3), 0, .7, .1), L(C('weird_06'), -5, .55), L(ss(2), -4, .45)], lv=-13, mx=1.6)
+snd('summon0', [L(O('CREAMnstr_CreatureCreepyReverb_OS_02'), 0, .9), L(O('DSGNImpt_ImpactCreepyReverb_OS_01'), -2, .9), L(ss(2), -6, .4)], lv=-15, mx=1.9)
+each('splash', [[L(W('splash_04')), L(W('splash_11'), -3), L(B('hit_02'), -6)], [L(W('splash_13'), 0, .8), L(W('splash_01'), -3), L(B('hit_02'), -6)]], lv=-14, mx=1)
+snd('warp0', [L(O('MAGSpel_MagicSpell_OS_01'), 0, 1.1, d=1.1), L(ss(5), -4, .6)], lv=-17, mx=1.1)
+snd('portal0', [L(O('MAGSpel_MagicSpell_OS_02')), L(O('DSGNImpt_ImpactCreepyReverb_OS_01'), -8, 1.1)], lv=-16, mx=1.7)
+
+# ---------- 하프·뿔피리·종: 실제 악기 ----------
+ha = lambda ns, st, db=0, at=0: [L(HP(n), db, r, at + i * st) for i, (n, r) in enumerate(ns)]
+snd('heal0', ha([('G5', 1), ('B5', 1), ('D6', 1), ('A6', .891)], .085) + [L(O('UIMisc_BelltreeUp_OS_01'), -10), L(br, -12, .9, 0, a=0, d=1, lo=900)], lv=-20, mx=1.9)
+snd('lvl0', [L(O('MUSCStngr_LevelUpOrchestral_OS_01'))], lv=-15, mx=4)
+snd('win0', [L(O('MUSCStngr_VictoryOrchestral_OS_02'))], lv=-15, mx=6)
+snd('death0', [L(O('MUSCStngr_LossOrchestral_OS_02'))], lv=-16, mx=6)
+snd('quest0', ha([('D4', 1), ('A4', 1), ('D6', .5), ('D6', .749), ('D6', 1)], .1) + [L(HN('D2_v2'), -7, 1, .1, d=1.6, fi=.05, fo=.5), L(HN('A2_v2'), -8, 1, .1, d=1.6, fi=.05, fo=.5)], lv=-18, mx=2.2)
+gl = L(O('UIMisc_BelltreeUp_OS_01'), -7, 1, .08)
+snd('gear0', [L(P('drawKnife1')), L(P('handleSmallLeather'), -5)], lv=-19); snd('gearb0', [L(P('drawKnife2')), L(O('METLImpt_HammerAnvil_OS_01'), -4, 1, .1)], lv=-19)
+snd('gearc0', [L(O('WEAPSwrd_SwordScrape_OS_02'), 0, 1), gl], lv=-18, mx=1.4); snd('geard0', [L(O('WEAPSwrd_SwordScrape_OS_02'), 0, .9), gl] + ha([('D4', 1), ('A4', 1), ('D6', .5), ('D6', 1)], .09, -3, .1), lv=-17, mx=2.2)
+an = O('METLImpt_HammerAnvil_OS_01')
+snd('enchantOk0', [L(an, 0), L(an, 0, 1.03, .26), L(O('UIMisc_BelltreeUp_OS_01'), -5, 1, .42)] + ha([('C5', 1), ('E5', 1), ('G5', 1), ('C5', 2)], .08, -3, .45), lv=-16, mx=2.4)
+snd('enchantNo0', [L(an, 0, .95), L(B('glass_falling_04'), -4, .8, .24), L(M('metal_falling_02'), -2, .8, .24), L(M('metal_slam_01'), -2, .8, .24), L(E('bang_03'), -5, .8, .24)], lv=-15, mx=1.5)
+
+# ---------- 물건 · 창 ----------
+each('coin', [[L(P('handleCoins'))], [L(P('handleCoins2'))], [L(G('item_coins_02'))]], lv=-20, mx=.6)
+each('pick', [[L(P('handleSmallLeather'))], [L(P('handleSmallLeather2'))], [L(P('cloth1'))]], lv=-22)
+snd('equip0', [L(P('clothBelt')), L(P('metalLatch'), -4, 1, .12)], lv=-20)
+snd('potion0', [L(T('magic-potion-cork-pop')), L(W('bubble_01'), -2, 1, .16), L(W('bubble_03'), -6, 1, .3), L(C('eat_03'), -8, .9, .5)], lv=-19, mx=.9)
+snd('potion1', [L(T('champagne-cork-pop'), -2, 1.2, d=.2), L(W('bubble_01'), -1, 1.1, .15), L(W('bubble_02'), -4, 1.2, .38)], lv=-19, mx=.9)
+snd('open0', [L(O('OBJBag_KnapsackLeatherOpen_OS_01'))], lv=-22, mx=.6); snd('close0', [L(O('OBJBag_KnapsackLeatherClose_OS_01'))], lv=-22, mx=.6)
+each('talk', [[L(P('bookFlip1'))], [L(P('bookFlip2'))]], lv=-23, mx=.5)
+each('ui', [[L(I('impactWood_light_000'), 0, 1.3), L(P('metalClick'), -8)], [L(I('impactWood_light_002'), 0, 1.35), L(P('metalClick'), -8, 1.05)]], lv=-25, mx=.12)
+
+# ---------- 발소리 ----------
+for g, n in (('g', 'Grass'), ('s', 'Concrete'), ('w', 'Snow'), ('d', 'Dirt')):
+    each(f'step_{g}', [[L(O(f'FEETHmn_Shoe{n}Run_OS_0{i}')), L(O(f'CLOTHMvmt_MovementWithGear_OS_0{1 + i % 4}'), -15)] for i in range(1, 6)], lv=-24, mx=.3)
+each('step_p', [[L(Q(f'footstep_wet_0{i}')), L(W(f'splash_0{s}'), -5)] for i, s in ((1, 3), (2, 9), (3, 3))], lv=-24, mx=.35)
+
+# ---------- 주인공 목소리(맞을 때·쓰러질 때) ----------
+for c, n in (('m', '01'), ('l', '02')):
+    each(f'ouch_{c}', [[L(O(f'VOXMale_Male{n}Hurt_OS_0{i}'))] for i in (1, 2, 3)], lv=-17, mx=.6)
+    snd(f'fall_{c}0', [L(O(f'VOXMale_Male{n}Death_OS_01'))], lv=-15, mx=1.2); snd(f'eff_{c}0', [L(O(f'VOXEfrt_Male{n}Effort_OS_01'))], lv=-18)
+each('hurt', [[L(pu(1)), L(P('cloth1'), -10)], [L(pu(2)), L(P('clothBelt'), -9)], [L(pu(4)), L(O('CLOTHMvmt_MovementWithGear_OS_02'), -9)]], lv=-16.5)
+
+# ---------- 쓰러지는 몸 ----------
+bd = lambda i, r=.8: L(I(f'impactSoft_heavy_00{i}'), 0, r)
+snd('die_f0', [bd(0), L(O('CLOTHMvmt_ClothingMovement_OS_04'), -8)], lv=-15); snd('die_f1', [bd(2, .75), L(O('GORESqsh_BloodSquishSlimy_OS_01'), -8, 1, 0, d=.5)], lv=-15)
+snd('die_m0', [bd(1), L(M('metal_falling_01'), -1), L(I('impactPlate_heavy_000'), -2, .85), L(I('impactPlate_medium_002'), -5, .9, .17)], lv=-15, mx=.9); snd('die_m1', [bd(3), L(M('metal_falling_02'), -2, .9), L(I('impactPlate_heavy_004'), -2, .8), L(I('impactPlate_medium_001'), -5, .85, .2)], lv=-15, mx=.9)
+snd('die_b0', [L(O('GOREBone_BonesBreaking_OS_02')), L(Y('karoryfer/percussion/bones_down'), 0, 1, .1), L(I('impactWood_light_001'), -6, 1.3, .25), L(I('impactWood_light_004'), -8, 1.4, .38)], lv=-15, mx=1); snd('die_b1', [L(O('GOREBone_BonesBreaking_OS_03')), L(Y('karoryfer/percussion/cow_teeth_drop'), 0, .9, .15), L(I('impactWood_light_003'), -6, 1.25, .3)], lv=-15, mx=1)
+snd('die_s0', [bd(1, .6), L(B('rock_falling_01'), -1, .7), L(B('rock_falling_03'), -2, .75, .15), L(G('stones_01'), -4, .8, .35), L(I('impactMining_001'), -2, .7)], lv=-13, mx=1.4); snd('die_s1', [bd(4, .6), L(B('falling_01'), -1, .7), L(B('rock_breaking_02'), -3, .75, .1), L(G('stones_03'), -4, .7, .4)], lv=-13, mx=1.4)
+snd('die_j0', [L(W('splash_08'), 0, .85), L(O('GORESqsh_BloodSquishSlimy_OS_03'), -2, 1, 0, d=.7), L(D('mud_18'), -1, .8)], lv=-15); snd('die_j1', [L(W('splash_04'), 0, .9), L(O('GORESqsh_BloodSquishSlimy_OS_01'), -2, 1, 0, d=.7), L(D('mud_08'), -1, .8)], lv=-15)
+snd('die_w0', [bd(2, .7), L(M('wood_breaking_01'), 0, .75), L(M('wood_falling_01'), -3, .8, .25), L(M('wood_cracking_03'), -4, .8)], lv=-14, mx=1.3); snd('die_w1', [L(O('WOODImpt_LargeWoodDrop_OS_01'), 0, .9, .25), L(Q('wood_02'), -1, .8), L(M('wood_falling_05'), -3, .8, .3)], lv=-14, mx=1.3)
+snd('die_g0', [L(B('glass_falling_04'), 0, .85), L(I('impactGlass_heavy_001'), 0, .9), L(B('glass_breaking_04'), -5, .9, .2), L(I('impactMining_002'), -6)], lv=-17, mx=1.1); snd('die_g1', [L(O('GLASBrk_GlassBottleBreak_OS_01'), 0, .9), L(I('impactGlass_heavy_003'), 0, .85), L(B('glass_falling_02'), -5, .9, .15)], lv=-17, mx=1.1)
+snd('die_e0', [L(O('CLOTHMvmt_ClothingMovement_OS_02'), 0, .7), L(ss(5), -2, .5), L(C('human_02'), -5, .6, .05, hi=3000)], lv=-18)
+
+# ---------- 몬스터 목소리: v_갈래 = 덤빌 때, x_갈래 = 쓰러질 때 ----------
+def fam(k, atk, die, lv=-14, mx=0, mxd=0): each(f'v_{k}', atk, lv=lv, mx=mx); each(f'x_{k}', die, lv=lv, mx=mxd)
+tr = lambda n: O(f'CREAHmn_Troll{n}'); og = lambda n: O(f'CREAHmn_Ogre{n}'); gi = lambda n: O(f'CREAHmn_Giant{n}')
+fam('growl', [[L(C('roar_05'), 0, 1.25), L(O('ANMLDog_DogBark_OS_01'), -4, .72)], [L(O('ANMLDog_DogBark_OS_02'), 0, .68), L(C('weird_06'), -5, 1.3)], [L(C('roar_06'), 0, 1.35), L(O('ANMLDog_DogBark_OS_01'), -3, .66, .12)]], [[L(O('ANMLDog_DogAttention_OS_01'), 0, .8, a=0, d=.6), L(C('roar_06'), -6, 1.1)], [L(C('misc_17'), -3, .7), L(C('roar_04'), 0, 1.25, .1)]])
+fam('ghoul', [[L(tr('Hurt_OS_02'), 0, .85), L(C('scream_02'), -5, .9)], [L(tr('Effort_OS_01'), 0, .8), L(C('monster_17'), -4, .85)], [L(tr('Hurt_OS_03'), 0, .78), L(C('monster_16'), -4, .85)]], [[L(tr('DeathScream_OS_01'), 0, .85), L(C('scream_01'), -6, .8)], [L(tr('Death_OS_01'), 0, .75), L(C('monster_19'), -5, .85)]], mxd=1.6)
+fam('screech', [[L(tr('Hurt_OS_01'), -1, 1.45), L(C('hurt_02'), -2, 1), L(C('alien_03'), -5, .9)], [L(tr('Effort_OS_01'), -1, 1.4), L(C('misc_14'), -2, .95)], [L(tr('Laugh_OS_02'), 0, 1.45, d=1.0), L(C('misc_12'), -6, 1, .1)]], [[L(tr('DeathScream_OS_01'), 0, 1.35), L(C('alien_03'), -5, .8)], [L(tr('Hurt_OS_03'), 0, 1.3), L(C('alien_03'), -3, .75, .04)]], lv=-15.5, mxd=1.1)
+fam('grunt', [[L(tr('Effort_OS_01'), 0, 1.18)], [L(tr('Hurt_OS_02'), 0, 1.2), L(C('grunt_05'), -4, 1.1)], [L(tr('Laugh_OS_03'), 0, 1.2, d=.9)], [L(C('eat_04'), -3, .95), L(tr('Hurt_OS_01'), 0, 1.15)]], [[L(tr('Death_OS_01'), 0, 1.18)], [L(tr('Death_OS_02'), 0, 1.12), L(C('die_03'), -5, 1)]], lv=-15)
+fam('squeak', [[L(C('attack_03'), 0, 1.55), L(C('misc_17'), -7, 1.55, .04)], [L(C('spit_02'), 0, 1.3), L(C('misc_17'), -4, 1.5)], [L(W('slime_06'), 0, 1.3), L(C('misc_17'), -3, 1.45, .06)]], [[L(O('ANMLFarm_PigSqueal_OS_02'), 0, 1.75), L(C('attack_03'), -3, 1.35, .05)]], lv=-18)
+gc = O('VOXMale_GroanCreepy_OS_01'); gf = O('VOXFem_GroanCreepy_OS_01')
+fam('rattle', [[L(Y('karoryfer/percussion/bones_up'), 0, 1), L(C('human_05'), -3, .72, hi=2600)], [L(Y('karoryfer/percussion/antlers_large_clash'), 0, 1.05), L(C('human_06'), -3, .7, hi=2600)], [L(O('GOREBone_SkullCracking_OS_02'), -2, .9), L(C('breath_02'), -2, .68, hi=2600)]], [[L(gc, -3, .75, a=.3, d=.9, fi=.05, fo=.4, hi=2400), L(Y('karoryfer/percussion/bones_down'), 0, 1), L(O('GOREBone_SkullCracking_OS_01'), -3, .9)]], lv=-16, mx=.9)
+fam('moan', [[L(gf, 0, .8, a=.2, d=.9, fi=.12, fo=.4, hi=4200), L(ss(5), -10, .4)], [L(gf, 0, .75, a=1.4, d=.9, fi=.12, fo=.4, hi=4200)], [L(C('monster_19'), 0, .6, fi=.08, fo=.3, hi=3800), L(C('monster_17'), -5, .6)]], [[L(O('VOXFem_Female01DeathScream_OS_01'), 0, .68, fi=.05, fo=.6, hi=3600), L(gf, -6, .7, a=.4, d=1.2, fi=.1, fo=.5)]], lv=-16.5, mxd=2)
+gm = lambda i: O(f'CLOTHMvmt_MovementWithGear_OS_0{i}')
+fam('knight', [[L(og('Effort_OS_01'), 0, .92), L(gm(2), -9)], [L(og('Hurt_OS_01'), 0, .85), L(gm(3), -9)], [L(og('Hurt_OS_02'), 0, .88), L(gm(4), -9)]], [[L(og('Death_OS_02'), 0, .88), L(gm(2), -10)], [L(og('Death_OS_03'), 0, .85), L(gm(1), -10)]], mxd=1.5)
+wp = O('VOXWhsp_WhispersCreepyReverb_OS_01'); ev = lambda i: O(f'VOXLaff_EvilLaugh_OS_0{i}')
+fam('whisper', [[L(ev(1), 0, .82, d=1.2, fo=.3), L(wp, -7, .8, a=.3, d=1.1)], [L(ev(3), 0, .8, d=1.1, fo=.3), L(wp, -7, .78, a=1.6, d=1.1)], [L(gc, 0, .8, a=.3, d=1, fi=.06, fo=.3), L(wp, -6, .8, a=2.6, d=1.1)]], [[L(O('VOXMale_Male02DeathScream_OS_01'), 0, .76, d=1.7, fo=.5), L(wp, -8, .75, a=.8, d=1.6)]], lv=-15, mxd=2.4)
+fam('dragon', [[L(gi('Effort_OS_01'), 0, .85), L(C('weird_06'), -2, .62), L(A('Growl 2'), -7, 1, d=1.4)], [L(gi('Hurt_OS_02'), 0, .85), L(C('creature_roar_02'), -2, .7), L(C('weird_06'), -4, .7, .1)], [L(A('Growl 1'), 0, .95, d=1.5, fo=.4), L(gi('Hurt_OS_03'), -3, .8), L(C('creature_roar_01'), -4, .6, .05)]], [[L(gi('DeathScream_OS_01'), 0, .85, fo=.6), L(C('weird_06'), -4, .55), L(A('Growl 2'), -7, .8, .3, d=2)]], lv=-12.5, mx=1.8, mxd=3.6)
+hs = Q('air_01')
+fam('hiss', [[L(hs, 0, 1, a=.02, d=.45, fo=.2), L(W('slime_09'), -5, 1)], [L(hs, 0, .85, a=.1, d=.4, fo=.2), L(C('bug_12'), -4, .9)], [L(C('monster_14'), -2, .8), L(hs, -2, 1.1, a=0, d=.4, fo=.2)]], [[L(O('GORESqsh_BloodSquishSlimy_OS_02'), 0, .95, 0, d=.7), L(hs, -3, .8, a=0, d=.6, fo=.35)]], lv=-17)
+fam('stone', [[L(gi('Hurt_OS_01'), 0, .95), L(B('rock_breaking_02'), -5, .75), L(G('stones_01'), -6, .7)], [L(gi('Hurt_OS_03'), 0, .85), L(G('stones_02'), -5, .7), L(I('impactMining_002'), -6, .7)], [L(gi('Effort_OS_01'), 0, .9), L(Q('stones_01'), -5, .75), L(B('rock_falling_02'), -5, .7)]], [[L(gi('Death_OS_02'), 0, .85), L(B('rock_falling_01'), -4, .7)], [L(gi('Death_OS_01'), 0, .95), L(B('rock_breaking_02'), -5, .7, .1)]], lv=-13, mx=1.5, mxd=2.4)
+bub = W('loop_bubbles_1')
+fam('gurgle', [[L(og('Hurt_OS_02'), 0, .85, hi=1700), L(bub, -4, 1, a=.4, d=.8), L(gm(2), -12)], [L(og('Effort_OS_01'), 0, .8, hi=1700), L(W('slime_16'), -2, .8), L(bub, -5, 1.1, a=1.6, d=.7)], [L(og('Hurt_OS_03'), 0, .8, hi=1700), L(C('burble_02'), -3, .85)]], [[L(og('DeathScream_OS_01'), 0, .75, hi=1500), L(W('splash_11'), -7, .8, .3), L(bub, -7, 1, a=2.2, d=1.2)]], lv=-15, mxd=1.8)
+fam('chant', [[L(O('VOXMale_Male02Hurt_OS_03'), 0, .88), L(wp, -7, .95, a=.5, d=.8), L(ss(4), -8, .6)], [L(ev(2), 0, .95, d=.85, fo=.2), L(wp, -8, .95, a=2, d=.9)], [L(O('VOXMale_Male02Hurt_OS_02'), 0, .85), L(wp, -6, .9, a=3.2, d=.8), L(ss(1), -8, .6)]], [[L(O('VOXMale_Male02Death_OS_01'), 0, .9)], [L(O('VOXMale_Male02Death_OS_02'), 0, .9)]], lv=-16)
+fam('wail', [[L(O('VOXEfrt_Female02Effort_OS_01'), 0, .92), L(ss(4), -7, .6)], [L(O('VOXFem_Female02Hurt_OS_03'), 0, .88), L(wp, -9, 1.1, a=.4, d=.7)], [L(O('VOXLaff_Female02Laugh_OS_02'), 0, .88, d=1.3, fo=.3)]], [[L(O('VOXFem_Female02DeathScream_OS_01'), 0, .88, fo=.4), L(wp, -10, 1, a=1, d=1.4)]], lv=-15.5, mxd=2)
+cr = lambda i: P(f'creak{i}')
+fam('wood', [[L(gi('Hurt_OS_03'), 0, .78), L(cr(1), -2, .7), L(M('wood_cracking_03'), -5, .75)], [L(gi('Hurt_OS_01'), 0, .85), L(cr(2), -2, .7), L(Q('wood_02'), -4, .75)], [L(gi('Hurt_OS_01'), 0, .75), L(cr(3), 0, .7), L(M('wood_cracking_04'), -4, .75)]], [[L(gi('Death_OS_03'), 0, .8), L(cr(2), -2, .55), L(M('wood_breaking_01'), -4, .7, .2)]], lv=-14, mx=1.5, mxd=2.4)
+fam('bird', [[L(C('misc_14'), 0, .85), L(C('alien_03'), -4, 1.1)], [L(C('hurt_02'), 0, 1.05), L(O('CLOTHFlp_FlagFlapping_LOOP_01'), -9, 1.3, a=1, d=.4)], [L(C('attack_03'), 0, .75), L(C('misc_14'), -2, 1.05, .08)]], [[L(O('BIRDFowl_Chicken_OS_01'), -2, .72, a=0, d=.55), L(C('misc_14'), 0, .7)]], lv=-17)
+fam('bat', [[L(C('attack_03'), 0, 1.2), L(P('cloth2'), -6, 1.3)], [L(C('alien_07'), 0, 1.2), L(P('cloth3'), -6, 1.3)], [L(C('bug_10'), 0, 1.35), L(C('misc_17'), -4, 1.7, .05)]], [[L(C('misc_17'), 0, 1.45), L(C('alien_07'), -2, .95, .05), L(P('cloth4'), -4, 1)]], lv=-18.5)
+gs = lambda n: Q(f'glass_0{n}')
+fam('spirit', [[L(C('human_02'), 0, 1.15, fi=.05, fo=.2, lo=500), L(ss(4), -5, .7), L(gs(4), -13, 1.1, .05)], [L(C('human_01'), 0, 1.1, fi=.05, fo=.2, lo=500), L(ss(3), -5, .65), L(gs(5), -13, 1, .06)], [L(br, 0, 1.1, 0, a=1.9, d=.8, fi=.1, fo=.3), L(ss(6), -4, .6), L(gs(1), -14, 1.1, .05)]], [[L(O('VOXFem_Female01Hurt_OS_02'), 0, 1.05, fi=.04, fo=.4, lo=400), L(B('glass_falling_03'), -7, 1, .1), L(ss(5), -5, .5)]], lv=-18)
+fam('slime', [[L(W('slime_03'), 0, .85), L(C('burble_01'), -2, .8)], [L(D('mud_12'), 0, .8), L(W('slime_08'), -2, .85)], [L(C('slime_08'), 0, .85), L(D('mud_17'), -2, .85)]], [[L(O('GORESqsh_BloodSquishSlimy_OS_03'), 0, .9, 0, d=.7), L(W('slime_16'), -1, .75, .1)]], lv=-17)
+each('roar', [[L(gi('Effort_OS_01'), -1, .72), L(C('creature_roar_02'), -1, .55, .05), L(A('Growl 1'), -3, .8, d=2)], [L(gi('DeathScream_OS_01'), 0, .8, d=1.7, fo=.5), L(C('weird_06'), -2, .5), L(E('bang_03'), -8, .5)]], lv=-11.5, mx=2.6)
+
+each('roarh', [[L(ev(2), 0, .74, fo=.4), L(O('DSGNImpt_ImpactCreepyReverb_OS_01'), -4, .8), L(wp, -9, .7, a=1, d=2)], [L(ev(1), 0, .7, fo=.4), L(O('DSGNImpt_ImpactCreepyReverb_OS_02'), -5, .8)]], lv=-13, mx=2.6)
+
+def one(a):
+    n, (ls, lv, mx, tl) = a; s = fin(mix([lay(f, db, r, at, **k) for f, db, r, at, k in ls]), lv, mx, tl); save(s, f'{OUT}/{n}.mp3'); return n, len(s) / 44100
+if __name__ == '__main__':
+    w = [x for x in R.items() if x[0].startswith(ONLY)]
+    with ProcessPoolExecutor(4) as p: r = list(p.map(one, w, chunksize=4))
+    print('효과음', len(r), '개', round(sum(x[1] for x in r)), '초')
