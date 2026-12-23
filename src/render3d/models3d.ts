@@ -8,10 +8,10 @@ export const RIGGED: Record<string, { h: number; lit?: number }> = {
   // lord: 12-17 변환본이 납작한 그림판(두께 0)이라 뺌(12-23 동작 점검). 다시 변환해 오면 hookup.sh 가 넣음, 그동안 기사 모습
   // hookup: 여기 위에 추가
 };
-/** 코드로 만든 모델(파일 없음, golem3d.ts·wraith3d.ts·priest3d.ts·imp3d.ts·dknight3d.ts·queen3d.ts·lich3d.ts·bog3d.ts·beast3d.ts·skel3d.ts·wolf3d.ts). dknight 는 변환 흑기사(남은 종의 대역) 이름이라 새 몸은 dknight2: 몸 이름 → 입힐 동작 묶음(mob3d MOB_SETS, 'own' 은 몸과 함께 코드로 만든 동작) */
-export const CODED = { golem: 'mut', wraith: 'mag', priest: 'mag', imp: 'axe', dknight2: '1h', queen: 'mag', lich: 'mag', ghoul: 'zom', leech: 'zom', drown: 'zom', jelly: 'own', rat: 'own', wolf: 'own', skel2: '1h' } as const;
-/** 그림은 다른 종을 빌리지만 몸은 더 어울리는 것으로: 재의 순례자·신기루 방랑자 = 두건 쓴 망령, 해골 병사·유리 해골 = 코드 해골 skel2 */
-const BODY: Record<string, string> = { pilgr: 'wraith', mirage: 'wraith', skel: 'skel2', glskel: 'skel2' };
+/** 코드로 만든 모델(파일 없음, golem3d.ts·wraith3d.ts·priest3d.ts·imp3d.ts·dknight3d.ts·queen3d.ts·lich3d.ts·bog3d.ts·beast3d.ts·skel3d.ts·wolf3d.ts·wyrm3d.ts). dknight 는 변환 흑기사(남은 종의 대역) 이름이라 새 몸은 dknight2: 몸 이름 → 입힐 동작 묶음(mob3d MOB_SETS, 'own' 은 몸과 함께 코드로 만든 동작) */
+export const CODED = { golem: 'mut', wraith: 'mag', priest: 'mag', imp: 'axe', dknight2: '1h', queen: 'mag', lich: 'mag', ghoul: 'zom', leech: 'zom', drown: 'zom', jelly: 'own', rat: 'own', wolf: 'own', wyrm: 'own', wyrmf: 'own', skel2: '1h' } as const;
+/** 그림은 다른 종을 빌리지만 몸은 더 어울리는 것으로: 재의 순례자·신기루 방랑자 = 두건 쓴 망령, 해골 병사·유리 해골 = 코드 해골 skel2, 나는 용 셋 = 떠서 날갯짓하는 wyrmf */
+const BODY: Record<string, string> = { pilgr: 'wraith', mirage: 'wraith', skel: 'skel2', glskel: 'skel2', ignar: 'wyrmf', nyx: 'wyrmf', eil: 'wyrmf' };
 /** 몬스터가 쓸 모델: 변환 모델 → 코드 모델(같은 몸을 빌려 쓰는 종 sh 포함) → 대역 */
 export const mobModel = (key: string, d: { sh?: string } | undefined, fallback: string): string => BODY[key] ?? (key in RIGGED ? key : key === 'dknight' || d?.sh === 'dknight' ? 'dknight2' : key in CODED ? key : d?.sh && d.sh in CODED ? d.sh : fallback);
 /** 이 직업·몬스터가 쓸 모델 파일 이름(없으면 대역) */

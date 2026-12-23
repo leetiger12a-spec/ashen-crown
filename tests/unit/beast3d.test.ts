@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { JBONES, RBONES, jellyBase, jellyClips, jellyGeo, ratBase, ratClips, ratGeo } from '../../src/render3d/beast3d.ts';
 import { skelGeoOf, skelOf } from '../../src/render3d/skel3d.ts';
+import { plant } from '../../src/render3d/golem3d.ts';
+import { YBONES, wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar } from '../../src/render3d/wyrm3d.ts';
 import { WBONES, wolfBase, wolfClips, wolfGeoOf, wolfOf } from '../../src/render3d/wolf3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
@@ -27,5 +29,17 @@ test('코드로 만든 동작: 없는 뼈를 안 가리킴, 걷기·달리기는
     assert.ok(C.walk.userData.speed > 0 && C.run.userData.speed > C.walk.userData.speed); assert.ok(C.atk.userData.raise < C.atk.userData.contact);
     const mx = new THREE.AnimationMixer(base), a = mx.clipAction(C.die); a.play(); mx.setTime(C.die.duration * .99); base.updateMatrixWorld(true);
     let m!: THREE.SkinnedMesh, top = 0; base.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) m = o as THREE.SkinnedMesh; }); const p = new THREE.Vector3(); for (let i = 0; i < m.geometry.attributes.position.count; i += 3) top = Math.max(top, m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld).y); assert.ok(top < .8, `쓰러진 높이 ${top}`);
+  }
+});
+
+test('3D v77 와이번 계열 넷: 몸 고르기·값·동작, 쓰러지면 몸이 땅에 붙고 나는 용은 꼬리가 땅에 안 묻힘', () => {
+  assert.deepEqual(['wyrm', 'ignar', 'nyx', 'eil'].map(k => [mobModel(k, MD[k], 'dknight'), wyrmOf(k).orn]), [['wyrm', 0], ['wyrmf', 1], ['wyrmf', 2], ['wyrmf', 3]]);
+  for (const n of [0, 1, 2, 3]) { const g = wyrmGeoOf(n), W = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < 46000, `면 ${g.index!.count / 3}`); for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite)); for (let i = 0; i < W.count; i += 7) assert.ok(Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1) < .02, `무게 ${i}`); }
+  for (const fly of [false, true]) {
+    const base = wyrmBase(fly), C = wyrmClips(fly), names = new Set(YBONES.map(b => b[0])); plant(base, C.die, true);
+    for (const c of [...Object.values(C), wyrmRoar(fly)]) for (const t of c.tracks) { assert.ok(names.has(t.name.split('.')[0]), t.name); assert.ok(t.values.every(Number.isFinite)); }
+    const low = (k: 'die' | 'idle') => { const m = new THREE.AnimationMixer(base), a = m.clipAction(C[k]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play(); m.setTime(C[k].duration * .999); base.updateMatrixWorld(true); let s!: THREE.SkinnedMesh; base.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) s = o as THREE.SkinnedMesh; }); const v = new THREE.Vector3(), lo: Record<string, number> = {}, I = s.geometry.attributes.skinIndex; for (let i = 0; i < I.count; i++) { s.getVertexPosition(i, v); v.applyMatrix4(s.matrixWorld); const n = s.skeleton.bones[I.getX(i)].name; lo[n] = Math.min(lo[n] ?? 9, v.y); } m.stopAllAction(); return lo; };
+    const d = low('die'); assert.ok(Math.min(...Object.values(d)) > -.03 && d.hips < .15 && d.chest < .25 && d.skull < .2, `쓰러짐 ${d.hips} ${d.chest} ${d.skull}`);
+    if (fly) assert.ok(Math.min(...Object.values(low('idle'))) > -.1);
   }
 });
