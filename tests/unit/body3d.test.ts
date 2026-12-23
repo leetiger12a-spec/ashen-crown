@@ -5,7 +5,7 @@ import { skinFix } from '../../src/render3d/skinfix.ts';
 const load = (f: string) => { const b = readFileSync(f); return new Promise<THREE.Group>((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, '', g => ok(g.scene), no)); };
 (globalThis as any).self ??= globalThis; console.error = ((e) => (...a: unknown[]) => /texture/i.test(String(a[0])) ? undefined : e(...a))(console.error);
 for (const id of ['archer', 'mage']) test(`${id}: 뼈 자리·면 수·동작 때 늘어남`, async () => {
-  const o = await load(`public/lab/3d/${id}_lo.glb`); let m!: THREE.SkinnedMesh; o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) m = n as THREE.SkinnedMesh; }); o.updateMatrixWorld(true);
+  const o = await load(`public/lab/3d/${id}_lo.glb`); let m!: THREE.SkinnedMesh; o.traverse(n => { const k = n as THREE.SkinnedMesh; if (k.isSkinnedMesh && !(m && m.geometry.index!.count >= k.geometry.index!.count)) m = k; });   // 머리를 따로 붙이면 메시가 둘: 큰 쪽이 몸 o.updateMatrixWorld(true);
   const P = m.geometry.attributes.position, I = m.geometry.index!; assert.ok(m.userData.clean, '다시 심은 몸 표시'); assert.equal(skinFix(id, o), 0); assert.ok(I.count / 3 <= 45000, '면 ' + I.count / 3);
   const w = (n: string) => o.getObjectByName(n)!.getWorldPosition(new THREE.Vector3());
   for (const n of ['uarm', 'farm', 'hand', 'thigh', 'shin', 'foot']) { const l = w(n + 'L'), r = w(n + 'R'); assert.ok(Math.abs(l.x + r.x) < .01 && Math.abs(l.y - r.y) < .01, n + ' 좌우 대칭'); }
