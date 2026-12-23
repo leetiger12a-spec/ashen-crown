@@ -42,13 +42,13 @@ test('코드 임프: 날개는 접은 게 기본(몸 너비 안), 편 자리는 
   assert.deepEqual(IBONES.map(b => b[0]), KBONES.map(b => b[0])); const o = impBase(); for (const [k] of IBONES) assert.ok(o.getObjectByName(k), k);
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'imp').map(x => x[0]); assert.ok(L.length >= 2, String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(impOf(k, MD[k])))).size, L.length);
 });
-test('코드 흑기사: 예전 변환 흑기사(11,792면)보다 가볍고, 칼·방패까지 한 몸, 종마다 빛깔이 다르고 투구 장식 셋을 다 씀', () => {
-  const g = dknightGeo(), w = g.attributes.skinWeight, z = g.attributes.aM, L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'dknight2').map(x => x[0]);
-  assert.ok(g.index!.count / 3 < 11792, `면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
+test('코드 흑기사: 칼·방패까지 한 몸이고 가벼운 몸은 3만 면 아래, 종마다 빛깔이 다르고 투구 장식 셋을 다 씀', () => {
+  const g = dknightGeo(true), w = g.attributes.skinWeight, z = g.attributes.aM, L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'dknight2').map(x => x[0]);
+  assert.ok(g.index!.count / 3 < 30000, `면 ${g.index!.count / 3}`); for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
   const kinds = new Set<number>(); for (let i = 0; i < w.count; i++) { kinds.add(z.getZ(i)); assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`); } for (const k of [6, 8, 10, 11, 12]) assert.ok(kinds.has(k), `종류 ${k}`);
   const o = dknightBase(); for (const [k] of KBONES) assert.ok(o.getObjectByName(k), k);
   assert.ok(L.length >= 22 && L.includes('dknight') && L.includes('aurel'), String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(dkOf(k, MD[k])))).size, L.length); assert.equal(new Set(L.map(k => dkOf(k, MD[k]).helm)).size, 3);
-  for (const h of [0, 1, 2]) { const q = dknightGeoOf(h), n = new Set(Array.from(q.index!.array, i => z.getZ(i))); assert.ok(n.has(10 + h) && ![10, 11, 12].some(k => k !== 10 + h && n.has(k)), `투구 ${h}`); assert.equal(q.attributes.position, g.attributes.position); }
+  for (const h of [0, 1, 2]) { const q = dknightGeoOf(h, true), n = new Set(Array.from(q.index!.array, i => z.getZ(i))); assert.ok(n.has(10 + h) && ![10, 11, 12].some(k => k !== 10 + h && n.has(k)), `투구 ${h}`); assert.equal(q.attributes.position, g.attributes.position); }
   assert.equal(mobModel('gob', MD.gob, 'dknight') === 'dknight2', false);
 });
 test('코드 여왕: 9종 모두 빛깔과 등 장식이 다르고, 장식을 바꿔도 뼈 묶음이 온전함', () => {

@@ -11,7 +11,7 @@ import { Sculpt, bx } from './sculpt3d.ts';
 
 const ROBE: Mt = [0xffffff, 0, .85, 2], MASK: Mt = [0xe6e0d6, .05, .3, 3], VOID: Mt = [0x030304, 0, 1, 5], BAND: Mt = [0xffffff, 0, .8, 6], PLATE: Mt = [0xffffff, .4, .4, 7], LIGHT: Mt = [0xffffff, 0, .4, 8], AURA: Mt = [0xffffff, 0, .5, 9], BONE: Mt = [0xcfc4a8, 0, .62, 10];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), H: W = [['head', 1]], C: W = [['chest', 1]], Z = V(0, 0, 1);
-const jag = (x: number) => { const n = Math.floor(x), r = (i: number) => { const s = Math.sin(i * 127.1) * 43758.5; return s - Math.floor(s); }, t = x - n; return (1 - Math.abs(t * 2 - 1)) * (.35 + .65 * r(n)); };   // 찢긴 단: 조각마다 깊이가 다른 톱니
+export const jag = (x: number) => { const n = Math.floor(x), r = (i: number) => { const s = Math.sin(i * 127.1) * 43758.5; return s - Math.floor(s); }, t = x - n; return (1 - Math.abs(t * 2 - 1)) * (.35 + .65 * r(n)); };   // 찢긴 단: 조각마다 깊이가 다른 톱니
 const flame = (F: Forge, c: THREE.Vector3, s: number, b: W, n = 5) => { F.ball([c.x, c.y, c.z], [s * .5, s * .55, s * .5], LIGHT, b, { seg: 12 }); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, o = V(Math.sin(a), 0, Math.cos(a)); leaf(F, [c.clone().addScaledVector(o, s * .35).add(V(0, -s * .5, 0)), c.clone().addScaledVector(o, s * .72).add(V(0, s * .3, 0)), c.clone().addScaledVector(o, s * .3).add(V(0, s * (1.5 + .5 * (i % 2)), 0))], v => s * .42 * Math.sin((.15 + .85 * v) * Math.PI) ** .8 + .0005, AURA, b, { n: o, seg: 7, sway: .06 }); } };
 
 export function skull(F: Forge, B = BONE) {

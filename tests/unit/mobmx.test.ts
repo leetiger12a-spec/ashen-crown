@@ -5,6 +5,7 @@ import { wolfOf } from '../../src/render3d/wolf3d.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fleshPut } from '../../src/render3d/flesh3d.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -14,6 +15,7 @@ import { MOB_SETS, MOB_MX_FILES, strideOf, dieOf, RUN_AT, DIE_HIT, BOSS_ROAR, ro
 import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
 import * as mobPet from '../../src/render3d/mob3d.ts';
 import { mobModel, CODED } from '../../src/render3d/models3d.ts';
+fleshPut('dknight', true, readFileSync('src/assets/flesh/dknight_l.bin'));   // 구워 둔 몸(키를 잼)
 import { dknightBase } from '../../src/render3d/dknight3d.ts';
 import { upright } from '../../src/render3d/upright.ts';
 
