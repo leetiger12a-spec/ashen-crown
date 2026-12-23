@@ -16,10 +16,13 @@ test('새 칼: 길이만큼 길고 대검은 더 넓음', () => {
   const box = (L: number, w: number) => { const g = swordArt(L, w); g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
   assert.ok(Math.abs(box(1, 1).y - 1.25) < .1, String(box(1, 1).y)); assert.ok(box(1.4, 1.35).x > box(1, 1).x);
 });
-test('무기마다 다른 검(v82): 검 25자루가 모두 제 모양·색을 갖고, 길이와 쥐는 자리는 같음', () => {
+test('무기마다 다른 검(v83): 검 25자루가 모두 가방 그림대로 제 모양·색을 갖고, 길이와 쥐는 자리는 같음', () => {
   const ids = Object.keys(IT).filter(k => IT[k].k === 'wep'); assert.deepEqual(Object.keys(SWORDS).sort(), [...ids].sort());
-  assert.equal(new Set(ids.map(k => JSON.stringify(swordOf(k)))).size, ids.length); assert.ok(new Set(ids.map(k => SWORDS[k].b + SWORDS[k].g)).size >= 20, '칼날+코등이 조합');
-  for (const k of ids) { const g = swordGeoOf(1, 1, k); g.computeBoundingBox(); const b = g.boundingBox!; assert.ok(g.index!.count / 3 < 2700, `${k} 면 ${g.index!.count / 3}`); assert.ok(Math.abs(b.max.y - 1.085) < .01 && b.min.y > -.2 && b.min.y < -.12, `${k} ${b.min.y}~${b.max.y}`); assert.ok(b.max.x < .2 && b.max.z < .04, k);
+  assert.equal(new Set(ids.map(k => JSON.stringify(swordOf(k)))).size, ids.length); assert.equal(new Set(ids.map(k => SWORDS[k].b)).size, 7, '칼날 7가지 모두 씀');
+  // 가방 그림의 특징: 불(잿불검·불꽃 두 자루)·날개·해·빛고리·덩굴·새싹·번개, 휜 외날은 공허검뿐
+  assert.deepEqual(Object.fromEntries(ids.filter(k => SWORDS[k].x).map(k => [k, SWORDS[k].x])), { ember: 'fire', ignw: 'fire', flameb: 'fire', dawnb: 'wings', sunb: 'sun', halob: 'halo', veyb: 'roots', orwb: 'sprout', urvb: 'bolt' });
+  assert.deepEqual(ids.filter(k => SWORDS[k].b === 'saber'), ['voidb']);
+  for (const k of ids) { const g = swordGeoOf(1, 1, k); g.computeBoundingBox(); const b = g.boundingBox!; assert.ok(g.index!.count / 3 < 2700, `${k} 면 ${g.index!.count / 3}`); assert.ok(Math.abs(b.max.y - 1.085) < .01 && b.min.y > -.2 && b.min.y < -.12, `${k} ${b.min.y}~${b.max.y}`); assert.ok(b.max.x < (SWORDS[k].x ? .27 : .2) && b.max.z < (SWORDS[k].x === 'fire' ? .09 : .04), `${k} 너비 ${b.max.x} ${b.max.z}`);   // 불길은 형체가 없어 두께 여유
     for (const a of ['position', 'normal', 'aC']) assert.ok((g.attributes[a].array as Float32Array).every(Number.isFinite), `${k} ${a}`); }
   assert.equal(swordGeoOf(1, 1, 'sword'), swordGeoOf(1, 1, 'sword'), '다시 씀');
 });
