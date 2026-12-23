@@ -8,15 +8,14 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 /** id = tools/art/k3d/convert-list.json 의 id. h = 게임 안 높이(m), 모델을 이 키로 맞춤 */
 /** sink: 바닥 아래로 묻는 깊이(m, 키 맞춘 뒤). 되돌리기 = 아래 줄을 지우면 코드 대체물로 돌아감 */
-export interface StillDef { url: string; h: number; sink?: number }
+export interface StillDef { url: string; h: number; sink?: number; tint?: [number, number, number] }   // tint: 그림에 곱하는 색
 export const STILL: Record<string, StillDef> = {
   // 예) house: { url: 'lab/3d/house.glb', h: 3.4 },
   // Poly Haven CC0 실사 소품(2026-12-12, tools/art/props, docs/ASSETS.md): 1K→512 그림, 예전 대체물 색에 밝기·색 맞춤
-  rock: { url: 'lab/3d/props/rock.glb', h: .55, sink: .2 },
+  rock: { url: 'lab/3d/props/rock.glb', h: .55, sink: .2, tint: [1.55, 1.62, 1.72] },
   brazier: { url: 'lab/3d/props/brazier.glb', h: .3 },
   barrel: { url: 'lab/3d/props/barrel.glb', h: .7 },
   crate: { url: 'lab/3d/props/crate.glb', h: .4 },
-  deco_rubble: { url: 'lab/3d/props/rubble.glb', h: .06 },
   // hookup: 여기 위에 추가
 };
 /** GLB 가 들어와야 하는 소품·장식 id(HF 변환 대상). 대체물만 있는 동안에도 자리는 이 이름으로 잡는다 */
@@ -51,7 +50,7 @@ const cache = new Map<string, Promise<ReturnType<typeof fitStill>>>();
 async function loadStill(d: StillDef) {
   let p = cache.get(d.url);
   if (!p) {
-    p = gate.then(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(a3d(d.url))).then(g => fitStill(g.scene, d.h, d.sink));
+    p = gate.then(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(a3d(d.url))).then(g => { const L = fitStill(g.scene, d.h, d.sink); if (d.tint) for (const p of L) { const m = p.mat as THREE.MeshStandardMaterial; m.color.setRGB(...d.tint); m.roughness = 1; m.roughnessMap = null; } return L; });
     cache.set(d.url, p);
   }
   return p;

@@ -20,7 +20,8 @@ import { Props3D } from './props3d';
 import { buildTerrain, ANTI_TILE, PAVE } from './terrain3d';
 import { Weather3D } from './weather3d';
 import { weatherNow } from '../data/weather';
-import { Deco3D } from './deco3d';
+import { Deco3D, decoSkin, DECO_R } from './deco3d';
+import { boulderGeo, tuftGeo } from './decogeo3d';
 import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, cells, a3d, holdStill, type StillId } from './assets3d';
@@ -31,7 +32,7 @@ import { Struct3D } from './struct3d';
 import { Dungeon3D } from './dungeon3d';
 import { Water3D } from './water3d';
 import { Cliff3D } from './cliff3d';
-import { tileH } from './envmap';
+import { rockSpot, tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
 import { gemSkin, knightSkin, PALM } from './knight3d'; import { knightBase, wear } from './armor3d'; import { BOSS_STICK, gemTone } from './stick3d'; import { CLOTH, CLOTH_OWN, outfitRig } from './outfit3d';
@@ -87,7 +88,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 111;
+const V3D = 112;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -224,7 +225,7 @@ export class Scene3D {
       if (toGrass) for (let k = 0; k < 3; k++) tufts.push(m4(x + .1 + hash(x, y, 11 + k) * .8, tileH(x, y), y + .1 + hash(x, y, 21 + k) * .8, .9 + hash(x, y, 31 + k) * .6, .8 + hash(x, y, 41 + k) * .9, hash(x, y, 51 + k) * 6.28));
       else if (t === Tl.TR) treeOf[STYLE.dark[zoneAt(x, y)] ? 'doak' : hash(x, y, 6) < .5 ? 'oak' : 'pine'].push(m4(cx + (hr - .5) * .3, tileH(x, y), cy + (hash(x, y, 4) - .5) * .3, .8 + hr * .5, .8 + hash(x, y, 5) * .7, hr * 6.28));
       else if ((t === Tl.G || t === Tl.DK) && hr < .6) for (let k = 0; k < 2; k++) tufts.push(m4(x + .15 + hash(x, y, 11 + k) * .7, 0, y + .15 + hash(x, y, 21 + k) * .7, .7 + hash(x, y, 31 + k) * .6, .6 + hash(x, y, 41 + k) * .8, hash(x, y, 51 + k) * 6.28));
-      else if (t === Tl.RK) rocks.push(m4(cx, .15 + tileH(x, y), cy, .55 + hr * .4, .45 + hr * .3, hr * 6.28));
+      else if (t === Tl.RK) { const r = rockSpot(x, y), up = new THREE.Vector3(0, 1, 0), m = m4(0, 0, 0, .7 + hr * .55, .65 + hr * .45, hr * 6.28).premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(-r.sx, 1, -r.sy).normalize()))); rocks.push(m.setPosition(r.x, r.h, r.y)); }
       else if (t === Tl.WL || t === Tl.DW) {   // 벽 종류(2D 와 같은 구분): 마을 성벽 / 2장 외곽 무너진 기둥 / 폐허 6종 높이 / 수몰 왕궁 홀 기둥 / 던전 벽 4종 높이
         const z = zoneAt(x, y), h = hash(x, y, 31);
         if (t === Tl.WL && z === 0) walls.push(m4(cx, 0, cy, 1, 1.7, 0));
@@ -253,13 +254,9 @@ export class Scene3D {
       inst(new THREE.ConeGeometry(.5, 1.2, 8).translate(0, 1.95, 0), leaf, trees, true, .08, g);
       inst(new THREE.CylinderGeometry(.09, .13, .6, 6).translate(0, .3, 0), bark, trees, false, 0, g);
     });
-    // 풀포기: 가는 잎 3장(그림자 없음, 바람 없이 고정)
-    { const P_: number[] = [], C: number[] = [], lo = new THREE.Color(0x3a5220), hi = new THREE.Color(0x9ab85a);
-      for (let k = 0; k < 3; k++) { const a = k * 2.1, dx = Math.cos(a) * .05, dz = Math.sin(a) * .05, tx = Math.cos(a + .8) * .12, tz = Math.sin(a + .8) * .12;
-        P_.push(-dx, 0, -dz, dx, 0, dz, tx, .32, tz); C.push(lo.r, lo.g, lo.b, lo.r, lo.g, lo.b, hi.r, hi.g, hi.b); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-      inst(g, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), tufts, false); }
-    slot(this.sc, 'rock', rocks, g => inst(new THREE.DodecahedronGeometry(.6, 0), new THREE.MeshStandardMaterial({ color: 0x6d675f, roughness: .9, flatShading: true }), rocks, true, 0, g));
+    // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
+    inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false);
+    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g));
     const box = (h: number) => new THREE.BoxGeometry(TS, h, TS).translate(0, h / 2, 0);
     inst(box(1), seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x9a9388, roughness: .9 }))), walls);
     inst(box(1), seeThru(masonry(new THREE.MeshStandardMaterial({ color: 0x7d766c, roughness: 1 }), .8)), ruins);
@@ -677,7 +674,7 @@ export class Scene3D {
   private get lite() { return this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
   setQuality(q: number, save = true) {
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dress(u, m); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.setFar(q >= 2 ? 14 : DECO_R); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }

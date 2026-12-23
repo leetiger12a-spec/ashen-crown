@@ -77,5 +77,13 @@ export function cliffH(gx: number, gy: number) {
   const n = noise(gx / 3, gy / 3, rock ? 122 : 123), amp = rock ? 1.4 + n * 2.4 : .5 + n * 1.1;
   return amp * [0, .4, .75, 1][r] + (gx <= 0 || gx >= W || gy <= 0 ? 1.6 : 0);
 }
+/** 절벽 그물의 그 자리 높이(칸을 b–c 대각선으로 나눈 세모 두 장, cliff3d 와 같게) */
+export function cliffAt(x: number, y: number) { const gx = Math.floor(x), gy = Math.floor(y), u = x - gx, v = y - gy, a = cliffH(gx, gy), b = cliffH(gx + 1, gy), c = cliffH(gx, gy + 1), d = cliffH(gx + 1, gy + 1); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); }
+/** 바위 자리: 가파른 칸이면 허공에 뜬 것처럼 보여 비탈 아래쪽 가장자리로 내려 앉힘 */
+export function rockSpot(x: number, y: number) {
+  const a = cliffH(x, y), b = cliffH(x + 1, y), c = cliffH(x, y + 1), d = cliffH(x + 1, y + 1), gx = (b + d - a - c) / 2, gy = (c + d - a - b) / 2, s = Math.hypot(gx, gy), k = s > .35 ? .4 / s : 0, px = x + .5 - gx * k, py = y + .5 - gy * k;
+  const e = .06, sx = (cliffAt(px + e, py) - cliffAt(px - e, py)) / (2 * e), sy = (cliffAt(px, py + e) - cliffAt(px, py - e)) / (2 * e);
+  return { x: px, y: py, h: Math.max(0, cliffAt(px, py)) - (k ? .08 : 0), sx, sy };   // sx·sy: 그 자리 기울기(바위를 비탈에 맞춰 눕힘)
+}
 /** 칸 가운데 높이(나무·바위 세울 때) */
 export const tileH = (x: number, y: number) => (cliffH(x, y) + cliffH(x + 1, y) + cliffH(x, y + 1) + cliffH(x + 1, y + 1)) / 4;
