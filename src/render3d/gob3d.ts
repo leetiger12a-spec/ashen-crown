@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Forge, GRIP, PALM, rigOf, sm, bell, type Mt, type W } from './knight3d.ts';
 import { skirt } from './ghoul3d.ts';
-import { IBONES, runt } from './imp3d.ts';
+import { IBONES, limbSkin, runt, skull } from './imp3d.ts';
 import { flesh } from './flesh3d.ts';
 import { Sculpt } from './sculpt3d.ts';
 import { arm, finesse, leg } from './anat3d.ts';
@@ -40,9 +40,20 @@ function build(n: number, lite: boolean) {
   if (n === 0) for (const [x, y, r] of [[.075, 1.575, .0075], [-.085, 1.555, .009], [-.105, 1.45, .0075], [.018, 1.5, .0055], [.09, 1.37, .0055], [.105, 1.345, .007]]) S.add(S.hit(V(x, y, .6), V(0, 0, -1), .001), [r, r, r], .006, H);   // 사마귀
   const HD = { g: 1.06, m: 1.06, f: .25, claw: .034, len: 1.08 };
   for (const s of ['L', 'R'] as const) { arm(S, F, J, s, HD, CLAW, !hands.includes(s)); leg(S, F, J, s, { ...HD, claw: .03, len: 1.12, f: .3 }, CLAW, 4); }
+  limbSkin(S);
+  /** 가죽끈 감기(3D v111): 살갗 굵기를 재서 비스듬히 겹쳐 감고, 끝을 매듭지어 늘어뜨림. t 는 뼈 위 자리 0~1 */
+  const wrap = (A: THREE.Vector3, B: THREE.Vector3, t0: number, t1: number, N: number, m: [Mt, Mt], w: W, ph: number, rag: boolean) => {
+    const d = B.clone().sub(A), len = d.length(); d.normalize(); const x = V(0, 0, 1).cross(d).normalize(), y = d.clone().cross(x), dir = (q: number) => x.clone().multiplyScalar(Math.cos(q)).addScaledVector(y, Math.sin(q)), T = 9, Q = 16;
+    const R = Array.from({ length: T + 1 }, (_, i) => Array.from({ length: Q }, (_, j) => { const c = A.clone().lerp(B, t0 - .08 + (t1 - t0 + .16) * i / T), v = dir(j / Q * PI * 2); return Math.min(.075, S.hit(c.clone().addScaledVector(v, .1), v.clone().negate()).distanceTo(c)); }));
+    const rad = (t: number, q: number) => { const a = Math.min(T - .001, Math.max(0, (t - t0 + .08) / (t1 - t0 + .16) * T)), i = Math.floor(a), b = ((q / (PI * 2)) % 1 + 1) % 1 * Q, j = Math.floor(b) % Q, f = a - i, g = b - Math.floor(b), k = (j + 1) % Q; return (R[i][j] * (1 - g) + R[i][k] * g) * (1 - f) + (R[i + 1][j] * (1 - g) + R[i + 1][k] * g) * f; };
+    const at = (t: number, q: number, e: number) => A.clone().lerp(B, t).addScaledVector(dir(q), rad(t, q) + e), bw = (t1 - t0) / N * 1.42;
+    for (let i = 0; i < N; i++) for (const o of [0]) { const c = t0 + (t1 - t0) * (i + .5) / N, sl = (t1 - t0) / N * .5 * (i % 2 ? -.7 : 1), s0 = ph + i * 1.9 + o; F.grid((u, v) => { const q = s0 + u * PI * 2, z = v * 2 - 1, fr = .06 * Math.sin(u * 44 + i * 3) + .04 * Math.sin(u * 97 + i); return at(c + sl * Math.sin(u * PI * 2) + (z + (Math.abs(z) > .8 ? fr * Math.sign(z) : 0)) * bw * .5, q, .0032 + .0062 * Math.sqrt(Math.max(0, 1 - z ** 6)) + .0022 * (i % 2) + .0012 * Math.sin(u * 31 + z * 3) - (Math.abs(z) > .97 ? .006 : 0)); }, lite ? 22 : 56, lite ? 5 : 10, true, m[i % 2], w, { shade: (_u, v) => .62 + .38 * Math.sin(v * PI) ** .5, q: (u, v) => [u + i, rag ? .35 + .5 * Math.sin(v * PI) : .8] }); }
+    const kq = ph + .5, kt = t0 + (t1 - t0) * .55, kp = at(kt, kq, .013); F.ball([kp.x, kp.y, kp.z], [.0125, .0105, .0125], m[0], w, { seg: 12, f: v => 1 + .1 * Math.sin(v.x * 9 + v.y * 14) });
+    for (const e of [-1, 1]) F.tube([kp, at(kt + .035 / len, kq + e * .16, .017), at(kt + .085 / len, kq + e * .3, .012), at(kt + (.13 + e * .02) / len, kq + e * .26, .012)], u => .0062 * (1 - .35 * u), m[0], w, 12, 7, false, .45);
+  };
   const mouth = (p: THREE.Vector3) => { if (p.y > 1.45 || p.y < 1.33 || p.z < hz) return 0; const a = Math.atan2(p.x, p.z - hz - .03); return Math.abs(a) > 1 ? 0 : sm(-.012, -.018, Math.hypot(p.x / .1, (p.z - hz - .03) / .112) * .106 - .106) * sm(.026, .018, Math.abs(p.y - mo(a, 0).y)); };
   const pt = (p: THREE.Vector3) => ({ q: [Math.max(sm(.12, .05, Math.abs(p.x)) * sm(.03, .08, p.z) * sm(.8, .87, p.y) * sm(1.2, 1.1, p.y), .55 * sm(.06, .0, Math.hypot(p.x, (p.y - 1.44) * .9, p.z - hz - .2)), p.y > 1.28 ? .5 * sm(1.37, 1.32, p.y) : 0), mouth(p)] as [number, number], shade: 1 - .22 * sm(.6, .1, p.y) });
-  const rib = new THREE.Box3(V(-.17, .98, -.15), V(.17, 1.31, .15)), fine = finesse(J, new THREE.Box3(V(-.18, 1.27, .02), V(.18, 1.66, .44)), hands); F.L.push(S.mesh(lite ? .024 : .0148, new THREE.Box3(V(-.45, -.01, -.24), V(.45, 1.7, .45)), SK, pt, lite ? fine : [...fine, rib])); if (!lite) F.L.push(S.mesh(.0092, rib, SK, pt, fine.slice(0, 1))); fine.forEach((q, i) => F.L.push(S.mesh(lite ? .0152 : i ? .0086 : .007, q, SK, pt)));
+  const rib = new THREE.Box3(V(-.17, .98, -.15), V(.17, 1.31, .15)), fine = finesse(J, new THREE.Box3(V(-.18, 1.27, .02), V(.18, 1.66, .44)), hands); F.L.push(S.mesh(lite ? .0125 : .0062, new THREE.Box3(V(-.45, -.01, -.24), V(.45, 1.7, .45)), SK, pt, lite ? fine : [...fine, rib])); if (!lite) F.L.push(S.mesh(.0062, rib, SK, pt, fine.slice(0, 1))); fine.forEach((q, i) => F.L.push(S.mesh(lite ? .0125 : .0055, q, SK, pt)));
   // ── 이, 눈, 귀, 귀고리
   for (let i = 0; i < 12; i++) for (const q of [1, -1]) { const a = (i - 5.5) * .155 + (q < 0 ? .04 : 0), big = q < 0 && (i === 2 || i === 9), l = big ? .052 : .0155 + .006 * ((i * 7) % 5) / 4; if (Math.abs(a) > .9 || (q > 0 && i === 4) || (q < 0 && !big && (i === 1 || i === 10))) continue; const p = mo(a, big ? .001 : -.007, q * gap(a) * .95), t = Math.sin(i * 4.1) * .003; F.tube([p.clone().add(V(0, q * .004, 0)), p.clone().add(V(t, -q * l * .5, big ? .009 : .002)), p.clone().add(V(t * 1.6, -q * l, big ? .004 : 0))], u => (big ? .0098 : .0068) * (1 - .88 * u ** 1.5), BONE, H, 8, 9); }
   for (const k of [1, -1]) {
@@ -52,7 +63,7 @@ function build(n: number, lite: boolean) {
     if (n === 0 ? k > 0 : true) for (let i = 0; i < 2; i++) { const c = ear(0, .3 + i * .16, 0); F.tube(Array.from({ length: 9 }, (_, j) => { const a = j / 8 * PI * 2; return c.clone().add(V(Math.sin(a) * .005, -.015 + Math.cos(a) * .019, Math.sin(a) * .019)); }), () => .0036, IRON, H, 22, 8); }
     const s = k > 0 ? 'L' : 'R', fa = J['farm' + s], ha = J['hand' + s], sh = J['shin' + s], ft = J['foot' + s];
     // 아래팔 감은 가죽띠
-    { const d = ha.clone().sub(fa); for (let i = 0; i < 5; i++) { const t = .42 + i * .105, c = fa.clone().addScaledVector(d, t).add(V(k * .012 * (1 - t), 0, 0)); F.turn(c, c.clone().add(d), [[-.02, .05 - .014 * t], [-.012, .057 - .014 * t], [.012, .056 - .014 * t], [.02, .049 - .014 * t]], i % 2 ? DLEA : LEAT, [['farm' + s, 1]], { seg: 18, fw: V(.1 * i, 0, 1) }); } }
+    wrap(fa, ha, .42, .9, n ? 5 : 4, n ? [RAG, RAG] : [LEAT, DLEA], [['farm' + s, 1]], k > 0 ? .6 : 2.6, !!n);
     const hw: W = [['hand' + s, 1]], fd = ha.clone().sub(fa).normalize();
     if (!hands.includes(s)) {
       const o = ha.clone().addScaledVector(fd, PALM), d = GRIP[s], side = fd.clone().cross(d).normalize(); if (side.x * k < 0) side.negate(); const out = d.clone().cross(side).normalize(); if (out.dot(fd) < 0) out.negate();
@@ -69,10 +80,10 @@ function build(n: number, lite: boolean) {
         F.tube([P(0, -.08, 0), P(0, .08, 0)], () => .017, DLEA, hw, 6, 12); F.tube([P(0, (k > 0 ? -1 : 1) * .068, -.055), P(0, (k > 0 ? -1 : 1) * .076, 0), P(0, (k > 0 ? -1 : 1) * .068, .06)], u => .0115 + .004 * bell(u, .5, .2), IRON, hw, 12, 9); const e = P(0, k > 0 ? .085 : -.078, 0); F.ball([e.x, e.y, e.z], [.022, .022, .022], IRON, hw, { seg: 12 });
       }
     }
-    for (let i = 0; i < 4; i++) { const c = sh.clone().lerp(ft, .5 + i * .13).add(V(k * .004, 0, -.026 + i * .004)); F.turn(c, c.clone().add(ft).sub(sh), [[-.02, .046], [-.01, .06 - i * .003], [.012, .06 - i * .003], [.022, .046]], n ? RAG : i % 2 ? DLEA : LEAT, [['shin' + s, 1]], { seg: 18, k: 1.04 }); if (n) { const q = F.L[F.L.length - 1].attributes.aQ; for (let j = 0; j < q.count; j++) q.setXY(j, i * .3, .8); } }
+    wrap(sh, ft, .46, .9, 4, n ? [RAG, RAG] : [DLEA, LEAT], [['shin' + s, 1]], k > 0 ? 1.1 : 2.1, !!n);
   }
   // 허리띠, 누더기 가리개(앞뒤), 주머니
-  const bl = (a: number, y: number, e: number) => V(Math.sin(a) * (.134 + e), y, -.012 + Math.cos(a) * (.114 + e)); F.grid((u, v) => bl((u - .5) * PI * 2, .845 + v * .045 + .004 * Math.sin(u * 12.6), .012 + .009 * Math.sin(v * PI) ** .5), 60, 6, true, DLEA, HP); { const p = bl(0, .87, .022); F.ball([0, .87, p.z], [.027, .03, .014], n ? IRON : BONE, HP, { seg: 18 }); F.ball([0, .872, p.z + .011], [.011, .013, .007], VOID, HP, { seg: 10 }); }
+  const bl = (a: number, y: number, e: number) => V(Math.sin(a) * (.134 + e), y, -.012 + Math.cos(a) * (.114 + e)); F.grid((u, v) => bl((u - .5) * PI * 2, .845 + v * .045 + .004 * Math.sin(u * 12.6), .012 + .009 * Math.sin(v * PI) ** .5), 60, 6, true, DLEA, HP); if (n === 0) skull(F, bl(0, .868, .026), lite, BONE, VOID); else { const c = bl(0, .868, .022); F.tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * PI * 2; return V(c.x + Math.sin(a) * .03, c.y + Math.cos(a) * .026, c.z); }), () => .0058, IRON, HP, 40, 10, true); F.tube([V(c.x - .03, c.y, c.z + .002), V(c.x, c.y, c.z + .009), V(c.x + .031, c.y, c.z + .004)], u => .0042 * (1 - .4 * u), IRON, HP, 8, 8); }   // 버클
   skirt(F, { y: .842, r: [.128, .108], z: -.012, L: .3, n: lite ? 44 : 84, seed: 4 + n }, BONE);
   { const p = bl(1.9, .82, .02); F.ball([p.x, p.y - .015, p.z], [.034, .05, .045], LEAT, HP, { seg: 18 }); F.ball([p.x + .006, p.y + .02, p.z], [.037, .022, .048], DLEA, HP, { seg: 16 }); F.ball([p.x + .038, p.y + .005, p.z], [.007, .009, .009], BONE, HP, { seg: 8 }); }
   // 어깨끈
@@ -89,11 +100,13 @@ function build(n: number, lite: boolean) {
 F.ball([0, 1.528, hz - .024], [.146, .104, .152], RAG, H, { seg: 44, top: .5, f: d => 1 + .02 * Math.sin(d.x * 26 + d.y * 9) + .012 * Math.sin(d.z * 31 + d.x * 7) }); { const q = F.L[F.L.length - 1].attributes.aQ, P = F.L[F.L.length - 1].attributes.position; for (let i = 0; i < q.count; i++) q.setXY(i, P.getX(i) * 3 + 1, .75); }
     F.tube(Array.from({ length: 13 }, (_, i) => { const a = i / 13 * PI * 2; return V(Math.sin(a) * .143, 1.545 + .012 * Math.cos(a), hz - .024 + Math.cos(a) * .152); }), () => .0145, DLEA, H, 40, 10, true, .7); F.ball([0, 1.535, hz - .18], [.028, .026, .022], DLEA, H, { seg: 14 });
     for (const k of [1, -1]) F.grid((u, v) => V(k * (.012 + v * .09) + (u - .5) * (.05 + .03 * v), 1.53 - v * .26 + .03 * Math.sin(v * 4), hz - .185 - .09 * v + .014 * Math.sin(u * 5 + v * 6)), 6, 12, false, RAG, H, { q: (u, v) => [u * .6 + k, 1 - v], sway: (_u, v) => .8 * v * v, out: V(0, 0, -1) });
-    for (let i = 0; i < 3; i++) F.tube(Array.from({ length: 16 }, (_, j) => { const a = j / 16 * PI * 2; return V(Math.sin(a) * (.148 - i * .014), 1.268 + i * .034 - .035 * Math.cos(a) + .008 * Math.sin(a * 3 + i * 2), .06 + i * .012 + Math.cos(a) * (.135 + .032 * Math.max(0, Math.cos(a)) - i * .012)); }), u => .029 + .004 * Math.sin(u * 40 + i) + .0022 * Math.sin(u * 170), RAG, [['chest', .8], ['head', .2]], 96, 16, true); for (let i = 1; i <= 3; i++) { const q = F.L[F.L.length - i].attributes.aQ, P = F.L[F.L.length - i].attributes.position; for (let j = 0; j < q.count; j++) q.setXY(j, P.getX(j) * 2.5 + i, .85); }
+    // 목도리: 비틀려 감긴 천(골이 비스듬히 돎), 앞으로 늘어진 두 자락
+    for (let i = 0; i < 2; i++) F.grid((u, v) => { const a = PI + u * PI * 2 + i * .7, b = v * PI * 2, R = .147 - i * .016, tw1 = b * 5 + a * (i ? -4 : 5) + 1.3 * Math.sin(a * 3 + i), r = (.036 - i * .003 + .006 * Math.sin(a * 2 + i * 2) + .003 * Math.sin(a * 5)) * (1 + .13 * Math.sin(tw1) + .06 * Math.sin(tw1 * 2.3 + a * 7)), cx = Math.cos(b) * r * .82, cy = Math.sin(b) * r * 1.12, fr = Math.max(0, Math.cos(a)); return V(Math.sin(a) * (R + cx), 1.272 + i * .046 - .05 * fr + .008 * Math.sin(a * 3 + i * 2) + cy, .062 + i * .012 + Math.cos(a) * (.136 + .032 * fr - i * .012 + cx)); }, lite ? 44 : 130, lite ? 14 : 34, true, RAG, [['chest', .8], ['head', .2]], { q: (u, v) => [u * 3 + i, .85 + .1 * Math.sin(v * 6)], shade: (u, v) => .72 + .28 * Math.sin(v * PI * 2 * 5 + (PI + u * PI * 2 + i * .7) * (i ? -4 : 5) + 1.3 * Math.sin((PI + u * PI * 2 + i * .7) * 3 + i)) });
+    for (const k of [0, 1]) F.grid((u, v) => { const x = -.045 + k * .035 + (u - .5) * (.062 + .02 * v), y = 1.225 - v * (.2 + k * .045), q = tor(Math.atan2(x, .12), Math.max(1.02, y), 0); return V(x + .006 * Math.sin(v * 7 + k), y, q.z + .012 + .006 * k + .007 * Math.sin(u * 13 + k * 2 + v * 2) * (1 - .3 * v)); }, lite ? 10 : 24, lite ? 10 : 26, false, RAG, tw, { q: (u, v) => [u * .7 + k * 2, (1 - v) * 1.6], sway: (_u, v) => .12 * v * v, out: V(0, 0, 1), shade: u => .7 + .3 * Math.sin(u * 13 + k * 2) });
     for (const k of [1, -1]) { const s = k > 0 ? 'L' : 'R', c = J['uarm' + s], SH: W = [['uarm' + s, .5], ['chest', .5]]; for (let i = 0; i < 26; i++) { const b = .15 + (i % 3) * .42, a = (Math.floor(i / 3) / 8 - .5) * 3.3 + (i % 3) * .2, d = V(k * Math.sin(b + .1) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)).normalize(), p = c.clone().add(V(-k * .006, 0, 0)).addScaledVector(d, .068), t = V(k * .5, -.75, d.z * .5).normalize(); F.tube([p, p.clone().addScaledVector(d, .026).addScaledVector(t, .03), p.clone().addScaledVector(d, .022).addScaledVector(t, .085)], u => .03 * (1 - .93 * u) * (.7 + u), FUR, SH, 7, 8, false, .6); last(() => .3 + .5 * ((i * 5) % 3) / 2); } }
   }
   return F.done();
 }
 export const carveGob = build, gobGeoOf = (n: number, lite = false) => flesh(n ? 'stgob' : 'gob', lite), gobBase = () => rigOf(gobGeoOf(0, true), 'gob', IBONES);
 export interface GobSkin { skin: number; belly: number; rag: number; glow: number; geo: number }
-export const gobOf = (key: string): GobSkin => key === 'stgob' ? { skin: 0x6c84a0, belly: 0xacb8c0, rag: 0x5a4a8c, glow: 0x80d8ff, geo: 1 } : { skin: 0x74844a, belly: 0xb4a878, rag: 0x7a4a2c, glow: 0xffc030, geo: 0 };
+export const gobOf = (key: string): GobSkin => key === 'stgob' ? { skin: 0x6c84a0, belly: 0xacb8c0, rag: 0x5a4a8c, glow: 0x80d8ff, geo: 1 } : { skin: 0x82865a, belly: 0xb8aa82, rag: 0x7a4a2c, glow: 0xffc030, geo: 0 };
