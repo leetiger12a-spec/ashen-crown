@@ -49,6 +49,15 @@ export function pillarGeo(h: number, whole: boolean, seed: number): THREE.Buffer
   else { const k = m.vert(V(0, top - .32, 0), V(0, 1, 0), c, 0, 5), r0 = m.P.length / 3; for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, b = s0 + (rows.length - 1) * (N + 1) + j; m.vert(V(m.P[b * 3], m.P[b * 3 + 1], m.P[b * 3 + 2]), V(-Math.cos(a - seed) * .3, 1, 0).normalize(), c, 0, 5); } for (let j = 0; j < N; j++) m.I.push(k, r0 + j + 1, r0 + j); stone(m, V(.55 * Math.cos(seed), .1, .55 * Math.sin(seed)), V(.16, .1, .12), .04, .05, seed + 400, shade(seed, 34), seed); }
   return m.done();
 }
+/** 물길 돌 턱 1 m(x 방향, 안쪽 = +z 물 쪽) */
+export function kerbGeo(seed: number): THREE.BufferGeometry {
+  const m = new Mold(), cut = [0, .28 + .12 * rnd(seed, 60), .62 + .14 * rnd(seed, 61), 1]; for (let i = 0; i < 3; i++) { const a = cut[i] - .5 + .006, b = cut[i + 1] - .5 - .006, w = .11 + .02 * rnd(i, seed + 62), h = .075 + .022 * rnd(i, seed + 63); stone(m, V((a + b) / 2, -.03, .1 + .015 * rnd(i, seed + 64)), V((b - a) / 2, h, w), .022, .016, seed * 50 + i, shade(i, seed + 65)); }
+  return m.done();
+}
+/** 돌바닥(던전·포장)에 닿은 물 가장자리: 자리와 방향. 풀밭·모래 물가는 자연스러운 그대로 둠 */
+export function kerbSpots(map: Uint8Array, W: number, H: number, water: number, floors: readonly number[]): { x: number; y: number; ry: number; dark: boolean }[] {
+  const o: { x: number; y: number; ry: number; dark: boolean }[] = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (map[y * W + x] === water) for (const [dx, dy, ry] of [[0, -1, 0], [0, 1, Math.PI], [-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]]) { const t = map[(y + dy) * W + x + dx], k = floors.indexOf(t); if (k >= 0) o.push({ x: x + .5 + dx * .5, y: y + .5 + dy * .5, ry, dark: k === 0 }); } return o;
+}
 /** 겉돌 재질: 얼룩, 잔 요철, 금, 아래쪽 이끼. 무늬는 세계 좌표라 칸마다 다름 */
 export function ashlar<T extends THREE.Material>(m: T, moss = .35): T {
   chain(m, 'ashlar' + moss, s => {
