@@ -24,14 +24,6 @@
    "src": "wooden_crate_01",
    "tris": 1600,
    "tone": "6e5236"
-  },
-  {
-   "id": "rubble",
-   "src": "namaqualand_stones_01",
-   "tris": 120,
-   "tone": "7a7468",
-   "lock": false,
-   "err": 0.2
   }
  ]
 }

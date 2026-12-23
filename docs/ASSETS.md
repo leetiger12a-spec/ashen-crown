@@ -55,11 +55,11 @@
 | torch | 지하 벽 횃불 | HF 틀 + 코드 불꽃·빛 | 변환 실행 → 렌더 핵심 | 코드(대체물) |
 | barrel·crate | 마을 집 옆 통·상자 | Poly Haven CC0 실사(barrel.glb ← Wine Barrel 01, crate.glb ← Wooden Crate 01) | 렌더 핵심 | 실사 모델(v36), 대체물 없음 |
 | bed | 마을 침상 | HF | 변환 실행 → 렌더 핵심 | (없음) |
-| deco_rubble | 장식 rubble(잔돌) | Poly Haven CC0 실사(rubble.glb ← Namaqualand Stones 01, 삼각형 124) | 렌더 핵심 | 실사 모델(v38) |
-| deco_mush·deco_bones·deco_deadtree | 장식 mush·bones·deadtree | HF | 변환 실행 → 렌더 핵심 | 코드(대체물, 더 다듬지 않음). deadtree 는 Poly Haven 에 가지 달린 선 고목이 없어 보류(v38) |
+| deco_rubble | 장식 rubble(잔돌) | 코드(decogeo3d.ts, 깨진 돌 9개) | 렌더 핵심 | 코드(v112, 예전 rubble.glb 뺌) |
+| deco_mush·deco_bones·deco_deadtree | 장식 mush·bones·deadtree | HF | 변환 실행 → 렌더 핵심 | 코드로 다시 빚음(decogeo3d.ts, v112) |
 | 빛나는 버섯 빛 | mush 중 일부 | 코드(빛·발광만) | 렌더 핵심 | 코드 |
 | deco_grass·deco_bush·deco_fern·deco_flower·deco_weed | 장식 grass·fern·flower·weed | **코드 고정**(HF 목록에서 뺌) | 렌더 핵심 | 코드 |
-| deco_vent | 장식 vent(용암 틈) | **코드 고정**(납작한 빛 + 불티, HF 목록에서 뺌) | 렌더 핵심 | 코드 |
+| deco_vent | 장식 vent(용암 틈) | **코드 고정**(굳은 껍질 + 흐르는 빛 + 불티, v112) | 렌더 핵심 | 코드 |
 | 성벽·던전 벽(walls) | WL·DW 타일 | 코드(절차 생성) | 배경 | 코드 상자 |
 | 하늘·먼 산 | 지상 배경 | 코드 | 배경 | (없음) |
 | 땅 높이·절벽 | 전체 | 코드(`height3d.ts`) | 배경 | 평평함 |
