@@ -1,6 +1,8 @@
 // 3D 땅 꼭짓점 섞기 계산(시험에서 바로 부를 수 있게 지도·three 만 불러옴)
 import * as THREE from 'three';
-import { map, W, H, Tl, hash } from '../world/map.ts';
+import { map, W, H, Tl, hash, zoneAt } from '../world/map.ts';
+import { STYLE } from '../render/style.ts';
+import { EARTH, hueOf } from './zonelook.ts';
 
 /** 칸 종류 → [바닥 그림 번호(0 풀, 1 모래, 2 흙, 3 물, 4 그림 없음), 색] */
 export const KIND: Record<number, [number, number]> = {
@@ -16,7 +18,8 @@ export function vertexMix(gx: number, gy: number) {
     const x = gx + dx, y = gy + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
     const t = map[y * W + x]; if (t === Tl.VD) continue;
     const [k, hx] = KIND[t] ?? [4, 0x555555];
-    w[k]++; c.setHex(hx).multiplyScalar(.92 + hash(x, y, 7) * .16); col.add(c); h += t === Tl.WA ? -.1 : 0; n++;
+    const z = zoneAt(x, y), e = t === Tl.AS || t === Tl.RK ? EARTH[z] : t === Tl.HS && STYLE.dark[z] ? 0x55505e : undefined;
+    w[k]++; c.setHex(e ?? hx); if (k === 4 || t === Tl.DF) c.multiply(hueOf(z, STYLE.dark[z] ? .3 : .4)); c.multiplyScalar(.92 + hash(x, y, 7) * .16); col.add(c); h += t === Tl.WA ? -.1 : 0; n++;
   }
   if (n) { for (let i = 0; i < 5; i++) w[i] /= n; col.multiplyScalar(1 / n); h /= n; }
   return { w, col, h, n };

@@ -77,6 +77,7 @@ import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
+import { SNOW, hueOf, snowOf, snowy, wallOf } from './zonelook';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
@@ -90,7 +91,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 114;
+const V3D = 115;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -237,10 +238,11 @@ export class Scene3D {
         else dwalls.push(m4(cx, 0, cy, 1, [2.0, 2.2, 2.4, 2.6][Math.floor(h * 4)], 0));
       }
     }
-    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc) => {
+    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc, hue?: (x: number, z: number) => THREE.Color) => {
       if (!list.length) return;
       for (const ix of cells(g, list)) { const im = new THREE.InstancedMesh(g, mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, list[n]));
       if (tint) { const c = new THREE.Color(); ix.forEach((n, i) => im.setColorAt(i, c.setHSL(.27 + (hash(n, 3, 9) - .5) * tint, .38, .17 + hash(n, 5, 9) * .08, THREE.SRGBColorSpace))); }
+      if (hue) ix.forEach((n, i) => im.setColorAt(i, hue(list[n].elements[12], list[n].elements[14])));
       im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); to.add(im); }
     };
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }), bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 1 }); seeThru(leaf);
@@ -259,24 +261,25 @@ export class Scene3D {
     });
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
     inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false);
-    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g));
+    const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
+    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => zhue(x, z, .8) });
     // 석벽: 속 상자(윗켜 하나만큼 낮게) + 가까이만 그리는 겉돌(wall3d). 높이별 두 모양을 90도씩 돌려 씀
     const m0 = new THREE.Matrix4(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
-    const clad = (list: THREE.Matrix4[], color: number, ruin: 0 | 1 | 2, moss: number) => {
-      inst(new THREE.BoxGeometry(TS, 1, TS).translate(0, .5, 0), seeThru(masonry(new THREE.MeshStandardMaterial({ color, roughness: 1 }), moss)), list.map(m => { const e = m.clone(), n = courses(m.elements[5]); return ruin ? e.multiply(m0.makeScale(1, Math.max(.35, (n - ruin) / n), 1)) : e; }));
-      const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 1 }), moss)), by = new Map<string, THREE.Matrix4[]>();
+    const clad = (list: THREE.Matrix4[], color: number, ruin: 0 | 1 | 2, moss: number, hue: (x: number, z: number) => THREE.Color) => {
+      inst(new THREE.BoxGeometry(TS, 1, TS).translate(0, .5, 0), seeThru(masonry(new THREE.MeshStandardMaterial({ color, roughness: 1 }), moss), .55, true), list.map(m => { const e = m.clone(), n = courses(m.elements[5]); return ruin ? e.multiply(m0.makeScale(1, Math.max(.35, (n - ruin) / n), 1)) : e; }), true, 0, this.sc, hue);
+      const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 1 }), moss), .55, true), by = new Map<string, THREE.Matrix4[]>();
       for (const m of list) { m.decompose(p0, q0, s0); const v = Math.floor(hash(Math.floor(p0.x), Math.floor(p0.z), 71) * 8), k = s0.y.toFixed(2) + '|' + (v % 2) + '|' + bandOf(p0.z), l = by.get(k) ?? []; by.set(k, l); l.push(new THREE.Matrix4().compose(p0, q0.multiply(new THREE.Quaternion().setFromAxisAngle(Y, (v >> 1) * Math.PI / 2)), s0.setY(1))); }
       const geos = new Map<string, THREE.BufferGeometry>();
-      for (const [k, l] of by) { const [h, v, band] = k.split('|'), gk = h + v; let g = geos.get(gk); if (!g) geos.set(gk, g = wallGeo(+h, ruin, +v + 1)); const im = new THREE.InstancedMesh(g, mat, l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.userData.band = +band; im.name = 'clad'; this.wallNear.add('wall', im, l.length); im.count = 0; this.sc.add(im); }
+      for (const [k, l] of by) { const [h, v, band] = k.split('|'), gk = h + v; let g = geos.get(gk); if (!g) geos.set(gk, g = wallGeo(+h, ruin, +v + 1)); const im = new THREE.InstancedMesh(g, mat, l.length); l.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, hue(m.elements[12], m.elements[14])); }); im.receiveShadow = true; im.userData.band = +band; im.name = 'clad'; this.wallNear.add('wall', im, l.length); im.count = 0; this.sc.add(im); }
     };
     { const K = kerbSpots(map, W, H, Tl.WA, [Tl.DF, Tl.ST]), geo = [1, 2].map(kerbGeo), by = new Map<string, THREE.Matrix4[]>();
       for (const k of K) { const id = `${k.dark ? 1 : 0}|${Math.floor(hash(Math.floor(k.x * 2), Math.floor(k.y * 2), 81) * 2)}|${bandOf(k.y)}`, l = by.get(id) ?? []; by.set(id, l); l.push(m4(k.x, 0, k.y, 1, 1, k.ry)); }
       const mats = [0x9a948a, 0x5c5666].map(c => ashlar(new THREE.MeshStandardMaterial({ color: c, vertexColors: true, roughness: .9 }), .5));
       for (const [id, l] of by) { const [d, v, b] = id.split('|').map(Number), im = new THREE.InstancedMesh(geo[v], mats[d], l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; im.userData.band = b; im.name = 'clad'; this.wallNear.add('kerb', im, l.length); im.count = 0; this.sc.add(im); } }
-    clad(walls, 0x9a9388, 0, .35); clad(ruins, 0x7d766c, 2, .8); clad(dwalls, 0x4c4558, 1, 0);
-    { const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8a8478, vertexColors: true, roughness: 1 }), .5)), by = new Map<string, THREE.Matrix4[]>();
+    clad(walls, 0x9a9388, 0, .35, WHITE1); clad(ruins, 0x7d766c, 2, .8, (x, z) => zhue(x, z, .45)); clad(dwalls, 0xffffff, 1, 0, (x, z) => wallOf(zoneAt(Math.floor(x), Math.floor(z))));
+    { const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8a8478, vertexColors: true, roughness: 1 }), .5), .55, true), by = new Map<string, THREE.Matrix4[]>();
       for (const m of pillars) { m.decompose(p0, q0, s0); const whole = s0.y > 2.6, h = whole ? 2.7 : Math.round(s0.y / .45) * .45, k = h.toFixed(2) + '|' + (whole ? 1 : 0), l = by.get(k) ?? []; by.set(k, l); l.push(new THREE.Matrix4().compose(p0, q0, s0.setY(1))); }
-      for (const [k, l] of by) inst(pillarGeo(+k.split('|')[0], k.endsWith('1'), +k.split('|')[0] * 3), mat, l); }
+      for (const [k, l] of by) inst(pillarGeo(+k.split('|')[0], k.endsWith('1'), +k.split('|')[0] * 3), mat, l, true, 0, this.sc, (x, z) => zhue(x, z, .45)); }
   }
 
   private static prep(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model {
@@ -372,9 +375,11 @@ export class Scene3D {
     mesh.visible = false; mesh.renderOrder = 2; bone.add(mesh); return mesh;
   }
   /** 가림 실루엣: 몸은 그릴 때 스텐실 1, 실루엣은 더 먼 깊이(가려진 곳)이면서 스텐실 1 이 아닌 곳에만 → 나무·집·벽 뒤 몸만 보이고 제 몸 위엔 안 겹침 */
-  private xrM: Record<'hero' | 'mon', THREE.MeshBasicMaterial> | null = null;
+  private xrM: Record<'hero' | 'mon', THREE.MeshLambertMaterial> | null = null;
   private xray(o: THREE.Object3D, hero: boolean): THREE.Object3D[] {
-    const mk = (c: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: XRAY.a, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.KeepStencilOp });
+    const mk = (c: number) => { const m = new THREE.MeshLambertMaterial({ color: c, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.ReplaceStencilOp });   // 한 점은 한 번만 칠함(겹겹이 진해지지 않게)
+      m.onBeforeCompile = f => { f.fragmentShader = f.fragmentShader.replace('#include <opaque_fragment>', `float xk = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); outgoingLight = diffuse; diffuseColor.a = mix(${XRAY.in.toFixed(3)}, ${XRAY.rim.toFixed(3)}, smoothstep(.35, .95, xk)); #include <opaque_fragment>`.replace(' #include', '\n#include')); };
+      m.customProgramCacheKey = () => 'xray'; return m; };
     this.xrM ??= { hero: mk(XRAY.hero), mon: mk(XRAY.mon) };
     const out: THREE.Object3D[] = [], sk: THREE.SkinnedMesh[] = [];
     o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.geometry.attributes.position.count > 500) sk.push(m); });
@@ -620,6 +625,7 @@ export class Scene3D {
     { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     seeAt(0, this.cam, x, z, P.dead ? 0 : SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0);   // 앞을 가리는 나무·벽 비춰 보기
+    SNOW.value = snowOf(zoneAt(Math.floor(P.x), Math.floor(P.y)));
     { const b = bandOf(P.y), jump = b !== this.band; this.bandT -= dt; if (b !== this.band || this.bandT <= 0) { this.band = b; this.bandT = 1; showBand(this.sc, b); }   // 1초마다 한 번 더: 늦게 온 소품 모델
       const e = vertexMix(Math.round(Math.max(1, Math.min(W - 1, P.x))), Math.round(P.y)), f = this.sc.fog as THREE.Fog, dk = !outdoor; if (dk) { e.col.setHex(0x17141d); e.w = [0, 0, 0, 0, 1]; } else if (jump && e.w[3] > 0) { e.col.setHex(0x8e897f); e.w = [0, 0, 0, 1, 0]; }   // 물 위에서 들어오면 돌바닥 색으로
       this.outside.update(b, x, z, e.col, e.w, dk ? this.tmpC.setHex(0x050408) : this.tmpC.copy(f.color).multiplyScalar(.6), jump ? 1 : e.w[3] > 0 ? 0 : Math.min(1, dt * 1.5)); }

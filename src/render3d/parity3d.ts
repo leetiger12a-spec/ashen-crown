@@ -102,7 +102,7 @@ export function bladeTrim(ax: { a: [number, number, number]; b: [number, number,
 }
 /** 가림(2D 18-4 반투명의 3D 판): 나무·집·벽 뒤에 들어간 몸은 가려진 부분만 실루엣으로 보임.
  *  주인공은 늘, 몬스터는 range 칸 안에서 가까운 n 마리만(휴대폰 그리기 부담). ds = 몬스터 거리(죽은 것은 Infinity) → 보일 번호 */
-export const XRAY = { n: 6, nLow: 0, hero: 0x9fd8ff, mon: 0xff7a5c, a: .42 };
+export const XRAY = { n: 6, nLow: 0, hero: 0x9fd8ff, mon: 0xff5a38, in: .1, rim: .62 };   // in 속 진하기, rim 윤곽 진하기(통째로 칠하면 살구색 덩어리로 보임)
 export function xrayPick(ds: number[], range: number, n: number): Set<number> {
   return new Set(ds.map((d, i) => [d, i]).filter(([d]) => d <= range).sort((a, b) => a[0] - b[0]).slice(0, n).map(([, i]) => i));
 }

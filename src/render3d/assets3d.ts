@@ -75,13 +75,13 @@ export function cells(geo: THREE.BufferGeometry, at: THREE.Matrix4[], min = 2000
 }
 
 /** 자리 하나: 대체물을 바로 그리고, 모델이 있으면 받아서 같은 자리에 한 번에(인스턴스) 바꿔 끼움. 받기 실패하면 대체물 유지 */
-export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true): THREE.Group {
+export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true, look?: { mat: (m: THREE.Material) => void; hue: (x: number, z: number) => THREE.Color }): THREE.Group {
   const g = new THREE.Group(); g.name = id; parent.add(g); placeholder(g);
   const d = STILL[id];
   if (d && at.length) loadStill(d).then(parts => {
-    g.clear();
+    g.clear(); if (look) for (const p of parts) look.mat(p.mat);
     for (const p of parts) for (const ix of cells(p.geo, at)) {
-      const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, at[n]));
+      const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => { im.setMatrixAt(i, at[n]); if (look) im.setColorAt(i, look.hue(at[n].elements[12], at[n].elements[14])); });
       im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); g.add(im);
     }
   }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));
