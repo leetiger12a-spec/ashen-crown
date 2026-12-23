@@ -24,7 +24,7 @@ import { Deco3D, decoSkin, DECO_R } from './deco3d';
 import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
-import { envOf, qualityOf, readQ, frameDue, isJump, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
@@ -56,6 +56,7 @@ import { skelBase, skelGeoOf, skelOf } from './skel3d';
 import { jellyGeo } from './jelly3d';
 import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
+import { AutoQ } from './autoq3d';
 import { fleshFrom, fleshReady } from './flesh3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
@@ -100,7 +101,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 127;
+const V3D = 128;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -131,11 +132,11 @@ interface Unit {
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
 class Ticker {
-  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {};
+  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {}; onFrame = (_ms: number) => {};
   cap = 0;   // 0 = 제한 없음, 30 = 절약 화질(약한 폰)
   add(fn: (t: { deltaMS: number }) => void) { this.fns.push(fn); }
   start() {
-    const loop = (now: number) => { if (this.last && !frameDue(now, this.last, this.cap)) { requestAnimationFrame(loop); return; } const d = this.last ? now - this.last : 16; this.last = now; this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
+    const loop = (now: number) => { if (this.last && !frameDue(now, this.last, this.cap)) { requestAnimationFrame(loop); return; } const d = this.last ? now - this.last : 16; this.last = now; this.onFrame(d); this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 }
@@ -182,7 +183,7 @@ export class Scene3D {
     this.banner = document.createElement('div'); this.banner.style.cssText = 'position:absolute;left:0;right:0;top:17%;text-align:center;font:700 26px serif;letter-spacing:.18em;color:#f3d9a0;text-shadow:0 0 12px #000,0 2px 4px #000;opacity:0;pointer-events:none'; this.over.append(this.banner);   // 보스 등장 이름
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
-    this.setQuality(readQ(globalThis.localStorage), false);
+    this.setQuality(readQ(globalThis.localStorage), false); this.app.ticker.onFrame = ms => { if (!this.autoQ || document.hidden || this.dressing()) { this.aq.reset(); return; } const q = this.aq.push(ms, this.q); if (q !== null) { this.setQuality(q, false); this.resize(); this.onAutoQ(q); } };
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
@@ -711,7 +712,11 @@ export class Scene3D {
     u.lw = true; void fleshReady(u.mid!, true).then(() => { u.lw = false; if (ok()) this.dressLod(u, m, true); });
   }
   private get lite() { return this.lodLo || this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
+  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {};
+  /** 설정에서 '자동'으로 되돌림 */
+  setAutoQ() { try { localStorage.removeItem(Q3D_KEY); } catch { /* 사생활 모드 */ } this.autoQ = true; this.aq.reset(); this.setQuality(0, false); this.resize(); }
   setQuality(q: number, save = true) {
+    if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
     this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;

@@ -24,6 +24,8 @@ export function qualityOf(q: number, dpr: number): QSet {
   if (q === 1) return { ratio: Math.min(1.5, dpr), shadow: true, fpsCap: 0, fx: .75 };
   return { ratio: Math.min(2, dpr), shadow: true, fpsCap: 0, fx: 1 };
 }
+/** 설정에서 화질을 고른 적이 없으면 자동 */
+export const isAutoQ = (ls: { getItem(k: string): string | null } | undefined) => { try { return ls?.getItem(Q3D_KEY) == null; } catch { return true; } };
 export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= 2 ? Math.floor(v) : 0; };
 
 /** 프레임 제한: 지난 그림 뒤 충분히 지났나(브라우저 프레임 간격 오차 2ms 허용) */
