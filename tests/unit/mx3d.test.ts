@@ -63,6 +63,8 @@ test('궁수: 기사 동작을 뼈 비틀림 맞춰 옮기면 뼈마다 기사�
   const c = clipOf(J('mx_atk_1h_a')), c2 = retarget(c, K0, A0), t = (c.userData.contact as number) * c.duration;
   const K = SU.clone(K0), A = SU.clone(A0), mk = new THREE.AnimationMixer(K), ma = new THREE.AnimationMixer(A), a1 = mk.clipAction(c).play(), a2 = ma.clipAction(c2).play();
   a1.time = a2.time = t; mk.update(0); ma.update(0);
+  { const bare = K0.clone(true); const gone: InstanceType<typeof THREE.Object3D>[] = []; bare.traverse(o => { if ((o as { isMesh?: boolean }).isMesh) gone.push(o); }); gone.forEach(o => o.removeFromParent());   // 몸 없는 뼈대(rig.glb)로도 칼 방향이 같음(REST_TIP)
+    const p = heldBlade(K0, A0, 'sword').o.quaternion, q = heldBlade(bare, A0, 'sword').o.quaternion; assert.ok(p.angleTo(q) < .01, `칼 방향 차이 ${p.angleTo(q)}`); }
   const HB = heldBlade(K0, A0, 'sword'); A.getObjectByName('handR')!.add(HB.o);
   const PK = W(K), PA = W(A);
   for (const n of names) { const dk = PK[n].clone().multiply(RK[n].clone().invert()), da = PA[n].clone().multiply(RA[n].clone().invert()); assert.ok(dk.angleTo(da) < .02, `${n} ${(dk.angleTo(da) * 57.3).toFixed(1)}°`); }
@@ -75,7 +77,7 @@ test('궁수: 기사 동작을 뼈 비틀림 맞춰 옮기면 뼈마다 기사�
   assert.equal(heroBlade('archer', 'dagger'), 'dagger'); assert.equal(heroBlade('archer', 'great'), 'sword'); assert.equal(heroBlade('archer', undefined), 'sword'); assert.equal(heroBlade('knight', 'great'), 'great');
 });
 
-test('흑기사도 칼을 장검 기준(키의 약 51%)으로 줄임, 상인은 기사 모델이라 같은 함수(12-11)', async () => {
+test('변환 흑기사 칼을 장검 기준(키의 약 51%)으로 줄임(12-11)', async () => {
   const THREE = await import('three'), { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
   const { weaponGeo, bladeRatio, BLADE } = await import('../../src/render3d/mx3d.ts'), { upright } = await import('../../src/render3d/upright.ts');
   (globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
@@ -86,7 +88,6 @@ test('흑기사도 칼을 장검 기준(키의 약 51%)으로 줄임, 상인은 
   let m: InstanceType<typeof THREE.SkinnedMesh> | null = null; g.scene.traverse(n => { if ((n as { isSkinnedMesh?: boolean }).isSkinnedMesh) m = n as InstanceType<typeof THREE.SkinnedMesh>; });
   const mm = m!, before = bladeRatio(mm); mm.geometry = weaponGeo(mm, 'sword'); const after = bladeRatio(mm);
   assert.ok(before > .6, `원래 흑기사 칼 ${before.toFixed(2)}`); assert.ok(Math.abs(after - BLADE.sword) < .04, `줄인 흑기사 칼 ${after.toFixed(2)}`);
-  const s = readFileSync('src/render3d/scene3d.ts', 'utf8'); assert.match(s, /M === this\.KN \|\| M === this\.DK\)\) this\.bladeTo\(o, 'sword'\)/);
 });
 
 test('궁수 활: 쏘기 시간표·왼손 활·시위가 오른손을 따라감(12-11)', async () => {

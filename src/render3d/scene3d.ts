@@ -50,7 +50,7 @@ import { lichBase, lichOf, lichGeoOf } from './lich3d';
 import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3d';
 import { priestBase, priestSkin, priestOf, type PriestU } from './priest3d';
 import { golemBase, golemSkin, plant, skinOf, type GolemU } from './golem3d';
-import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
+import { MOB_SETS, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
@@ -62,7 +62,7 @@ import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, ru
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { TREE_CARD, treeCards, shadowOnly } from './tree3d';
 import { Glow3D } from './glow3d';
-import { SEE, drum, masonry, rimGlow, seeAt, seeThru } from './see3d';
+import { SEE, drum, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
 const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
@@ -77,10 +77,12 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 80;
+const V3D = 81;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
-/** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
+/** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
+/** 몬스터 대역: 제 몸의 동작 파일을 받는 동안 보이는 코드 흑기사(v81) */
+const STAND = 'dknight2';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
 const HERO_PEEK = ((h: string | null) => h && (h in RIGGED || h === 'knight' || h === HERO) ? h : null)(new URLSearchParams(location.search).get('hero'));
 
@@ -97,11 +99,9 @@ interface Unit {
   qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>; wy?: ReturnType<typeof wyrmSkin>;   // 코드 여왕·리치(queen3d·lich3d)
   pr?: PriestU;   // 코드 사제(priest3d)
   gl?: GolemU;   // 코드 골렘 살갗(golem3d)
-  rim?: { value: number };   // 가장자리 빛(see3d)
-  look?: MobLook; parts?: THREE.Object3D[]; glow?: number; lb?: THREE.Bone[]; lq?: THREE.Quaternion[];   // 몬스터 임시 겉모습(mob3d): 조각·스스로 빛·숙임 뼈(허리·가슴·머리)와 숙이기 전 자세
   held?: ReturnType<typeof heldBlade>; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; staff?: ReturnType<typeof staffRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
-    ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; lk?: number; rk?: string; rts?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생·숙임 배율
-    // mid: 쓰는 모델 이름(models3d.ts, 대역 knight·dknight)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
+    ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; rk?: string; rts?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생
+    // mid: 쓰는 모델 이름(models3d.ts, 받는 동안은 대역 STAND)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
 }
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
@@ -125,7 +125,7 @@ export class Scene3D {
   private me!: Unit; private npc!: Unit; private tcol = new THREE.Color();
   private mu = new Map<Mon, Unit>(); private free = new Map<string, Unit[]>();
   // 변환 모델: 필요할 때 받아 둠(받는 동안은 대역). null = 받기 실패 → 계속 대역
-  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); private heroId = 'knight'; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
+  private models = new Map<string, Model | null | 'loading'>(); private ldr = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); private heroId = HERO; private MX: Record<string, THREE.AnimationClip> | null = null; private MXR = new Map<string, Record<string, THREE.AnimationClip>>();   // 기사 아닌 주인공 모델에 옮긴 동작(모델별 한 번)   // 주인공 새 동작(mx3d), 받기 전·실패면 null
   private lu = new Map<number, THREE.Object3D>(); private icoT = new Map<string, THREE.Texture>(); private ring!: THREE.Mesh; private hring!: THREE.Mesh; private dring!: THREE.Mesh;
   private deco!: Deco3D; private wx!: Weather3D; private pet!: THREE.Mesh; private petSrc: Src = { x: 0, y: 0, h: 1, c: STYLE.petLight[0], r: 4, a: 0, night: false, flick: 1 }; private petAcc = 0;
   // 몬스터 몸빛(용·임프·망령·리치): 가까운 3마리에 빌려 주는 불빛 자리
@@ -165,15 +165,14 @@ export class Scene3D {
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE + PAVE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
     this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.wx = new Weather3D(sc); this.glow = new Glow3D(sc, this.props.srcs, this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
-    progress(.4, '기사와 흑기사를 깨우는 중');
-    const ldr = this.ldr, prep = Scene3D.prep;
-    let n = 0; const tick = () => progress(.4 + .5 * ++n / 2, '기사와 흑기사를 깨우는 중');
-    const my = modelOf(P.cls, 'knight'); if (my !== 'knight') this.model(my);   // 저장된 직업 모델도 같이 받아, 처음에 기사가 잠깐 보이던 것 없앰(12-23)
-    const [k, d] = await Promise.all([ldr.loadAsync(a3d(`lab/3d/knight_${Q}.glb`)).then(g => (tick(), g)), ldr.loadAsync(a3d(`lab/3d/dknight_${Q}.glb`)).then(g => (tick(), g))]);
-    await this.got.get(my); goStill();
+    progress(.4, '기사를 깨우는 중');
+    // 시작할 때 받는 것은 뼈대·동작만 든 rig.glb(65KB) 와 저장된 직업의 변환 모델(궁수·마법사)뿐. 몸은 모두 코드(v81, tools/art/k3d/riglite.py)
+    const my = modelOf(P.cls, HERO); if (my !== HERO) this.model(my);
+    this.KN = Scene3D.prep(await this.ldr.loadAsync(a3d('lab/3d/rig.glb'))); progress(.65, '기사를 깨우는 중');
+    await this.got.get(my); goStill(); progress(.9, '기사를 깨우는 중');
     loadMx('lab/3d/motion/clips/').then(c => { this.MX = c; }, e => console.warn('새 동작 못 받음(예전 동작으로)', e));
-    skinFix('dknight', d.scene); this.KN = prep(k); this.DK = prep(d); this.models.set('knight', this.KN); this.models.set('dknight', this.DK);
-    this.me = this.make(this.KN, 1, null, 'hero'); this.me.ht = heroTint(this.me.o); this.heroModel(); this.hero = true;
+    this.DK = this.onRig(dknightBase());
+    this.me = this.make(this.model(HERO)!, 1, null, 'hero'); this.me.ht = this.skin2(this.me); this.heroModel(); this.hero = true;
     this.npc = this.folkMake('merchant'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     this.folkUp();
     const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
@@ -261,12 +260,17 @@ export class Scene3D {
     g.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     return { base: g.scene, clips: Object.fromEntries(g.animations.map(c => [c.name, c])) };
   }
+  /** 코드 몸에 기본 동작(rig.glb: 서기·걷기·칼질·맞음·쓰러짐)을 입힘. 새 동작(MX)이 오기 전까지 씀 */
+  private onRig(base: THREE.Object3D): Model {
+    base.traverse(o => { o.castShadow = true; });
+    return { base, clips: Object.fromEntries(Object.entries(this.KN.clips).map(([k, c]) => [k, retarget(c, this.KN.base, base)])) };
+  }
   private got = new Map<string, Promise<void>>();   // 받는 중인 모델(실패해도 끝남)
   /** 변환 모델 꺼내기: 있으면 바로, 처음이면 받기 시작하고 null(그동안 대역) */
   private model(id: string): Model | null {
     const v = this.models.get(id); if (v && v !== 'loading') return v; if (v === 'loading' || v === null) return null;
     this.models.set(id, 'loading');
-    if (id === 'knight2') { const base = knightBase(), clips: Model['clips'] = {}; for (const [k, c] of Object.entries(this.KN.clips)) clips[k] = retarget(c, this.KN.base, base); base.traverse(o => { o.castShadow = true; }); this.models.set(id, { base, clips }); return this.models.get(id) as Model; }
+    if (id === HERO) { const M = this.onRig(knightBase()); this.models.set(id, M); return M; }
     if (id in CODED) { this.got.set(id, this.coded(id as keyof typeof CODED)); return null; }
     this.got.set(id, this.ldr.loadAsync(a3d(`lab/3d/${id}_${Q}.glb`)).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); }));
     return null;
@@ -308,7 +312,6 @@ export class Scene3D {
     const o = SkeletonUtils.clone(M.base); o.scale.setScalar(sc);
     const mats: THREE.MeshStandardMaterial[] = [];
     o.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { const mt = (m.material as THREE.MeshStandardMaterial).clone(); if (tint !== null) mt.color = new THREE.Color(tint); m.material = mt; mats.push(mt); } });
-    if (key !== 'hero' && (M === this.KN || M === this.DK)) this.bladeTo(o, 'sword');   // 상인·흑기사 칼도 장검 길이로(사용자 12-11, 기사 칼 기준과 같음)
     const mx = new THREE.AnimationMixer(o), ac: Unit['ac'] = {};
     for (const k of ['idle', 'walk', 'atk', 'hit', 'die', 'cast'] as Act[]) { const c = M.clips[k]; if (!c) continue; const a = mx.clipAction(c); if (k !== 'idle' && k !== 'walk') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } ac[k] = a; }
     this.sc.add(o);
@@ -393,7 +396,7 @@ export class Scene3D {
     const sw = swingPlan(this.clipLen(u, 'atk'), hitIn, total, maxSkip, u.mc); u.sw = sw; this.play(u, 'atk', .08, true, sw.ts1, sw.start);
   }
   private slowTail(u: Unit) { const a = u.ac.atk; if (!u.ms && u.cur === 'atk' && a && u.sw && a.time >= this.clipLen(u, 'atk') * (u.mc ?? ATK_CONTACT)) a.timeScale = u.sw.ts2; }
-  private flash(u: Unit, c: number) { if (u.rim) u.rim.value = c ? 0 : 1; for (const m of u.mats) m.emissive.setHex(c || (u.glow ?? 0)); }
+  private flash(u: Unit, c: number) { for (const m of u.mats) m.emissive.setHex(c); }
   private clipLen(u: Unit, k: Act) { return u.ac[k]?.getClip().duration || 1; }
 
   /** 주인공에 새 동작·칼 입히기(mx3d, 사용자 12-11 "넣기"). 무기를 바꾸면 다시. 동작을 못 받았으면 예전 그대로.
@@ -432,14 +435,12 @@ export class Scene3D {
     u.mk = { raise: ad.raise ?? .3, contact: ad.contact ?? .5 }; u.wsp = (run.userData as { speed?: number }).speed; u.wk = kind; u.ms = undefined; u.sw = undefined; u.bs = undefined;
     u.face = u.bow ? u.bow.face : u.staff ? 0 : this.tipFace(u); u.cur = ''; this.play(u, P.dead > 0 ? 'die' : 'idle', 0, true);
   }
-  /** 몸에 붙은 칼 길이 바꾸기(기사 모델: 주인공·상인·흑기사). 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양 */
-  private bladeTo(o: THREE.Object3D, kind: MobWep) {
+  /** 몸에 붙은 칼 길이 바꾸기(예전 변환 기사 ?3d&hero=knight). 원본 몸 모양(g0)에서 칼 모양마다 한 번 만들어 둠. 가림 실루엣도 같은 모양 */
+  private bladeTo(o: THREE.Object3D, kind: BladeKind) {
     o.traverse(n => {
       const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
-      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<MobWep, THREE.BufferGeometry>>;
-      const mk = (k: BladeKind) => { if (!wg[k]) { const cur = m.geometry; m.geometry = g0; wg[k] = weaponGeo(m, k); m.geometry = cur; } };
-      if (kind === 'none') { mk('great'); if (!wg.none) { const cur = m.geometry; m.geometry = wg.great!; wg.none = emptyHandGeo(m); m.geometry = cur; } }   // 빈손: 방패 접은 대검 모양에서 칼까지 접음
-      else mk(kind);
+      const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry, wg = (g0.userData.wg ??= {}) as Partial<Record<BladeKind, THREE.BufferGeometry>>;
+      if (!wg[kind]) { const cur = m.geometry; m.geometry = g0; wg[kind] = weaponGeo(m, kind); m.geometry = cur; }
       m.geometry = wg[kind]!; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = m.geometry;
     });
   }
@@ -499,11 +500,11 @@ export class Scene3D {
     for (const m of mons) {
       if ((m.dead && m.die > 1.6) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
       if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase', done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = m.d.n; } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
-      let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, 'dknight');
+      let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && this.model(mid0)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
-      if (!u) { const M = this.model(mid0), mid = M ? mid0 : 'dknight'; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
+      if (!u) { const M = this.model(mid0), mid = M ? mid0 : STAND; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dress(u, m); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
-      const [sx, sy] = squashOf(m.hit, m.dead), wd = u.look?.wide ?? 1, tl = u.look?.tall ?? 1; u.o.scale.set(k * sx * wd, k * sy * tl, k * sx * wd);   // 맞으면 눌림, 종마다 몸 비율
+      const [sx, sy] = squashOf(m.hit, m.dead); u.o.scale.set(k * sx, k * sy, k * sx);   // 맞으면 눌림
       const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
@@ -515,16 +516,14 @@ export class Scene3D {
       else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }   // 새 동작은 휘두르기 준비(raise)까지 건너뛸 수 있음
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
       else if (moving(m)) {
-        if (u.wv) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3), sc = k * tl; u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); const st = strideOf(u.vs, u.wv[0] * sc, u.wv[1] * sc); this.play(u, st.k, .2, false, st.ts); }   // 새 동작: 실제 이동 속도에 발을 맞추고, 빠르면 달리기
+        if (u.wv) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3), sc = k; u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); const st = strideOf(u.vs, u.wv[0] * sc, u.wv[1] * sc); this.play(u, st.k, .2, false, st.ts); }   // 새 동작: 실제 이동 속도에 발을 맞추고, 빠르면 달리기
         else this.play(u, 'walk', .15, false, Math.max(.6, Math.min(2, m.d.spd * (m.slow > 0 ? .5 : 1) / 1.8)));
         this.face(u, dx, dy, dt);
       }
       else this.play(u, 'idle');
       u.atkA = m.atkA; this.slowTail(u);
       this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
-      if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));   // 숙이기 전 자세로(동작이 안 움직이는 뼈에 숙임이 쌓이지 않게)
       u.mx.update(dt);
-      if (u.look?.lean) this.lean(u, u.look.lean * (u.lk ?? 1)); else u.lq = undefined;
     }
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
@@ -575,24 +574,21 @@ export class Scene3D {
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 흑기사 대역 → 들어오면 바꿈 */
   private formU?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0;
   private updForm(dt: number) {
-    const f = curForm(), key = f && !P.dead ? f.mon : '';
-    this.me.o.visible = !key; if (this.formU && (!key || this.formU.key !== key || (this.formU.mid === 'dknight' && mobModel(key, MD[key], 'dknight') !== 'dknight' && this.model(mobModel(key, MD[key], 'dknight'))))) { this.formU.o.removeFromParent(); this.formU = undefined; }
+    const f = curForm(), key = f && !P.dead ? f.mon : '', d = MD[key];
+    this.me.o.visible = !key; if (this.formU && (!key || this.formU.key !== key || (this.formU.mid !== mobModel(key, d, STAND) && this.model(mobModel(key, d, STAND))))) { this.formU.o.removeFromParent(); this.formU = undefined; }
     if (!key) return;
-    const d = MD[key];
-    if (!this.formU) { const mid0 = mobModel(key, d, 'dknight'), M = this.model(mid0), mid = M ? mid0 : 'dknight'; const u = this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); }
-    const u = this.formU, k = Math.max(.55, Math.min(1.4, d.sz / 22)), wd = u.look?.wide ?? 1, tl = u.look?.tall ?? 1; u.o.scale.set(k * wd, k * tl, k * wd);
+    if (!this.formU) { const mid0 = mobModel(key, d, STAND), M = this.model(mid0), mid = M ? mid0 : STAND; const u = this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); }
+    const u = this.formU, k = Math.max(.55, Math.min(1.4, d.sz / 22)); u.o.scale.setScalar(k);
     const dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
     u.o.position.set(P.x * TS, 0, P.y * TS);
     if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
     else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 마저 */ }
-    else if (P.mv) this.stride(u, dx, dy, dt, k * tl);
+    else if (P.mv) this.stride(u, dx, dy, dt, k);
     else this.play(u, 'idle');
     this.formSw = P.swing;
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(u, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(u, dx, dy, dt);
     this.flash(u, P.hitT > 0 ? 0x601010 : 0);
-    if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));
     u.mx.update(dt);
-    if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
   }
   private doll!: THREE.Mesh; private dollH!: ReturnType<typeof hideSkin>; private dollCur = '';
   private updDoll() {   // 72 마법인형
@@ -622,9 +618,7 @@ export class Scene3D {
     else if (PT.mv && Math.hypot(dx, dy) > 1e-4) { this.stride(u, dx, dy, dt, pk); this.face(u, dx, dy, dt); }
     else this.play(u, 'idle');
     this.flash(u, PT.hit > 0 ? 0x601010 : 0);
-    if (u.lq) u.lb!.forEach((b, i) => b.quaternion.copy(u.lq![i]));
     u.mx.update(dt);
-    if (u.look?.lean) this.lean(u, u.look.lean); else u.lq = undefined;
   }
 
   /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
@@ -702,9 +696,7 @@ export class Scene3D {
   }
   private dress(u: Unit, m: Mon) {
     if (u.key === m.key) return; u.key = m.key;
-    for (const p of u.parts ?? []) p.removeFromParent(); u.parts = undefined; u.look = undefined; u.glow = 0;
-    const own = u.mid !== 'dknight' && u.mid !== undefined, L = own ? null : lookOf(m.key, m.d);
-    const w = new THREE.Color(1, 1, 1); if (L) w.lerp(new THREE.Color(m.d.col), L.k);
+    const w = new THREE.Color(1, 1, 1);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; return; }
     if (u.mid === 'jelly') { u.je ??= jellySkin(u.mats[0]); u.je.uPt = this.uTime; return; }   // 코드 젤리(beast3d)
@@ -720,31 +712,12 @@ export class Scene3D {
     if (u.mid === 'queen' || u.mid === 'lich') { u.qu ??= queenSkin(u.mats[0]); const L = u.mid === 'lich', k = (L ? lichOf : queenOf)(m.key, m.d), q = u.qu; q.uCl.value.setHex(k.robe); q.uBa.value.setHex(k.band); q.uTr.value.setHex(k.trim); q.uPl.value.setHex(k.plate); q.uHa.value.setHex(k.hair); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = (L ? lichGeoOf : queenGeoOf)(k.orn); }); return; }
     if (u.mid === 'priest') { u.pr ??= priestSkin(u.mats[0]); const k = priestOf(m.key, m.d); u.pr.uCl.value.setHex(k.robe); u.pr.uBa.value.setHex(k.band); u.pr.uGl.value.setHex(k.glow); u.pr.uPt = this.uTime; return; }
     if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
-    if (!L) return;
-    u.look = L; this.bladeTo(u.o, L.w);
-    if (L.wc !== undefined || u.ht) { if (!u.ht) { u.ht = heroTint(u.o, false); u.rim = undefined; } u.ht.wep.value.setHex(L.wc ?? 0xffffff); u.ht.wepK.value = L.wc !== undefined ? .7 : 0; }
-    if (L.glow) { u.glow = new THREE.Color(L.glow[0]).multiplyScalar(L.glow[1]).getHex(); u.rim ??= rimGlow(u.mats); }
-    const bone = (k: string) => { let b: THREE.Bone | undefined; u.o.traverse(n => { const s = n as THREE.SkinnedMesh; if (!b && s.isSkinnedMesh && !s.userData.xr) b = s.skeleton.bones.find(x => x.name.replace(/[._]/g, '') === k); }); return b; };
-    for (const p of L.parts ?? []) { const [bn, o] = partOf(p, w), b = bone(bn); if (b) { b.add(o); (u.parts ??= []).push(o); } }
-    if (L.lean && !u.lb) u.lb = (['spine', 'chest', 'head'] as const).map(bone).filter((b): b is THREE.Bone => !!b);
-  }
-  /** 종마다 움직임(mob3d MOB_SETS, 3D v30): 대역 흑기사에만 기사용 Mixamo 동작을 옮겨 입힘. 받는 중이면 지금 동작 그대로, 못 받으면 예전 동작 */
-  private mobMx = new Map<MobSet, Record<MobAct, THREE.AnimationClip> | 'loading' | null>();
-  private mobClips(s: MobSet) {
-    const v = this.mobMx.get(s); if (v !== undefined) return v === 'loading' ? null : v;
-    this.mobMx.set(s, 'loading'); const L = MOB_SETS[s];
-    loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
-      if (!this.DK.base.getObjectByName('handR')) { this.mobMx.set(s, null); return; }   // 뼈 이름이 다른 모델은 옮기지 않음
-      const R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) R[k] = retarget(c[L[k]], this.KN.base, this.DK.base);
-      this.mobMx.set(s, R);
-    }, e => { console.warn('몬스터 동작 못 받음(예전 동작으로)', s, e); this.mobMx.set(s, null); });
-    return null;
   }
   /** 보스 포효 동작(mob3d BOSS_ROAR): 그 보스가 처음 보일 때 받고, 같은 몸을 다른 보스가 쓰면 바꿈 */
   private roarC = new Map<string, THREE.AnimationClip | 'loading' | null>();
   private mobRoar(u: Unit, m: Mon) {
-    const n = BOSS_ROAR[m.key]; const cm = u.mid! in CODED ? this.models.get(u.mid!) : null, B = cm && cm !== 'loading' ? cm.base : this.DK.base, rid = `${n}:${B === this.DK.base ? '' : u.mid}`;
-    if (!n || (u.mid !== 'dknight' && B === this.DK.base) || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
+    const n = BOSS_ROAR[m.key], cm = this.models.get(u.mid!), B = cm && cm !== 'loading' ? cm.base : null, rid = `${n}:${u.mid}`;
+    if (!n || !B || !u.mset) { if (u.rk) { delete u.ac.roar; u.rk = undefined; } return; }
     if (u.rk === m.key && u.ac.roar) return;
     const c = this.roarC.get(rid);
     if (c === undefined && (u.mid === 'wyrm' || u.mid === 'wyrmf')) { this.roarC.set(rid, wyrmRoar(u.mid === 'wyrmf')); return; }
@@ -753,26 +726,16 @@ export class Scene3D {
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);
   }
   private mobMotion(u: Unit, m: Mon) {
-    const cs = CODED[u.mid as keyof typeof CODED], s = u.mid === 'dknight' ? mobSetOf(m.key, m.d) : cs, C = cs ? this.codedMx.get(u.mid!)! : s ? this.mobClips(s as MobSet) : null;
-    if (s && !C && this.mobMx.get(s as MobSet) === 'loading') return;
-    const key = C ? s! : ''; if (u.mset === key) return;
+    const cs = CODED[u.mid as keyof typeof CODED], C = this.codedMx.get(u.mid!), key = C ? cs : ''; if (u.mset === key) return;
     if (u.mset === undefined && key === '') { u.mset = ''; return; }
-    u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.lk = undefined; u.rk = undefined;
+    u.ac0 ??= { ...u.ac }; u.mx.stopAllAction(); u.ac = { ...u.ac0 }; u.mc = u.mr = u.wv = u.dp = u.vs = undefined; u.rk = undefined;
     if (C) {
       for (const k of ['idle', 'walk', 'run', 'atk', 'die'] as const) { const a = u.mx.clipAction(C[k]); if (k === 'atk' || k === 'die') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } u.ac[k] = a; }
       const ad = C.atk.userData as { raise?: number; contact?: number }, dd = C.die.userData as { raise?: number; contact?: number };
-      u.mc = ad.contact; u.mr = ad.raise; u.wv = [(C.walk.userData.speed as number | undefined) ?? 1.8, (C.run.userData.speed as number | undefined) ?? 0]; u.dp = dieOf(C.die.duration, dd.raise, dd.contact); u.lk = LEAN_K[s as MobSet];
+      u.mc = ad.contact; u.mr = ad.raise; u.wv = [(C.walk.userData.speed as number | undefined) ?? 1.8, (C.run.userData.speed as number | undefined) ?? 0]; u.dp = dieOf(C.die.duration, dd.raise, dd.contact);
     }
     u.mset = key; u.cur = ''; u.sw = undefined; this.play(u, m.dead ? 'die' : 'idle', 0, true, m.dead ? u.dp?.ts ?? 1 : 1, m.dead ? u.dp?.at ?? 0 : 0);
   }
-  /** 허리·가슴을 앞으로 숙이고 머리는 들어 앞을 보게(동작이 정한 자세 위에 덧씀). 몸 앞 +Z, 오른쪽 -X 라 +X 축으로 돌리면 앞으로 숙음 */
-  private leanQ = new THREE.Quaternion(); private static X = new THREE.Vector3(1, 0, 0);
-  private lean(u: Unit, a: number) {
-    const bs = u.lb; if (!bs || bs.length < 3) return;
-    u.lq = bs.map((b, i) => (u.lq?.[i] ?? new THREE.Quaternion()).copy(b.quaternion));
-    bs.forEach((b, i) => b.quaternion.premultiply(this.leanQ.setFromAxisAngle(Scene3D.X, i < 2 ? a * .5 : -a * .7)));
-  }
-
   /** 바닥 전리품(2D 와 같게): 렌더 아이콘 그림을 세운 판(없으면 금화 원기둥·팔면체), 위에서 내려앉기, 생길 때 반짝, 장비는 등급 빛깔 알갱이(높을수록 많고 높게) */
   private updLoot(dt: number) {
     const seen = new Set<number>();
