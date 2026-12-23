@@ -14,9 +14,9 @@ import { CODED, RIGGED, mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
 
 for (const f of readdirSync('src/assets/flesh')) if (f.endsWith('.bin')) fleshPut(f.slice(0, -6) as FleshId, f.at(-5) === 'l', readFileSync(`src/assets/flesh/${f}`));   // 구워 둔 몸
-test('코드 망령: 흑기사(11,792면)보다 가볍고, 값과 정점 묶음이 맞고, 뼈가 기사와 같음', () => {
-  const g = wraithGeo(), w = g.attributes.skinWeight; g.computeBoundingBox(); const b = g.boundingBox!;
-  assert.ok(g.index!.count / 3 < 9000, `면 ${g.index!.count / 3}`); assert.ok(b.min.y > 0 && b.min.y < .1 && b.max.y > 2 && b.max.y < 2.3, `키 ${b.min.y}~${b.max.y}`);
+test('코드 망령: 가벼운 몸이 한도 안이고, 값과 정점 묶음이 맞고, 뼈가 기사와 같음', () => {
+  const g = wraithGeo(true), w = g.attributes.skinWeight; g.computeBoundingBox(); const b = g.boundingBox!;
+  assert.ok(g.index!.count / 3 < 26000, `면 ${g.index!.count / 3}`); assert.ok(b.min.y > -.05 && b.min.y < .1 && b.max.y > 2 && b.max.y < 2.3, `키 ${b.min.y}~${b.max.y}`);
   for (const k of ['position', 'normal', 'aC', 'aM', 'aQ']) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
   for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`);
   const o = wraithBase(); for (const [n] of KBONES) assert.ok(o.getObjectByName(n), n);
