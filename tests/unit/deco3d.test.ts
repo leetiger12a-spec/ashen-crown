@@ -25,7 +25,7 @@ test('장식이 한 번에 그려지고 불빛이 생김', () => {
 
 test('장식 면 수 한도, 둘레 24 m 안만 그림', () => {
   for (const [k, g] of Object.entries(shapes())) { const n = g.index!.count / 3; assert.ok(n > 100 && n < 12000, `${k} ${n}면`); assert.ok(g.getAttribute('aK'), k); for (const v of g.getAttribute('normal').array) assert.ok(Number.isFinite(v), `${k} 법선`); }
-  const sc = new THREE.Scene(), d = new Deco3D(sc), near = (d as unknown as { near: { im: THREE.InstancedMesh; at: THREE.Matrix4[] }[] }).near; const p = decos.find(x => x.kind === 'grass')!;
+  const sc = new THREE.Scene(), d = new Deco3D(sc), near = d.near.sets; const p = decos.find(x => x.kind === 'grass')!;
   d.update(1, 0, 0, { emit() {} } as never, p.x, p.y);
   for (const { im, at } of near) if (im.userData.band === bandOf(p.y)) { assert.equal(im.count, at.filter(m => Math.hypot(m.elements[12] - p.x, m.elements[14] - p.y) <= DECO_R).length); }
 });

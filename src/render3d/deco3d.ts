@@ -6,6 +6,7 @@ import { decos, hash } from '../world/map.ts';
 import type { Src } from './light3d';
 import type { Fx3D } from './fx3d';
 import { slot, type StillId } from './assets3d.ts';
+import { Near3D } from './near3d.ts';
 import { decoGeos } from './decogeo3d.ts';
 import { chain, NOISE, VOR, CARVE } from './see3d.ts';
 
@@ -49,9 +50,7 @@ export class Deco3D {
   srcs: Src[] = [];
   private vents: { x: number; y: number }[] = []; private acc = 0;
   private glowMush: THREE.MeshStandardMaterial;
-  /** 그리는 거리: 낮은 화질은 더 가까이만 */
-  far = DECO_R; setFar(m: number) { this.far = m; this.nx = 1e9; }
-  private near: { kind: string; im: THREE.InstancedMesh; at: THREE.Matrix4[]; col: Float32Array | null }[] = []; private nx = 1e9; private ny = 1e9;
+  near = new Near3D(DECO_R);
 
   constructor(sc: THREE.Scene) {
     const S = shapes(), by: Record<string, typeof decos> = {};
@@ -70,7 +69,7 @@ export class Deco3D {
           im.setMatrixAt(i, m4.compose(v.set(d.x, 0, d.y), q.setFromAxisAngle(up, r * 6.28 + d.v), s.set(k, k * (.8 + hash(Math.floor(d.x * 5), 1, 62) * .4), k)));
           if (TINT[kind] && mat === base) im.setColorAt(i, c.setHex(TINT[kind]).lerp(new THREE.Color(0xa04030), (d.v % 1) * .6));
         });
-        this.near.push({ kind, im, at: L.map((_, i) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }), col: im.instanceColor ? (im.instanceColor.array as Float32Array).slice() : null });
+        this.near.add(kind, im, L.length);
         im.userData.band = bandOf(L[0].y); im.castShadow = kind === 'deadtree'; im.receiveShadow = kind !== 'vent';
         // HF 변환 대상(버섯·돌무더기·뼈·죽은 나무)은 모델 자리로: 모델이 오면 바꿔 끼움. 땅 덮개·용암 틈은 코드 고정(docs/ASSETS.md)
         if (HF.has(kind)) { const ms = L.map((_, i) => { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); return m; }); slot(sc, `deco_${kind}` as StillId, ms, g => g.add(im), im.castShadow); } else sc.add(im);
@@ -80,18 +79,8 @@ export class Deco3D {
     for (const d of by.mush ?? []) if (d.v % 2 > 1) this.srcs.push({ x: d.x, y: d.y, h: .5, c: 0x40e0ff, r: 3.5, a: .5, night: true, flick: 0 });
   }
 
-  /** 플레이어 둘레의 것만 앞으로 모아 그림(전부 그리면 삼각형 수십만) */
-  private pick(px: number, py: number) {
-    this.nx = px; this.ny = py;
-    for (const { im, at, col } of this.near) {
-      if (im.userData.band !== bandOf(py)) continue; let n = 0; const C = im.instanceColor;
-      at.forEach((m, i) => { if (Math.hypot(m.elements[12] - px, m.elements[14] - py) > this.far) return; im.setMatrixAt(n, m); if (C && col) (C.array as Float32Array).set(col.subarray(i * 3, i * 3 + 3), n * 3); n++; });
-      im.count = n; im.instanceMatrix.needsUpdate = true; if (C) C.needsUpdate = true; if (n) im.computeBoundingSphere();
-    }
-  }
-
   update(dt: number, time: number, night: number, fx: Fx3D, px: number, py: number) {
-    this.glowMush.emissiveIntensity = .2 + night * 1.4; uT.value = time; if (Math.hypot(px - this.nx, py - this.ny) > 3) this.pick(px, py);
+    this.glowMush.emissiveIntensity = .2 + night * 1.4; uT.value = time; this.near.update(px, py);
     this.acc += dt; if (this.acc < .08) return; this.acc = 0;
     for (const v of this.vents) if (Math.abs(v.x - px) < 14 && Math.abs(v.y - py) < 14 && bandOf(v.y) === bandOf(py) && hash(Math.floor(time * 12), Math.floor(v.x * 3), 9) < .5)
       fx.emit(v.x, v.y, .1, { c: hash(Math.floor(time * 30), Math.floor(v.y), 4) < .5 ? 0xff7a2a : 0xffc060, spd: 14, up: 60, life: .9, size: .12, spark: true, spread: 12 });

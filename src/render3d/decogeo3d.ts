@@ -7,7 +7,7 @@ const rnd = (a: number, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** 점·면을 모으는 그릇 */
-class Mold {
+export class Mold {
   P: number[] = []; N: number[] = []; C: number[] = []; K: number[] = []; I: number[] = [];
   vert(p: P3, n: P3, c: THREE.Color, sway: number, kind: number) { this.P.push(p.x, p.y, p.z); this.N.push(n.x, n.y, n.z); this.C.push(c.r, c.g, c.b); this.K.push(sway, kind); return this.P.length / 3 - 1; }
   /** 잎 한 장: 중심선 P(u), 너비 w(u), 옆 방향 side. 법선은 위를 향하게 눕혀 풀밭 빛이 얼룩지지 않음 */
