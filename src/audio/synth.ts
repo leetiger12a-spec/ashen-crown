@@ -2,7 +2,7 @@
 export type ToneO = { f: number; f2?: number; d: number; type?: OscillatorType; g?: number; at?: number; t?: number; out?: AudioNode; det?: number };
 export type NoiseO = { d: number; g?: number; ft?: BiquadFilterType; f: number; f2?: number; q?: number; t?: number; at?: number; out?: AudioNode };
 /** 오디오 자리: bus 지금 효과음이 나갈 곳(위치 소리면 방향·거리 단), rev 울림 입구 */
-export const X = {} as { ac: BaseAudioContext; master: GainNode; sfx: GainNode; bgm: GainNode; amb: GainNode; rev: GainNode; bgmRev: GainNode; bus: AudioNode; noise: AudioBuffer; conv: ConvolverNode; wet: GainNode; room: string; lite: boolean };
+export const X = {} as { ac: BaseAudioContext; master: GainNode; sfx: GainNode; bgm: GainNode; duck: GainNode; amb: GainNode; rev: GainNode; bgmRev: GainNode; bus: AudioNode; noise: AudioBuffer; conv: ConvolverNode; wet: GainNode; room: string; lite: boolean };
 export const now = () => X.ac.currentTime;
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
@@ -10,7 +10,7 @@ export const mf = (m: number) => 440 * 2 ** ((m - 69) / 12);
 export function boot(ac: BaseAudioContext) {
   const G = (v: number, to: AudioNode) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
   X.ac = ac; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 6; lim.attack.value = .003; lim.release.value = .18; lim.connect(ac.destination);
-  X.master = G(.9, lim); X.sfx = G(1, X.master); X.bgm = G(1, X.master); X.amb = G(1, X.master);
+  X.master = G(.9, lim); X.sfx = G(1, X.master); X.duck = G(1, X.master); X.bgm = G(1, X.duck); X.amb = G(1, X.master);
   X.wet = G(0, X.master); X.conv = ac.createConvolver(); X.conv.connect(X.wet); X.rev = G(1, X.conv); X.bgmRev = G(1, X.conv);
   X.bus = X.sfx; X.room = '';
   const L = ac.sampleRate * 2; X.noise = ac.createBuffer(1, L, ac.sampleRate); const ch = X.noise.getChannelData(0); for (let i = 0; i < L; i++) ch[i] = Math.random() * 2 - 1;
@@ -59,14 +59,13 @@ export function pluck(midi: number, t: number, g: number, out: AudioNode, dark =
 
 // 녹음 소리
 export const bufs: Record<string, AudioBuffer[]> = {};
-export const lead = new WeakMap<AudioBuffer, number>();   // 녹음 앞 무음(초): 재생 때 건너뛰어 맞는 순간 바로 소리
-/** 첫 소리 시작점: 최대 크기의 8% 넘는 첫 표본 2ms 앞 */
-export function leadOf(d: Float32Array, rate: number): number { let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const th = pk * .08; for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > th) return Math.max(0, i / rate - .002); return 0; }
-/** 녹음 재생. 없으면 false → 합성으로 대신 */
-export function smp(g: string, gain = .8, rate = 1, t = 0): boolean {
-  const l = bufs[g]; if (!l?.length) return false; const { ac } = X;
-  const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = l[Math.floor(Math.random() * l.length)];
-  s.playbackRate.value = rate * (1 + (Math.random() - .5) * .14); gn.gain.value = gain; s.connect(gn); gn.connect(X.bus); s.start(now() + t, lead.get(s.buffer) || 0); return true;
+/** 아직 안 받은 묶음을 찾을 때 부름(sound.ts 가 받아 오게 이음) */
+export const want = { get: (_g: string) => { /* sound.ts 에서 채움 */ } };
+const lastOf: Record<string, number> = {};
+/** 녹음 재생: 같은 묶음에서 바로 전 것은 피해 고르고, vary 만큼 높이를 흔들어 되풀이 느낌을 없앰. 아직 못 받았으면 받아 오게 하고 이번은 조용히 */
+export function smp(g: string, gain = 1, rate = 1, t = 0, vary = .1): boolean {
+  const l = bufs[g]; if (!l?.length) { want.get(g); return false; } const { ac } = X; let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === lastOf[g]) i = (i + 1) % l.length; lastOf[g] = i;
+  const s = ac.createBufferSource(), gn = ac.createGain(); s.buffer = l[i]; s.playbackRate.value = rate * (1 + (Math.random() - .5) * vary); gn.gain.value = gain * (vary ? .88 + Math.random() * .24 : 1); s.connect(gn); gn.connect(X.bus); s.start(now() + t); return true;
 }
 /** 위치 있는 소리의 자리: 가로 거리만큼 좌우로, 멀수록 작고 어둡고 더 울리게. dx 화면 오른쪽(칸), d 거리(칸) */
 export function place(dx: number, d: number, wet = .5, level = 1): AudioNode {

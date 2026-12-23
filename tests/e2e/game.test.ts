@@ -824,7 +824,7 @@ test('나무 뒤에 들어간 몬스터: 나무가 반투명해져 보임, 벗�
   await page.context().close();
 });
 
-test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스터 조합을 오류 없이 재생한다', async () => {
+test('효과음: 처음 묶음을 불러오고, 만난 몬스터의 녹음은 그때 받으며, 모든 소리·몬스터 조합을 오류 없이 재생한다', async () => {
   const { page, errs } = await open(b, null);
   await page.mouse.click(5, 5);
   await page.waitForFunction(() => (window as any).__game.A.loaded() >= 20, null, { timeout: 45000 });   // 45초(2026-12-11 밤 전체 시험에서 20초 넘김): 기사 24칸 시트(40장)를 같은 때 풀어 CI(소프트웨어 GPU)에서 소리 해독이 늦어짐(PR #112)
@@ -833,9 +833,11 @@ test('효과음: CC0 녹음 묶음을 모두 불러오고, 모든 소리·몬스
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
     const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden', 'ashhd', 'saltw', 'reefg', 'silkn', 'keeper', 'velas', 'skyhk', 'emberw', 'skygol', 'flamek', 'pyrem', 'ashara'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
+    A.near(['barkg', 'skyhk', 'ashwg', 'windw', 'crystal', 'obsid', 'crgol']);   // 나무·새·박쥐·정령·수정
     for (let z = 0; z < 25; z++) A.setZone(z);
   });
-  assert.equal(await page.evaluate(() => (window as any).__game.A.loaded()), 23);
+  await page.waitForFunction(() => { const A = (window as any).__game.A; return A.loaded() === A.groups().length; }, null, { timeout: 45000 });   // 갈래마다 다른 몬스터 소리까지 모두 받아짐
+  assert.ok(await page.evaluate(() => (window as any).__game.A.groups().length) >= 95);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

@@ -4,11 +4,11 @@ import { ambOf } from './amb.ts';
 /** 맞는 소리 재질: f 살 · b 뼈 · s 돌 · m 갑옷 · j 물렁 · w 나무 · g 수정 · e 바람 같은 몸 */
 export type Mat = 'f' | 'b' | 's' | 'm' | 'j' | 'w' | 'g' | 'e';
 /** 목소리 갈래 */
-export type Fam = 'slime' | 'squeak' | 'growl' | 'grunt' | 'rattle' | 'moan' | 'screech' | 'knight' | 'whisper' | 'dragon' | 'hiss' | 'stone' | 'gurgle' | 'chant' | 'wail' | 'wood' | 'bird' | 'spirit' | 'bat';
+export type Fam = 'slime' | 'squeak' | 'growl' | 'grunt' | 'rattle' | 'moan' | 'screech' | 'knight' | 'whisper' | 'dragon' | 'hiss' | 'stone' | 'gurgle' | 'chant' | 'wail' | 'wood' | 'bird' | 'spirit' | 'bat' | 'ghoul';
 const set = (s: string) => new Set(s.split(' '));
 export const WOOD = set('ashtr barkg islgol'), BIRD = set('skyhk isleh ashcr'), BAT = set('ashwg lightb'), GHOST = set('pilgr mirage'), CRYSTAL = set('glskel crystal spark crgol'), SPIRIT = set('spark halow cloudw sprtw leafw windw stormw sparkw skyw');
 const SHM: Record<string, Mat> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', leech: 'j', wraith: 'e' };
-const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'growl', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
+const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'ghoul', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
 export const matOf = (k: string): Mat => CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f';
 export const famOf = (k: string): Fam => WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt';
