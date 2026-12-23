@@ -18,7 +18,7 @@ import * as AR from './game/arena';
 import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
-import { Q3D_KEY, Q3D_NAMES, readQ, PERF_KEY } from './render3d/parity3d';
+import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY } from './render3d/parity3d';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate } from './game/playlog';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
@@ -410,7 +410,7 @@ function renderPanel() {
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
-      <li><div><b>3D 화질</b><small>보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${Q3D_NAMES[readQ(localStorage)]}</button></li>
+      <li><div><b>3D 화질</b><small>자동: 느린 기기면 스스로 낮춤 · 보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
@@ -510,7 +510,9 @@ function act(a: string, v?: string) {
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
-  else if (a === 'oq3d') { const q = (readQ(localStorage) + 1) % 3, s3 = scene as unknown as { setQuality?: (q: number) => void }; if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
+  else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 자동
+    const s3 = scene as unknown as { setQuality?: (q: number) => void; setAutoQ?: () => void }, q = isAutoQ(localStorage) ? 0 : readQ(localStorage) + 1;
+    if (q > 2) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
@@ -587,12 +589,12 @@ const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2:
 const slowTxt = () => P.slowT > 0 ? `<span style="color:#9fe8ff">둔화 ${Math.ceil(P.slowT)}</span>` : '';
 document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProperty('--ic', `url(${uiUrl(e.dataset.ui!)})`)); document.querySelectorAll<HTMLElement>('[data-ic]').forEach(e => e.style.setProperty('--ic', `url(${iconUrl(e.dataset.ic!)})`));
 /** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */
-let dollUrl = '', dollKey = '', dollWait = 0;
+let dollUrl = '', dollKey = '', dollAt = 0;
 function dollTick() {
-  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}`; if (k !== dollKey) { dollKey = k; dollWait = 6; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
-  if (dollWait <= 0 || --dollWait > 0) return;
+  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
+  if (!dollAt || performance.now() < dollAt) return;   // 실제 시간으로 잼: 느린 기기에서 화면 수로 세면 몇십 초 걸렸음
   const s3 = scene as unknown as { shot?: (w: number, h: number, bust: boolean) => string | null } | null; if (!s3?.shot) return;
-  const b = s3.shot(96, 96, true); if (!b) { dollWait = 5; return; }
+  const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;
   $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
 }
 function hud() {
