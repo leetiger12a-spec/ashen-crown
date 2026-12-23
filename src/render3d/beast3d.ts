@@ -2,9 +2,10 @@
 // Mixamo 동작은 사람 뼈대용이라 못 씀 → 걷기·달리기·공격·쓰러짐도 여기서 코드로 만듦(CODED 의 'own').
 import * as THREE from 'three';
 import { flesh } from './flesh3d.ts';
+import { jellyGeo } from './jelly3d.ts';
 import { carveRat } from './rat3d.ts';
 import { chain, NOISE, BUMP } from './see3d.ts';
-import { Forge, rigOf, sm, bell, type KBONES, type Mt, type W } from './knight3d.ts';
+import { rigOf, sm, bell, type KBONES, type W } from './knight3d.ts';
 import type { MobAct } from './mob3d.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -20,26 +21,8 @@ export function clip(name: string, dur: number, B: Bn, f: (t: number) => Pose, u
 }
 
 // ── 젤리
-/** 종류: 1 젤리 겉(반투명), 2 뼈, 3 쇠·금, 5 어둠, 7 방울(반투명), 8 빛 */
-const GEL: Mt = [0xffffff, 0, .12, 1], BONE: Mt = [0xc8c0a0, 0, .5, 2], COIN: Mt = [0xd8a030, .6, .35, 3], IRON: Mt = [0x6c665c, .5, .5, 3], VOID: Mt = [0x050604, 0, 1, 5], BUB: Mt = [0xffffff, 0, .1, 7], LIT: Mt = [0xffffff, 0, .4, 8];
 export const JBONES: Bn = [['hips', 'rig', 0, 0, 0], ['spine', 'hips', 0, .28, 0], ['chest', 'spine', 0, .55, 0], ['head', 'chest', 0, .8, 0]];
-const jw: W = p => { const y = p.y, a = sm(.12, .4, y), b = sm(.4, .68, y), c = sm(.7, .95, y); return [['hips', 1 - a], ['spine', a * (1 - b)], ['chest', a * b * (1 - c)], ['head', a * b * c]]; };
-function jellyBuild() {
-  const F = new Forge();
-  // 속에 삼킨 것부터(먼저 그려야 겉이 위에 비침): 해골, 뼈, 금화, 부러진 단검, 방울
-  const S: W = [['chest', .5], ['spine', .5]], o = V(.03, .5, .12); F.ball([o.x, o.y, o.z], [.17, .195, .195], BONE, S, { seg: 26, rot: [.12, .12, -.2], f: d => 1 + .06 * bell(d.y, .05, .12) * sm(.4, .85, d.z) - .24 * bell(Math.abs(d.x), .42, .18) * bell(d.y, -.1, .16) * sm(.5, .85, d.z) - .17 * sm(-.3, -.85, d.y) });
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(.12, .12, -.2)), at = (x: number, y: number, z: number) => V(x, y, z).applyQuaternion(q).add(o);
-  for (const k of [1, -1]) { const e = at(k * .066, -.015, .163); F.ball([e.x, e.y, e.z], [.046, .042, .03], VOID, S, { seg: 12 }); const g = at(k * .066, -.018, .192); F.ball([g.x, g.y, g.z], [.019, .019, .012], LIT, S, { seg: 8 }); } { const n = at(0, -.075, .185); F.ball([n.x, n.y, n.z], [.018, .024, .012], VOID, S, { seg: 6 }); }
-  for (let i = 0; i < 6; i++) { const a = (i - 2.5) * .24, t = at(Math.sin(a) * .1, -.145, .06 + Math.cos(a) * .1); F.ball([t.x, t.y, t.z], [.012, .024, .01], BONE, S, { seg: 6 }); }
-  const limb = (a: THREE.Vector3, b: THREE.Vector3, r: number) => { F.tube([a, a.clone().lerp(b, .5), b], u => r * (.75 + .5 * Math.abs(u * 2 - 1) ** 3), BONE, jw, 6, 8); for (const c of [a, b]) for (const s of [1, -1]) F.ball([c.x + s * r * .7, c.y, c.z], [r * 1.1, r * 1.1, r * 1.1], BONE, jw, { seg: 8 }); }; limb(V(-.36, .22, .12), V(-.2, .5, -.1), .026); limb(V(.34, .24, -.12), V(.1, .15, -.32), .024);
-  for (const [x, y, z, a, b] of [[.3, .34, .22, .5, .3], [-.22, .16, .3, 1.2, .2], [.12, .14, .38, 1.4, -.3], [-.3, .62, .1, .3, .9], [.26, .7, -.05, .9, .5]]) F.turn(V(x, y, z), V(x + Math.sin(a) * .1, y + Math.cos(a), z + b), [[-.008, .001], [-.008, .044], [0, .049], [.008, .044], [.008, .001]], COIN, jw, { seg: 16 });
-  F.tube([V(.36, .5, -.02), V(.3, .4, -.12), V(.22, .27, -.24)], u => .022 * (1 - .85 * u), IRON, jw, 6, 6, false, .35); F.tube([V(.36, .5, -.02), V(.4, .565, .04)], () => .018, VOID, jw, 3, 8); F.tube([V(.32, .54, -.06), V(.4, .47, .03)], () => .012, COIN, jw, 3, 6);
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .12 + .34 * ((i * .37) % 1), y = .14 + .66 * ((i * .618) % 1), s = .014 + .022 * ((i * .73) % 1), c = Math.sqrt(Math.max(.1, 1 - (y / .95) ** 2)); F.ball([Math.sin(a) * r * c, y, Math.cos(a) * r * c], [s, s, s], BUB, jw, { seg: 8 }); }
-  // 겉: 바닥에 퍼진 자락이 있는 물방울 꼴, 흘러내린 혹
-  F.grid((u, v) => { const a = u * PI * 2, y = .93 * Math.sin((1 - v) * PI / 2) ** .92, r = .58 * Math.cos((1 - v) * PI / 2) ** .62 * (1 + .05 * Math.sin(a * 3 + 1) * v + .03 * Math.sin(a * 5 + y * 6)) + .13 * sm(.8, 1, v) * (.7 + .5 * Math.sin(a * 7) + .3 * Math.sin(a * 4 + 2)); return V(Math.sin(a) * r, Math.max(0, y + .02 * Math.sin(a * 4 + v * 7) * v * (1 - v) * 4), Math.cos(a) * r * .96); }, 56, 34, true, GEL, jw);
-  return F.done();
-}
-let GJ: THREE.BufferGeometry | null = null; export const jellyGeo = () => GJ ??= jellyBuild(), jellyBase = () => rigOf(jellyGeo(), 'jelly', JBONES);
+export const jellyBase = () => rigOf(jellyGeo(true), 'jelly', JBONES);
 /** 부피를 지키며 눌림: 높이 h 배 → 옆은 그만큼 퍼짐 */
 const sq = (h: number): [number, number, number] => { const w = h ** -.5; return [w, h, w]; };
 export function jellyClips(): Record<MobAct, THREE.AnimationClip> {
@@ -56,16 +39,18 @@ export function jellySkin(m: THREE.MeshStandardMaterial): JellyU {
   const u: JellyU = { uCl: { value: new THREE.Color(0x5fa83c) }, uPt: { value: 0 } }; m.side = THREE.FrontSide; m.transparent = true;
   chain(m, 'jelly', s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; varying vec3 vC; varying vec4 vM; varying vec3 vLo; uniform float uPt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vLo = position; float ph = uPt * 2.3 + modelMatrix[3].x * 3.;\n  if (aM.z < 1.5) transformed += normal * .013 * sin(position.y * 11. - ph * 1.4 + atan(position.x, position.z) * 3.) * smoothstep(.02, .2, position.y);\n  else if (aM.z > 6.5 && aM.z < 7.5) transformed.y += .035 * sin(ph + position.x * 20.); else transformed.y += .012 * sin(ph * .7 + 1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec3 vLo; uniform vec3 uCl; uniform float uPt; vec3 kE = vec3(0.); float gH = 0., kMe, kRo;' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; varying vec3 vC; varying vec4 vM; varying vec3 vLo, vDl; uniform float uPt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vDl = transpose(mat3(modelMatrix)) * (cameraPosition - (modelMatrix * vec4(position, 1.)).xyz); vC = aC; vM = aM; vLo = position; float ph = uPt * 2.3 + modelMatrix[3].x * 3.;\n  if (aM.z < 1.5) transformed += normal * .013 * sin(position.y * 11. - ph * 1.4 + atan(position.x, position.z) * 3.) * smoothstep(.02, .2, position.y) * smoothstep(.02, .2, length(position.xz));\n  else if (aM.z > 6.5 && aM.z < 7.5) transformed.y += .035 * sin(ph + position.x * 20.); else transformed.y += .012 * sin(ph * .7 + 1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec3 vLo, vDl; uniform vec3 uCl; uniform float uPt; vec3 kE = vec3(0.); float gH = 0., kMe, kRo;' + NOISE)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; float k = floor(vM.z + .5), fr = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); kMe = vM.x; kRo = vM.y; vec3 c = vC; float a = n3(p * 9.), dp = smoothstep(.9, .1, p.y);
-    if (k < 1.5) { float cl = n3(p * 4.5 + vec3(0., uPt * .12, 0.)); c = uCl * (.55 + .5 * cl) * mix(1.15, .7, dp); diffuseColor.a *= clamp(.36 + .2 * cl + .55 * fr * fr + .16 * dp, 0., .96); kE = mix(uCl, vec3(.5, .62, .36), .45) * (.05 + .42 * pow(fr, 2.5)); gH = (n3(p * 6. + uPt * .1) - .5) * .01; }
-    else if (k < 2.5) { c *= .55 + a * .6; c = mix(c, uCl, .28); kE = c * .1; }
+    if (k < 1.5) { vec3 d = -normalize(vDl) * .062; float mk = 0., mo = 0., st = n3(p * 40.) * .6; for (int i = 0; i < 5; i++) { vec3 q = p + d * (float(i) + st); float f = 1. - float(i) * .15; mk += smoothstep(.5, .78, n3(q * 5.5 + vec3(0., uPt * .05, 0.)) * .7 + n3(q * 13.) * .3) * f; { vec3 g = q * 15. + vec3(0., uPt * -.1, 0.), e = floor(g), hh = fract(sin(vec3(dot(e, vec3(127.1, 311.7, 74.7)), dot(e, vec3(269.5, 183.3, 246.1)), dot(e, vec3(113.5, 271.9, 124.6)))) * 43758.5453); mo = max(mo, step(.72, hh.x) * (1. - smoothstep(.05, .16, length(fract(g) - .25 - .5 * hh))) * f); } } mk = min(1., mk * .42); mo = min(1., mo);
+      float vn = 1. - smoothstep(.0, .05, abs(n3(p * 7. + 3.) - .5)); c = mix(uCl * .95, uCl * vec3(.34, .42, .24), mk) * mix(1.1, .62, dp) + uCl * vec3(1.1, 1.2, .6) * mo * .5; diffuseColor.a *= clamp(.26 + .4 * mk + .62 * pow(fr, 1.6) + .22 * dp + .3 * mo + .05 * vn, 0., .97); kE = mix(uCl, vec3(.5, .62, .36), .4) * (.03 + .4 * pow(fr, 3.) + .1 * mo); gH = (n3(p * 7. + uPt * .1) - .5) * .008 + (n3(p * 26.) - .5) * .0011; kRo += .16 * n3(p * 14.); }
+    else if (k < 2.5) { float g = n3(p * 60.), st = smoothstep(.45, .75, n3(p * 11.)); c *= (.62 + a * .5 + (g - .5) * .25); c = mix(c, uCl * .8, .22 + .3 * st); kE = c * .1; gH = (g - .5) * .0012; }
     else if (k < 3.5) { c *= .6 + a * .6; c = mix(c, uCl, .15); kE = c * .12; }
+    else if (k < 4.5) { c *= .7 + a * .5; c = mix(c, uCl, .12); }
     else if (k > 6.5 && k < 7.5) { c = uCl * 1.4 + .15; diffuseColor.a *= .18 + .7 * fr * fr; kE = uCl * .35 * fr; }
-    else if (k > 7.5) { c = vec3(0.); kE = vec3(.9, 1., .45) * 1.4; }
+    else if (k > 7.5) { c = vec3(0.); kE = vec3(.75, 1., .12) * 1.1; }
     diffuseColor.rgb *= c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRo, .08, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE;');

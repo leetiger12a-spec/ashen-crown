@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { JBONES, RBONES, jellyBase, jellyClips, jellyGeo, ratBase, ratClips, ratGeo } from '../../src/render3d/beast3d.ts';
+import { jellyGeo } from '../../src/render3d/jelly3d.ts';
+import { JBONES, RBONES, jellyBase, jellyClips, ratBase, ratClips, ratGeo } from '../../src/render3d/beast3d.ts';
 import { skelGeoOf, skelOf } from '../../src/render3d/skel3d.ts';
 import { plant } from '../../src/render3d/golem3d.ts';
 import { YBONES, wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar } from '../../src/render3d/wyrm3d.ts';
@@ -17,7 +18,7 @@ test('젤리·들쥐·늑대·해골: 모델 선택, 값이 모두 유한, 뼈 �
   assert.deepEqual(['jelly', 'rat', 'skel', 'glskel'].map(k => mobModel(k, MD[k], 'dknight')), ['jelly', 'rat', 'skel2', 'skel2']);
   assert.deepEqual(['wolf', 'frwolf', 'vhound', 'ashhd'].map(k => [mobModel(k, MD[k], 'dknight'), wolfOf(k).geo]), [['wolf', 0], ['wolf', 1], ['wolf', 2], ['wolf', 3]]);
   assert.deepEqual([skelOf('skel').orn, skelOf('glskel').orn], [0, 1]);
-  for (const [g, max] of [[jellyGeo(), 12000], [ratGeo(), 300000], [ratGeo(true), 62000], [skelGeoOf(0, true), 40000], [skelGeoOf(1, true), 40000], ...[0, 1, 2, 3].flatMap(n => [[wolfGeoOf(n), 300000], [wolfGeoOf(n, true), 62000]] as const)] as const) {
+  for (const [g, max] of [[jellyGeo(true), 30000], [ratGeo(), 300000], [ratGeo(true), 62000], [skelGeoOf(0, true), 40000], [skelGeoOf(1, true), 40000], ...[0, 1, 2, 3].flatMap(n => [[wolfGeoOf(n), 300000], [wolfGeoOf(n, true), 62000]] as const)] as const) {
     const w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < max, `면 ${g.index!.count / 3}`);
     for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
     for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `무게 ${i}`);

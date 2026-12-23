@@ -6,7 +6,7 @@ import { gunzipSync, gzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 
 /** 털 겹 수: 촘촘, 가벼움 */
 export const LAY = [14, 5];
-const PQ = 12000, QQ = 1000, SW = 1.6;
+const PQ = 6000, QQ = 1000, SW = 1.6;
 type Geo = THREE.BufferGeometry;
 const planes = (a: Int16Array | Uint16Array, w: number) => { const n = a.length / w, o = new Uint8Array(a.length * 2); for (let c = 0; c < w; c++) { let p = 0; for (let i = 0; i < n; i++) { const v = a[i * w + c], d = (v - p) << 16 >> 16; p = v; const s = ((d << 1) ^ (d >> 31)) & 65535; o[c * n * 2 + i] = s & 255; o[c * n * 2 + n + i] = s >> 8; } } return o; };
 const unplanes = (b: Uint8Array, at: number, n: number, w: number) => { const a = new Int32Array(n * w); for (let c = 0; c < w; c++) { let p = 0; const o = at + c * n * 2; for (let i = 0; i < n; i++) { const z = b[o + i] | b[o + n + i] << 8; p = (p + ((z >>> 1) ^ -(z & 1))) << 16 >> 16; a[i * w + c] = p; } } return a; };
@@ -42,7 +42,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
   return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
