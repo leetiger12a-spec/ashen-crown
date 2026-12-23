@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KBONES } from '../../src/render3d/knight3d.ts';
 import { wraithBase, wraithGeo, wraithOf } from '../../src/render3d/wraith3d.ts';
+import { IBONES, impBase, impGeo, impOf } from '../../src/render3d/imp3d.ts';
 import { priestBase, priestGeo, priestOf } from '../../src/render3d/priest3d.ts';
 import { CODED, RIGGED, mobModel } from '../../src/render3d/models3d.ts';
 import { MD } from '../../src/data/defs.ts';
@@ -25,4 +26,12 @@ test('코드 사제: 흑기사보다 가볍고, 값과 묶음이 맞고, 몸을 
   for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`);
   const o = priestBase(); for (const [n] of KBONES) assert.ok(o.getObjectByName(n), n);
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'priest').map(x => x[0]); assert.ok(L.length >= 21, String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(priestOf(k, MD[k])))).size, L.length);
+});
+test('코드 임프: 날개는 접은 게 기본(몸 너비 안), 편 자리는 양쪽으로 1.2m 넘게, 종마다 빛깔이 다름', () => {
+  const g = impGeo(), p = g.attributes.position, a = g.attributes.aW, w = g.attributes.skinWeight; let fold = 0, open = 0, n = 0, top = 0;
+  for (let i = 0; i < p.count; i++) { top = Math.max(top, p.getY(i)); assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `정점 ${i} 묶음 합`); if (!a.getW(i)) continue; n++; fold = Math.max(fold, Math.abs(p.getX(i))); open = Math.max(open, Math.abs(p.getX(i) + a.getX(i))); }
+  assert.ok(n > 300 && fold < .33 && open > 1.2, `${n} ${fold} ${open}`); assert.ok(top > 1.8 && top < 2.1, String(top)); assert.ok(g.index!.count / 3 < 11792, `면 ${g.index!.count / 3}`);
+  for (const k of Object.keys(g.attributes)) assert.ok((g.attributes[k].array as Float32Array).every(Number.isFinite), k);
+  assert.deepEqual(IBONES.map(b => b[0]), KBONES.map(b => b[0])); const o = impBase(); for (const [k] of IBONES) assert.ok(o.getObjectByName(k), k);
+  const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'imp').map(x => x[0]); assert.ok(L.length >= 16, String(L.length)); assert.equal(new Set(L.map(k => JSON.stringify(impOf(k, MD[k])))).size, L.length);
 });
