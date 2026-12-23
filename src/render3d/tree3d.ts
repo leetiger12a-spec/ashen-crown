@@ -9,7 +9,7 @@ import { LEAFCUT, oakGeo, pineGeo, TREE_HUE } from './treegeo3d.ts';
 /** 사진판 틀(m): w 너비, below·above 발치 아래·위(화면 위쪽 방향). push: 판을 카메라 쪽으로 당기는 거리 */
 export const TREE_CARD = { w: 3.9, below: .95, above: 3.45, push: .25, views: 4, px: 512, pitch: Math.PI / 4 };
 /** 한 번에 그리는 정밀한 나무(near)·가벼운 나무(mid) 수와 거리. 낮은 화질은 가벼운 것 몇 그루만 */
-export const TREE_LOD = { near: 22, nearR: 11, mid: 120, midR: 24, low: 26, lowR: 12 };
+export const TREE_LOD = { near: 22, nearR: 11, mid: 120, midR: 24, low: 26, lowR: 12, shadow: 70, shadowR: 15 };
 export type TreeKind = 'oak' | 'pine'; const GEO = { oak: oakGeo, pine: pineGeo }, SEEDS = [3, 11, 27];
 
 /** 같은 모양을 네 방향에서 찍은 2x2 그림(값은 선형) */
@@ -68,7 +68,7 @@ export class Trees3D {
       const geo = SEEDS.map(s => ({ hi: GEO[kind](s, true), lo: GEO[kind](s, false) }));
       for (const [b, B] of this.band) { const n = B.trees.filter(t => t.kind === kind).length; if (!n) continue; const put = (id: string, im: THREE.InstancedMesh, cast: boolean) => { im.setColorAt(0, new THREE.Color(1, 1, 1)); im.castShadow = cast; im.frustumCulled = false; im.count = 0; im.userData.band = b; im.name ||= 'tree'; sc.add(im); B.im.set(id, im); };
         put(kind + 'card', treeCards(sc, n, T), false); const near = Math.min(n, TREE_LOD.near), mid = Math.min(n, TREE_LOD.mid);
-        geo.forEach((g, v) => { put(`${kind}hi${v}`, new THREE.InstancedMesh(g.hi, mat, near), false); put(`${kind}lo${v}`, new THREE.InstancedMesh(g.lo, mat, mid), true); put(`${kind}sh${v}`, new THREE.InstancedMesh(g.lo, sm, near), true); }); }
+        geo.forEach((g, v) => { put(`${kind}hi${v}`, new THREE.InstancedMesh(g.hi, mat, near), false); put(`${kind}lo${v}`, new THREE.InstancedMesh(g.lo, mat, mid), false); put(`${kind}sh${v}`, new THREE.InstancedMesh(g.lo, sm, Math.min(n, TREE_LOD.shadow)), true); }); }
     }
   }
   setLow(l: boolean) { if (l !== this.low) { this.low = l; this.x = 1e9; } }
@@ -76,7 +76,7 @@ export class Trees3D {
   update(px: number, py: number) {
     if (Math.hypot(px - this.x, py - this.y) <= 2) return; this.x = px; this.y = py; const B = this.band.get(bandOf(py)); if (!B) return; const Q = TREE_LOD; for (const im of B.im.values()) im.count = 0;
     const L = B.trees.map(t => ({ t, d: Math.hypot(t.x - px, t.z - py) })).sort((a, b) => a.d - b.d), add = (t: Tree, l: Lod) => { const im = B.im.get(t.kind + l + (l === 'card' ? '' : t.v))!, i = im.count++; im.setMatrixAt(i, l === 'card' ? t.flat : t.turn); im.setColorAt(i, t.col); if (l === 'card') (im.geometry.attributes.aView as THREE.InstancedBufferAttribute).setX(i, t.view); };
-    L.forEach(({ t, d }, i) => { if (this.low) add(t, i < Q.low && d < Q.lowR ? 'lo' : 'card'); else if (i < Q.near && d < Q.nearR) { add(t, 'hi'); add(t, 'sh'); } else add(t, i < Q.mid && d < Q.midR ? 'lo' : 'card'); });
+    L.forEach(({ t, d }, i) => { if (i < Q.shadow && d < Q.shadowR) add(t, 'sh');   /* 그림자는 해 둘레 14 m 안만 */ if (this.low) add(t, i < Q.low && d < Q.lowR ? 'lo' : 'card'); else if (i < Q.near && d < Q.nearR) add(t, 'hi'); else add(t, i < Q.mid && d < Q.midR ? 'lo' : 'card'); });
     for (const im of B.im.values()) { im.instanceMatrix.needsUpdate = true; im.instanceColor!.needsUpdate = true; const a = im.geometry.attributes.aView as THREE.InstancedBufferAttribute | undefined; if (a) a.needsUpdate = true; }
   }
   /** 지금 그리는 수(검사용) */
