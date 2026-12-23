@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { map, W, H, Tl } from '../world/map';
 import { vertexMix } from './terrainmix.ts';
+import { SNOW, SNOWFIELD } from './zonelook.ts';
 import { rowMarks } from './bands.ts';
 
 const GT = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -48,14 +49,14 @@ export async function buildTerrain(sc: THREE.Scene) {
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; return tx;
   };
   const [tG, tS, tD, tW] = await Promise.all(['grass', 'sand', 'dirt', 'water'].map(load));
-  const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, tW: { value: tW }, uT: { value: 0 } };
+  const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, tW: { value: tW }, uT: { value: 0 }, uSnow: SNOW };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSp; varying vec2 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vWp = position.xz;');
     // 회색 그림(모래·흙)은 평균 밝기로 나눠 무늬만 쓰고 색은 칸 색으로, 풀은 그림 색 그대로 + 칸 색으로 어둡기만
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE + PAVE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform sampler2D tW; uniform float uT; uniform float uSnow; varying vec4 vSp; varying vec2 vWp;\n' + ANTI_TILE + PAVE)
       .replace('#include <map_fragment>', `
         vec2 q = vWp * .25;
         vec3 gG = aTile(tG, q) * 1.9 * (.92 + .16 * vnz(q * .15 + vec2(5.3, 1.7)));
@@ -64,6 +65,8 @@ export async function buildTerrain(sc: THREE.Scene) {
         vec3 gW = (texture2D(tW, q * .6 + vec2(uT * .02, uT * .013)).rgb + texture2D(tW, q * .45 - vec2(uT * .015, -uT * .01)).rgb) / vec3(.52, .58, .8);
         float rest = max(0., 1. - vSp.x - vSp.y - vSp.z - vSp.w);
         diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gW * vSp.w + (rest > .01 ? pave(vWp) * rest : vec3(0.));`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${SNOWFIELD('vWp', '(1. - vSp.w)')}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, vSp.w);');
   };
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = rm.done(idx.length); sc.add(m);

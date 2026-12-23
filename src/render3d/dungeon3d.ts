@@ -2,7 +2,9 @@
 // 복도를 가로지르는 나무 들보, 지하 출구 포털 옆 돌계단. 그리기: 바닥 1 + 천장 1 + 들보 1 + 계단 1.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { map, W, H, Tl, GH, hash } from '../world/map';
+import { map, W, H, Tl, GH, hash, zoneAt } from '../world/map';
+import { STYLE } from '../render/style';
+import { hueOf } from './zonelook';
 import { stairs } from './envmap';
 import { bandOf, ceilBand, rowMarks } from './bands';
 import { cave, masonry, seeThru, timbered } from './see3d';
@@ -40,11 +42,11 @@ export class Dungeon3D {
       if (!x) { fr.mark(y, fi.length); cr.mark(y, ci.length, ceilBand(y)); }
       const t = at(x, y);
       if (t === Tl.DF) {
-        const b = fp.length / 3; fp.push(x, .012, y, x + 1, .012, y, x, .012, y + 1, x + 1, .012, y + 1);
+        const hz = hueOf(zoneAt(x, y), .3), b = fp.length / 3; fp.push(x, .012, y, x + 1, .012, y, x, .012, y + 1, x + 1, .012, y + 1);
         fu.push(x * .5, y * .5, (x + 1) * .5, y * .5, x * .5, (y + 1) * .5, (x + 1) * .5, (y + 1) * .5);
         for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {   // 벽 가까운 모서리는 어둡게(구석 그늘)
           let near = 0; for (const [ex, ey] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const u = at(x + dx + ex, y + dy + ey); if (u === Tl.DW || u === Tl.VD) near++; }
-          col.setRGB(1, 1, 1).multiplyScalar((1 - near * .14) * (.85 + hash(x + dx, y + dy, 88) * .2)); fc.push(col.r, col.g, col.b);
+          col.setRGB(1, 1, 1).multiplyScalar((1 - near * .14) * (.85 + hash(x + dx, y + dy, 88) * .2)); col.multiply(hz); fc.push(col.r, col.g, col.b);
         }
         fi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
       } else if (t === Tl.VD) {
@@ -52,7 +54,7 @@ export class Dungeon3D {
         if (!near) continue;
         const b = cp.length / 3, hh = (gx: number, gy: number) => WALL_H + .02 + hash(gx, gy, 89) * .12;
         cp.push(x, hh(x, y), y, x + 1, hh(x + 1, y), y, x, hh(x, y + 1), y + 1, x + 1, hh(x + 1, y + 1), y + 1);
-        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const v = .85 * fall(x + dx, y + dy); cc.push(v * .30, v * .27, v * .29); }
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const v = .85 * fall(x + dx, y + dy); const o = !STYLE.dark[zoneAt(x, y)] && y >= 200; cc.push(v * (o ? .27 : .30), v * (o ? .255 : .27), v * (o ? .225 : .29)); }
         ci.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
       }
     }

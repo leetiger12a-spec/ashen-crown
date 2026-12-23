@@ -1,5 +1,6 @@
 // 석벽 모양(3D v113): 네모 상자이던 폐허 벽·던전 벽·마을 성벽을 모서리 깎인 돌을 켜켜이 쌓은 모양으로, 기둥은 골 파인 돌기둥으로.
 // 속(어두운 상자)은 늘 그리고, 겉돌은 플레이어 둘레(WALL_R)만 그림.
+import { SNOW, SNOWY } from './zonelook.ts';
 import * as THREE from 'three';
 import { Mold } from './decogeo3d.ts';
 import { chain, NOISE, VOR, CARVE } from './see3d.ts';
@@ -61,18 +62,19 @@ export function kerbSpots(map: Uint8Array, W: number, H: number, water: number, 
 /** 겉돌 재질: 얼룩, 잔 요철, 금, 아래쪽 이끼. 무늬는 세계 좌표라 칸마다 다름 */
 export function ashlar<T extends THREE.Material>(m: T, moss = .35): T {
   chain(m, 'ashlar' + moss, s => {
+    s.uniforms.uSnow = SNOW;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { vec4 w = vec4(transformed, 1.);
   #ifdef USE_INSTANCING
     w = instanceMatrix * w;
   #endif
     vSw = (modelMatrix * w).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; float gH; vec2 gD;' + NOISE + VOR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSw; uniform float uSnow; float gH; vec2 gD;' + NOISE + VOR)
       .replace('#include <color_fragment>', `#include <color_fragment>
   { float px = length(fwidth(vSw)), fm = 1. - smoothstep(.006, .03, px), a = n3(vSw * 4.) * .5 + n3(vSw * 11.) * .5, g = n3(vSw * 38.), pit = smoothstep(.55, .95, n3(vSw * 27. + 5.) * .75 + g * .3), ck = abs(n3(vSw * vec3(5.1, 3.7, 5.1) + 7. + .8 * n3(vSw * 13.)) - .5), crack = mix(1., smoothstep(.0, .03 + px * 4., ck), 1. - smoothstep(.004, .012, px)), on = smoothstep(.58, .66, n3(vSw * 1.3 + 3.));
     vec3 c = diffuseColor.rgb * (.62 + .62 * a) * (.86 + .28 * g) * (1. - .22 * pit) * mix(1., .55 + .45 * crack, on); c = mix(c, c * vec3(1.12, 1.02, .86), smoothstep(.5, .75, n3(vSw * 1.7 + 11.)) * .6);
     float ms = ${moss.toFixed(2)} * (1. - smoothstep(.0, .85, vSw.y)) * smoothstep(.35, .62, n3(vSw * 3.1)); c = mix(c, vec3(.12, .155, .065) * (.6 + g * .8), ms);
-    c *= .55 + .45 * smoothstep(-.02, .22, vSw.y); diffuseColor.rgb = c; gH = (g * .004 - pit * .006 + a * .012 + crack * on * .006 + ms * g * .006) * fm; }`)
+    c *= .55 + .45 * smoothstep(-.02, .22, vSw.y); diffuseColor.rgb = c; gH = (g * .004 - pit * .006 + a * .012 + crack * on * .006 + ms * g * .006) * fm; ${SNOWY('vSw')} }`)
       .replace('#include <normal_fragment_maps>', '  gD = vec2(dFdx(gH), dFdy(gH));\n' + CARVE);
   });
   return m;

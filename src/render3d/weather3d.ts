@@ -14,6 +14,7 @@ export class Weather3D {
     this.rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0xb8c8e0, transparent: true, opacity: 0, depthWrite: false }));
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(this.fp, 3));
     this.flake = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: .09, transparent: true, opacity: 0, depthWrite: false }));
+    (this.flake.material as THREE.PointsMaterial).onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(.5, .12, length(gl_PointCoord - .5));\n#include <opaque_fragment>'); };   // 네모 점 → 가장자리가 풀린 둥근 눈송이
     for (const o of [this.rain, this.flake]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 5; sc.add(o); }
   }
   private seedR(i: number, cx: number, cz: number, y: number) {

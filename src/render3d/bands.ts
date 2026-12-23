@@ -2,6 +2,7 @@
 // 지금 있는 띠만 그리고, 바깥은 바로 아래 깐 땅(안개 속으로 사라짐)으로 채움. 멀리 있는 띠를 안 그려 그리는 면도 줄어듦.
 import * as THREE from 'three';
 import { map, W, H, Tl } from '../world/map.ts';
+import { SNOW, SNOWFIELD } from './zonelook.ts';
 
 /** 빈 줄로 나뉜 띠 [첫 줄, 끝 줄 다음] */
 export const BANDS: [number, number][] = (() => {
@@ -30,12 +31,13 @@ export class Outside {
   constructor(sc: THREE.Scene, tex: Record<string, { value: unknown }>, anti: string) {
     const mat = new THREE.MeshStandardMaterial({ roughness: .95 });
     mat.onBeforeCompile = s => {
-      Object.assign(s.uniforms, this.U, tex);
+      Object.assign(s.uniforms, this.U, tex, { uSnow: SNOW });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = (modelMatrix * vec4(position, 1.)).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vO; uniform vec4 uBox; uniform vec4 uMix; uniform vec3 uCol; uniform vec3 uMist; uniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD;` + anti)
+varying vec2 vO; uniform float uSnow; uniform vec4 uBox; uniform vec4 uMix; uniform vec3 uCol; uniform vec3 uMist; uniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD;` + anti)
         .replace('#include <map_fragment>', `vec2 q = vO * .25; float rest = max(0., 1. - uMix.x - uMix.y - uMix.z);
-  diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (aTile(tG, q) * 1.9 * uMix.x + aTile(tS, q * .8) / .32 * uMix.y + aTile(tD, q * .7) / .28 * uMix.z + pave(vO) * rest);`)
+  diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (aTile(tG, q) * 1.9 * uMix.x + aTile(tS, q * .8) / .32 * uMix.y + aTile(tD, q * .7) / .28 * uMix.z + pave(vO) * rest);
+  ${SNOWFIELD('vO', '1.')}`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
   { vec2 e = max(max(uBox.xy - vO, vO - uBox.zw), 0.); float d = length(e) + (vnz(vO * .3) - .5) * 4.; gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(4., 22., d) * .85); }`);
     };
