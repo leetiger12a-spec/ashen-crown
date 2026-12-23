@@ -15,10 +15,10 @@ test('효과 종류마다 3D 에서 보이고 3초 안에 사라짐', () => {
     if (k === 'num' || k === 'flash') continue;   // 숫자는 글자층, flash 는 화면 전체(main.ts)
     const fx = new Fx3D(new THREE.Scene());
     fx.handle({ k, x: 10, y: 10, ...sample[k] } as never);
-    let seen = 0; for (let i = 0; i < 12; i++) { fx.update(1 / 60, []); const a = fx.active(); seen = Math.max(seen, a.parts + a.rings); }
+    let seen = 0; for (let i = 0; i < 12; i++) { fx.update(1 / 60, []); const a = fx.active(); seen = Math.max(seen, a.parts + a.rings + a.shapes); }
     assert.ok(seen > 0, `${k}: 아무것도 안 보임`);
     for (let i = 0; i < 180; i++) fx.update(1 / 60, []);
-    const a = fx.active(); assert.equal(a.parts + a.rings + a.later, 0, `${k}: 3초 뒤에도 남음`);
+    const a = fx.active(); assert.equal(a.parts + a.rings + a.later + a.shapes, 0, `${k}: 3초 뒤에도 남음`);
   }
 });
 
@@ -52,4 +52,11 @@ test('게임이 넣는 효과 종류는 모두 3D 가 알고, 3D 화면이 대�
   const sc = readFileSync(new URL('../../src/render3d/scene3d.ts', import.meta.url), 'utf8');
   const up = sc.slice(sc.indexOf('  update(dt: number)'), sc.indexOf('  update(dt: number)') + 600);
   assert.match(up, /for \(const f of fx\) this\.handleFx\(f\); fx\.length = 0;/, 'scene3d update 에서 fx 대기열 처리');
+});
+
+test('효과 모양: 돌려 쓰는 칸을 넘겨도 안전하고, 낮은 화질은 조각이 적음, 다 사라지면 안 그림', async () => {
+  const { Shapes } = await import('../../src/render3d/fxshape3d.ts');
+  const n = (k: number) => { const s = new Shapes(new THREE.Scene()); s.k = k; s.spray('spark', 0, 1, 0, 40, 0xffffff, { life: 1 }); return s.live(); }; assert.ok(n(.5) < n(1) * .6 + 1);
+  const sc = new THREE.Scene(), s = new Shapes(sc); for (let i = 0; i < 100; i++) s.spray('fire', 0, 1, 0, 14, 0xff7a2a, { life: .5 }); s.update(.01); assert.ok(s.live() <= 420); assert.equal(sc.children.filter(o => o.visible).length, 1);
+  s.update(2); assert.equal(s.live(), 0); assert.ok(sc.children.every(o => !o.visible));
 });
