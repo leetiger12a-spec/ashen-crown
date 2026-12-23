@@ -50,7 +50,7 @@ export async function buildTerrain(sc: THREE.Scene) {
     const tx = t ?? new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
     tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; return tx;
   };
-  const [tG, tS, tD] = await Promise.all(['grass3d', 'sand', 'dirt'].map(load));
+  const [tG, tS, tD] = await Promise.all(['grass3d', 'sand3d', 'dirt3d'].map(load));
   const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, uT: { value: 0 }, uSnow: SNOW, uWet: WET, tShore: { value: shoreTex() }, skyK: { value: 1 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
   mat.onBeforeCompile = s => {
