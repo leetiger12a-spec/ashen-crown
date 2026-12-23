@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { chain, NOISE, BUMP } from './see3d.ts';
 import type { HeroTint } from './tint3d.ts';
 
-type V3 = [number, number, number]; export type W = [string, number][] | ((p: THREE.Vector3) => [string, number][]);
+export type V3 = [number, number, number]; export type W = [string, number][] | ((p: THREE.Vector3) => [string, number][]);
 /** 뼈: [이름, 부모, 자리] (knight_lo.glb 의 쉴 때 관절 자리를 좌우 대칭으로) */
 export const KBONES: [string, string, ...V3][] = [
   ['hips', 'rig', 0, 1.347, 0], ['spine', 'hips', 0, 1.464, 0], ['chest', 'spine', 0, 1.669, 0], ['head', 'chest', 0, 1.882, 0],
@@ -14,7 +14,7 @@ export const KBONES: [string, string, ...V3][] = [
     ['thigh' + s, 'hips', k * .119, 1.355, .005], ['shin' + s, 'thigh' + s, k * .213, .727, .076], ['foot' + s, 'shin' + s, k * .284, .157, .068]] as [string, string, ...V3][]; }),
 ];
 export const J = Object.fromEntries(KBONES.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])])), BI = new Map(KBONES.map((b, i) => [b[0], i]));
-/** 재질: [색, 금속, 거칢, 종류]. 종류 0 강철 1 금 2 천 3 가죽·사슬 4 깃털 5 어둠 6 문장(방패·앞천) 7 불씨(스스로 빛) */
+/** 재질: [색, 금속, 거칢, 종류]. 종류 0 강철 1 금 2 천 3 가죽·사슬 4 깃털 5 어둠 6 문장(방패·앞천) 7 불씨(스스로 빛) 8 새긴 빛 9 보석(검, sword3d) */
 export type Mt = [number, number, number, number];
 const STEEL: Mt = [0xb4bac4, .62, .42, 0], DARKST: Mt = [0x7a818d, .62, .48, 0], GOLD: Mt = [0xb88a3c, .7, .42, 1], CLOTH: Mt = [0x24396c, 0, .85, 2], MAIL: Mt = [0x3a3d44, .7, .55, 3], LEATHER: Mt = [0x3c281a, 0, .75, 3], PLUME: Mt = [0x2a3d70, 0, .8, 4], BLACK: Mt = [0x050506, 0, 1, 5], CREST: Mt = [0x1e3264, .1, .6, 6], ASH: Mt = [0x7c7d84, .6, .5, 0], EMBER: Mt = [0xff6a1a, 0, .5, 7];
 export const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2)), v3 = (a: V3) => new THREE.Vector3(...a);
@@ -168,34 +168,26 @@ export function shieldGeo(d = 1) {
   for (const b of [-.05, .1]) { const o = c.clone().addScaledVector(y, b).addScaledVector(n, .02); F.tube([o.clone().addScaledVector(x, -.09), o.clone().addScaledVector(n, -.12).addScaledVector(x, -.05), o.clone().addScaledVector(n, -.12).addScaledVector(x, .05), o.clone().addScaledVector(x, .09)], () => .009, LEATHER, W0, 12, 5, false, 2); }
   const g = F.done(); if (d === 1) GS = g; return g;
 }
-/** 새 칼: 피홈 있는 마름모 칼날, 끝이 휜 코등이, 감은 손잡이, 푸른 보석 자루끝. y 가 칼끝 쪽, 손바닥 가운데가 원점 */
-export function swordArt(L: number, w: number) {
-  const F = new Forge(), W0: W = [['handR', 1]], y0 = .085, prof = (v: number) => v < .82 ? 1 - .22 * v : .82 * Math.sqrt(Math.max(0, (1 - v) / .18)) * 1.0, hw = .031 * w, tk = .0085 * w;
-  const sec: [number, number][] = [[-1, 0], [-.42, .8], [-.2, .42], [.2, .42], [.42, .8], [1, 0], [.42, -.8], [.2, -.42], [-.2, -.42], [-.42, -.8]];   // 옆으로 잘라 본 모양(가운데가 피홈)
-  for (let i = 0; i < sec.length; i++) { const a = sec[i], b = sec[(i + 1) % sec.length], out = new THREE.Vector3((a[0] + b[0]) / 2 * .3, 0, a[1] + b[1]); F.grid((u, v) => { const s = prof(v), g = 1 - sm(.62, .74, v), X = a[0] + (b[0] - a[0]) * u, ez = a[1] + (b[1] - a[1]) * u, full = Math.sign(ez || a[1] + b[1]) * .95 * (1 - Math.abs(X)), Z = ez * g + full * (1 - g); return new THREE.Vector3(X * hw * s, y0 + v * L, Z * tk * (.35 + .65 * s)); }, 1, 22, false, [0xdfe6f0, .7, .22, 0], W0, { out }); }
-  F.tube([[-.125 * w, .102, 0], [-.07 * w, .078, 0], [0, .074, 0], [.07 * w, .078, 0], [.125 * w, .102, 0]].map(p => v3(p as V3)), u => .011 + .009 * Math.abs(u * 2 - 1) ** 3, GOLD, W0, 20, 8); F.ball([0, .076, 0], [.026, .018, .019], GOLD, W0, { seg: 12 });
-  const gl = .17 + .1 * (w - 1), R: [number, number][] = []; for (let i = 0; i <= 26; i++) R.push([.066 - gl * i / 26, .0145 + (i % 2 ? .0022 : 0)]); F.turn(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), R, LEATHER, W0, { seg: 10 });
-  F.ball([0, .05 - gl, 0], [.028, .028, .016], GOLD, W0, { seg: 14 }); for (const z of [1, -1]) F.ball([0, .05 - gl, z * .013], [.013, .013, .008], [0x2a66e0, .2, .1, 5], W0, { seg: 10 });
-  return F.done();
-}
 /** 재질: 조각마다 색·금속·거칢, 강철은 긁힘과 두드린 자국, 천은 올, 문장은 왕관. ht: 장비 색 섞기(tint3d 와 같은 값) */
 export function knightSkin(m: THREE.MeshStandardMaterial, time: { value: number }, ht: HeroTint, sword = false) {
-  const u = { uKt: time, uArm: ht.arm, uArmK: ht.armK, uWep: ht.wep, uWepK: ht.wepK };
+  const u = { uKt: time, uArm: ht.arm, uArmK: ht.armK };
   chain(m, 'knight2' + (sword ? 's' : ''), s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uKt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  if (aM.w > 0.) transformed += aM.w * vec3(sin(uKt * 1.7 + position.y * 4. + position.x * 5.) * .022, 0., sin(uKt * 2.1 + position.y * 5. + position.x * 7.) * .035);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform vec3 uArm, uWep; uniform float uArmK, uWepK, uKt; vec3 kE = vec3(0.); float gH, kMe, kRo;' + NOISE + `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform vec3 uArm; uniform float uArmK, uKt; vec3 kE = vec3(0.); float gH, kMe, kRo;' + NOISE + `
 float crown(vec2 q) { float x = abs(q.x), top = -.02 + .34 * max(max(1. - x / .1, 0.) * .95, max(1. - abs(x - .3) / .11, 0.) * .8); float e = fwidth(q.x) + fwidth(q.y), d = min(min(.36 - .1 * smoothstep(.2, -.2, q.y) - x, q.y + .22), max(top, -.02) - q.y); return smoothstep(-e, e, d * 1.2) * (1. - .75 * smoothstep(.03, .015, abs(q.y + .13))); }`)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; float px = length(fwidth(p)), fn = 1. - smoothstep(.0015, .006, px), fm = 1. - smoothstep(.005, .018, px), k = floor(vM.z + .5); vec3 c = vC; kMe = vM.x; kRo = vM.y; gH = 0.;
     float a = n3(p * 9.), g = .5; if (fn > 0.) g = mix(.5, n3(p * vec3(260., 40., 260.)), fn);
     if (k < 1.5) { float d = n3(p * 26.), sc = 0., dt = smoothstep(.42, .75, n3(p * 7. + 3.) * .65 + n3(p * 31.) * .35 + smoothstep(.75, 0., p.y) * .16);   // dt 때, sc 칼자국
-      { vec3 q = vec3(p.x + p.y * .7, p.y - p.x * .5 + p.z * .6, p.z); float l = abs(n3(q * vec3(1.6, 62., 1.6) + 40.) - .5), m = smoothstep(.6, .68, n3(q * vec3(9., 15., 9.) + 60.)); sc = (1. - smoothstep(.02, .06 + px * 30., l)) * m * fm; } c *= .82 + a * .3 + (g - .5) * .16; float rs = smoothstep(.56, .74, n3(p * 13. + 80.) * .6 + n3(p * 47.) * .4) * dt; c *= 1. - dt * .42; c = mix(c, vec3(.17, .075, .03) * (.7 + g * .7), rs * (k < .5 ? .75 : .25)); kMe *= 1. - max(rs * .8, dt * .35); kRo += dt * .22 + rs * .3; c = mix(c, c * .45, sc * .75); kRo = clamp(kRo + (a - .5) * .26 + sc * .15, .12, 1.); gH = (d - .5) * .0022 * fm - sc * .0010 * fn - rs * .0008 * fm;
-      if (k < .5) c = mix(c, c * uArm * 1.7, ${sword ? 'uWepK * 0.' : 'uArmK * .45'}); ${sword ? 'if (k < .5) c = mix(c, uWep * 1.2, uWepK * .8);' : ''} }
+      { vec3 q = vec3(p.x + p.y * .7, p.y - p.x * .5 + p.z * .6, p.z); float l = abs(n3(q * vec3(1.6, 62., 1.6) + 40.) - .5), m = smoothstep(.6, .68, n3(q * vec3(9., 15., 9.) + 60.)); sc = (1. - smoothstep(.02, .06 + px * 30., l)) * m * fm; } c *= .82 + a * .3 + (g - .5) * .16; ${sword ? 'dt *= .35; sc *= .3;' : ''} float rs = smoothstep(.56, .74, n3(p * 13. + 80.) * .6 + n3(p * 47.) * .4) * dt; c *= 1. - dt * .42; c = mix(c, vec3(.17, .075, .03) * (.7 + g * .7), rs * (k < .5 ? .75 : .25)); kMe *= 1. - max(rs * .8, dt * .35); kRo += dt * .22 + rs * .3; c = mix(c, c * .45, sc * .75); kRo = clamp(kRo + (a - .5) * .26 + sc * .15, .12, 1.); gH = (d - .5) * .0022 * fm - sc * .0010 * fn - rs * .0008 * fm;
+      if (k < .5) c = mix(c, c * uArm * 1.7, ${sword ? '0.' : 'uArmK * .45'}); }
     else if (k < 2.5) { if (vM.w > 0.) { float t = n3(vec3(vQ.x * 38., 0., 3.)) * .6 + n3(vec3(vQ.x * 110., vQ.y * 14., 9.)) * .4; if (vQ.y < .16 * t * t * 1.7 || (vQ.y < .3 && n3(vec3(vQ * vec2(30., 26.), 5.)) > .87)) discard; c *= mix(.5, 1., smoothstep(.0, .3, vQ.y)); c = mix(c, vec3(.09, .075, .06), smoothstep(.5, .75, n3(p * 8.)) * smoothstep(.6, .0, vQ.y) * .8); } float w = sin(p.x * 900.) * sin(p.y * 900.); c *= .8 + a * .4 + w * .08 * fn; gH = w * .0004 * fn; }
     else if (k < 3.5) { float w = sin(p.y * 420.) * sin(atan(p.x, p.z) * 60. + step(0., sin(p.y * 210.)) * 3.14); c *= .75 + a * .4 + w * .35 * fm * vM.x; gH = w * .0012 * fm * vM.x; }
     else if (k < 4.5) { float w = n3(p * vec3(170., 30., 90.)); c *= .55 + w * .9; gH = w * .004 * fm; }
+    else if (k > 8.5) { c = vC * .6; kE = vC * .28; }   // 보석
+    else if (k > 7.5) { float g8 = smoothstep(.36, .62, n3(vec3(p.x * 150., p.y * 46., 7.)) * .7 + n3(vec3(p.x * 60., p.y * 130., 3.)) * .3); c = mix(vC * .1, vC * .3, g8); kE = vC * (.1 + .72 * g8) * (.85 + .15 * sin(uKt * 2.2 + p.y * 5.)); }   // 새긴 글자처럼 끊어진 빛
     else if (k > 6.5) { c = vec3(.1, .02, 0.); kE = vec3(1., .3, .05) * (.75 + .2 * sin(uKt * 3.)); }
     else if (k > 5.5) { if (vM.w > .02 && vQ.y < -1.2 + .26 * pow(n3(vec3(vQ.x * 13., 0., 1.)) * .6 + n3(vec3(vQ.x * 42., vQ.y * 6., 2.)) * .4, 1.6) * 1.6) discard; vec3 b = vC, wh = vec3(.78, .76, .7), gd = vec3(.86, .52, .1); c = b * (.8 + a * .4); float e = crown(vQ * 1.15 - vec2(0., .1)); 
       c = mix(c, wh * (.8 + a * .3), smoothstep(.06 + fwidth(vQ.y), .06 - fwidth(vQ.y), abs(vQ.y + .26 + (1. - abs(vQ.x)) * .3))); c = mix(c, gd * (.8 + a * .4), e); kMe = mix(kMe, .35, e); kRo = mix(kRo, .38, e); float dt = smoothstep(.4, .75, n3(p * 8. + 5.) * .6 + n3(p * 34.) * .4), l = abs(n3(vec3(p.x + p.y, p.y - p.z * .8, p.z) * vec3(1.5, 44., 1.5) + 20.) - .5), sc = (1. - smoothstep(.02, .06 + px * 24., l)) * smoothstep(.56, .66, n3(p * vec3(8., 12., 8.) + 50.)) * fm * step(vM.w, .02); c *= 1. - dt * .45; c = mix(c, vec3(.32, .31, .3), sc * .6); kRo += dt * .2; gH = e * .002 + (a - .5) * .002 - sc * .001 * fn; }
