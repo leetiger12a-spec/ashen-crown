@@ -74,7 +74,7 @@
    "by": "code"
   },
   {
-   "id": "wyrm",
+   "id": "wyrm", "by": "code",
    "kind": "monster",
    "prio": 5.5,
    "rig": "wing",

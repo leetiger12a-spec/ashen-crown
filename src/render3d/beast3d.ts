@@ -6,13 +6,13 @@ import { Forge, rigOf, sm, bell, type KBONES, type Mt, type W } from './knight3d
 import type { MobAct } from './mob3d.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI;
-type Bn = typeof KBONES; type Pose = Record<string, { p?: [number, number, number]; e?: [number, number, number]; s?: [number, number, number] }>;
-/** 자세 함수(t 0~1)를 동작으로. p 는 쉬는 자리에서 더할 만큼, e 는 회전(라디안), s 는 크기 */
-function clip(name: string, dur: number, B: Bn, f: (t: number) => Pose, ud: { speed?: number; raise?: number; contact?: number } = {}, n = 24) {
+type Bn = typeof KBONES; export type Pose = Record<string, { p?: [number, number, number]; e?: [number, number, number]; s?: [number, number, number]; q?: THREE.Quaternion }>;
+/** 자세 함수(t 0~1)를 동작으로. p 는 쉬는 자리에서 더할 만큼, e 는 회전(라디안, 또는 q 로 바로), s 는 크기 */
+export function clip(name: string, dur: number, B: Bn, f: (t: number) => Pose, ud: { speed?: number; raise?: number; contact?: number } = {}, n = 24) {
   const P0 = Object.fromEntries(B.map(b => [b[0], V(b[2], b[3], b[4])])), rest = Object.fromEntries(B.map(b => [b[0], P0[b[0]].clone().sub(P0[b[1]] ?? V(0, 0, 0))])), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), R = T.map((_, i) => f(i / n)), names = [...new Set(R.flatMap(r => Object.keys(r)))], tr: THREE.KeyframeTrack[] = [], q = new THREE.Quaternion(), e = new THREE.Euler();
-  for (const b of names) { const has = (k: 'p' | 'e' | 's') => R.some(r => r[b]?.[k]), a = rest[b];
+  for (const b of names) { const has = (k: 'p' | 'e' | 's' | 'q') => R.some(r => r[b]?.[k]), a = rest[b];
     if (has('p')) tr.push(new THREE.VectorKeyframeTrack(`${b}.position`, T, R.flatMap(r => { const d = r[b]?.p ?? [0, 0, 0]; return [a.x + d[0], a.y + d[1], a.z + d[2]]; })));
-    if (has('e')) tr.push(new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, T, R.flatMap(r => q.setFromEuler(e.set(...(r[b]?.e ?? [0, 0, 0]))).toArray())));
+    if (has('e') || has('q')) tr.push(new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, T, R.flatMap(r => (r[b]?.q ?? q.setFromEuler(e.set(...(r[b]?.e ?? [0, 0, 0])))).toArray())));
     if (has('s')) tr.push(new THREE.VectorKeyframeTrack(`${b}.scale`, T, R.flatMap(r => r[b]?.s ?? [1, 1, 1]))); }
   const c = new THREE.AnimationClip(name, dur, tr); c.userData = ud; return c;
 }
