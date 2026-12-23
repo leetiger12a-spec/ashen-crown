@@ -2,6 +2,7 @@
 // 구울·거머리는 등 굽은 같은 뼈대에 머리·등·꼬리를 갈아 끼움(살 재질 hideSkin). 익사한 기사는 흑기사의 판금 몸과 재질(dkSkin)에 녹과 물풀.
 import * as THREE from 'three';
 import { flesh } from './flesh3d.ts';
+import { FURGLSL } from './fur3d.ts';
 import { ghoulBody } from './ghoul3d.ts';
 import { leechBody } from './leech3d.ts';
 import { chain, NOISE, CARVE } from './see3d.ts';
@@ -34,9 +35,9 @@ export function hideSkin(m: THREE.MeshStandardMaterial): HideU {
   const c = () => ({ value: new THREE.Color() }), u: HideU = { uSk: c(), uBe: c(), uFi: c(), uRa: c(), uGl: c(), uSc: { value: 0 }, uDr: { value: 0 }, uPt: { value: 0 } }; m.side = THREE.DoubleSide;
   chain(m, 'hide', s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position;\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 2.1 + position.z * 4. + position.y * 3.) * .08, sin(uPt * 1.5 + position.z * 3.) * .02, 0.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform vec3 uSk, uBe, uFi, uRa, uGl; uniform float uSc, uDr, uPt; vec3 kE = vec3(0.); float gH, kMe, kRo; vec2 gD; float scl(vec2 q) { float r = floor(q.y), e = 9.; for (int i = 0; i < 2; i++) { float w = r + float(i), o = mod(w, 2.) * .5; e = min(e, length((q - vec2(floor(q.x - o + .5) + o, w + .1)) * vec2(1., 1.15))); } return e; }' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; attribute vec4 aW; varying vec4 vRo; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position; vRo = vec4(position - aW.xyz, aW.w);\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 2.1 + position.z * 4. + position.y * 3.) * .08, sin(uPt * 1.5 + position.z * 3.) * .02, 0.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; varying vec4 vRo; uniform vec3 uSk, uBe, uFi, uRa, uGl; uniform float uSc, uDr, uPt; vec3 kE = vec3(0.); float gH, kMe, kRo; vec2 gD; float scl(vec2 q) { float r = floor(q.y), e = 9.; for (int i = 0; i < 2; i++) { float w = r + float(i), o = mod(w, 2.) * .5; e = min(e, length((q - vec2(floor(q.x - o + .5) + o, w + .1)) * vec2(1., 1.15))); } return e; }' + NOISE)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; float px = length(fwidth(p)), fm = 1. - smoothstep(.005, .018, px), k = floor(vM.z + .5); vec3 c = vC; kMe = vM.x; kRo = vM.y; gH = 0.; float a = n3(p * 7.), g = k > 6.5 ? .5 : n3(p * 24.);
     if (k < 1.5) { vec3 b = mix(uSk, uBe, vQ.x * .85); c *= b * (.5 + a * .75 + (g - .5) * .35); c = mix(c, c * vec3(.42, .36, .34), smoothstep(.5, .72, n3(p * 10. + 9.)) * (.75 - .35 * vQ.x));
@@ -46,7 +47,7 @@ export function hideSkin(m: THREE.MeshStandardMaterial): HideU {
       if (vQ.y > .01) { float wn = clamp(vQ.y + (g - .5) * .4 * step(vQ.y, .95), 0., 1.); c = mix(c, vC * vec3(.17, .022, .02) * (.5 + g * .9), smoothstep(.2, .7, wn)); kRo = mix(kRo, .22, smoothstep(.2, .7, wn)); } }
     else if (k < 2.5) { float t = n3(vec3(vQ.x * 9., 0., 3.)) * .6 + n3(vec3(vQ.x * 28., vQ.y * 9., 9.)) * .4; if (vQ.y < .2 * t * t * 2. || (vQ.y < .3 && n3(vec3(vQ * vec2(7., 24.), 5.)) > .8)) discard; c *= uRa * (.55 + a * .6 + (g - .5) * .4) * (.5 + .5 * smoothstep(0., .3, vQ.y)); if (!gl_FrontFacing) c *= .5; gH = (g - .5) * .003 * fm; }
     else if (k < 3.5) { c *= .6 + a * .5 + (g - .5) * .5; gH = (g - .5) * .002 * fm; }
-    else if (k > 6.5 && k < 7.5) { vec3 q = vQ.y > .3 ? p.xzy : p; float h = n3(vec3(q.xy * 50., q.z * 9.)) * .6 + .2; if (px < .012) h += (n3(vec3(q.xy * 115., q.z * 16.)) - .5) * .4 * fm; vec3 b = mix(uSk, uBe, vQ.x); c *= b * (.35 + h * 1.05) * (.8 + a * .4); c *= 1. - .3 * smoothstep(.5, .75, a) * (1. - vQ.x); gH = (h - .5) * .008 * fm; }   // 털(다리는 vQ.y 1: 결이 아래로)
+    else if (k > 6.5 && k < 7.5) { vec3 q = vQ.y > .3 ? p.xzy : p; float h = n3(vec3(q.xy * 50., q.z * 9.)) * .6 + .2; if (px < .012) h += (n3(vec3(q.xy * 115., q.z * 16.)) - .5) * .4 * fm; vec3 b = mix(uSk, uBe, vQ.x); c *= b * (.35 + h * 1.05) * (.8 + a * .4); c *= 1. - .3 * smoothstep(.5, .75, a) * (1. - vQ.x); gH = (h - .5) * .008 * fm; float mo = smoothstep(1.3, 1.8, vQ.y); c = mix(c, vC * vec3(.26, .05, .05) * (.7 + .5 * g), mo); kRo = mix(kRo, .3, mo); }   // 털(다리는 vQ.y 1: 결이 아래로, 2: 입 안)` + FURGLSL + `
     else if (k > 5.5 && k < 6.5) { c *= .4 + a * .6 + g * .4; gH = (g - .5) * .004 * fm; }
     else if (k > 8.5) { float f = .5 + .5 * sin(vQ.x * 6.283); c *= uFi * (.45 + a * .5 + .2 * f); kE = uFi * uFi * (.06 + .16 * smoothstep(.2, 1., vQ.y) + .5 * step(.5, uFi.b - uFi.r)); gH = (f - .5) * .002 * fm; if (uFi.b - uFi.r > .5 && vM.w < .002) { float t = vQ.y, v = smoothstep(.62, .7, n3(p * vec3(60., 22., 60.))) * fm; c = vC * uFi * (.1 + .5 * t * t + .22 * v); kE = uFi * uFi * uFi * (.02 + .2 * t * t * t + .1 * v); kRo = .09; gH = 0.; } }
     else if (k > 7.5) { c = vec3(0.); kE = uGl * sqrt(uGl) * (1.2 + .2 * sin(uPt * 2.)); }

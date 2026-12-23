@@ -1,8 +1,11 @@
 // 미리 깎아 둔 몸 불러오기(3D v96): sculpt3d 로 깎는 데 1~2초가 걸려, 굽는 도구(tools/art/k3d/flesh.ts)가 낸 압축 파일을 받아 씀.
 // flesh() 는 바로 빈 껍데기를 주고, 받는 대로 그 안을 채움(쓰는 쪽은 기다릴 필요 없음). 몬스터는 fleshReady 로 다 받은 뒤 나타남.
 import * as THREE from 'three';
+import { grow } from './fur3d.ts';
 import { gunzipSync, gzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 
+/** 털 겹 수: 촘촘, 가벼움 */
+export const LAY = [14, 5];
 const PQ = 13000, QQ = 1000, SW = 1.6;
 type Geo = THREE.BufferGeometry;
 const planes = (a: Int16Array | Uint16Array, w: number) => { const n = a.length / w, o = new Uint8Array(a.length * 2); for (let c = 0; c < w; c++) { let p = 0; for (let i = 0; i < n; i++) { const v = a[i * w + c], d = (v - p) << 16 >> 16; p = v; const s = ((d << 1) ^ (d >> 31)) & 65535; o[c * n * 2 + i] = s & 255; o[c * n * 2 + n + i] = s >> 8; } } return o; };
@@ -31,7 +34,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
   const I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let p = 0; for (let i = 0; i < ni; i++) { let z2 = 0, s = 0, c; do { c = b[at++]; z2 |= (c & 127) << s; s += 7; } while (c & 128); p += z2 & 1 ? -((z2 + 1) >>> 1) : z2 >>> 1; I[i] = p; } g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
-export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'] } as const;
+export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'] } as const;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
@@ -39,11 +42,11 @@ export const fleshFrom = (u: Record<string, string>) => { urls = u; };
 function shell(): Geo { const g = new THREE.BufferGeometry(), z = (n: number) => new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('aC', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('aM', new THREE.BufferAttribute(z(4), 4)); g.setAttribute('aQ', new THREE.BufferAttribute(z(2), 2)); g.setAttribute('aW', new THREE.BufferAttribute(z(4), 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(12).map((_, i) => (i % 4 ? 0 : 255)), 4, true)); g.setIndex([0, 1, 2]); return g; }
 function get(id: FleshId, lite: boolean) {
   const k = `${id}_${lite ? 'l' : 'h'}`; let c = C.get(k); if (c) return c; const g = shell(), u = Object.entries(urls).find(([n]) => n.endsWith(`/${k}.bin`))?.[1];
-  const load = (t: number): Promise<void> => fetch(u!).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => { if (!g.userData.full) { g.dispose(); g.deleteAttribute('aW'); unpack(new Uint8Array(b), g); g.userData.full = true; } }).catch(e => { if (t > 5) { console.warn('몸 조각 못 받음', k, e); return; } return new Promise<void>(r => setTimeout(r, 800 * t)).then(() => load(t + 1)); });
+  const load = (t: number): Promise<void> => fetch(u!).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => { if (!g.userData.full) { g.dispose(); g.deleteAttribute('aW'); grow(unpack(new Uint8Array(b), g), lite ? LAY[1] : LAY[0]); g.userData.full = true; } }).catch(e => { if (t > 5) { console.warn('몸 조각 못 받음', k, e); return; } return new Promise<void>(r => setTimeout(r, 800 * t)).then(() => load(t + 1)); });
   C.set(k, c = { g, p: u ? load(1) : Promise.resolve() }); return c;
 }
 export const flesh = (id: FleshId, lite = false) => get(id, lite).g;
 /** 파일 내용을 바로 넣음(시험·미리 보기용) */
-export const fleshPut = (id: FleshId, lite: boolean, b: Uint8Array) => { const g = get(id, lite).g; if (g.userData.full) return; g.deleteAttribute('aW'); unpack(b, g); g.userData.full = true; };
-/** 이 몬스터가 쓸 몸을 모두 받으면 풀림. 바탕(가벼운 몸)은 발 높이를 재는 데도 쓰여 꼭 받음 */
-export const fleshReady = (mid: string, lite: boolean): Promise<unknown> => { const L = (FLESH as Record<string, readonly FleshId[]>)[mid] ?? []; return Promise.all([...L.slice(0, 1).map(i => get(i, true).p), ...L.map(i => get(i, lite).p)]); };
+export const fleshPut = (id: FleshId, lite: boolean, b: Uint8Array) => { const g = get(id, lite).g; if (g.userData.full) return; g.deleteAttribute('aW'); grow(unpack(b, g), lite ? LAY[1] : LAY[0]); g.userData.full = true; };
+/** 이 몬스터가 쓸 몸을 모두 받으면 풀림(늑대는 늘 따라다니는 펫도 써서 첫 몸만 기다리고 나머지는 뒤에서 받음). 바탕(가벼운 몸)은 발 높이를 재는 데도 쓰여 꼭 받음 */
+export const fleshReady = (mid: string, lite: boolean): Promise<unknown> => { const L = (FLESH as Record<string, readonly FleshId[]>)[mid] ?? []; const now = mid === 'wolf' ? 1 : 9; L.slice(now).forEach(i => void get(i, lite)); return Promise.all([...L.slice(0, 1).map(i => get(i, true).p), ...L.slice(0, now).map(i => get(i, lite).p)]); };

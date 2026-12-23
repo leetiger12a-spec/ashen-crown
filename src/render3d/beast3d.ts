@@ -1,6 +1,8 @@
 // 사람 꼴이 아닌 들판 짐승(3D v75, 코드로 만든 몬스터 9호): 초록 젤리(반투명 몸 속에 삼킨 해골·금화·뼈), 언덕 들쥐(네 발).
 // Mixamo 동작은 사람 뼈대용이라 못 씀 → 걷기·달리기·공격·쓰러짐도 여기서 코드로 만듦(CODED 의 'own').
 import * as THREE from 'three';
+import { flesh } from './flesh3d.ts';
+import { carveRat } from './rat3d.ts';
 import { chain, NOISE, BUMP } from './see3d.ts';
 import { Forge, rigOf, sm, bell, type KBONES, type Mt, type W } from './knight3d.ts';
 import type { MobAct } from './mob3d.ts';
@@ -73,7 +75,6 @@ export function jellySkin(m: THREE.MeshStandardMaterial): JellyU {
 
 // ── 들쥐
 /** 종류는 bog3d 의 hideSkin 과 같고 7 털(aQ.x = 배 쪽 0~1) */
-const FUR: Mt = [0xffffff, 0, .85, 7], TUFT: Mt = [0xe0d4c8, 0, .9, 7], NUDE: Mt = [0xb87c70, 0, .5, 3], TOOTH: Mt = [0xd8c088, 0, .35, 3], CLAW: Mt = [0x4a4038, .05, .4, 3], DARK: Mt = [0x050304, 0, .3, 5], EYE: Mt = [0xffffff, 0, .4, 8], INEAR: Mt = [0x8c5048, 0, .7, 3], WHISK: Mt = [0xb8b0a0, 0, .6, 3];
 export const RBONES: Bn = [
   ['hips', 'rig', 0, .5, -.38], ['spine', 'hips', 0, .57, -.12], ['chest', 'spine', 0, .52, .18], ['head', 'chest', 0, .6, .48],
   ...(['L', 'R'] as const).flatMap(s => { const k = s === 'L' ? 1 : -1; return [
@@ -81,39 +82,9 @@ export const RBONES: Bn = [
     ['thigh' + s, 'hips', k * .15, .46, -.36], ['shin' + s, 'thigh' + s, k * .215, .27, -.24], ['foot' + s, 'shin' + s, k * .215, .1, -.44]] as Bn; }),
 ];
 const RJ = Object.fromEntries(RBONES.map(b => [b[0], V(b[2], b[3], b[4])]));
-/** 몸 단면: [z, 가운데 높이, 옆 반지름, 위아래 반지름] */
-const SEC: [number, number, number, number][] = [[-.68, .5, .012, .012], [-.66, .5, .07, .08], [-.58, .5, .16, .185], [-.42, .52, .225, .25], [-.22, .55, .232, .255], [0, .55, .205, .23], [.2, .53, .178, .198], [.36, .56, .142, .155], [.5, .6, .138, .14], [.61, .597, .125, .124], [.71, .568, .093, .095], [.81, .545, .064, .067], [.885, .536, .042, .043], [.905, .534, .008, .008]];
-const secAt = (v: number) => { const n = SEC.length - 1, x = Math.min(n - 1e-4, Math.max(0, v) * n), i = Math.floor(x), t = x - i, g = (j: number) => SEC[Math.max(0, Math.min(n, j))]; return [0, 1, 2, 3].map(c => { const a = g(i - 1)[c], b = g(i)[c], d = g(i + 1)[c], e = g(i + 2)[c]; return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); }); };
 const rw: W = p => { const h = sm(.32, .5, p.z), c = sm(-.06, .16, p.z) * (1 - h), k = 1 - sm(-.34, -.14, p.z); return [['head', h], ['chest', c], ['hips', k], ['spine', Math.max(0, 1 - h - c - k)]]; };
-function ratBuild() {
-  const F = new Forge(.72), H: W = [['head', 1]], surf = (a: number, v: number, e = 0) => { const [z, y, rx, ry] = secAt(v), c = Math.cos(a); return V(Math.sin(a) * (rx + e), y + c * (ry + e) * (c < 0 ? .92 : 1), z); };
-  F.grid((u, v) => surf(u * PI * 2, v), 40, 60, true, FUR, rw, { q: u => [sm(-.15, -.85, Math.cos(u * PI * 2)), 0] });
-  // 등과 목덜미의 거친 털 뭉치
-  for (let i = 0; i < 74; i++) { const h = (x: number) => { const y = Math.sin(i * x) * 43758.5; return y - Math.floor(y); }, v = .2 + .4 * h(12.9), a = (h(78.2) - .5) * 2.6, p = surf(a, v, -.012), n = V(Math.sin(a), Math.cos(a), 0), L = .06 + .045 * ((i * .27) % 1) + (Math.abs(a) < .4 ? .035 : 0); F.tube([p, p.clone().addScaledVector(n, L * .32).add(V(0, 0, -L * .5)), p.clone().addScaledVector(n, L * .42).add(V(0, 0, -L * 1.2))], u => .021 * (1 - .93 * u), TUFT, rw, 4, 6); }
-  for (const k of [1, -1]) {
-    const s = k > 0 ? 'L' : 'R';
-    // 귀, 눈, 코, 수염
-    F.grid((u, v) => { const a = u * PI * 2, r = .078 * v, d = .026 * (1 - v * v); return V(k * (.1 + Math.sin(a) * r * .8 + .035 * v), .725 + Math.cos(a) * r * 1.1 + .02, .47 + d - .02 * Math.cos(a) * v); }, 22, 6, true, INEAR, H, { out: V(0, 0, 1) }); F.grid((u, v) => { const a = u * PI * 2, r = .082 * v, d = .034 * (1 - v * v); return V(k * (.1 + Math.sin(a) * r * .8 + .035 * v), .725 + Math.cos(a) * r * 1.1 + .02, .463 - d - .02 * Math.cos(a) * v); }, 22, 6, true, FUR, H, { out: V(0, 0, -1) });
-    F.ball([k * .09, .645, .645], [.0225, .025, .025], DARK, H, { seg: 14 }); F.ball([k * .1, .652, .656], [.012, .012, .012], EYE, H, { seg: 8 }); F.ball([k * .014, .548, .9], [.014, .012, .016], NUDE, H, { seg: 10 });
-    for (let i = 0; i < 4; i++) F.tube([V(k * .036, .53 - i * .008, .83 - i * .015), V(k * .12, .55 - i * .025, .83 - i * .02), V(k * .2, .535 - i * .045, .78 - i * .02)], u => .0028 * (1 - .7 * u), WHISK, H, 5, 4);
-    F.tube([V(k * .009, .525, .862), V(k * .009, .488, .878), V(k * .008, .452, .868)], () => .0095, TOOTH, H, 4, 6, false, .6);
-    // 앞다리
-    const fa = RJ['farm' + s], ha = RJ['hand' + s], th = RJ['thigh' + s], sh = RJ['shin' + s], ft = RJ['foot' + s];
-    F.ball([k * .115, .455, .2], [.075, .125, .105], FUR, [['uarm' + s, .7], ['chest', .3]], { seg: 20, rot: [.25, 0, k * .1] });
-    F.tube([V(k * .125, .47, .21), V(k * .155, .36, .165), fa, V(fa.x + k * .004, .15, .185), V(ha.x, .075, ha.z - .012), V(ha.x, .042, ha.z + .012)], u => .066 - .038 * sm(.05, .6, u) - .004 * u, FUR, p => { const h = sm(.11, .05, p.y), a = sm(.32, .2, p.y) * (1 - h), c = .3 * sm(.4, .5, p.y); return [['hand' + s, h], ['farm' + s, a], ['chest', c], ['uarm' + s, Math.max(0, 1 - a - c - h)]]; }, 22, 14);
-    F.ball([ha.x, .036, ha.z + .028], [.035, .028, .056], NUDE, [['hand' + s, 1]], { seg: 12 }); for (const i of [-1, 0, 1]) { const a = V(ha.x + i * .02, .032, ha.z + .062); F.tube([a, a.clone().add(V(i * .008, .008, .025)), a.clone().add(V(i * .012, -.012, .05))], u => .0105 - .002 * u, NUDE, [['hand' + s, 1]], 5, 7); F.tube([a.clone().add(V(i * .012, -.008, .045)), a.clone().add(V(i * .014, -.006, .066)), a.clone().add(V(i * .015, -.03, .084))], u => .007 * (1 - .9 * u), CLAW, [['hand' + s, 1]], 4, 5); }
-    // 뒷다리: 굵은 넓적다리, 긴 발
-    F.ball([k * .165, .43, -.36], [.1, .165, .165], FUR, [['thigh' + s, .75], ['hips', .25]], { seg: 22, rot: [-.35, 0, k * .12] });
-    F.tube([th.clone().add(V(k * .02, -.04, .02)), sh, sh.clone().lerp(ft, .5).add(V(0, -.01, 0)), ft], u => .078 - .05 * sm(.1, .7, u), FUR, p => { const a = sm(-.3, -.2, p.z) * sm(.24, .34, p.y); return [['thigh' + s, a], ['shin' + s, 1 - a]]; }, 14, 14);
-    const fw: W = [['foot' + s, 1]]; F.ball([ft.x, ft.y + .002, ft.z], [.036, .038, .036], FUR, fw, { seg: 12 }); F.tube([ft.clone().add(V(0, .01, -.01)), V(ft.x, .042, -.4), V(ft.x, .03, -.26)], u => .033 - .004 * u, NUDE, fw, 9, 12, false, .8); for (const i of [-1, 0, 1]) { const a = V(ft.x + i * .02, .03, -.27); F.tube([a, a.clone().add(V(i * .009, .008, .03)), a.clone().add(V(i * .014, -.01, .06))], u => .0125 - .003 * u, NUDE, fw, 5, 7); F.tube([a.clone().add(V(i * .014, -.006, .055)), a.clone().add(V(i * .016, -.004, .076)), a.clone().add(V(i * .018, -.028, .095))], u => .008 * (1 - .9 * u), CLAW, fw, 4, 5); }
-  }
-  // 입 안과 아래턱, 볼록한 코끝
-  F.tube([V(0, .53, .62), V(0, .496, .73), V(0, .494, .82)], u => .07 - .034 * u, FUR, H, 10, 14, false, .5); F.tube([V(0, .515, .72), V(0, .511, .845)], u => .042 - .014 * u, DARK, H, 4, 10, false, .4); F.ball([0, .556, .9], [.021, .017, .017], NUDE, H, { seg: 10 });
-  // 고리 무늬 꼬리
-  const tc = new THREE.CatmullRomCurve3([V(0, .5, -.64), V(0, .4, -.82), V(.06, .2, -1.02), V(.16, .07, -1.24), V(.12, .07, -1.5), V(-.04, .13, -1.7)]); F.grid((u, v) => { const c = tc.getPointAt(v), a = u * PI * 2, r = (.036 * (1 - v) ** .8 + .003) * (1 + .07 * Math.sin(v * 190)), t = tc.getTangentAt(v), x = V(1, 0, 0).addScaledVector(t, -t.x).normalize(), y = t.clone().cross(x); return c.addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r); }, 11, 60, true, NUDE, [['hips', 1]], { sway: (_u, v) => 1.7 * v * v });
-  return F.done();
-}
-let GR: THREE.BufferGeometry | null = null; export const ratGeo = () => GR ??= ratBuild(), ratBase = () => rigOf(ratGeo(), 'rat', RBONES);
+/** 몸은 rat3d 가 깎아 구워 둠(flesh3d) */
+export const ratCarve = (lite: boolean) => carveRat(lite, RJ, rw as (p: THREE.Vector3) => [string, number][]), ratGeo = (lite = false) => flesh('rat', lite), ratBase = () => rigOf(ratGeo(true), 'rat', RBONES);
 /** 네 발 짐승 동작. wa·ra 다리 폭, wT·rT 한 걸음 시간, ws·rs 그때 빠르기, h 몸 움직임 크기, drop 쓰러질 때 내려앉는 높이, low 평소 고개 숙임 */
 export function quadClips(B: Bn, o: { n: string; wa: number; wT: number; ws: number; ra: number; rT: number; rs: number; h: number; drop: number; low: number }): Record<MobAct, THREE.AnimationClip> {
   const { h } = o, lo = o.low;
