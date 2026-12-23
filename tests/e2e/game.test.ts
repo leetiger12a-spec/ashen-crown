@@ -1127,14 +1127,14 @@ test('11 연출: 보스 접근 → 이름 띠·검은 막·보스전 곡, 처치
     const b3 = document.getElementById('bossB')!.className;
     m.dead = true;
     const glow = scene.glow.c;
-    P.mp = 999; P.rift = { date: '', n: 0 }; AR.enterRift(); S.update(.05); const z = P.zone, mz = A.music().zone; AR.leave();
+    P.mp = 999; P.rift = { date: '', n: 0 }; AR.enterRift(); S.update(.05); const z = P.zone, mz = A.music().track; AR.leave();
     return { name: m.d.n, b1, n1, lb, mu1, b2, s2, mu2, b3, glow, z, mz };
   });
   assert.match(r.b1, /on/, '등장 띠'); assert.equal(r.n1, r.name); assert.match(r.lb, /on/, '검은 막'); assert.equal(r.mu1, true, '보스전 곡');
   assert.match(r.b2, /kill/, '토벌 띠'); assert.equal(r.s2, '토 벌'); assert.equal(r.mu2, false, '곡 복귀');
   assert.doesNotMatch(r.b3, /on/, '60초 안 재접근은 띠 없음');
   assert.equal(r.glow, '#ff7a3d', '+9 주황 빛');
-  assert.equal(r.z, 8); assert.equal(r.mz, 9, '전장 곡');
+  assert.equal(r.z, 8); assert.equal(r.mz, 'fire', '전장 곡');
   assert.deepEqual(errs, []);
   await page.context().close();
 });

@@ -1,5 +1,5 @@
-// 소리 입구(95-소리): 켜기·음량·구역·녹음 받기. 바탕 synth, 효과음·목소리 sfx, 배경음 music(악보 mood), 지역 소리 ambient
-// 효과음과 지역 소리는 모두 실제 녹음(출처 docs/credits.md, 만드는 법 tools/audio)
+// 소리 입구(95-소리): 켜기·음량·구역·녹음 받기. 바탕 synth, 효과음·목소리 sfx, 배경음 music(곡표 mood), 지역 소리 ambient
+// 효과음·지역 소리·배경음 모두 실제 녹음(출처 docs/credits.md, 만드는 법 tools/audio)
 import { boot, bufs, now, room, want, X } from './synth';
 import { ear, groupsOf, play } from './sfx';
 import { roomOf } from './kind';
@@ -14,13 +14,13 @@ export function unlock() {
   if (!ac) {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    ac = new AC(); X.lite = matchMedia('(pointer: coarse)').matches; boot(ac);   // 휴대폰은 현악 겹을 줄임
+    ac = new AC(); X.lite = matchMedia('(pointer: coarse)').matches; boot(ac);   // 휴대폰은 곡을 낮은 표본율로 풀어 메모리를 아낌
     room(roomOf(ear.z)); applyVol(); loadSamples(); timer ||= window.setInterval(schedule, 120);
   }
   if (ac.state === 'suspended') ac.resume().catch(() => { });
 }
 export function setVol(k: 'bgm' | 'sfx' | 'amb', v: number) { vol[k] = v; applyVol(); try { localStorage.setItem(KEY, JSON.stringify(vol)); } catch { /* 무시 */ } }
-function applyVol() { if (!ac) return; const t = now(); for (const [g, v] of [[X.sfx, vol.sfx], [X.rev, vol.sfx], [X.bgm, vol.bgm * .68], [X.bgmRev, vol.bgm * .68], [X.amb, vol.amb]] as const) g.gain.setTargetAtTime(v, t, .02); }
+function applyVol() { if (!ac) return; const t = now(); for (const [g, v] of [[X.sfx, vol.sfx], [X.rev, vol.sfx], [X.bgm, vol.bgm * 1.1], [X.amb, vol.amb]] as const) g.gain.setTargetAtTime(v, t, .02); }
 export function pause(on: boolean) { if (!ac) return; if (on) ac.suspend().catch(() => { }); else ac.resume().catch(() => { }); }
 
 /* ---------- 녹음 받기: 파일 이름 끝 숫자를 뺀 것이 묶음 (hit_f0, hit_f1 → hit_f) ---------- */
