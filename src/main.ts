@@ -2,14 +2,14 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
+import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
 import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
-import { iconUrl, preloadIcons, skillUrl, uiUrl } from './render/icons';
+import { iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
@@ -387,11 +387,13 @@ function renderPanel() {
     else h += `<div class="bulk"><span>일괄 판매 (강화·컬렉션 필요 장비 제외)</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div><ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${S.sellVal(x).toLocaleString()} 골드${S.colNeed(x) ? ' · <b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 보관 장비가 없습니다</small></li>'}</ul>`;
   }
   if (pmode === 'cls') {
-    h = `<div class="ph"><h2>직업 선택</h2></div><p class="st">한 번 고르면 처음부터 다시 시작할 때까지 바꿀 수 없습니다</p><div class="clsrow">${(Object.keys(CLS) as ClsId[]).map(id => {
-      const c = CLS[id], st = (v: number) => '■'.repeat(Math.round(v * 5)).padEnd(7, '□');
-      return `<button class="clscard" data-a="cls" data-v="${id}"><img src="${portrait(id)}" alt=""><b>${c.n}</b><small>${c.desc}</small>
-        <span>체력 ${st(c.hp)}</span><span>공격 ${st(c.atk)}</span><span>사거리 ${c.range ? '원거리' : '근접'}</span></button>`;
-    }).join('')}</div>`;
+    const c = CLS[clsSel], st = (n: string, v: number) => `<li><span>${n}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
+    h = `<div class="full cs"><div class="fhd"><small>잿빛 왕관</small><h2>직업 선택</h2></div>
+      <div class="cpick">${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><span><b>${CLS[id].n}</b><small>${CLS_TAG[id]}</small></span></button>`).join('')}</div>
+      <div class="hero" style="background-image:url(${heroArt(clsSel)})"></div>
+      <div class="cinfo"><small>${CLS_TAG[clsSel]} · ${c.range ? '원거리' : '근접'}</small><h3>${c.n}</h3><p>${c.desc}</p><ul class="cst">${st('체력', c.hp / 1.25)}${st('공격', c.atk / 1.4)}${st('사거리', c.range ? .95 : .3)}</ul>
+        <div class="csk">${SK.filter(s => s.cls === clsSel).slice(0, 6).map(s => `<i title="${s.n}" style="background-image:url(${skillUrl(s.id)})"><em>${s.n}</em></i>`).join('')}</div>
+        <button class="go" data-a="cls" data-v="${clsSel}">${c.n}로 모험 시작</button><small class="warn">시작한 뒤에는 직업을 바꿀 수 없습니다</small></div></div>`;
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
@@ -423,13 +425,13 @@ ${Q3D ? '' : `
       <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '불러오면 지금 슬롯의 진행이 코드의 캐릭터로 바뀝니다'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
   }
   if (pmode === 'slot') {
-    h = `<div class="ph"><h2>캐릭터 선택</h2>${slotPicked ? X : ''}</div><div class="clsrow">${[0, 1, 2].map(i => {
+    h = `<div class="full sl"><div class="fhd"><small>잿빛 왕관</small><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}<div class="clsrow">${[0, 1, 2].map(i => {
       const o = i === S.slot && clsPicked ? { cls: P.cls, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), cur = i === S.slot;
-      if (!o) return `<div class="clscard empty"><b>슬롯 ${i + 1}</b><small>비어 있음</small><button class="go" data-a="slot" data-v="${i}">새 캐릭터</button></div>`;
+      if (!o) return `<div class="clscard empty"><i class="plus">+</i><b>슬롯 ${i + 1}</b><small>비어 있음</small><button class="go" data-a="slot" data-v="${i}">새 캐릭터</button></div>`;
       const ago = cur ? '접속 중' : `${Math.max(1, Math.round((Date.now() - o.ts) / 60000)).toLocaleString()}분 전`;
-      return `<div class="clscard ${cur ? 'cur' : ''}">${cur && dollUrl ? `<i class="doll" style="background-image:url(${dollUrl})"></i>` : `<img src="${portrait(o.cls)}" alt="">`}<b>${CLS[o.cls].n} · Lv ${o.lv}</b><small>슬롯 ${i + 1} · ${ago} · 퀘스트 ${o.q}/${QUESTS.length}</small>
+      return `<div class="clscard ${cur ? 'cur' : ''}"><i class="hero" style="background-image:url(${heroArt(o.cls)})"></i><b><em>Lv ${o.lv}</em> ${CLS[o.cls].n}</b><small>슬롯 ${i + 1} · ${ago} · 퀘스트 ${o.q}/${QUESTS.length}</small>
         <button class="go" data-a="slot" data-v="${i}">${cur ? '이 캐릭터로 계속' : '선택'}</button>${cur ? '' : `<button class="del" data-a="sdel" data-v="${i}">${delArm === i ? '한 번 더 누르면 삭제' : '삭제'}</button>`}</div>`;
-    }).join('')}</div>`;
+    }).join('')}</div></div>`;
   }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
@@ -446,12 +448,17 @@ panel.addEventListener('pointerdown', () => { panelPress = true; }, { capture: t
 addEventListener('pointerup', () => { setTimeout(() => { panelPress = false; }, 0); }, { capture: true }); addEventListener('pointercancel', () => { panelPress = false; }, { capture: true });
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
-function openPanel(m: string) { if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; moreHint(); game.classList.add('pop'); }
+/** 직업 선택 화면(v88)에서 보고 있는 직업, 한 줄 성격 */
+let clsSel: ClsId = 'knight'; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
+/** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
+const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); };
+function openPanel(m: string) { if (m === 'cls') for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게
+  if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; fullPane(); moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
-function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); const n = queue.shift(); if (n) openPanel(n); }
+function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); fullPane(); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
-  if (pmode === 'cls' && !clsPicked && a !== 'cls') return;
+  if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
@@ -493,7 +500,8 @@ function act(a: string, v?: string) {
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
   else if (a === 'leave') { AR.leave(); return; }
   else if (a === 'offx') { closePanel(); return; }
-  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}(으)로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
+  else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
+  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
@@ -736,6 +744,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   off = had ? G.offline() : null;
   G.initProgress();
   const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
+  { const T = ['왼쪽 퀘스트 카드를 누르면 목표까지 알아서 갑니다', '가방의 「최고 장비 장착」으로 한 번에 갈아입을 수 있습니다', '갑옷과 무기를 바꾸면 모습도 바뀝니다', '강화는 안전 단계를 넘으면 장비가 사라질 수 있습니다. 가방에서 확률을 먼저 확인하세요', '미션 창에서 매일 출석 보상을 받으세요']; $('ldTip').textContent = '도움말 · ' + T[Date.now() % T.length]; }
   if (Q3D) {
     try { const s3 = new (await import('./render3d/scene3d')).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
     catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }

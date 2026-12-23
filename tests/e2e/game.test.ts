@@ -2299,3 +2299,16 @@ test('v86 화면: 스킬 34개·메뉴 7개 그림이 모두 있고, 초상·가
   await page.waitForFunction(p => { const q = document.getElementById('hPor')!.style.backgroundImage; return /data:image/.test(q) && q !== p; }, r.por0, { timeout: 30000 });   // 갑옷을 바꾸면 초상도 바뀜
   assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('v88 직업 선택 화면: 휴대폰에서 네 직업·설명·시작 단추가 스크롤 없이 보이고, 고른 직업으로 시작한다', async () => {
+  const { page, errs } = await open(b, null, true);
+  const r = await page.evaluate(() => {
+    const pn = document.getElementById('panel')!, out: string[] = [];
+    const see = () => [...pn.querySelectorAll('button')].every(e => { const q = e.getBoundingClientRect(); return q.height >= 43.5 && q.top >= 0 && q.bottom <= innerHeight + .5 && q.left >= 0 && q.right <= innerWidth + .5; });
+    for (const id of ['archer', 'mage', 'lord', 'knight', 'mage']) { (pn.querySelector(`.cpick [data-v=${id}]`) as HTMLElement).click(); out.push(`${pn.querySelector<HTMLElement>('.go')!.dataset.v}:${see()}:${/title|url\(.+\)/.test(pn.querySelector<HTMLElement>('.hero')!.style.backgroundImage)}:${pn.querySelectorAll('.csk i').length}`); }
+    const hud = getComputedStyle(document.querySelector('.hud.stat')!).visibility; (pn.querySelector('.go') as HTMLElement).click();
+    return { out, hud, cls: (window as any).__game.S.P.cls, full: document.getElementById('game')!.classList.contains('fullp') };
+  });
+  assert.deepEqual(r.out, ['archer', 'mage', 'lord', 'knight', 'mage'].map(k => `${k}:true:true:6`)); assert.equal(r.hud, 'hidden'); assert.equal(r.cls, 'mage'); assert.equal(r.full, false, '시작하면 게임 단추가 다시 보임');
+  assert.deepEqual(errs, []); await page.context().close();
+});
