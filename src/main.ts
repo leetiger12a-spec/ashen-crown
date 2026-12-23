@@ -46,7 +46,7 @@ let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
-S.hooks.sfx = A.sfx;
+S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y); A.sfx(k, v, mk, at); };
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
@@ -555,10 +555,10 @@ addEventListener('visibilitychange', () => A.pause(document.hidden));
 // 장면 이펙트에 맞춰 효과음
 function fxSound(f: S.Fx) {
   if (f.k === 'flash') { const g = $('game'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return; }
-  if (f.k === 'warn') { A.sfx('ui'); return; }
-  if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit', 0, f.mk);
-  else if (f.k === 'die') A.sfx('die', 0, f.mk);
-  else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k);
+  A.setEar(P.x, P.y); if (f.k === 'warn') { A.sfx('ui'); return; }
+  if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit', f.big ? 0 : P.cls === 'archer' ? 1 : P.cls === 'mage' ? 2 : 0, f.mk, f);   // 닿은 무기: 칼 0 · 화살 1 · 마법 2
+  else if (f.k === 'die') A.sfx('die', 0, f.mk, f);
+  else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
   else if (f.k === 'lvl') A.sfx('lvl');
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
 }

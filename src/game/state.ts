@@ -119,7 +119,7 @@ export const hazards: { x: number; y: number; r: number; t: number; a: number; c
 export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
-  event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string) => { }, plan: (): Plan | null => null,
+  event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string, _at?: { x: number; y: number }) => { }, plan: (): Plan | null => null,
 };
 export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | null, holdT: 0 };
 let uid = 1;
@@ -729,7 +729,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   velas: { k: 'silkn', d: minion('silkn', '불려 나온 침묵의 기사'), say: '벨라스가 말없이 기사들을 부른다…', c: '#a8c0d8' },
 };
 function bossSpecial(m: Mon, d: number, dt: number) {
-  if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
+  if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0];
   const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'kairen' ? '#e8dcc0' : m.key === 'arven' ? '#a8d8f0' : m.key === 'urva' ? '#e0d890' : m.key === 'tesra' ? '#b8c8e0' : m.key === 'eil' ? '#e0f4fc' : m.key === 'orwin' ? '#d8f0c8' : m.key === 'veyra' ? '#c8e8b0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
@@ -755,7 +755,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
     return;
   }
   if (BOSS.slam.keys.includes(m.key) && (m.sl = (m.sl || 0) + 1) % BOSS.slam.every === 0) {   // 50 강타: 보스 둘레 넓은 경고 → 원 밖으로 피해야 함
-    const S = BOSS.slam; hooks.msg(`${m.d.n}이(가) 힘을 모은다! 멀리 피하라`, c); hooks.sfx('roar', 0, m.key);
+    const S = BOSS.slam; hooks.msg(`${m.d.n}이(가) 힘을 모은다! 멀리 피하라`, c); hooks.sfx('roar', 0, m.key, m);
     hazards.push({ x: m.x, y: m.y, r: S.r, t: S.t, a: m.d.atk * S.mul * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x: m.x, y: m.y, r: S.r, t: S.t, c });
     return;
   }
@@ -766,7 +766,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
   }
 }
 /** 보스가 알아챔: 포효 소리, 한 생애 처음이면 제자리 포효(BOSS.roar 초) */
-function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
+function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key, m); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
@@ -779,7 +779,7 @@ function upMon(m: Mon, dt: number) {
       if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = MON_ATK_T; proj.push({ x: m.x, y: m.y, z: 40, vx: (P.x - m.x) / d * 6, vy: (P.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: m.key === 'pyre' ? undefined : 'frost', slow: SLOW.t }); }
     }
     else if (d > .55 + m.d.sz / 40) mvToward(m, P.x, P.y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1));
-    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = MON_ATK_T; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
+    else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = MON_ATK_T; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key, m); later(.16, () => { if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
     if (m.d.boss) {
       bossSpecial(m, d, dt);
       m.br -= dt;

@@ -1,0 +1,21 @@
+// 소리 갈래표(94-소리): 몬스터 → 맞는 소리 재질·목소리 갈래, 구역 → 발밑·울림. 순수 표라 테스트에서 그대로 불러 씀
+import { MD } from '../data/defs.ts';
+import { ambOf } from './amb.ts';
+/** 맞는 소리 재질: f 살 · b 뼈 · s 돌 · m 갑옷 · j 물렁 · w 나무 · g 수정 · e 바람 같은 몸 */
+export type Mat = 'f' | 'b' | 's' | 'm' | 'j' | 'w' | 'g' | 'e';
+/** 목소리 갈래 */
+export type Fam = 'slime' | 'squeak' | 'growl' | 'grunt' | 'rattle' | 'moan' | 'screech' | 'knight' | 'whisper' | 'dragon' | 'hiss' | 'stone' | 'gurgle' | 'chant' | 'wail' | 'wood' | 'bird' | 'spirit' | 'bat';
+const set = (s: string) => new Set(s.split(' '));
+export const WOOD = set('ashtr barkg islgol'), BIRD = set('skyhk isleh ashcr'), BAT = set('ashwg lightb'), GHOST = set('pilgr mirage'), CRYSTAL = set('glskel crystal spark crgol'), SPIRIT = set('spark halow cloudw sprtw leafw windw stormw sparkw skyw');
+const SHM: Record<string, Mat> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', leech: 'j', wraith: 'e' };
+const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'growl', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
+const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
+export const matOf = (k: string): Mat => CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f';
+export const famOf = (k: string): Fam => WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt';
+/** 울림: 들판·마을·숲·큰 방 [길이 초, 되울림 크기, 밝기 0~1] */
+export const ROOM: Record<string, [number, number, number]> = { W: [.9, .1, .5], F: [1.1, .13, .35], w: [1.5, .2, .6], t: [.8, .13, .6], f: [1.2, .16, .4], c: [2.8, .34, .45] };
+export const roomOf = (z: number) => ROOM[ambOf(z)];
+/** 발밑: 눈·재·물가·돌·풀. 던전과 마을은 돌 */
+export type Ground = 'snow' | 'ash' | 'wet' | 'stone' | 'grass';
+const SNOW = new Set([11]), ASH = new Set([4, 8, 9, 13, 15, 17, 35]), WET = new Set([6, 7, 21]);
+export const groundOf = (z: number, stone: boolean): Ground => SNOW.has(z) ? 'snow' : WET.has(z) ? 'wet' : stone || ambOf(z) === 'c' ? 'stone' : ASH.has(z) ? 'ash' : 'grass';
