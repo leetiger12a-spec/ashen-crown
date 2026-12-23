@@ -1928,7 +1928,7 @@ test('110 19·20장 3D 화면: 에일·테스라 곁에서 소환·장판이 나
     const { S } = (window as any).__game, P = S.P, out: any = {};
     const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
     for (const k of ['eil', 'tesra']) {
-      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x; P.y = q.y; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
       let hz = 0, mn = 0, hit = false;
       for (let i = 0; i < 40; i++) { for (let j = 0; j < 12; j++) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); hit ||= q.dead || q.hp < q.mhp; } mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
       out[k] = { zone: P.zone, hit, hz, mn };
@@ -1949,7 +1949,7 @@ test('118 21장 3D 화면: 고개 바위 거인과 우르바 곁에서 소환·�
     const { S } = (window as any).__game, P = S.P, out: any = {};
     const frame = () => new Promise(res => requestAnimationFrame(() => res(0)));
     for (const k of ['passg', 'urva']) {
-      const q = S.mons.find((m: any) => m.key === k); P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+      const q = S.mons.find((m: any) => m.key === k); P.x = q.x; P.y = q.y; P.hp = S.maxHp(); P.auto = true; P.tgt = q;   // 몬스터가 선 칸은 늘 걸을 수 있음(3칸 옆은 바위 속·포털일 수 있어 가끔 헛돌았음, 12-23)
       let hz = 0, mn = 0, lo = 1;
       for (let i = 0; i < 40; i++) { for (let j = 0; j < 12; j++) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); lo = Math.min(lo, q.dead ? 0 : q.hp / q.mhp); } mn = Math.max(mn, S.mons.filter((m: any) => m.tmp && !m.dead).length); await frame(); }
       out[k] = { zone: P.zone, hit: lo < 1, hz, mn };   // 잡혀서 다시 나와도 맞은 적이 있으면 됨
