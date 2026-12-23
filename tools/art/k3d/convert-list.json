@@ -210,7 +210,7 @@
    "by": "code"
   },
   {
-   "id": "wolf",
+   "id": "wolf", "by": "code",
    "kind": "monster",
    "prio": 3,
    "rig": "quad",
