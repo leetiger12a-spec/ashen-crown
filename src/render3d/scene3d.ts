@@ -35,6 +35,7 @@ import { tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
 import { knightBase, knightSkin, swordArt, PALM } from './knight3d';
+import { wraithBase, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { golemBase, golemSkin, plant, skinOf, type GolemU } from './golem3d';
 import { lookOf, partOf, mobSetOf, MOB_SETS, LEAN_K, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobLook, type MobWep, type MobSet, type MobAct } from './mob3d';
 import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
@@ -63,7 +64,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 67;
+const V3D = 68;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 수 있고 상인·마을 사람·동작 원본으로 계속 씀 */
 const HERO = 'knight2';
@@ -77,6 +78,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
+  wr?: WraithU;   // 코드 망령(wraith3d)
   gl?: GolemU;   // 코드 골렘 살갗(golem3d)
   rim?: { value: number };   // 가장자리 빛(see3d)
   look?: MobLook; parts?: THREE.Object3D[]; glow?: number; lb?: THREE.Bone[]; lq?: THREE.Quaternion[];   // 몬스터 임시 겉모습(mob3d): 조각·스스로 빛·숙임 뼈(허리·가슴·머리)와 숙이기 전 자세
@@ -258,7 +260,7 @@ export class Scene3D {
   private coded(id: keyof typeof CODED): Promise<void> {
     const L = MOB_SETS[CODED[id]];
     return loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]).then(c => {
-      const base = golemBase(), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) R[k] = plant(base, retarget(c[L[k]], this.KN.base, base), k === 'die');
+      const fly = id === 'wraith', base = fly ? wraithBase() : golemBase(), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }
@@ -483,6 +485,7 @@ export class Scene3D {
       const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
+      if (u.wr) u.wr.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .25) / 1.1) : 0;   // 망령은 쓰러지며 넋불로 사라짐
       u.o.position.set(m.x * TS, (m.d.fly ? .35 + Math.sin(this.time * 3 + m.id) * .08 : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
       this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
       if (m.dead) this.play(u, 'die', .1, false, u.dp?.ts ?? 1, u.dp?.at ?? 0);
@@ -668,6 +671,7 @@ export class Scene3D {
     const own = u.mid !== 'dknight' && u.mid !== undefined, L = own ? null : lookOf(m.key, m.d);
     const w = new THREE.Color(1, 1, 1); if (L) w.lerp(new THREE.Color(m.d.col), L.k);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
+    if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; return; }
     if (u.mid === 'golem') { u.gl ??= golemSkin(u.mats[0]); const k = skinOf(m.key, m.d); u.gl.uSt.value.setHex(k.stone); u.gl.uMo.value.setHex(k.moss); u.gl.uMk.value = k.mossK; u.gl.uGl.value.setHex(k.glow); u.gl.uGt = this.uTime; return; }
     if (!L) return;
     u.look = L; this.bladeTo(u.o, L.w);

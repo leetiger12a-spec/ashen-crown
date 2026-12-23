@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { chain, NOISE, BUMP } from './see3d.ts';
 import type { HeroTint } from './tint3d.ts';
 
-type V3 = [number, number, number]; type W = [string, number][] | ((p: THREE.Vector3) => [string, number][]);
+type V3 = [number, number, number]; export type W = [string, number][] | ((p: THREE.Vector3) => [string, number][]);
 /** 뼈: [이름, 부모, 자리] (knight_lo.glb 의 쉴 때 관절 자리를 좌우 대칭으로) */
 export const KBONES: [string, string, ...V3][] = [
   ['hips', 'rig', 0, 1.347, 0], ['spine', 'hips', 0, 1.464, 0], ['chest', 'spine', 0, 1.669, 0], ['head', 'chest', 0, 1.882, 0],
@@ -13,13 +13,13 @@ export const KBONES: [string, string, ...V3][] = [
     ['uarm' + s, 'chest', k * .282, 1.752, 0], ['farm' + s, 'uarm' + s, k * .347, 1.473, 0], ['hand' + s, 'farm' + s, k * .39, 1.146, .05],
     ['thigh' + s, 'hips', k * .119, 1.355, .005], ['shin' + s, 'thigh' + s, k * .213, .727, .076], ['foot' + s, 'shin' + s, k * .284, .157, .068]] as [string, string, ...V3][]; }),
 ];
-const J = Object.fromEntries(KBONES.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])])), BI = new Map(KBONES.map((b, i) => [b[0], i]));
+export const J = Object.fromEntries(KBONES.map(b => [b[0], new THREE.Vector3(b[2], b[3], b[4])])), BI = new Map(KBONES.map((b, i) => [b[0], i]));
 /** 재질: [색, 금속, 거칢, 종류]. 종류 0 강철 1 금 2 천 3 가죽·사슬 4 깃털 5 어둠 6 문장(방패·앞천) 7 불씨(스스로 빛) */
-type Mt = [number, number, number, number];
+export type Mt = [number, number, number, number];
 const STEEL: Mt = [0xb4bac4, .62, .42, 0], DARKST: Mt = [0x7a818d, .62, .48, 0], GOLD: Mt = [0xb88a3c, .7, .42, 1], CLOTH: Mt = [0x24396c, 0, .85, 2], MAIL: Mt = [0x3a3d44, .7, .55, 3], LEATHER: Mt = [0x3c281a, 0, .75, 3], PLUME: Mt = [0x2a3d70, 0, .8, 4], BLACK: Mt = [0x050506, 0, 1, 5], CREST: Mt = [0x1e3264, .1, .6, 6], ASH: Mt = [0x7c7d84, .6, .5, 0], EMBER: Mt = [0xff6a1a, 0, .5, 7];
-const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2)), v3 = (a: V3) => new THREE.Vector3(...a);
+export const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2)), v3 = (a: V3) => new THREE.Vector3(...a);
 
-class Forge {
+export class Forge {
   L: THREE.BufferGeometry[] = [];
   /** 매끈한 곡면(격자) 하나. wrap: 옆으로 이어짐. shade: 겹친 자리 그늘(u 가로, v 세로 0~1) */
   grid(f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, wrap: boolean, m: Mt, w: W, o: { shade?: (u: number, v: number) => number; sway?: (u: number, v: number) => number; q?: (u: number, v: number) => [number, number]; out?: THREE.Vector3 } = {}) {
@@ -138,11 +138,15 @@ export const PALM = .052;
 
 let G: THREE.BufferGeometry | null = null, GS: THREE.BufferGeometry | null = null;
 export const knightGeo = () => G ??= body();
-export function knightBase(): THREE.Group {
+/** 기사 뼈대에 몸 하나를 묶음(다른 코드 모델도 씀: wraith3d) */
+export function rigOf(g: THREE.BufferGeometry, name: string): THREE.Group {
   const root = new THREE.Group(), rig = new THREE.Object3D(); rig.name = 'rig'; root.add(rig); const B = new Map<string, THREE.Object3D>([['rig', rig]]), bones: THREE.Bone[] = [];
   for (const [n, p] of KBONES) { const b = new THREE.Bone(); b.name = n; b.position.copy(J[n]).sub(J[p] ?? new THREE.Vector3()); B.get(p)!.add(b); B.set(n, b); bones.push(b); }
-  const m = new THREE.SkinnedMesh(knightGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); m.name = 'knight2'; rig.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones));
-  const s = new THREE.Mesh(shieldGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; B.get('farmL')!.add(s); return root;
+  const m = new THREE.SkinnedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); m.name = name; rig.add(m); root.updateMatrixWorld(true); m.bind(new THREE.Skeleton(bones)); return root;
+}
+export function knightBase(): THREE.Group {
+  const root = rigOf(knightGeo(), 'knight2');
+  const s = new THREE.Mesh(shieldGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; root.getObjectByName('farmL')!.add(s); return root;
 }
 /** 방패(왼 아래팔 뼈 좌표): 위가 넓고 아래가 뾰족한 볼록 방패, 금테와 왕관 문장 */
 function shieldGeo() {
