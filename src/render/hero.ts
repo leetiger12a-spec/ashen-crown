@@ -24,8 +24,8 @@ export function heroLayers(cls: string, store: Record<string, HeroLayers>): Hero
 
 /** 구운 뒤 원본 시트를 GPU에서 푼다(다음 heroLayers 가 다시 부름) */
 export function releaseHero(cls: string, store: Record<string, HeroLayers>) {
-  if (!store[cls]) return; delete store[cls]; asked.delete(cls);
-  void Assets.unload(Object.entries(URLS).filter(([p]) => p.includes(`/${cls}_`)).map(([, u]) => u));
+  if (!store[cls]) return; const raw = Object.values(store[cls]).map(t => t.source?.resource as { close?: () => void } | undefined); delete store[cls]; asked.delete(cls);
+  void Assets.unload(Object.entries(URLS).filter(([p]) => p.includes(`/${cls}_`)).map(([, u]) => u)).then(() => { for (const r of raw) r?.close?.(); });   // 풀린 그림(ImageBitmap)은 직접 닫아야 바로 비워짐
 }
 
 // fr[방향 dir8][열 0..11] (대기 0-3, 걷기 4-7, 공격 8-11) + x겹이 있으면 12..15 (피격 12, 사망 13-15) + c겹이 있으면 16..21 (시전) + m겹(걷기 N칸)·a겹(공격 N칸, 3D 주인공)
@@ -49,7 +49,7 @@ export function bakeHero(r: Renderer, ly: HeroLayers, L: HeroLook, glowOnly = fa
       const add = (t: Texture | undefined, tint?: string) => { if (!t) return; const s = new Sprite(t); if (tint) s.tint = tint; c.addChild(s); };
       if (glowOnly) { if (wk && L.glow) add(ly[p + wk + sfx], L.glow); }
       else { add(bt); add(ly[p + 'armor' + sfx], hi ? undefined : L.armor); if (wk) add(ly[p + wk + sfx], L.weapon); }
-      const t = r.generateTexture({ target: c, frame: new Rectangle(0, 0, w, h), resolution: 1 }); c.destroy(); tex.push(t);
+      const t = r.generateTexture({ target: c, frame: new Rectangle(0, 0, w, h), resolution: hi ? .5 : 1 }); c.destroy(); tex.push(t);   // 640칸은 화면에서 140px 안팎: 절반으로 구워 그래픽 메모리 629MB → 157MB(2D 는 약한 기기의 대체 화면)
       for (let d = 0; d < Math.round(h / CELL); d++) for (let k = 0; k < Math.round(w / CELL); k++) f8[d0 + d][c0 + k] = new Texture({ source: t.source, frame: new Rectangle(k * CELL, d * CELL, CELL, CELL) });
     }
     const got = f8[0].length, n = want || got;   // 칸이 모자라면(640 기본 시트는 대기 4칸만) 앞 칸을 되풀이
