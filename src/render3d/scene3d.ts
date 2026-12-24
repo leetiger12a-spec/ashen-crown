@@ -50,6 +50,11 @@ import { DYES } from '../data/band';
 import { mercBase, mercSc, flagGeo } from './merc3d';
 import { Castle3D } from './castle3d';
 import { manBase, manSc, MAN_MX, type ManLook } from './siegemen3d';
+import { tmanBase, tmanSc, TMAN_MX, ORV_MX, TPROP, propGeo, palmR } from './tombmen3d';
+import { Tomb3D } from './tomb3d';
+import { ocoin } from './tombgeo3d';
+import { TM, inTomb } from '../game/tomb';
+import { TOMB } from '../world/tomb';
 import { SS } from '../game/siege';
 import { SG, type LAct } from '../data/siege';
 import { CASTLE } from '../world/siege';
@@ -127,7 +132,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 147, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 148, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -218,13 +223,13 @@ export class Scene3D {
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
     this.setQuality(readQ(globalThis.localStorage), false); this.app.ticker.onFrame = ms => { if (!this.autoQ || document.hidden || this.dressing()) { this.aq.reset(); return; } const q = this.aq.push(ms, this.q); if (q !== null) { this.setQuality(q, false); this.resize(); this.onAutoQ(q); } };
-    const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8);
+    const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8); this.rim = rim;
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
     const goStill = holdStill();
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE + PAVE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
-    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.depth = new Depth3D(sc); this.castle = new Castle3D(sc, this.uTime); this.wx = new Weather3D(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.depth.srcs, ...this.castle.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
+    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.depth = new Depth3D(sc); this.castle = new Castle3D(sc, this.uTime); this.tomb = new Tomb3D(sc); this.wx = new Weather3D(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.depth.srcs, ...this.castle.srcs, ...this.tomb.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사를 깨우는 중');
     // 시작할 때 받는 것은 뼈대·동작만 든 rig.glb(65KB) 와 저장된 직업의 변환 모델(궁수·마법사)뿐. 몸은 모두 코드(v81, tools/art/k3d/riglite.py)
     const my = modelOf(P.cls, HERO); if (my !== HERO) this.model(my);
@@ -600,7 +605,7 @@ export class Scene3D {
       if (m.look === 'sg:gate' || m.look === 'sg:ward') continue;   // 성문·수호탑은 castle3d 가 세움
       if ((m.dead && m.die > dieStay(m)) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
       if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase' && !((m.roar ?? 0) > 0), done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = document.getElementById('bossB')?.classList.contains('on') ? '' : m.d.n; /* 다가올 때 뜬 이름 띠가 아직 있으면 겹쳐 쓰지 않음 */ bossIn(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 9; }); } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
-      let u = this.mu.get(m); const sg = !!m.look?.startsWith('sg:'), mid0 = sg ? (m === SS.lord && SS.sp > 1 ? 'sg:lord2' : m.look!) : m.look === 'vargos' || m.look === 'vpup' ? 'vargos' : mobModel(m.key, m.d, STAND);
+      let u = this.mu.get(m); const sg = !!m.look && (m.look.startsWith('sg:') || m.look.startsWith('tb:')), mid0 = sg ? (m === SS.lord && SS.sp > 1 ? 'sg:lord2' : m.look!) : m.look === 'vargos' || m.look === 'vpup' ? 'vargos' : mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && (sg ? this.manModel(mid0) : this.model(mid0))) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
       if (u?.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; this.dress(u, m); }   // 몸을 받기 전에 나온 흑기사: 받는 대로 다시 입힘
       if (!u && sg) { const M = this.manModel(mid0); if (!M) continue; u = this.free.get(mid0)?.pop(); if (!u) { u = this.make(M, 1, null, ''); folkSkin(u.mats[0], this.uTime, .11); } u.mid = mid0; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.mu.set(m, u); this.play(u, 'idle', 0, true); u.yaw = 0; }
@@ -635,7 +640,7 @@ export class Scene3D {
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
       for (const x of this.me.xr ?? []) x.visible = !P.dead; }
     this.bodyLod(dt, P.x, P.y, P.tgt);
-    { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && m.look !== 'vpup' && !m.look?.startsWith('sg:') && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
+    { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && m.look !== 'vpup' && !m.look?.startsWith('sg:') && !m.look?.startsWith('tb:') && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
       { const pr = proj.filter(p => p.pk !== 'arrow' && Math.abs(p.x - P.x) < 14 && Math.abs(p.y - P.y) < 14).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
         this.pglow.forEach((s, k) => { const p = pr[k]; if (!p) { s.a = 0; return; } s.x = p.x; s.y = p.y; s.h = .6 + (p.z || 0) / 32; s.c = p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40; s.a = .8; }); }
       for (const s of this.mglow) { const m = gl[i++]; const g = m && monGlow(m.key, !!m.d.boss); if (!m || !g) { s.a = 0; continue; } s.x = m.x; s.y = m.y; s.c = g.c; s.r = g.r; s.a = m.key === 'wyrm' ? .4 : g.a; if (m.look === 'vargos') { s.x += Math.cos(VS.dir) * 4.2; s.y += Math.sin(VS.dir) * 4.2; s.c = 0xffcc98; s.r = 17; s.a = 1.5 + .25 * VS.ph; s.h = 5.4; continue; } s.h = m.key === 'wyrm' ? 2.1 : m.d.fly ? 1.6 : 1.2; }   // 카르각은 몸 안에서(배 밑이 하얗게 타지 않게)
@@ -650,7 +655,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -729,16 +734,55 @@ export class Scene3D {
     const B = VG.act.breath; if (VS.act === 'breath' && VS.t > B.hit - .05 && VS.t < B.end) { u.o.updateMatrixWorld(true); const p = u.o.getObjectByName('v_jaw')!.getWorldPosition(this.vP), q = VS.dir - B.sweep * (1 - 2 * Math.min(1, Math.max(0, (VS.t - B.hit) / (B.end - B.hit)))); breathStream(this.fx.sh, [p.x + Math.cos(q) * 1.1, p.y - .1, p.z + Math.sin(q) * 1.1], q, dt); }
   }
   /* ---------- 181 공성전 사람들 ---------- */
+  private rim!: THREE.DirectionalLight; private rimC = new THREE.Color(); private tomb!: Tomb3D; private tbC?: Record<string, THREE.AnimationClip>; private tbL = false; private nebU?: Unit;
   private castle!: Castle3D; private manM = new Map<string, Model & { x: Record<string, THREE.AnimationClip> }>(); private manC?: Record<string, THREE.AnimationClip>; private manL = false; private static readonly LORD_MX: Record<string, string> = { sweep: 'mx_atk_1h_i', slam: 'mx_atk_1h_b', charge: 'mx_atk_1h_h', quake: 'mx_atk_1h_f', roar: 'mx_boss_taunt', sweep2: 'mx_axe_spin_h', slam2: 'mx_atk_2h_c', charge2: 'mx_axe_combo_1', quake2: 'mx_atk_2h_c' };
   /** 몸과 동작(처음 쓸 때 만듦) */
   private manModel(mid: string) {
+    if (mid.startsWith('tb:')) return this.tmanModel(mid);
     const M = this.manM.get(mid); if (M) return M; const k = mid.slice(3) as ManLook;
     if (!this.manC) { if (!this.manL && this.KN) { this.manL = true; loadMx('lab/3d/motion/clips/', [...new Set([...Object.values(MAN_MX).flat(), ...Object.values(Scene3D.LORD_MX)])]).then(c => { this.manC = c; }, e => { this.manL = false; console.warn('성병 동작 못 받음', e); }); } return null; }
     const base = manBase(k), C = this.manC, clips: Partial<Record<Act, THREE.AnimationClip>> = {}, x: Record<string, THREE.AnimationClip> = {}, two = k === 'lord2', take = (n: string, die = false) => { const c = plant(base, retarget(C[n], this.KN.base, base), die); c.userData = C[n].userData; return c; }; base.traverse(o => { o.castShadow = true; });
     MAN_MX[k[0] === 'r' ? k.slice(1) : k].forEach((n, i) => { if (C[n]) clips[(['idle', 'walk', 'atk', 'hit', 'die'] as Act[])[i]] = take(n, i === 4); }); if (k.startsWith('lord')) for (const a of ['sweep', 'slam', 'charge', 'quake', 'roar']) x[a] = take(Scene3D.LORD_MX[two && a !== 'roar' ? a + '2' : a]);
     const R = { base, clips, x } as unknown as Model & { x: Record<string, THREE.AnimationClip> }; this.manM.set(mid, R); return R;
   }
+  /** 지하묘지 사람들(182): 몸과 동작 */
+  private tmanModel(mid: string) {
+    const M = this.manM.get(mid); if (M) return M; const k = mid.slice(3), C = this.tbC;
+    if (!C) { if (!this.tbL && this.KN) { this.tbL = true; loadMx('lab/3d/motion/clips/', [...new Set([...Object.values(TMAN_MX).flat(), ...Object.values(ORV_MX)])]).then(c => { this.tbC = c; }, e => { this.tbL = false; console.warn('묘지 동작 못 받음', e); }); } return null; }
+    const base = tmanBase(k), clips: Partial<Record<Act, THREE.AnimationClip>> = {}, x: Record<string, THREE.AnimationClip> = {}, take = (n: string, die = false) => { const c = plant(base, retarget(C[n], this.KN.base, base), die); c.userData = C[n].userData; return c; }; base.traverse(o => { o.castShadow = true; });
+    TMAN_MX[k].forEach((n, i) => { if (C[n]) clips[(['idle', 'walk', 'atk', 'hit', 'die'] as Act[])[i]] = take(n, i === 4); }); if (k === 'torven') for (const [a, n] of Object.entries(ORV_MX)) x[a] = take(n);
+    const R = { base, clips, x } as unknown as Model & { x: Record<string, THREE.AnimationClip> }; this.manM.set(mid, R); return R;
+  }
+  /** 손에 든 향로·지팡이: 몸의 동작과 따로, 향로는 늘 아래로 늘어지고 지팡이는 곧게 섬 */
+  private propU(u: Unit & { hp?: THREE.Mesh; ps?: number[] }, dt: number, lean: number) {
+    const k = TPROP[u.mid!.slice(3)]; if (!k) return; const h = u.o.getObjectByName('handR'); if (!h) return; if (!u.hp) { const m = new THREE.MeshStandardMaterial(); folkSkin(m, this.uTime, .11); u.hp = new THREE.Mesh(propGeo(k), m); u.hp.castShadow = true; u.hp.position.copy(palmR()); h.add(u.hp); u.ps = [0, 0, 0, 0, u.o.position.x, u.o.position.z]; }
+    u.o.updateMatrixWorld(true); const hp = h.getWorldPosition(this.pv), q = h.getWorldQuaternion(this.pq).invert(), s = u.ps!; let dx = 0, dz = 0;
+    if (k === 'censer') { const vx = (hp.x - s[4]) / Math.max(dt, 1e-3), vz = (hp.z - s[5]) / Math.max(dt, 1e-3); s[4] = hp.x; s[5] = hp.z; for (const [i, v] of [[0, vx], [1, vz]] as const) { s[i + 2] += (-s[i] * 26 - s[i + 2] * 1.5 - Math.max(-6, Math.min(6, v)) * 1.6) * Math.min(dt, .05); s[i] = Math.max(-.8, Math.min(.8, s[i] + s[i + 2] * Math.min(dt, .05))); } dx = s[0] + .07 * Math.sin(this.time * 2.1 + u.px); dz = s[1] + .05 * Math.cos(this.time * 1.7 + u.py); }
+    else { const y = u.o.rotation.y, f = .1 + lean * .75; dx = Math.sin(y) * f - Math.cos(y) * .1; dz = Math.cos(y) * f + Math.sin(y) * .1; }
+    const up = this.pw.set(k === 'censer' ? -dx : dx, 1, k === 'censer' ? -dz : dz).normalize(), y = u.o.rotation.y; q.multiply(this.pq2.setFromUnitVectors(Scene3D.UPV, up)).multiply(this.pq3.setFromAxisAngle(Scene3D.UPV, y - Math.PI / 2)); u.hp.quaternion.copy(q);
+    if (k === 'crozier') { const sc = u.o.scale.y, lift = Math.max(0, .9 * sc * up.y - hp.y + .02) / sc; u.hp.position.copy(palmR()).add(this.pw.set(0, lift, 0).applyQuaternion(q)); }
+  }
+  private static readonly UPV = new THREE.Vector3(0, 1, 0); private pv = new THREE.Vector3(); private pw = new THREE.Vector3(); private pq = new THREE.Quaternion(); private pq2 = new THREE.Quaternion(); private pq3 = new THREE.Quaternion();
+  private tmanU(u: Unit & { was?: number }, m: Mon, dt: number) {
+    const k = m.look!.slice(3), orv = m === TM.orven || k === 'torven', M = this.manM.get(u.mid!)!, dx = m.x - u.px, dy = m.y - u.py, [sx, sy] = squashOf(orv ? 0 : m.hit, m.dead), sc = tmanSc(k) * FOLK_K * (orv ? 1.1 : 1); let lean = 0; u.px = m.x; u.py = m.y; u.o.scale.set(sc * sx, sc * sy, sc * sx); u.o.position.set(m.x * TS, -(m.dead ? Math.max(0, m.die - (orv ? 3 : 1.4)) * .6 : 0), m.y * TS);
+    const a0 = u.ac.cast; if (orv && !m.dead && TM.cast > 0) {   // 대사제의 큰 몸짓: 알림이 터지는 순간에 맞춤
+      const c = M.x['c' + TM.castN]; if (a0?.getClip() !== c) { const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.cast = a; u.cur = u.cur === 'cast' ? '' : u.cur; if (a0) a0.fadeOut(.14); }
+      const t = 1.5 - TM.cast; if (u.cur !== 'cast' || t < u.atkA) this.play(u, 'cast', .14, true, 1); u.atkA = t; const a = u.ac.cast!, L = c.duration - .01, h = ((c.userData as { contact?: number }).contact ?? .45) * L, s0 = Math.max(0, h - 1.7); a.timeScale = 0; a.time = t < 1.1 ? s0 + (h - s0) * (t / 1.1) ** 1.3 : Math.min(L, h + (t - 1.1)); this.face(u, P.x - m.x, P.y - m.y, dt); lean = .5 * Math.sin(Math.PI * Math.min(1, t / 1.5));
+    } else if (m.dead) { if (u.cur !== 'die') { this.play(u, 'die', .1, false, orv ? .75 : 1.1); if (orv) { bossOut(this.fx.sh, 'tbo', 0xffd070, m.x, m.y, 1.3); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 14; }); } } }
+    else if (m.atkA > (u.was ?? 0) + 1e-4) { const L = this.clipLen(u, 'atk'), h = (u.ac.atk!.getClip().userData as { contact?: number }).contact ?? .45, ts = Math.max(1.1, Math.min(2.2, L * .5)); this.play(u, 'atk', .08, true, ts, Math.max(0, h * L - .3 * ts)); const f = foeOf(m); this.aim(u, f.x - m.x, f.y - m.y, dt, true); }
+    else if (u.cur === 'atk' && u.ac.atk!.time < this.clipLen(u, 'atk') * .82) { lean = .8 * Math.sin(Math.PI * u.ac.atk!.time / this.clipLen(u, 'atk')); }
+    else if (Math.hypot(dx, dy) > .15 * dt) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .18, false, Math.max(.55, Math.min(1.7, u.vs / (k === 'tguard' ? 3.4 : 1.7) / (orv ? 1.2 : 1)))); this.face(u, dx, dy, dt); }
+    else { this.play(u, 'idle', .2); if (m.st === 'chase') this.face(u, P.x - m.x, P.y - m.y, dt); else if (u.yaw === 0) this.face(u, TOMB.hub.x - m.x, TOMB.hub.y + TOMB.y0 - m.y, 1); }
+    u.was = m.dead ? 0 : m.atkA; this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt); this.propU(u, dt, lean);
+  }
+  /** 떠돌이 상인 네브: 수레 곁에 서서 둘러보고, 다가가면 말을 건넴 */
+  private updNeb(dt: number) {
+    const x = TOMB.shop.x - 1.05, y = TOMB.shop.y + TOMB.y0 + .75; if (!inTomb() || Math.hypot(P.x - x, P.y - y) > 22) { if (this.nebU) this.nebU.o.visible = false; return; } let u = this.nebU;
+    if (!u) { const M = this.tmanModel('tb:neb'); if (!M) return; u = this.nebU = this.make(M, tmanSc('neb') * FOLK_K, null, ''); folkSkin(u.mats[0], this.uTime, .11); u.o.scale.setScalar(tmanSc('neb') * FOLK_K); u.o.position.set(x * TS, 0, y * TS); this.play(u, 'idle', 0, true); u.yaw = -.6; u.o.rotation.y = -.6; }
+    u.o.visible = true; if (TM.near) this.face(u, P.x - x, P.y - y, dt); else this.face(u, -.55, .83, dt); this.play(u, TM.near ? 'atk' : 'idle', .35); if (TM.near && u.ac.atk) u.ac.atk.setLoop(THREE.LoopRepeat, Infinity); u.mx.update(dt);
+  }
   private manU(u: Unit & { was?: number }, m: Mon, dt: number) {
+    if (m.look!.startsWith('tb:')) return this.tmanU(u, m, dt);
     const k = u.mid!.slice(3) as ManLook, lord = m.look === 'sg:lord', M = this.manM.get(u.mid!)!, dx = m.x - u.px, dy = m.y - u.py, [sx, sy] = squashOf(lord ? 0 : m.hit, m.dead), sc = manSc(k) * FOLK_K * (lord ? 1.12 : 1); u.px = m.x; u.py = m.y; u.o.scale.set(sc * sx, sc * sy, sc * sx); u.o.position.set(m.x * TS, -(m.dead ? Math.max(0, m.die - (lord ? 3 : 1.4)) * .6 : 0), m.y * TS);
     const a0 = u.ac.cast; if (lord && !m.dead && ((m.roar ?? 0) > 0 || SS.act)) {   // 성주의 몸짓: 때리는 순간을 규칙의 시계에 맞춤
       const n = (m.roar ?? 0) > 0 ? 'roar' : SS.act, c = M.x[n]; if (a0?.getClip() !== c) { const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.cast = a; u.cur = u.cur === 'cast' ? '' : u.cur; if (a0) a0.fadeOut(.14); }
@@ -828,7 +872,7 @@ export class Scene3D {
   setQuality(q: number, save = true) {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.tomb?.setFar(q >= 2 ? 15 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); if (this.sun.castShadow !== Qs.shadow) this.warm?.reset(); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }
@@ -906,7 +950,7 @@ export class Scene3D {
     f.loop.fadeOut(FOLK_MIX); f.re.reset().fadeIn(FOLK_MIX).play(); f.rt = reactLen(f.re.getClip().duration);
   }
   private dress(u: Unit, m: Mon) {
-    if (u.mid?.startsWith('sg:')) { u.key = u.mid; return; }
+    if (u.mid?.startsWith('sg:') || u.mid?.startsWith('tb:')) { u.key = u.mid; return; }
     const id = m.look ?? m.key; if (u.key === id) return; u.key = id; if (u.dg) { bare(u.o); u.dg = false; } this.dressAs(u, m); if (u.je && !m.look) u.je.uCl.value.setHex(0x5fa83c);
     if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi ?? u.tn ?? u.gl ?? u.im) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
   }
@@ -970,7 +1014,7 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', ig = l.id && l.id.startsWith('soul') ? soulGeo(l.id[4] as 'r', +l.id[5]) : l.id && (l.id === 'sshard' || l.id === 'dkey' || l.id === 'vscale' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
+        const id = l.id ?? 'gold', ig = l.id && l.id.startsWith('soul') ? soulGeo(l.id[4] as 'r', +l.id[5]) : l.id && (l.id === 'sshard' || l.id === 'dkey' || l.id === 'vscale' || l.id === 'ocoin' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= { ...itemGeos(), ocoin: ocoin() })[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
         if (ig) { o = one(ig, l.id!.startsWith('soul') ? SOUL[l.id![4] as 'r'].c : new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
         else if (url) {
           let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }

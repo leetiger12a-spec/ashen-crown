@@ -17,6 +17,9 @@ import { vargosTick, vargosEnd } from './vargos';
 import { newSiege, fixSiege, type SFx } from '../data/siege';
 import { SS, siegeMon, siegeKill, siegeGoal, siegeFoe, siegeIn, stubs } from './siege';
 import { SIEGE_ZONE } from '../world/siege';
+import { TOMB_ZONE } from '../world/tomb';
+import { newTomb, fixTomb } from '../data/tomb';
+import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal } from './tomb';
 import { TC, W, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
@@ -62,6 +65,7 @@ export const P = {
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
+  tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
   siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
   vargos: newVargos(),   // 180 잠든 산 바르고스: 주간 보상·격파 수·최고 기록(초)
   band: newBand(),   // 179 용병단: 등급·동행·인장·깃발
@@ -80,7 +84,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -168,7 +172,7 @@ export function clearInst() { for (const m of mons) if (m.inst && !m.dead) { m.d
 
 export function setPath(wx: number, wy: number) {
   const f = (a?: Uint8Array, lv?: number) => findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(wx), Math.floor(wy), a, lv);
-  const p = inDepth() ? f(peril, 1) || f(peril, 2) || f() : SS.on ? f(stubs(), 1) || f() : f();   // 지하던전: 함정을 돌아가고, 길이 그뿐이면 가시 → 무너지는 바닥 순으로 지남
+  const p = inDepth() || inTomb() ? f(peril, 1) || f(peril, 2) || f() : SS.on ? f(stubs(), 1) || f() : f();   // 지하던전: 함정을 돌아가고, 길이 그뿐이면 가시 → 무너지는 바닥 순으로 지남
   if (!p) return false;
   if (SS.on && stubs()[Math.floor(wy) * W + Math.floor(wx)]) { while (p.length && stubs()[Math.floor(p[p.length - 1].y) * W + Math.floor(p[p.length - 1].x)]) p.pop(); P.path = p; return true; }   // 181 탑 자리는 바로 앞까지만
   if (p.length) p[p.length - 1] = { x: wx, y: wy }; else p.push({ x: wx, y: wy });
@@ -215,7 +219,7 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
 export const HL = { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] as number[] };
 export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] }); }
 /** 기운(그림·소리)을 고르는 열쇠 */
-export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.d.boss && m.look ? DEPTH.boss[+m.look.split(':')[0]]?.mk ?? m.key : m.key;
+export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb:torven' ? 'tbo' : m.d.boss && m.look ? DEPTH.boss[+m.look.split(':')[0]]?.mk ?? m.key : m.key;
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: m.d.atk * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 function kill(m: Mon) {
@@ -225,6 +229,7 @@ function kill(m: Mon) {
   const wy = m.look === 'sg:ward' ? 1.5 : 0, sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + wy + (Math.random() - .5) * .9 });   // 탑 전리품은 밑동 앞에
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
+  stoneKill(m); if (m.look?.startsWith('tb:')) { tombKill(m); return; }   // 182 지하묘지
   if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
   if (m.look === 'vargos') vargosEnd(m);
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
@@ -283,7 +288,7 @@ export function useItem(id: string) {
   }
   else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
   else if (id === 'sshard') { hooks.msg('가방 창의 영혼석 탭에서 영혼석을 빚거나 키운다.', '#b890ff'); return; }
-  else if (id === 'dkey' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
+  else if (id === 'dkey' || id === 'ocoin' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
   else if (id === 'tpt') { hooks.msg('첨탑 이동 부적은 도전 탭의 잿불 첨탑에서 층을 골라 쓴다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
@@ -606,10 +611,12 @@ function autoHunt(dt: number) {
   if (P.auto && bossTgt && (!P.tgt || P.tgt.dead)) clickMon(nearestMon(2.2, m => !!m.tmp) || bossTgt);   // 붙은 소환수 먼저, 없으면 보스
   if (siegeIn() && P.tgt === SS.lord) { P.tgt = bossTgt = null; P.path = []; } if (siegeIn() && !P.tgt) { if (!P.path.length) { const g = siegeGoal(); setPath(g.x, g.y + 5); } return; }
   if (SS.def && SS.on && (!P.tgt || P.tgt.dead)) { const m = siegeFoe(); if (m) clickMon(m); }
+  // 182 자리에서 멀어져 돌아가는 몬스터는 쫓지 않음: 때리면 다시 쫓아오고 또 돌아가며 피가 차서 끝없이 되풀이되던 문제(활)
+  if (P.tgt && !P.tgt.dead && P.tgt.st === 'home' && !P.tgt.d.boss) giveUp(P.tgt);
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
-  const plan = P.qAuto ? hooks.plan() : P.hz && !inDepth() ? hzPlan() : null;
+  const plan = P.qAuto ? hooks.plan() : P.hz && !inDepth() && !inTomb() ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { if (!P.path.length) { const zp = ZONE_POINT[plan.z]; setPath(zp.x, zp.y); } return; }
   const want = plan?.k === 'kill' ? plan.key : null;
@@ -642,6 +649,7 @@ function autoHunt(dt: number) {
   const bm = reachMon(monsIn(11, m => (want ? wantF(m) : huntable(m) && (!pz || zoneOf(m.x, m.y) === pz))), want ? Infinity : 18);   // 퀘스트 대상이 아니면 레벨 +4 이하만
   if (bm) { idleN = 0; clickMon(bm); return; }
   if (SS.on) { const g = siegeGoal(); if (dist(P, g) > 1.4) setPath(g.x, g.y); return; }   // 181 다음 자리(탑·왕좌)로
+  if (inTomb()) { const g = tombGoal(); if (g && dist(P, g) > 1.4) setPath(g.x, g.y); return; }   // 182 다음 방으로
   if (!want && seekHunt(pz)) { idleN = 0; return; }   // 무작위로 떠돌다 사냥터를 벗어나 멈추던 문제 수정
   const z = zoneOf(P.x, P.y);
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) { idleN = 0; return; } }
@@ -692,7 +700,7 @@ function upPlayer(dt: number) {
     // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
     if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
       P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
-      for (const a of [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && !nearPortal(tx, ty) && setPath(tx, ty)) { P.kite = .8; break; } }
+      for (const a of m.d.boss ? [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.3, -2.3] : [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (m.d.boss && Math.hypot(tx - m.sx, ty - m.sy) > 7.5) continue; /* 182 보스를 제 구역 밖으로 끌어내면 돌아가 피를 다 채움 */ if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && !nearPortal(tx, ty) && setPath(tx, ty)) { P.kite = .8; break; } }
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
@@ -715,7 +723,7 @@ function upPlayer(dt: number) {
         }
       }
     }
-    if (P.path.length && !(P.auto && trapWait(P.path[0].x, P.path[0].y))) {   // 자동: 솟은 가시 앞에서 기다림
+    if (P.path.length && !(P.auto && (trapWait(P.path[0].x, P.path[0].y) || tombWait(P.path[0].x, P.path[0].y)))) {   // 자동: 솟은 가시 앞에서 기다림
       const w = P.path[0], dx = w.x - P.x, dy = w.y - P.y, d = Math.hypot(dx, dy), s = SPD * dt;
       if (d <= s) { P.x = w.x; P.y = w.y; P.path.shift(); } else { P.x += dx / d * s; P.y += dy / d * s; }
       if (d > .01) P.dir = dirOf(dx, dy); P.mv = true;
@@ -776,7 +784,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
 function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); hooks.msg(`${m.d.n}이(가) 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
-  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look) { depthSpecial(m); return; }
+  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; }
   const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'kairen' ? '#e8dcc0' : m.key === 'arven' ? '#a8d8f0' : m.key === 'urva' ? '#e0d890' : m.key === 'tesra' ? '#b8c8e0' : m.key === 'eil' ? '#e0f4fc' : m.key === 'orwin' ? '#d8f0c8' : m.key === 'veyra' ? '#c8e8b0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
   const sm = SUMMON[m.key];
   if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
@@ -873,7 +881,7 @@ export function update(dt: number) {
   }
   for (const m of mons) upMon(m, dt);
   arenaTick(dt);
-  depthTick(dt);
+  depthTick(dt); tombTick(dt);
   petTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
@@ -939,7 +947,7 @@ export function save() {
   if (saveLock) return;
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
-  if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
+  if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
   backup(false);
   try { localStorage.setItem(keyNow(), JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
 }
@@ -953,7 +961,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); if (zoneOf(P.x, P.y) === SIEGE_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

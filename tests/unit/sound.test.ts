@@ -25,7 +25,7 @@ test('모든 몬스터의 맞는·쓰러지는·덤비는·쓰러질 때 목소�
   assert.equal(readdirSync('src/assets/amb').length, Object.keys(AMB_NAMES).length + 3);
 });
 test('보스마다 등장·쓰러짐·공격 소리가 기운대로 있고, 소리와 그림의 때가 같음', () => {
-  const F = readdirSync('src/assets/sfx'), g = new Set(F.map(f => f.replace(/\d*\.mp3$/, ''))); for (const [k, a] of Object.entries(AURA)) { assert.ok(k === 'sgl' /* 181 로웬 성주 */ || (MD as Record<string, { boss?: boolean }>)[k]?.boss || DEPTH.boss[+k.slice(1) - 1]?.mk === k, k); assert.ok(g.has('b_' + a) && g.has('bh_' + a), a); } assert.ok(g.has('bgather') && g.has('bfall'));
+  const F = readdirSync('src/assets/sfx'), g = new Set(F.map(f => f.replace(/\d*\.mp3$/, ''))); for (const [k, a] of Object.entries(AURA)) { assert.ok(k === 'sgl' /* 181 로웬 성주 */ || k === 'tbo' /* 182 대사제 오르벤 */ || (MD as Record<string, { boss?: boolean }>)[k]?.boss || DEPTH.boss[+k.slice(1) - 1]?.mk === k, k); assert.ok(g.has('b_' + a) && g.has('bh_' + a), a); } assert.ok(g.has('bgather') && g.has('bfall'));
   assert.equal(BOSS_FX.peak, BOSS_BEAT.peak); assert.equal(BOSS_FX.fall, BOSS_BEAT.fall); for (const f of F) if (/^b(h?_|gather|fall)/.test(f)) assert.ok(statSync('src/assets/sfx/' + f).size < 26000, f);
 });
 test('구역마다 울림이 있고 동굴이 들판보다 길게 울리며, 눈밭·물가·돌바닥 발소리가 다르다', () => {

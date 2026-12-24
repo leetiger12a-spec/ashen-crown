@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { map, W, H, Tl, GH, hash, zoneAt, portals } from '../world/map.ts';
 import { hole, DEPTHS } from '../world/depths.ts';
+import { TOMB } from '../world/tomb.ts';
 import { bandOf, rowMarks } from './bands.ts';
 import { HALL } from './halls.ts';
 import { hallGeos } from './hallgeo3d.ts';
@@ -14,7 +15,7 @@ const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < W && y < H ? map[y
 export const isPillar = (x: number, y: number) => at(x, y) === Tl.DW && !!HALL[zoneAt(x, y)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at(x + dx, y + dy) === Tl.DF);
 export interface HallItem { kind: string; x: number; y: number; ry: number; zone: number }
 /** 지하던전 구조물이 차지한 칸: 벽등·세간을 두지 않음 */
-const depthTaken = () => { const s = new Set<number>(), put = (p: { x: number; y: number }, r = 0) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) s.add((Math.floor(p.y) + j) * W + Math.floor(p.x) + i); }; for (const f of DEPTHS) { for (const p of [...f.well, ...f.gate, ...f.secret]) put(p, 1); put(f.chest, 1); for (const p of [...f.braz, ...f.spikes, ...f.vents, ...f.pits]) put(p); for (const p of f.props) put(p, p.k === 'bars' ? 0 : 1); } return s; };
+const depthTaken = () => { const s = new Set<number>(), put = (p: { x: number; y: number }, r = 0) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) s.add((Math.floor(p.y) + j) * W + Math.floor(p.x) + i); }; for (const f of DEPTHS) { for (const p of [...f.well, ...f.gate, ...f.secret]) put(p, 1); put(f.chest, 1); for (const p of [...f.braz, ...f.spikes, ...f.vents, ...f.pits]) put(p); for (const p of f.props) put(p, p.k === 'bars' ? 0 : 1); } for (const p of TOMB.props) put(p, 1); for (const r of TOMB.rooms) for (const p of r.gate) put(p, 1); for (const p of TOMB.spikes) put(p); return s; };
 /** 세간 자리: 카메라가 보는 남쪽·동쪽 벽면에만. 벽등은 6칸마다, 그 사이에 깃발과 세간 */
 export function hallItems(): HallItem[] {
   const o: HallItem[] = [], taken = depthTaken();

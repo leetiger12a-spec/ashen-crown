@@ -2335,6 +2335,18 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('182 지하묘지: 모으는 주엔 닫힘·봉인석이 쌓임, 열린 주엔 켠 봉인의 방만, 일곱을 켜면 대사제 → 은화·첫 승리 보상, 상인, 주가 바뀌면 비워짐', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 } } as any)); await page.evaluate(() => { (window as any).__game.TO.TF.open = false; }); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=chal]');
+  assert.equal(await page.locator('.tomb').count(), 1); assert.equal(await page.locator('.tomb [data-a=tpick]').count(), 7); await page.evaluate(() => document.querySelector<HTMLElement>('.tomb [data-a=tpick][data-v="2"]')!.click());
+  const r = await page.evaluate(() => { const { S, TO, DP } = (window as any).__game, P = S.P, T = P.tomb, o: any = {}, step = (n = 1) => { for (let i = 0; i < n; i++) { P.hp = S.maxHp(); S.update(1 / 30); } }, rnd = Math.random; void DP;
+    o.pick = T.pick; o.shut = TO.enterTomb(); step(); const m = S.mons.find((q: any) => !q.dead && q.d.lv >= 50 && !q.d.boss); Math.random = () => .01; for (let i = 0; i < 40; i++) TO.stoneKill(m); Math.random = rnd; o.st = [...T.st]; TO.stoneKill({ ...m, d: { ...m.d, lv: 20 } }); o.low = T.st[0];
+    TO.TF.open = true; o.go = TO.enterTomb(); step(5); const Y = 1880, foes = () => S.mons.filter((q: any) => q.look?.startsWith('tb:') && !q.dead); o.orv0 = !!TO.TM.orven; o.path = [S.setPath(66.5, Y + 9.5), S.setPath(14.5, Y + 11.5)]; P.path = [];
+    T.st = T.st.map(() => 40); step(80); o.door = TO.TM.door.every((d: number) => d === 1); o.orv = !!TO.TM.orven; const O = TO.TM.orven; o.guard = foes().filter((q: any) => q !== O && Math.hypot(q.x - O.x, q.y - O.y) < 6).length; const n0 = foes().length; P.x = O.x; P.y = O.y + 3; step(30 * 45); o.casts = O.sl >= 4; o.mini = foes().length > 0 && n0 > 20;
+    S.hitPet(O, 1e12); step(5); o.win = [P.inv.ocoin >= 25, P.inv.sshard, T.n, T.boss]; const c = P.inv.ocoin; o.buy = [TO.tombBuy(0), c - P.inv.ocoin, P.inv.sshard, T.buy[0]]; P.inv.ocoin = 0; o.poor = TO.tombBuy(0);
+    TO.TF.open = false; step(5); o.out = [TO.TM.on, P.y < 1880, foes().length]; T.cy = '1'; TO.TF.open = true; step(2); o.next = [T.st.reduce((a: number, b: number) => a + b, 0), T.buy[0], T.boss, T.n, T.pick]; return o; });
+  assert.deepEqual(r, { pick: 2, shut: false, st: [0, 0, 40, 0, 0, 0, 0], low: 0, go: true, orv0: false, path: [false, true], door: true, orv: true, guard: 0, casts: true, mini: true, win: [true, 12, 1, true], buy: [true, 18, 17, 1], poor: false, out: [false, true, 0], next: [0, 0, false, 1, 2] });
+  assert.deepEqual(errs, []); await page.close();
+});
 test('181 공성전: 성문 → 수호탑 셋 → 성주 → 왕좌에 깃발이면 보상·세금 상자, 다음 주는 방어전, 깃대가 꺾이면 실패, 문 밖에서는 성주가 회복', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { vscale: 1, red: 50 }, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 0, win: 0, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
   assert.equal(await page.locator('.smis').count(), 1); assert.equal(await page.locator('[data-a=stax]').count(), 0); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=sgo]')!.click());

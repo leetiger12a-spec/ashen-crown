@@ -510,5 +510,9 @@
   "rcrown": [
     "use",
     "#e8c878"
+  ],
+  "ocoin": [
+    "use",
+    "#c8d0dc"
   ]
 }
