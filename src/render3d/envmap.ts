@@ -50,14 +50,15 @@ export function fenceEdges() {
   return out;
 }
 
-/** 던전 계단: 지하 쪽 포털(GH 아래, 늘 어두운 곳) 옆 벽에 기대 올라가는 계단. dir = 계단이 올라가는 방향 */
+/** 던전 계단: 지하 쪽 포털(GH 아래, 늘 어두운 곳) 옆 벽에 기대 올라가는 계단. dir = 계단이 올라가는 방향.
+ *  v135: 카메라를 등지는 남·동쪽 벽과 홀로 선 기둥에는 세우지 않음(계단 뒷면이 이동 문을 가리던 것) */
 export function stairs() {
   const out: { x: number; y: number; dx: number; dy: number }[] = [];
   for (const p of portals) {
     if (p.y < GH) continue;
     const px = Math.floor(p.x), py = Math.floor(p.y); let best: number[] | null = null, bd = 9;
-    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) {   // 가장 가까운 벽 쪽(카메라 반대인 북·서 먼저)
-      for (let k = 1; k < 6; k++) { const t = at(px + dx * k, py + dy * k); if (t === Tl.DW || t === Tl.VD) { if (k < bd) { bd = k; best = [dx, dy]; } break; } }
+    for (const [dx, dy] of [[0, -1], [-1, 0]]) {   // 카메라 반대인 북·서 벽 중 가까운 쪽
+      for (let k = 1; k < 6; k++) { const t = at(px + dx * k, py + dy * k); if (t === Tl.DW || t === Tl.VD) { const lone = [-1, 1].every(o => { const q = at(px + dx * k + dy * o, py + dy * k + dx * o); return q !== Tl.DW && q !== Tl.VD; }); if (k < bd && !lone) { bd = k; best = [dx, dy]; } break; } }
     }
     if (best) out.push({ x: px + .5 + best[0] * (bd - 1), y: py + .5 + best[1] * (bd - 1), dx: best[0], dy: best[1] });
   }

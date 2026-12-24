@@ -783,10 +783,34 @@ export function findPath(sx: number, sy: number, gx: number, gy: number): { x: n
 // 보스 주변 BOSS_CLEAR칸 안에는 일반 몬스터가 생기지 않음(08: 보스전 피해의 50~90%가 끼어든 일반 몬스터였음)
 export const BOSS_CLEAR = 10;
 const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }, { ...IGNAR_BOSS, r: 16 }, { ...HALV_BOSS, r: 16 }, { ...AUREL_BOSS, r: 16 }, { ...NYX_BOSS, r: 16 }, { ...ELION_BOSS, r: 16 }, { ...ORDEN_BOSS, r: 16 }, { ...VELAS_BOSS, r: 16 }, { ...ASHARA_BOSS, r: 16 }, { ...RIEL_BOSS, r: 16 }, { ...SOLEN_BOSS, r: 16 }, { ...KAIREN_BOSS, r: 16 }, { ...VEYRA_BOSS, r: 16 }, { ...ORWIN_BOSS, r: 16 }, { ...EIL_BOSS, r: 16 }, { ...SERAPH_BOSS, r: 16 }, { ...NOERA_BOSS, r: 16 }, { ...ISEREN_BOSS, r: 16 }, { ...TESRA_BOSS, r: 16 }, { ...URVA_BOSS, r: 16 }, { ...ARVEN_BOSS, r: 16 }];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
+/** 주인공이 갈 수 있는 넓은 땅인지. 바위·나무에 둘러싸인 외딴 칸(100칸 미만 덩어리)은 0 */
+let open: Uint8Array | null = null;
+export function reachable(x: number, y: number) {
+  if (!open) {
+    open = new Uint8Array(W * H); const seen = new Uint8Array(W * H);
+    for (let s = 0; s < W * H; s++) {
+      if (seen[s] || blocked(s % W, (s / W) | 0)) continue;
+      const q = [s]; seen[s] = 1;
+      for (let h = 0; h < q.length; h++) { const cx = q[h] % W, cy = (q[h] / W) | 0; for (const [dx, dy] of DIRS.slice(0, 4)) { const i = (cy + dy) * W + cx + dx; if (!blocked(cx + dx, cy + dy) && !seen[i]) { seen[i] = 1; q.push(i); } } }
+      if (q.length >= 100) for (const i of q) open[i] = 1;
+    }
+  }
+  return !blocked(x, y) && open[y * W + x] === 1;
+}
+// 이동 문 도착 자리가 바위·나무 속이면 가장 가까운 빈칸 가운데로(4·6·18장 입구, v135)
+for (const p of portals) {
+  if (reachable(Math.floor(p.to.x), Math.floor(p.to.y))) continue;
+  let best: { x: number; y: number } | null = null, bd = 99;
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const x = Math.floor(p.to.x) + dx + .5, y = Math.floor(p.to.y) + dy + .5, d = Math.hypot(x - p.to.x, y - p.to.y);
+    if (d < bd && worldOf(y) === worldOf(p.to.y) && reachable(Math.floor(x), Math.floor(y)) && portals.every(q => Math.hypot(q.x - x, q.y - y) >= 1)) { bd = d; best = { x, y }; }
+  }
+  if (best) p.to = best;
+}
 export function spawnPos(z: number) {
   for (let i = 0; i < 800; i++) {
     const x = 1 + Math.floor(Math.random() * (W - 2)), y = 1 + Math.floor(Math.random() * (H - 2));
-    if (zoneAt(x, y) === z && !blocked(x, y) && map[y * W + x] !== Tl.PA && (i > 600 || bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= b.r))) return { x: x + .5, y: y + .5 };
+    if (zoneAt(x, y) === z && reachable(x, y) && map[y * W + x] !== Tl.PA && (i > 600 || bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= b.r))) return { x: x + .5, y: y + .5 };
   }
   return z === 5 ? { x: DUNGEON_BOSS.x, y: DUNGEON_BOSS.y } : z >= 47 ? { x: ARVEN_BOSS.x, y: ARVEN_BOSS.y - 6 } : z >= 45 ? { x: URVA_BOSS.x, y: URVA_BOSS.y - 6 } : z >= 43 ? { x: TESRA_BOSS.x, y: TESRA_BOSS.y - 6 } : z >= 41 ? { x: EIL_BOSS.x, y: EIL_BOSS.y - 6 } : z >= 39 ? { x: ORWIN_BOSS.x, y: ORWIN_BOSS.y - 6 } : z >= 37 ? { x: VEYRA_BOSS.x, y: VEYRA_BOSS.y - 6 } : z >= 35 ? { x: KAIREN_BOSS.x, y: KAIREN_BOSS.y - 6 } : z >= 33 ? { x: ISEREN_BOSS.x, y: ISEREN_BOSS.y - 6 } : z >= 31 ? { x: NOERA_BOSS.x, y: NOERA_BOSS.y - 6 } : z >= 29 ? { x: SERAPH_BOSS.x, y: SERAPH_BOSS.y - 6 } : z >= 27 ? { x: SOLEN_BOSS.x, y: SOLEN_BOSS.y - 6 } : z >= 25 ? { x: RIEL_BOSS.x, y: RIEL_BOSS.y - 6 } : z >= 23 ? { x: ASHARA_BOSS.x, y: ASHARA_BOSS.y - 6 } : z >= 21 ? { x: VELAS_BOSS.x, y: VELAS_BOSS.y - 6 } : z >= 19 ? { x: ORDEN_BOSS.x, y: ORDEN_BOSS.y - 6 } : z >= 17 ? { x: ELION_BOSS.x, y: ELION_BOSS.y - 6 } : z >= 15 ? { x: NYX_BOSS.x, y: NYX_BOSS.y - 6 } : z >= 13 ? { x: AUREL_BOSS.x, y: AUREL_BOSS.y - 6 } : z >= 11 ? { x: HALV_BOSS.x, y: HALV_BOSS.y - 6 } : z >= 9 ? { x: IGNAR_BOSS.x, y: IGNAR_BOSS.y - 6 } : z >= 6 ? { x: SUNKEN_BOSS.x, y: SUNKEN_BOSS.y - 6 } : { x: 73.5, y: 73.5 };
 }

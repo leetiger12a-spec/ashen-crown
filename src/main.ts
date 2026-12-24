@@ -322,12 +322,12 @@ function renderPanel() {
     if (t === 'chal') {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       h += `<div class="mcol"><div>
-      <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층${!top ? ` <small>정상 첫 돌파 ${TOWER_TOP.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${TOWER_TOP.bsw}장씩</small>` : ''}</h3>
+      <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
       <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
       <ul><li><div><b>${top ? `정상 도달${P.tower.top ? ` · ${P.tower.top}` : ''}` : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? `모든 층을 돌파했다${P.tower.rec ? ` · ${TOWER.floors}층 최고 기록 ${P.tower.rec}초` : ''} · 이동 부적으로 정상에 다시 올라 기록을 줄일 수 있다` : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
       <li><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%</small></div>
-      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul></div><div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul>${!top ? `<p><small>정상 첫 돌파 ${TOWER_TOP.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${TOWER_TOP.bsw}장씩</small></p>` : ''}</div><div>
       <h3>잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회</h3>
       <p>${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. ${riftPar(P.lv)}마리 이상 쓰러뜨리면 최대 보상.</p>
       <ul><li><div><b>최대 보상</b><small>경험치 ${rr.xp.toLocaleString()} · ${rr.gold.toLocaleString()} 골드 (+ 처치 경험치)</small></div>
@@ -354,8 +354,8 @@ function renderPanel() {
         return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파함' : ''}</small><small>${dn ? '오늘 받음 (보상 없이 연습 가능)' : `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>`; }).join('') : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
       const bk = AR.beaconBoss(), bd = bk ? AR.beaconDef(bk) : null, br = bk ? AR.beaconReward(bk) : null, bt = beaconAt(), bdn = AR.beaconDone();
       h += `<div class="mcol"><div style="flex:1">
-      <h3>봉화 보스 · ${bt.open ? `봉화 오름 (${bt.left}분 남음)` : `다음 봉화 ${bt.next}:00`} · 누적 ${P.beacon.n || 0}회</h3>
-      <p>매일 ${BEACON.hours.map(x => x + ':00').join(' · ')}에 봉화가 오르면 ${BEACON.open}분 동안, 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판(레벨 +${BEACON.lv}, 체력 ×${BEACON.hp}, 공격 ×${BEACON.atk})이 나온다. ${BEACON.time / 60}분 안에 잡으면 봉화마다 1번 사냥 ${BEACON.rewMin}분어치 + 축복 주문서 무기·갑옷 ${BEACON.bs}장씩. 봉화가 꺼져 있을 때는 보상 없이 연습.</p>
+      <h3>봉화 보스 · ${bt.open ? `봉화 오름 (${bt.left}분 남음)` : `다음 봉화 ${bt.next}:00`}</h3>
+      <p>누적 ${P.beacon.n || 0}회. 매일 ${BEACON.hours.map(x => x + ':00').join(' · ')}에 봉화가 오르면 ${BEACON.open}분 동안, 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판(레벨 +${BEACON.lv}, 체력 ×${BEACON.hp}, 공격 ×${BEACON.atk})이 나온다. ${BEACON.time / 60}분 안에 잡으면 봉화마다 1번 사냥 ${BEACON.rewMin}분어치 + 축복 주문서 무기·갑옷 ${BEACON.bs}장씩. 봉화가 꺼져 있을 때는 보상 없이 연습.</p>
       <ul>${bd && br ? `<li class="${bdn ? 'got' : ''}"><div><b>${bd.n}</b> <small style="display:inline">Lv ${bd.lv}</small><small>${bdn ? '이번 봉화 받음 (보상 없이 연습 가능)' : bt.open ? `경험치 ${br.xp.toLocaleString()} · ${br.gold.toLocaleString()} 골드 · 축복 주문서 ${BEACON.bs * 2}장` : '봉화가 꺼져 있음 (연습만)'}</small></div><button data-a="beacon" class="${bt.open && !bdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
       h += `<div class="mcol"><div style="flex:1">
