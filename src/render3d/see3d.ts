@@ -12,7 +12,7 @@ export function chain(m: THREE.Material, key: string, f: (s: Sh) => void) {
 
 /** 비춰 보기: 주인공·대상 둘레 r(m) 안에서 카메라 쪽으로 gap(m) 넘게 앞에 있는 조각을 점무늬로 솎음(keep 만큼 남김). 투명 재질이 아니라 그리는 순서·그림자는 그대로 */
 export const SEE = { r: 1.75, rTgt: 1.35, keep: .05, gap: .8 };
-const uSee = { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, tv = new THREE.Vector3();
+export const uSee = { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, tv = new THREE.Vector3();
 /** 매 칸: 주인공(0)·대상(1)의 몸 가운데 자리. r = 0 이면 끔 */
 export function seeAt(i: 0 | 1, cam: THREE.Camera, x: number, z: number, r: number) { cam.updateMatrixWorld(); tv.set(x, .95, z).applyMatrix4(cam.matrixWorldInverse); uSee.value[i].set(tv.x, tv.y, tv.z, r); }
 export function seeThru<T extends THREE.Material>(m: T, gap = SEE.gap, tile = false): T {   // tile: 벽·기둥 한 칸을 통째로 판정(조각마다 재면 칸 가운데가 잘려 돌 속면이 삼각형으로 보였음)
@@ -26,10 +26,12 @@ export function seeThru<T extends THREE.Material>(m: T, gap = SEE.gap, tile = fa
   vec4(0., 0., 0., 1.) + viewMatrix * vec4(0., .95, 0., 0.)).z;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee[2];' + (tile ? '\nvarying float vSeeZ;' : '') + '\nfloat seeK = 0.;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+#ifndef NO_SEE
   { float k = 0.;
     for (int i = 0; i < 2; i++) { vec4 h = uSee[i]; if (h.w > 0.) { vec2 p = vViewPosition.xy / vViewPosition.z * h.z; seeK = max(seeK, 1. - smoothstep(h.w * .7, h.w * 1.1, length(p - h.xy))); } if (h.w > 0. && ${tile ? 'vSeeZ' : 'vViewPosition.z'} < -h.z - ${gap.toFixed(2)}) { vec2 p = vViewPosition.xy / vViewPosition.z * h.z; k = max(k, 1. - smoothstep(h.w * .6, h.w, length(p - h.xy))); } }
-    if (k > 0.) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q / 2.); float d = (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; if (d < k * ${(1 - SEE.keep).toFixed(2)}) discard; } }`);
-  });
+    if (k > 0.) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q / 2.); float d = (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; if (d < k * ${(1 - SEE.keep).toFixed(2)}) discard; } }
+#endif`);
+  }); m.userData.see = true;
   return m;
 }
 
