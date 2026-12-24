@@ -11,12 +11,14 @@ import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
-import { iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
+import { mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
+import * as BD from './game/band';
+import { BAND, MERCS, EMBLEMS, DYES, mercOf, type MercId } from './data/band';
 import * as DP from './game/depths';
 import * as G from './game/progress';
 import * as A from './audio/sound';
@@ -107,6 +109,21 @@ function engLine() {   // 24 직업 각인
   return P.wep.c ? '' : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
 }
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' ? '' : 'on'}">가방</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">영혼석 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
+let bandSel: MercId = 'dorgan';
+const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2-7 1-11z', 'M3 8l4 4 5-8 5 8 4-4-2 11H5z', 'M11 2h2v12h4v2h-4v4h2v2H9v-2h2v-4H7v-2h4z', 'M15 3a9 9 0 1 0 5 13A8 8 0 0 1 15 3z'];
+function bandTab() {   // 179 용병단
+  const B = P.band, busy = AR.AR.mode !== '', done = AR.bandDone(), rw = bountyReward(P.lv, BAND.min);
+  if (P.lv < BAND.lv) return `<h3>용병단 「잿불 깃발」</h3><p>Lv ${BAND.lv}부터 깃발을 들 수 있다. 단원 여섯 가운데 셋을 데리고 싸운다.</p>`;
+  const S = mercOf(bandSel), g = BD.gradeOf(bandSel);
+  return `<p class="st">단원 셋과 <b>깃발 임무</b>에 나선다(평소 사냥은 혼자). · 승급용 인장 <b style="color:#ffd27a">${B.seal}</b>개 · 임무 성공 ${B.win}번</p>
+  <div class="bmis"><div><b>깃발 임무 · 적 Lv ${P.lv}</b><small>물결 ${BAND.waves}번 뒤 약탈대장 · ${BAND.time / 60}분 안에 · ${done ? '오늘 보상은 받음(다시 나서도 합류 횟수는 쌓임)' : `인장 ${BAND.reward} · 경험치 ${rw.xp.toLocaleString()} · ${rw.gold.toLocaleString()} 골드`}</small></div><button data-a="bgo" class="${!busy && B.p.length ? 'hl' : ''}" ${busy || !B.p.length ? 'disabled' : ''}>출정 (${B.p.length}명)</button></div>
+  <div class="mercs">${MERCS.map(m => { const j = BD.joined(m.id), on = B.p.includes(m.id), gr = BD.gradeOf(m.id), c = BD.upCost(m.id);
+    return `<div class="merc ${on ? 'on' : ''} ${j ? '' : 'raw'}" style="--sc:${m.c}"><i data-a="bsel" data-v="${m.id}" style="background-image:url(${mercUrl(m.id)})"></i><b>${m.n} <small>${m.job}</small></b><u>${[1, 2, 3, 4, 5].map(i => `<s class="${j && i <= gr ? 'f' : ''}"></s>`).join('')}</u>
+    <p>${j ? `<b>${m.sk}</b> ${m.skd}` : `임무 ${m.win}번 성공하면 합류 (${B.win}/${m.win})`}</p><div>${j ? `<button data-a="bpick" data-v="${m.id}" ${busy ? 'disabled' : ''}>${on ? '쉬게 하기' : '데려가기'}</button><button data-a="bup" data-v="${m.id}" title="${c ? `${c.gold.toLocaleString()} 골드` : ''}" class="${BD.canUp(m.id) ? 'hl' : ''}" ${BD.canUp(m.id) ? '' : 'disabled'}>${c ? `승급 (${c.seal})` : '최고 등급'}</button>` : ''}</div></div>`; }).join('')}</div>
+  <h3>깃발</h3><div class="bandtop"><svg viewBox="0 0 48 64" class="bflag"><path d="M4 2h40v52l-10-6-10 12-10-12-10 6z" fill="#${DYES[B.dye][1].toString(16).padStart(6, '0')}" stroke="#${DYES[B.dye][2].toString(16).padStart(6, '0')}" stroke-width="2"/><path d="${EM_SVG[B.em]}" transform="translate(9 11) scale(1.25)" fill="#${DYES[B.dye][2].toString(16).padStart(6, '0')}"/></svg>
+  <div><span>${EMBLEMS.map((n, i) => `<button data-a="bem" data-v="${i}" class="${B.em === i ? 'on' : ''}">${n}</button>`).join('')}</span><span>${DYES.map((d, i) => `<button data-a="bdye" data-v="${i}" class="${B.dye === i ? 'on' : ''}">${d[0]}</button>`).join('')}</span></div></div>
+  <h3>단원 이야기 · ${S.n}</h3><div class="tabs">${MERCS.map(m => `<button data-a="bsel" data-v="${m.id}" class="${m.id === bandSel ? 'on' : ''}">${m.n}</button>`).join('')}</div><ol class="mstory">${S.story.map((t, i) => BD.joined(bandSel) && i < g ? `<li>${t}</li>` : `<li class="lock">${BD.joined(bandSel) ? `${i + 1}등급에 열림` : '아직 만나지 못했다'}</li>`).join('')}</ol>`;
+}
 function soulPanel() {   // 178 영혼석
   const s = P.soul, sh = P.inv.sshard || 0;
   return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<p class="st">셋 가운데 하나만 무기에 깃들고, 무기를 바꿔도 따라간다. 실패해도 단계는 그대로.<br>영혼석 조각 <b style="color:#c8a8ff">${sh}</b>개 · ${P.gold.toLocaleString()} 골드</p>
@@ -125,6 +142,7 @@ function setLine() {
 const helpTabs = () => `<div class="tabs">${[['', '기본'], ['cont', '콘텐츠'], ['zone', '지역']].map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const HELP_CONT: [number, string, string][] = [
   [5, '동료', '스킬 창 → 동료. 골드로 강화, Lv 100부터 2단계 성장'],
+  [40, '용병단', '미션 창 → 용병단 탭. 단원 셋을 데리고 깃발 임무에 나섬'],
   [20, '영혼석', '가방 창 → 영혼석 탭. 지하던전과 보스의 조각으로 키워 무기에 깃들임'],
   [15, '변신', '상점의 변신 주문서 → 스킬 창에서 모습 고르기(30분)'],
   [15, '잿불 첨탑 · 잿불 균열', '미션 메뉴 → 도전 탭'],
@@ -325,8 +343,9 @@ function renderPanel() {
   }
   if (pmode === 'mission') {
     const ar = G.attendReady(), day = P.att.day % 7, t = tab || 'mis', an = G.achReady();
-    h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : t === 'hunt' ? '사냥터 안내' : '일일 미션 · 출석'}</h2>${X}</div>
-    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady()}</em>` : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
+    h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : t === 'band' ? '용병단 「잿불 깃발」' : t === 'hunt' ? '사냥터 안내' : '일일 미션 · 출석'}</h2>${X}</div>
+    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady()}</em>` : ''}</button><button data-a="tab" data-v="band" class="${t === 'band' ? 'on' : ''}">용병단 ${AR.bandReady() || MERCS.some(m => BD.canUp(m.id)) ? '<em>!</em>' : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
+    if (t === 'band') h += bandTab();
     if (t === 'hunt') {   // 26 사냥터 안내
       const hs = S.huntZones(), hl = S.HL, hr = Math.max(hl.t, 60) / 3600, ph = (v: number) => Math.round(v / hr).toLocaleString();
       h += `<h3>사냥 기록 · ${Math.floor(hl.t / 60)}분 <button data-a="hlr">초기화</button></h3><p class="st">처치 ${hl.kills.toLocaleString()} · 경험치 ${hl.xp.toLocaleString()} (시간당 ${ph(hl.xp)}) · 골드 ${hl.gold.toLocaleString()} (시간당 ${ph(hl.gold)}) · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
@@ -513,6 +532,7 @@ function act(a: string, v?: string) {
   else if (a === 'eq') { S.equip(+v!); bagSel = ''; } else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
+  else if (a === 'bsel') bandSel = v as MercId; else if (a === 'bpick') { BD.mercPick(v as MercId); bandSel = v as MercId; } else if (a === 'bup') { BD.mercUp(v as MercId); bandSel = v as MercId; } else if (a === 'bem') BD.flagSet('em', +v!); else if (a === 'bdye') BD.flagSet('dye', +v!); else if (a === 'bgo') { if (AR.enterBand()) { closePanel(); return; } }
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
@@ -672,9 +692,10 @@ function hud() {
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
+  { const bh = $('bandHud'), k = BD.band.map(u => u.id).join(); if (bh.dataset.k !== k) { bh.dataset.k = k; bh.innerHTML = BD.band.map(u => `<span style="--sc:${u.d.c}"><i style="background-image:url(${mercUrl(u.id)})"></i><b><s></s></b></span>`).join(''); } BD.band.forEach((u, i) => { const e = bh.children[i] as HTMLElement; e.classList.toggle('down', u.down > 0); (e.querySelector('s') as HTMLElement).style.width = `${Math.round((u.down ? 1 - u.down / BAND.down : u.hp / u.mhp) * 100)}%`; }); }   // 179 용병 체력
   const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
-  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
+  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '약탈대장' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
@@ -816,5 +837,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

@@ -4,8 +4,10 @@ import { TOWER, TOWER_TOP, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towe
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
+import { band, bandOn, bandOff, bandTick } from './band';
+import { BAND, MERCS } from '../data/band';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -187,6 +189,28 @@ function beaconWin() {
 }
 let bWatch = 0, bAnn = '';
 /** 봉화가 오르면 한 번 알림 */
+/* ---------- 179 깃발 임무 ---------- */
+export const bandDone = () => P.band.day === today();
+export const bandReady = () => P.lv >= BAND.lv && !bandDone() && P.band.p.length ? 1 : 0;
+export function enterBand(): boolean {
+  if (inArena() || P.dead || P.lv < BAND.lv || !P.band.p.length) return false;
+  enter(); clearInst(); Object.assign(AR, { mode: 'band', floor: 0, t: BAND.time, kills: 0, next: 0, lv: P.lv, keys: nearKeys(P.lv) }); bandOn(); bandWave();
+  hooks.msg(`깃발 임무: 약탈대를 몰아내라 — ${BAND.time}초${bandDone() ? ' (오늘 보상은 이미 받음)' : ''}`, '#ffb070'); return true;
+}
+const bandMob = (k: string, elite = false) => { const d = scaled(k, AR.lv, elite); return { ...d, atk: Math.round(d.atk * BAND.mobAtk), hp: Math.round(d.hp * BAND.mobHp) }; };
+function bandWave() {
+  const w = ++AR.floor, last = w > BAND.waves;
+  for (let i = 0; i < (last ? BAND.cap : BAND.mobs + w - 1); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, bandMob(k), p.x, p.y); }
+  if (last) { const k = AR.keys[0], d = bandMob(k, true); addInst(k, { ...d, n: '약탈대장 ' + MD[k].n, hp: d.hp * 3, atk: Math.round(d.atk * 1.15) }, ARENA.x, ARENA.y - ARENA.ry * .45, true); hooks.sfx('roarh'); }
+  fx.push({ k: 'num', x: P.x, y: P.y, s: last ? '약탈대장 출현' : `${w}번째 물결`, c: '#ffb070', big: true }); hooks.dirty();
+}
+function bandWin() {
+  P.band.win++; const was = P.band.day === today(), nw = MERCS.find(m => m.win === P.band.win && m.win);
+  if (!was) { P.band.day = today(); const r = bountyReward(P.lv, BAND.min); P.gold += r.gold; gainXp(r.xp); P.band.seal += BAND.reward; hooks.msg(`깃발 임무 성공! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 깃발 인장 ${BAND.reward}개`, '#ffd27a'); }
+  else hooks.msg('깃발 임무 성공 (오늘 보상은 이미 받음)', '#e8d6a8');
+  if (nw) hooks.msg(`${nw.n}(${nw.job})이(가) 잿불 깃발 아래로 들어왔다!`, nw.c);
+  fx.push({ k: 'num', x: P.x, y: P.y, s: '임무 성공', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
 function beaconWatch(dt: number) {
   if ((bWatch -= dt) > 0) return; bWatch = 5;
   const b = beaconAt(); if (!b.open || bAnn === b.key) return; bAnn = b.key;
@@ -194,13 +218,19 @@ function beaconWatch(dt: number) {
 }
 
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); if (band.length) bandOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
-  beaconWatch(dt);
+  beaconWatch(dt); if (band.length) { if (AR.mode !== 'band') bandOff(); else bandTick(dt); }
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (AR.mode === 'band') {
+    AR.t -= dt;
+    if (alive() === 0) { if (AR.floor > BAND.waves) bandWin(); else if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) bandWave(); } else AR.next = 1.6; return; }
+    if (AR.t <= 0) { hooks.msg('시간 초과 — 깃발 임무 실패', '#ff8080'); leave(); }
+    return;
+  }
   if (AR.mode === 'raid') {
     AR.t -= dt;
     if (alive() === 0) { raidWin(); return; }
