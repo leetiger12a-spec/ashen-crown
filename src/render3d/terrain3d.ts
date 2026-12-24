@@ -30,10 +30,10 @@ vec3 pave(vec2 p) {
 }`;
 
 export async function buildTerrain(sc: THREE.Scene) {
-  const NV = (W + 1) * (H + 1), pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), spl = new Float32Array(NV * 4);
+  const NV = (W + 1) * (H + 1), pos = new Float32Array(NV * 3), col = new Float32Array(NV * 3), spl = new Float32Array(NV * 4), gcl = new Float32Array(NV * 3), pcl = new Float32Array(NV * 3);
   for (let gy = 0; gy <= H; gy++) for (let gx = 0; gx <= W; gx++) {
-    const i = gy * (W + 1) + gx, { w, col: c, h } = vertexMix(gx, gy);
-    pos.set([gx, h, gy], i * 3); col.set([c.r, c.g, c.b], i * 3); spl.set([w[0], w[1], w[2], w[3]], i * 4);
+    const i = gy * (W + 1) + gx, { w, col: c, gr, pv, h } = vertexMix(gx, gy);
+    pos.set([gx, h, gy], i * 3); col.set([c.r, c.g, c.b], i * 3); gcl.set([gr.r, gr.g, gr.b], i * 3); pcl.set([pv.r, pv.g, pv.b], i * 3); spl.set([w[0], w[1], w[2], w[3]], i * 4);
   }
   const idx: number[] = [], rm = rowMarks();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -43,7 +43,7 @@ export async function buildTerrain(sc: THREE.Scene) {
     idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('splat', new THREE.BufferAttribute(spl, 4));
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('splat', new THREE.BufferAttribute(spl, 4)); g.setAttribute('gcol', new THREE.BufferAttribute(gcl, 3)); g.setAttribute('pcol', new THREE.BufferAttribute(pcl, 3));
   g.setIndex(idx); g.computeVertexNormals();
   const tl = new THREE.TextureLoader(), load = async (k: string) => {
     const u = GT[`../assets/ground/${k}.webp`]; const t = u ? await tl.loadAsync(u).catch(() => null) : null;
@@ -55,18 +55,22 @@ export async function buildTerrain(sc: THREE.Scene) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSp; varying vec2 vWp;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vWp = position.xz;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; attribute vec3 gcol; attribute vec3 pcol; varying vec3 vGc; varying vec3 vPc; varying vec4 vSp; varying vec2 vWp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vGc = gcol; vPc = pcol; vWp = position.xz;');
     // 회색 그림(모래·흙)은 평균 밝기로 나눠 무늬만 쓰고 색은 칸 색으로, 풀은 그림 색 그대로 + 칸 색으로 어둡기만
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform float uT; uniform float uSnow; uniform float uWet; uniform float skyK; varying vec4 vSp; varying vec2 vWp; float pud, wetK; vec2 rg;\n' + ANTI_TILE + PAVE + RIPPLE + shoreGL('vnz'))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD; uniform float uT; uniform float uSnow; uniform float uWet; uniform float skyK; varying vec3 vGc; varying vec3 vPc; varying vec4 vSp; varying vec2 vWp; float pud, wetK; vec2 rg;\n' + ANTI_TILE + PAVE + RIPPLE + shoreGL('vnz'))
       .replace('#include <map_fragment>', `
         vec2 q = vWp * .25;
         vec3 gG = aTile(tG, q) * 1.9 * (.92 + .16 * vnz(q * .15 + vec2(5.3, 1.7)));
         vec3 gS = aTile(tS, q * .8) / .32;
         vec3 gD = aTile(tD, q * .7) / .28;
         float rest = max(0., 1. - vSp.x - vSp.y - vSp.z - vSp.w);
-        diffuseColor.rgb *= gG * vSp.x + gS * vSp.y + gD * vSp.z + gD * vSp.w + (rest > .01 ? pave(vWp) * rest : vec3(0.));`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+        // 경계(v132): 비율에 바닥마다의 높낮이(풀 결·돌 줄눈·흙 알갱이)를 더해 높은 쪽이 이김 → 풀이 돌 틈으로 파고들고 흙이 돌 위로 번짐
+        float soil = max(0., vSp.y + vSp.z + vSp.w); vec3 pv = rest > .004 ? pave(vWp) : vec3(1.), so = soil > .004 ? (gS * vSp.y + gD * (vSp.z + vSp.w)) / soil : vec3(1.); float nb = (vnz(vWp * 1.9 + 3.) * .5 + vnz(vWp * 5.3) * .3 + vnz(vWp * 15.) * .2 - .5) * 2.;
+        vec3 wt = vec3(vSp.x, rest, soil), hh = wt + min(vec3(1.), wt * 6.) * vec3(nb * .34 + (gG.g / .17 - 1.) * .10, (pv.g - .8) * .55, -nb * .14 + (so.g - 1.) * .30); float top = max(hh.x, max(hh.y, hh.z)) - .16; vec3 bw = max(hh - top, 0.) * step(.004, wt); bw /= bw.x + bw.y + bw.z;
+        vec3 cG = gG * vGc / max(vSp.x, .004), cP = pv * vPc / max(rest, .004), cS = so * max(vec3(0.), vColor.rgb - vGc - vPc) / max(soil, .004); float lip = smoothstep(-.34, 0., hh.x - max(hh.y, hh.z)) * (1. - bw.x) * step(.004, vSp.x); cP *= 1. - .32 * lip; cS *= 1. - .26 * lip;   // 풀 그늘
+        diffuseColor.rgb *= cG * bw.x + cP * bw.y + cS * bw.z;`)
+      .replace('#include <color_fragment>', `
         ${SNOWFIELD('vWp', '(1. - vSp.w)')}
         // 물가(v126): 물 밑은 자갈·진흙 바닥, 물가 둘레는 젖어 짙은 띠. 물면(water3d)과 같은 거리 그림을 읽음
         float sh = shoreAt(vWp) - .82 * clamp(texture2D(tShore, vWp / vec2(${W}., ${H}.)).g, 0., 1.), bedK = smoothstep(-.42, -.02, sh); if (bedK > 0.) { vec2 pq = vWp * 3.4 + .7 * vec2(vnz(vWp * 1.7), vnz(vWp * 1.7 + 20.)); vec2 ip = floor(pq), fp = fract(pq); float md = 9., id = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = .5 + .36 * (vec2(hnz(ip + g), hnz(ip + g + 47.)) * 2. - 1.); float l = length((g + o - fp) * vec2(1., 1.25)); if (l < md) { md = l; id = hnz(ip + g + 91.); } }
