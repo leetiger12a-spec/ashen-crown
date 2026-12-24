@@ -5,13 +5,13 @@ import { Body, FBONES, J, cl, short, beltBag, lock, HW, W1, type Folk } from './
 import { DYES } from '../data/band.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, H: W = [['head', 1]], HP: W = [['hips', 1]], CH: W = [['chest', 1]];
-const le = (c: number): Mt => [c, 0, .68, 2], STEEL: Mt = [0x9ea4ae, .78, .34, 3], DSTEEL: Mt = [0x585c66, .75, .42, 3], EDGE: Mt = [0xd4d8e0, .85, .22, 3], MAIL: Mt = [0x7c8088, .5, .5, 6], WOOD: Mt = [0x5c3e26, 0, .8, 2];
+export const le = (c: number): Mt => [c, 0, .68, 2], STEEL: Mt = [0x9ea4ae, .78, .34, 3], DSTEEL: Mt = [0x585c66, .75, .42, 3], EDGE: Mt = [0xd4d8e0, .85, .22, 3], MAIL: Mt = [0x7c8088, .5, .5, 6], WOOD: Mt = [0x5c3e26, 0, .8, 2];
 const ring = (n: number, f: (a: number) => THREE.Vector3) => Array.from({ length: n }, (_, i) => f(i / n * PI * 2));
 type S1 = 'L' | 'R';
 const lm = (k: number): S1 => k > 0 ? 'L' : 'R';
 
 /** 가슴판: 가운데 능선, 위아래 테, 허리 아래 겹판 세 줄 */
-function cuirass(B: Body, M: Mt, G: Mt, lames = 3, y0 = 1.03) {
+export function cuirass(B: Body, M: Mt, G: Mt, lames = 3, y0 = 1.03) {
   const e = (a: number, v: number) => .017 + .016 * bell(a, 0, .2) * sm(0, .3, v) * sm(1, .7, v) + .012 * bell(v, .62, .22) * sm(1.4, .5, Math.abs(a)), at = (a: number, v: number, o = 0) => B.tor(a, y0 + v * (1.445 - y0), e(a, v) + o);
   B.F.grid((u, v) => at((u - .5) * PI * 2, v), 60, 24, true, M, B.tw, { shade: (u, v) => .82 + .18 * sm(0, .2, v) - .22 * bell(Math.abs(u - .5) * 2, .5, .03) });
   for (const v of [0, 1]) B.F.tube(ring(28, a => at(a, v, .002)), () => .0072, G, B.tw, 56, 9, true);
@@ -19,32 +19,32 @@ function cuirass(B: Body, M: Mt, G: Mt, lames = 3, y0 = 1.03) {
   for (let i = 0; i < lames; i++) { const y = y0 - .012 - i * .044; B.F.grid((u, v) => { const a = (u - .5) * PI * 2, yy = y - v * .058, p = B.tor(a, Math.max(.93, yy), .021 + i * .009 + .007 * v); return V(p.x, yy + .006 * Math.cos(a * 2), p.z); }, 54, 4, true, M, p => { const t = sm(1.05, .96, p.y); return [['hips', t], ['spine', 1 - t]]; }, { shade: (_u, v) => .7 + .3 * v }); B.F.tube(ring(24, a => { const p = B.tor(a, Math.max(.93, y - .058), .03 + i * .009); return V(p.x, y - .058 + .006 * Math.cos(a * 2), p.z); }), () => .004, i === lames - 1 ? G : M, HP, 48, 7, true); }
 }
 /** 어깨판: 겹판 n 장, 테두리 */
-function pauldron(B: Body, k: number, M: Mt, G: Mt, n = 3, sz = 1) {
+export function pauldron(B: Body, k: number, M: Mt, G: Mt, n = 3, sz = 1) {
   const s = lm(k), u = J['uarm' + s], w: W = [['uarm' + s, .6], ['chest', .4]];
   for (let i = n - 1; i >= 0; i--) { const r = (.08 - i * .0035) * sz, c = V(u.x + k * (.008 + i * .01), u.y + .018 - i * .031, u.z), rot = -k * (.32 + i * .17); B.F.ball([c.x, c.y, c.z], [r, r * .86, r * 1.02], M, w, { seg: 30, top: .5, rot: [0, 0, rot] }); const q = new THREE.Euler(0, 0, rot); B.F.tube(ring(18, a => V(Math.cos(a) * r, 0, Math.sin(a) * r * 1.02).applyEuler(q).add(c)), () => .0045 * sz, i ? M : G, w, 40, 7, true); if (!i) for (let j = 0; j < 5; j++) { const a = (j / 4 - .5) * 2, p = V(Math.cos(a) * r * .97 * k, .016, Math.sin(a) * r).applyEuler(q).add(c); B.F.ball([p.x, p.y, p.z], [.0055, .0055, .0055], G, w, { seg: 9 }); } }
 }
 /** 팔뚝 보호대 */
-function bracer(B: Body, k: number, M: Mt, G: Mt, r = 1, straps = false) {
+export function bracer(B: Body, k: number, M: Mt, G: Mt, r = 1, straps = false) {
   const s = lm(k), fa = J['farm' + s], ha = J['hand' + s], d = ha.clone().sub(fa).normalize(), c = fa.clone().lerp(ha, .52), w = W1('farm' + s), a = (B.s.arm ?? 1) * (B.s.fem ? .86 : 1) * r;
   B.F.turn(c, c.clone().add(d), [[-.088, .046 * a], [-.084, .062 * a], [-.02, .0595 * a], [.05, .053 * a], [.088, .055 * a], [.092, .042 * a]], M, w, { seg: 26 });
   for (const o of straps ? [-.055, 0, .055] : [-.084, .086]) B.F.turn(c.clone().addScaledVector(d, o), c.clone().addScaledVector(d, o + 1), [[-.006, .052 * a], [-.004, .0625 * a], [.004, .0625 * a], [.006, .052 * a]], G, w, { seg: 24 });
 }
 /** 정강이·무릎·허벅지 판 */
-function greave(B: Body, k: number, M: Mt, G: Mt, thigh = true) {
+export function greave(B: Body, k: number, M: Mt, G: Mt, thigh = true) {
   const s = lm(k), th = J['thigh' + s], sh = J['shin' + s], ft = J['foot' + s], d = ft.clone().sub(sh).normalize(), g = Math.min(1.12, B.w);
   B.F.turn(sh.clone().addScaledVector(d, .06).add(V(0, 0, -.012)), ft.clone().addScaledVector(d, .06).add(V(0, 0, -.012)), [[0, .07 * g], [.004, .086 * g], [.1, .091 * g], [.24, .074 * g], [.33, .069 * g], [.334, .056 * g]], M, W1('shin' + s), { seg: 26, f: t => 1 + .07 * bell(Math.sin(t), 1, .12) });
   B.F.ball([sh.x, sh.y + .01, sh.z + .026], [.064 * g, .06, .056], M, [['shin' + s, .5], ['thigh' + s, .5]], { seg: 26, f: v => 1 + .16 * bell(v.x, 0, .16) * sm(.2, .9, v.z) }); B.F.tube([V(-.058, .012, .03), V(-.03, .03, .056), V(0, .035, .066), V(.03, .03, .056), V(.058, .012, .03)].map(p => p.add(sh)), () => .0045, G, [['shin' + s, .5], ['thigh' + s, .5]], 18, 7);
   if (thigh) { const e = sh.clone().sub(th).normalize(), c = th.clone().lerp(sh, .5).add(V(k * .012, 0, .004)); B.F.turn(c, c.clone().add(e), [[-.1, .08 * g], [-.096, .1 * g], [0, .09 * g], [.1, .08 * g], [.104, .066 * g]], M, W1('thigh' + s), { seg: 26 }); B.F.turn(c, c.clone().add(e), [[.02, .08 * g], [.022, .0925 * g], [.034, .092 * g], [.036, .08 * g]], G, W1('thigh' + s), { seg: 24 }); }
 }
 /** 겉옷 자락(앞뒤로 늘어짐, 끝단은 금) + 가슴 무늬 자리 */
-function tabard(B: Body, c: number, g: number, low = .56, half = .62, e = .036) {
+export function tabard(B: Body, c: number, g: number, low = .56, half = .62, e = .036) {
   const w: W = p => { if (p.y > 1.0) return typeof B.tw === 'function' ? B.tw(p) : B.tw; const t = .6 * sm(.98, .62, p.y), q = sm(-.09, .09, p.x); return [['hips', 1 - t], ['thighL', t * q], ['thighR', t * (1 - q)]]; };
   for (const f of [1, -1]) { B.F.grid((u, v) => { const a = (u - .5) * 2 * half * (1 - .12 * sm(0, .4, v) + .3 * sm(.5, 1, v)), y = 1.45 - v * (1.45 - low), p = B.tor(f > 0 ? a : PI - a, Math.max(.95, y), e), t = sm(.95, .5, y); return V(p.x * (1 + .34 * t), y - .02 * Math.cos(a * 2.4) * t, p.z * (1 + .42 * t) + f * .008 * Math.sin(u * 13) * t); }, 28, 34, false, cl(c), w, { out: V(0, 0, f), sway: (_u, v) => .16 * sm(.5, 1, v), shade: (u, v) => .84 + .16 * Math.cos((u - .5) * 13) * sm(.35, .8, v) }); B.tint(g, p => p.y < low + .035 ? 1 : 0); }
 }
 /** 가슴 문장: 불꽃 */
 function crest(B: Body, g: Mt, y = 1.3, k = 1, e = .044) { const at = (x: number, h: number) => { const q = B.tor(Math.asin(Math.max(-1, Math.min(1, x * k / .16))), y + h * k, e); return V(x * k, y + h * k, q.z); }; for (const L of [[[-.004, -.05], [-.045, -.02], [-.04, .025], [-.018, .01], [.004, .075]], [[.004, -.05], [.045, -.02], [.038, .04], [.022, .008], [.004, .075]], [[0, -.04], [-.014, -.01], [.004, .03]]]) B.F.tube(L.map(([x, h]) => at(x, h)), u => .0072 * k * Math.sin(PI * Math.min(.96, .2 + u * .78)) ** .5, g, B.tw, 18, 8); }
 /** 돌림 모양을 매끈하게(점 사이 네 칸) */
-const smooth = (L: [number, number][]): [number, number][] => { const K = new THREE.CatmullRomCurve3(L.map(([a, b]) => V(a, b, 0)), false, 'centripetal'); return K.getPoints((L.length - 1) * 4).map(p => [p.x, Math.max(.0005, p.y)]); };
+export const smooth = (L: [number, number][]): [number, number][] => { const K = new THREE.CatmullRomCurve3(L.map(([a, b]) => V(a, b, 0)), false, 'centripetal'); return K.getPoints((L.length - 1) * 4).map(p => [p.x, Math.max(.0005, p.y)]); };
 /** 두건 한 장: 정수리에서 어깨까지, 얼굴은 둥근 아치로 열림 + 말린 테 + 목 앞 깃 */
 function hood(B: Body, M: Mt, G: Mt, op = .86, brow = .96, th = .034) {
   const bM = 1.62, a0 = (b: number) => b <= brow ? 0 : b >= bM ? op : op * Math.sqrt(1 - ((bM - b) / (bM - brow)) ** 2);
@@ -54,21 +54,21 @@ function hood(B: Body, M: Mt, G: Mt, op = .86, brow = .96, th = .034) {
   B.F.grid((u, v) => { const a = (u - .5) * 2 * (op + .5); return V(Math.sin(a) * (.078 + .034 * v), 1.532 - .062 * v + .006 * Math.sin(u * 15), .004 + Math.cos(a) * (.08 + .024 * v)); }, 28, 10, false, M, HW, { out: V(0, .3, 1), shade: (u, v) => .82 + .18 * Math.sin(u * 20 + v * 5) });
 }
 /** 망토: 어깨에서 lo 까지, 깊은 주름 */
-function cape(B: Body, M: Mt, lo: number, half = 1.35, flare = .62, trim?: number, e = .034) {
+export function cape(B: Body, M: Mt, lo: number, half = 1.35, flare = .62, trim?: number, e = .034) {
   const f = (a: number, v: number) => { const y = 1.47 - (1.47 - lo) * v, b = B.tor(PI + a, Math.max(1.0, y), e + .012 * sm(1.4, 1.1, y)), t = sm(1.44, .2, y), n = Math.sin(a * 6.2 + Math.sin(a * 2.3)) * .026 * sm(1.35, .7, y); return V(b.x * (1 + flare * t) - Math.sin(a) * n, y + .012 * Math.cos(a * 5) * v, b.z * (1 + flare * .4 * t) - .09 * t - Math.cos(a) * n); };
   const w: W = p => { const c = sm(1.16, 1.34, p.y), t = .34 * sm(.9, .35, p.y), q = sm(-.12, .12, p.x), h = 1 - c - t; return [['chest', c], ['hips', Math.max(0, h)], ['thighL', t * q], ['thighR', t * (1 - q)]]; };
   for (const o of [0, .006]) { B.F.grid((u, v) => f((u - .5) * 2 * half, v).add(V(0, 0, o)), 60, 34, false, M, w, { out: V(0, 0, o ? 1 : -1), sway: (_u, v) => .3 * v * v, shade: (u, v) => (o ? .55 : .8) + .2 * Math.sin((u - .5) * 2 * half * 6.2 + 1.4) * sm(.05, .4, v) }); if (trim !== undefined) B.tint(trim, p => p.y < lo + .03 ? 1 : 0); }
   for (const k of [1, -1]) { const p = B.tor(k * .5, 1.455, e); B.F.ball([p.x, p.y, p.z], [.017, .017, .009], [0xc8a050, .75, .35, 3], CH, { seg: 18 }); B.F.tube([p, B.tor(k * 1.0, 1.475, e), B.tor(k * 1.7, 1.47, e)], () => .009, M, CH, 14, 9); }
 }
 /** 손에 쥔 것: 손바닥 축(b 날 끝 쪽) */
-function hold(s: S1) { const ha = J['hand' + s], fd = ha.clone().sub(J['farm' + s]).normalize(), o = ha.clone().addScaledVector(fd, PALM), d = GRIP[s], x = fd.clone().cross(d).normalize(), z = d.clone().cross(x).normalize(); return { x, d, z, w: W1('hand' + s), P: (a: number, b: number, c: number) => o.clone().addScaledVector(x, a).addScaledVector(d, b).addScaledVector(z, c) }; }
+export function hold(s: S1) { const ha = J['hand' + s], fd = ha.clone().sub(J['farm' + s]).normalize(), o = ha.clone().addScaledVector(fd, PALM), d = GRIP[s], x = fd.clone().cross(d).normalize(), z = d.clone().cross(x).normalize(); return { x, d, z, w: W1('hand' + s), P: (a: number, b: number, c: number) => o.clone().addScaledVector(x, a).addScaledVector(d, b).addScaledVector(z, c) }; }
 /** 양날: 가운데 골, 날 끝 빛 */
-function blade(B: Body, s: S1, b0: number, len: number, wd: number, th = .0055, curve = 0) {
+export function blade(B: Body, s: S1, b0: number, len: number, wd: number, th = .0055, curve = 0) {
   const { x, w, P } = hold(s); for (const f of [1, -1]) { B.F.grid((u, v) => { const q = u * 2 - 1, h = wd * (1 - .3 * v) * (1 - sm(.82, 1, v) ** 1.5) + .0005; return P(f * (th * (1 - Math.abs(q)) + .0006 - th * .45 * bell(q, 0, .22) * (1 - sm(.55, .75, v))), b0 + v * len, q * h + curve * v * v); }, 10, 22, false, STEEL, w, { out: x.clone().multiplyScalar(f), shade: u => .72 + .34 * Math.abs(u * 2 - 1) ** 3 }); }
 }
-function hilt(B: Body, s: S1, G: Mt, grip: number, guard: number) { const { w, P } = hold(s); B.F.tube([P(0, -.07, 0), P(0, .068, 0)], () => .0145, le(grip), w, 8, 12); for (let i = 0; i < 5; i++) B.F.tube(ring(8, a => P(Math.cos(a) * .0152, -.055 + i * .027, Math.sin(a) * .0152)), () => .0022, G, w, 14, 6, true); B.F.tube([P(0, .088, -guard), P(0, .076, -guard * .4), P(0, .074, 0), P(0, .076, guard * .4), P(0, .088, guard)], u => .0085 + .004 * Math.abs(u - .5) * 2, G, w, 20, 10); for (const c of [-guard, guard]) { const e = P(0, .09, c); B.F.ball([e.x, e.y, e.z], [.0125, .0125, .0125], G, w, { seg: 12 }); } const e = P(0, -.085, 0); B.F.ball([e.x, e.y, e.z], [.021, .021, .021], G, w, { seg: 18 }); }
+export function hilt(B: Body, s: S1, G: Mt, grip: number, guard: number) { const { w, P } = hold(s); B.F.tube([P(0, -.07, 0), P(0, .068, 0)], () => .0145, le(grip), w, 8, 12); for (let i = 0; i < 5; i++) B.F.tube(ring(8, a => P(Math.cos(a) * .0152, -.055 + i * .027, Math.sin(a) * .0152)), () => .0022, G, w, 14, 6, true); B.F.tube([P(0, .088, -guard), P(0, .076, -guard * .4), P(0, .074, 0), P(0, .076, guard * .4), P(0, .088, guard)], u => .0085 + .004 * Math.abs(u - .5) * 2, G, w, 20, 10); for (const c of [-guard, guard]) { const e = P(0, .09, c); B.F.ball([e.x, e.y, e.z], [.0125, .0125, .0125], G, w, { seg: 12 }); } const e = P(0, -.085, 0); B.F.ball([e.x, e.y, e.z], [.021, .021, .021], G, w, { seg: 18 }); }
 /** 연꼴 방패(왼 아래팔): 휘어진 널, 쇠테, 문장 */
-function kite(B: Body, c: number, g: Mt) {
+export function kite(B: Body, c: number, g: Mt) {
   const n = V(.944, .18, .274).normalize(), y = V(0, 1, 0).addScaledVector(n, -n.y).normalize(), x = y.clone().cross(n), o = J.farmL.clone().lerp(J.handL, .42).addScaledVector(n, .085).addScaledVector(y, -.03), w = W1('farmL');
   const hw = (v: number) => .215 * (v < .3 ? Math.sin(PI / 2 * Math.min(1, .5 + v / .6)) : 1 - .97 * ((v - .3) / .7) ** 1.75), P = (u: number, v: number, e = 0) => { const q = u * hw(v); return o.clone().addScaledVector(x, q).addScaledVector(y, .33 - v * .8 + .035 * (1 - u * u) * sm(.12, 0, v)).addScaledVector(n, e - q * q * 1.7 + .018 * bell(u, 0, .12)); };
   for (const f of [1, -1]) { B.F.grid((u, v) => P(u * 2 - 1, v, f > 0 ? .007 : -.009), 26, 34, false, f > 0 ? le(c) : WOOD, w, { out: n.clone().multiplyScalar(f), shade: (u, v) => .86 + .14 * Math.sin(u * 22 + v * 3) }); }
@@ -78,7 +78,7 @@ function kite(B: Body, c: number, g: Mt) {
   for (let i = 0; i < 4; i++) { const v = .55 + i * .1, p = P(0, v, .012); B.F.ball([p.x, p.y, p.z], [.011, .011, .011], STEEL, w, { seg: 10 }); }
 }
 /** 미늘창: 긴 자루, 초승달 도끼날, 찌르는 창끝, 뒤 갈고리 */
-function halberd(B: Body, c: number, g: Mt) {
+export function halberd(B: Body, c: number, g: Mt) {
   const { x, w, P } = hold('R'); B.F.tube([P(0, -.62, 0), P(0, .2, 0), P(0, 1.12, 0)], () => .0155, WOOD, w, 26, 12); const e = P(0, -.63, 0); B.F.ball([e.x, e.y, e.z], [.021, .021, .021], DSTEEL, w, { seg: 12 }); for (const b of [-.1, -.04, .02, .08]) B.F.tube(ring(8, a => P(Math.cos(a) * .0165, b, Math.sin(a) * .0165)), () => .004, le(0x2c1c12), w, 14, 7, true);
   for (const f of [1, -1]) {
     B.F.grid((u, v) => { const q = v * 2 - 1, out = .16 - .07 * q * q, i = .014 + .02 * q * q, z = i + (out - i) * u; return P(f * .0065 * (1 - u) ** .7 + f * .0004, .93 + q * (.05 + .1 * u ** 1.3) - .02 * u, z); }, 16, 22, false, STEEL, w, { out: x.clone().multiplyScalar(f), shade: u => .62 + .5 * u ** 3 });
@@ -88,7 +88,7 @@ function halberd(B: Body, c: number, g: Mt) {
   for (const b of [.86, 1.0, 1.09]) B.F.tube(ring(10, a => P(Math.cos(a) * .019, b, Math.sin(a) * .019)), () => .0065, g, w, 18, 8, true); for (const k of [1, -1]) B.F.tube([P(k * .017, .62, 0), P(k * .017, .87, 0)], () => .005, DSTEEL, w, 5, 7);
   for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; B.F.tube([P(Math.cos(a) * .017, .845, Math.sin(a) * .017), P(Math.cos(a) * .032, .8, Math.sin(a) * .032), P(Math.cos(a) * .026, .72 - .02 * (i % 3), Math.sin(a) * .026)], u => .0085 * (1 - .75 * u), cl(c), w, 9, 7); }
 }
-const quiver = (B: Body, c: number, g: Mt) => {
+export const quiver = (B: Body, c: number, g: Mt) => {
   const w = CH, o = V(-.07, 1.2, -.165), d = V(-.36, .92, -.06).normalize(), n = V(d.y, -d.x, 0).normalize(), m = d.clone().cross(n), P = (b: number, r: number, a: number) => o.clone().addScaledVector(d, b).addScaledVector(n, Math.cos(a) * r).addScaledVector(m, Math.sin(a) * r);
   B.F.turn(o, o.clone().add(d), [[-.27, .001], [-.268, .036], [-.25, .044], [0, .049], [.19, .055], [.2, .057], [.2, .046], [.1, .042]], le(0x5a3a24), w, { seg: 26, k: 1 }); for (const b of [-.2, .0, .185]) B.F.turn(o.clone().addScaledVector(d, b), o.clone().addScaledVector(d, b + 1), [[-.011, .046], [-.009, .057], [.009, .058], [.011, .046]], le(c), w, { seg: 26 });
   for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .012 + .024 * (i % 3) / 2, h = .33 + .03 * ((i * 5) % 4) / 3; B.F.tube([P(.1, r * .8, a), P(h, r, a)], () => .0036, WOOD, w, 4, 6); for (let j = 0; j < 3; j++) { const t = j / 3 * PI * 2 + i; B.F.grid((u, v) => P(h - .085 + v * .075 + u * .014, 0, 0).add(P(0, r, a).sub(o)).addScaledVector(n, Math.cos(t) * u * .015 * Math.sin(PI * (.12 + .8 * v)) ** .6).addScaledVector(m, Math.sin(t) * u * .015 * Math.sin(PI * (.12 + .8 * v)) ** .6), 2, 6, false, cl(i % 3 ? 0xd8d4c8 : c), w); } }
@@ -98,7 +98,7 @@ const quiver = (B: Body, c: number, g: Mt) => {
 const book = (B: Body, a: number, c: number, g: Mt) => { const p = B.tor(a, .98, .05), f = (d: THREE.Vector3) => 1 / Math.max(Math.abs(d.x) * .9, Math.abs(d.y), Math.abs(d.z), .62) * .82; B.F.ball([p.x, .945, p.z], [.03, .085, .066], le(c), HP, { seg: 26, f }); B.F.ball([p.x, .945, p.z + .003], [.024, .078, .066], cl(0xe0d2ac), HP, { seg: 24, f }); for (const y of [.89, 1.0]) B.F.ball([p.x, y, p.z], [.0325, .007, .067], g, HP, { seg: 16, f }); };
 const vial = (B: Body, a: number, c: number) => { const p = B.tor(a, 1.0, .036); B.F.turn(V(p.x, .955, p.z), V(p.x, 1.955, p.z), [[-.032, .002], [-.03, .013], [0, .0155], [.014, .008], [.026, .0075], [.03, .01]], [c, 0, .15, 7], HP, { seg: 14 }); B.F.ball([p.x, .99, p.z], [.009, .009, .009], WOOD, HP, { seg: 9 }); };
 
-type Spec = Folk & { fist: string; sc: number };
+export type Spec = Folk & { fist: string; sc: number };
 /** 여섯 사람(겉옷 빛깔 c, 금속 장식 빛깔 gd) */
 export const MERC_BODY: Record<string, (c: number, gd: number) => Spec> = {
   // 도르간: 낡은 판금, 코가림 투구, 잿빛 수염, 연꼴 방패

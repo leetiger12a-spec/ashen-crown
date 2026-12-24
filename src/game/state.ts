@@ -14,7 +14,10 @@ import { band, foeOf, foeTick, hurtMerc, splash, catchShot, type BU } from './ba
 import { newBand, fixBand } from '../data/band';
 import { newVargos, fixVargos, type VAct } from '../data/vargos';
 import { vargosTick, vargosEnd } from './vargos';
-import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, type Portal } from '../world/map';
+import { newSiege, fixSiege, type SFx } from '../data/siege';
+import { SS, siegeMon, siegeKill, siegeGoal, siegeFoe, siegeIn, stubs } from './siege';
+import { SIEGE_ZONE } from '../world/siege';
+import { TC, W, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -28,7 +31,7 @@ export interface Loot { x: number; y: number; id?: string; g?: number; gold?: nu
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
-  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
+  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'siege'; v: SFx; x: number; y: number; tx?: number; ty?: number } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
@@ -59,6 +62,7 @@ export const P = {
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
+  siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
   vargos: newVargos(),   // 180 잠든 산 바르고스: 주간 보상·격파 수·최고 기록(초)
   band: newBand(),   // 179 용병단: 등급·동행·인장·깃발
   soul: newSoul(),   // 178 영혼석: 깃든 돌·단계·이어진 실패
@@ -76,7 +80,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -164,8 +168,9 @@ export function clearInst() { for (const m of mons) if (m.inst && !m.dead) { m.d
 
 export function setPath(wx: number, wy: number) {
   const f = (a?: Uint8Array, lv?: number) => findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(wx), Math.floor(wy), a, lv);
-  const p = inDepth() ? f(peril, 1) || f(peril, 2) || f() : f();   // 지하던전: 함정을 돌아가고, 길이 그뿐이면 가시 → 무너지는 바닥 순으로 지남
+  const p = inDepth() ? f(peril, 1) || f(peril, 2) || f() : SS.on ? f(stubs(), 1) || f() : f();   // 지하던전: 함정을 돌아가고, 길이 그뿐이면 가시 → 무너지는 바닥 순으로 지남
   if (!p) return false;
+  if (SS.on && stubs()[Math.floor(wy) * W + Math.floor(wx)]) { while (p.length && stubs()[Math.floor(p[p.length - 1].y) * W + Math.floor(p[p.length - 1].x)]) p.pop(); P.path = p; return true; }   // 181 탑 자리는 바로 앞까지만
   if (p.length) p[p.length - 1] = { x: wx, y: wy }; else p.push({ x: wx, y: wy });
   P.path = p; return true;
 }
@@ -210,16 +215,17 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
 export const HL = { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] as number[] };
 export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] }); }
 /** 기운(그림·소리)을 고르는 열쇠 */
-export const auraKey = (m: Mon) => m.d.boss && m.look ? DEPTH.boss[+m.look.split(':')[0]]?.mk ?? m.key : m.key;
+export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.d.boss && m.look ? DEPTH.boss[+m.look.split(':')[0]]?.mk ?? m.key : m.key;
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: m.d.atk * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 function kill(m: Mon) {
   HL.xp += m.d.xp; HL.kills++;
   m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key, ak: auraKey(m) });
-  const sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + (Math.random() - .5) * .9 });
+  const wy = m.look === 'sg:ward' ? 1.5 : 0, sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + wy + (Math.random() - .5) * .9 });   // 탑 전리품은 밑동 앞에
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
+  if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
   if (m.look === 'vargos') vargosEnd(m);
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
   if (m.d.boss && m.look) { depthKill(m); return; }   // 지하던전 층 보스: 몸만 빌리므로 도감·엔딩·의뢰에 세지 않음
@@ -598,6 +604,8 @@ function autoHunt(dt: number) {
   // 소환수를 정리했거나 물러나며 대상을 놓쳤으면 싸우던 보스로 돌아감(원거리 직업이 보스를 버리고 떠나던 문제)
   if (bossTgt && (bossTgt.dead || dist(P, bossTgt) > 16)) bossTgt = null;
   if (P.auto && bossTgt && (!P.tgt || P.tgt.dead)) clickMon(nearestMon(2.2, m => !!m.tmp) || bossTgt);   // 붙은 소환수 먼저, 없으면 보스
+  if (siegeIn() && P.tgt === SS.lord) { P.tgt = bossTgt = null; P.path = []; } if (siegeIn() && !P.tgt) { if (!P.path.length) { const g = siegeGoal(); setPath(g.x, g.y + 5); } return; }
+  if (SS.def && SS.on && (!P.tgt || P.tgt.dead)) { const m = siegeFoe(); if (m) clickMon(m); }
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
@@ -633,6 +641,7 @@ function autoHunt(dt: number) {
   const pz = plan?.k === 'zone' ? plan.z : 0;
   const bm = reachMon(monsIn(11, m => (want ? wantF(m) : huntable(m) && (!pz || zoneOf(m.x, m.y) === pz))), want ? Infinity : 18);   // 퀘스트 대상이 아니면 레벨 +4 이하만
   if (bm) { idleN = 0; clickMon(bm); return; }
+  if (SS.on) { const g = siegeGoal(); if (dist(P, g) > 1.4) setPath(g.x, g.y); return; }   // 181 다음 자리(탑·왕좌)로
   if (!want && seekHunt(pz)) { idleN = 0; return; }   // 무작위로 떠돌다 사냥터를 벗어나 멈추던 문제 수정
   const z = zoneOf(P.x, P.y);
   for (let i = 0; i < 12; i++) { const a = Math.random() * Math.PI * 2, x = P.x + Math.cos(a) * 6, y = P.y + Math.sin(a) * 6; if (zoneOf(x, y) === z && !solidAt(x, y) && setPath(x, y)) { idleN = 0; return; } }
@@ -808,13 +817,14 @@ function upMon(m: Mon, dt: number) {
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
   m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
   if (m.look === 'vargos') { vargosTick(m, dt); return; }
+  if (SS.on && m.look?.startsWith('sg:') && siegeMon(m, dt)) return;
   foeTick(m, dt); const T = foeOf(m), mu = T === P ? null : T as BU;   // 179 용병이 없으면 늘 주인
   const d = dist(m, T), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리
   if (m.st === 'chase') {
     if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
-      if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = MON_ATK_T; proj.push({ x: m.x, y: m.y, z: 40, vx: (T.x - m.x) / d * 6, vy: (T.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: m.key === 'pyre' ? undefined : 'frost', slow: SLOW.t }); }
+      if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = MON_ATK_T; proj.push({ x: m.x, y: m.y, z: 40, vx: (T.x - m.x) / d * 6, vy: (T.y - m.y) / d * 6, t: 0, a: m.d.atk * .7, enemy: true, pk: SS.on ? 'arrow' : m.key === 'pyre' ? undefined : 'frost', slow: SS.on ? 0 : SLOW.t }); }
     }
     else if (d > .55 + m.d.sz / 40) mvToward(m, T.x, T.y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1));
     else if (m.cd <= 0) { m.cd = m.d.boss ? BOSS.melee[m.rage ? 1 : 0] : 1.4; m.atkA = MON_ATK_T; const dd = m.d; if (Math.random() < .5) hooks.sfx('matk', 0, m.key, m); later(.16, () => { if (mu) { if (!m.dead && !mu.down && Math.hypot(m.x - mu.x, m.y - mu.y) < 1.6 + dd.sz / 40) hurtMerc(mu, dd.atk * (BOSS.atkMul[m.key] || 1)); return; } if (!m.dead && !P.dead && Math.hypot(m.x - P.x, m.y - P.y) < 1.6 + dd.sz / 40) hurtP(roll(dd.atk * (BOSS.atkMul[m.key] || 1), def()), m.d.boss ? 'boss' : m.tmp ? 'minion' : 'mob:' + m.key); }); }
@@ -929,7 +939,7 @@ export function save() {
   if (saveLock) return;
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
-  if (zoneOf(P.x, P.y) === 8) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
+  if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
   backup(false);
   try { localStorage.setItem(keyNow(), JSON.stringify(o)); } catch { /* 저장 불가 환경 */ }
 }
@@ -943,7 +953,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos);
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); if (zoneOf(P.x, P.y) === SIEGE_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }
