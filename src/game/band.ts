@@ -24,7 +24,7 @@ export function mercPick(id: MercId): boolean {
   if (i >= 0) L.splice(i, 1); else { if (L.length >= BAND.n) { hooks.msg(`동행은 ${BAND.n}명까지. 먼저 한 명을 쉬게 하자.`, '#a99fae'); return false; } L.push(id); }
   save(); hooks.dirty(); return true;
 }
-export function flagSet(k: 'em' | 'dye', v: number) { if (v < 0 || v >= (k === 'em' ? EMBLEMS : DYES).length) return; P.band[k] = v; save(); hooks.dirty(); }
+export function flagSet(k: 'em' | 'dye', v: number) { if (v < 0 || v >= (k === 'em' ? EMBLEMS : DYES).length || k === 'em' && v === 4 && !P.vargos.n) return; P.band[k] = v; save(); hooks.dirty(); }
 
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 /** 싸움터에 부름 */
@@ -75,7 +75,7 @@ function skill(u: BU, t: Mon | null): boolean {
   }
 }
 function step(u: BU, tx: number, ty: number, stop: number, dt: number) {
-  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d <= stop) return true;
+  const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy); if (d <= stop + .02) return true;   /* 여유 없이는 소수 오차로 영영 '걷는 중'이 됨 */
   const s = Math.min(d - stop, MOVE.base * spd().mv * armMv() * 1.05 * dt), nx = u.x + dx / d * s, ny = u.y + dy / d * s;
   if (!blocked(Math.floor(nx), Math.floor(ny))) { u.x = nx; u.y = ny; } else if (!blocked(Math.floor(nx), Math.floor(u.y))) u.x = nx; else if (!blocked(Math.floor(u.x), Math.floor(ny))) u.y = ny;
   u.mv = true; u.fx = dx; u.fy = dy; return false;

@@ -1,4 +1,5 @@
 // 175 지하던전 「가라앉은 왕들의 길」 규칙: 층 몬스터 채우기, 열쇠와 문, 함정, 횃대(돌아올 자리), 숨은 방, 드랍. 지도는 world/depths.ts
+import { VG } from '../data/vargos';
 import { MD, IT, type MonDef } from '../data/defs';
 import { DEPTH, TOWER, BOSS, bountyReward } from '../data/balance';
 import { DEPTHS, DEPTH_ZONE, shut, peril, type Floor } from '../world/depths';
@@ -70,6 +71,7 @@ export function depthKill(m: Mon) {
   if (m.d.boss) {
     for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; const b = DEPTH.boss[f]; hooks.msg(b.out, b.c); if (R) for (let i = 0; i < DEPTH.bossRelic; i++) dropAt(m, R);
     elDay(); if (!(P.depth.bs & bit(f))) { P.depth.bs |= bit(f); for (let i = 0; i < DEPTH.bossShard; i++) dropAt(m, 'sshard'); }
+    if (f === VG.depth && P.lv >= VG.lv && !(P.inv[VG.token] > 0)) { dropAt(m, VG.token); hooks.msg('산의 비늘이 떨어졌다. 용병단 탭에서 「잠든 산 바르고스」에게 갈 수 있다', '#ffb050'); }
     if (!(P.depth.bk & bit(f))) { P.depth.bk |= bit(f); dropAt(m, 'bsw'); dropAt(m, 'bsa'); reward(DEPTH.bossMin, DEPTH.floorShard, `지하 ${f + 1}층의 주인을 처음으로 쓰러뜨렸다`); } save(); return;
   }
   if (R && Math.random() < DEPTH.relicP) dropAt(m, R);

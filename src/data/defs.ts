@@ -11,6 +11,7 @@ export const IT: Record<string, ItemDef> = {
   poly: { n: '변신 주문서', k: 'use', col: '#e0a0ff', price: 400, desc: '30분 동안 몬스터 모습으로 변신 (스킬 창에서 모습 고르기)' },
   tpt: { n: '첨탑 이동 부적', k: 'use', col: '#ffb070', price: 1500, desc: '잿불 첨탑에서 이미 오른 수호자 층부터 다시 오르기 (도전 탭)' },
   dkey: { n: '왕릉 열쇠', k: 'use', col: '#d8b060', price: 0, desc: '지하던전의 잠긴 문을 여는 열쇠. 문 앞에 서면 저절로 쓰인다' },
+  vscale: { n: '산의 비늘', k: 'use', col: '#ffb050', price: 0, desc: '지하 왕릉 7층의 주인이 품고 있던 비늘. 용병단 탭에서 「잠든 산 바르고스」에게 가는 증표로 쓰인다' },
   sshard: { n: '영혼석 조각', k: 'use', col: '#b890ff', price: 0, desc: '왕들의 넋이 굳은 조각. 가방 창의 영혼석 탭에서 영혼석을 빚고 키우는 재료' },
   rcoin: { n: '무덤 은화', k: 'use', col: '#c8ccd4', price: 0, desc: '지하 1층 유물. 도전 탭의 지하던전에서 바꾼다' },
   rmedal: { n: '백골 훈장', k: 'use', col: '#d08050', price: 0, desc: '지하 2층 유물. 도전 탭의 지하던전에서 바꾼다' },

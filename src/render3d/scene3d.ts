@@ -50,6 +50,8 @@ import { DYES } from '../data/band';
 import { mercBase, mercSc, flagGeo } from './merc3d';
 import { dollGeo, DOLL_SKIN } from './doll3d';
 import { gobBase, gobGeoOf, gobOf } from './gob3d';
+import { vargosBase, vargosClips, vargosGeo, vargosSkin, VSKIN, VPUP } from './vargos3d.ts';
+import { breathStream } from './vargosfx3d.ts'; import { Nest3D } from './nest3d.ts'; import { VS } from '../game/vargos'; import { VG } from '../data/vargos';
 import { wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar, wyrmSkin } from './wyrm3d';
 import { BBONES, birdClips, birdGeoOf, batBase, batClips, batGeoOf, wildSkin, wildOf, paintWild, type WildU } from './wing3d';
 import { TBONES, treantGeoOf, treantOf, treantSkin, paintTreant, type TreantU } from './treant3d';
@@ -120,7 +122,8 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 145;
+const V3D = 146, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -136,7 +139,7 @@ type Blade = { hi: number; a: [number, number, number]; b: [number, number, numb
 const OUTFIT_BODY: Record<string, true> = { archer: true, mage: true };
 const WHITE3 = new THREE.Color(1, 1, 1), hexOf = (c: string) => new THREE.Color(c).getHex();
 /** 몸을 치우는 때(초)·몸 크기 배율 */
-const dieStay = (m: Mon) => m.d.boss ? BOSS_FX.stay : 1.6, bodyK = (m: Mon) => Math.max(.55, Math.min(2.2, m.d.sz / 22));
+const dieStay = (m: Mon) => m.look === 'vargos' ? 12 : m.d.boss ? BOSS_FX.stay : 1.6, bodyK = (m: Mon) => Math.max(.55, Math.min(2.2, m.d.sz / 22));
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
@@ -227,7 +230,7 @@ export class Scene3D {
     this.me = this.make(this.model(HERO)!, 1, null, 'hero'); this.me.ht = this.skin2(this.me); this.heroModel(); this.hero = true;
     this.npc = this.folkMake('merchant'); this.npc.o.position.set(NPC.x * TS, 0, NPC.y * TS);
     this.folkUp();
-    const ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
+    const ringG = this.ringG = new THREE.RingGeometry(.42, .55, 32).rotateX(-Math.PI / 2);
     this.ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .85, depthWrite: false }));
     this.hring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5, depthWrite: false }));
     this.ring.position.y = this.hring.position.y = .03; sc.add(this.ring, this.hring);
@@ -339,9 +342,9 @@ export class Scene3D {
       const base = id === 'bird' ? rigOf(g0, 'bird', BBONES) : rigOf(g0, 'sprite', XBONES), R = id === 'bird' ? birdClips() : spriteClips(); if (id !== 'sprite') plant(base, R.die, true);
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     });
-    if (id === 'jelly' || id === 'rat' || id === 'wolf' || id === 'scorp' || id === 'bat' || id === 'wyrm' || id === 'wyrmf') {   // 동작도 코드로(beast3d·wolf3d·scorp3d·wyrm3d)
-      return fleshReady(id, this.lite).then(() => { const base = id === 'rat' ? ratBase() : id === 'wolf' ? wolfBase() : id === 'jelly' ? jellyBase() : id === 'scorp' ? scorpBase() : id === 'bat' ? batBase() : wyrmBase(id === 'wyrmf'), R = id === 'rat' ? ratClips() : id === 'wolf' ? wolfClips() : id === 'jelly' ? jellyClips() : id === 'scorp' ? scorpClips() : id === 'bat' ? batClips() : wyrmClips(id === 'wyrmf');
-      if (id !== 'jelly') for (const k of id === 'wyrmf' || id === 'scorp' || id === 'bat' ? ['die'] as const : ['walk', 'run', 'atk', 'die'] as const) plant(base, R[k], k === 'die');
+    if (id === 'jelly' || id === 'rat' || id === 'wolf' || id === 'scorp' || id === 'bat' || id === 'wyrm' || id === 'wyrmf' || id === 'vargos') {   // 동작도 코드로(beast3d·wolf3d·scorp3d·wyrm3d)
+      return fleshReady(id, this.lite).then(() => { const base = id === 'rat' ? ratBase() : id === 'wolf' ? wolfBase() : id === 'jelly' ? jellyBase() : id === 'scorp' ? scorpBase() : id === 'bat' ? batBase() : id === 'vargos' ? vargosBase() : wyrmBase(id === 'wyrmf'), R = id === 'rat' ? ratClips() : id === 'wolf' ? wolfClips() : id === 'jelly' ? jellyClips() : id === 'scorp' ? scorpClips() : id === 'bat' ? batClips() : id === 'vargos' ? vargosClips() : wyrmClips(id === 'wyrmf');
+      if (id !== 'jelly' && id !== 'vargos') for (const k of id === 'wyrmf' || id === 'scorp' || id === 'bat' ? ['die'] as const : ['walk', 'run', 'atk', 'die'] as const) plant(base, R[k], k === 'die');
       if (id === 'wyrmf') { const t = R.die.tracks.find(t => t.name === 'hips.position')!; for (let i = 0; i < t.times.length; i++) t.values[i * 3 + 1] -= .24 * Math.min(1, t.times[i] / R.die.duration / .6); }   // 나는 몬스터는 .35m 띄워 그림: 쓰러질 때 그만큼 내림
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); });
     }
@@ -591,7 +594,7 @@ export class Scene3D {
     for (const m of mons) {
       if ((m.dead && m.die > dieStay(m)) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
       if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase' && !((m.roar ?? 0) > 0), done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = document.getElementById('bossB')?.classList.contains('on') ? '' : m.d.n; /* 다가올 때 뜬 이름 띠가 아직 있으면 겹쳐 쓰지 않음 */ bossIn(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 9; }); } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
-      let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, STAND);
+      let u = this.mu.get(m); const mid0 = m.look === 'vargos' || m.look === 'vpup' ? 'vargos' : mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && this.model(mid0)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
       if (u?.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; this.dress(u, m); }   // 몸을 받기 전에 나온 흑기사: 받는 대로 다시 입힘
       if (!u) { const M = this.model(mid0), mid = M ? mid0 : STAND; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dressLod(u, m, false); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
@@ -603,7 +606,8 @@ export class Scene3D {
       if (u.wr) u.wr.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .25) / 1.1) : 0;   // 망령은 쓰러지며 넋불로 사라짐
       if (u.sp) u.sp.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .4) / 1.05) : 0;   // 정령은 빛으로 흩어짐
       u.o.position.set(m.x * TS, (m.d.fly ? (.35 + Math.sin(this.time * 3 + m.id) * .08) * (m.dead && (u.mid === 'bird' || u.mid === 'bat') ? Math.max(0, 1 - m.die / .5) : 1) : 0) - (m.dead && !u.go ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
-      if (u.go) { const g = m.dead ? goneK(m.die) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : 0; }
+      if (u.go) { const vg = m.look === 'vargos', g = m.dead ? goneK(m.die - (vg ? 2.1 : 0)) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead && !vg ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : 0; }
+      if (m.look === 'vargos' && u.mid === 'vargos') { this.vargosU(u, m, dt); continue; }
       this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
       if (m.dead) { if (m.d.boss && u.cur !== 'die' && m.die < .3) { bossOut(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 12; }); } this.play(u, 'die', .1, false, (u.dp?.ts ?? 1) * (m.d.boss ? BOSS_FX.dieSlow : 1), u.dp?.at ?? 0); }
       else if ((m.roar ?? 0) > 0 && u.ac.roar) { if (u.cur !== 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); this.aim(u, P.x - m.x, P.y - m.y, dt, false); }   // 보스 첫 포효: 제자리(게임도 멈춤)
@@ -623,14 +627,14 @@ export class Scene3D {
       us.forEach(([, u], i) => { const v = pick.has(i); for (const x of u.xr ?? []) x.visible = v; });
       for (const x of this.me.xr ?? []) x.visible = !P.dead; }
     this.bodyLod(dt, P.x, P.y, P.tgt);
-    { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
+    { let i = 0; const gl = [...this.mu.keys()].filter(m => !m.dead && m.look !== 'vpup' && monGlow(m.key, !!m.d.boss)).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
       { const pr = proj.filter(p => p.pk !== 'arrow' && Math.abs(p.x - P.x) < 14 && Math.abs(p.y - P.y) < 14).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y));
         this.pglow.forEach((s, k) => { const p = pr[k]; if (!p) { s.a = 0; return; } s.x = p.x; s.y = p.y; s.h = .6 + (p.z || 0) / 32; s.c = p.enemy ? 0xff5a2a : p.pk === 'bolt' ? 0xa070ff : p.pk === 'frost' ? 0x7fd0ff : 0xff9a40; s.a = .8; }); }
-      for (const s of this.mglow) { const m = gl[i++]; const g = m && monGlow(m.key, !!m.d.boss); if (!m || !g) { s.a = 0; continue; } s.x = m.x; s.y = m.y; s.c = g.c; s.r = g.r; s.a = m.key === 'wyrm' ? .4 : g.a; s.h = m.key === 'wyrm' ? 2.1 : m.d.fly ? 1.6 : 1.2; }   // 카르각은 몸 안에서(배 밑이 하얗게 타지 않게)
+      for (const s of this.mglow) { const m = gl[i++]; const g = m && monGlow(m.key, !!m.d.boss); if (!m || !g) { s.a = 0; continue; } s.x = m.x; s.y = m.y; s.c = g.c; s.r = g.r; s.a = m.key === 'wyrm' ? .4 : g.a; if (m.look === 'vargos') { s.x += Math.cos(VS.dir) * 4.2; s.y += Math.sin(VS.dir) * 4.2; s.c = 0xffcc98; s.r = 17; s.a = 1.5 + .25 * VS.ph; s.h = 5.4; continue; } s.h = m.key === 'wyrm' ? 2.1 : m.d.fly ? 1.6 : 1.2; }   // 카르각은 몸 안에서(배 밑이 하얗게 타지 않게)
       }
     // 대상·마우스 위 표시
-    const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1) * (1 + Math.sin(this.time * 6) * .05)); }
-    const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
+    const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; const big = t.d.sz > 60; this.ring.geometry = big ? BIGR : this.ringG; this.ring.scale.setScalar((big ? 4.6 : Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1)) * (1 + Math.sin(this.time * 6) * .05)); }
+    const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.min(1.8, Math.max(.8, h.d.sz / 18))); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
     lowTick(); this.updPet(dt); this.updBand(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
@@ -644,6 +648,7 @@ export class Scene3D {
     this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
+    if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else this.vK = 0;   // 180 큰 용: 둘을 함께 비춤
     if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + bossBack(Math.hypot(b.m.x - P.x, b.m.y - P.y)) * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
     if (this.bo) { const b = this.bo; b.t += dt; if (b.t >= BOSS_FX.camOut || !b.m.dead || P.dead) this.bo = null; else if (!this.bc) { const k = outCamK(b.t) * Math.max(0, 1 - Math.hypot(b.m.x - P.x, b.m.y - P.y) / BOSS_CAM.near); tx += (b.m.x * TS - x) * BOSS_FX.pullOut * k; tz += (b.m.y * TS - z) * BOSS_FX.pullOut * k; } }   // 쓰러짐: 무너지는 보스 쪽을 잠깐 봄
     this.bk += (back - this.bk) * Math.min(1, dt * 5);
@@ -703,6 +708,18 @@ export class Scene3D {
     const v = Math.min(12, Math.hypot(dx, dy) / Math.max(dt, 1e-3)); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6);
     const st = strideOf(u.vs, ((C.walk.userData.speed as number | undefined) ?? 1.8) * sc, ((C.run.userData.speed as number | undefined) ?? 0) * sc); this.play(u, st.k, .2, false, st.ts);
   }
+  /* ---------- 180 바르고스 ---------- */
+  private ringG!: THREE.BufferGeometry; private vK = 0; private nest?: Nest3D; private vA?: { o: THREE.Object3D; ac: Map<string, THREE.AnimationAction>; cur: string }; private vP = new THREE.Vector3();
+  /** 놀이의 몸짓(VS)과 시계를 그대로 따라감: 바닥 알림이 터지는 순간과 발·꼬리가 닿는 순간이 같음 */
+  private vargosU(u: Unit, m: Mon, dt: number) {
+    if (this.vA?.o !== u.o) { u.mx.stopAllAction(); u.cur = ''; this.vA = { o: u.o, ac: new Map(), cur: '' }; u.o.rotation.set(0, Math.PI / 2 - VS.dir, 0); }
+    const A = this.vA, name = m.dead ? 'die' : (m.roar ?? 0) > 0 ? 'roar' : VS.act || 'idle', C = this.codedMx.get('vargos') as unknown as Record<string, THREE.AnimationClip>; let a = A.ac.get(name);
+    if (!a) { a = u.mx.clipAction(C[name]); if (name !== 'idle') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } A.ac.set(name, a); }
+    if (A.cur !== name) { const f = name === 'idle' ? .35 : .16; A.ac.get(A.cur)?.fadeOut(f); a.reset().setEffectiveWeight(1).fadeIn(A.cur ? f : 0).play(); A.cur = name; if (name === 'die') { this.bo = { m, t: 0 }; this.fx.after(2.1, () => { const S = this.fx.sh, f = VS.dir; this.fx.shake = 22; for (const [d, r] of [[0, 3.4], [2.6, 2.2]]) { const x = m.x + Math.cos(f) * d, y = m.y + Math.sin(f) * d; S.disk('shock', x, y, 0xd8b890, .4, r, .8, .7); S.spray('smoke', x, .2, y, 16, 0x6a5a4a, { v: 2.6, up: .8, life: 1.5, size: .9, g: -.05 }); S.spray('rock', x, .3, y, 14, 0x5a4a38, { v: 3, up: 3, life: 1, size: .09, g: 9 }); } }); } if (name === 'roar') this.fx.after(.5, () => { this.fx.shake = 12; }); }
+    if (VS.act && name === VS.act) { a.timeScale = 0; a.time = Math.min(VS.t, C[name].duration - .001); } else a.timeScale = name === 'die' ? .85 : 1;
+    const w = Math.PI / 2 - VS.dir; u.o.rotation.y = w; if (u.wy) u.wy.uLa.value += ((m.dead ? .12 : [.5, .85, 1.1, 1.9][VS.ph]) - u.wy.uLa.value) * Math.min(1, dt * 2); this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x2c2820 : 0); u.mx.update(dt);
+    const B = VG.act.breath; if (VS.act === 'breath' && VS.t > B.hit - .05 && VS.t < B.end) { u.o.updateMatrixWorld(true); const p = u.o.getObjectByName('v_jaw')!.getWorldPosition(this.vP), q = VS.dir - B.sweep * (1 - 2 * Math.min(1, Math.max(0, (VS.t - B.hit) / (B.end - B.hit)))); breathStream(this.fx.sh, [p.x + Math.cos(q) * 1.1, p.y - .1, p.z + Math.sin(q) * 1.1], q, dt); }
+  }
   /* ---------- 179 용병단 ---------- */
   private bandU = new Map<string, Unit & { hc?: number[]; was?: number }>(); private flagM?: THREE.Mesh; private flagK = ''; private bandC?: Record<string, THREE.AnimationClip>; private bandL = false;
   /** 사람마다 쓰는 동작: 서기·걷기·치기·맞기·쓰러지기·기술 */
@@ -716,6 +733,7 @@ export class Scene3D {
     return u;
   }
   private updBand(dt: number) {
+    if (VS.m) { this.nest ??= new Nest3D(this.sc, this.uTime); this.nest.update(dt, VS.m.x * TS, VS.m.y * TS, VS.ph); } else if (this.nest) this.nest.g.visible = false;
     if (!band.length && !flag.on) { if (this.bandU.size) { for (const u of this.bandU.values()) u.o.removeFromParent(); this.bandU.clear(); } if (this.flagM) this.flagM.visible = false; return; }
     const fk = P.band.em + ':' + P.band.dye; if (!this.flagM || this.flagK !== fk) { this.flagM?.geometry.dispose(); this.flagM?.removeFromParent(); const m = new THREE.MeshStandardMaterial(); folkSkin(m, this.uTime); m.emissive.set(DYES[P.band.dye][1]).multiplyScalar(.14); this.flagM = new THREE.Mesh(flagGeo(P.band.em, P.band.dye), m); this.flagM.castShadow = true; this.flagK = fk; this.sc.add(this.flagM); }
     this.flagM.visible = flag.on; this.flagM.position.set(flag.x * TS, 0, flag.y * TS); this.flagM.rotation.y = Math.PI * .25;
@@ -820,7 +838,7 @@ export class Scene3D {
   }
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
-    for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
+    for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'vargos' ? 2.45 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '상인 오르덴', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
     for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
@@ -874,6 +892,7 @@ export class Scene3D {
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wraithGeo(this.lite); }); return; }
     if (u.mid === 'jelly') { u.je ??= jellySkin(u.mats[0]); u.je.uPt = this.uTime; u.o.traverse((n: THREE.Object3D) => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = jellyGeo(this.lite); }); return; }   // 코드 젤리(beast3d)
     if (u.mid === 'gob') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = gobOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = 0; q.uDr.value = .5; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = gobGeoOf(k.geo, this.lite); }); return; }   // 코드 고블린(gob3d)
+    if (u.mid === 'vargos') { u.wy ??= vargosSkin(u.mats[0]); const k = m.look === 'vpup' ? VPUP : VSKIN, q = u.wy; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uWi.value.setHex(k.wing); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uLa.value = k.lava; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = vargosGeo(this.lite); }); return; }   // 180 바르고스(vargos3d)
     if (u.mid === 'wyrm' || u.mid === 'wyrmf') { u.wy ??= wyrmSkin(u.mats[0]); const k = wyrmOf(m.key), q = u.wy; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uWi.value.setHex(k.wing); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uLa.value = k.lava; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wyrmGeoOf(k.orn, this.lite); }); return; }   // 코드 와이번·용(wyrm3d)
     if (u.mid === 'wolf') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = wolfOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uFi.value.setHex(k.fin); q.uGl.value.setHex(k.glow); q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wolfGeoOf(k.geo, this.lite), furDraw(n as THREE.SkinnedMesh); }); return; }   // 코드 늑대 무리(wolf3d)
     if (u.mid === 'treant') { u.tn ??= treantSkin(u.mats[0]); const k = treantOf(m.key); paintTreant(u.tn, k, this.uTime); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = treantOn(k.geo, this.lite).g; }); return; }   // 코드 나무 거인(treant3d)
@@ -919,7 +938,7 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', ig = l.id && l.id.startsWith('soul') ? soulGeo(l.id[4] as 'r', +l.id[5]) : l.id && (l.id === 'sshard' || l.id === 'dkey' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
+        const id = l.id ?? 'gold', ig = l.id && l.id.startsWith('soul') ? soulGeo(l.id[4] as 'r', +l.id[5]) : l.id && (l.id === 'sshard' || l.id === 'dkey' || l.id === 'vscale' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
         if (ig) { o = one(ig, l.id!.startsWith('soul') ? SOUL[l.id![4] as 'r'].c : new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
         else if (url) {
           let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }
