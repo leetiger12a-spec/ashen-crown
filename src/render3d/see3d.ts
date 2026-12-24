@@ -23,10 +23,10 @@ export function seeThru<T extends THREE.Material>(m: T, gap = SEE.gap, tile = fa
   instanceMatrix *
   #endif
   vec4(0., 0., 0., 1.) + viewMatrix * vec4(0., .95, 0., 0.)).z;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee[2];' + (tile ? '\nvarying float vSeeZ;' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uSee[2];' + (tile ? '\nvarying float vSeeZ;' : '') + '\nfloat seeK = 0.;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   { float k = 0.;
-    for (int i = 0; i < 2; i++) { vec4 h = uSee[i]; if (h.w > 0. && ${tile ? 'vSeeZ' : 'vViewPosition.z'} < -h.z - ${gap.toFixed(2)}) { vec2 p = vViewPosition.xy / vViewPosition.z * h.z; k = max(k, 1. - smoothstep(h.w * .6, h.w, length(p - h.xy))); } }
+    for (int i = 0; i < 2; i++) { vec4 h = uSee[i]; if (h.w > 0.) { vec2 p = vViewPosition.xy / vViewPosition.z * h.z; seeK = max(seeK, 1. - smoothstep(h.w * .7, h.w * 1.1, length(p - h.xy))); } if (h.w > 0. && ${tile ? 'vSeeZ' : 'vViewPosition.z'} < -h.z - ${gap.toFixed(2)}) { vec2 p = vViewPosition.xy / vViewPosition.z * h.z; k = max(k, 1. - smoothstep(h.w * .6, h.w, length(p - h.xy))); } }
     if (k > 0.) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q / 2.); float d = (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.) + .5) / 16.; if (d < k * ${(1 - SEE.keep).toFixed(2)}) discard; } }`);
   });
   return m;

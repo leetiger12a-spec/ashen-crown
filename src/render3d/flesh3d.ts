@@ -2,6 +2,7 @@
 // flesh() 는 바로 빈 껍데기를 주고, 받는 대로 그 안을 채움(쓰는 쪽은 기다릴 필요 없음). 몬스터는 fleshReady 로 다 받은 뒤 나타남.
 import * as THREE from 'three';
 import { grow } from './fur3d.ts';
+import { dump, fill, type Packed } from './geowork.ts';
 import { gunzipSync, gzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 
 /** 털 겹 수: 촘촘, 가벼움 */
@@ -46,11 +47,15 @@ export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], i
 export type FleshId = typeof FLESH[keyof typeof FLESH][number];
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
-export const fleshFrom = (u: Record<string, string>) => { urls = u; };
+export const fleshFrom = (u: Record<string, string>, v?: typeof via) => { urls = u; via = v; };
+/** 파일 → 털까지 기른 몸 */
+export const fleshOf = (b: Uint8Array, lite: boolean) => grow(unpack(b), lite ? LAY[1] : LAY[0]);
+/** 별도 스레드로 푸는 길(없거나 undefined 를 주면 여기서 바로) */
+let via: ((url: string, lite: boolean) => Promise<Packed> | undefined) | undefined;
 function shell(): Geo { const g = new THREE.BufferGeometry(), z = (n: number) => new Float32Array(n * 3); g.setAttribute('position', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('aC', new THREE.BufferAttribute(z(3), 3)); g.setAttribute('aM', new THREE.BufferAttribute(z(4), 4)); g.setAttribute('aQ', new THREE.BufferAttribute(z(2), 2)); g.setAttribute('aW', new THREE.BufferAttribute(z(4), 4)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(12).map((_, i) => (i % 4 ? 0 : 255)), 4, true)); g.setIndex([0, 1, 2]); return g; }
 function get(id: FleshId, lite: boolean) {
   const k = `${id}_${lite ? 'l' : 'h'}`; let c = C.get(k); if (c) return c; const g = shell(), u = Object.entries(urls).find(([n]) => n.endsWith(`/${k}.bin`))?.[1];
-  const load = (t: number): Promise<void> => fetch(u!).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => { if (!g.userData.full) { g.dispose(); g.deleteAttribute('aW'); grow(unpack(new Uint8Array(b), g), lite ? LAY[1] : LAY[0]); g.userData.full = true; } }).catch(e => { if (t > 5) { console.warn('몸 조각 못 받음', k, e); return; } return new Promise<void>(r => setTimeout(r, 800 * t)).then(() => load(t + 1)); });
+  const load = (t: number): Promise<void> => (via?.(u!, lite) ?? fetch(u!).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then(b => dump(fleshOf(new Uint8Array(b), lite)).p)).then(p => { if (!g.userData.full) { fill(g, p); g.userData.full = true; } }).catch(e => { if (t > 5) { console.warn('몸 조각 못 받음', k, e); return; } return new Promise<void>(r => setTimeout(r, 800 * t)).then(() => load(t + 1)); });
   C.set(k, c = { g, p: u ? load(1) : Promise.resolve() }); return c;
 }
 export const flesh = (id: FleshId, lite = false) => get(id, lite).g;

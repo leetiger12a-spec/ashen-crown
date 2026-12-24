@@ -2,7 +2,7 @@
 // 3D 위치를 화면 좌표로 바꿔 DOM 으로 그림(글자가 선명하고 한글 글꼴을 그대로 씀).
 import type { Mon } from '../game/state';
 
-type Scr = (x: number, h: number, y: number) => { x: number; y: number; z: number };
+type Scr = (x: number, h: number, y: number) => { x: number; y: number; z: number; w: number; h: number };
 const css = (e: HTMLElement, s: string) => (e.style.cssText = s, e);
 const place = (e: HTMLElement, x: number, y: number, extra = '') => { e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-100%)${extra}`; };
 const NAME = 'position:absolute;left:0;top:0;font:700 13px "Noto Serif KR",serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform';
@@ -68,7 +68,7 @@ export class Hud3D {
     // 늘 보이는 이름
     labels.forEach((l, i) => {
       const e = this.labels[i] ?? (this.labels[i] = this.over.appendChild(css(document.createElement('div'), NAME) as HTMLDivElement));
-      const p = this.scr(l.x, l.h, l.y), on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < this.over.clientWidth + 60 && p.y < this.over.clientHeight + 40;
+      const p = this.scr(l.x, l.h, l.y), on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < p.w + 60 && p.y < p.h + 40;
       e.style.display = on ? '' : 'none'; if (!on) return;
       if (e.textContent !== l.text) e.textContent = l.text; e.style.color = l.color; place(e, p.x, p.y);
     });
