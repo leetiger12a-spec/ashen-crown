@@ -24,6 +24,8 @@ export function waterDepth() {
 
 /** 한 칸을 몇 점으로 나눠 물가 거리를 재는지 */
 const SN = 2;
+/** 물 칸 가운데의 가장 얕은 물가 거리(잡음 폭 .385 보다 크게) */
+export const THIN = .55;
 /** 물가까지 거리(칸, 물 안이 +) 그림. R: 거리(-2~+4 를 0~255 로, 모서리가 둥글게 문지름), G: 돌 턱이 있는 물가(잡음 없이 곧게) */
 export function shoreField() {
   const { wet } = waterDepth(), w = W * SN, h = H * SN, n = w * h, inn = new Float32Array(n), out = new Float32Array(n), kb = new Float32Array(n);
@@ -34,7 +36,10 @@ export function shoreField() {
   }
   let f: Float32Array = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = Math.max(-2, Math.min(4, (inn[i] ? inn[i] - .5 : .5 - out[i]) / SN));
   const blur = (a: Float32Array, r: number) => { for (const s of [1, w]) { const b = new Float32Array(n); for (let i = 0; i < n; i++) { let v = 0; for (let k = -r; k <= r; k++) v += a[Math.max(0, Math.min(n - 1, i + k * s))]; b[i] = v / (2 * r + 1); } a = b; } return a; };
-  f = blur(blur(f, 1), 1); const k2 = blur(kb, 2), px = new Uint8Array(n * 4);
+  f = blur(blur(f, 1), 1);
+  // 한두 칸짜리 좁은 물은 문지르고 나면 물이 사라져 길만 막히던 것(v134): 칸마다 가운데는 꼭 물이 보이게 들어 올림
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!wet(x, y)) continue; const s4 = [0, 1, w, w + 1].map(o => y * SN * w + x * SN + o), m = Math.max(...s4.map(i => f[i])); if (m < THIN) for (const i of s4) f[i] += THIN - m; }
+  const k2 = blur(kb, 2), px = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) { px[i * 4] = Math.round((f[i] + 2) / 6 * 255); px[i * 4 + 1] = Math.min(255, Math.round(k2[i] * 4 * 255)); px[i * 4 + 3] = 255; }
   return { px, w, h, at: (x: number, y: number) => f[Math.floor(y * SN) * w + Math.floor(x * SN)] };
 }
