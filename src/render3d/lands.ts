@@ -24,6 +24,7 @@ export const LAND: Record<number, Land> = {
   43: { grass: [.4, .5, .6], tree: [.6, .84, 1.25], pine: .95, sun: 0xc8d6f0, k: .9, mon: 'spire', c: 0xa0c0e0, rock: 0x7c8896 },
   45: { grass: [.46, .42, .38], tree: [1.3, .92, .7], pine: .4, dead: .55, sun: 0xa6aac4, k: .72, mon: 'strike', c: 0xffe070, rock: 0x746a66 },
   47: { grass: [.5, .68, .44], tree: [2.9, 1.3, 2.5], pine: .12, sun: 0xffffff, k: 1.05, mon: 'drum', c: 0xe0f0ff, rock: 0xb4b8bc },
+  56: { grass: [.9, .56, .34], tree: [1.3, .9, .5], pine: .3, dead: .35, sun: 0xffe8cc, mon: 'swords', c: 0x34507c, rock: 0xa89c84 },   // 로웬 성 들판: 짓밟힌 마른 풀
 };
 /** 벽 테두리와 떨어진 작은 막힌 덩어리(칸 번호) */
 export const blocks: ReadonlySet<number> = (() => {

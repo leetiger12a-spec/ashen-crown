@@ -2335,6 +2335,18 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('181 공성전: 성문 → 수호탑 셋 → 성주 → 왕좌에 깃발이면 보상·세금 상자, 다음 주는 방어전, 깃대가 꺾이면 실패, 문 밖에서는 성주가 회복', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { vscale: 1, red: 50 }, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 0, win: 0, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
+  assert.equal(await page.locator('.smis').count(), 1); assert.equal(await page.locator('[data-a=stax]').count(), 0); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=sgo]')!.click());
+  const r = await page.evaluate(() => { const { S, AR, BD, SI } = (window as any).__game, P = S.P, SS = SI.SS, o: any = { mode: AR.AR.mode, n: BD.band.length, def: SS.def }; const step = (n = 1) => { for (let i = 0; i < n; i++) { P.hp = S.maxHp(); S.update(1 / 30); } }, cut = (m: any) => S.hitPet(m, 1e12), men = () => S.mons.filter((m: any) => m.look?.startsWith('sg:') && !m.dead);
+    step(10); const ph = [SS.ph]; cut(SS.gate); step(20); ph.push(SS.ph); o.wards = SS.ward.filter((w: any) => w).length; for (const w of [...SS.ward]) { cut(w); step(5); } ph.push(SS.ph);
+    const L = SS.lord; step(60); P.x = 40.5; P.y = 1820 + 11; step(80); L.hp = L.mhp * .7; const h0 = L.hp; P.x = 40.5; for (let i = 0; i < 180; i++) { P.x = 40.5; P.y = 1820 + 30; P.path = []; step(); } o.heal = L.hp > h0; P.y = 1820 + 10; step(10); cut(L); ph.push(SS.ph); for (const m of men()) cut(m); o.ph = ph; P.x = 40.5; P.y = 1820 + 7.6; for (let i = 0; i < 900 && !SS.win; i++) { P.x = 40.5; P.y = 1820 + 7.6; P.path = []; step(); for (const m of men()) cut(m); }
+    o.win = [SS.win, P.siege.n, AR.siegeNow(), P.band.seal, P.inv.sshard, P.inv.bsw]; const g = P.gold; o.tax = [AR.siegeTax(), P.gold > g, AR.siegeTax()]; step(300); o.off = [AR.AR.mode, SS.on, BD.band.length];
+    P.siege.wk = String(+AR.weekKey() - 1); o.next = AR.siegeNow(); o.go = AR.enterSiege(); step(150); o.wave = SS.wave; o.foe = men().every((m: any) => m.look.startsWith('sg:r')); for (let i = 0; i < 4000 && !SS.win; i++) { for (const m of men()) cut(m); step(); } o.held = [SS.win, P.siege.d, AR.siegeNow()]; step(300);
+    P.siege.wk = String(+AR.weekKey() - 1); AR.enterSiege(); step(150); SS.flag = 0; step(5); o.lose = [AR.AR.mode, P.siege.d]; return o; });
+  assert.deepEqual(r, { mode: 'siege', n: 3, def: false, wards: 3, heal: true, ph: [0, 1, 2, 3], win: [true, 1, 'done', 10, 15, 2], tax: [true, true, false], off: ['', false, 0], next: 'def', go: true, wave: 1, foe: true, held: [true, 1, 'done'], lose: ['', 1] });
+  assert.deepEqual(errs, []); await page.close();
+});
 test('180 바르고스: 증표로 도전 → 체력 70·40·15%에서 바뀌고 새끼 셋, 이기면 주 보상·용 무늬, 다시는 연습, 지면 증표가 남음, 옆으로 돌면 꼬리', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { vscale: 1, red: 50 }, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 0, win: 0, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
   assert.equal(await page.locator('.vmis').count(), 1); assert.equal(await page.locator('[data-a=bem][data-v="4"][disabled]').count(), 1); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=vgo]')!.click());

@@ -1,6 +1,8 @@
 // 월드 생성: 지상 80x80(지역 5곳) + y 80~119 지하 성채 + y 120~179 2장 가라앉은 왕도(포털로만 연결) + y 180~199 도전 전장 + y 200~259 3장 잿불의 근원 + y 260~319 4장 잿눈 설원(포털로만 연결), 장식 오브젝트, 길찾기
+import { buildSiege } from './siege.ts';
+export { shut } from './depths.ts';
 import { buildDepths, shut, DEPTHS, DEPTH_ROWS, DEPTH_ZONE, hole } from './depths.ts';
-export const W = 80, H = 1820, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
+export const W = 80, H = 1880, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400, G25 = 1820;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -751,7 +753,7 @@ function region22() {
 }
 // 175 지하던전: 지상 입구(무너진 성채 남쪽)와 층 사이 계단. 문·함정·횃대는 world/depths.ts
 function depths() {
-  buildDepths(map, W, G24, hash, noise);
+  buildDepths(map, W, G24, hash, noise); buildSiege(map, shut, W, G25, hash, fbm);
   const top = { x: 54.5, y: 60.5 }; for (let y = -2; y <= 2; y++) for (let x = -3; x <= 2; x++) map[(60 + y) * W + 54 + x] = Tl.ST;
   portals.push({ x: top.x, y: top.y, to: { ...DEPTHS[0].start }, n: '가라앉은 왕들의 길', lv: 20, say: '낡은 계단을 따라 왕들의 무덤으로 내려간다.' });
   DEPTHS.forEach((f, i) => {

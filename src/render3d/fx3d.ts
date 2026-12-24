@@ -1,5 +1,7 @@
 // 실시간 3D 효과(2단계): 불꽃 알갱이·고리·투사체. 2D Scene.handleFx 의 종류를 같은 느낌으로 옮김.
 // 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
+import { siegeFx, siegeHit } from './siegefx3d.ts';
+import { SMK } from '../data/siege.ts';
 import { vargosFx, vargosHit } from './vargosfx3d.ts';
 import { VMK } from '../data/vargos.ts';
 import { mercFx } from './mercfx3d.ts';
@@ -17,7 +19,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos'] as const;
+export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -91,8 +93,10 @@ export class Fx3D {
     if (f.k === 'num' || f.k === 'flash') return;
     const { x, y } = f, S = this.sh;
     if ((f.k === 'boom' || f.k === 'zap') && f.mk && f.r && AURA[f.mk]) { warnOut(S, f.mk, hex(f.c ?? '#ff7a2a'), x, y, f.r); this.shake = Math.max(this.shake, f.r > 2 ? 9 : 4); return; }   // 보스 공격이 터짐
+    if (f.k === 'boom' && f.mk && SMK.has(f.mk)) { this.shake = Math.max(this.shake, siegeHit(S, f.mk, x, y, f.r ?? 1)); return; }   // 181 공성전
     if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { this.shake = Math.max(this.shake, vargosHit(S, f.mk, x, y, f.r ?? 1.5)); return; }   // 180 바르고스
     switch (f.k) {
+      case 'siege': this.shake = Math.max(this.shake, siegeFx(S, f)); break;
       case 'vargos': this.shake = Math.max(this.shake, vargosFx(S, f)); break;
       case 'hit': {   // 맞은 자리 섬광 + 불티, 크게 맞으면 짧은 베임 자국
         const c = hex(f.c), cr = f.c === '#ffd24a'; if (f.big) this.shake = Math.max(this.shake, cr ? 6 : 3); const [yaw] = this.toward(x, y);

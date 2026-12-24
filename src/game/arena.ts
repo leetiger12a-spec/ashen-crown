@@ -1,15 +1,18 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, TOWER_TOP, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward } from '../data/balance';
+import { TOWER, TOWER_TOP, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
-import { band, bandOn, bandOff, bandTick } from './band';
+import { band, bandOn, bandOff, bandTick, flag } from './band';
 import { BAND, MERCS } from '../data/band';
 import { VG } from '../data/vargos';
+import { SG, siegeKind, siegeHeld } from '../data/siege';
+import { SS, siegeOn, siegeOff, siegeTick } from './siege';
+import { CASTLE, SIEGE_ZONE, at } from '../world/siege';
 import { VS, vargosOn, vargosOff, nestIn } from './vargos';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -231,6 +234,25 @@ function vargosWin() {
   if (first) hooks.msg('산을 잠재운 깃발: 새 무늬 「용」을 쓸 수 있다', '#ffb050');
   fx.push({ k: 'num', x: P.x, y: P.y, s: '산이 잠들다', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }
+/* ---------- 181 공성전 「로웬 성」 ---------- */
+export const siegeNow = () => siegeKind(P.siege.wk, weekKey());
+export const siegeMine = () => siegeHeld(P.siege.wk, weekKey());
+export const siegeReady = () => P.lv >= SG.lv && siegeNow() !== 'done' ? 1 : 0;
+/** 세금 상자: 성이 내 것인 동안 하루 한 번 */
+export const taxReady = () => siegeMine() && P.siege.tax !== today();
+export const taxGold = () => huntGoldMin(P.lv) * SG.tax;
+export function siegeTax(): boolean { if (!taxReady()) return false; P.siege.tax = today(); const g = taxGold(); P.gold += g; hooks.msg(`로웬 성 세금 상자: ${g.toLocaleString()} 골드`, '#ffd27a'); hooks.sfx('coin'); save(); hooks.dirty(); return true; }
+export function enterSiege(): boolean {
+  if (inArena() || P.dead || P.lv < SG.lv) return false; const k = siegeNow(), def = k === 'def', held = siegeMine();
+  enter(); clearInst(); const s = at(CASTLE.start); P.x = s.x; P.y = s.y; Object.assign(AR, { mode: 'siege', floor: 0, t: def ? SG.defTime : SG.time, kills: 0, next: 0, lv: P.lv, keys: [] }); siegeOn(def, held); bandOn(); if (def) flag.on = false;
+  hooks.msg(def ? '로웬 성 방어전: 안뜰의 깃대가 꺾이지 않게 지켜라' : `로웬 성 공성전: 투석기가 성문을 두드린다. 성문을 부숴라${k === 'done' ? ' (이번 주 보상은 이미 받음)' : ''}`, '#ffb050'); hooks.dirty(); return true;
+}
+function siegeWin() {
+  const G = P.siege, k = siegeNow(), used = Math.round(SS.t), def = SS.def; if (def) G.d++; else { G.n++; if (!G.best || used < G.best) G.best = used; }
+  if (k !== 'done') { G.wk = weekKey(); const r = bountyReward(P.lv, SG.min); P.gold += r.gold; gainXp(r.xp); P.band.seal += SG.seal; for (const [i, n] of [['sshard', SG.shard], ['bsw', SG.bs], ['bsa', SG.bs]] as const) P.inv[i] = (P.inv[i] || 0) + n; hooks.msg(`${def ? '로웬 성을 지켜 냈다!' : '로웬 성을 차지했다!'} 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 깃발 인장 ${SG.seal} · 영혼석 조각 ${SG.shard} · 축복 주문서 무기·갑옷 ${SG.bs}장씩`, '#ffd27a'); hooks.msg('성에 잿불 깃발이 오른다. 세금 상자를 하루 한 번 열 수 있다', '#ffb050'); }
+  else hooks.msg('공성전 승리 (이번 주 보상은 이미 받음)', '#e8d6a8');
+  fx.push({ k: 'num', x: P.x, y: P.y, s: def ? '성을 지켰다' : '성을 차지했다', c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
+}
 function beaconWatch(dt: number) {
   if ((bWatch -= dt) > 0) return; bWatch = 5;
   const b = beaconAt(); if (!b.open || bAnn === b.key) return; bAnn = b.key;
@@ -238,13 +260,13 @@ function beaconWatch(dt: number) {
 }
 
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
-  beaconWatch(dt); if (band.length) { if (AR.mode !== 'band' && AR.mode !== 'vargos') bandOff(); else bandTick(dt); }
+  beaconWatch(dt); if (band.length) { if (AR.mode !== 'band' && AR.mode !== 'vargos' && AR.mode !== 'siege') bandOff(); else bandTick(dt); }
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== 8) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 산의 비늘은 남았다' : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== (AR.mode === 'siege' ? SIEGE_ZONE : 8)) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 산의 비늘은 남았다' : AR.mode === 'siege' ? (SS.def ? '성을 빼앗겼다. 이번 주 안에 다시 지킬 수 있다' : '공성전 실패 — 성문은 다시 닫혔다') : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'band') {
     AR.t -= dt;
     if (alive() === 0) { if (AR.floor > BAND.waves) bandWin(); else if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) bandWave(); } else AR.next = 1.6; return; }
@@ -254,6 +276,13 @@ export function arenaTick(dt: number) {
   if (AR.mode === 'vargos') {
     AR.t -= dt; nestIn(P); band.forEach(nestIn); if (!VS.m || VS.m.dead) { for (const m of mons) if (m.inst && !m.dead) { m.dead = true; m.die = 0; } if (AR.next <= 0) AR.next = 5; else if ((AR.next -= dt) <= 0) vargosWin(); return; }   // 쓰러지는 모습을 보고 나감
     if (AR.t <= 0) { hooks.msg('시간 초과 — 바르고스가 다시 잠든다', '#ff8080'); leave(); }
+    return;
+  }
+  if (AR.mode === 'siege') {
+    if (AR.next > 0) { if ((AR.next -= dt) <= 0) leave(); return; }   // 깃발이 오르는 모습을 보고 나감
+    AR.t -= dt; const r = siegeTick(dt); if (r === 'win') { siegeWin(); for (const m of mons) if (m.inst && !m.dead) { m.dead = true; m.die = 0; m.resp = 1e9; } SS.win = true; AR.next = 6; return; }
+    if (r === 'lose') { hooks.msg('깃대가 꺾였다 — 방어전 실패. 이번 주 안에 다시 지킬 수 있다', '#ff8080'); leave(); return; }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — ${SS.def ? '방어전' : '공성전'} 실패`, '#ff8080'); leave(); }
     return;
   }
   if (AR.mode === 'raid') {
