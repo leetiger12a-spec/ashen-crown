@@ -24,7 +24,7 @@ export const BAND = {
   time: 300, waves: 3, mobs: 6, cap: 4, mobAtk: .6, mobHp: 1, reward: 3, min: 15,   // 임무: 세 물결 뒤 약탈대장 + 졸개. 하루 첫 성공 인장 3, 사냥 15분어치
 };
 /** 깃발 무늬와 빛깔(모양만) */
-export const EMBLEMS = ['불꽃', '왕관', '검', '달'] as const;
+export const EMBLEMS = ['불꽃', '왕관', '검', '달', '용'] as const;
 export const DYES: [name: string, cloth: number, gold: number][] = [['핏빛', 0x7c1c1a, 0xd8a850], ['밤하늘', 0x243a6c, 0xd0d4dc], ['깊은 숲', 0x2a4a2c, 0xd8b860], ['잿빛', 0x34323a, 0xc8763a]];
 export interface BandSave { g: Partial<Record<MercId, number>>; p: MercId[]; seal: number; win: number; day: string; em: number; dye: number }
 export const newBand = (): BandSave => ({ g: {}, p: ['dorgan', 'ien', 'aris'], seal: 0, win: 0, day: '', em: 0, dye: 0 });

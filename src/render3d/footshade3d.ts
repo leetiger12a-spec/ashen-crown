@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const N = 72;
 /** 몸 종류마다 [반폭, 앞뒤 반길이] m */
-const SIZE: Record<string, [number, number]> = { wolf: [.42, .85], rat: [.34, .6], scorp: [.7, .85], wyrm: [.75, 1.1], wyrmf: [.75, 1.1], golem: [1, .95], treant: [.95, .9], jelly: [.6, .6], bat: [.55, .35], bird: [.6, .45], sprite: [.6, .42], leech: [.5, .6] };
+const SIZE: Record<string, [number, number]> = { wolf: [.42, .85], rat: [.34, .6], scorp: [.7, .85], wyrm: [.75, 1.1], wyrmf: [.75, 1.1], vargos: [1.0, 1.9], golem: [1, .95], treant: [.95, .9], jelly: [.6, .6], bat: [.55, .35], bird: [.6, .45], sprite: [.6, .42], leech: [.5, .6] };
 export interface Foot { x: number; z: number; ry: number; k: number; mid?: string; a?: number }
 export class FootShade {
   mesh: THREE.InstancedMesh; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private c = new THREE.Color();

@@ -2335,6 +2335,17 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('180 바르고스: 증표로 도전 → 체력 70·40·15%에서 바뀌고 새끼 셋, 이기면 주 보상·용 무늬, 다시는 연습, 지면 증표가 남음, 옆으로 돌면 꼬리', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { vscale: 1, red: 50 }, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 0, win: 0, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
+  assert.equal(await page.locator('.vmis').count(), 1); assert.equal(await page.locator('[data-a=bem][data-v="4"][disabled]').count(), 1); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=vgo]')!.click());
+  const r = await page.evaluate(() => { const { S, AR, BD, VS } = (window as any).__game, P = S.P, V = VS.VS, o: any = { mode: AR.AR.mode, n: BD.band.length }, m = V.m, acts = new Set<string>(); let t = 0, pups = 0, kbs = 0; const step = () => { P.hp = S.maxHp(); S.update(1 / 30); t += 1 / 30; if (V.act) acts.add(V.act); pups = Math.max(pups, S.mons.filter((q: any) => q.look === 'vpup' && !q.dead).length); };
+    const ph: number[] = []; for (const f of [1, .69, .39, .14]) { m.hp = m.mhp * f; const until = t + 14; while (t < until) { if (V.m) { P.x = m.x + (t % 12 < 6 ? 1 : 3.6) * (t % 4 < 2 ? 1 : -1); P.y = m.y + (t % 12 < 6 ? 2.6 : 1.2); P.path = []; } step(); m.hp = Math.max(m.hp, m.mhp * f); } ph.push(V.ph); } o.ph = ph; o.pups = pups; o.kinds = acts.size >= 5;
+    m.hp = 1; while (AR.AR.mode && t < 90) { for (const q of S.mons) if (q.look === 'vpup') q.hp = Math.min(q.hp, 1); step(); if (m.dead) o.calm = S.hazards.length === 0; } o.win = [P.vargos.n, P.vargos.done, P.inv.vscale || 0, P.band.seal, P.inv.sshard, P.inv.bsw]; o.off = [V.m, BD.band.length]; o.again = [AR.vargosOpen(), AR.vargosReady()];
+    P.vargos.done = false; o.shut = AR.vargosOpen(); P.inv.vscale = 1; o.open = AR.enterVargos(); P.hp = 0; for (let i = 0; i < 60 && !P.dead; i++) { P.hp = 0; const q = VS.VS.m; S.hazards.push({ x: P.x, y: P.y, r: 2, t: .01, a: 1e9, c: '#fff' }); S.update(1 / 30); void q; } for (let i = 0; i < 10; i++) S.update(1 / 30); o.lose = [!!P.dead, P.inv.vscale, AR.AR.mode, P.vargos.n];
+    o.pick = [VS.vargosPick(-1.6, 3, 0, '', () => 0), VS.vargosPick(1.6, 3, 0, '', () => 0), VS.vargosPick(0, 8, 0, '', () => 0), VS.vargosPick(0, 8, 0, 'breath', () => 0)]; void kbs; return o; });
+  assert.deepEqual(r, { mode: 'vargos', n: 3, ph: [0, 1, 2, 3], pups: 3, kinds: true, calm: true, win: [1, true, 0, 10, 20, 2], off: [null, 0], again: [true, 0], shut: false, open: true, lose: [true, 1, '', 1], pick: ['tailL', 'tailR', 'breath', 'wing'] });
+  assert.deepEqual(errs, []); await page.close();
+});
 test('179 용병단: 셋을 데리고 깃발 임무 → 물결·약탈대장을 넘기면 인장·합류, 승급·동행 바꾸기, 나가면 용병도 사라짐', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 9e7, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 3, win: 2, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
   assert.equal(await page.locator('.merc').count(), 6); assert.equal(await page.locator('.merc.on').count(), 3); assert.equal(await page.locator('.merc.raw').count(), 3);

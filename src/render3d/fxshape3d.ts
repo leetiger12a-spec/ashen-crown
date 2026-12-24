@@ -25,6 +25,8 @@ export class Pool {
   put(a: number[], b: number[], c: THREE.Color, al: number, d: number[]) {
     const i = this.next; this.next = (i + 1) % this.n; const L = [a, b, [c.r, c.g, c.b, al], d]; this.at.forEach((q, j) => { (q.array as Float32Array).set(L[j], i * 4); q.addUpdateRange(i * 4, 4); q.needsUpdate = true; }); this.end[i] = a[3] + b[3]; this.mesh.visible = true;
   }
+  /** 종류(d.y)가 k 인 것을 지금 거둠 */
+  drop(k: number, t: number) { for (let i = 0; i < this.n; i++) if (this.end[i] > t && this.at[3].array[i * 4 + 1] === k) { (this.at[0].array as Float32Array)[i * 4 + 3] = -9999; this.at[0].addUpdateRange(i * 4, 4); this.at[0].needsUpdate = true; this.end[i] = -1; } }
   tick(t: number) { this.U.uT.value = t; if (this.mesh.visible && !this.live(t)) { this.mesh.visible = false; this.at.forEach(q => q.clearUpdateRanges()); } }
   live(t: number) { let n = 0; for (let i = 0; i < this.n; i++) if (this.end[i] > t) n++; return n; }
 }
@@ -88,6 +90,8 @@ export class Shapes {
   private col(c: number) { return this.c.setHex(c); }
   /** 땅 고리: s0→s1(m) */
   disk(kind: 'shock' | 'rune' | 'scorch' | 'ring' | 'warn', x: number, y: number, c: number, s0: number, s1: number, life: number, a = 1, h = .05, wait = 0) { const S = Math.max(s0, s1) || 1; this.disc.put([x, h, y, this.t + wait], [s0 / S, 0, 0, life], this.col(c), a, [S, { shock: 0, rune: 1, scorch: 2, ring: 3, warn: 4 }[kind], Math.random() * 9, 0]); }
+  /** 남은 바닥 알림을 거둠(공격이 끊겼을 때) */
+  unwarn() { this.disc.drop(4, this.t); }
   /** 궤적: 가운데(x,h,y), 방향 yaw, 기울기 tilt, 도는 각 span */
   arc(x: number, h: number, y: number, r: number, yaw: number, tilt: number, span: number, life: number, c: number, a = 1, w = .45, wait = 0) { this.arcs.put([x, h, y, this.t + wait], [yaw, tilt, span, life], this.col(c), a, [r, 0, Math.random(), w]); }
   pillar(x: number, y: number, c: number, r: number, h: number, life: number, a = 1, wait = 0) { this.pil.put([x, .03, y, this.t + wait], [0, 0, h, life], this.col(c), a, [r, 0, Math.random() * 9, 0]); }

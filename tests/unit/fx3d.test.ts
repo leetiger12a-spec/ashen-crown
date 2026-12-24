@@ -6,7 +6,7 @@ import { Fx3D, FX_KINDS } from '../../src/render3d/fx3d.ts';
 import { dayPhase } from '../../src/render3d/daynight.ts';
 
 const sample: Record<string, object> = {
-  num: { s: '12', c: '#fff' }, hit: { c: '#ffffff', big: true }, die: { c: '#88aa66' }, enchant: { ok: true }, soul: { v: 'g', how: 'grow' }, merc: { v: 'kazel', how: 'sk', tx: 11, ty: 11 }, slash: { dir: 1 },
+  num: { s: '12', c: '#fff' }, hit: { c: '#ffffff', big: true }, die: { c: '#88aa66' }, enchant: { ok: true }, soul: { v: 'g', how: 'grow' }, merc: { v: 'kazel', how: 'sk', tx: 11, ty: 11 }, slash: { dir: 1 }, vargos: { v: 'crack', dir: 1 },
   area: { r: 2.5, st: 'meteor' }, warn: { r: 2, t: .8, c: '#ff4040' }, zap: { c: '#c8a0ff' }, skill: { id: 'judge', tx: 11, ty: 11 },
 };
 
