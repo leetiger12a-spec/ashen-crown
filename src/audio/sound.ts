@@ -53,3 +53,4 @@ export function setNight(v: number) { night = v; }
 /** 11 보스전 곡 켜기/끄기 */
 export function setBoss(on: boolean) { boss = on; M.setBoss(on); }
 function schedule() { if (ac?.state !== 'running') return; if (vol.amb > 0) ambTick(night, boss); if (vol.bgm > 0) M.tick(); }
+export { recent } from './sfx';

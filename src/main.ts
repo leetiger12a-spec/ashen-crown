@@ -59,6 +59,7 @@ let off: { min: number; xp: number; gold: number } | null = null;
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
+const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id);
 S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, P.cls); A.sfx(k, v, mk, at); };
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
@@ -330,9 +331,8 @@ function renderPanel() {
       <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <h3>강화 · 각인 · 제작</h3><div class="craft">${engLine()}${encLog()}${craftLine()}${accLine()}</div>`;
   }
-  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다. 쓰지 않을 스킬은 「자동 끔」으로 바꾸세요.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
-    <div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 선택 — 바꿀 칸이나 아래 스킬의 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> — 넣을 칸을 누르세요`) : '칸을 누르고 다른 칸이나 스킬을 누르면 바뀝니다'}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : ''}</p><div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
-    <ul>${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`); }).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
+  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 선택 — 바꿀 칸이나 아래 스킬의 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> — 넣을 칸을 누르세요`) : '칸을 누르고 다른 칸이나 스킬을 누르면 바뀝니다'}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p><div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
+    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`); }).join('')}</ul><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다. 쓰지 않을 스킬은 「자동 끔」으로 바꾸세요.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat)!, inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady();
@@ -542,6 +542,7 @@ function act(a: string, v?: string) {
   else if (a === 'sk') { if (v) S.useSkill(v); }
   else if (a === 'bag') bagSel = bagSel === v ? '' : v!;   // 가방 칸 고르기
   else if (a === 'pick') { if (v && skPick[0] === '#') { S.setBar(+skPick.slice(1), v); skPick = ''; S.save(); } else skPick = skPick === v ? '' : v!; }
+  else if (a === 'barbest') { P.bar = S.bestBar(); S.save(); }   // 187 배운 스킬로 여섯 칸 채우기
   else if (a === 'skauto') { P.skOff = P.skOff.includes(v!) ? P.skOff.filter(x => x !== v) : [...P.skOff, v!]; S.save(); }   // 55 스킬 창: 단축 칸에 넣을 스킬 고르기
   else if (a === 'bar') { if (skPick) { if (skPick !== '#' + v) S.setBar(+v!, skPick[0] === '#' ? S.bar()[+skPick.slice(1)] : skPick); skPick = ''; S.save(); } else skPick = '#' + v; }
   else if (a === 'attack') S.attackNearest();
@@ -649,8 +650,12 @@ function fxSound(f: S.Fx) {
   else if ((f.k === 'boom' || f.k === 'zap') && f.mk && AURA[f.mk]) A.sfx('bhit', (f.r ?? 0) > 2 ? 1 : 0, f.mk, f);
   else if (f.k === 'boom' && f.mk && SMK.has(f.mk)) A.sfx(f.mk === 'sward' ? 'zap' : 'hit', 0, 'dknight', f);
   else if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { if (f.mk === 'vfire' && Math.random() < .3) A.sfx('hit', 0, 'imp', f); }   // 180 소리는 몸짓이 맡음
+  else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
+  else if (f.k === 'field') { if (f.id === 'domain') A.sfx('sk_domt', 0, '', f); }
+  else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
+  else if ((f.k === 'slash' || f.k === 'spin' || f.k === 'lvl') && f.id && skSnd(f.id)) { /* 'skill' 이 냄 */ }
   else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
-  else if (f.k === 'lvl') A.sfx('lvl');
+  else if (f.k === 'lvl') A.sfx(f.c ? 'heal' : 'lvl');   // 색이 있으면 용병이 일어남
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
 }
 
