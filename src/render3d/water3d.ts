@@ -1,6 +1,7 @@
 // 실시간 3D 물면(배경 3, v126 새로): 물 칸 위에 따로 얹는 반투명 물면 1장. 물가 선은 칸 모양이 아니라 부드러운 거리 그림(shoreField)에 잡음을 섞어 정하고,
 // 얕은 곳은 자갈 바닥이 비치며 깊을수록 짙은 청록. 잔물결이 하늘(구름)을 비추고, 얕은 물에는 빛 그물, 물가에는 드나드는 옅은 거품, 비가 오면 빗방울 물결. 그리기 1번.
 import * as THREE from 'three';
+import { LITE_GL } from './lite3d.ts';
 import { map, W, H, Tl } from '../world/map.ts';
 import { origWater } from './envmap.ts';
 import { RAIN, RIPPLE } from './weather3d.ts';
@@ -79,7 +80,11 @@ export class Water3D {
         #endif
         uniform float uT; uniform vec3 uSky; uniform float uDay; uniform float uRain; varying vec2 vWx; float sh, dp; vec3 nW;
         float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        #ifdef LITE
+        ${LITE_GL.n2('wn')}
+        #else
         float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
+        #endif
         float wave(vec2 p){ float h = 0., a = .5; vec2 dir = vec2(.8, .6);
           for (int i = 0; i < WOCT; i++) { h += wn(p + dir * uT * (.35 + float(i) * .2)) * a; p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; dir = dir.yx * vec2(-1., 1.); }
           return h; }

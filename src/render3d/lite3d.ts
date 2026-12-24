@@ -1,0 +1,31 @@
+// 가벼운 무늬 계산(3D v156, 190): 돌·가죽·털 무늬의 잡음(n3)과 세포무늬(vor)를 점마다 해시 8~81번으로 계산하던 것을, 미리 채운 입체 그림 한 번 읽기로 바꿈.
+// 같은 방식(칸 모서리 값 + 부드러운 사이값)이라 무늬의 크기·결은 같고 자리만 다름. 태블릿(Adreno 610)에서 표면 계산이 화면 한 장의 90%였음.
+// 재질마다 손대지 않게, 장치에 셰이더를 넘기는 곳에서 #define LITE 를 넣고 그림은 늘 같은 자리(14·15)에 붙여 둠. 켜고 끄는 것은 화면을 새로 만들 때만.
+import * as THREE from 'three';
+const N = 32, V = 8, VS = 6, VN = V * VS;
+const rnd = (i: number) => { let x = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+/** 칸 모서리 값 32³(되풀이) */
+export function noiseCube(): Uint8Array { const o = new Uint8Array(N ** 3); for (let i = 0; i < o.length; i++) o[i] = Math.floor(rnd(i) * 256); return o; }
+/** 가까운 점 둘까지의 거리: 8칸이 되풀이되는 48³(값/1.6) */
+export function vorCube(): Uint8Array {
+  const o = new Uint8Array(VN ** 3 * 2), w = (a: number) => (a + V) % V, pt = (x: number, y: number, z: number, k: number) => rnd(70001 + (w(x) + w(y) * V + w(z) * V * V) * 3 + k);
+  for (let z = 0; z < VN; z++) for (let y = 0; y < VN; y++) for (let x = 0; x < VN; x++) {
+    const px = (x + .5) / VS, py = (y + .5) / VS, pz = (z + .5) / VS, ix = Math.floor(px), iy = Math.floor(py), iz = Math.floor(pz); let a = 9, b = 9;
+    for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const X = ix + i, Y = iy + j, Z = iz + k, d = (X + pt(X, Y, Z, 0) - px) ** 2 + (Y + pt(X, Y, Z, 1) - py) ** 2 + (Z + pt(X, Y, Z, 2) - pz) ** 2; if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+    const q = (x + y * VN + z * VN * VN) * 2; o[q] = Math.min(255, Math.sqrt(a) / 1.6 * 255); o[q + 1] = Math.min(255, Math.sqrt(b) / 1.6 * 255);
+  }
+  return o;
+}
+/** 셰이더 글에 #define LITE 넣기(#version 줄 바로 다음) */
+export const liteSource = (s: string) => /\btN3\b/.test(s) ? s.replace(/^(#version[^\n]*\n)?/, m => m + '#define LITE\n') : s;
+export const LITE_GL = { n3: `uniform mediump sampler3D tN3; float n3(vec3 p) { vec3 i = floor(p), f = p - i; return texture(tN3, (i + f * f * (3. - 2. * f) + .5) / ${N}.).r; }`, vor: `uniform mediump sampler3D tVor; vec2 vor(vec3 p) { return texture(tVor, p / ${V}.).rg * 1.6; }`,
+  /** 평면 잡음(물·하늘·바깥 땅) */ n2: (n: string) => `uniform mediump sampler3D tN3; float ${n}(vec2 p) { vec2 i = floor(p), f = p - i; return texture(tN3, vec3(i + f * f * (3. - 2. * f) + .5, .5) / ${N}.).r; }` };
+export const LITE = { on: false };
+export function installLite(r: THREE.WebGLRenderer) {
+  const gl = r.getContext() as WebGL2RenderingContext; LITE.on = true;
+  const mk = (d: Uint8Array, n: number, two: boolean, unit: number) => { const t = gl.createTexture()!; r.state.activeTexture(gl.TEXTURE0 + unit); r.state.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage3D(gl.TEXTURE_3D, 0, two ? gl.RG8 : gl.R8, n, n, n, 0, two ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, d);
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.REPEAT); };
+  mk(noiseCube(), N, false, 15); mk(vorCube(), VN, true, 14); r.state.activeTexture(gl.TEXTURE0);
+  const src = gl.shaderSource.bind(gl), use = gl.useProgram.bind(gl), seen = new WeakSet<WebGLProgram>(); gl.shaderSource = (s, t) => src(s, liteSource(t));
+  gl.useProgram = p => { use(p); if (!p || seen.has(p)) return; seen.add(p); for (const [n, u] of [['tN3', 15], ['tVor', 14]] as const) { const l = gl.getUniformLocation(p, n); if (l) gl.uniform1i(l, u); } };
+}

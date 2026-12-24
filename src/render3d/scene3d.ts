@@ -77,6 +77,7 @@ import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
 import { fleshFrom, fleshReady } from './flesh3d';
 import { Slim3D } from './slim3d';
+import { installLite } from './lite3d';
 import { ask, canWork, made } from './geowork';
 import { rigOf } from './knight3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
@@ -212,7 +213,7 @@ export class Scene3D {
     try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: this.startQ() < 3, powerPreference: 'high-performance', stencil: true }); }
     catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
     this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());   // 불러오는 중에 끊기는 것도 놓치지 않게 맨 먼저
-    const r = this.r;
+    const r = this.r; if (this.startQ() >= 3) installLite(r);
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
     r.shadowMap.enabled = true; lowBodies(); r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
