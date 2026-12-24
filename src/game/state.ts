@@ -1067,6 +1067,8 @@ export function load() {
     if (s && s.lv) {
       for (const k of SAVE_KEYS) if (s[k] !== undefined) (P as Record<string, unknown>)[k] = s[k];
       // 예전 저장본: 등급 없는 장비는 일반
+      // 없는 이름의 장비가 섞인 저장은 불러오다 멈췄음(191) → 그 장비만 뺌
+      for (const k of ['wep', 'arm', 'ring', 'neck'] as const) if (P[k] && !IT[P[k]!.id]) P[k] = null as never; P.gear = P.gear.filter(x => x && IT[x.id]);
       for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)

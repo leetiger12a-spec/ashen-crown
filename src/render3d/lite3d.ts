@@ -21,11 +21,15 @@ export const liteSource = (s: string) => /\btN3\b/.test(s) ? s.replace(/^(#versi
 export const LITE_GL = { n3: `uniform mediump sampler3D tN3; float n3(vec3 p) { vec3 i = floor(p), f = p - i; return texture(tN3, (i + f * f * (3. - 2. * f) + .5) / ${N}.).r; }`, vor: `uniform mediump sampler3D tVor; vec2 vor(vec3 p) { return texture(tVor, p / ${V}.).rg * 1.6; }`,
   /** 평면 잡음(물·하늘·바깥 땅) */ n2: (n: string) => `uniform mediump sampler3D tN3; float ${n}(vec2 p) { vec2 i = floor(p), f = p - i; return texture(tN3, vec3(i + f * f * (3. - 2. * f) + .5, .5) / ${N}.).r; }` };
 export const LITE = { on: false };
+/** 늘 붙여 두는 그림을 다시 붙임(장치 상태를 처음으로 돌린 뒤) */
+export let bindLite = () => { };
 export function installLite(r: THREE.WebGLRenderer) {
   const gl = r.getContext() as WebGL2RenderingContext; LITE.on = true;
-  const mk = (d: Uint8Array, n: number, two: boolean, unit: number) => { const t = gl.createTexture()!; r.state.activeTexture(gl.TEXTURE0 + unit); r.state.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage3D(gl.TEXTURE_3D, 0, two ? gl.RG8 : gl.R8, n, n, n, 0, two ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, d);
-    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, p, gl.LINEAR); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.REPEAT); };
-  mk(noiseCube(), N, false, 15); mk(vorCube(), VN, true, 14); r.state.activeTexture(gl.TEXTURE0);
+  const keep: [number, WebGLTexture][] = [];
+  const mk = (d: Uint8Array, n: number, two: boolean, unit: number) => { const t = gl.createTexture()!; keep.push([unit, t]); r.state.activeTexture(gl.TEXTURE0 + unit); r.state.bindTexture(gl.TEXTURE_3D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage3D(gl.TEXTURE_3D, 0, two ? gl.RG8 : gl.R8, n, n, n, 0, two ? gl.RG : gl.RED, gl.UNSIGNED_BYTE, d);
+    gl.generateMipmap(gl.TEXTURE_3D); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);   // 축소본: 먼 표면에서 그림을 듬성듬성 읽어 메모리가 막히던 것과 자글거림을 줄임
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.REPEAT); };
+  mk(noiseCube(), N, false, 15); mk(vorCube(), VN, true, 14); bindLite = () => { for (const [u, t] of keep) { r.state.activeTexture(gl.TEXTURE0 + u); r.state.bindTexture(gl.TEXTURE_3D, t); } r.state.activeTexture(gl.TEXTURE0); }; bindLite();
   const src = gl.shaderSource.bind(gl), use = gl.useProgram.bind(gl), seen = new WeakSet<WebGLProgram>(); gl.shaderSource = (s, t) => src(s, liteSource(t));
   gl.useProgram = p => { use(p); if (!p || seen.has(p)) return; seen.add(p); for (const [n, u] of [['tN3', 15], ['tVor', 14]] as const) { const l = gl.getUniformLocation(p, n); if (l) gl.uniform1i(l, u); } };
 }
