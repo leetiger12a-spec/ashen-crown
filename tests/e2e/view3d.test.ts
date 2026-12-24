@@ -3,7 +3,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
-import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
+import { startServer, stopServer, launch, open, saveOf, URL } from './helpers.ts';
 
 let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
@@ -44,4 +44,9 @@ test('189 그래픽 장치가 끊기면 저장하고 가벼운 화질로 스스�
   await page.evaluate(() => { (window as any).old = 1; const g = (window as any).__game; g.S.P.gold = 4321; g.scene.r.getContext().getExtension('WEBGL_lose_context').loseContext(); });
   await page.waitForFunction(() => !(window as any).old && (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
   const r = await page.evaluate(() => { const g = (window as any).__game; return { q: g.scene.q, gold: g.S.P.gold, lost: g.scene.r.getContext().isContextLost(), slim: g.scene.slim.on }; }); assert.equal(r.q, 3); assert.ok(r.gold >= 4321); assert.equal(r.lost, false); assert.equal(r.slim, true); assert.deepEqual(errs, []);
+});
+test('190 불러오는 중에 그래픽 장치가 끊겨도 스스로 다시 엶', async () => {
+  const ctx = await b.newContext({ viewport: { width: 640, height: 400 } }); await ctx.addInitScript(([k, v]) => { localStorage.setItem(k, v); if (sessionStorage.getItem('once')) return; sessionStorage.setItem('once', '1'); const g = HTMLCanvasElement.prototype.getContext as any; (HTMLCanvasElement.prototype as any).getContext = function (t: string, o: any) { const c = g.call(this, t, o); if (t === 'webgl2' && o?.stencil && !(window as any).cut) { (window as any).cut = 1; setTimeout(() => c.getExtension('WEBGL_lose_context').loseContext(), 1500); } return c; }; }, ['ashen-crown-iso-v1', JSON.stringify(saveOf({ lv: 3 }))] as const);
+  const page = await ctx.newPage(); await page.goto(URL + '?3d'); await page.waitForFunction(() => !(window as any).cut && (window as any).__game && !document.getElementById('loading'), null, { timeout: 150000 });
+  const r = await page.evaluate(() => { const s = (window as any).__game.scene; return { d3: !!s.r, q: s.q, lost: s.lost }; }); if (r.d3) { assert.equal(r.lost, false); assert.equal(r.q, 3); }
 });
