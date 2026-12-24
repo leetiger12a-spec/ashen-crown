@@ -10,6 +10,7 @@ import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
+import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
@@ -105,6 +106,16 @@ function engLine() {   // 24 직업 각인
   if (P.wep.c) return `<p class="st" style="color:#ffd27a">${n}: ${d}</p><p class="st">${n} II <small>${ENGRAVE2_N[P.cls]} · Lv ${ENGRAVE2.lv}·+${ENGRAVE2.minE} 이상 · ${ENGRAVE2.gold.toLocaleString()} 골드 + 축복 무기 주문서 ${ENGRAVE2.bsw}장</small> <button data-a="engr2">2단계</button></p>`;
   return P.wep.c ? '' : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
 }
+const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' ? '' : 'on'}">가방</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">영혼석 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
+function soulPanel() {   // 178 영혼석
+  const s = P.soul, sh = P.inv.sshard || 0;
+  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<p class="st">셋 가운데 하나만 무기에 깃들고, 무기를 바꿔도 따라간다. 실패해도 단계는 그대로.<br>영혼석 조각 <b style="color:#c8a8ff">${sh}</b>개 · ${P.gold.toLocaleString()} 골드</p>
+    <div class="souls">${SOUL_KS.map(k => { const l = s.lv[k], K = SOUL[k], on = s.on === k, max = l >= SOUL.max, need = !max && (sh < SOUL.cost[l] || P.gold < SOUL.gold[l] || P.lv < SOUL.lv);
+      return `<div class="soul${on ? ' on' : ''}${l ? '' : ' raw'}" style="--sc:${K.css}"><i style="background-image:url(${iconUrl(`soul${k}${soulStage(l)}`)})"></i><div><b>${K.n}</b> <small>${l ? `${l}단계` : '빚기 전'}${on ? ' · 무기에 깃듦' : ''}</small><u>${Array.from({ length: SOUL.max }, (_, i) => `<s class="${i < l ? 'on' : ''}"></s>`).join('')}</u>
+      <p>${l ? soulText(k, l) : K.what}${max ? '' : `<br><small>${l ? '다음' : '1단계'}: ${soulText(k, l + 1)}</small>`}</p>${max ? '<p><small>다 자란 영혼석</small></p>' : `<p><small>조각 ${sh}/${SOUL.cost[l]} · ${SOUL.gold[l].toLocaleString()} 골드 · 성공 ${Math.round(soulP(l, s.f[k]) * 100)}%${P.lv < SOUL.lv ? ` · Lv ${SOUL.lv}부터` : ''}</small></p>`}
+      <span>${max ? '' : `<button data-a="soulg" data-v="${k}" ${need ? 'disabled' : 'class="hl"'}>${l ? '키우기' : '빚기'}</button>`}<button data-a="souls" data-v="${k}" ${l ? '' : 'disabled'}>${on ? '거두기' : '깃들이기'}</button></span></div></div>`; }).join('')}</div>
+    <p class="st"><small>조각 얻는 곳: 지하던전 열쇠지기·층 보스·숨은 상자, 유물 바꾸기, 지역 보스(보스마다 하루 한 번)</small></p>`;
+}
 function setLine() {
   const n = S.setCount(), fx = (b: { atk?: number; def?: number; hp?: number }) => [b.atk && `공격 +${b.atk}`, b.def && `방어 +${b.def}`, b.hp && `체력 +${b.hp}`].filter(Boolean).join(' ');
   const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
@@ -114,6 +125,7 @@ function setLine() {
 const helpTabs = () => `<div class="tabs">${[['', '기본'], ['cont', '콘텐츠'], ['zone', '지역']].map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const HELP_CONT: [number, string, string][] = [
   [5, '동료', '스킬 창 → 동료. 골드로 강화, Lv 100부터 2단계 성장'],
+  [20, '영혼석', '가방 창 → 영혼석 탭. 지하던전과 보스의 조각으로 키워 무기에 깃들임'],
   [15, '변신', '상점의 변신 주문서 → 스킬 창에서 모습 고르기(30분)'],
   [15, '잿불 첨탑 · 잿불 균열', '미션 메뉴 → 도전 탭'],
   [20, '마법인형', '스킬 창 → 동료 아래. 하나만 데리고 다님'],
@@ -265,10 +277,11 @@ function renderPanel() {
     <li><b>설정</b> 오른쪽 위 톱니 메뉴: 음량 · 자동 물약 기준 · 물약 소진 시 귀환 · 캐릭터 선택(슬롯 3개)</li>
     <li><b>PC 단축키</b> 1·2 물약 · 3~6 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션</li></ul>
     <button class="go" data-a="close">모험 시작</button>`;
-  if (pmode === 'inv') {
+  if (pmode === 'inv' && tab === 'soul') h = soulPanel();
+  else if (pmode === 'inv') {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
-    h = `<div class="ph"><h2>가방</h2>${X}</div>
+    h = `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button></div>
       ${setLine()}<h3>보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length} — 칸을 누르면 설명과 단추가 나옵니다</small></h3>
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
@@ -331,7 +344,7 @@ function renderPanel() {
       <li><div><b>${P.lv < DEPTH.lv ? `Lv ${DEPTH.lv}부터` : D.at >= 0 ? `지하 ${Math.floor(D.at / 10) + 1}층 횃대에서 이어 가기` : '1층 입구부터'}</b><small>강 남쪽 돌바닥의 지하 계단으로 걸어 들어갈 수도 있다</small></div>
       <button data-a="depth" class="${P.lv >= DEPTH.lv && !busy && dn < 0 ? 'hl' : ''}" ${P.lv < DEPTH.lv || busy || dn >= 0 ? 'disabled' : ''}>${dn >= 0 ? '탐험 중' : '입장'}</button></li></ul></div><div>
       <h3>유물 바꾸기 · 영혼석 조각 ${sh}개</h3>
-      <p>층마다 몬스터가 흘리는 유물을 모아 바꾼다. 영혼석 조각은 다음 판에 열리는 영혼석의 재료다.</p>
+      <p>층마다 몬스터가 흘리는 유물을 모아 바꾼다. 영혼석 조각은 가방 창의 영혼석 탭에서 쓴다.</p>
       <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ${s.n}개</b><small>${s.c.map(([id, n]) => `${IT[id].n} ${P.inv[id] || 0}/${n}`).join(' · ')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
@@ -500,6 +513,7 @@ function act(a: string, v?: string) {
   else if (a === 'eq') { S.equip(+v!); bagSel = ''; } else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
+  else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');

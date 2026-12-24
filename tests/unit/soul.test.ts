@@ -1,0 +1,10 @@
+// 178 영혼석: 표·성공률·저장본 바로잡기·그림 짝·모양
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs';
+import { SOUL, SOUL_KS, soulP, soulStage, soulText, fixSoul, newSoul } from '../../src/data/soul.ts';
+import { soulGeos, chipGeo } from '../../src/render3d/soul3d.ts';
+test('단계 표는 10칸이고 값이 뒤로 갈수록 비싸고 어려움', () => { for (const a of [SOUL.cost, SOUL.gold, SOUL.p]) assert.equal(a.length, SOUL.max); for (let i = 1; i < SOUL.max; i++) { assert.ok(SOUL.cost[i] > SOUL.cost[i - 1] && SOUL.gold[i] > SOUL.gold[i - 1] && SOUL.p[i] <= SOUL.p[i - 1]); } });
+test('실패할수록 성공률이 오르고 1을 넘지 않음, 다 자라면 0', () => { assert.ok(soulP(9, 2) > soulP(9, 1)); assert.equal(soulP(9, 9), 1); assert.equal(soulP(10, 5), 0); });
+test('세기: 다 자란 치명·공격 속도 돌의 평타 이득이 10% 안쪽이고 서로 비슷함', () => { const d = (c: number, m: number) => 1 + c * (m - 1), r = d(.1 + 10 * SOUL.r.cr, 1.6 + 10 * SOUL.r.dmg) / d(.1, 1.6), g = 1 + 10 * SOUL.g.as; assert.ok(r > 1.07 && r <= 1.101, `${r}`); assert.ok(Math.abs(r - g) < .02); });
+test('저장본: 옛 저장본·깨진 값도 읽음', () => { assert.deepEqual(fixSoul(undefined), newSoul()); const s = fixSoul({ on: 'r', lv: { r: 0, b: 99, g: 2.7 } as any, f: { b: -3 } as any }); assert.equal(s.on, ''); assert.deepEqual(s.lv, { r: 0, b: 10, g: 2 }); assert.equal(s.f.b, 0); assert.equal(fixSoul({ on: 'g', lv: { r: 0, b: 0, g: 3 } }).on, 'g'); });
+test('그림 짝과 모양: 아이콘 9장, 면 수·숫자·크기', () => { for (const k of SOUL_KS) { assert.ok(soulText(k, 1) !== soulText(k, 2)); for (const n of [1, 2, 3]) for (const d of ['icons', 'loot']) assert.ok(existsSync(`src/assets/${d}/soul${k}${n}.webp`), k + n); } assert.deepEqual([1, 3, 4, 7, 8, 10].map(soulStage), [1, 1, 2, 2, 3, 3]);
+  for (const g of [...Object.values(soulGeos()), ...SOUL_KS.map(chipGeo)]) { const n = g.index!.count / 3; assert.ok(n > 60 && n < 9000, `${n}`); assert.ok(Array.from(g.attributes.position.array).every(Number.isFinite)); g.computeBoundingBox(); const b = g.boundingBox!; assert.ok(b.max.y - b.min.y < .56); } });

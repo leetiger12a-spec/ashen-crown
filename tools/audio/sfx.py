@@ -186,6 +186,10 @@ snd('gushin0', [L(O('WATRBubl_WaterBubbles_LOOP_01'), 0, .5, a=1, d=.95, fi=.1, 
 snd('gush0', [L(E('cannon_02'), -1, .6), L(fr(5), 0, .6, .02), L(fr(4), -3, .5, .1), L(W('splash_11'), -6, .5, .05), rf(3, .8, -8, .5)], lv=-12.5, mx=2)
 snd('bladesin0', [L(GO(1), 0, .55, d=.9, fi=.05, fo=.3), L(P('drawKnife3'), -5, .55, .25)], lv=-16, mx=1)
 snd('blades0', [L(P('drawKnife3'), 0, .8), L(P('knifeSlice2'), -1, .7, .02), L(O('WEAPSwrd_SwordClash_OS_01'), -4, .75, .03), L(I('impactMining_003'), -4, .7)], lv=-13, mx=1.1)
+# 영혼석(178): 자람(유리 울림이 겹쳐 오름)·흩어짐·깃듦
+snd('soulup0', [L(PC('BellTree_Stroke1_v1_Sum'), 0, 1, d=1.7, fo=.7), L(gs(1), -8, .8), rf(3, 1.3, -10, .05)], lv=-15, mx=1.9)
+snd('soulfail0', [gb(4, 1.05, 0), L(ph(2), -5, .7), L(ss(2), -8, .6, .1)], lv=-15, mx=1.4)
+snd('soulset0', [L(P('drawKnife3'), -5, .9), L(PC('BellTree_Stroke3_v1_Sum'), -4, 1.3, .1, d=.9, fo=.5)], lv=-16.5, mx=1.2)
 
 if __name__ == '__main__':
     w = [x for x in R.items() if x[0].startswith(ONLY)]

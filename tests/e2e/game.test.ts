@@ -2335,6 +2335,19 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('178 영혼석: 빚고 키우고 깃들이면 치명·공격 속도·마나 회복이 오르고, 실패해도 단계가 남는다(보스 조각 포함)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 9e6, inv: { sshard: 400, red: 5 } } as any)); await page.keyboard.press('i'); await page.click('[data-a=tab][data-v=soul]');
+  await page.click('[data-a=soulg][data-v=g]'); assert.equal(await page.locator('.soul.on').count(), 1);
+  const r = await page.evaluate(() => { const { S } = (window as any).__game, P = S.P, R = Math.random, o: any = {}; o.made = [P.soul.on, P.soul.lv.g, P.inv.sshard]; P.soul.on = ''; const a0 = S.spd().as; P.soul.on = 'g'; P.soul.lv.g = 10; o.as = +(S.spd().as / a0).toFixed(3);
+    const w = P.wep; P.wep = null; o.bare = S.soulLv('g'); P.wep = w; P.soul.lv.r = 9; P.soul.f.r = 0; (window as any).__r = R; Math.random = () => .99; return o; });
+  assert.deepEqual(r, { made: ['g', 1, 395], as: 1.1, bare: 0 });
+  await page.evaluate(() => (window as any).__game.show('inv')); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=tab][data-v=soul]')?.click()); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=soulg][data-v=r]')!.click());
+  const f = await page.evaluate(() => { const P = (window as any).__game.S.P; return [P.soul.lv.r, P.soul.f.r, P.inv.sshard]; }); assert.deepEqual(f, [9, 1, 395 - 82]);
+  await page.evaluate(() => { Math.random = () => .35; document.querySelector<HTMLElement>('[data-a=soulg][data-v=r]')!.click(); }); assert.equal(await page.evaluate(() => (window as any).__game.S.P.soul.lv.r), 10);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=souls][data-v=r]')!.click()); assert.equal(await page.evaluate(() => (window as any).__game.S.P.soul.on), 'r');
+  const m = await page.evaluate(() => { Math.random = (window as any).__r; const { S } = (window as any).__game, P = S.P; S.save(); P.soul.lv.r = 0; S.load(); const kept = [P.soul.on, P.soul.lv.r]; const m = S.mons.find((o: any) => o.key === 'wyrm'); P.lv = 200; const n = () => S.loots.filter((l: any) => l.id === 'sshard').length; const go = () => { S.loots.length = 0; Object.assign(m, { dead: false, hp: 1, x: P.x + .6, y: P.y }); P.tgt = m; P.cd = 0; P.zone = 1; for (let i = 0; i < 80 && !m.dead; i++) { m.x = P.x + .6; m.y = P.y; P.tgt = m; S.update(.05); } return [m.dead, P.soul.bs.length]; }; return { kept, a: go(), b: go() }; });
+  assert.deepEqual(m, { kept: ['r', 10], a: [true, 1], b: [true, 1] }); assert.deepEqual(errs, []); await page.close();
+});
 test('176·177 지하던전 4~7층: 층 보스가 예고 뒤 공격하고 부하를 부름 → 처치하면 유물·조각·첫 보상(도감에는 안 셈), 부푼 버섯·고드름·용암 틈·왕의 문장은 다가가면 터졌다가 다시 자람', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60 }));
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
