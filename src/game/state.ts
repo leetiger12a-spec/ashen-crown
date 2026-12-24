@@ -517,7 +517,7 @@ let anchor: { x: number; y: number } | null = null;
 const fearK = new Map<string, { lv: number; t: number }>();
 function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
 const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t; };
-const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + 4 && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
+const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
@@ -525,7 +525,8 @@ function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
   for (const m of cand.slice(0, 6)) {
     if (dist(P, m) / 1.42 >= bn) break;   // 대각선 한 칸 ≤ 1.42: 이보다 가까운 길은 더 없음
     const p = findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(m.x), Math.floor(m.y));
-    if (!p || p.length > maxSteps) { skipMon.set(m.id, clock + 8); continue; }
+    if (!p) { skipMon.set(m.id, clock + 8); continue; }
+    if (p.length > maxSteps) continue;   // 183 돌아가야 닿는 가까운 적까지 빼 버려 방 끝으로 걸어가던 문제: 넓게 찾을 때 다시 고름
     if (p.length < bn) { bn = p.length; best = m; }
   }
   return best;
@@ -644,7 +645,8 @@ function autoHunt(dt: number) {
     if (lootT.t > 3 || (!P.path.length && !setPath(bl.x, bl.y))) skipLoot.add(bl.uid);
     return;
   }
-  if (P.path.length) return;
+  // 183 걸어가는 길에 따라붙은 적은 지나치지 않고 싸움
+  if (P.path.length) { const c = want ? null : nearestMon(2.6, m => m.st === 'chase' && huntable(m)); if (c) { P.path = []; clickMon(c); } return; }
   const pz = plan?.k === 'zone' ? plan.z : 0;
   const bm = reachMon(monsIn(11, m => (want ? wantF(m) : huntable(m) && (!pz || zoneOf(m.x, m.y) === pz))), want ? Infinity : 18);   // 퀘스트 대상이 아니면 레벨 +4 이하만
   if (bm) { idleN = 0; clickMon(bm); return; }
@@ -700,7 +702,7 @@ function upPlayer(dt: number) {
     // 원거리 직업 자동 사냥: 붙은 적에게서 한 걸음 물러남
     if (P.auto && cls().range && P.kiteCd <= 0 && m && !m.dead && dist(P, m) < 1.3 && m.st === 'chase') {
       P.kiteCd = 2.6; const dx = P.x - m.x, dy = P.y - m.y, l = Math.hypot(dx, dy) || 1;
-      for (const a of m.d.boss ? [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.3, -2.3] : [0, .6, -.6, 1.2, -1.2]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (m.d.boss && Math.hypot(tx - m.sx, ty - m.sy) > 7.5) continue; /* 182 보스를 제 구역 밖으로 끌어내면 돌아가 피를 다 채움 */ if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && !nearPortal(tx, ty) && setPath(tx, ty)) { P.kite = .8; break; } }
+      for (const a of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.3, -2.3]) { const c = Math.cos(a), sn = Math.sin(a), vx = (dx * c - dy * sn) / l, vy = (dx * sn + dy * c) / l, tx = P.x + vx * 3, ty = P.y + vy * 3; if (Math.hypot(tx - m.sx, ty - m.sy) > (m.d.boss ? 7.5 : 9)) continue; /* 182·183 제 구역 밖으로 끌어내면 돌아가 피를 다 채움 */ if (!solidAt(tx, ty) && zoneOf(tx, ty) > 0 && !nearPortal(tx, ty) && setPath(tx, ty)) { P.kite = .8; break; } }
     }
     if (m && !m.dead && P.kite <= 0) {
       const r = reach(m);
