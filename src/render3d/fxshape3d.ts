@@ -49,13 +49,15 @@ void main() { float hd = 1. - pow(1. - clamp(vK * 2.6, 0., 1.), 2.), bh = hd - v
   vec3 col = mix(vC.rgb, vec3(1.), clamp(edge * .75 + pow(v, 12.) * .35 + smoothstep(.12, .0, bh) * .35, 0., 1.)); float op = .4; a *= vC.a; ${OUT}`;
 
 /** 빛기둥. b: (0, 0, 높이, 수명) */
-const PIL_V = `void main() { ${LIVE} vU = uv; float gw = smoothstep(0., .25, k), fl = 1. + .55 * pow(1. - uv.y, 4.); vec3 p = iA.xyz + vec3(position.x * iD.x * fl, uv.y * iB.z * gw, position.z * iD.x * fl); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+const PIL_V = `void main() { ${LIVE} vU = uv; float gw = smoothstep(0., .25, k), fl = 1. + .55 * pow(1. - uv.y, 4.); vec3 p = iA.xyz + vec3(position.x * iD.x * fl, uv.y * iB.z * gw, position.z * iD.x * fl); vI = abs(dot(normalize(position.xz), normalize((cameraPosition - p).xz))); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const PIL_F = `
-void main() { float A = vU.x * 6.2832; vec2 c = vec2(cos(A), sin(A)); float s1 = n2(vec2(n2(c * 4. + vS) * 14., vU.y * 1.6 - vT * 2.6)), s2 = n2(vec2(n2(c * 9. + vS + 5.) * 22., vU.y * 3. - vT * 4.2)), y = 1. - vU.y; float a = pow(y, 1.25) * (.10 + .85 * pow(s1, 2.2) + .55 * pow(s2, 4.)) * smoothstep(0., .14, vK) * smoothstep(1., .45, vK); vec3 col = mix(vC.rgb, vec3(1.), .45 * pow(s2, 3.) + .3 * pow(y, 6.)); float op = 0.; a *= vC.a; ${OUT}`;
+void main() { float A = vU.x * 6.2832; vec2 c = vec2(cos(A), sin(A)); float s1 = n2(vec2(n2(c * 4. + vS) * 14., vU.y * 1.6 - vT * 2.6)), s2 = n2(vec2(n2(c * 9. + vS + 5.) * 22., vU.y * 3. - vT * 4.2)), y = 1. - vU.y; float a = pow(y, 1.25) * (.10 + .85 * pow(s1, 2.2) + .55 * pow(s2, 4.)) * smoothstep(0., .14, vK) * smoothstep(1., .45, vK); a *= smoothstep(.02, .75, vI) * 1.3;   // 옆 테두리를 풀어 유리관처럼 보이지 않게
+  vec3 col = mix(vC.rgb, vec3(1.), .45 * pow(s2, 3.) + .3 * pow(y, 6.)); float op = 0.; a *= vC.a; ${OUT}`;
 
 /** 화면을 보는 조각. b: (속도, 수명) d: (크기, 0 불꽃·1 연기·2 섬광·3 불티, 씨앗, 중력) */
 const PUF_V = `void main() { ${LIVE} vU = position.xy; float dg = (1. - exp(-t * 2.6)) / 2.6; vec3 v = iB.xyz; vec4 mv; vec3 G = vec3(0., -.5 * iD.w * t * t, 0.);
-  if (iD.y > 2.5) { float dt = min(t, .055); vec3 p1 = iA.xyz + v * t + G, p0 = iA.xyz + v * (t - dt) + vec3(0., -.5 * iD.w * (t - dt) * (t - dt), 0.); p1.y = max(p1.y, .03); p0.y = max(p0.y, .03); vec4 a = viewMatrix * vec4(p0, 1.), b = viewMatrix * vec4(p1, 1.); vec2 d = b.xy - a.xy; float L = length(d); d = L > 1e-4 ? d / L : vec2(0., 1.); mv = mix(a, b, position.y * .5 + .5); mv.xy += vec2(-d.y, d.x) * position.x * iD.x * (1. - .6 * k) + d * position.y * iD.x; }
+  if (iD.y > 3.5) { vec4 a = viewMatrix * vec4(iA.xyz, 1.), b = viewMatrix * vec4(iA.xyz + v, 1.); vec2 d = normalize(b.xy - a.xy + 1e-5); mv = mix(a, b, position.y * .5 + .5); mv.xy += vec2(-d.y, d.x) * position.x * iD.x + d * position.y * iD.x * .12; }   // 번개 토막: 제자리
+  else if (iD.y > 2.5) { float dt = min(t, .055); vec3 p1 = iA.xyz + v * t + G, p0 = iA.xyz + v * (t - dt) + vec3(0., -.5 * iD.w * (t - dt) * (t - dt), 0.); p1.y = max(p1.y, .03); p0.y = max(p0.y, .03); vec4 a = viewMatrix * vec4(p0, 1.), b = viewMatrix * vec4(p1, 1.); vec2 d = b.xy - a.xy; float L = length(d); d = L > 1e-4 ? d / L : vec2(0., 1.); mv = mix(a, b, position.y * .5 + .5); mv.xy += vec2(-d.y, d.x) * position.x * iD.x * (1. - .6 * k) + d * position.y * iD.x; }
   else { vec3 p = iA.xyz + v * dg + G; p.y = max(p.y, .05); float s = iD.y > 1.5 ? iD.x * (.55 + .7 * k) : iD.x * (.45 + (iD.y > .5 ? 1.5 : .95) * (1. - exp(-k * 3.))); float an = iD.z * 6.28 + (iD.y > 1.5 ? 0. : k * (iD.z - .5) * 2.); mv = viewMatrix * vec4(p, 1.); mv.xy += mat2(cos(an), sin(an), -sin(an), cos(an)) * position.xy * s; mv.z += s * .35; }
   gl_Position = projectionMatrix * mv; }`;
 const PUF_F = `
@@ -63,6 +65,7 @@ void main() { float r = length(vU), a = 0., op = 0.; vec3 col = vC.rgb;
   if (vI < .5) { vec2 q = vU * 1.7 + vS * 40.; float w = n2(q * 1.3 + vK * 2.), n = f2(q + vec2(w, -vK * 1.8 - w)) * .7 + n2(q * 7. - vK * 3.) * .3, m = smoothstep(1., .0, r + (n - .5) * .9), ht = m * 1.25 - vK * .95 + (n - .5) * 1.1; a = m * smoothstep(0., .5, m) * smoothstep(1., .55, vK) * (.35 + .65 * smoothstep(-.2, .4, ht)); vec3 hot = mix(vC.rgb * vec3(.30, .12, .06), vC.rgb * .95, smoothstep(.0, .55, ht)); hot = mix(hot, vec3(1.05, .62, .20), smoothstep(.5, 1.05, ht)); col = mix(vec3(.05, .04, .035), hot, smoothstep(-.35, .25, ht)); op = mix(.95, .62, smoothstep(0., .8, ht)); }
   else if (vI < 1.5) { vec2 q = vU * 1.8 + vS * 40.; float w = n2(q + vK), n = f2(q * 1.4 + w * 1.6 + vK * .7) * .7 + n2(q * 6. + w * 3.) * .3, m = smoothstep(.95, .1, r + (n - .5) * 1.5); a = m * (.35 + 1.1 * smoothstep(.3, .7, n)) * smoothstep(0., .12, vK) * pow(1. - vK, 1.2) * .8; col = vC.rgb * (.45 + .5 * smoothstep(-.8, .9, vU.y + (n - .5)) + .5 * n); op = 1.; }
   else if (vI < 2.5) { float g = pow(max(0., 1. - r), 3.), an = atan(vU.y, vU.x), ry = pow(abs(cos(an * 2.)), 60.) + .6 * pow(abs(cos(an * 2. + 1.3 + vS)), 90.) + .4 * pow(abs(cos(an * 3. + vS * 9.)), 60.); a = (g * 1.5 + ry * pow(max(0., 1. - r), 1.6) * .9) * pow(1. - vK, 1.5); col = mix(vC.rgb, vec3(1.), clamp(g * 1.6, 0., 1.)); }
+  else if (vI > 3.5) { float cr = pow(1. - abs(vU.x), 9.), fk = step(.32, fract(vK * 3.3 + vS * .2)); a = (cr * 1.6 + pow(1. - abs(vU.x), 2.5) * .42) * (1. - vK * vK) * mix(.35, 1., fk); col = mix(vC.rgb, vec3(1.), clamp(cr * 1.5, 0., 1.)); }
   else { a = (1. - vU.x * vU.x) * smoothstep(-1., .7, vU.y) * smoothstep(1., .85, vU.y) * (1. - vK * vK); col = mix(vC.rgb, vec3(1.), .55 * smoothstep(.2, .9, vU.y) * (1. - vK)); a *= 1.4; }
   a *= vC.a; ${OUT}`;
 
@@ -95,6 +98,8 @@ export class Shapes {
   }
   /** 정한 속도로 하나 */
   shoot(kind: 'spark' | 'hot' | 'fire' | 'smoke', p: number[], v: number[], life: number, c: number, size: number, g = 0, wait = 0, a = 1) { const s = kind === 'hot'; (s ? this.shd : this.puf).put([p[0], p[1], p[2], this.t + wait], [v[0], v[1], v[2], life], this.col(c), a, [size, { spark: 3, hot: 2, fire: 0, smoke: 1 }[kind], Math.random(), g]); }
+  /** 번개 한 토막(가만히 있다 깜빡이며 사라짐): p 에서 q 까지 */
+  bolt(p: number[], q: number[], life: number, c: number, size: number, wait = 0, a = 1) { this.puf.put([p[0], p[1], p[2], this.t + wait], [q[0] - p[0], q[1] - p[1], q[2] - p[2], life], this.col(c), a, [size, 4, 0, 0]); }
   update(dt: number) { this.t += dt; for (const p of [this.disc, this.arcs, this.pil, this.puf, this.shd]) p.tick(this.t); }
   live() { return [this.disc, this.arcs, this.pil, this.puf, this.shd].reduce((n, p) => n + p.live(this.t), 0); }
 }

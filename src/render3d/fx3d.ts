@@ -2,6 +2,7 @@
 // 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
 import * as THREE from 'three';
 import { Shapes } from './fxshape3d.ts';
+import { AURA } from './bossfx3d.ts';
 import type { Fx, Proj } from '../game/state';
 
 export const PX = 1 / 32;   // 2D 화면 1픽셀 ≈ 3D 1/32 m(2D 기사 키 약 60px ≈ 1.86m)
@@ -67,7 +68,7 @@ export class Fx3D {
     const r = this.rings.find(q => !q.m.visible) ?? this.rings.reduce((p, q) => (q.t / q.max > p.t / p.max ? q : p));
     (r.m.material as THREE.MeshBasicMaterial).color.setHex(c); r.m.position.set(x, h, y); r.m.visible = true; Object.assign(r, { t: 0, max, s0, s1, a });
   }
-  private after(sec: number, f: () => void) { this.later.push({ t: sec, f }); }
+  after(sec: number, f: () => void) { this.later.push({ t: sec, f }); }
   /** 부활 빛기둥: 금빛 고리 + 위로 오르는 빛 알갱이 */
   rise(x: number, y: number) {
     this.sh.pillar(x, y, 0xffd880, .75, 4, 1.4); this.sh.disk('rune', x, y, 0xffe08a, 0, 1.7, 1.4, .9); this.ring(x, y, 0xffe08a, .2, 1.6, .8, .9);
@@ -91,7 +92,7 @@ export class Fx3D {
         S.spray('flash', x, 1.05, y, 1, c, { life: cr ? .26 : .18, size: cr ? 1.1 : f.big ? .75 : .5 }); S.spray('spark', x, 1.05, y, cr ? 18 : f.big ? 11 : 6, c, { v: 4.6, up: 2.6, g: 9, life: .38, size: .022 });
         if (f.big) S.arc(x - Math.cos(yaw) * .5, 1.05, y - Math.sin(yaw) * .5, .85, yaw, (Math.random() - .5) * 2.2, 1.5 * (Math.random() < .5 ? -1 : 1), .2, c, cr ? .9 : .55, .22); if (cr) S.disk('shock', x, y, c, .1, 1.1, .3, .8); break; }
       case 'boom': this.blast(x, y, 1.5, 0xff7a2a); this.shake = Math.max(this.shake, 4); break;
-      case 'die': S.spray('smoke', x, .5, y, 7, hex(f.c), { v: 1.7, up: 1, life: 1.2, size: .5, sp: .45, a: .85 }); this.emit(x, y, .7, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .2, spread: 20, spark: true }); break;
+      case 'die': if (f.mk && AURA[f.mk]) break;   /* 보스는 bossfx3d 가 맡음 */ S.spray('smoke', x, .5, y, 7, hex(f.c), { v: 1.7, up: 1, life: 1.2, size: .5, sp: .45, a: .85 }); this.emit(x, y, .7, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .2, spread: 20, spark: true }); break;
       case 'lvl': if (f.c) {   // 75 강화 스킬(방패 막기·함성·수호): 발밑 마법진 + 스킬 빛깔 기둥
           const c = hex(f.c); S.disk('rune', x, y, c, 0, 1.7, 1.1, 1); S.pillar(x, y, c, .75, 3, 1); S.disk('shock', x, y, c, .2, 2.2, .5, .8); S.spray('spark', x, .3, y, 14, c, { v: .9, up: 3.4, g: 1.5, life: .9, size: .02, sp: .7 }); break;
         } S.disk('rune', x, y, 0x5fffc8, 0, 2.2, 1.6, 1); S.pillar(x, y, 0x5fffc8, .9, 4.6, 1.5); S.pillar(x, y, 0xfff2c4, .5, 5.4, 1.3, .8, .1); S.disk('shock', x, y, 0xbfffe8, .2, 3, .7, 1); S.spray('spark', x, .2, y, 40, 0xbfffe8, { v: 1.4, up: 5, g: 2, life: 1.3, size: .024, sp: .9, wait: .35 }); break;

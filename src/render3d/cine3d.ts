@@ -7,7 +7,7 @@ export const RISE_T = 1.3;
 export function riseRate(clipLen: number) { return -Math.max(.4, Math.min(3, clipLen / RISE_T)); }
 
 /** 보스 등장 카메라: 보스가 처음 알아채고 포효할 때 한 번 */
-export const BOSS_CAM = { t: 2.8, in: .5, out: .7, pull: .55, back: .32, near: 16, gap: 25, shake: 4 } as const;
+export const BOSS_CAM = { t: 2.8, in: .5, out: .7, pull: .72, back: .32, near: 16, gap: 25, shake: 4 } as const;
 const smooth = (u: number) => { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c); };
 /** 연출 시작 뒤 t초의 세기(0~1): 들어가고·머물고·돌아옴 */
 export function bossCamK(t: number) {
@@ -15,6 +15,8 @@ export function bossCamK(t: number) {
   if (t <= 0 || t >= T) return 0;
   return t < a ? smooth(t / a) : t > T - b ? smooth((T - t) / b) : 1;
 }
+/** 물러나는 정도: 멀리 있으면 둘 다 보이게 물러나고, 가까우면(6 m 안) 오히려 다가감 */
+export const bossBack = (d: number) => BOSS_CAM.back * Math.max(-.35, Math.min(1, (d - 9) / 5));
 /** 카메라가 바라볼 곳: 주인공에서 보스 쪽으로 pull×k 만큼 */
 export function bossFocus(hx: number, hz: number, bx: number, bz: number, k: number) {
   const w = BOSS_CAM.pull * k; return { x: hx + (bx - hx) * w, z: hz + (bz - hz) * w };
