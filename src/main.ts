@@ -673,7 +673,7 @@ addEventListener('pointerdown', () => { if (touchDev && !fullTried && !(document
 const skBtn = [0, 1, 2, 3, 4, 5].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);   // 55 단축 6칸(S.bar())
 let lastQ = '', lastBuf = '';
 /** 14b 버프 표시(남은 분:초) */
-const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'], blk: ['막기', '#9fc8ff'], form: ['변신', '#e0a0ff'] };
+const BUF_N: Record<string, [string, string]> = { h1: ['가속', '#c9d6a0'], h2: ['공속', '#ff9a6a'], h2c: ['시전', '#b0a0ff'], cry: ['함성', '#ff8a6a'], msh: ['보호막', '#8ab8ff'], grd: ['수호', '#ffe08a'], blk: ['막기', '#9fc8ff'], form: ['변신', '#e0a0ff'], ctr: ['반격', '#d8e4ff'], fcs: ['집중', '#ffe08a'], ral: ['가호', '#8affc0'] };
 const slowTxt = () => P.slowT > 0 ? `<span style="color:#9fe8ff">둔화 ${Math.ceil(P.slowT)}</span>` : '';
 document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProperty('--ic', `url(${uiUrl(e.dataset.ui!)})`)); document.querySelectorAll<HTMLElement>('[data-ic]').forEach(e => e.style.setProperty('--ic', `url(${iconUrl(e.dataset.ic!)})`));
 /** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */

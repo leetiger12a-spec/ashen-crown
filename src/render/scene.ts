@@ -339,6 +339,7 @@ export class Scene {
           setTimeout(() => this.emit(p.x, p.y, 2, { n: 24, c: 0xd8ffb0, spd: 120, up: 30, life: .4, g: 120, size: .16, spark: true }), 350);
         }
         break;
+      case 'field': this.ring(p.x, p.y, f.id === 'firewall' ? 0xff7a2a : 0xffd060, f.r * .8, f.r * .9, .9, .7); break;
       case 'warn': { const c = hex(f.c); this.ring(p.x, p.y, c, f.r * .9, f.r * .9, f.t, .55); this.ring(p.x, p.y, c, .05, f.r * .9, f.t, .8); break; }
       case 'burst': this.emit(p.x, p.y, 10, { n: 26, c: BURST[f.v], spd: 110, up: 90, life: 1, g: f.v === 'puff' ? 20 : 280, size: .3 }); this.ring(p.x, p.y, BURST[f.v], .2, f.r, .5, .8); break;
       case 'crumble': this.emit(p.x, p.y, 0, { n: 24, c: 0x9a8c78, spd: 120, up: 90, life: .8, g: 300, size: .3 }); this.shake = Math.max(this.shake, 6); break;

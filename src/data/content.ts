@@ -20,23 +20,31 @@ export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leathe
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
-  kind: 'melee' | 'dash' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff' | 'blink'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
+  kind: 'melee' | 'dash' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff' | 'blink' | 'mark' | 'field'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string; /** 186 기절(초, 보스는 둔화) */ stun?: number; /** 나눠 들어가는 피해 [공격력 배수 합, 초] */ dot?: [number, number]; /** 적의 공격 약화(초) */ weak?: number; /** 받는 피해 증가(초) */ mark?: number; /** 이 체력 비율 아래면 두 배 */ exec?: number; /** 되찾는 최대 마나 비율 */ drain?: number;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
 }
 export const SK: SkillDef[] = [
   { id: 'strike', cls: 'knight', n: '강타', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 250% 일격', col: '#ffd27a', kind: 'melee', mul: 2.5 },
   { id: 'charge', cls: 'knight', n: '돌진 베기', lv: 3, mp: 12, cd: 6, desc: '5칸 안의 대상에게 뛰어들어 공격력 230% 일격', col: '#ffb070', kind: 'dash', mul: 2.3 },
   { id: 'spin', cls: 'knight', n: '회오리 베기', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 160%', col: '#9fe8ff', kind: 'aoe', mul: 1.6, r: 2.2 },
   { id: 'block', cls: 'knight', n: '방패 막기', lv: 10, mp: 20, cd: 20, desc: '8초간 받는 피해 40% 감소', col: '#9fc8ff', kind: 'buff', mul: .4, dur: 8, buf: 'blk' },   // 56: 치유의 빛 → 방패 막기(사용자 12-17, 기사는 회복 없이 물약)
+  { id: 'bash', cls: 'knight', n: '방패 후려치기', lv: 15, mp: 10, cd: 10, desc: '공격력 170% 일격 + 2초 기절(보스는 둔화)', col: '#c8d8f0', kind: 'melee', mul: 1.7, stun: 2 },
+  { id: 'rend', cls: 'knight', n: '갑옷 가르기', lv: 22, mp: 14, cd: 9, desc: '공격력 130% 일격 + 6초 동안 출혈로 150%', col: '#ff6a5a', kind: 'melee', mul: 1.3, dot: [1.5, 6] },
   { id: 'quake', cls: 'knight', n: '대지 가르기', lv: 30, mp: 24, cd: 12, desc: '주변 2.8칸 안 모든 적에게 공격력 160%', col: '#e8c080', kind: 'aoe', mul: 1.6, r: 2.8 },
+  { id: 'taunt', cls: 'knight', n: '도발의 외침', lv: 40, mp: 18, cd: 18, desc: '주변 4칸 안의 적을 끌어오고 8초간 적의 공격 20% 약화', col: '#ff9a5a', kind: 'aoe', mul: .4, r: 4, weak: 8 },
   { id: 'guard', cls: 'knight', n: '수호의 맹세', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해 15% 감소', col: '#ffe08a', kind: 'buff', mul: .15, dur: 30, buf: 'grd' },
+  { id: 'counter', cls: 'knight', n: '반격 태세', lv: 60, mp: 26, cd: 30, desc: '12초간 맞을 때마다 때린 적에게 공격력 70%로 되갚음', col: '#d8e4ff', kind: 'buff', mul: .7, dur: 12, buf: 'ctr' },
   { id: 'judge', cls: 'knight', n: '심판의 일격', lv: 70, mp: 40, cd: 20, desc: '대상에게 공격력 300% 일격', col: '#fff0b0', kind: 'melee', mul: 3 },
   { id: 'kingblade', cls: 'knight', n: '왕검 일섬', lv: 90, mp: 44, cd: 40, desc: '주변 3.2칸 안 모든 적에게 공격력 400%', col: '#ffe0a0', kind: 'aoe', mul: 4, r: 3.2 },
   { id: 'pierce', cls: 'archer', n: '관통 화살', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 240% 강한 화살', col: '#e8f0a0', kind: 'proj', mul: 2.4, pk: 'arrow' },
   { id: 'volley', cls: 'archer', n: '연발 사격', lv: 3, mp: 12, cd: 7, desc: '가까운 적 3마리에게 공격력 150% 화살', col: '#b8ff7a', kind: 'multi', mul: 1.5, cnt: 3, pk: 'arrow' },
   { id: 'rain', cls: 'archer', n: '화살비', lv: 6, mp: 16, cd: 10, desc: '대상 주변 2칸에 공격력 170% 화살비', col: '#d8ffb0', kind: 'area', mul: 1.7, r: 2.2, cast: true },
   { id: 'wind', cls: 'archer', n: '숲의 숨결', lv: 10, mp: 18, cd: 20, desc: '최대 체력의 30% 회복', col: '#7fffb0', kind: 'heal', mul: .3, cast: true },
+  { id: 'trap', cls: 'archer', n: '가시 덫', lv: 15, mp: 14, cd: 12, desc: '대상 발밑에 덫: 1.8칸에 공격력 120% + 2.5초 묶음(보스는 둔화)', col: '#a8c070', kind: 'area', mul: 1.2, r: 1.8, stun: 2.5 },
+  { id: 'venom', cls: 'archer', n: '독화살', lv: 22, mp: 12, cd: 8, desc: '공격력 120% 화살 + 8초 동안 독으로 180%', col: '#8ae04a', kind: 'proj', mul: 1.2, pk: 'arrow', dot: [1.8, 8] },
   { id: 'gust', cls: 'archer', n: '폭풍 화살', lv: 30, mp: 24, cd: 10, desc: '가까운 적 5마리에게 공격력 140% 화살', col: '#c8ffa0', kind: 'multi', mul: 1.4, cnt: 5, pk: 'arrow' },
+  { id: 'prey', cls: 'archer', n: '사냥꾼의 표식', lv: 40, mp: 16, cd: 16, desc: '대상이 10초간 받는 피해 15% 증가(보스 8%)', col: '#ff7a4a', kind: 'mark', mul: 0, mark: 10 },
   { id: 'evade', cls: 'archer', n: '바람 피하기', lv: 50, mp: 18, cd: 25, desc: '가까운 적에게서 4칸 물러나고 2초간 피해를 받지 않음', col: '#d8ffe0', kind: 'blink', mul: 0, dur: 2 },
+  { id: 'focus', cls: 'archer', n: '매의 집중', lv: 60, mp: 24, cd: 35, desc: '12초간 공격 속도 15% 증가', col: '#ffe08a', kind: 'buff', mul: .15, dur: 12, buf: 'fcs' },
   { id: 'starrain', cls: 'archer', n: '별똥 화살비', lv: 70, mp: 42, cd: 20, desc: '대상 주변 3.4칸에 공격력 240% 화살비', col: '#fff0a0', kind: 'area', mul: 2.4, r: 3.4, cast: true },
   { id: 'skyshot', cls: 'archer', n: '하늘 꿰뚫기', lv: 90, mp: 40, cd: 30, desc: '가까운 적 6마리에게 공격력 240% 화살', col: '#e0fff0', kind: 'multi', mul: 2.4, cnt: 6, pk: 'arrow' },
   { id: 'bolt', cls: 'mage', n: '마력 화살', lv: 1, mp: 6, cd: 3, desc: '대상에게 공격력 250% 마력 탄', col: '#c8a0ff', kind: 'proj', mul: 2.5, pk: 'bolt', cast: true },
@@ -44,17 +52,25 @@ export const SK: SkillDef[] = [
   { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6, cast: true },
   { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4, cast: true },
   { id: 'swift', cls: 'mage', n: '바람걸음', lv: 15, mp: 20, cd: 30, desc: '300초간 이동·공격·시전 가속(1단, 가속 물약과 겹치지 않음)', col: '#b8ffd0', kind: 'buff', mul: 0, dur: 300, buf: 'h1' },
+  { id: 'nova', cls: 'mage', n: '서리 고리', lv: 20, mp: 20, cd: 14, desc: '주변 2.8칸에 공격력 110% + 1.5초 얼림(보스는 둔화)', col: '#a0e8ff', kind: 'aoe', mul: 1.1, r: 2.8, stun: 1.5, cast: true },
+  { id: 'ember', cls: 'mage', n: '타오르는 낙인', lv: 25, mp: 14, cd: 8, desc: '공격력 110% 불꽃 + 6초 동안 화상으로 190%', col: '#ff8a3a', kind: 'proj', mul: 1.1, pk: 'fire', dot: [1.9, 6], cast: true },
   { id: 'chain', cls: 'mage', n: '번개 사슬', lv: 30, mp: 26, cd: 10, desc: '가까운 적 5마리에게 공격력 150% 번개', col: '#a8d8ff', kind: 'multi', mul: 1.5, cnt: 5, pk: 'bolt', cast: true },
   { id: 'blink', cls: 'mage', n: '순간 이동', lv: 40, mp: 18, cd: 25, desc: '가까운 적에게서 4칸 물러나고 2초간 피해를 받지 않음', col: '#bfe4ff', kind: 'blink', mul: 0, dur: 2 },
   { id: 'mshield', cls: 'mage', n: '마나 보호막', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해의 30%를 마나로 대신 받음', col: '#8ab8ff', kind: 'buff', mul: .3, dur: 30, buf: 'msh' },
+  { id: 'firewall', cls: 'mage', n: '불의 장막', lv: 60, mp: 34, cd: 18, desc: '대상 자리 2.4칸에 5초간 불길: 1초마다 공격력 45%', col: '#ff7a2a', kind: 'field', mul: .45, r: 2.4, dur: 5, cast: true },
   { id: 'storm', cls: 'mage', n: '유성우', lv: 70, mp: 44, cd: 20, desc: '대상 주변 3.4칸에 공격력 260% 유성비', col: '#ff6a2a', kind: 'area', mul: 2.6, r: 3.4, cast: true },
+  { id: 'siphon', cls: 'mage', n: '마력 흡수', lv: 80, mp: 8, cd: 16, desc: '공격력 180% 마력 탄 + 최대 마나 15% 회복', col: '#7a9aff', kind: 'proj', mul: 1.8, pk: 'bolt', drain: .15, cast: true },
   { id: 'rebirth', cls: 'mage', n: '재생의 불꽃', lv: 90, mp: 36, cd: 60, desc: '최대 체력의 60% 회복', col: '#ffb8a0', kind: 'heal', mul: .6, cast: true },
   { id: 'royal', cls: 'lord', n: '왕의 일격', lv: 1, mp: 6, cd: 4, desc: '대상에게 공격력 260% 일격', col: '#ffcf5a', kind: 'melee', mul: 2.6 },
   { id: 'cry', cls: 'lord', n: '지휘의 함성', lv: 3, mp: 12, cd: 18, desc: '10초간 공격력 25% 증가', col: '#ff6a4a', kind: 'buff', mul: .25, dur: 10 },
   { id: 'gale', cls: 'lord', n: '왕의 칼바람', lv: 6, mp: 15, cd: 9, desc: '주변 2칸 안 모든 적에게 공격력 150%', col: '#ffd9a0', kind: 'aoe', mul: 1.5, r: 2.1 },
   { id: 'banner', cls: 'lord', n: '결속의 깃발', lv: 10, mp: 20, cd: 20, desc: '최대 체력의 35% 회복', col: '#7fffb0', kind: 'heal', mul: .35 },
+  { id: 'awe', cls: 'lord', n: '왕의 위압', lv: 15, mp: 14, cd: 16, desc: '주변 3칸의 적에게 공격력 70% + 8초간 적의 공격 20% 약화', col: '#ffb040', kind: 'aoe', mul: .7, r: 3, weak: 8 },
+  { id: 'execute', cls: 'lord', n: '왕의 처단', lv: 22, mp: 14, cd: 9, desc: '공격력 180% 일격, 체력 35% 아래인 적에게는 두 배(보스 1.5배)', col: '#ff5a3a', kind: 'melee', mul: 1.8, exec: .35 },
   { id: 'march', cls: 'lord', n: '왕의 진격', lv: 30, mp: 24, cd: 12, desc: '5칸 안의 대상에게 뛰어들어 공격력 240% 일격', col: '#ffb860', kind: 'dash', mul: 2.4 },
+  { id: 'rally', cls: 'lord', n: '왕의 가호', lv: 40, mp: 26, cd: 30, desc: '10초에 걸쳐 나와 용병의 체력 40% 회복', col: '#8affc0', kind: 'buff', mul: .4, dur: 10, buf: 'ral' },
   { id: 'aegis', cls: 'lord', n: '불굴의 왕', lv: 50, mp: 30, cd: 45, desc: '30초간 받는 피해 15% 감소', col: '#ffe08a', kind: 'buff', mul: .15, dur: 30, buf: 'grd' },
+  { id: 'domain', cls: 'lord', n: '왕의 영토', lv: 60, mp: 34, cd: 20, desc: '선 자리 3칸에 6초간 칼빛: 1초마다 공격력 40%', col: '#ffd060', kind: 'field', mul: .4, r: 3, dur: 6 },
   { id: 'crown', cls: 'lord', n: '왕관의 심판', lv: 70, mp: 42, cd: 18, desc: '주변 2.8칸 안 모든 적에게 공격력 200%', col: '#ffd040', kind: 'aoe', mul: 2, r: 2.8 },
   { id: 'kingflag', cls: 'lord', n: '왕의 깃발', lv: 90, mp: 40, cd: 35, desc: '주변 3.4칸 안 모든 적에게 공격력 300%', col: '#ffc860', kind: 'aoe', mul: 3, r: 3.4 },
 ];

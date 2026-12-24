@@ -306,7 +306,7 @@ test('22 마법사 고레벨 스킬: 번개 사슬·순간 이동(무적)·마�
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
     for (let t = 0; t < 1; t += .05) S.update(.05);
-    const ids = S.mySkills().filter((s: any) => s.lv <= 70).map((s: any) => s.id);   // 37: Lv 90 스킬은 제외
+    const ids = S.mySkills().filter((s: any) => s.lv <= 70 && !['nova', 'ember', 'firewall'].includes(s.id)).map((s: any) => s.id);   // 37: Lv 90 스킬은 제외
     const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss && ['stgob', 'spark', 'stgol'].includes(m.key)).slice(0, 6);
     const m0 = mobs[0]; mobs.forEach((m: any, i: number) => { m.x = m0.x + (i % 3) * .6; m.y = m0.y + Math.floor(i / 3) * .6; m.sx = m.x; m.sy = m.y; m.hp = m.mhp; });
     P.x = m0.x + 3; P.y = m0.y; P.path = []; P.tgt = m0; P.mp = 9999;
@@ -344,7 +344,7 @@ test('22 기사·엘프·군주 고레벨 스킬: 새 스킬 3개씩 쓰이고 �
         P.x = m0.x + 1; P.y = m0.y; P.path = []; P.tgt = m0.dead ? mobs.find((m: any) => !m.dead) : m0; P.scd = {}; P.mp = 9999; P.hp = S.maxHp();
         out.push(S.useSkill(id)); for (let t = 0; t < 1.2; t += .05) { S.update(.05); P.hp = S.maxHp(); }
       }
-      return { out, own: S.mySkills().filter((s: any) => s.lv <= 70).slice(-3).map((s: any) => s.id), grd: P.bufs.grd > 0 };
+      return { out, own: S.mySkills().filter((s: any) => s.lv <= 70 && !['taunt', 'counter', 'rend', 'bash', 'trap', 'venom', 'prey', 'focus', 'awe', 'execute', 'rally', 'domain'].includes(s.id)).slice(-3).map((s: any) => s.id), grd: P.bufs.grd > 0 };
     }, ids as unknown as string[]);
     assert.deepEqual(r.own, ids, `${cls} 새 스킬`); assert.deepEqual(r.out, [true, true, true], `${cls} 모두 사용`);
     if (cls !== 'archer') assert.ok(r.grd, `${cls} 수호 버프`);
@@ -2288,7 +2288,7 @@ test('105 휴대폰 세로 화면(돌린 화면): 도움말·스킬·업적 분�
   assert.deepEqual(errs, []); await page.context().close();
 });
 
-test('v86 화면: 스킬 34개·메뉴 7개 그림이 모두 있고, 초상·가방에 지금 입은 모습이 나오며, 가방 칸에서 장착된다', async () => {
+test('v86 화면: 스킬 그림 전부·메뉴 7개 그림이 모두 있고, 초상·가방에 지금 입은 모습이 나오며, 가방 칸에서 장착된다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 }, gear: [{ id: 'tidep', e: 0, g: 3 }] }), false, '?3d');
   await page.waitForFunction(() => /data:image/.test(document.getElementById('hPor')!.style.backgroundImage), null, { timeout: 60000 });
   const r = await page.evaluate(async () => {
@@ -2341,6 +2341,15 @@ test('185 스킬 칸: 스킬을 고른 뒤에도 단축 칸이 화면에 보이�
     await page.locator('.bar6 [data-a=bar]').nth(1).click(); assert.equal(await bar(), 'bolt,rebirth,meteor,vow,chain,frost'); await page.locator('.bar6 [data-a=bar]').nth(0).click(); await page.locator('.bar6 [data-a=bar]').nth(2).click(); assert.equal(await bar(), 'meteor,rebirth,bolt,vow,chain,frost');
     await page.locator('.bar6 [data-a=bar]').nth(5).click(); await page.locator('#panel li [data-a=pick][data-v=storm]').click(); assert.equal(await bar(), 'meteor,rebirth,bolt,vow,chain,storm'); assert.ok(await page.evaluate(() => Object.values(localStorage).some(v => String(v).includes('"storm"'))));
     await page.locator('#panel li [data-a=skauto][data-v=bolt]').click(); assert.deepEqual(await page.evaluate(() => { const { S } = (window as any).__game, P = S.P; P.mp = 999; for (const s of S.mySkills()) if (s.id !== 'bolt' && !P.skOff.includes(s.id)) P.skOff.push(s.id); const m = S.mons.find((q: any) => q.d.z === 1 && !q.dead); P.x = m.x + 3; P.y = m.y; P.auto = true; for (let t = 0; t < 5; t += .05) { P.hp = S.maxHp(); S.update(.05); } const a = Object.keys(P.scd).length; P.skOff = []; for (let t = 0; t < 8; t += .05) { P.hp = S.maxHp(); P.mp = 900; S.update(.05); } return [a, Object.keys(P.scd).length > 0]; }), [0, true]); assert.deepEqual(errs, []); await page.close(); }
+});
+test('186 새 스킬 16개: 기절·출혈·독·화상·약화·표식·장판·반격·처단·흡수·가호가 규칙대로 걸리고, 보스는 기절하지 않으며, 자동 사냥이 씀', async () => {
+  const run = async (cls: string, js: string) => { const { page, errs } = await open(b, saveOf({ cls, lv: 95, inv: { red: 900, blue: 900 }, wep: { id: 'great', e: 5, g: 2 }, arm: { id: 'plate', e: 9, g: 4 } } as any)); const r = await page.evaluate(js => { const { S } = (window as any).__game, P = S.P, L = S.mons.filter((m: any) => m.d.z === 2 && !m.d.boss).slice(0, 4), a = L[0]; P.auto = false; P.x = a.sx; P.y = a.sy;
+      const set = (atk = 0) => { L.forEach((m: any, i: number) => Object.assign(m, { dead: false, d: { ...m.d, atk, spd: 0, rng: 0 }, hp: 1e7, mhp: 1e7, dot: undefined, stun: 0, weak: 0, mk: 0, slow: 0, cd: 0, st: 'chase', x: P.x + .9, y: P.y - .6 + i * .4, sx: P.x + .9, sy: P.y - .6 + i * .4 })); P.tgt = L[0]; P.scd = {}; P.bufs = {}; P.cd = 99; P.mp = S.maxMp(); P.hp = S.maxHp(); S.fields.length = 0; }, st = (n: number) => { for (let i = 0; i < n; i++) { P.cd = 99; S.update(1 / 30); } }, use = (id: string, n = 20) => { set(); const ok = S.useSkill(id); st(n); return ok; }, lost = () => L.filter((m: any) => m.hp < m.mhp).length;
+      return new Function('S', 'P', 'L', 'a', 'set', 'st', 'use', 'lost', js)(S, P, L, a, set, st, use, lost); }, js); assert.deepEqual(errs, [], cls); await page.close(); return r; };
+  const k = await run('knight', `const o = {}; o.bash = use('bash') && a.stun > 0; a.d.spd = 4; a.x += 2.5; const x0 = a.x; st(10); o.held = a.x === x0 && !S.moving(a); st(65); o.go = !(a.stun > 0) && S.moving(a); o.free = !(a.stun > 0); o.rend = use('rend'); const h = a.hp; st(200); o.bleed = a.hp < h && !a.dot; o.taunt = use('taunt') && L.every(m => m.weak > 0); set(60); S.useSkill('counter'); st(90); o.ctr = lost() > 0; const B = S.mons.find(m => m.d.boss); set(); B.dead = false; B.hp = B.mhp; B.stun = 0; P.x = B.sx + 1; P.y = B.sy; B.x = B.sx; B.y = B.sy; P.tgt = B; o.use = S.useSkill('bash'); st(20); o.boss = !(B.stun > 0) && B.hp < B.mhp; P.x = a.sx; P.y = a.sy; set(1); P.auto = true; const U = new Set(); for (let i = 0; i < 360; i++) { P.mp = S.maxMp(); S.update(1 / 30); for (const q in P.scd) if (P.scd[q] > 0) U.add(q); } o.auto = ['bash', 'rend', 'taunt', 'counter'].filter(q => U.has(q)).length >= 3; return o;`); assert.deepEqual(k, { bash: true, held: true, go: true, free: true, rend: true, bleed: true, taunt: true, ctr: true, use: true, boss: true, auto: true });
+  const e = await run('archer', `const o = {}; o.trap = use('trap') && L.filter(m => m.stun > 0).length >= 3; o.venom = use('venom') && !!a.dot; o.prey = use('prey', 2) && a.mk > 9; const s0 = S.spd().as; o.focus = use('focus', 2) && Math.abs(S.spd().as / s0 - 1.15) < .001; return o;`); assert.deepEqual(e, { trap: true, venom: true, prey: true, focus: true });
+  const m = await run('mage', `const o = {}; o.nova = use('nova', 26) && L.every(m => m.stun > 0); o.ember = use('ember') && !!a.dot; o.wall = use('firewall', 200) && lost() === 4 && !S.fields.length; set(); P.mp = 20; S.useSkill('siphon'); st(20); o.siphon = P.mp > 20 + S.maxMp() * .1; return o;`); assert.deepEqual(m, { nova: true, ember: true, wall: true, siphon: true });
+  const l = await run('lord', `const o = {}; o.awe = use('awe') && L.every(m => m.weak > 0); const hit = lo => { let s = 0; for (let i = 0; i < 12; i++) { set(); if (lo) a.hp = a.mhp * .2; const h = a.hp; S.useSkill('execute'); st(20); s += h - a.hp; } return s; }; const q = hit(true) / hit(false); o.exec = q > 1.5 && q < 2.6; set(); P.hp = S.maxHp() * .4; S.useSkill('rally'); st(310); o.rally = P.hp > S.maxHp() * .75; o.dom = use('domain', 220) && lost() === 4; return o;`); assert.deepEqual(l, { awe: true, exec: true, rally: true, dom: true });
 });
 test('184 사냥터 바로 이동: 가 본 곳만 골드를 내고 즉시 가서 싸움, 추천이 맨 위, 던전·묘지 안에서 걸어가기를 눌러도 나감, 골드가 모자라거나 도전 중이면 안 됨', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 }, zs: [12] } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=hunt]');

@@ -123,6 +123,8 @@ export const ENGRAVE2_N: Record<string, string> = { knight: '18% 확률로 받�
 export const ENGRAVE_N: Record<string, [string, string]> = { knight: ['막기 각인', '12% 확률로 받는 피해 절반'], archer: ['바람 각인', '이동 +8% · 공격 속도 +6%'], mage: ['마도서 각인', '마나 회복 +40% · 스킬 재사용 −10%'], lord: ['왕권 각인', '공격 +4% · 지휘의 함성 +5초'] };
 /** 51 Lv 110 직업 패시브: 상시 능력치 배율 */
 export const PASSIVE = { lv: 110, knight: { n: '불굴의 몸', hp: .1, atk: 0, def: 0, d: '최대 체력 +10%' }, archer: { n: '사냥꾼의 눈', hp: 0, atk: .06, def: 0, d: '공격력 +6%' }, mage: { n: '마력 보호막', hp: 0, atk: 0, def: .15, d: '방어력 +15%' }, lord: { n: '왕의 위엄', hp: 0, atk: .03, def: .05, d: '공격력 +3% · 방어력 +5%' } } as const;
+/** 186 새 스킬 효과: 약화 몫, 표식 피해 증가(졸개·보스), 처단 배수(졸개·보스), 반격 간격(초) */
+export const FXSK = { weak: .2, mark: .15, markB: .08, exec: 2, execB: 1.5, ctrGap: .5 };
 export const HI_SK = { lv: 30, boss: .5 };   // 22 고레벨 스킬(Lv 30 이상)이 보스에게 주는 피해 배율 — 졸개 정리는 그대로, 보스 처치 시간 급감 방지
 export const MAX_E = 15;
 /** 04 잿불 균열(일일): 하루 2회, 120초, 동시 4마리(공격 ×0.6). 보상 = 사냥 rewMin분어치 × 처치 비율(기준 riftPar(lv) 마리) */
