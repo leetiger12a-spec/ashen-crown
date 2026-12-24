@@ -402,3 +402,6 @@ body { font-weight: 500 }
 
 #again { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: #07060ae8; color: #f3d9a0; text-align: center; font-size: 17px; }
 #again button { min-height: 44px; padding: 8px 22px; }
+/* 190 창을 밀다가 막대에 닿아 소리·물약 기준이 바뀌던 문제: 손잡이만 잡히게. 손잡이는 손가락 크기로 */
+.panel input[type=range] { pointer-events: none; touch-action: none; min-height: 32px } .panel input[type=range]::-webkit-slider-thumb { pointer-events: auto } .panel input[type=range]::-moz-range-thumb { pointer-events: auto }
+@media (pointer: coarse) { .panel input[type=range]::-webkit-slider-thumb { transform: scale(1.5) } }

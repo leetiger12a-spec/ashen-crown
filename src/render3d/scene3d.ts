@@ -211,6 +211,7 @@ export class Scene3D {
     this.gpu = gpuName(); try { weakOnce(localStorage, this.gpu); } catch { /* 사생활 모드 */ }
     try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: this.startQ() < 3, powerPreference: 'high-performance', stencil: true }); }
     catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
+    this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());   // 불러오는 중에 끊기는 것도 놓치지 않게 맨 먼저
     const r = this.r;
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
     r.shadowMap.enabled = true; lowBodies(); r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -257,7 +258,6 @@ export class Scene3D {
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     this.setQuality(this.q, false);   // 위에서 만든 배경·불빛에도 시작 화질을
-    this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
     const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.terr.bake(this.r, this.camT.x, this.camT.z); this.r.render(this.sc, this.cam); gate.mark(); };
     if (new URLSearchParams(location.search).has('prof')) setTimeout(() => void import('./prof3d').then(m => m.prof(this.r, this.sc, this.cam, this.app.ticker, this.gpu)), 15000);
@@ -872,7 +872,7 @@ export class Scene3D {
     u.lw = true; void fleshReady(u.mid!, true).then(() => { u.lw = false; if (ok()) this.dressLod(u, m, true); });
   }
   private get lite() { return this.lodLo || this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
-  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {};
+  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {}; get lost() { return this.r.getContext().isContextLost(); }
   /** 설정에서 '자동'으로 되돌림 */
   setAutoQ() { try { localStorage.removeItem(Q3D_KEY); localStorage.removeItem(AUTO_KEY); } catch { /* 사생활 모드 */ } this.autoQ = true; this.aq.reset(); this.setQuality(weakGpu(this.gpu) ? 3 : 0, false); this.resize(); }
   private slim = new Slim3D(); /** 그래픽 장치 이름 */ gpu = '';

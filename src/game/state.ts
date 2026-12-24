@@ -685,7 +685,7 @@ function autoHunt(dt: number) {
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
-  const plan = P.qAuto ? hooks.plan() : P.hz && !inDepth() && !inTomb() ? hzPlan() : null;
+  const plan = P.qAuto ? hooks.plan() : P.hz && !AR.mode && !inDepth() && !inTomb() ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { 
     // 188 가는 길에 따라붙은 적과는 싸우고, 구역 지점에 닿았는데 아직 그 구역이 아니면 그 구역 사냥감 쪽으로 (제자리에 서서 맞기만 하던 문제)
