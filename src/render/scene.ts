@@ -1,4 +1,5 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
+import { SOUL } from '../data/soul';
 import { STYLE } from './style';
 import { loadProps } from './props';
 import { sheetFor, sweepSheets, dir8, sheetCol, type DirSheet } from './sprites';
@@ -305,6 +306,7 @@ export class Scene {
       case 'boom': this.emit(p.x, p.y, 24, { n: 30, c: 0xff7a2a, spd: 150, up: 80, life: .6, g: 60, size: .5, grow: 1.2 }); this.emit(p.x, p.y, 24, { n: 14, c: 0xffe08a, spd: 220, up: 120, life: .45, g: 300, size: .16, spark: true }); this.shake = Math.max(this.shake, 4); break;
       case 'die': this.emit(p.x, p.y, 16, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(p.x, p.y, 20, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
       case 'lvl': for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 }), i * 120); this.emit(p.x, p.y, 0, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); break;
+      case 'soul': this.emit(p.x, p.y, 30, { n: f.how === 'hit' ? 8 : 36, c: f.how === 'fail' ? 0x807880 : SOUL[f.v].c, spd: f.how === 'hit' ? 110 : 60, up: 90, life: .8, g: 20, size: .22, spark: true, spread: 14 }); break;
       case 'enchant': this.emit(p.x, p.y, 30, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
       case 'slash': {
         // 대각선 칼날 궤적 + 섬광

@@ -1,5 +1,6 @@
 // 실시간 3D 효과(2단계): 불꽃 알갱이·고리·투사체. 2D Scene.handleFx 의 종류를 같은 느낌으로 옮김.
 // 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
+import { SOUL } from '../data/soul.ts';
 import * as THREE from 'three';
 import { Shapes } from './fxshape3d.ts';
 import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { chainTo, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
@@ -13,7 +14,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst'] as const;
+export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -134,6 +135,9 @@ export class Fx3D {
         else if (f.v === 'gush') { S.disk('shock', x, y, 0xff6a20, .3, f.r * 1.3, .45, .9); S.disk('scorch', x, y, 0x2a0c04, f.r * .8, f.r, 4, .8); for (let i = 0; i < 4; i++) S.spray('spark', x, .2, y, 26, i % 2 ? 0xffb040 : 0xff5a18, { v: 1.7, up: 7.5 - i, g: 9.5, life: 1.3, size: .06, sp: .35, wait: i * .32 }); S.spray('rock', x, .3, y, 16, 0x2c1c16, { v: 2.8, up: 4.4, g: 9.5, life: 1.1, size: .08, sp: .25 }); S.spray('smoke', x, .4, y, 9, 0x3c2c28, { v: .8, up: 1.6, g: -.1, life: 2.4, size: .8, sp: .5, a: .4, wait: .3 }); this.shake = Math.max(this.shake, 6); }
         else if (f.v === 'blades') { S.disk('rune', x, y, 0xc090ff, f.r * .9, f.r * 1.1, .9, .9); S.disk('shock', x, y, 0xe0c8ff, .2, f.r * 1.35, .35, .9); S.spray('rock', x, .1, y, 10, 0x4c4658, { v: 2.2, up: 2.6, g: 9.5, life: .8, size: .055, sp: .3 }); S.spray('spark', x, .3, y, 22, 0xd8b8ff, { v: 1.4, up: 3.4, g: 2.5, life: 1, size: .03, sp: .4 }); this.shake = Math.max(this.shake, 5); }
         else { S.disk('shock', x, y, 0xc0e8ff, .2, f.r * 1.3, .4, .9); S.spray('ice', x, .3, y, 22, 0xc8ecff, { v: 2.6, up: 3.4, g: 9.5, life: 1, size: .12, sp: .3 }); S.spray('smoke', x, .2, y, 9, 0xd4ecf8, { v: 1.5, up: .5, g: 0, life: 1.3, size: .6, sp: .4, a: .45 }); this.shake = Math.max(this.shake, 5); } break;
+      case 'soul': { const c = SOUL[f.v].c; if (f.how === 'hit') { if (f.v === 'r') { S.spray('spark', x, 1, y, 16, c, { v: 3.4, up: 2.4, g: 8, life: .5, size: .03, sp: .15 }); S.disk('shock', x, y, c, .1, .9, .25, .5); } else if (f.v === 'b') S.spray('spark', x, .3, y, 9, 0x70b0ff, { v: .5, up: 2.2, g: -.5, life: .9, size: .026, sp: .35 }); else S.spray('spark', x, .9, y, 9, c, { v: 3.8, up: .5, g: 1, life: .35, size: .026, sp: .2 }); }
+        else if (f.how === 'fail') { S.spray('smoke', x, 1.1, y, 8, 0x5c5460, { v: .8, up: .9, g: 0, life: 1.4, size: .45, sp: .3, a: .5 }); S.spray('spark', x, 1.3, y, 18, c, { v: 2.2, up: 1.2, g: 7, life: .7, size: .02, sp: .2 }); }
+        else { const up = f.how === 'grow'; S.disk('rune', x, y, c, .1, up ? 1.7 : 1.1, 1.3, .9); if (up) { S.pillar(x, y, c, .5, 3, 1.1, .8); S.disk('ring', x, y, c, .3, 2.4, .7, .7); } for (let i = 0; i < (up ? 3 : 1); i++) S.spray('spark', x, .2, y, 18, c, { v: 1, up: 3.2, g: .5, life: 1.2, size: .026, sp: .6, wait: i * .22 }); } break; }
       case 'kindle': S.spray('fire', x, 1.2, y, 14, 0xff8a3a, { v: .9, up: 2.4, g: -.5, life: .7, size: .34, sp: .3 }); S.spray('spark', x, 1.3, y, 26, 0xffc060, { v: 1.7, up: 3.6, g: 3, life: 1.2, size: .022, sp: .3 }); S.disk('ring', x, y, 0xff9a4a, .3, 3.2, .8, .8); break;
       case 'gate': for (let i = 0; i < 3; i++) this.after(i * .3, () => S.spray('smoke', x, .15, y, 6, 0x9a8c78, { v: 1.3, up: .5, g: 0, life: 1.3, size: .5, sp: 1.3, a: .55 })); S.disk('rune', x, y, 0x70c8ff, .2, 1.7, 1.2, .8); S.spray('spark', x, 2.2, y, 18, 0x9ad8ff, { v: 1.4, up: .8, g: 4, life: .9, size: .02, sp: .3 }); this.shake = Math.max(this.shake, 5); break;
       case 'chest': S.pillar(x, y, 0xffd070, .5, 2.2, 1.1, .8); S.spray('spark', x, .6, y, 30, 0xffe090, { v: 1.2, up: 3.4, g: 4, life: 1.1, size: .022, sp: .35 }); break;

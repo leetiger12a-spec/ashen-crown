@@ -2,6 +2,8 @@
 // 1단계: 땅(지도 타일 색)·나무·바위·벽 덩어리, 주인공 기사(3D 모델), 모든 몬스터는 흑기사 대역(종류별 색만 살짝), 상인, 전리품, 피해 숫자, 클릭 이동·공격.
 // 2단계: 효과·투사체(fx3d), 체력바·이름·말풍선(hud3d), 낮밤·불빛(light3d), 집·분수·화로·가로등·횃불·포털·마을 사람(props3d).
 // 3단계에서 몬스터별 3D 모델로 바꿈(docs/design 의 실시간 3D 계획).
+import { SOUL } from '../data/soul.ts';
+import { SoulStone, soulGeo } from './soul3d.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -115,7 +117,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 143;
+const V3D = 144;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -769,10 +771,13 @@ export class Scene3D {
       const gm = (me?.staff ?? me?.bow)?.cm; if (gm) { gm.color.set(staffGem(P.wep?.id, wc)); if (BOSS_STICK[P.wep?.id ?? '']) gemTone(gm.color); gm.emissive.copy(gm.color); } }   // 지팡이·활 수정 색
     { const bl = this.me?.bl, g = glowOf(P.wep?.e || 0, P.wep?.id);   // 무기 강화 빛: +5 흰빛, +7 푸른 맥동, +9 주황, +10 금빛(2D 와 같은 색·주기)
       if (bl) { bl.visible = !!g.c && !P.dead; if (g.c) { const mt = bl.material as THREE.MeshBasicMaterial; mt.color.set(g.c); mt.opacity = .5 * (low ? 1 : pulseK(this.time, g.pulse)); } } }
+    if (P.soul.on && !this.soul) { this.soul = new SoulStone((x, y, h, c, k) => this.fx.emit(x, y, h, { c, spd: k === 'g' ? 16 : 5, up: k === 'b' ? -8 : 12, life: 1, size: .075, spark: true })); this.sc.add(this.soul.g); }   // 178 영혼석
+    this.soul?.update(dt, this.time, this.me?.o, P.soul.on, P.soul.on ? P.soul.lv[P.soul.on] : 0, !!P.wep && !P.dead && !!this.me?.o.visible, low);
     const rc = P.arm ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }
 
+  private soul?: SoulStone;
   private foot?: FootShade;
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
   private *feet(): Generator<Foot> {
@@ -881,8 +886,8 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', ig = l.id && (l.id === 'sshard' || l.id === 'dkey' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
-        if (ig) { o = one(ig, new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
+        const id = l.id ?? 'gold', ig = l.id && l.id.startsWith('soul') ? soulGeo(l.id[4] as 'r', +l.id[5]) : l.id && (l.id === 'sshard' || l.id === 'dkey' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
+        if (ig) { o = one(ig, l.id!.startsWith('soul') ? SOUL[l.id![4] as 'r'].c : new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
         else if (url) {
           let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .3, transparent: true })); sp.center.set(.5, .15); sp.scale.setScalar(l.id ? .62 : .5); o = sp;
@@ -898,7 +903,7 @@ export class Scene3D {
       o.position.set(l.x * TS, (o.userData.spin ? .25 : .02) + drop + Math.sin(this.time * 4 + l.uid) * .03, l.y * TS);
       if (o.userData.spin) o.rotation.y = this.time * 2 + l.uid;
       const g = l.g || 0;
-      if (o.userData.keep && Math.random() < dt * 5) this.fx.emit(l.x + (Math.random() - .5) * .4, l.y + (Math.random() - .5) * .4, .25, { c: new THREE.Color(IT[l.id!].col).getHex(), spd: 5, up: 26, life: .9, size: .07, spark: true });
+      if (o.userData.keep && Math.random() < dt * 5) this.fx.emit(l.x + (Math.random() - .5) * .4, l.y + (Math.random() - .5) * .4, .25, { c: new THREE.Color(IT[l.id!]?.col ?? '#ffffff').getHex(), spd: 5, up: 26, life: .9, size: .07, spark: true });
       if (l.id && IT[l.id]?.k !== 'use' && Math.random() < dt * (3 + g * 4)) this.fx.emit(l.x + (Math.random() - .5) * .3, l.y + (Math.random() - .5) * .3, .2, { c: new THREE.Color(GRADE[g].c).getHex(), spd: 6, up: 20 + g * 12, life: .8, size: .12 + g * .03 });
     }
     for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); this.lu.delete(id); if (o.userData.keep) { (o as THREE.InstancedMesh).dispose(); continue; } const m = o as THREE.Mesh; if (!(o as THREE.Sprite).isSprite) m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
