@@ -67,6 +67,7 @@ import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3
 import { priestBase, priestGeo, priestSkin, priestOf, type PriestU } from './priest3d';
 import { golemBase, golemGeoOf, golemSkin, plant, skinOf, type GolemU } from './golem3d';
 import { MOB_SETS, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobSet, type MobAct } from './mob3d';
+import { Warm } from './warm3d';
 import { BOSS_FX, bossIn, bossOut, auraK, crackK, goneK, goneSkin, outCamK, type Gone } from './bossfx3d';
 import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
@@ -95,6 +96,7 @@ const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .3
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 /** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
+const ROCK_R = 34;
 const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
@@ -109,7 +111,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 137;
+const V3D = 138;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -230,7 +232,7 @@ export class Scene3D {
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
-    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.r.render(this.sc, this.cam); gate.mark(); };
+    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.r.render(this.sc, this.cam); gate.mark(); };
     this.app.ticker.start();
     progress(1, '준비 완료');
   }
@@ -242,7 +244,7 @@ export class Scene3D {
   }
 
   /** 지도 → 바닥(타일마다 색 네모, 풀 타일은 풀 그림) + 막힌 타일(나무·바위·벽·집) 덩어리 */
-  private wallNear = new Near3D(WALL_R); private trees!: Trees3D;
+  private wallNear = new Near3D(WALL_R); /** 바위·기둥: 벽처럼 화면에 보이는 것만 */ private rockNear = new Near3D(ROCK_R); private pilNear = new Near3D(ROCK_R); private trees!: Trees3D;
   private async buildWorld() {
     this.terr = await buildTerrain(this.sc);
     const treeOf: Record<'oak' | 'pine' | 'doak', THREE.Matrix4[]> = { oak: [], pine: [], doak: [] }, tufts: THREE.Matrix4[] = [], rocks: THREE.Matrix4[] = [], walls: THREE.Matrix4[] = [], dwalls: THREE.Matrix4[] = [], ruins: THREE.Matrix4[] = [], pillars: THREE.Matrix4[] = [];
@@ -264,12 +266,12 @@ export class Scene3D {
         else dwalls.push(m4(cx, 0, cy, 1, [2.0, 2.2, 2.4, 2.6][Math.floor(h * 4)], 0));
       }
     }
-    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc, hue?: (x: number, z: number) => THREE.Color) => {
+    const inst = (g: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], shadow = true, tint = 0, to: THREE.Object3D = this.sc, hue?: (x: number, z: number) => THREE.Color, near?: Near3D) => {
       if (!list.length) return;
-      for (const ix of cells(g, list)) { const im = new THREE.InstancedMesh(g, mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, list[n]));
+      for (const ix of near ? cells(g, list, Infinity) : cells(g, list)) { const im = new THREE.InstancedMesh(g, mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, list[n]));
       if (tint) { const c = new THREE.Color(); ix.forEach((n, i) => im.setColorAt(i, c.setHSL(.27 + (hash(n, 3, 9) - .5) * tint, .38, .17 + hash(n, 5, 9) * .08, THREE.SRGBColorSpace))); }
       if (hue) ix.forEach((n, i) => im.setColorAt(i, hue(list[n].elements[12], list[n].elements[14])));
-      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); to.add(im); }
+      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); if (near) { near.add('inst', im, ix.length); im.count = 0; } to.add(im); }
     };
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }); seeThru(leaf);
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
@@ -280,7 +282,7 @@ export class Scene3D {
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
     inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false, 0, this.sc, (x, z) => grassHue(zoneAt(Math.floor(x), Math.floor(z))));
     const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
-    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5)), true, { mat: snowy, hue: (x, z) => { const h = rockHue(zoneAt(Math.floor(x), Math.floor(z))); return h ? new THREE.Color(...h) : zhue(x, z, .5); } });
+    slot(this.sc, 'rock', rocks, g => inst(boulderGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a948c, roughness: 1 })), rocks, true, 0, g, (x, z) => zhue(x, z, .5), this.rockNear), true, { mat: snowy, hue: (x, z) => { const h = rockHue(zoneAt(Math.floor(x), Math.floor(z))); return h ? new THREE.Color(...h) : zhue(x, z, .5); } }, this.rockNear);
     // 석벽: 속 상자(윗켜 하나만큼 낮게) + 가까이만 그리는 겉돌(wall3d). 높이별 두 모양을 90도씩 돌려 씀
     const m0 = new THREE.Matrix4(), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     const clad = (list: THREE.Matrix4[], color: number, ruin: 0 | 1 | 2, moss: number, hue: (x: number, z: number) => THREE.Color) => {
@@ -297,7 +299,7 @@ export class Scene3D {
     clad(walls, 0x9a9388, 0, .35, WHITE1); clad(ruins, 0x7d766c, 2, .8, (x, z) => zhue(x, z, .45)); clad(dwalls, 0xffffff, 1, 0, (x, z) => wallOf(zoneAt(Math.floor(x), Math.floor(z))));
     { const mat = seeThru(ashlar(new THREE.MeshStandardMaterial({ color: 0x8a8478, vertexColors: true, roughness: 1 }), .5), .55, true), by = new Map<string, THREE.Matrix4[]>();
       for (const m of pillars) { m.decompose(p0, q0, s0); const whole = s0.y > 2.6, h = whole ? 2.7 : Math.round(s0.y / .45) * .45, k = h.toFixed(2) + '|' + (whole ? 1 : 0), l = by.get(k) ?? []; by.set(k, l); l.push(new THREE.Matrix4().compose(p0, q0, s0.setY(1))); }
-      for (const [k, l] of by) inst(pillarGeo(+k.split('|')[0], k.endsWith('1'), +k.split('|')[0] * 3), mat, l, true, 0, this.sc, (x, z) => HALL[zoneAt(Math.floor(x), Math.floor(z))] ? wallOf(zoneAt(Math.floor(x), Math.floor(z))).multiplyScalar(6) : zhue(x, z, .45)); }
+      for (const [k, l] of by) inst(pillarGeo(+k.split('|')[0], k.endsWith('1'), +k.split('|')[0] * 3), mat, l, true, 0, this.sc, (x, z) => HALL[zoneAt(Math.floor(x), Math.floor(z))] ? wallOf(zoneAt(Math.floor(x), Math.floor(z))).multiplyScalar(6) : zhue(x, z, .45), this.pilNear); }
   }
 
   private static prep(g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): Model {
@@ -535,7 +537,7 @@ export class Scene3D {
 
   update(dt: number) {
     if (!this.me) { fx.length = 0; return; }   // 불러오는 중 쌓인 효과는 버림(한꺼번에 터지지 않게)
-    this.time += dt;
+    this.time += dt; this.warmDt += dt;
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
     // 주인공
     this.heroModel(); this.dressHero();
@@ -626,7 +628,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -736,7 +738,7 @@ export class Scene3D {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
     this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
-    this.r.setPixelRatio(Qs.ratio); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
+    this.r.setPixelRatio(Qs.ratio); if (this.sun.castShadow !== Qs.shadow) this.warm?.reset(); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }
 
@@ -805,6 +807,14 @@ export class Scene3D {
   private dress(u: Unit, m: Mon) {
     if (u.key === m.key) return; u.key = m.key; this.dressAs(u, m); if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
   }
+  /** 미리 준비할 것: 장면의 땅·벽·소품(다른 지역 것까지) + 몬스터 종마다 살결 하나(보스는 흩어짐까지) */
+  private warmDt = 0;
+  private warm = new Warm(() => {
+    const out: THREE.Object3D[] = [], seen = new Set<string>(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => i % 4 ? 0 : 1), 4));
+    for (const [key, d] of Object.entries(MD)) { const mid = mobModel(key, d, STAND), id = mid + (d.boss ? '*' : ''); if (seen.has(id) || !(mid in CODED)) continue; seen.add(id);
+      const mt = new THREE.MeshStandardMaterial({ side: mid === 'golem' ? THREE.FrontSide : THREE.DoubleSide }) /* rigOf·golemBase 와 같게 */, o = new THREE.SkinnedMesh(g, mt); o.castShadow = true; o.bind(new THREE.Skeleton([new THREE.Bone()])); this.dress({ o: new THREE.Object3D(), mats: [mt], mid, key: '' } as unknown as Unit, { key, d } as unknown as Mon); out.push(o); }
+    return out;
+  });
   private dressAs(u: Unit, m: Mon) {
     const w = new THREE.Color(1, 1, 1);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);

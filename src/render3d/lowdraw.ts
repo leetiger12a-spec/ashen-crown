@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { furry } from './fur3d.ts';
 
-export const LOW = { min: 5000, low: 64, mid: 130, fur: 90 };   // low·mid: 키를 몇 칸으로 나눠 합치는지
+export const LOW = { min: 5000, low: 44, mid: 130, fur: 70 };   // low·mid: 키를 몇 칸으로 나눠 합치는지. low 44 = 그림자 지도 두 점쯤
 const find = (u: Int32Array, a: number) => { while (u[a] !== a) { u[a] = u[u[a]]; a = u[a]; } return a; };
 /** 이어진 조각 번호(서로 다른 재질 조각이 한 점으로 합쳐져 색이 번지지 않게) */
 function parts(n: number, idx: ArrayLike<number>): Int32Array { const u = new Int32Array(n); for (let i = 0; i < n; i++) u[i] = i; for (let i = 0; i < idx.length; i += 3) { const a = find(u, idx[i]), b = find(u, idx[i + 1]); if (a !== b) u[b] = a; const c = find(u, idx[i + 2]), d = find(u, a); if (c !== d) u[c] = d; } for (let i = 0; i < n; i++) u[i] = find(u, i); return u; }
@@ -36,6 +36,7 @@ export function addFurLow(g: THREE.BufferGeometry) {
 }
 /** 털 짐승 그리기(fur3d furry) 위에 얹음: 겹을 넷만 그릴 만큼 멀면 줄인 구간, 그림자는 가벼운 살갗 */
 export function furDraw(m: THREE.Mesh) {
+  if (m.userData.xr) return;   // 가림 윤곽 그물은 늘 가벼운 면(lowDraw)을 그대로: 덮어쓰면 털 겹까지 다 그림
   furry(m); const r = m.onBeforeRender, s = m.onBeforeShadow, F = () => m.geometry.userData.fur as Fur | undefined;
   const p = THREE.SkinnedMesh.prototype, z = m.onAfterShadow;   // 털이 없는 몸이면 보통 몸처럼
   m.onBeforeRender = (...a) => { const f = F(), g = m.geometry; if (!f) return p.onBeforeRender.apply(m, a); r.apply(m, a); if (!f.far) wait.add(g); else if (g.drawRange.count <= f.skin + f.one * 4) g.setDrawRange(...f.far); };
