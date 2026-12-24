@@ -78,7 +78,7 @@ import { DrawGate } from './drawgate';
 import { fleshFrom, fleshReady } from './flesh3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
-import { installHole, holeAt } from './hole3d';
+import { installHole, holeAt, HOLE } from './hole3d';
 import { ask, canWork, made } from './geowork';
 import { rigOf } from './knight3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
@@ -135,7 +135,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 158, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 159, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -874,7 +874,7 @@ export class Scene3D {
     u.lw = true; void fleshReady(u.mid!, true).then(() => { u.lw = false; if (ok()) this.dressLod(u, m, true); });
   }
   private get lite() { return this.lodLo || this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
-  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {}; get lost() { return this.r.getContext().isContextLost(); }
+  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {}; /** 원 안만 솎기 켬·끔(시험용) */ hole(on: boolean) { HOLE.on = on; holeAt(this.cam); } get lost() { return this.r.getContext().isContextLost(); }
   /** 설정에서 '자동'으로 되돌림 */
   setAutoQ() { try { localStorage.removeItem(Q3D_KEY); localStorage.removeItem(AUTO_KEY); } catch { /* 사생활 모드 */ } this.autoQ = true; this.aq.reset(); this.setQuality(weakGpu(this.gpu) ? 3 : 0, false); this.resize(); }
   private slim = new Slim3D(); /** 그래픽 장치 이름 */ gpu = '';

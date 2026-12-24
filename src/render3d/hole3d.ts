@@ -18,7 +18,7 @@ export function holeRect(L: { x: number; y: number; z: number; w: number }[], e:
 }
 const v = new THREE.Vector3(), mv = new THREE.Matrix4();
 function touches(o: THREE.Object3D, g: THREE.BufferGeometry, cam: THREE.Camera): boolean {
-  const L = uSee.value; if (!L.some(h => h.w > 0)) return false; const im = o as THREE.InstancedMesh, b = im.isInstancedMesh ? im.boundingSphere : g.boundingSphere; if (!b) return true;
+  const L = uSee.value; if (!L.some(h => h.w > 0)) return false; if (!o.frustumCulled) return true; /* 화면 밖 거르기를 끈 물체(둘레 나무 등)는 자리가 바뀌어도 공이 옛것이라 믿지 않음 */ const im = o as THREE.InstancedMesh, b = im.isInstancedMesh ? im.boundingSphere : g.boundingSphere; if (!b) return true;
   mv.multiplyMatrices(cam.matrixWorldInverse, o.matrixWorld); v.copy(b.center).applyMatrix4(mv); const r = b.radius * mv.getMaxScaleOnAxis(); return L.some(h => nearHole(v.x, v.y, v.z, r, h));
 }
 const twin = new WeakMap<THREE.Material, THREE.Material>();
@@ -29,10 +29,10 @@ function plain(m: THREE.Material): THREE.Material {
   const a = m as THREE.MeshStandardMaterial, b = t as THREE.MeshStandardMaterial; if (a.emissive) { b.emissive.copy(a.emissive); b.emissiveIntensity = a.emissiveIntensity; } if (a.color) b.color.copy(a.color); b.roughness = a.roughness; b.opacity = a.opacity; return t;
 }
 const STEN = { stencilWrite: true, stencilRef: BIT, stencilFuncMask: BIT, stencilWriteMask: 0, stencilFunc: THREE.EqualStencilFunc };
-/** 아직 진단용: 시험 컴퓨터에서는 스텐실 검사가 느려 장면마다 득실이 갈림. 태블릿에서 재어 이기면 켬 */
+/** 태블릿 실측(v158) 게임 10.6 → 12.1장/s 라 약한 기기에서 켬. 시험 컴퓨터(그래픽 칩 없음)에서는 스텐실이 느려 장면마다 갈림 */
 export const HOLE = { on: false };
 export function installHole(r: THREE.WebGLRenderer, sc: THREE.Scene) {
-  const draw = r.renderBufferDirect.bind(r), gl = r.getContext(), sz = new THREE.Vector2(); 
+  HOLE.on = true; const draw = r.renderBufferDirect.bind(r), gl = r.getContext(), sz = new THREE.Vector2(); 
   const mt = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, stencilWrite: true, stencilRef: BIT, stencilWriteMask: BIT, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, fog: false });
   disc = [0, 1].map(i => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mt); m.name = 'hole'; m.renderOrder = -1000 + i; m.frustumCulled = false; m.visible = false; sc.add(m); return m; });
   r.renderBufferDirect = (cam, scene, geo, mat, obj, group) => {
