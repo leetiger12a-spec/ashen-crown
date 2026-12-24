@@ -15,7 +15,7 @@ export class Light3D {
   nightK = 0;
   private pool: THREE.PointLight[] = [];
   private tint = new THREE.Color(0xffffff); private tmp = new THREE.Color(); private fogDay = new THREE.Color(0x6f7f94); private fogNight = new THREE.Color(0x0c1020);
-  private skyDay = new THREE.Color(0xbfd0ff); private skyNight = new THREE.Color(0x7688bc);
+  private skyDay = new THREE.Color(0xbfd0ff); private skyNight = new THREE.Color(0x7688bc); private skyT = new THREE.Color();
 
   private sc: THREE.Scene; private sun: THREE.DirectionalLight; private hemi: THREE.HemisphereLight; srcs: Src[];
   constructor(sc: THREE.Scene, sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight, srcs: Src[]) {
@@ -30,7 +30,7 @@ export class Light3D {
     if (dk) { nk = dk[1]; target.setHex(dk[0]).lerp(new THREE.Color(0xffffff), .35); }
     else target.multiply(new THREE.Color(LAND[zone]?.sun ?? STYLE.zoneTint[Math.max(0, zone)] ?? 0xffffff));
     this.tint.lerp(target, k); this.nightK += (nk - this.nightK) * k;
-    const n = this.nightK, ug = !!dk;
+    const n = this.nightK, ug = !!dk; this.skyNight.lerp(this.skyT.setHex(HALL[zone]?.sky ?? 0x7688bc), k);
     // 달빛: 밤 색을 해·하늘에 그대로 곱하면 숲·들판이 새까맣게 됨 → 하얀 쪽으로 조금 풀어 윤곽은 보이게(v62)
     const lt = this.tmp.copy(this.tint).lerp(WHITE, (ug ? .16 : .3) * n); this.hemi.groundColor.copy(GD).lerp(GN, n);
     this.sun.color.copy(lt); this.sun.intensity = (ug ? .55 : 2.4 * (LAND[zone]?.k ?? 1)) * (1 - n * (ug ? .72 : .5));

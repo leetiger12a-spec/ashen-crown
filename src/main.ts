@@ -13,7 +13,7 @@ import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
@@ -21,6 +21,8 @@ import * as BD from './game/band';
 import { VG, VMK } from './data/vargos';
 import { SG, SMK } from './data/siege';
 import * as SI from './game/siege';
+import * as TO from './game/tomb';
+import { TB, SEALS, TSHOP, litN, sealLit } from './data/tomb';
 import * as VV from './game/vargos';
 import { BAND, MERCS, EMBLEMS, DYES, mercOf, type MercId } from './data/band';
 import * as DP from './game/depths';
@@ -115,6 +117,16 @@ function engLine() {   // 24 직업 각인
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' ? '' : 'on'}">가방</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">영혼석 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
 const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2-7 1-11z', 'M3 8l4 4 5-8 5 8 4-4-2 11H5z', 'M11 2h2v12h4v2h-4v4h2v2H9v-2h2v-4H7v-2h4z', 'M15 3a9 9 0 1 0 5 13A8 8 0 0 1 15 3z', 'M5 9l5-6 1 3 6-2-3 3c3 2 4 5 3 8-1 4-5 6-10 6 3-1 5-2 6-4-3 1-5 0-6-2l3-1c1 0 2-1 1-2-1-2-3-2-6-3zM17 9l4-1-2 3 2 2-4 1z'];
+/** 182 일곱 봉인의 지하묘지: 봉인 일곱과 상인 */
+function tombCard(busy: boolean) {
+  TO.tombSync(); const T = P.tomb, open = TO.tombOpen(), n = litN(T), d = TO.tombDays(), c = P.inv.ocoin || 0, low = P.lv < TB.lv, inn = TO.TM.on, hex = (v: number) => '#' + v.toString(16).padStart(6, '0');
+  return `<div class="tomb"><div class="tbh"><div><h3>일곱 봉인의 지하묘지 <em class="${open ? 'op' : ''}">${open ? `열린 주 · ${d}일 남음` : `봉인석 모으는 주 · ${d}일 뒤 열림`}</em></h3>
+  <p>${low ? `Lv ${TB.lv}부터 봉인석이 보인다.` : open ? `켜진 봉인의 방이 열려 있다. 몬스터에게서 옛 은화를 얻어 떠돌이 상인 네브에게 쓴다. ${n === 7 ? (T.boss ? '대사제 첫 승리 보상은 받음.' : '북쪽 깊은 방에 대사제 오르벤이 있다. 자동 사냥은 그 방에 스스로 들어가지 않는다.') : ''}` : '사냥터 어디서든 몬스터가 봉인석을 지니고 있다. 봉인을 누르면 그 봉인부터 채운다.'}</p></div>
+  <button data-a="tgo" class="${open && !busy && !inn && !low ? 'hl' : ''}" ${!open || busy || inn || low ? 'disabled' : ''}>${inn ? '묘지 안' : '입장'}</button></div>
+  <div class="seals">${SEALS.map((s, i) => { const k = Math.min(1, T.st[i] / TB.need), lit = sealLit(T, i); return `<button data-a="tpick" data-v="${i}" class="seal${lit ? ' lit' : ''}${T.pick === i && !lit ? ' pk' : ''}" style="--c:${hex(s.c)};--k:${k * 360}deg"><i><b>${s.n}</b></i><small>${lit ? s.room : `${T.st[i]}/${TB.need}`}</small></button>`; }).join('')}</div>
+  <h4>떠돌이 상인 네브 · 옛 은화 <b>${c}</b>개${inn ? '' : ' <small>(묘지 안에서만 살 수 있음)</small>'}</h4>
+  <div class="tshop">${TSHOP.map((s, i) => { const id = s.id === 'seal' ? 'dkey' : s.id, nm = s.id === 'seal' ? '깃발 인장' : IT[id].n; return `<button data-a="tbuy" data-v="${i}" class="${TO.shopOk(i) ? 'hl' : ''}" ${TO.shopOk(i) ? '' : 'disabled'}>${s.id === 'seal' ? '<i class="bseal"></i>' : ico(IT[id].col, id)}<span><b>${nm} ${s.n}</b><small>은화 ${s.c} · ${T.buy[i]}/${s.max}</small></span></button>`; }).join('')}</div></div>`;
+}
 function siegeCard(busy: boolean) {   // 181 공성전
   const k = AR.siegeNow(), mine = AR.siegeMine(), r = bountyReward(P.lv, SG.min), low = P.lv < SG.lv;
   return `<div class="bmis smis"><div><b>공성전 · 로웬 성 <small>Lv ${P.lv} · ${(k === 'def' ? SG.defTime : SG.time) / 60}분</small></b><small>${low ? `Lv ${SG.lv}부터 성문 앞에 설 수 있다.` : k === 'def' ? '이번 주는 지키는 싸움: 안뜰의 깃대를 다섯 물결에서 지켜라.' : '성문을 부수고, 수호탑 셋을 무너뜨리고, 성주를 꺾어 왕좌에 깃발을 꽂아라.'} ${k === 'done' ? '이번 주 보상은 받음(연습 가능)' : `주 1번: 인장 ${SG.seal} · 영혼석 조각 ${SG.shard} · 축복 주문서 ${SG.bs}장씩 · 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드`}${P.siege.best ? ` · 최고 ${Math.floor(P.siege.best / 60)}분 ${P.siege.best % 60}초` : ''}</small></div><span>${mine ? `<button data-a="stax" class="${AR.taxReady() ? 'hl' : ''}" ${AR.taxReady() ? '' : 'disabled'}>${AR.taxReady() ? `세금 상자 ${AR.taxGold().toLocaleString()}` : '세금 받음'}</button>` : ''}<button data-a="sgo" class="${!busy && k !== 'done' && !low ? 'hl' : ''}" ${busy || low ? 'disabled' : ''}>${k === 'def' ? '방어전' : k === 'done' ? '연습' : '공성'}</button></span></div>`;
@@ -376,6 +388,7 @@ function renderPanel() {
       <h3>유물 바꾸기 · 영혼석 조각 ${sh}개</h3>
       <p>층마다 몬스터가 흘리는 유물을 모아 바꾼다. 영혼석 조각은 가방 창의 영혼석 탭에서 쓴다.</p>
       <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ${s.n}개</b><small>${s.c.map(([id, n]) => `${IT[id].n} ${P.inv[id] || 0}/${n}`).join(' · ')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
+      h += tombCard(busy);
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
       <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
@@ -543,6 +556,7 @@ function act(a: string, v?: string) {
   else if (a === 'eq') { S.equip(+v!); bagSel = ''; } else if (a === 'buy') S.buy(v!); else if (a === 'sell') S.sell(+v!);
   else if (a === 'reg') { const [c, j] = v!.split(':').map(Number); G.register(c, j); }
   else if (a === 'mis') G.claimMission(v!); else if (a === 'bty') G.claimBounty(+v!); else if (a === 'att') G.claimAttend();
+  else if (a === 'tgo') { if (TO.enterTomb()) { closePanel(); return; } } else if (a === 'tpick') TO.tombPick(+v!); else if (a === 'tbuy') TO.tombBuy(+v!);
   else if (a === 'bsel') bandSel = v as MercId; else if (a === 'bpick') { BD.mercPick(v as MercId); bandSel = v as MercId; } else if (a === 'bup') { BD.mercUp(v as MercId); bandSel = v as MercId; } else if (a === 'bem') BD.flagSet('em', +v!); else if (a === 'bdye') BD.flagSet('dye', +v!); else if (a === 'vgo') { if (AR.enterVargos()) { closePanel(); return; } } else if (a === 'sgo') { if (AR.enterSiege()) { closePanel(); return; } } else if (a === 'stax') AR.siegeTax(); else if (a === 'bgo') { if (AR.enterBand()) { closePanel(); return; } }
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'engr') S.engrave();
@@ -709,7 +723,7 @@ function hud() {
   const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '약탈대장' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -721,8 +735,8 @@ function mmBase(y0: number, y1: number) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, G23), mmBase(G23, G24), ...DP.DEPTHS.map(f => mmBase(f.y0, f.y0 + 60)), mmBase(G25, H)];
-const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, ...DP.DEPTHS.map(f => f.y0), G25], OFF = [0, 20, 10, 40, ...Array(28).fill(10)];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, G23), mmBase(G23, G24), ...DP.DEPTHS.map(f => mmBase(f.y0, f.y0 + 60)), mmBase(G25, G26), mmBase(G26, H)];
+const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, ...DP.DEPTHS.map(f => f.y0), G25, G26], OFF = [0, 20, 10, 40, ...Array(29).fill(10)];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];
@@ -851,5 +865,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
