@@ -1,6 +1,7 @@
 // 화면 다듬기 셰이더 조각(3D v58, 사용자 12-23 그래픽 4가지): 가리는 나무·벽 비춰 보기, 스스로 빛나는 몸은 가장자리만, 돌벽·바위산 무늬.
 // 재질에 덧붙이는 방식이라 이미 붙은 onBeforeCompile(장비 색 등)이 있으면 그 뒤에 이어 붙임. 그림 파일 없음.
 import * as THREE from 'three';
+import { LITE_GL } from './lite3d.ts';
 
 type Sh = THREE.WebGLProgramParametersWithUniforms;
 /** 재질 셰이더에 조각을 이어 붙임 */
@@ -47,11 +48,21 @@ export function rimGlow(mats: THREE.Material[]): { value: number } {
 
 export const NOISE = `
 float h3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+#ifdef LITE
+${LITE_GL.n3}
+#else
 float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+#endif
+`;
 /** 가까운 점 둘까지의 거리(살갗 알갱이·갈라짐·날개 핏줄). NOISE 뒤에 붙임 */
 export const VOR = `
-vec2 vor(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), q = o + vec3(h3(i + o), h3(i + o + 17.3), h3(i + o + 41.7)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(vec2(a, b)); }`;
+#ifdef LITE
+${LITE_GL.vor}
+#else
+vec2 vor(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), q = o + vec3(h3(i + o), h3(i + o + 17.3), h3(i + o + 41.7)) - f; float d = dot(q, q); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return sqrt(vec2(a, b)); }
+#endif
+`;
 /** 높이 값 gH(m)로 표면을 울퉁불퉁하게(화면 미분, 그림 없이) */
 export const BUMP = `#include <normal_fragment_maps>
   { vec2 gB = vec2(dFdx(gH), dFdy(gH)); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), ad = abs(dt) + 1e-12; vec3 g = sign(dt) * (gB.x * r1 + gB.y * r2) / ad; float sl = length(g), fc = smoothstep(.06, .35, abs(dot(normal, normalize(vViewPosition)))); normal = normalize(normal - g * fc / max(1., sl / 1.3)); }`;   // 비스듬한 면·모서리에서 기울기가 튀어 생기는 점선 잡티를 누름

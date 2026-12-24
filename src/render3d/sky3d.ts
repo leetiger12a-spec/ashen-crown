@@ -1,6 +1,7 @@
 // 실시간 3D 하늘·먼 산(배경 1): 카메라를 따라다니는 하늘 돔(지평선색 = 안개색이라 땅 끝과 이어짐, 구름·밤 별) + 두 겹 먼 산 띠(멀수록 하늘색으로 흐려짐).
 // 지하처럼 늘 어두운 구역에선 숨김. 그림은 전부 코드(셰이더), 그림 파일 없음. 큰 돔 1개 + 산 띠 1개 = 그리기 2번.
 import * as THREE from 'three';
+import { LITE_GL } from './lite3d.ts';
 import { hash } from '../world/map.ts';
 
 /** 확대할수록 카메라를 낮춰 수평선·하늘이 보이게(지상만). zoom≤1 은 예전 그대로 45°. 반환: 내려다보는 각도(라디안) */
@@ -30,8 +31,12 @@ export class Sky3D {
       vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `uniform vec3 uHor; uniform vec3 uZen; uniform float uNight; uniform float uT; varying vec3 vD;
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+#ifdef LITE
+${LITE_GL.n2('n2')}
+#else
         float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
           return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+#endif
         void main(){
           vec3 d = normalize(vD); float e = max(d.y, 0.);
           vec3 c = mix(uHor, uZen, pow(e, .55));

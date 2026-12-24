@@ -37,13 +37,19 @@ export class Outside {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vO; uniform float uSnow; uniform vec4 uBox; uniform vec4 uMix; uniform vec3 uCol; uniform vec3 uMist; uniform sampler2D tG; uniform sampler2D tS; uniform sampler2D tD;` + anti)
         .replace('#include <map_fragment>', `vec2 q = vO * .25; float rest = max(0., 1. - uMix.x - uMix.y - uMix.z);
+#ifdef LOWQ
+  diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (texture2D(tG, q).rgb * 1.9 * uMix.x + texture2D(tS, q * .8).rgb / .32 * uMix.y + texture2D(tD, q * .7).rgb / .28 * uMix.z + .95 * rest);
+#else
   diffuseColor.rgb = uCol * (.8 + .4 * vnz(vO * .9)) * (aTile(tG, q) * 1.9 * uMix.x + aTile(tS, q * .8) / .32 * uMix.y + aTile(tD, q * .7) / .28 * uMix.z + pave(vO) * rest);
+#endif
   ${SNOWFIELD('vO', '1.')}`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
   { vec2 e = max(max(uBox.xy - vO, vO - uBox.zw), 0.); float d = length(e) + (vnz(vO * .3) - .5) * 4.; gl_FragColor.rgb = mix(gl_FragColor.rgb, uMist, smoothstep(4., 22., d) * .85); }`);
     };
     this.m = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2), mat); this.m.position.y = -.13; this.m.receiveShadow = true; this.m.frustumCulled = false; sc.add(this.m);
   }
+  /** 가볍게(190): 무늬 계산을 줄이고, 앞의 것에 가린 곳은 칠하지 않게 맨 나중에 그림 */
+  low(on: boolean) { const m = this.m.material as THREE.MeshStandardMaterial; this.m.renderOrder = on ? .2 : 0; if (on === !!m.defines?.LOWQ) return; m.defines = { ...m.defines }; if (on) m.defines.LOWQ = 1; else delete m.defines.LOWQ; m.needsUpdate = true; }
   /** col·w: 가까운 가장자리 땅 색과 그림 비율(terrainmix), mist: 안개색. 서서히 바뀜(k) */
   update(b: number, x: number, z: number, col: THREE.Color, w: number[], mist: THREE.Color, k: number) {
     const [a, e] = BANDS[b], U = this.U; this.m.position.set(x, b >= DEEP ? -4 : -.13, z);   /* 지하던전은 바닥에 구멍(계단·함정)이 있어 깊이 내림 */ U.uBox.value.set(0, a, W, e); U.uMist.value.copy(mist);

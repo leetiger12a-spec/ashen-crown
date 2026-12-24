@@ -16,9 +16,12 @@ export async function prof(r: THREE.WebGLRenderer, sc: THREE.Scene, cam: THREE.C
     show(() => false); say(`빈 화면 ${f(await time())}`); all();
     const pr = r.getPixelRatio(), fog = sc.fog; r.setPixelRatio(pr / 2); say(`반 해상도 ${f(await time())}`); r.setPixelRatio(pr);
     for (const [n, m] of [['단색', new THREE.MeshBasicMaterial({ color: 0x888888 })], ['램버트', new THREE.MeshLambertMaterial()], ['표준', new THREE.MeshStandardMaterial()]] as const) { sc.overrideMaterial = m; say(`재질 ${n} ${f(await time())}`); r.setPixelRatio(pr / 4); say(`  1/4 해상도 ${f(await time())}`); r.setPixelRatio(pr); } sc.overrideMaterial = null;
-    sc.fog = fog; const L: [number, string][] = [];
-    for (const o of kids) { show(q => q === o); r.info.reset(); r.render(sc, cam); const tri = r.info.render.triangles, c = r.info.render.calls; if (!c) continue; const ms = await time(1); const ms4 = ms > 6 ? (r.setPixelRatio(pr / 4), await time(1)) : 0; r.setPixelRatio(pr); let m = ''; o.traverseVisible(q => { const w = q as THREE.Mesh; if (!m && w.isMesh) { const k = (Array.isArray(w.material) ? w.material[0] : w.material); m = `${k.type.replace('Mesh', '').replace('Material', '')}${k.alphaTest ? ' 구멍' : ''}${k.transparent ? ' 투명' : ''} ${w.name}`; } }); L.push([ms, `${f(ms)}${ms4 ? '/' + f(ms4) : ''} ${o.name || o.type} ${m} ${Math.round(tri / 1000)}천 ${c}`]); }
-    all(); L.sort((a, b) => b[0] - a[0]); say(`따로 그린 합 ${f(L.reduce((a, b) => a + b[0], 0))} (${L.length})`); for (const [, s] of L.slice(0, 34)) say(s.slice(0, 62));
+    sc.fog = fog;
+    // 재질 무리마다: 그 무리만 단순한 재질로 바꾸면 화면 한 장이 몇 ms 줄어드는지(모두 그린 채라 가림·겹침이 실제와 같음)
+    const fam = new Map<string, { ms: THREE.Mesh[]; n: string }>(); sc.traverseVisible(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material)) return; const t = m.material, key = t.type + t.customProgramCacheKey(), f0 = fam.get(key) ?? { ms: [], n: '' }; f0.ms.push(m); let p: THREE.Object3D | null = m, nm = ''; while (p && !nm) { nm = p.name; p = p.parent; } const w = `${nm || '?'}`; if (!f0.n.includes(w) && f0.n.length < 34) f0.n += w + ' '; fam.set(key, f0); });
+    say(`기준 ${f(await time(4))}, 무리 ${fam.size}`); const L: [number, string][] = [];
+    for (const [k, v] of fam) { const t0 = v.ms[0].material as THREE.Material, soft = t0.transparent, old = v.ms.map(m => m.material), pl = soft ? null : new THREE.MeshStandardMaterial({ color: 0x777777, side: t0.side }), base = await time(2); v.ms.forEach(m => { if (pl) m.material = pl; else m.visible = false; }); const t = await time(3); v.ms.forEach((m, i) => { m.material = old[i]; m.visible = true; }); pl?.dispose(); L.push([base - t, `${f(base - t)} ${k.replace('Mesh', '').replace('Material', '').slice(0, 8)}${soft ? ' 투명' : ''} ${v.n}x${v.ms.length} ${k.slice(-14).replace(/\s+/g, ' ')}`]); }
+    L.sort((a, b) => b[0] - a[0]); for (const [, s] of L.slice(0, 40)) say(s.slice(0, 66)); say(`기준 다시 ${f(await time(4))}`);
     say('끝');
   } catch (e) { say('오류 ' + (e as Error).message); } finally { all(); sc.overrideMaterial = null; tk.draw = draw; tk.ready = rdy; }
 }
