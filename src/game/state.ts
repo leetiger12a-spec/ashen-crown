@@ -3,8 +3,8 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { SK, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { DEPTH, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
-import { arenaTick, arenaKill } from './arena';
+import { DEPTH, HZGO, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
+import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
@@ -60,6 +60,7 @@ export const P = {
   rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
   raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  zs: [] as number[],   // 184 가 본 구역: 사냥터 탭의 바로 이동은 가 본 곳만
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -75,6 +76,7 @@ export const P = {
   end5: 0,   // 60 4부 1막 엔딩: 0 아직 · 1 노에라 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
   dust: 0,   // 30 잿가루(장비 분해 재료)
+  skOff: [] as string[],   // 185 자동 사냥이 쓰지 않을 스킬
   bar: [] as string[],   // 55 스킬 단축 6칸(스킬 id). 비었거나 직업과 안 맞으면 기본 배치(bar())
   dex: {} as Record<string, number>, dexG: {} as Record<string, number>, dexC: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
   elog: [] as { n: string; f: number; r: 'ok' | 'down' | 'gone'; b: boolean }[],   // 27 강화 기록(최근 것이 앞)
@@ -84,7 +86,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -380,7 +382,7 @@ export function useSkill(id: string, quiet = false): boolean {
 // 자동 시전: 회복(체력 50% 미만) → 범위기(적 2마리 이상) → 나머지 공격기(마나 여유 있을 때)
 function autoSkills() {
   if (!P.cT || P.cT <= 0) return;
-  const list = mySkills().filter(s => P.lv >= s.lv && skillReady(s.id) && P.mp >= s.mp);
+  const list = mySkills().filter(s => P.lv >= s.lv && !P.skOff.includes(s.id) && skillReady(s.id) && P.mp >= s.mp);
   if (P.hp < maxHp() * .5) for (const h of list.filter(s => s.kind === 'heal' || (s.buf === 'blk' && !((P.bufs.blk || 0) > 0)))) if (useSkill(h.id, true)) return;   // 56 기사는 방패 막기   // 회복 기술이 둘이면(마법사 서약·재생) 쓸 수 있는 쪽
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
   for (const s of list) {
@@ -584,8 +586,8 @@ export function refill(): boolean {
   const pr = IT.red.price, rp = IT.ret.price; let budget = Math.floor(P.gold * REFILL.budget), rt = 0;
   if ((P.inv.ret || 0) < REFILL.ret && budget >= rp) { rt = REFILL.ret - (P.inv.ret || 0); budget -= rp * rt; }
   const n = Math.min(REFILL.n, Math.floor(budget / pr)); if (n < REFILL.min) return false;
-  P.gold -= n * pr + rt * rp; P.inv.red = (P.inv.red || 0) + n; P.inv.ret = (P.inv.ret || 0) + rt;
-  hooks.msg(`마을에서 빨간 물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); return true;
+  const hz = P.hz; P.gold -= n * pr + rt * rp; P.inv.red = (P.inv.red || 0) + n; P.inv.ret = (P.inv.ret || 0) + rt;
+  hooks.msg(`마을에서 빨간 물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); if (hz && !P.qAuto && hzKnown(hz) && P.gold >= hzCost(hz) * 3) hzGo(hz); return true;
 }
 // 14b 가속 물약 자동 사용(옵션, 기본 끔): 1단은 진한 것부터, 2단은 자기 직업 물약. 다 떨어지면 알림 1회
 let hasteWarn = false;
@@ -670,7 +672,26 @@ function hzPlan(): { k: 'zone'; z: number } | { k: 'kill'; key: string } | null 
   const h = huntZones().find(x => x.z === P.hz); if (!h) return null;
   const key = h.keys.sort((a, b) => MD[a].lv - MD[b].lv)[0]; return { k: 'kill', key };   // 가는 길은 퀘스트 이동(포털 넘기)을 그대로 씀
 }
+/* 184 바로 이동: 뒤쪽 사냥터까지 3분 넘게 걷기만 하던 문제 */
+/** 가 본 사냥터인지(예전 저장본은 도감의 처치 기록으로 앎) */
+export const hzKnown = (z: number) => P.zs.includes(z) || Object.entries(MD).some(([k, d]) => d.z === z && P.dex[k] > 0);
+export const hzCost = (z: number) => { const h = huntZones().find(x => x.z === z); return h ? HZGO.base + HZGO.lv * h.lo : 0; };
+/** 내릴 자리: 사냥감이 가까이 있되 바로 붙지 않는 칸 */
+function hzSpot(z: number): { x: number; y: number } | null {
+  const L = mons.filter(m => !m.inst && !m.tmp && zoneOf(m.sx, m.sy) === z), T = L.filter(m => !m.d.boss); let best: { x: number; y: number } | null = null, bq = -1;
+  for (const m of T.slice(0, 12)) for (let a = 0; a < 8; a++) {
+    const x = Math.floor(m.sx + Math.cos(a / 4 * Math.PI) * 5.5) + .5, y = Math.floor(m.sy + Math.sin(a / 4 * Math.PI) * 5.5) + .5; if (zoneOf(x, y) !== z || solidAt(x, y) || nearPortal(x, y)) continue;
+    const q = Math.min(...L.map(o => Math.hypot(o.x - x, o.y - y) - (o.d.boss ? 6 : 0)), 6); if (q > bq && findPath(Math.floor(x), Math.floor(y), Math.floor(m.sx), Math.floor(m.sy))) { bq = q; best = { x, y }; } if (bq >= 5) return best;
+  }
+  return best ?? (T[0] ? { x: T[0].sx, y: T[0].sy } : null);
+}
+export function hzGo(z: number): boolean {
+  const c = hzCost(z), at = !P.dead && !AR.mode && c && hzKnown(z) ? hzSpot(z) : null; if (!at) { if (AR.mode) hooks.msg('지금 하는 도전을 마친 뒤에 이동할 수 있다.', '#ff8a7a'); return false; }
+  if (P.gold < c) { hooks.msg(`골드가 모자란다 (${c.toLocaleString()} 필요)`, '#ff8a7a'); return false; }
+  P.gold -= c; fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = at.x; P.y = at.y; P.path = []; P.tgt = bossTgt = null; P.npc = false; portalCd = 1.5; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); P.auto = false; setHunt(z); anchor = { x: P.x, y: P.y }; return true;
+}
 export function setHunt(z: number) {
+  if (z && (inDepth() || inTomb()) && !P.dead) { toTown(); portalCd = 1.5; }   // 184 던전·묘지에는 걸어 나가는 길이 없어 영영 도착하지 못하던 문제: 먼저 마을로
   P.hz = z; if (z) { P.qAuto = false; if (!P.auto) toggleAuto(); hooks.msg(`사냥터를 정했다: 그곳으로 가서 자동 사냥한다.`, '#4fd1a5'); } hooks.dirty(); save();
 }
 export function toggleAuto() { P.auto = !P.auto; if (P.auto && zoneOf(P.x, P.y) > 0) anchor = { x: P.x, y: P.y }; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
@@ -738,7 +759,7 @@ function upPlayer(dt: number) {
   portalCd -= dt;
   const fighting = P.auto && P.tgt && !P.tgt.dead && P.cT > 0;   // 자동 사냥 전투 중에는 포털을 타지 않음(물러나다 보스 옆 포털로 빨려 가던 문제, 22)
   if (!fighting) for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
-  const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; hooks.zone(z); }
+  const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; if (!P.zs.includes(z)) P.zs.push(z); hooks.zone(z); }
   regen += dt;
   if (regen >= 1) {
     regen = 0; const town = P.zone === 0;

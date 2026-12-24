@@ -1819,7 +1819,7 @@ test('53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 사서 �
     const z = S.huntZones().find((h: any) => S.hzFit(h)).z; S.setHunt(z); let inZ = false;
     for (let t = 0; t < 90 && !inZ; t += .05) { S.update(.05); P.hp = S.maxHp(); P.inv.red = 0; if (P.zone === z) inZ = true; }
     P.hp = Math.floor(S.maxHp() * .2); const g0 = P.gold; S.update(.05);
-    const town = P.zone === 0, red = P.inv.red, ret = P.inv.ret, spent = g0 - P.gold, auto = P.auto;
+    const town = P.inv.red > 0 && S.hzCost(z), red = P.inv.red, ret = P.inv.ret, spent = g0 - P.gold - S.hzCost(z), auto = P.auto;   // 184 가 본 곳은 보충 뒤 바로 이동
     let back = false; for (let t = 0; t < 120 && !back; t += .05) { S.update(.05); P.hp = S.maxHp(); if (P.zone === z) back = true; }
     // 사냥터 없이(일반 자동): 예전처럼 귀환 후 멈춤
     P.hz = 0; P.qAuto = false; P.auto = true; P.inv.red = 0; P.inv.ret = 1; P.hp = Math.floor(S.maxHp() * .2); const r0 = P.inv.red; S.update(.05);
@@ -1841,7 +1841,7 @@ test('55 스킬 단축 6칸: 기본은 Lv 1~10 4개 + Lv 30 + Lv 90, 스킬 창�
     (document.querySelector('[data-a="p"][data-v="skill"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
     (document.querySelector('[data-a="pick"][data-v="kingblade"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
     (document.querySelector('[data-a="bar"][data-v="0"]') as HTMLElement).click(); await new Promise(r => setTimeout(r, 50));
-    const d1 = [...S.bar()]; S.save(); const saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => (localStorage.getItem(k) || '').includes('"bar"'))!)!).bar;
+    const d1 = [...S.bar()]; S.save(); const saved = JSON.parse(localStorage.getItem(S.slotKey(0))!).bar;
     S.setBar(5, 'block'); const d2 = [...S.bar()]; P.mp = S.maxMp(); P.scd = {}; dispatchEvent(new KeyboardEvent('keydown', { key: '8' })); const used8 = (P.scd.block || 0) > 0;
     P.bar = ['nope']; const fb = [...S.bar()];
     return { d0, vis, d1, saved, used8, fb, d2 };
@@ -2334,6 +2334,22 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
     S.toTown(); DP.depthTick(.05); out.out = DP.DP.f; out.left = S.mons.filter((m: any) => m.inst && !m.dead).length; return out; });
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
+});
+test('185 스킬 칸: 스킬을 고른 뒤에도 단축 칸이 화면에 보이고, 스킬→칸·칸→칸·칸→스킬 모두 바뀌며 바로 저장, 자동 끈 스킬은 자동 사냥이 안 씀', async () => {
+  for (const [w, h] of [[1280, 800], [390, 844]]) { const { page, errs } = await open(b, saveOf({ cls: 'mage', lv: 95 } as any)); await page.setViewportSize({ width: w, height: h }); await page.click('button[data-v=skill]'); const bar = () => page.evaluate(() => (window as any).__game.S.bar().join());
+    await page.locator('#panel li [data-a=pick]').last().click(); assert.ok(await page.evaluate(() => { const q = document.querySelector('.bar6')!.getBoundingClientRect(); return !!document.elementFromPoint(q.x + q.width / 2 + 5, q.y + q.height / 2)?.closest('.bar6'); }), `${w}: 칸이 보임`);
+    await page.locator('.bar6 [data-a=bar]').nth(1).click(); assert.equal(await bar(), 'bolt,rebirth,meteor,vow,chain,frost'); await page.locator('.bar6 [data-a=bar]').nth(0).click(); await page.locator('.bar6 [data-a=bar]').nth(2).click(); assert.equal(await bar(), 'meteor,rebirth,bolt,vow,chain,frost');
+    await page.locator('.bar6 [data-a=bar]').nth(5).click(); await page.locator('#panel li [data-a=pick][data-v=storm]').click(); assert.equal(await bar(), 'meteor,rebirth,bolt,vow,chain,storm'); assert.ok(await page.evaluate(() => Object.values(localStorage).some(v => String(v).includes('"storm"'))));
+    await page.locator('#panel li [data-a=skauto][data-v=bolt]').click(); assert.deepEqual(await page.evaluate(() => { const { S } = (window as any).__game, P = S.P; P.mp = 999; for (const s of S.mySkills()) if (s.id !== 'bolt' && !P.skOff.includes(s.id)) P.skOff.push(s.id); const m = S.mons.find((q: any) => q.d.z === 1 && !q.dead); P.x = m.x + 3; P.y = m.y; P.auto = true; for (let t = 0; t < 5; t += .05) { P.hp = S.maxHp(); S.update(.05); } const a = Object.keys(P.scd).length; P.skOff = []; for (let t = 0; t < 8; t += .05) { P.hp = S.maxHp(); P.mp = 900; S.update(.05); } return [a, Object.keys(P.scd).length > 0]; }), [0, true]); assert.deepEqual(errs, []); await page.close(); }
+});
+test('184 사냥터 바로 이동: 가 본 곳만 골드를 내고 즉시 가서 싸움, 추천이 맨 위, 던전·묘지 안에서 걸어가기를 눌러도 나감, 골드가 모자라거나 도전 중이면 안 됨', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 }, zs: [12] } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=hunt]');
+  assert.equal(await page.locator('[data-a=hzgo]').count() >= 1, true); assert.equal(await page.locator('#panel ul li').first().locator('em').first().textContent(), '추천');
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=hzgo][data-v="12"]')!.click());
+  const r = await page.evaluate(() => { const { S, DP, TO, AR } = (window as any).__game, P = S.P, o: any = {}, step = (n = 1) => { for (let i = 0; i < n; i++) { P.hp = S.maxHp(); S.update(1 / 30); } };
+    o.gold = 1000 - P.gold - S.hzCost(12); step(2); o.zone = P.zone; o.hz = [P.hz, P.auto]; step(90); o.tgt = !!P.tgt || S.HL.kills > 0; o.un = [S.hzKnown(30), S.hzGo(30)]; P.gold = 10; o.poor = [S.hzGo(12), P.gold]; P.gold = 1e6; const c = S.mons.find((m: any) => m.d.z === 13); P.dex[c.key] = 1; o.dex = S.hzKnown(13);
+    DP.enterDepth(); step(2); o.dep = P.zone; S.setHunt(1); step(2); o.out = P.zone < 49; TO.TF.open = true; TO.enterTomb(); step(2); o.tomb = P.zone; o.go = S.hzGo(12); step(2); o.back = [P.zone, TO.TM.on]; AR.enterRift?.(); if (AR.AR.mode) o.busy = S.hzGo(12); else o.busy = false; return o; });
+  assert.deepEqual(r, { gold: 0, zone: 12, hz: [12, true], tgt: true, un: [false, false], poor: [false, 10], dex: true, dep: 49, out: true, tomb: 57, go: true, back: [12, false], busy: false }); assert.deepEqual(errs, []); await page.close();
 });
 test('183 자동 사냥: 던전 4층(+6)에서도 싸움, 멀리 가는 길에 따라붙은 적과 싸움, 활은 몬스터를 제 구역 밖으로 끌고 나가지 않음', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'archer', lv: 60, gold: 1000, inv: { red: 300, blue: 300 } } as any));
