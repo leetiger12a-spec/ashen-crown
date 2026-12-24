@@ -18,7 +18,7 @@ export const LAND: Record<number, Land> = {
   31: { grass: [.5, .62, .58], tree: [1.35, 1.3, 2.3], pine: .5, sun: 0xe2eeff, mon: 'drum', c: 0xc8e4ff, rock: 0x949aa2 },
   33: { grass: [.3, .6, .5], tree: [.62, 1.08, 1.5], pine: .35, sun: 0xe4fff8, mon: 'menhir', c: 0x70f0e0, rock: 0x7e9890 },
   35: { grass: [.74, .52, .4], tree: [1.9, 1.02, .5], pine: .2, dead: .25, sun: 0xffd4a8, mon: 'swords', c: 0x7a2a24, rock: 0x8c6650 },
-  37: { grass: [.66, .6, .8], tree: [1.2, 1.02, 1.9], pine: .55, dead: .2, sun: 0xdfe2e6, k: .88, mon: 'spire', c: 0xc0c8d0, rock: 0x9a92a6 },
+  37: { grass: [.66, .6, .8], tree: [1.2, 1.02, 1.9], pine: .55, dead: .2, sun: 0xdfe2e6, k: .88, mon: 'spire', c: 0xc0c8d0, rock: 0x9c988e },
   39: { grass: [.4, .74, .2], tree: [.95, 1.3, .7], pine: 0, sun: 0xf6ffe2, mon: 'stump', c: 0xc0ff80, rock: 0x8a9270 },
   41: { grass: [.72, .72, .2], tree: [2.15, .95, .34], pine: .1, sun: 0xfff2d2, mon: 'streamer', c: 0xc8483a, rock: 0xb08e64 },
   43: { grass: [.4, .5, .6], tree: [.6, .84, 1.25], pine: .95, sun: 0xc8d6f0, k: .9, mon: 'spire', c: 0xa0c0e0, rock: 0x7c8896 },
@@ -35,4 +35,4 @@ export const blocks: ReadonlySet<number> = (() => {
 })();
 export const isBlock = (x: number, y: number) => blocks.has(y * W + x);
 /** 바위 그림(갈색 돌)에 곱해 그 지역 돌빛으로. 지역 표가 없으면 null */
-export const rockHue = (z: number): RGB | null => { const L = LAND[z]; if (!L) return null; const f = (s: number, b: number) => (((L.rock >> s) & 255) / b) ** 2.2; return [f(16, 0xa0), f(8, 0x88), f(0, 0x6c)]; };
+export const rockHue = (z: number): RGB | null => { const L = LAND[z]; if (!L) return null; const f = (s: number, b: number) => (((L.rock >> s) & 255) / b) ** 2.2, c = [f(16, 0xa0), f(8, 0x88), f(0, 0x6c)], l = .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; return c.map(v => l + (v - l) * .45) as unknown as RGB; };   // 색조는 45%만: 그대로 곱하면 회색 돌이 새파래졌음(18·21·22장, v136)

@@ -68,6 +68,13 @@ export class Trees3D {
   private band = new Map<number, { trees: Tree[]; im: Map<string, THREE.InstancedMesh> }>(); private x = 1e9; private y = 1e9; private ver = -1; low = false;
   constructor(sc: THREE.Object3D, of: Record<TreeKind, THREE.Matrix4[]>, tex: (k: TreeKind) => THREE.Texture, zoneOf: (x: number, z: number) => number) {
     /* 숲이 서로 가려 새까매지지 않게 그림자는 받지 않음(속 어두움은 잎 색에 있음) */ const mat = decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), sm = shadowOnly(); leafSkin(mat); seeThru(mat, -.2);
+      // 비춰 보는 구멍 둘레로 드러난 잎 속(색이 거의 검정)이 검은 고리로 보이던 것: 그 자리만 밝기 바닥을 둠
+      chain(mat, 'seelift', s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `if (seeK > 0.) { vec3 lf = diffuseColor.rgb * clamp(.16 / max(.004, dot(diffuseColor.rgb, vec3(.3, .59, .11))), 1., 9.), sk = ambientLightColor;
+  #if NUM_HEMI_LIGHTS > 0
+    sk += hemisphereLights[0].skyColor;
+  #endif
+    outgoingLight = mix(outgoingLight, max(outgoingLight, lf * sk * .4), smoothstep(0., .25, seeK)); }
+#include <opaque_fragment>`); });
     for (const kind of ['oak', 'pine'] as const) { const L = of[kind]; if (!L.length) continue; const turn = treeMatrices(L, true), flat = treeMatrices(L, false), T = tex(kind);
       L.forEach((m, i) => { const x = m.elements[12], z = m.elements[14], b = bandOf(z), c = new THREE.Color().setScalar(.82 + hsh(i + 99) * .34), h = LAND[zoneOf(x, z)]?.tree ?? TREE_HUE[zoneOf(x, z)]; c.r *= .92 + .2 * hsh(i + 7); if (h) c.setRGB(c.r * h[0], c.g * h[1], c.b * h[2]); let B = this.band.get(b); if (!B) this.band.set(b, B = { trees: [], im: new Map() }); B.trees.push({ x, z, kind, v: Math.floor(hsh(i + 31) * SEEDS.length) % SEEDS.length, view: Math.floor(hsh(i) * 4) % 4, turn: turn[i], flat: flat[i], col: c }); });
       const geo = SEEDS.map(s => ({ hi: GEO[kind](s, true), lo: GEO[kind](s, false) }));
