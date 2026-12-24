@@ -836,7 +836,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, gp(e.clientX, e.clientY));
     if (pinch && pts.size === 2) { scene.zoom = clampZ(pinch.z * spread() / pinch.d); return; }
     const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
-    if (e.pointerType !== 'touch') { scene.hover = pk.mon; game.classList.toggle('atk', !!pk.mon); }
+    if (e.pointerType !== 'touch') { scene.hover = pk.mon; game.classList.toggle('onmon', !!pk.mon); }
     if (S.input.hold) S.input.hold = pk.tile;
   });
   const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) S.input.hold = null; };
