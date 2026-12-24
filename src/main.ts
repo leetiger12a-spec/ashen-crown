@@ -632,7 +632,7 @@ panel.addEventListener('change', e => {   // 44 파일 열기: 내용을 불러�
   el.files[0].text().then(t => { xIn = t.trim(); xArm = false; xMsg = '파일을 읽었어요. 불러오기를 누르세요.'; renderPanel(); });
 });
 panel.addEventListener('input', e => {
-  const el = e.target as HTMLInputElement;
+  const el = e.target as HTMLInputElement; if (el.id === 'xin') { xIn = el.value; xArm = false; return; }
   if (el.dataset.opt) { P.opt.hp = +el.value / 100; (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value + '%'; return; }
   if (!el.dataset.vol) return;
   A.setVol(el.dataset.vol as 'bgm' | 'sfx' | 'amb', +el.value / 100); (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value;
@@ -737,7 +737,7 @@ function hud() {
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '약탈대장' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
-  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
+  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
 const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
@@ -783,6 +783,7 @@ const axis = () => {
   S.input.kx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0); S.input.ky = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
 };
 addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || /^(TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLInputElement)?.type === 'text') return;   // 190 글자를 치거나 복사(Ctrl+C)할 때 단축키가 먹던 문제
   const k = e.key.toLowerCase();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { K[k] = true; axis(); if (k.startsWith('arrow')) e.preventDefault(); return; }
   const sk = ['3', '4', '5', '6', '7', '8'].indexOf(k);
@@ -847,6 +848,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* 지원 안 함 */ }));
 (async () => {
   try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }
+  if (!BENCH) S.claimLive();   // 저장을 읽기 전에(190): 읽은 뒤 알리면, 불러오는 동안 먼저 연 창이 얻은 것을 이 창이 덮어 버림
   const had = S.load();
   off = had ? G.offline() : null;
   G.initProgress();
@@ -857,13 +859,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
   } else await scene.init(game, prog);
   bindCanvas(scene.app.canvas);
-  if (!BENCH) S.claimLive();
   const again = (t: string, b: string) => { if ($('again')) return; const d = document.createElement('div'); d.id = 'again'; d.innerHTML = `<p>${t}</p><button>${b}</button>`; d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); };   // 저장하지 않고 다시 읽음: 다른 창에서 더 나아간 저장을 덮지 않게
   // 189 그래픽 장치가 끊기면(메모리 부족 등) 화면이 하얘진 채 남던 문제: 저장하고 가벼운 화질로 다시 엶. 5분에 세 번 넘으면 2D 로
   if (Q3D) (scene as unknown as { onLost: () => void }).onLost = () => {
-    S.save(); if (isAutoQ(localStorage)) localStorage.setItem(AUTO_KEY, '3'); const L = (JSON.parse(sessionStorage.getItem('ac.lost') || '[]') as number[]).filter(t => Date.now() - t < 3e5); L.push(Date.now()); sessionStorage.setItem('ac.lost', JSON.stringify(L));
+    S.save(); localStorage.removeItem(Q3D_KEY); localStorage.setItem(AUTO_KEY, '3'); const L = (JSON.parse(sessionStorage.getItem('ac.lost') || '[]') as number[]).filter(t => Date.now() - t < 3e5); L.push(Date.now()); sessionStorage.setItem('ac.lost', JSON.stringify(L));
     const go = () => { if (document.hidden) { addEventListener('visibilitychange', go, { once: true }); return; } if (L.length > 3) location.search = '?2d'; else location.reload(); }; setTimeout(go, 600);
   };
+  if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);

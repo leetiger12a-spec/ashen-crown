@@ -2458,3 +2458,14 @@ test('189 터치 기기: 손을 떼면 전체화면을 요청하고, 거절되�
   await up(); assert.equal(await n(), 1); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '이미 전체화면');
   await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=full]')!.click()); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '단추로 나감');
 });
+test('190 새 창이 불러오는 동안에는 먼저 연 창이 저장하지 않음(새 창이 옛 저장으로 덮지 않게)', async () => {
+  const { page } = await open(b, saveOf({ lv: 30, gold: 100 })), KEY = 'ashen-crown-iso-v1', two = await page.context().newPage(); let go = () => { }; const hold = new Promise<void>(r => { go = r; });
+  await two.route(/\.(webp|png)(\?|$)/, async r => { await hold; await r.continue().catch(() => { }); }); await two.goto(page.url(), { waitUntil: 'commit' }); await two.waitForFunction(() => !!document.getElementById('ldBar')?.style.width, null, { timeout: 60000 });
+  await page.evaluate(() => { const S = (window as any).__game.S; S.P.gold = 5100; S.save(); }); const g = () => page.evaluate(k => JSON.parse(localStorage.getItem(k)!).gold, KEY); assert.ok(await g() < 5000, '멈춘 창은 저장 안 함'); assert.equal(await page.evaluate(() => (window as any).__game.S.isLive()), false);
+  go(); await two.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); assert.equal(await two.evaluate(() => (window as any).__game.S.isLive()), true); await page.waitForSelector('#again button', { timeout: 60000 });
+});
+test('190 저장 옮기기: 붙여 넣은 코드가 자동 사냥 중에도 남고, 글자를 쳐도 단축키가 안 먹음. 설정 막대는 손잡이만 움직임', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, gold: 100, auto: true } as any)); await page.click('button[data-v=sound]'); const sl = page.locator('input[data-vol=sfx]'), v0 = await sl.inputValue(), box = (await sl.boundingBox())!; await page.mouse.click(box.x + box.width * .1, box.y + box.height / 2); assert.equal(await sl.inputValue(), v0, '막대를 눌러도 그대로');
+  await page.click('#panel [data-v=xfer]'); await page.fill('#xin', 'AC1-abc'); await page.focus('#xin'); await page.keyboard.type('c1r'); const red = await page.evaluate(() => (window as any).__game.S.P.inv.red); await page.evaluate(() => { const S = (window as any).__game.S; for (let i = 0; i < 6; i++) S.hooks.dirty(); }); await page.waitForTimeout(3000);
+  assert.equal(await page.inputValue('#xin'), 'AC1-abcc1r'); assert.equal(red, 50); assert.deepEqual(errs, []);
+});

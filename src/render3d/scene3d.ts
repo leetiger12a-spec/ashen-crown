@@ -26,7 +26,7 @@ import { Deco3D, decoSkin, DECO_R } from './deco3d';
 import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
-import { envOf, qualityOf, readQ, lightRatio, weakGpu, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, lightRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
@@ -133,7 +133,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 154, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 155, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -208,8 +208,10 @@ export class Scene3D {
   async init(host: HTMLElement, progress: (p: number, msg: string) => void) {
     this.host = host;
     progress(.05, '3D 화면을 켜는 중');
+    this.gpu = gpuName(); try { weakOnce(localStorage, this.gpu); } catch { /* 사생활 모드 */ }
     try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: this.startQ() < 3, powerPreference: 'high-performance', stencil: true }); }
     catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
+    this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());   // 불러오는 중에 끊기는 것도 놓치지 않게 맨 먼저
     const r = this.r;
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
     r.shadowMap.enabled = true; lowBodies(); r.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -223,8 +225,7 @@ export class Scene3D {
     this.banner = document.createElement('div'); this.banner.style.cssText = 'position:absolute;left:0;right:0;top:17%;text-align:center;font:700 26px serif;letter-spacing:.18em;color:#f3d9a0;text-shadow:0 0 12px #000,0 2px 4px #000;opacity:0;pointer-events:none'; this.over.append(this.banner);   // 보스 등장 이름
     const sc = this.sc; sc.background = new THREE.Color(0x1c2230); sc.fog = new THREE.Fog(0x1c2230, 20, 42);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 }); this.sun.shadow.bias = -.0005;
-    { const gl = this.r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(gl.getParameter(ex ? ex.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); }
-    this.setQuality(this.autoQ && weakGpu(this.gpu) ? 3 : this.startQ(), false); this.app.ticker.onFrame = ms => { if (!this.autoQ || document.hidden || this.dressing()) { this.aq.reset(); return; } const q = this.aq.push(ms, this.q); if (q !== null) { this.setQuality(q, false); this.resize(); try { localStorage.setItem(AUTO_KEY, String(q)); } catch { /* 사생활 모드 */ } this.onAutoQ(q); } };
+    this.setQuality(this.startQ(), false); this.app.ticker.onFrame = ms => { if (!this.autoQ || document.hidden || this.dressing()) { this.aq.reset(); return; } const q = this.aq.push(ms, this.q); if (q !== null) { this.setQuality(q, false); this.resize(); try { localStorage.setItem(AUTO_KEY, String(q)); } catch { /* 사생활 모드 */ } this.onAutoQ(q); } };
     const rim = new THREE.DirectionalLight(0x9fb8ff, 1.0); rim.position.set(-6, 6, -8); this.rim = rim;
     sc.add(this.hemi, this.sun, this.sun.target, rim);
     progress(.15, '대지를 펼치는 중');
@@ -257,9 +258,9 @@ export class Scene3D {
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     this.setQuality(this.q, false);   // 위에서 만든 배경·불빛에도 시작 화질을
-    this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
     const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.r.render(this.sc, this.cam); gate.mark(); };
+    if (new URLSearchParams(location.search).has('prof')) setTimeout(() => void import('./prof3d').then(m => m.prof(this.r, this.sc, this.cam, this.app.ticker, this.gpu)), 15000);
     this.app.ticker.start();
     progress(1, '준비 완료');
   }
@@ -871,12 +872,12 @@ export class Scene3D {
     u.lw = true; void fleshReady(u.mid!, true).then(() => { u.lw = false; if (ok()) this.dressLod(u, m, true); });
   }
   private get lite() { return this.lodLo || this.q > 0 || !!globalThis.matchMedia?.('(pointer: coarse)').matches; }
-  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {};
+  /** 자동 화질을 쓰는 중인지(설정에서 고른 적이 없으면 참) */ autoQ = isAutoQ(globalThis.localStorage); private aq = new AutoQ(); /** 스스로 낮췄을 때 알림 */ onAutoQ = (_q: number) => {}; /** 그래픽 장치가 끊겨 화면이 하얘졌을 때(189) */ onLost = () => {}; get lost() { return this.r.getContext().isContextLost(); }
   /** 설정에서 '자동'으로 되돌림 */
   setAutoQ() { try { localStorage.removeItem(Q3D_KEY); localStorage.removeItem(AUTO_KEY); } catch { /* 사생활 모드 */ } this.autoQ = true; this.aq.reset(); this.setQuality(weakGpu(this.gpu) ? 3 : 0, false); this.resize(); }
   private slim = new Slim3D(); /** 그래픽 장치 이름 */ gpu = '';
   /** 시작 화질: 고른 것 → 지난번 자동으로 내려간 단계 → 높음 */
-  private startQ() { try { return isAutoQ(localStorage) ? Math.min(3, Math.max(0, Number(localStorage.getItem(AUTO_KEY)) || 0)) : readQ(localStorage); } catch { return 0; } }
+  private startQ() { try { return isAutoQ(localStorage) ? weakGpu(this.gpu) ? 3 : Math.min(3, Math.max(0, Number(localStorage.getItem(AUTO_KEY)) || 0)) : readQ(localStorage); } catch { return 0; } }
   setQuality(q: number, save = true) {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도

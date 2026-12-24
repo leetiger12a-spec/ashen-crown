@@ -26,6 +26,10 @@ export const lightRatio = (w: number, h: number) => Math.min(1, Math.max(.45, Ma
 export const weakGpu = (n: string) => /Adreno[^0-9]*(3|4|5)\d\d\b|Adreno[^0-9]*6[01]\d\b|Mali-T|Mali-G(31|51|52|57|68)\b|PowerVR|VideoCore/i.test(n);
 /** 자동 화질이 지난번에 내려간 단계(다음에 들어올 때 거기서 시작) */
 export const AUTO_KEY = 'ac3d.auto';
+/** 약한 기기에 예전 화질(높음·보통·절약)이 골라져 있으면 한 번만 자동으로 되돌림(190: 고른 채로는 그래픽 장치가 꺼짐). 그 뒤에 다시 고르면 그대로 둠 */
+export const weakOnce = (ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, gpu: string) => { if (!weakGpu(gpu) || ls.getItem('ac3d.weak')) return false; ls.setItem('ac3d.weak', '1'); if (ls.getItem(Q3D_KEY) === null || ls.getItem(Q3D_KEY) === '3') return false; ls.removeItem(Q3D_KEY); return true; };
+/** 본 화면을 만들기 전에 장치 이름만 알아봄(계단 현상 줄이기를 켤지는 만들 때만 정할 수 있음) */
+export function gpuName(): string { try { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return ''; const ex = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(ex ? ex.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } }
 export function qualityOf(q: number, dpr: number): QSet {
   if (q >= 3) return { ratio: .8, shadow: false, fpsCap: 30, fx: .3 };
   if (q >= 2) return { ratio: 1, shadow: false, fpsCap: 30, fx: .5 };

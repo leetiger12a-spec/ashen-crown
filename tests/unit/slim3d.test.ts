@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { slimIndex, slimReady, slimTarget, Slim3D } from '../../src/render3d/slim3d.ts';
 import { LOW, pick, setLight } from '../../src/render3d/lowdraw.ts';
-import { lightRatio, LIGHT_PX, weakGpu, qualityOf, Q3D_NAMES, readQ } from '../../src/render3d/parity3d.ts';
+import { lightRatio, LIGHT_PX, weakGpu, qualityOf, weakOnce, Q3D_NAMES, readQ } from '../../src/render3d/parity3d.ts';
 const ball = () => { const g = new THREE.SphereGeometry(1, 64, 48); return g; };
 test('가볍게: 삼각형은 줄고 크기는 그대로, 작은 모형은 안 건드림', async () => {
   await slimReady; const g = ball(), n = g.index!.count / 3, ix = slimIndex(g, slimTarget(n))!; assert.ok(ix.length / 3 < n * .45, `${ix.length / 3} / ${n}`); assert.equal(slimTarget(200), 200); assert.ok(slimTarget(30, 'tuft') < 15);
@@ -19,4 +19,9 @@ test('약한 그래픽 장치는 처음부터 가볍게, 그림 크기는 정해
   for (const g of ['ANGLE (ARM, Mali-G52 MC2, OpenGL ES 3.2)', 'Adreno (TM) 506', 'Adreno (TM) 610', 'PowerVR Rogue GE8320']) assert.ok(weakGpu(g), g);
   for (const g of ['ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)', 'Adreno (TM) 740', 'Mali-G710', 'Apple GPU', 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)']) assert.ok(!weakGpu(g), g);
   const k = lightRatio(1200, 750); assert.ok(1200 * k * 750 * k <= LIGHT_PX * 1.01); assert.equal(lightRatio(640, 360), 1); assert.equal(qualityOf(3, 2).shadow, false); assert.equal(Q3D_NAMES[3], '가볍게'); assert.equal(readQ({ getItem: () => '3' }), 3);
+});
+test('190 약한 기기에 예전 화질이 골라져 있으면 한 번만 자동으로, 그 뒤에 고른 것은 그대로. 센 기기는 안 건드림', () => {
+  const ls = (o: Record<string, string>) => ({ o, getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => { o[k] = v; }, removeItem: (k: string) => { delete o[k]; } }), W = 'ANGLE (ARM, Mali-G52 MC2)';
+  const a = ls({ 'ac3d.q': '1' }); assert.equal(weakOnce(a, W), true); assert.equal(a.getItem('ac3d.q'), null); a.setItem('ac3d.q', '1'); assert.equal(weakOnce(a, W), false); assert.equal(a.getItem('ac3d.q'), '1');
+  const c = ls({ 'ac3d.q': '1' }); assert.equal(weakOnce(c, 'Adreno (TM) 740'), false); assert.equal(c.getItem('ac3d.q'), '1');
 });
