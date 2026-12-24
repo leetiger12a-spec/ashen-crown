@@ -6,9 +6,9 @@ import { vargosFx, vargosHit } from './vargosfx3d.ts';
 import { VMK } from '../data/vargos.ts';
 import { mercFx } from './mercfx3d.ts';
 import { SOUL } from '../data/soul.ts';
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Spikes } from './spikes3d.ts';
 import { Shapes } from './fxshape3d.ts';
-import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { chainTo, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
+import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { ailOut, chainTo, fieldOut, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
 import type { Fx, Proj } from '../game/state';
 
 export const PX = 1 / 32;   // 2D 화면 1픽셀 ≈ 3D 1/32 m(2D 기사 키 약 60px ≈ 1.86m)
@@ -19,7 +19,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege'] as const;
+export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -30,6 +30,7 @@ void main() { float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0) discard; 
 
 export const MUZZLE_T = .18;   // 투사체 그림이 무기 끝에서 게임 위치로 옮겨 가는 시간(초)
 export class Fx3D {
+  /** 땅에서 솟는 입체 가시(186) */ spk: Spikes;
   shake = 0; /** 모양 있는 효과(궤적·충격파·빛기둥·불꽃·조각) */ sh: Shapes;
   private pos = new Float32Array(N * 3); private col = new Float32Array(N * 3); private sz = new Float32Array(N); private al = new Float32Array(N); private sp = new Float32Array(N);
   private vel = new Float32Array(N * 3); private life = new Float32Array(N); private max = new Float32Array(N); private g = new Float32Array(N); private grow = new Float32Array(N); private s0 = new Float32Array(N);
@@ -41,7 +42,7 @@ export class Fx3D {
 
   private sc: THREE.Scene;
   constructor(sc: THREE.Scene) {
-    this.sc = sc; this.sh = new Shapes(sc);
+    this.sc = sc; this.sh = new Shapes(sc); this.spk = new Spikes(sc);
     const a = (b: Float32Array, n: number) => new THREE.BufferAttribute(b, n).setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', a(this.pos, 3)); this.geo.setAttribute('color', a(this.col, 3)); this.geo.setAttribute('sz', a(this.sz, 1)); this.geo.setAttribute('al', a(this.al, 1)); this.geo.setAttribute('sp', a(this.sp, 1));
     this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
@@ -136,7 +137,9 @@ export class Fx3D {
           this.after(.28, () => S.disk('shock', x, y, 0xd8ffb0, .4, f.r * 1.1, .5, .7));
         }
         break;
-      case 'skill': if (f.id === 'chain') chainTo(S, x, y, f.tx, f.ty); else skillOut(S, f.id, x, y, f.tx, f.ty, f.r ?? 1); break;
+      case 'skill': if (f.id === 'trap' || f.id === 'nova') this.spk.out(f.id, f.id === 'trap' ? f.tx : x, f.id === 'trap' ? f.ty : y, f.r ?? 2, S.k); if (f.id === 'chain') chainTo(S, x, y, f.tx, f.ty); else skillOut(S, f.id, x, y, f.tx, f.ty, f.r ?? 1); break;
+      case 'field': fieldOut(S, f.id, x, y, f.r); break;
+      case 'ail': ailOut(S, f.w, x, y, hex(f.c), f.h); break;
       case 'warn': warnIn(S, f.mk ?? '', hex(f.c), x, y, f.r, f.t); break;
       // 지하던전(v141): 바닥·벽이 무너짐, 횃대에 불이 붙음, 돌문이 갈리며 열림, 상자가 열림
       case 'crumble': S.disk('scorch', x, y, 0x2a2420, .5, .8, .9, .5); S.spray('rock', x, .4, y, 16, 0x8c7c6a, { v: 2.1, up: 3.2, g: 9, life: .9, size: .07, sp: .5 }); S.spray('smoke', x, .3, y, 9, 0x9a8c78, { v: 1.1, up: .8, g: 0, life: 1.4, size: .6, sp: .6, a: .6 }); this.shake = Math.max(this.shake, f.fall ? 9 : 4); break;
@@ -158,7 +161,7 @@ export class Fx3D {
   /** 살아 있는 알갱이·고리·남은 예약 수(시험용) */
   active() { let n = 0; for (let i = 0; i < N; i++) if (this.al[i] > 0) n++; return { parts: n, rings: this.rings.filter(r => r.m.visible).length, later: this.later.length, proj: this.pm.filter(m => m.visible).length, shapes: this.sh.live() }; }
 
-  update(dt: number, proj: readonly Proj[]) {
+  update(dt: number, proj: readonly Proj[]) { this.spk.update(dt);
     this.sh.update(dt);
     for (let i = this.later.length - 1; i >= 0; i--) { const l = this.later[i]; l.t -= dt; if (l.t <= 0) { this.later.splice(i, 1); l.f(); } }
     for (let i = 0; i < N; i++) {

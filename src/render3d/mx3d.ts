@@ -39,7 +39,7 @@ export const HERO_BOW: Record<string, true> = { archer: true };
 /** 칼 대신 지팡이(staffRig)를 쥐는 직업. 모델 몸은 접지 않음(사용자 12-23 "지팡이도 따로 만들어서 손에 쥐여줘") */
 export const HERO_OWN: Record<string, true> = { mage: true };
 /** 마법사 스킬별 동작(사용자 12-23): 쏘기 셋은 서로 다른 내지르기, 유성은 두 팔 들기·유성우는 돌며 부르기, 치유는 지팡이 들기 */
-export const MAG_CAST: Record<string, string> = { bolt: 'mx_mag_atk2_5', frost: 'mx_mag_atk1_3', chain: 'mx_mag_atk1_1', meteor: 'mx_mag_area_2', storm: 'mx_mag_area_1', vow: 'mx_mag_cast1', rebirth: 'mx_mag_cast2' };
+export const MAG_CAST: Record<string, string> = { bolt: 'mx_mag_atk2_5', frost: 'mx_mag_atk1_3', chain: 'mx_mag_atk1_1', meteor: 'mx_mag_area_2', storm: 'mx_mag_area_1', vow: 'mx_mag_cast1', rebirth: 'mx_mag_cast2', nova: 'mx_mag_atk2_1', ember: 'mx_mag_atk1_2', firewall: 'mx_mag_atk2_2', siphon: 'mx_mag_atk2_4' };
 /** 스킬 동작 재생: 원본이 2~3초라 다 틀면 4배속이 됨 → 내지르는 순간(contact) 바로 앞에서 시작해 CAST_LEAD 초 뒤 내지르고 나머지는 CAST_TS 배로 마무리 */
 export const CAST_TS = 1.7, CAST_LEAD = .16;
 export const castStart = (dur: number, contact = .45) => Math.max(0, contact * dur - CAST_LEAD * CAST_TS);
@@ -51,12 +51,15 @@ export const SKILL_ACT: Record<string, SkillAct> = {
   // 기사: 크게 내려찍기·돌며 베기·한 바퀴·방패 들기·뛰어 찍기·칼 들어 맹세·돌아 꿇어 찍기·넓게 돌려 베기
   strike: { c: 'mx_atk_1h_b', lead: .39 }, charge: { c: 'mx_atk_1h_h', lead: .39 }, spin: { c: 'mx_axe_spin_h', hold: .55 }, block: { c: 'mx_block_1h', ts: 1.6, hold: .6 },
   quake: { c: 'mx_mut_jump_atk', lead: .2, hold: .5 }, guard: { c: 'mx_act_victory', hit: 2.6, lead: .3, ts: 2, hold: .6 }, judge: { c: 'mx_atk_1h_f', lead: .39, hold: .5 }, kingblade: { c: 'mx_atk_1h_i', hold: .5 },
+  bash: { c: 'mx_atk_1h_c', lead: .39, ts: 1.3 }, rend: { c: 'mx_atk_1h_g', lead: .39 }, taunt: { c: 'mx_boss_taunt', hit: 1.4, lead: .3, hold: .7 }, counter: { c: 'mx_guard_1h', hit: .5, lead: .2, ts: 1, hold: .8 },   // 186
   // 군주: 내리치기·함성·칼바람·깃발 들기·진격 베기·두 팔 벌려 버티기·뛰어 찍기·넓게 돌려 베기
   royal: { c: 'mx_atk_1h_e', lead: .39 }, cry: { c: 'mx_boss_taunt', hit: 1.4, lead: .3, hold: .7 }, gale: { c: 'mx_axe_spin_l', hold: .5 }, banner: { c: 'mx_act_victory', hit: 2.6, lead: .3, ts: 2, hold: .6 },
   march: { c: 'mx_atk_1h_h', lead: .39 }, aegis: { c: 'mx_boss_power', hit: .85, lead: .3, hold: .7 }, crown: { c: 'mx_mut_jump_atk', lead: .2, hold: .5 }, kingflag: { c: 'mx_atk_1h_i', hold: .5 },
+  awe: { c: 'mx_boss_threat', lead: .3, hold: .6 }, execute: { c: 'mx_atk_1h_a', lead: .39 }, rally: { c: 'mx_boss_cast', hit: 1.2, lead: .3, hold: .8 }, domain: { c: 'mx_axe_atk_d', lead: .3, hold: .5 },   // 186
   // 엘프: 앞으로 쏘기(연발·폭풍은 짧게, 하늘 꿰뚫기는 느리고 무겁게)·하늘로 쏘기 둘·숲의 숨결·구르기
   pierce: { c: 'mx_bow_atk', lead: .1 }, volley: { c: 'mx_bow_shoot', lead: .06, ts: 1.6 }, gust: { c: 'mx_bow_shoot', lead: .1, ts: 1 }, skyshot: { c: 'mx_bow_atk', lead: .22, ts: 1.1, hold: .6 },
   rain: { c: 'mx_bow_shoot_up', lead: .1 }, starrain: { c: 'mx_bow_atk_up', lead: .2, hold: .6 }, wind: { c: 'mx_mag_cast1', hit: .95, lead: .3, hold: .6 }, evade: { c: 'mx_adv_roll', hit: 0, lead: 0, ts: 1.6, hold: .85 },
+  trap: { c: 'mx_farm_plant', hit: 2, lead: .35, hold: .6 }, venom: { c: 'mx_bow_draw', lead: .1, ts: 1.2 }, prey: { c: 'mx_npc_yell', hit: 1, lead: .3, hold: .5 }, focus: { c: 'mx_bow_equip', lead: .3, ts: 1, hold: .5 },   // 186
 };
 /** 스킬 동작 시간표: 원본의 시작 자리(초)·배속·보이는 시간(초) */
 export function skillPlan(a: SkillAct, dur: number, contact = .45) { const ts = a.ts ?? CAST_TS, lead = a.lead ?? CAST_LEAD, hit = a.hit ?? contact * dur; return { at: Math.max(0, hit - lead * ts), ts, hold: lead + (a.hold ?? .4), hit: hit / dur }; }
