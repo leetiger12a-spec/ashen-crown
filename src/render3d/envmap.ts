@@ -55,7 +55,7 @@ export function fenceEdges() {
 export function stairs() {
   const out: { x: number; y: number; dx: number; dy: number }[] = [];
   for (const p of portals) {
-    if (p.y < GH) continue;
+    if (p.y < GH || p.stair === 'down') continue;
     const px = Math.floor(p.x), py = Math.floor(p.y); let best: number[] | null = null, bd = 9;
     for (const [dx, dy] of [[0, -1], [-1, 0]]) {   // 카메라 반대인 북·서 벽 중 가까운 쪽
       for (let k = 1; k < 6; k++) { const t = at(px + dx * k, py + dy * k); if (t === Tl.DW || t === Tl.VD) { const lone = [-1, 1].every(o => { const q = at(px + dx * k + dy * o, py + dy * k + dx * o); return q !== Tl.DW && q !== Tl.VD; }); if (k < bd && !lone) { bd = k; best = [dx, dy]; } break; } }

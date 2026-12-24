@@ -72,6 +72,7 @@ import { BOSS_FX, bossIn, bossOut, auraK, crackK, goneK, goneSkin, outCamK, type
 import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
+import { Depth3D } from './depth3d'; import { bare, depthDress, one } from './depthlook'; import { itemGeos } from './depthgeo3d';
 import { MOVE, BOSS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
@@ -114,7 +115,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 140;
+const V3D = 141;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -136,6 +137,7 @@ interface Unit {
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   wr?: WraithU;   // 코드 망령(wraith3d)
+  dg?: boolean;   // 지하던전 물건을 참(depthlook)
   dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
   go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
   im?: ImpU;     // 코드 임프(imp3d)
@@ -178,7 +180,7 @@ export class Scene3D {
   private pglow: Src[] = [0, 1].map(() => ({ x: 0, y: 0, h: 1, c: 0, r: 4, a: 0, night: false, flick: 0 }));   // 투사체 불빛(불덩이·번개·얼음·적 투사체, 가까운 2개)
   private vign!: HTMLDivElement; private glow!: Glow3D; private uTime = { value: 0 };
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private land!: Land3D; private props!: Props3D;
+  private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private depth!: Depth3D; private itemG: Record<string, THREE.BufferGeometry> | null = null; private land!: Land3D; private props!: Props3D;
   private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bo: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
   private pDead = 0; private pSwing = 0; private pHit = 0; private pCast = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
@@ -209,7 +211,7 @@ export class Scene3D {
     const goStill = holdStill();
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE + PAVE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
-    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.wx = new Weather3D(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
+    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.depth = new Depth3D(sc); this.wx = new Weather3D(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.depth.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사를 깨우는 중');
     // 시작할 때 받는 것은 뼈대·동작만 든 rig.glb(65KB) 와 저장된 직업의 변환 모델(궁수·마법사)뿐. 몸은 모두 코드(v81, tools/art/k3d/riglite.py)
     const my = modelOf(P.cls, HERO); if (my !== HERO) this.model(my);
@@ -631,7 +633,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -742,7 +744,7 @@ export class Scene3D {
   setQuality(q: number, save = true) {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); if (this.sun.castShadow !== Qs.shadow) this.warm?.reset(); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }
@@ -817,7 +819,8 @@ export class Scene3D {
     f.loop.fadeOut(FOLK_MIX); f.re.reset().fadeIn(FOLK_MIX).play(); f.rt = reactLen(f.re.getClip().duration);
   }
   private dress(u: Unit, m: Mon) {
-    if (u.key === m.key) return; u.key = m.key; this.dressAs(u, m); if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
+    const id = m.look ?? m.key; if (u.key === id) return; u.key = id; if (u.dg) { bare(u.o); u.dg = false; } this.dressAs(u, m); if (u.je && !m.look) u.je.uCl.value.setHex(0x5fa83c);
+    if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
   }
   /** 미리 준비할 것: 장면의 땅·벽·소품(다른 지역 것까지) + 몬스터 종마다 살결 하나(보스는 흩어짐까지) */
   private warmDt = 0;
@@ -878,8 +881,9 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', url = lootUrl(id, P.cls);
-        if (url) {
+        const id = l.id ?? 'gold', ig = l.id && ['sshard', 'dkey', 'rcoin', 'rmedal', 'rcuff'].includes(l.id) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
+        if (ig) { o = one(ig, new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
+        else if (url) {
           let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: .3, transparent: true })); sp.center.set(.5, .15); sp.scale.setScalar(l.id ? .62 : .5); o = sp;
         } else {
@@ -894,9 +898,10 @@ export class Scene3D {
       o.position.set(l.x * TS, (o.userData.spin ? .25 : .02) + drop + Math.sin(this.time * 4 + l.uid) * .03, l.y * TS);
       if (o.userData.spin) o.rotation.y = this.time * 2 + l.uid;
       const g = l.g || 0;
+      if (o.userData.keep && Math.random() < dt * 5) this.fx.emit(l.x + (Math.random() - .5) * .4, l.y + (Math.random() - .5) * .4, .25, { c: new THREE.Color(IT[l.id!].col).getHex(), spd: 5, up: 26, life: .9, size: .07, spark: true });
       if (l.id && IT[l.id]?.k !== 'use' && Math.random() < dt * (3 + g * 4)) this.fx.emit(l.x + (Math.random() - .5) * .3, l.y + (Math.random() - .5) * .3, .2, { c: new THREE.Color(GRADE[g].c).getHex(), spd: 6, up: 20 + g * 12, life: .8, size: .12 + g * .03 });
     }
-    for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); const m = o as THREE.Mesh; if (!(o as THREE.Sprite).isSprite) m.geometry.dispose(); (m.material as THREE.Material).dispose(); this.lu.delete(id); }
+    for (const [id, o] of this.lu) if (!seen.has(id)) { this.sc.remove(o); this.lu.delete(id); if (o.userData.keep) { (o as THREE.InstancedMesh).dispose(); continue; } const m = o as THREE.Mesh; if (!(o as THREE.Sprite).isSprite) m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
   }
 
   /** 화면 좌표 → 3D 위치(픽셀) */

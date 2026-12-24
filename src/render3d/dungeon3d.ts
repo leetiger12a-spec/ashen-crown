@@ -2,11 +2,12 @@
 // 복도를 가로지르는 나무 들보, 지하 출구 포털 옆 돌계단. 그리기: 바닥 1 + 천장 1 + 들보 1 + 계단 1.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { map, W, H, Tl, GH, hash, zoneAt } from '../world/map';
+import { map, W, H, Tl, GH, hash, zoneAt, G24 } from '../world/map';
 import { STYLE } from '../render/style';
 import { hueOf } from './zonelook';
 import { HALL } from './halls';
 import { isHallFloor } from './hall3d';
+import { hole } from '../world/depths';
 import { stairs } from './envmap';
 import { bandOf, ceilBand, rowMarks } from './bands';
 import { cave, masonry, seeThru, timbered } from './see3d';
@@ -43,7 +44,7 @@ export class Dungeon3D {
     for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
       if (!x) { fr.mark(y, fi.length); cr.mark(y, ci.length, ceilBand(y)); }
       const t = at(x, y);
-      if (t === Tl.DF && !isHallFloor(x, y)) {
+      if (t === Tl.DF && !isHallFloor(x, y) && !hole[y * W + x]) {
         const hz = hueOf(zoneAt(x, y), .3), b = fp.length / 3; fp.push(x, .012, y, x + 1, .012, y, x, .012, y + 1, x + 1, .012, y + 1);
         fu.push(x * .5, y * .5, (x + 1) * .5, y * .5, x * .5, (y + 1) * .5, (x + 1) * .5, (y + 1) * .5);
         for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {   // 벽 가까운 모서리는 어둡게(구석 그늘)
@@ -51,7 +52,7 @@ export class Dungeon3D {
           col.setRGB(1, 1, 1).multiplyScalar((1 - near * .14) * (.85 + hash(x + dx, y + dy, 88) * .2)); col.multiply(hz); fc.push(col.r, col.g, col.b);
         }
         fi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-      } else if (t === Tl.VD) {
+      } else if (t === Tl.VD || t === Tl.DW && y >= G24 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at(x + dx, y + dy) !== Tl.DF)) {   // 지하던전: 바닥에 안 닿는 모서리 벽 칸은 벽돌이 없어 까맣게 뚫려 보이므로 바위로 덮음
         let near = false; for (let dy = -REACH; dy <= REACH && !near; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (at(x + dx, y + dy) === Tl.DW) { near = true; break; }
         if (!near) continue;
         const b = cp.length / 3, hh = (gx: number, gy: number) => WALL_H + .02 + hash(gx, gy, 89) * .12;

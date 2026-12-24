@@ -470,5 +470,25 @@
   "neck24": [
     "neck",
     "#a8d8f0"
+  ],
+  "sshard": [
+    "use",
+    "#b89aff"
+  ],
+  "dkey": [
+    "use",
+    "#d8a850"
+  ],
+  "rcoin": [
+    "use",
+    "#c0c8d4"
+  ],
+  "rmedal": [
+    "use",
+    "#d08850"
+  ],
+  "rcuff": [
+    "use",
+    "#8aa090"
   ]
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict';
 import * as M from '../../src/world/map.ts';
 test('이동 문: 도착 자리는 모두 걸을 수 있고, 도착하자마자 다른 문에 닿지 않음', () => {
   assert.ok(M.portals.length >= 44);
-  for (const p of M.portals) { assert.ok(M.reachable(Math.floor(p.to.x), Math.floor(p.to.y)), `${p.n} ${p.to.x},${p.to.y}`); assert.ok(M.portals.every(q => Math.hypot(q.x - p.to.x, q.y - p.to.y) >= .55), p.n); }
+  for (const p of M.portals) { assert.ok(p.stair === 'up' ? !M.blocked(Math.floor(p.to.x), Math.floor(p.to.y)) /* 문 안쪽: 걸어가는 길은 depths.test */ : M.reachable(Math.floor(p.to.x), Math.floor(p.to.y)), `${p.n} ${p.to.x},${p.to.y}`); assert.ok(M.portals.every(q => Math.hypot(q.x - p.to.x, q.y - p.to.y) >= .55), p.n); }
 });
 test('마을에서 이동 문만 따라가면 모든 장의 보스 자리까지 이어짐', () => {
   const { W, H, blocked, portals, TC } = M, seen = new Uint8Array(W * H), q: number[] = [], push = (x: number, y: number) => { const i = Math.floor(y) * W + Math.floor(x); if (!seen[i] && !blocked(Math.floor(x), Math.floor(y))) { seen[i] = 1; q.push(i); } };

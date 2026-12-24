@@ -1,5 +1,6 @@
 // 실시간 3D 땅(2단계): 지도 한 장을 꼭짓점 공유 격자로 만들고, 칸마다 바닥 그림(풀·모래길·흙·물)을 섞어 칠함.
 // 꼭짓점이 이웃 칸 4개의 평균을 가지므로 칸 경계가 부드럽게 번짐(네모 타일 티가 안 남). 물은 살짝 낮고 무늬가 흐름.
+import { hole } from '../world/depths';
 import * as THREE from 'three';
 import { map, W, H, Tl } from '../world/map';
 import { RIPPLE, WET } from './weather3d.ts';
@@ -38,7 +39,7 @@ export async function buildTerrain(sc: THREE.Scene) {
   const idx: number[] = [], rm = rowMarks();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!x) rm.mark(y, idx.length);
-    if (map[y * W + x] === Tl.VD) continue;
+    if (map[y * W + x] === Tl.VD || hole[y * W + x]) continue;
     const a = y * (W + 1) + x, b = a + 1, c = a + W + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
   }

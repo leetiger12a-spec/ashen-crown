@@ -166,6 +166,16 @@ for k, l in AURA.items(): snd(f'bh_{k}0', [(f, db, r * 1.25, at * .5, o) for f, 
 snd('bgather0', [L(PC('bassdrum_rub2_v1'), 0, .9, d=1, fi=.5, fo=.12), L(wh(1), -4, .5, .1, fi=.3), L(RE('eerie_wind'), -8, .9, 0, a=4, d=.9, fi=.6, fo=.1)], lv=-15, mx=1.05)
 snd('bfall0', [L(B('falling_01'), 0, .5), L(E('cannon_02'), -3, .45), L(O('WOODImpt_LargeWoodDrop_OS_01'), -4, .5), rf(9, .6, -7, .12)], lv=-12, mx=1.8)
 
+# ---------- 지하던전(3D v141): 가시·금 가는 바닥·무너짐·돌문·횃대·상자 ----------
+snd('spikeup0', [L(P('drawKnife3'), 0, .75), L(I('impactPlate_heavy_001'), -5, 1.1, .02), L(I('impactMining_003'), -8, .9)], lv=-17, mx=.6)
+snd('spike0', [L(P('knifeSlice2'), 0, .85), L(O('WEAPSwrd_SwordClash_OS_01'), -5, .9), L(ph(3), -1, .9, .01)], lv=-13, mx=.6)
+snd('crack0', [L(B('rock_breaking_02'), 0, .9), L(B('rock_falling_05'), -6, 1.1, .1)], lv=-15, mx=.7)
+snd('crumble0', [L(B('rock_breaking_01'), 0, .7), L(B('rock_falling_03'), -1, .7, .08), L(B('rock_falling_09'), -4, .6, .3), L(E('cannon_02'), -10, .5)], lv=-12.5, mx=1.7)
+snd('plunge0', [L(wh(1), -2, .5), L(B('rock_falling_07'), -5, .8, .1), L(B('rock_falling_01'), 0, .6, .75), L(ph(2), -2, .7, .75)], lv=-13, mx=1.7)
+snd('gate0', [L(O('MECHLock_DoorUnlockKey_OS_02'), -2, .8), L(O('DOORMetl_HatchOpen_OS_01'), -3, .55, .35), L(B('rock_falling_03'), -5, .5, .5), L(B('rock_falling_09'), -5, .45, .9), L(E('cannon_02'), -9, .45, 1.6)], lv=-13, mx=2.6)
+snd('kindle0', [L(fr(5), 0, .7), L(fr(3), -4, .6, .06), L(ss(2), -7, .6)], lv=-14.5, mx=1.4)
+snd('chest0', [L(P('metalLatch'), 0, .8), L(P('creak2'), -2, .85, .15), L(P('handleCoins2'), -2, .9, .65), L(P('handleCoins'), -5, .8, .9)], lv=-14, mx=1.6)
+
 if __name__ == '__main__':
     w = [x for x in R.items() if x[0].startswith(ONLY)]
     with ProcessPoolExecutor(4) as p: r = list(p.map(one, w, chunksize=4))

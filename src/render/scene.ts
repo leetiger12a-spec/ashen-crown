@@ -10,6 +10,7 @@ const NPCURL = NPCS['../assets/npc/merchant.webp'];
 import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, torches, portals } from '../world/map';
 import { MD, IT } from '../data/defs';
 import { GRADE } from '../data/content';
+import { DP, spikeAt, gasOn, isLit, DEPTHS } from '../game/depths'; import { W as MW } from '../world/map';
 import { P, NPC, START, mons, loots, fx, proj, moving, type Mon, type Fx } from '../game/state';
 import { PT, petOn } from '../game/pet';
 /** 05 동료 임시 그림: 늑대 시트 재사용 → 새 시트가 생기면 이 키만 바꾼다 */
@@ -332,6 +333,8 @@ export class Scene {
         }
         break;
       case 'warn': { const c = hex(f.c); this.ring(p.x, p.y, c, f.r * .9, f.r * .9, f.t, .55); this.ring(p.x, p.y, c, .05, f.r * .9, f.t, .8); break; }
+      case 'crumble': this.emit(p.x, p.y, 0, { n: 24, c: 0x9a8c78, spd: 120, up: 90, life: .8, g: 300, size: .3 }); this.shake = Math.max(this.shake, 6); break;
+      case 'kindle': case 'gate': case 'chest': { const c = f.k === 'gate' ? 0x70c8ff : f.k === 'chest' ? 0xffe090 : 0xffa050; this.emit(p.x, p.y, 20, { n: 30, c, spd: 70, up: 120, life: 1, size: .25, spark: true, spread: 20 }); this.ring(p.x, p.y, c, .2, 1.4, .8, .8); break; }
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
   }
@@ -362,10 +365,21 @@ export class Scene {
     this.zoneTint = lerpC(this.zoneTint, zt, Math.min(1, dt * 1.5));
     return mulC(c, this.zoneTint);
   }
+  /** 지하던전(175): 함정·문·횃대를 간단한 도형으로(예전 화면용). 바닥 위, 몬스터 아래 */
+  private dg?: Graphics;
+  private depthMarks() {
+    const g = (this.dg ??= (() => { const q = new Graphics(); q.zIndex = -1; this.objs.addChild(q); return q; })()); g.clear(); const f = DEPTHS[DP.f]; if (!f) return; const i = DP.f, near = (p: { x: number; y: number }) => Math.abs(p.x - P.x) + Math.abs(p.y - P.y) < 24;
+    const tile = (x: number, y: number, c: number, a: number, k = .46) => { const q = [[-k, -k], [k, -k], [k, k], [-k, k]].map(([u, v]) => iso(x + .5 + u, y + .5 + v)); g.poly(q.flatMap(p => [p.x, p.y])).fill({ color: c, alpha: a }); }, dot = (p: { x: number; y: number }, c: number, r: number, a = 1) => { const q = iso(p.x, p.y); g.ellipse(q.x, q.y, r, r * .5).fill({ color: c, alpha: a }); };
+    for (const p of f.spikes) if (near(p)) { const k = spikeAt(p.o); tile(p.x, p.y, 0x3a3432, .8); tile(p.x, p.y, k > .5 ? 0xe0d8d0 : 0x8a4a3a, .25 + .7 * k, .34); }
+    for (const p of f.pits) if (near(p)) tile(p.x, p.y, DP.hole.has(p.y * MW + p.x) ? 0x000000 : 0x2a2018, DP.hole.has(p.y * MW + p.x) ? 1 : .45);
+    for (const p of f.well) tile(p.x, p.y, 0x050404, 1, .5); for (const v of f.vents) if (near(v)) dot(v, 0x7a9c3c, gasOn(v.o) ? v.r * 40 : 12, gasOn(v.o) ? .4 : .8);
+    if (!(P.depth.open >> i & 1)) for (const p of f.gate) tile(p.x, p.y, 0x8a7a68, 1, .5); if (!(P.depth.sec >> i & 1)) for (const p of f.secret) tile(p.x, p.y, 0x5a5048, 1, .5); f.braz.forEach((b, j) => dot(b, isLit(i, j) ? 0xffa040 : 0x5a4a40, 14)); if (P.depth.sec >> i & 1) dot(f.chest, 0xc8963a, 16);
+  }
   update(dt: number) {
     this.time += dt;
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }
     const sw = this.app.screen.width, shh = this.app.screen.height;
+    this.depthMarks();
     // 카메라
     const pp = iso(P.x, P.y);
     if (Math.abs(pp.x - this.cam.x) > sw / this.zoom || Math.abs(pp.y - 30 - this.cam.y) > shh / this.zoom) { this.cam.x = pp.x; this.cam.y = pp.y - 30; }   // 순간이동·귀환: 카메라가 지도를 가로질러 미끄러지며 중간 청크를 굽지 않게 바로 옮김

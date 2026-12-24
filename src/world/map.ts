@@ -1,5 +1,6 @@
 // 월드 생성: 지상 80x80(지역 5곳) + y 80~119 지하 성채 + y 120~179 2장 가라앉은 왕도(포털로만 연결) + y 180~199 도전 전장 + y 200~259 3장 잿불의 근원 + y 260~319 4장 잿눈 설원(포털로만 연결), 장식 오브젝트, 길찾기
-export const W = 80, H = 1400, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
+import { buildDepths, shut, DEPTHS, DEPTH_ROWS, DEPTH_ZONE, hole } from './depths.ts';
+export const W = 80, H = 1580, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -20,6 +21,7 @@ const BLK = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1];
 
 export const map = new Uint8Array(W * H);
 export const zoneAt = (x: number, y: number) => {
+  if (y >= G24) return DEPTH_ZONE + Math.floor((y - G24) / DEPTH_ROWS);   // 175 지하던전 「가라앉은 왕들의 길」: 층마다 한 구역
   if (y >= G23) return y < 1375 ? 47 : 48;   // 22장: 맑은 하늘 들판 · 첫 하늘의 왕좌
   if (y >= G22) return y < 1315 ? 45 : 46;   // 21장: 번개 구름 고개 · 첫 천둥의 제단
   if (y >= G21) return y < 1255 ? 43 : 44;   // 20장: 구름 바람 협곡 · 첫 폭풍의 둥지
@@ -47,7 +49,7 @@ export const zoneAt = (x: number, y: number) => {
   return d < 7.2 ? 0 : d < 24 ? 1 : d < 42 ? 2 : d < 58 ? 3 : 4;
 };
 export const tile = (x: number, y: number) => map[y * W + x];
-export const blocked = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || BLK[map[y * W + x]] === 1;
+export const blocked = (x: number, y: number) => x < 0 || y < 0 || x >= W || y >= H || BLK[map[y * W + x]] === 1 || shut[y * W + x] === 1;   // shut: 지하던전의 잠긴 문·금 간 벽
 export const solidAt = (x: number, y: number) => blocked(Math.floor(x), Math.floor(y));
 export const zoneOf = (x: number, y: number) => zoneAt(Math.floor(x), Math.floor(y));
 
@@ -74,7 +76,7 @@ export const townProps: { k: 'bed' | 'brazier'; x: number; y: number }[] = [
 ];
 export const torches: { x: number; y: number }[] = [];   // 지하 벽 횃불
 // 포털: 밟으면 to 로 이동. 지상 성채 ↔ 지하 입구
-export interface Portal { x: number; y: number; to: { x: number; y: number }; n: string; lv: number }
+export interface Portal { x: number; y: number; to: { x: number; y: number }; n: string; lv: number; /** 지하던전 계단: 이동 문 고리 대신 계단 모양 */ stair?: 'up' | 'down'; /** 지날 때 알림 */ say?: string }
 export const portals: Portal[] = [];
 export const DUNGEON_BOSS = { x: 0, y: 0 };
 export const SUNKEN_BOSS = { x: 40.5, y: 173.5 };
@@ -154,6 +156,7 @@ export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
   region20();
   region21();
   region22();
+  depths();
   // 장식
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < W - 1; x++) {
     const t = map[y * W + x], z = zoneAt(x, y), h = hash(x, y, 11);
@@ -723,21 +726,21 @@ function region21() {
 }
 // 22장(122): 맑은 하늘 들판(G23~1374) = 풀 많은 들판·바위 조금 + 큰길, 1375~1377 왕좌 벽과 문, 첫 하늘의 왕좌(1378~1397) = 바닥 + 두 겹 기둥 + 보스 공터
 function region22() {
-  map.fill(Tl.VD, G23 * W);
-  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G23 && y < H - 2) map[y * W + x] = t; };
+  map.fill(Tl.VD, G23 * W, G24 * W);
+  const set = (x: number, y: number, t: number) => { if (x > 1 && x < W - 2 && y > G23 && y < G24 - 2) map[y * W + x] = t; };
   for (let y = G23 + 1; y < 1375; y++) for (let x = 2; x < W - 2; x++) {
     const n = fbm(x / 6, y / 9, 301), road = Math.abs(x - 40) < 2 || Math.abs(y - 1358) < 1.5 || Math.abs(x - 22) < 1.5 && y > 1350 || Math.abs(x - 58) < 1.5 && y > 1350;
     set(x, y, road ? Tl.ST : n < .2 ? Tl.VD : n > .8 ? Tl.RK : n > .62 && hash(x, y, 302) < .15 ? Tl.TR : n < .3 ? Tl.AS : Tl.G);
   }
   for (let y = 1375; y < 1378; y++) for (let x = 2; x < W - 2; x++) set(x, y, Math.abs(x - 40) < 3 ? Tl.DF : Tl.DW);   // 왕좌 벽과 문
-  for (let y = 1378; y < H - 2; y++) for (let x = 6; x < W - 6; x++) {
+  for (let y = 1378; y < G24 - 2; y++) for (let x = 6; x < W - 6; x++) {
     const d = Math.hypot(x + .5 - ARVEN_BOSS.x, y + .5 - ARVEN_BOSS.y), clear = d < 10 || Math.abs(x - 40) < 2;
     const a = Math.atan2(y + .5 - ARVEN_BOSS.y, x + .5 - ARVEN_BOSS.x), pillar = (Math.abs(d - 12) < .7 && Math.cos(a * 8) > .75) || (Math.abs(d - 15.5) < .7 && Math.cos(a * 12 + 1) > .75), n = fbm(x / 5, y / 5, 303);
     set(x, y, clear ? Tl.DF : pillar || n < .14 ? Tl.DW : Tl.DF);
   }
-  for (let y = G23; y < H; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
+  for (let y = G23; y < G24; y++) for (let x = 0; x < W; x++) {   // 바닥에 닿은 빈칸은 벽
     if (map[y * W + x] !== Tl.VD) continue;
-    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G23 && yy < H && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
+    let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy >= G23 && yy < G24 && xx >= 0 && xx < W && map[yy * W + xx] !== Tl.VD && map[yy * W + xx] !== Tl.DW) near = true; }
     if (near) { map[y * W + x] = Tl.DW; if (y >= 1378 && hash(x, y, 304) < .12) torches.push({ x, y }); }
   }
   // 입구: 우르바 공터 동쪽 ↔ 들판 북쪽 큰길
@@ -746,23 +749,33 @@ function region22() {
   portals.push({ x: s22.x, y: s22.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '첫 천둥의 제단으로', lv: 0 });
   for (const p of [ael, s22]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G23 ? Tl.DF : Tl.ST;
 }
+// 175 지하던전: 지상 입구(무너진 성채 남쪽)와 층 사이 계단. 문·함정·횃대는 world/depths.ts
+function depths() {
+  buildDepths(map, W, G24, hash, noise);
+  const top = { x: 54.5, y: 60.5 }; for (let y = -2; y <= 2; y++) for (let x = -3; x <= 2; x++) map[(60 + y) * W + 54 + x] = Tl.ST;
+  portals.push({ x: top.x, y: top.y, to: { ...DEPTHS[0].start }, n: '가라앉은 왕들의 길', lv: 20, say: '낡은 계단을 따라 왕들의 무덤으로 내려간다.' });
+  DEPTHS.forEach((f, i) => {
+    portals.push({ x: f.up.x, y: f.up.y, to: i ? { x: DEPTHS[i - 1].down.x + 1.2, y: DEPTHS[i - 1].down.y + 1.2 } : { x: top.x - 1.6, y: top.y + .6 }, n: i ? `지하 ${i}층으로` : '지상으로', lv: 0, stair: 'up', say: i ? `지하 ${i}층 ${DEPTHS[i - 1].name}(으)로 올라왔다.` : '차가운 굴을 벗어나 지상으로 올라왔다.' });
+    if (DEPTHS[i + 1]) portals.push({ x: f.down.x, y: f.down.y, to: { ...DEPTHS[i + 1].start }, n: `지하 ${i + 2}층으로`, lv: 0, stair: 'down', say: `더 깊이, 지하 ${i + 2}층 ${DEPTHS[i + 1].name}(으)로 내려왔다.` });
+  });
+}
 // 지하 바닥 장식
 export function dungeonDecos() {
   for (let y = GH + 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
     if (y > G2 && map[y * W + x] === Tl.ST) { const h = hash(x, y, 85), wet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map[(y + dy) * W + x + dx] === Tl.WA); if (wet && h < .5) { decos.push({ kind: 'weed', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; } if (h < .07) decos.push({ kind: 'rubble', x: x + .2 + hash(x, y, 86) * .6, y: y + .2 + hash(x, y, 87) * .6, v: h * 9 }); continue; }   // 2장 외곽 잔해
     if (y >= G14 && map[y * W + x] === Tl.G) { const h = hash(x, y, 88), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6; if (h < .12) decos.push({ kind: 'grass', x: ox, y: oy, v: h * 9 }); else if (h < .19) decos.push({ kind: 'flower', x: ox, y: oy, v: h * 40 }); continue; }   // 66 13장 빛고리 고원 풀밭: 풀·꽃(지상 들판과 같은 소품)
-    if (map[y * W + x] !== Tl.DF) continue; const h = hash(x, y, 81), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6;
-    if (y >= G14) { if (h < .06) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 }); continue; }   // 66 성소·정점(13·14장)은 빛의 성역이라 뼈 없이 무너진 돌만
+    if (map[y * W + x] !== Tl.DF || hole[y * W + x]) continue; const h = hash(x, y, 81), ox = x + .2 + hash(x, y, 82) * .6, oy = y + .2 + hash(x, y, 83) * .6;
+    if (y >= G14 && y < G24) { if (h < .06) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 }); continue; }   // 66 성소·정점(13·14장)은 빛의 성역이라 뼈 없이 무너진 돌만
     if (h < (y >= G2 ? .012 : .05)) decos.push({ kind: 'bones', x: ox, y: oy, v: h * 20 }); else if (h < .16) decos.push({ kind: 'rubble', x: ox, y: oy, v: h * 9 });
   }
 }
 dungeonDecos();
-export const worldOf = (y: number) => y >= G23 ? 23 : y >= G22 ? 22 : y >= G21 ? 21 : y >= G20 ? 20 : y >= G19 ? 19 : y >= G18 ? 18 : y >= G17 ? 17 : y >= G16 ? 16 : y >= G15 ? 15 : y >= G14 ? 14 : y >= G13 ? 13 : y >= G12 ? 12 : y >= G11 ? 11 : y >= G10 ? 10 : y >= G9 ? 9 : y >= G8 ? 8 : y >= G7 ? 7 : y >= G6 ? 6 : y >= G5 ? 5 : y >= G4 ? 4 : y >= G3 ? 3 : y >= G2 ? 2 : y >= GH ? 1 : 0;
+export const worldOf = (y: number) => y >= G24 ? 24 + Math.floor((y - G24) / DEPTH_ROWS) : y >= G23 ? 23 : y >= G22 ? 22 : y >= G21 ? 21 : y >= G20 ? 20 : y >= G19 ? 19 : y >= G18 ? 18 : y >= G17 ? 17 : y >= G16 ? 16 : y >= G15 ? 15 : y >= G14 ? 14 : y >= G13 ? 13 : y >= G12 ? 12 : y >= G11 ? 11 : y >= G10 ? 10 : y >= G9 ? 9 : y >= G8 ? 8 : y >= G7 ? 7 : y >= G6 ? 6 : y >= G5 ? 5 : y >= G4 ? 4 : y >= G3 ? 3 : y >= G2 ? 2 : y >= GH ? 1 : 0;
 /** 포털로 이어진 층 순서(지상 0 → 지하 1 → 2장 2 → 3장 3 → 4장 4). 도전 전장(순간이동 전용)은 -1 */
-export const routeOf = (y: number) => [0, 1, 2, -1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22][worldOf(y)];
+export const routeOf = (y: number) => [0, 1, 2, -1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22][worldOf(y)] ?? -1;   // 지하던전 층(24~)도 -1: 퀘스트 길 안내에서 뺌
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-export function findPath(sx: number, sy: number, gx: number, gy: number): { x: number; y: number }[] | null {
+export function findPath(sx: number, sy: number, gx: number, gy: number, /** 돌아갈 칸(이 값 이상이면 피함) */ avoid?: Uint8Array, lv = 1): { x: number; y: number }[] | null {
   if (blocked(gx, gy)) return null;
   const s = sy * W + sx, goal = gy * W + gx, prev = new Int32Array(W * H).fill(-1), q = [s];
   prev[s] = s; let h = 0;
@@ -772,7 +785,7 @@ export function findPath(sx: number, sy: number, gx: number, gy: number): { x: n
     for (const [dx, dy] of DIRS) {
       const nx = x + dx, ny = y + dy;
       if (blocked(nx, ny) || (dx && dy && (blocked(x + dx, y) || blocked(x, y + dy)))) continue;
-      const ni = ny * W + nx; if (prev[ni] >= 0) continue; prev[ni] = c; q.push(ni);
+      const ni = ny * W + nx; if (prev[ni] >= 0 || avoid && avoid[ni] >= lv && ni !== goal) continue; prev[ni] = c; q.push(ni);
     }
   }
   if (prev[goal] < 0) return null;
