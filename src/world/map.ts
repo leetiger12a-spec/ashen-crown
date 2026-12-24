@@ -1,6 +1,6 @@
 // 월드 생성: 지상 80x80(지역 5곳) + y 80~119 지하 성채 + y 120~179 2장 가라앉은 왕도(포털로만 연결) + y 180~199 도전 전장 + y 200~259 3장 잿불의 근원 + y 260~319 4장 잿눈 설원(포털로만 연결), 장식 오브젝트, 길찾기
 import { buildDepths, shut, DEPTHS, DEPTH_ROWS, DEPTH_ZONE, hole } from './depths.ts';
-export const W = 80, H = 1700, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
+export const W = 80, H = 1820, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -756,7 +756,7 @@ function depths() {
   portals.push({ x: top.x, y: top.y, to: { ...DEPTHS[0].start }, n: '가라앉은 왕들의 길', lv: 20, say: '낡은 계단을 따라 왕들의 무덤으로 내려간다.' });
   DEPTHS.forEach((f, i) => {
     portals.push({ x: f.up.x, y: f.up.y, to: i ? { x: DEPTHS[i - 1].down.x + 1.2, y: DEPTHS[i - 1].down.y + 1.2 } : { x: top.x - 1.6, y: top.y + .6 }, n: i ? `지하 ${i}층으로` : '지상으로', lv: 0, stair: 'up', say: i ? `지하 ${i}층 ${DEPTHS[i - 1].name}(으)로 올라왔다.` : '차가운 굴을 벗어나 지상으로 올라왔다.' });
-    if (DEPTHS[i + 1]) portals.push({ x: f.down.x, y: f.down.y, to: { ...DEPTHS[i + 1].start }, n: `지하 ${i + 2}층으로`, lv: 0, stair: 'down', say: `더 깊이, 지하 ${i + 2}층 ${DEPTHS[i + 1].name}(으)로 내려왔다.` });
+    if (DEPTHS[i + 1]) portals.push({ x: f.down.x, y: f.down.y, to: { ...DEPTHS[i + 1].start }, n: `지하 ${i + 2}층으로`, lv: 0, stair: 'down', say: `더 깊이, 지하 ${i + 2}층 ${DEPTHS[i + 1].name}(으)로 내려왔다.` }); else portals.push({ x: f.down.x, y: f.down.y, to: { x: top.x - 1.6, y: top.y + .6 }, n: '지상으로', lv: 0, say: '왕들의 길을 끝까지 걸었다. 차가운 바깥 공기가 얼굴에 닿는다.' });
   });
 }
 // 지하 바닥 장식

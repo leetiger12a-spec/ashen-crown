@@ -11,6 +11,6 @@ const Z: [Track, number][] = [
   ['dungeon', 1.059], ['sea', 1.059], ['snow', .944], ['storm', 1.059], ['fire', 1], ['sky', 1], ['holy', 1.059], ['field', .944], ['sky', .944], ['sky', 1.059],
   ['holy', .944], ['snow', 1.059], ['holy', 1.059], ['sky', 1], ['sea', 1], ['ash', 1], ['dungeon', 1], ['forest', .944], ['dungeon', .944], ['forest', 1.059],
   ['holy', 1], ['field', 1.059], ['sky', 1], ['storm', 1], ['storm', .944], ['storm', 1.059], ['fire', .944], ['field', 1], ['sky', 1.059],
-  ['dungeon', .891], ['dungeon', 1], ['sea', .891], ['forest', .891], ['snow', .891]];
+  ['dungeon', .891], ['dungeon', 1], ['sea', .891], ['forest', .891], ['snow', .891], ['fire', .891], ['holy', .891]];
 export const trackOf = (z: number, boss = false): [Track, number] => boss ? ['boss', 1] : Z[z] || Z[Z.length - 1];
 export const TRACKS = Object.keys(LEN) as Track[];

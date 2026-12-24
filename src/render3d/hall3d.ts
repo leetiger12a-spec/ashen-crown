@@ -24,7 +24,7 @@ export function hallItems(): HallItem[] {
     for (const [dx, dy, ry, u] of [[0, -1, 0, x], [-1, 0, Math.PI / 2, y]] as const) {
       if (at(x + dx, y + dy) !== Tl.DW || isPillar(x + dx, y + dy) || taken.has(y * W + x)) continue; const wide = (n: number) => { for (let k = -n; k <= n; k++) { const q = dx ? [x, y + k] : [x + k, y]; if (at(q[0], q[1]) !== Tl.DF || at(q[0] + dx, q[1] + dy) !== Tl.DW) return false; } return true; };
       const near = portals.some(p => Math.hypot(p.x - x - .5, p.y - y - .5) < 2.6), s = u % 6, put = (kind: string) => o.push({ kind, x: x + .5 + dx * .47, y: y + .5 + dy * .47, ry, zone: zoneAt(x, y) });
-      if (s === 3) { if (!h.dim || u % 12 === 3 && hash(x, y, 158) < .6) put(h.lamp); continue; }
+      if (s === 3) { if (!h.dim || u % 12 === 3 && hash(x, y, 158) < (zoneAt(x, y) === 54 ? .85 : .6)) put(h.lamp); continue; }
       if (near) continue;
       if (h.flag && s === 0) { put('flag' + h.flag[1]); continue; }
       if (s !== 1 && s !== 5 || hash(x, y, 153) > .62 || (dx ? at(x, y - 1) : at(x - 1, y)) !== Tl.DF) continue;
@@ -65,6 +65,8 @@ export function hallSkin(tint = false) {
     else if (k < 3.5) { float a = .75 + .25 * sin(uT * 1.6 + vSd.x + vSd.z * .7 + vO.y * 4.); kE = vTh * vColor.rgb * 1.35 * a; diffuseColor.rgb = vTh * .35; kR = .3; }
     else if (k < 4.5) { float a = n3(p * 6.), wv = mix(.5, .5 + .25 * sin(vO.x * 620.) + .25 * sin(vO.y * 620.), 1. - smoothstep(.001, .004, px)); diffuseColor.rgb *= vTh * 2.1 * (.72 + .4 * a) * (.86 + .28 * wv); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .55, smoothstep(1.0, .66, vO.y) * n3(p * 13.)); kR = .95; kE = diffuseColor.rgb * .1; }
     else if (k < 5.5) { float u = clamp((1.3 - vColor.r) / .75, 0., 1.), fl = .85 + .15 * sin(uT * 13. + vSd.x * 7.); vec3 hot = mix(vTh * 1.1 + .55, vTh, .35); kE = mix(hot * 1.9, vTh * vTh * 1.2, smoothstep(.1, .95, u)) * fl; diffuseColor.rgb = vec3(0.); }
+    else if (k > 9.5) { float u = clamp((1.3 - vColor.r) / .75, 0., 1.), fl = .85 + .15 * sin(uT * 13. + vSd.x * 7. + vO.x * 5.); vec3 F = vec3(1., .32, .045); kE = mix(mix(F * 1.1 + .4, F, .4) * 1.7, F * F * 1.2, smoothstep(.1, .95, u)) * fl; diffuseColor.rgb = vec3(0.); }
+    else if (k > 8.5) { vec3 q = p + vec3(0., uT * .55, uT * .02); float a = n3(q * 6.), b = n3(q * 17. + a * 2.), h = clamp(vColor.r + (a - .5) * .75 + (b - .5) * .35, 0., 1.2); vec3 L = mix(vec3(.07, .003, .001), vec3(.85, .1, .006), smoothstep(.12, .55, h)); kE = mix(L, vec3(1.2, .5, .07), smoothstep(.6, 1.1, h)) * vTh; diffuseColor.rgb = vec3(.03, .02, .018); kR = .7; }
     else if (k > 7.5) { float a = n3(p * 9.), g = n3(p * 46.), s = n3(p * vec3(26., 5., 26.)); diffuseColor.rgb *= (.62 + .5 * a) * (.84 + .32 * g) * mix(1., .8 + .4 * s, .5); kR = .42 + .3 * g; kF = .3; gH = (a * .003 + g * .0011) * fm; }
     else if (k > 6.5) { float a = n3(p * 2.6), b = n3(p * 8.5 + 4.), c = abs(n3(p * vec3(5., 3.2, 5.) + 9.) - .5), cr = 1. - smoothstep(.0, .025 + px * 5., c); diffuseColor.rgb *= mix(vec3(.34, .52, .7), vec3(1.02, 1.08, 1.1), smoothstep(.3, .75, a * .6 + b * .4)) ; diffuseColor.rgb += cr * .22 * fm; kR = .1 + .22 * b; kF = 1.; gH = b * .0035 * fm; }
     else { float a = n3(p * 23.), g = n3(p * 90.); diffuseColor.rgb *= (.7 + .45 * a) * (.9 + .2 * g); kR = .6; gH = g * .0008 * fm; } }`)
