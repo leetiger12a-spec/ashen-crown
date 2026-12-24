@@ -478,7 +478,7 @@ function renderPanel() {
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
-      <li><div><b>3D 화질</b><small>자동: 느린 기기면 스스로 낮춤 · 보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔 · 가볍게: 모양과 해상도를 낮춤(태블릿·약한 폰)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
+      <li><div><b style="flex:none">3D 화질</b><small>자동: 기기에 맞춤 · 절약: 30 FPS·그림자 끔 · 가볍게: 태블릿·약한 폰 · 가장 빠르게: 3D 해상도 절반(흐리지만 부드러움)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>끊김 기록</b><small>화면이 멈칫한 횟수와 길이 · ${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>` : ''}</ul>
 ${Q3D ? '' : `
@@ -595,9 +595,9 @@ function act(a: string, v?: string) {
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
-  else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 자동
+  else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 가장 빠르게 → 자동
     const s3 = scene as unknown as { setQuality?: (q: number) => void; setAutoQ?: () => void }, q = isAutoQ(localStorage) ? 0 : readQ(localStorage) + 1;
-    if (q > 3) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
+    if (q >= Q3D_NAMES.length) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
