@@ -20,7 +20,15 @@ export function vorCube(): Uint8Array {
 export const liteSource = (s: string) => /\btN3\b/.test(s) ? s.replace(/^(#version[^\n]*\n)?/, m => m + '#define LITE\n') : s;
 export const LITE_GL = { n3: `uniform mediump sampler3D tN3; float n3(vec3 p) { vec3 i = floor(p), f = p - i; return texture(tN3, (i + f * f * (3. - 2. * f) + .5) / ${N}.).r; }`, vor: `uniform mediump sampler3D tVor; vec2 vor(vec3 p) { return texture(tVor, p / ${V}.).rg * 1.6; }`,
   /** 평면 잡음(물·하늘·바깥 땅) */ n2: (n: string) => `uniform mediump sampler3D tN3; float ${n}(vec2 p) { vec2 i = floor(p), f = p - i; return texture(tN3, vec3(i + f * f * (3. - 2. * f) + .5, .5) / ${N}.).r; }` };
-export const LITE = { on: false };
+export const LITE = { on: false, /** 기기 진단(prof3d)이 셰이더 글을 바꿔 보는 자리 */ probe: null as null | ((s: string) => string) };
+/** 진단: 셰이더에서 한 가지씩 빼 보기. 이름 → 바꾸기 */
+export const PROBES: [string, (s: string) => string][] = [
+  ['무늬 끔', s => s.replace(/return texture\(tN3,[^;]*;/g, 'return .5;').replace(/return texture\(tVor,[^;]*;/g, 'return vec2(.4, .7);')],
+  ['요철 끔', s => s.replace(/normal = normalize\(normal - g[^;]*;/g, ';')],
+  ['솎기 끔', s => s.replace(/\bdiscard;/g, ';')],
+  ['정밀도 낮춤', s => s.includes('gl_Position') ? s : s.replace(/precision highp float;/g, 'precision mediump float;').replace(/^(\s*)uniform (float|vec|mat)/gm, '$1uniform highp $2').replace(/; uniform (float|vec|mat)/g, '; uniform highp $1')],
+  ['넷 다', s => PROBES.slice(0, 4).reduce((a, [, f]) => f(a), s)],
+];
 /** 늘 붙여 두는 그림을 다시 붙임(장치 상태를 처음으로 돌린 뒤) */
 export let bindLite = () => { };
 export function installLite(r: THREE.WebGLRenderer) {
@@ -30,6 +38,6 @@ export function installLite(r: THREE.WebGLRenderer) {
     gl.generateMipmap(gl.TEXTURE_3D); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);   // 축소본: 먼 표면에서 그림을 듬성듬성 읽어 메모리가 막히던 것과 자글거림을 줄임
     for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, p, gl.REPEAT); };
   mk(noiseCube(), N, false, 15); mk(vorCube(), VN, true, 14); bindLite = () => { for (const [u, t] of keep) { r.state.activeTexture(gl.TEXTURE0 + u); r.state.bindTexture(gl.TEXTURE_3D, t); } r.state.activeTexture(gl.TEXTURE0); }; bindLite();
-  const src = gl.shaderSource.bind(gl), use = gl.useProgram.bind(gl), seen = new WeakSet<WebGLProgram>(); gl.shaderSource = (s, t) => src(s, liteSource(t));
+  const src = gl.shaderSource.bind(gl), use = gl.useProgram.bind(gl), seen = new WeakSet<WebGLProgram>(); gl.shaderSource = (s, t) => src(s, liteSource(LITE.probe ? LITE.probe(t) : t));
   gl.useProgram = p => { use(p); if (!p || seen.has(p)) return; seen.add(p); for (const [n, u] of [['tN3', 15], ['tVor', 14]] as const) { const l = gl.getUniformLocation(p, n); if (l) gl.uniform1i(l, u); } };
 }

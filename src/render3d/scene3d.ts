@@ -78,6 +78,7 @@ import { DrawGate } from './drawgate';
 import { fleshFrom, fleshReady } from './flesh3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
+import { installHole, holeAt } from './hole3d';
 import { ask, canWork, made } from './geowork';
 import { rigOf } from './knight3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
@@ -134,7 +135,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 157, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 158, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -213,7 +214,7 @@ export class Scene3D {
     try { this.r = new THREE.WebGLRenderer({ canvas: this.app.canvas, antialias: this.startQ() < 3, powerPreference: 'high-performance', stencil: true }); }
     catch { throw new Error('이 기기에서 3D(WebGL)를 켤 수 없습니다'); }
     this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());   // 불러오는 중에 끊기는 것도 놓치지 않게 맨 먼저
-    const r = this.r; if (this.startQ() >= 3) installLite(r);
+    const r = this.r; if (this.startQ() >= 3) { installLite(r); installHole(r, this.sc); }
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
     r.shadowMap.enabled = true; lowBodies(); r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
@@ -379,7 +380,7 @@ export class Scene3D {
   }
   /** 주인공이 든 것(방패·칼)도 몸으로 침: 뒤에 가린 몸에 가림 실루엣이 안 비치게(xray 와 같은 스텐실) */
   private static mine(m: THREE.Mesh) {
-    m.renderOrder = 1; Object.assign(m.material as THREE.Material, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+    m.renderOrder = 1; Object.assign(m.material as THREE.Material, { stencilWrite: true, stencilRef: 1, stencilFuncMask: 127, stencilWriteMask: 127, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
   }
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, HERO); if (want === this.heroId) return;
@@ -427,7 +428,7 @@ export class Scene3D {
   /** 가림 실루엣: 몸은 그릴 때 스텐실 1, 실루엣은 더 먼 깊이(가려진 곳)이면서 스텐실 1 이 아닌 곳에만 → 나무·집·벽 뒤 몸만 보이고 제 몸 위엔 안 겹침 */
   private xrM: Record<'hero' | 'mon', THREE.MeshLambertMaterial> | null = null;
   private xray(o: THREE.Object3D, hero: boolean): THREE.Object3D[] {
-    const mk = (c: number) => { const m = new THREE.MeshLambertMaterial({ color: c, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.ReplaceStencilOp });   // 한 점은 한 번만 칠함(겹겹이 진해지지 않게)
+    const mk = (c: number) => { const m = new THREE.MeshLambertMaterial({ color: c, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth, stencilWrite: true, stencilRef: 1, stencilFuncMask: 127, stencilWriteMask: 127, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.ReplaceStencilOp });   // 한 점은 한 번만 칠함(겹겹이 진해지지 않게)
       m.onBeforeCompile = f => { f.fragmentShader = f.fragmentShader.replace('#include <opaque_fragment>', `float xk = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); outgoingLight = diffuse; diffuseColor.a = mix(${XRAY.in.toFixed(3)}, ${XRAY.rim.toFixed(3)}, smoothstep(.35, .95, xk)); #include <opaque_fragment>`.replace(' #include', '\n#include')); };
       m.customProgramCacheKey = () => 'xray'; return m; };
     this.xrM ??= { hero: mk(XRAY.hero), mon: mk(XRAY.mon) };
@@ -435,7 +436,7 @@ export class Scene3D {
     o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && m.geometry.attributes.position.count > 500) sk.push(m); });
     for (const m of sk) {
       m.renderOrder = 1;   // 몸은 나무·집·벽(묶음 그리기라 거리 정렬이 안 맞음)보다 뒤에 그려야 가려진 곳에 스텐실이 안 찍힘
-      for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) Object.assign(mt, { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+      for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) Object.assign(mt, { stencilWrite: true, stencilRef: 1, stencilFuncMask: 127, stencilWriteMask: 127, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
       const x = new THREE.SkinnedMesh(m.geometry, this.xrM[hero ? 'hero' : 'mon']); x.bind(m.skeleton, m.bindMatrix); x.userData.xr = true; x.renderOrder = 3; x.frustumCulled = false; x.castShadow = x.receiveShadow = false; x.visible = hero; lowDraw(x);
       m.add(x); out.push(x);
     }
@@ -682,7 +683,7 @@ export class Scene3D {
     this.cam.lookAt(this.camT);
     { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
-    seeAt(0, this.cam, x, z, P.dead ? 0 : SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0);   // 앞을 가리는 나무·벽 비춰 보기
+    seeAt(0, this.cam, x, z, P.dead ? 0 : SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0); holeAt(this.cam);   // 앞을 가리는 나무·벽 비춰 보기
     SNOW.value = snowOf(zoneAt(Math.floor(P.x), Math.floor(P.y)));
     { const b = bandOf(P.y), jump = b !== this.band; this.bandT -= dt; if (b !== this.band || this.bandT <= 0) { this.band = b; this.bandT = 1; showBand(this.sc, b); }   // 1초마다 한 번 더: 늦게 온 소품 모델
       const e = vertexMix(Math.round(Math.max(1, Math.min(W - 1, P.x))), Math.round(P.y)), f = this.sc.fog as THREE.Fog, dk = !outdoor; if (dk) { e.col.setHex(0x17141d); e.w = [0, 0, 0, 0, 1]; } else if (jump && e.w[3] > 0) { e.col.setHex(0x8e897f); e.w = [0, 0, 0, 1, 0]; }   // 물 위에서 들어오면 돌바닥 색으로
