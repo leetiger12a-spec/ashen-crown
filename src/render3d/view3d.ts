@@ -14,7 +14,7 @@ export class View3D {
     this.f.setFromProjectionMatrix(this.m.multiplyMatrices(this.c.projectionMatrix, this.c.matrixWorldInverse));
   }
   /** 주인공에서 (dx, dz) 떨어진, 반지름 r 인 것이 보일 수 있는지 */
-  sees(dx: number, dz: number, r = 1.5) { if (!this.ver) return true; this.s.center.set(dx, Math.min(r, 2), dz); this.s.radius = r + SLACK; return this.f.intersectsSphere(this.s); }
+  sees(dx: number, dz: number, r = 1.5, slack = SLACK) { if (!this.ver) return true; this.s.center.set(dx, Math.min(r, 2), dz); this.s.radius = r + slack; return this.f.intersectsSphere(this.s); }
 }
 /** 게임 화면 하나가 같이 쓰는 시야 */
 export const VIEW = new View3D();

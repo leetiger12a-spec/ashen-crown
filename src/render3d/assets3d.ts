@@ -2,7 +2,7 @@
 // 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
 import * as THREE from 'three';
 import { bandOf } from './bands.ts';
-import type { Near3D } from './near3d.ts';
+import type { Near3D } from './near3d.ts'; import { stoneDraw } from './lowdraw.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -83,7 +83,7 @@ export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], p
     g.clear(); near?.sets.splice(0); if (look) for (const p of parts) look.mat(p.mat);
     for (const p of parts) for (const ix of near ? cells(p.geo, at, Infinity) : cells(p.geo, at)) {
       const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => { im.setMatrixAt(i, at[n]); if (look) im.setColorAt(i, look.hue(at[n].elements[12], at[n].elements[14])); });
-      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); near?.add(id, im, ix.length); if (near) im.count = 0; g.add(im);
+      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); if (near) { near.add(id, im, ix.length); im.count = 0; if (id === 'rock') stoneDraw(im, 8); } g.add(im);
     }
     near?.setFar(near.far);   // 바로 다시 고르게
   }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));
