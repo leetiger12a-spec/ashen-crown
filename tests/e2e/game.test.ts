@@ -2,7 +2,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
-import { startServer, stopServer, launch, open, saveOf } from './helpers.ts';
+import { startServer, stopServer, launch, open, saveOf, URL as BASE } from './helpers.ts';
 import { calcStats } from '../../src/data/stats.ts';
 import { need, BAL_VER } from '../../src/data/balance.ts';
 
@@ -2443,4 +2443,18 @@ test('176·177 지하던전 4~7층: 층 보스가 예고 뒤 공격하고 부하
   assert.ok(r.a.mini >= 1 && r.c.mini >= 1); assert.deepEqual(r.a, { ...want, mini: r.a.mini, n: '사슬의 간수왕 드로간', look: '2:iseren!' }); assert.deepEqual(r.c, { ...want, mini: r.c.mini, n: '얼어붙은 왕비 이렌느', look: '4:noera!' }); assert.ok(r.e.mini >= 1); assert.deepEqual(r.e, { ...want, mini: r.e.mini, n: '가라앉은 첫 왕 발드람', look: '6:lich!' });
   assert.deepEqual(r.t4, { on: true, hurt: true, slow: false, back: true }); assert.deepEqual(r.t5, { on: true, hurt: true, slow: true, back: true }); assert.deepEqual(r.t6, { on: true, hurt: true, slow: false, back: true }); assert.deepEqual(r.t7, { on: true, hurt: true, slow: true, back: true });
   assert.deepEqual(errs, []); await page.context().close();
+});
+test('189 두 창에서 열면 늦게 연 쪽만 저장하고, 먼저 연 창은 멈췄다고 알림. 「여기서 이어 하기」는 저장을 덮지 않음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, gold: 100 })), KEY = 'ashen-crown-iso-v1', two = await page.context().newPage(); await two.goto(page.url()); await two.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
+  await two.evaluate(() => { const S = (window as any).__game.S; S.P.gold = 777; S.save(); }); await page.bringToFront(); await page.waitForSelector('#again button', { timeout: 60000 });
+  await page.evaluate(() => { const S = (window as any).__game.S; S.P.gold = 5; S.save(); }); assert.ok(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!).gold, KEY) >= 777, '먼저 연 창은 저장하지 않음');
+  await page.click('#again button'); await page.waitForFunction(() => (window as any).__game?.S.P.gold >= 777 && !document.getElementById('loading'), null, { timeout: 120000 }); assert.equal(await page.evaluate(() => (window as any).__game.S.isLive()), true); assert.deepEqual(errs, []);
+});
+test('189 터치 기기: 손을 떼면 전체화면을 요청하고, 거절되면 다음 터치에 다시, 단추로 나가면 그만', async () => {
+  const ctx = await b.newContext({ viewport: { width: 900, height: 500 }, screen: { width: 900, height: 560 }, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => { const w = window as any; w.fs = 0; w.on = false; Element.prototype.requestFullscreen = function () { w.fs++; if (w.fs === 1) return Promise.reject(new Error('x')); w.on = true; return Promise.resolve(); }; document.exitFullscreen = () => { w.on = false; return Promise.resolve(); }; Object.defineProperty(document, 'fullscreenElement', { get: () => w.on ? document.body : null }); });
+  const page = await ctx.newPage(); await page.goto(BASE + '?2d'); await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
+  const n = () => page.evaluate(() => (window as any).fs), up = () => page.evaluate(() => { dispatchEvent(new PointerEvent('pointerup')); }); await page.evaluate(() => { dispatchEvent(new PointerEvent('pointerdown')); }); assert.equal(await n(), 0);
+  await up(); assert.equal(await n(), 1); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '이미 전체화면');
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=full]')!.click()); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '단추로 나감');
 });

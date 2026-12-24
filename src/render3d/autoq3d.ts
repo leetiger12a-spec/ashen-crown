@@ -6,8 +6,8 @@ export class AutoQ {
   private f: number[] = []; private t = 0;
   /** ms: 지난 화면과의 간격, q: 지금 화질. 낮춰야 하면 새 화질, 아니면 null */
   push(ms: number, q: number): number | null {
-    if (q >= 2) return null; this.t += ms; if (this.t < AUTO_Q.grace) return null; this.f.push(ms); const n = this.f.length;
-    if (n >= AUTO_Q.fast && mid(this.f.slice(-AUTO_Q.fast)) > AUTO_Q.bad) { this.reset(); return 2; }   // 초당 6장도 안 됨 → 바로 절약
+    if (q >= 3) return null; this.t += ms; if (this.t < AUTO_Q.grace) return null; this.f.push(ms); const n = this.f.length;
+    if (n >= AUTO_Q.fast && mid(this.f.slice(-AUTO_Q.fast)) > AUTO_Q.bad) { this.reset(); return 3; }   // 초당 6장도 안 됨 → 바로 가볍게
     if (n >= AUTO_Q.slow) { const m = mid(this.f); this.f = this.f.slice(AUTO_Q.slow / 3 | 0); if (m > AUTO_Q.poor) { this.reset(); return q + 1; } }   // 초당 22장 아래가 이어짐 → 한 단계
     return null;
   }

@@ -29,7 +29,7 @@ import * as DP from './game/depths';
 import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
-import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY } from './render3d/parity3d';
+import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY, AUTO_KEY } from './render3d/parity3d';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
 import { stallSum, stallWord } from './game/stall';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
@@ -478,7 +478,7 @@ function renderPanel() {
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
-      <li><div><b>3D 화질</b><small>자동: 느린 기기면 스스로 낮춤 · 보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
+      <li><div><b>3D 화질</b><small>자동: 느린 기기면 스스로 낮춤 · 보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔 · 가볍게: 모양과 해상도를 낮춤(태블릿·약한 폰)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>끊김 기록</b><small>화면이 멈칫한 횟수와 길이 · ${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>` : ''}</ul>
 ${Q3D ? '' : `
@@ -595,9 +595,9 @@ function act(a: string, v?: string) {
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
-  else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 자동
+  else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 자동
     const s3 = scene as unknown as { setQuality?: (q: number) => void; setAutoQ?: () => void }, q = isAutoQ(localStorage) ? 0 : readQ(localStorage) + 1;
-    if (q > 2) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
+    if (q > 3) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
@@ -662,8 +662,8 @@ function fxSound(f: S.Fx) {
 /* ---------- 전체화면 · 가로 고정 ---------- */
 type FsDoc = Document & { webkitFullscreenElement?: Element };
 function toggleFull() {
-  if (document.fullscreenElement || (document as FsDoc).webkitFullscreenElement) { document.exitFullscreen?.().catch(() => { }); return; }
-  goFull(true);
+  if (document.fullscreenElement || (document as FsDoc).webkitFullscreenElement) { fullOff = true; document.exitFullscreen?.().catch(() => { }); return; }
+  fullOff = false; goFull(true);
 }
 function goFull(loud: boolean) {
   const p = game.requestFullscreen?.({ navigationUI: 'hide' });
@@ -671,8 +671,14 @@ function goFull(loud: boolean) {
   p.then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => { if (loud) msg('전체화면으로 전환하지 못했습니다.', '#a99fae'); });
 }
 const touchDev = matchMedia('(pointer: coarse)').matches;
-let fullTried = false;
-addEventListener('pointerdown', () => { if (touchDev && !fullTried && !(document as FsDoc).webkitFullscreenElement) { fullTried = true; goFull(false); } }, { capture: true });
+/** 단추로 직접 나갔으면 이번에는 다시 켜지 않음 */
+let fullOff = false, fullAt = -1e9;
+/** 189 터치 기기: 설치한 앱은 켜자마자 전체화면(manifest), 브라우저는 첫 터치에. 손을 뗄 때만 허락되므로 pointerup 이며(댈 때 요청해 늘 거절되던 문제), 거절되거나 앱을 오가며 풀리면 다음 터치에 다시 */
+addEventListener('pointerup', () => {
+  const covers = Math.min(innerWidth, innerHeight) >= Math.min(screen.width, screen.height) - 2, typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
+  if (!touchDev || fullOff || covers || typing || document.fullscreenElement || (document as FsDoc).webkitFullscreenElement || performance.now() - fullAt < 3000) return;
+  fullAt = performance.now(); goFull(false);
+}, { capture: true });
 
 /* ---------- HUD ---------- */
 const skBtn = [0, 1, 2, 3, 4, 5].map(i => document.querySelector<HTMLElement>(`.sk.s${i}`)!);   // 55 단축 6칸(S.bar())
@@ -851,6 +857,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
   } else await scene.init(game, prog);
   bindCanvas(scene.app.canvas);
+  if (!BENCH) S.claimLive();
+  const again = (t: string, b: string) => { if ($('again')) return; const d = document.createElement('div'); d.id = 'again'; d.innerHTML = `<p>${t}</p><button>${b}</button>`; d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); };   // 저장하지 않고 다시 읽음: 다른 창에서 더 나아간 저장을 덮지 않게
+  // 189 그래픽 장치가 끊기면(메모리 부족 등) 화면이 하얘진 채 남던 문제: 저장하고 가벼운 화질로 다시 엶. 5분에 세 번 넘으면 2D 로
+  if (Q3D) (scene as unknown as { onLost: () => void }).onLost = () => {
+    S.save(); if (isAutoQ(localStorage)) localStorage.setItem(AUTO_KEY, '3'); const L = (JSON.parse(sessionStorage.getItem('ac.lost') || '[]') as number[]).filter(t => Date.now() - t < 3e5); L.push(Date.now()); sessionStorage.setItem('ac.lost', JSON.stringify(L));
+    const go = () => { if (document.hidden) { addEventListener('visibilitychange', go, { once: true }); return; } if (L.length > 3) location.search = '?2d'; else location.reload(); }; setTimeout(go, 600);
+  };
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
@@ -864,8 +877,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   const first = queue.shift(); if (first) openPanel(first);
   setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
   addEventListener('pagehide', () => { S.save(); plogQuit(P.zone ?? 0, P.lv); });
-  let acc = 0;
+  let acc = 0, liveT = 1500;
   scene.app.ticker.add(t => {
+    if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
+    if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
     S.update(dt); scene.update(dt); show(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
