@@ -67,7 +67,8 @@ import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3
 import { priestBase, priestGeo, priestSkin, priestOf, type PriestU } from './priest3d';
 import { golemBase, golemGeoOf, golemSkin, plant, skinOf, type GolemU } from './golem3d';
 import { MOB_SETS, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobSet, type MobAct } from './mob3d';
-import { riseRate, RISE_T, BOSS_CAM, bossCamK, bossFocus, bossIntroDue } from './cine3d';
+import { BOSS_FX, bossIn, bossOut, auraK, crackK, goneK, goneSkin, outCamK, type Gone } from './bossfx3d';
+import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
 import { MOVE, BOSS, PET } from '../data/balance';
@@ -108,7 +109,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 136;
+const V3D = 137;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -122,12 +123,16 @@ interface Model { base: THREE.Object3D; clips: Record<string, THREE.AnimationCli
 type Blade = { hi: number; a: [number, number, number]; b: [number, number, number]; r: number } | null;   // 손뼈 기준 칼날 축(강화 빛), 몸 메시 모양마다 한 번만 계산(geometry.userData.blade)
 /** 몸 그림은 하나이고 갑옷 장식을 뼈에 붙이는 주인공(기사·군주는 armor3d 가 몸을 통째로 바꿈) */
 const OUTFIT_BODY: Record<string, true> = { archer: true, mage: true };
+const WHITE3 = new THREE.Color(1, 1, 1), hexOf = (c: string) => new THREE.Color(c).getHex();
+/** 몸을 치우는 때(초)·몸 크기 배율 */
+const dieStay = (m: Mon) => m.d.boss ? BOSS_FX.stay : 1.6, bodyK = (m: Mon) => Math.max(.55, Math.min(2.2, m.d.sz / 22));
 interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Mesh; xr?: THREE.Object3D[];
   wr?: WraithU;   // 코드 망령(wraith3d)
   dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
+  go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
   im?: ImpU;     // 코드 임프(imp3d)
   qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>; wy?: ReturnType<typeof wyrmSkin>; wi?: WildU; tn?: TreantU; sp?: SpriteU;   // 코드 여왕·리치(queen3d·lich3d)
   pr?: PriestU;   // 코드 사제(priest3d)
@@ -169,7 +174,7 @@ export class Scene3D {
   private vign!: HTMLDivElement; private glow!: Glow3D; private uTime = { value: 0 };
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private land!: Land3D; private props!: Props3D;
-  private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
+  private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bo: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
   private pDead = 0; private pSwing = 0; private pHit = 0; private pCast = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
@@ -570,10 +575,10 @@ export class Scene3D {
       f.u.mx.update(dt);
     }
     // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)
-    for (const [m, u] of this.mu) if ((m.dead && m.die > 1.6) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || bandOf(m.y) !== bandOf(P.y) || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
+    for (const [m, u] of this.mu) if ((m.dead && m.die > dieStay(m)) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || bandOf(m.y) !== bandOf(P.y) || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
     for (const m of mons) {
-      if ((m.dead && m.die > 1.6) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
-      if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase', done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = m.d.n; } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
+      if ((m.dead && m.die > dieStay(m)) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
+      if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase' && !((m.roar ?? 0) > 0), done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = document.getElementById('bossB')?.classList.contains('on') ? '' : m.d.n; /* 다가올 때 뜬 이름 띠가 아직 있으면 겹쳐 쓰지 않음 */ bossIn(this.fx.sh, m.key, hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 9; }); } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
       let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && this.model(mid0)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
       if (u?.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; this.dress(u, m); }   // 몸을 받기 전에 나온 흑기사: 받는 대로 다시 입힘
@@ -585,9 +590,10 @@ export class Scene3D {
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
       if (u.wr) u.wr.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .25) / 1.1) : 0;   // 망령은 쓰러지며 넋불로 사라짐
       if (u.sp) u.sp.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .4) / 1.05) : 0;   // 정령은 빛으로 흩어짐
-      u.o.position.set(m.x * TS, (m.d.fly ? (.35 + Math.sin(this.time * 3 + m.id) * .08) * (m.dead && (u.mid === 'bird' || u.mid === 'bat') ? Math.max(0, 1 - m.die / .5) : 1) : 0) - (m.dead ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
+      u.o.position.set(m.x * TS, (m.d.fly ? (.35 + Math.sin(this.time * 3 + m.id) * .08) * (m.dead && (u.mid === 'bird' || u.mid === 'bat') ? Math.max(0, 1 - m.die / .5) : 1) : 0) - (m.dead && !u.go ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
+      if (u.go) { const g = m.dead ? goneK(m.die) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : 0; }
       this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
-      if (m.dead) this.play(u, 'die', .1, false, u.dp?.ts ?? 1, u.dp?.at ?? 0);
+      if (m.dead) { if (m.d.boss && u.cur !== 'die' && m.die < .3) { bossOut(this.fx.sh, m.key, hexOf(m.d.col), m.x, m.y, bodyK(m)); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 12; }); } this.play(u, 'die', .1, false, (u.dp?.ts ?? 1) * (m.d.boss ? BOSS_FX.dieSlow : 1), u.dp?.at ?? 0); }
       else if ((m.roar ?? 0) > 0 && u.ac.roar) { if (u.cur !== 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); this.aim(u, P.x - m.x, P.y - m.y, dt, false); }   // 보스 첫 포효: 제자리(게임도 멈춤)
       else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }   // 새 동작은 휘두르기 준비(raise)까지 건너뛸 수 있음
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
@@ -626,7 +632,8 @@ export class Scene3D {
     this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
-    if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + BOSS_CAM.back * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
+    if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + bossBack(Math.hypot(b.m.x - P.x, b.m.y - P.y)) * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
+    if (this.bo) { const b = this.bo; b.t += dt; if (b.t >= BOSS_FX.camOut || !b.m.dead || P.dead) this.bo = null; else if (!this.bc) { const k = outCamK(b.t) * Math.max(0, 1 - Math.hypot(b.m.x - P.x, b.m.y - P.y) / BOSS_CAM.near); tx += (b.m.x * TS - x) * BOSS_FX.pullOut * k; tz += (b.m.y * TS - z) * BOSS_FX.pullOut * k; } }   // 쓰러짐: 무너지는 보스 쪽을 잠깐 봄
     this.bk += (back - this.bk) * Math.min(1, dt * 5);
     if (isJump(tx - this.camT.x, tz - this.camT.z)) { this.camT.set(tx, 1, tz); this.fade.style.transition = 'none'; this.fade.style.opacity = '1'; requestAnimationFrame(() => { this.fade.style.transition = 'opacity .35s'; this.fade.style.opacity = '0'; }); }
     else this.camT.lerp(this.v.set(tx, 1, tz), Math.min(1, dt * 8));
@@ -796,7 +803,9 @@ export class Scene3D {
     f.loop.fadeOut(FOLK_MIX); f.re.reset().fadeIn(FOLK_MIX).play(); f.rt = reactLen(f.re.getClip().duration);
   }
   private dress(u: Unit, m: Mon) {
-    if (u.key === m.key) return; u.key = m.key;
+    if (u.key === m.key) return; u.key = m.key; this.dressAs(u, m); if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
+  }
+  private dressAs(u: Unit, m: Mon) {
     const w = new THREE.Color(1, 1, 1);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wraithGeo(this.lite); }); return; }
