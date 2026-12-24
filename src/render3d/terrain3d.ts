@@ -8,6 +8,7 @@ import { shoreGL, shoreTex } from './water3d.ts';
 import { vertexMix } from './terrainmix.ts';
 import { SNOW, SNOWFIELD } from './zonelook.ts';
 import { rowMarks } from './bands.ts';
+import { GroundBake } from './bake3d.ts';
 
 const GT = import.meta.glob('../assets/ground/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -54,7 +55,7 @@ export async function buildTerrain(sc: THREE.Scene) {
   const [tG, tS, tD] = await Promise.all(['grass3d', 'sand3d', 'dirt3d'].map(load));
   const U = { tG: { value: tG }, tS: { value: tS }, tD: { value: tD }, uT: { value: 0 }, uSnow: SNOW, uWet: WET, tShore: { value: shoreTex() }, skyK: { value: 1 } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
-  mat.onBeforeCompile = s => {
+  const dress = (s: THREE.WebGLProgramParametersWithUniforms) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; attribute vec3 gcol; attribute vec3 pcol; varying vec3 vGc; varying vec3 vPc; varying vec4 vSp; varying vec2 vWp;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSp = splat; vGc = gcol; vPc = pcol; vWp = position.xz;');
@@ -83,6 +84,11 @@ export async function buildTerrain(sc: THREE.Scene) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (pud > .01) normal = normalize(normal + (viewMatrix * vec4(-rg.x, 0., -rg.y, 0.)).xyz * pud);')
       .replace('#include <opaque_fragment>', 'if (pud > .01) { outgoingLight += (totalSpecular / (1. + 5.5 * totalSpecular) - totalSpecular) * smoothstep(0., .12, pud); vec3 V = normalize(vViewPosition), rf = inverseTransformDirection(reflect(-V, normal), viewMatrix); float fr = .28 + .6 * pow(1. - max(dot(normal, V), 0.), 3.); vec3 sky = SKYC * (.40 + .62 * smoothstep(.15, .9, vnz(rf.xz / max(rf.y, .2) * 2.2 + vWp * .55 + uT * .03))) * skyK; outgoingLight = mix(outgoingLight, sky * mix(vec3(1.), diffuseColor.rgb / max(.02, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))), mix(.85, .45, rest)), pud * fr * mix(.6, 1., rest)); }\n#include <opaque_fragment>');
   };
+  mat.onBeforeCompile = dress; let bake: GroundBake | null = null, skin: THREE.Material | null = null;
+  /** 가볍게(190): 같은 무늬를 구워 둔 그림으로. 구울 때는 빛·안개·젖음 없이 바탕색만 */
+  const low = (on: boolean) => {
+    if (on && !bake) { const bm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }); bm.onBeforeCompile = s => { dress(s); s.uniforms.uWet = { value: 0 }; s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb;\n#include <opaque_fragment>'); }; bm.customProgramCacheKey = () => 'groundbake0'; bake = new GroundBake(g, bm); skin = bake.skin(WET); }
+    (m as THREE.Mesh).material = on ? skin! : mat; m.renderOrder = on ? .1 : 0; };
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.frustumCulled = false; m.userData.rows = rm.done(idx.length); sc.add(m);
-  return { mesh: m, tex: { tG: U.tG, tS: U.tS, tD: U.tD }, tick: (t: number, day = 1) => { U.uT.value = t; U.skyK.value = .25 + .75 * day; } };
+  return { low, bake: (r: THREE.WebGLRenderer, x: number, y: number) => { if (m.material !== mat) bake!.update(r, x, y, `${Math.round(SNOW.value * 5)}|${g.drawRange.start}`); }, mesh: m, tex: { tG: U.tG, tS: U.tS, tD: U.tD }, tick: (t: number, day = 1) => { U.uT.value = t; U.skyK.value = .25 + .75 * day; } };
 }

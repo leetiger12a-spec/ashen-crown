@@ -133,7 +133,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 155, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 156, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -259,7 +259,7 @@ export class Scene3D {
     this.setQuality(this.q, false);   // 위에서 만든 배경·불빛에도 시작 화질을
     this.app.canvas.addEventListener('webglcontextlost', () => this.onLost());
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
-    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.r.render(this.sc, this.cam); gate.mark(); };
+    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.terr.bake(this.r, this.camT.x, this.camT.z); this.r.render(this.sc, this.cam); gate.mark(); };
     if (new URLSearchParams(location.search).has('prof')) setTimeout(() => void import('./prof3d').then(m => m.prof(this.r, this.sc, this.cam, this.app.ticker, this.gpu)), 15000);
     this.app.ticker.start();
     progress(1, '준비 완료');
@@ -881,7 +881,7 @@ export class Scene3D {
   setQuality(q: number, save = true) {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.tomb?.setFar(q >= 2 ? 15 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); this.light?.setLow(q >= 3); setLight(q >= 3); if (q >= 3) this.slim.on = true; else if (this.slim.on) this.slim.off(this.sc); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.tomb?.setFar(q >= 2 ? 15 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); this.light?.setLow(q >= 3); this.terr?.low(q >= 3); this.outside?.low(q >= 3); this.water?.low(q >= 3); setLight(q >= 3); if (q >= 3) this.slim.on = true; else if (this.slim.on) this.slim.off(this.sc); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); if (this.sun.castShadow !== Qs.shadow) this.warm?.reset(); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }

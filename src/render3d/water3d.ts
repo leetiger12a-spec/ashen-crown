@@ -72,11 +72,16 @@ export class Water3D {
       Object.assign(s.uniforms, this.U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWx;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWx = position.xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        #ifdef LOWQ
+        #define WOCT 2
+        #else
+        #define WOCT ${oct}
+        #endif
         uniform float uT; uniform vec3 uSky; uniform float uDay; uniform float uRain; varying vec2 vWx; float sh, dp; vec3 nW;
         float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
         float wave(vec2 p){ float h = 0., a = .5; vec2 dir = vec2(.8, .6);
-          for (int i = 0; i < ${oct}; i++) { h += wn(p + dir * uT * (.35 + float(i) * .2)) * a; p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; dir = dir.yx * vec2(-1., 1.); }
+          for (int i = 0; i < WOCT; i++) { h += wn(p + dir * uT * (.35 + float(i) * .2)) * a; p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= .5; dir = dir.yx * vec2(-1., 1.); }
           return h; }
         ${shoreGL('wn')}
         ${RIPPLE}
@@ -85,13 +90,21 @@ export class Water3D {
           sh = shoreAt(vWx) + .035 * sin(uT * 1.1 + wn(vWx * .8) * 9.); if (sh < 0.) discard; dp = 1. - exp(-sh * 1.05);
           diffuseColor.rgb = mix(vec3(.085, .150, .115), vec3(.010, .052, .066), smoothstep(.1, .85, dp)); diffuseColor.a = smoothstep(0., .10, sh) * mix(.16, .93, dp);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-          { vec2 p = vWx * 1.7; float e = .06, h0 = wave(p), k = .07 + .13 * dp; vec2 d = vec2(wave(p + vec2(e, 0.)) - h0, wave(p + vec2(0., e)) - h0) / e * k; if (uRain > .02) d += ripples(vWx, uT) * .22 * uRain;
+          { 
+            #ifdef LOWQ
+            vec2 p = vWx * 2.9;
+            #else
+            vec2 p = vWx * 1.7;
+            #endif
+            float e = .06, h0 = wave(p), k = .07 + .13 * dp; vec2 d = vec2(wave(p + vec2(e, 0.)) - h0, wave(p + vec2(0., e)) - h0) / e * k; if (uRain > .02) d += ripples(vWx, uT) * .22 * uRain;
             nW = normalize(vec3(-d.x, 1., -d.y)); normal = normalize((viewMatrix * vec4(nW, 0.)).xyz); }`)
         .replace('#include <opaque_fragment>', `
           { vec3 V = normalize(vViewPosition), rf = inverseTransformDirection(reflect(-V, normal), viewMatrix); float fr = .10 + .75 * pow(1. - clamp(dot(V, normal), 0., 1.), 3.);
             vec2 sp = rf.xz / max(rf.y, .15) * 1.5 + vWx * .16 + uT * .012; float cl = smoothstep(.42, .78, wn(sp) * .62 + wn(sp * 2.3 + 4.) * .38);
             vec3 sky = mix(uSky * vec3(.42, .58, .85), uSky * 1.35 + .05 * uDay, cl); outgoingLight = mix(outgoingLight, sky, fr); diffuseColor.a = min(1., diffuseColor.a + fr * .5 * smoothstep(0., .2, sh));
-            float ca = net(vWx * 3.1) * smoothstep(.04, .3, sh) * smoothstep(1.5, .3, sh) * uDay * (1. - uRain * .7); outgoingLight += vec3(.20, .24, .17) * ca; 
+            #ifndef LOWQ
+            float ca = net(vWx * 3.1) * smoothstep(.04, .3, sh) * smoothstep(1.5, .3, sh) * uDay * (1. - uRain * .7); outgoingLight += vec3(.20, .24, .17) * ca;
+            #endif
             float br = wn(vWx * 2.6 + vec2(uT * .10, -uT * .07)) * .6 + wn(vWx * 7. - uT * .12) * .4, l1 = smoothstep(.13, .03, sh) * smoothstep(.34, .60, br), l2 = smoothstep(.07, .0, abs(sh - .34 - .10 * sin(uT * .6 + wn(vWx * .5) * 6.))) * smoothstep(.52, .72, br) * .5, fo = max(l1, l2);
             outgoingLight = mix(outgoingLight, (uSky * .55 + .22) * mix(.35, 1., uDay), fo * .8); diffuseColor.a = max(diffuseColor.a, fo * .75 * smoothstep(0., .03, sh)); }
           #include <opaque_fragment>`);
@@ -99,6 +112,8 @@ export class Water3D {
     this.mesh = new THREE.Mesh(g, mat); this.mesh.renderOrder = 2; this.mesh.receiveShadow = true; sc.add(this.mesh);
   }
 
+  /** 가볍게(190): 잔물결 겹과 물 밑 빛무늬를 줄임 */
+  low(on: boolean) { const m = this.mesh?.material as THREE.MeshStandardMaterial | undefined; if (!m || on === !!m.defines?.LOWQ) return; m.defines = { ...m.defines }; if (on) m.defines.LOWQ = 1; else delete m.defines.LOWQ; m.needsUpdate = true; }
   /** sky: 반사에 쓸 하늘색(보통 안개·지평선색) */
   update(t: number, sky: THREE.Color, nightK: number) { this.U.uT.value = t; this.U.uDay.value = 1 - nightK * .85; this.U.uSky.value.copy(sky).multiplyScalar(1 - nightK * .5); }
 }
