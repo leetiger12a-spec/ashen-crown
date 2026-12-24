@@ -1,5 +1,6 @@
 // 기기 진단(3D v155, 190): ?3d&prof 로 열면 무엇이 몇 ms 걸리는지 하나씩 재어 화면에 글로 보여 줌. 그래픽 장치가 실제로 다 그릴 때까지 기다려 잼(readPixels).
 import * as THREE from 'three';
+import { LITE, bindLite } from './lite3d.ts';
 interface Tk { draw: () => void; ready: () => boolean }
 export async function prof(r: THREE.WebGLRenderer, sc: THREE.Scene, cam: THREE.Camera, tk: Tk, gpu: string) {
   const out = document.createElement('div'); out.id = 'prof'; out.style.cssText = 'position:fixed;inset:0;z-index:99;background:#000d;color:#fff;font:14px/1.35 monospace;column-count:3;padding:8px;overflow:hidden;white-space:pre'; document.body.append(out);
@@ -15,6 +16,9 @@ export async function prof(r: THREE.WebGLRenderer, sc: THREE.Scene, cam: THREE.C
     say(`전체 ${f(await time())} (${Math.round(r.info.render.triangles / 1000)}천, ${r.info.render.calls})`);
     show(() => false); say(`빈 화면 ${f(await time())}`); all();
     const pr = r.getPixelRatio(), fog = sc.fog; r.setPixelRatio(pr / 2); say(`반 해상도 ${f(await time())}`); r.setPixelRatio(pr);
+    r.setPixelRatio(pr / 4); say(`1/4 해상도 ${f(await time())}`); r.setPixelRatio(pr);
+    { r.setScissor(0, 0, 1, 1); r.setScissorTest(true); say(`점 하나만(꼭짓점+준비) ${f(await time(3))}`); r.setScissorTest(false); fin(); const t = performance.now(); r.render(sc, cam); say(`  준비(CPU)만 ${f(performance.now() - t)}`); fin(); }
+    if (LITE.on) { const g2 = gl as WebGL2RenderingContext, mip = (v: number) => { for (const u of [14, 15]) { g2.activeTexture(g2.TEXTURE0 + u); g2.texParameteri(g2.TEXTURE_3D, g2.TEXTURE_MIN_FILTER, v); } r.resetState(); bindLite(); }; mip(g2.LINEAR); say(`무늬 축소본 끔 ${f(await time(3))}`); mip(g2.NEAREST_MIPMAP_NEAREST); say(`무늬 거칠게 ${f(await time(3))}`); mip(g2.LINEAR_MIPMAP_NEAREST); say(`무늬 지금 ${f(await time(3))}`); }
     for (const [n, m] of [['단색', new THREE.MeshBasicMaterial({ color: 0x888888 })], ['램버트', new THREE.MeshLambertMaterial()], ['표준', new THREE.MeshStandardMaterial()]] as const) { sc.overrideMaterial = m; say(`재질 ${n} ${f(await time())}`); r.setPixelRatio(pr / 4); say(`  1/4 해상도 ${f(await time())}`); r.setPixelRatio(pr); } sc.overrideMaterial = null;
     sc.fog = fog;
     // 재질 무리마다: 그 무리만 단순한 재질로 바꾸면 화면 한 장이 몇 ms 줄어드는지(모두 그린 채라 가림·겹침이 실제와 같음)

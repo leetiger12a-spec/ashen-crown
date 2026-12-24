@@ -405,3 +405,5 @@ body { font-weight: 500 }
 /* 190 창을 밀다가 막대에 닿아 소리·물약 기준이 바뀌던 문제: 손잡이만 잡히게. 손잡이는 손가락 크기로 */
 .panel input[type=range] { pointer-events: none; touch-action: none; min-height: 32px } .panel input[type=range]::-webkit-slider-thumb { pointer-events: auto } .panel input[type=range]::-moz-range-thumb { pointer-events: auto }
 @media (pointer: coarse) { .panel input[type=range]::-webkit-slider-thumb { transform: scale(1.5) } }
+/* 191 휴대폰 가로 창: 누르는 단추는 40px 아래로 줄이지 않고, 긴 제목은 잘리지 않게 두 줄로 */
+@media (pointer: coarse) and (max-height: 500px) { .panel button, .mcol li button, .panel .ph button, .tabs button { min-height: 40px } .panel .ph button { min-width: 44px } .panel h3 { white-space: normal; overflow: visible } }
