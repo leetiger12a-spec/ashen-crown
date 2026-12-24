@@ -36,7 +36,7 @@ test('울타리: 늘 걸을 수 있는 칸과 막힌 칸 사이', () => {
 
 test('계단: 지하 쪽 포털 옆 걸을 수 있는 칸', () => {
   const S = stairs(); assert.ok(S.length >= 2);
-  for (const s of S) assert.ok(!blocked(Math.floor(s.x), Math.floor(s.y)));
+  for (const s of S) { assert.ok(!blocked(Math.floor(s.x), Math.floor(s.y))); assert.ok(s.dx + s.dy === -1, `카메라를 등진 계단 ${s.x},${s.y}`); }
 });
 
 test('카메라: zoom≤1·지하는 45°, 지상 확대할수록 낮아져 최대 확대에서 20°', () => {
