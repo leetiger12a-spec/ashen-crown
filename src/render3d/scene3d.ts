@@ -9,7 +9,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, curForm, type Mon, type Fx } from '../game/state';
+import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, curForm, auraKey, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -73,7 +73,7 @@ import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue
 import { CLS, GRADE } from '../data/content';
 import { lootUrl } from '../render/icons';
 import { Depth3D } from './depth3d'; import { bare, depthDress, one } from './depthlook'; import { itemGeos } from './depthgeo3d';
-import { MOVE, BOSS, PET } from '../data/balance';
+import { DEPTH, MOVE, BOSS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
@@ -115,7 +115,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 141;
+const V3D = 142;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -585,7 +585,7 @@ export class Scene3D {
     for (const [m, u] of this.mu) if ((m.dead && m.die > dieStay(m)) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || bandOf(m.y) !== bandOf(P.y) || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
     for (const m of mons) {
       if ((m.dead && m.die > dieStay(m)) || Math.abs(m.x - P.x) > NEAR || Math.abs(m.y - P.y) > NEAR || bandOf(m.y) !== bandOf(P.y)) continue;
-      if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase' && !((m.roar ?? 0) > 0), done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = document.getElementById('bossB')?.classList.contains('on') ? '' : m.d.n; /* 다가올 때 뜬 이름 띠가 아직 있으면 겹쳐 쓰지 않음 */ bossIn(this.fx.sh, m.key, hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 9; }); } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
+      if (m.d.boss) { const s = this.bi.get(m) ?? { ch: m.st === 'chase' && !((m.roar ?? 0) > 0), done: false }, ch = !m.dead && m.st === 'chase'; if (m.dead) s.done = false; else if (bossIntroDue({ boss: true, dead: m.dead, chase: ch, wasChase: s.ch, done: s.done, d: Math.hypot(m.x - P.x, m.y - P.y), since: this.clk - this.bcLast }) && !P.dead) { s.done = true; this.bc = { m, t: 0 }; this.bcLast = this.clk; this.shake = Math.max(this.shake, BOSS_CAM.shake); this.banner.textContent = document.getElementById('bossB')?.classList.contains('on') ? '' : m.d.n; /* 다가올 때 뜬 이름 띠가 아직 있으면 겹쳐 쓰지 않음 */ bossIn(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 9; }); } s.ch = ch; this.bi.set(m, s); }   // 보스가 알아채고 포효하는 순간 한 번: 카메라가 보스를 함께 비춤
       let u = this.mu.get(m); const mid0 = mobModel(m.key, m.d, STAND);
       if (u && u.mid !== mid0 && !m.dead && !m.atkA && this.model(mid0)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); u = undefined; }   // 대역으로 먼저 나왔으면 모델이 준비되는 대로 바꿈
       if (u?.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; this.dress(u, m); }   // 몸을 받기 전에 나온 흑기사: 받는 대로 다시 입힘
@@ -600,7 +600,7 @@ export class Scene3D {
       u.o.position.set(m.x * TS, (m.d.fly ? (.35 + Math.sin(this.time * 3 + m.id) * .08) * (m.dead && (u.mid === 'bird' || u.mid === 'bat') ? Math.max(0, 1 - m.die / .5) : 1) : 0) - (m.dead && !u.go ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
       if (u.go) { const g = m.dead ? goneK(m.die) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : 0; }
       this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
-      if (m.dead) { if (m.d.boss && u.cur !== 'die' && m.die < .3) { bossOut(this.fx.sh, m.key, hexOf(m.d.col), m.x, m.y, bodyK(m)); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 12; }); } this.play(u, 'die', .1, false, (u.dp?.ts ?? 1) * (m.d.boss ? BOSS_FX.dieSlow : 1), u.dp?.at ?? 0); }
+      if (m.dead) { if (m.d.boss && u.cur !== 'die' && m.die < .3) { bossOut(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 12; }); } this.play(u, 'die', .1, false, (u.dp?.ts ?? 1) * (m.d.boss ? BOSS_FX.dieSlow : 1), u.dp?.at ?? 0); }
       else if ((m.roar ?? 0) > 0 && u.ac.roar) { if (u.cur !== 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); this.aim(u, P.x - m.x, P.y - m.y, dt, false); }   // 보스 첫 포효: 제자리(게임도 멈춤)
       else if (m.atkA > 0) { const st = m.atkA > u.atkA + 1e-4; if (st) this.swing(u, MON_HIT, m.d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); this.aim(u, P.x - m.x, P.y - m.y, dt, st); }   // 새 동작은 휘두르기 준비(raise)까지 건너뛸 수 있음
       else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 휘두르기 마저 */ }
@@ -820,7 +820,7 @@ export class Scene3D {
   }
   private dress(u: Unit, m: Mon) {
     const id = m.look ?? m.key; if (u.key === id) return; u.key = id; if (u.dg) { bare(u.o); u.dg = false; } this.dressAs(u, m); if (u.je && !m.look) u.je.uCl.value.setHex(0x5fa83c);
-    if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
+    if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi ?? u.tn ?? u.gl) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
   }
   /** 미리 준비할 것: 장면의 땅·벽·소품(다른 지역 것까지) + 몬스터 종마다 살결 하나(보스는 흩어짐까지) */
   private warmDt = 0;
@@ -881,7 +881,7 @@ export class Scene3D {
       if (Math.abs(l.x - P.x) > NEAR || Math.abs(l.y - P.y) > NEAR) continue; seen.add(l.uid);
       let o = this.lu.get(l.uid);
       if (!o) {
-        const id = l.id ?? 'gold', ig = l.id && ['sshard', 'dkey', 'rcoin', 'rmedal', 'rcuff'].includes(l.id) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
+        const id = l.id ?? 'gold', ig = l.id && (l.id === 'sshard' || l.id === 'dkey' || DEPTH.relic.includes(l.id)) ? (this.itemG ??= itemGeos())[l.id] : null, url = ig ? null : lootUrl(id, P.cls);
         if (ig) { o = one(ig, new THREE.Color(IT[l.id!].col).getHex()); o.scale.setScalar(1.7); o.userData.spin = o.userData.keep = true; }   // 지하던전 유물: 그림판 대신 진짜 모양이 떠서 돎
         else if (url) {
           let t = this.icoT.get(url); if (!t) { t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; this.icoT.set(url, t); }

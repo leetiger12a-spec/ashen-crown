@@ -333,6 +333,7 @@ export class Scene {
         }
         break;
       case 'warn': { const c = hex(f.c); this.ring(p.x, p.y, c, f.r * .9, f.r * .9, f.t, .55); this.ring(p.x, p.y, c, .05, f.r * .9, f.t, .8); break; }
+      case 'burst': this.emit(p.x, p.y, 10, { n: 26, c: f.v === 'puff' ? 0xc8e060 : 0xc0e8ff, spd: 110, up: 90, life: 1, g: f.v === 'puff' ? 20 : 280, size: .3 }); this.ring(p.x, p.y, f.v === 'puff' ? 0xc8e060 : 0xc0e8ff, .2, f.r, .5, .8); break;
       case 'crumble': this.emit(p.x, p.y, 0, { n: 24, c: 0x9a8c78, spd: 120, up: 90, life: .8, g: 300, size: .3 }); this.shake = Math.max(this.shake, 6); break;
       case 'kindle': case 'gate': case 'chest': { const c = f.k === 'gate' ? 0x70c8ff : f.k === 'chest' ? 0xffe090 : 0xffa050; this.emit(p.x, p.y, 20, { n: 30, c, spd: 70, up: 120, life: 1, size: .25, spark: true, spread: 20 }); this.ring(p.x, p.y, c, .2, 1.4, .8, .8); break; }
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
@@ -372,7 +373,7 @@ export class Scene {
     const tile = (x: number, y: number, c: number, a: number, k = .46) => { const q = [[-k, -k], [k, -k], [k, k], [-k, k]].map(([u, v]) => iso(x + .5 + u, y + .5 + v)); g.poly(q.flatMap(p => [p.x, p.y])).fill({ color: c, alpha: a }); }, dot = (p: { x: number; y: number }, c: number, r: number, a = 1) => { const q = iso(p.x, p.y); g.ellipse(q.x, q.y, r, r * .5).fill({ color: c, alpha: a }); };
     for (const p of f.spikes) if (near(p)) { const k = spikeAt(p.o); tile(p.x, p.y, 0x3a3432, .8); tile(p.x, p.y, k > .5 ? 0xe0d8d0 : 0x8a4a3a, .25 + .7 * k, .34); }
     for (const p of f.pits) if (near(p)) tile(p.x, p.y, DP.hole.has(p.y * MW + p.x) ? 0x000000 : 0x2a2018, DP.hole.has(p.y * MW + p.x) ? 1 : .45);
-    for (const p of f.well) tile(p.x, p.y, 0x050404, 1, .5); for (const v of f.vents) if (near(v)) dot(v, 0x7a9c3c, gasOn(v.o) ? v.r * 40 : 12, gasOn(v.o) ? .4 : .8);
+    f.trig.forEach((p, j) => { if (near(p)) dot(p, i === 3 ? 0xc8b050 : 0xc0e8ff, DP.trig.has(j) ? 20 : 11, .8); }); for (const p of f.well) tile(p.x, p.y, 0x050404, 1, .5); for (const v of f.vents) if (near(v)) dot(v, 0x7a9c3c, gasOn(v.o) ? v.r * 40 : 12, gasOn(v.o) ? .4 : .8);
     if (!(P.depth.open >> i & 1)) for (const p of f.gate) tile(p.x, p.y, 0x8a7a68, 1, .5); if (!(P.depth.sec >> i & 1)) for (const p of f.secret) tile(p.x, p.y, 0x5a5048, 1, .5); f.braz.forEach((b, j) => dot(b, isLit(i, j) ? 0xffa040 : 0x5a4a40, 14)); if (P.depth.sec >> i & 1) dot(f.chest, 0xc8963a, 16);
   }
   update(dt: number) {

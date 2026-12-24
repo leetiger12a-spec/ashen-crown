@@ -3,7 +3,7 @@
 export const DEPTH_ROWS = 60, DEPTH_ZONE = 49;   // 1층 = 구역 49, 2층 = 50 …
 const VD = 11, DF = 12, DW = 13, WA = 2;   // map.ts 의 Tl 과 같은 값(서로 부르는 고리를 만들지 않으려고 숫자로)
 
-export type PropKind = 'rack' | 'cot' | 'bars' | 'cage' | 'grave' | 'coffin' | 'dummy' | 'bonepile';
+export type PropKind = 'rack' | 'cot' | 'bars' | 'cage' | 'grave' | 'coffin' | 'dummy' | 'bonepile' | 'mush' | 'shelf' | 'spore' | 'husk' | 'stalag' | 'icecof' | 'spire' | 'fall' | 'icestat' | 'drift';
 export interface Pt { x: number; y: number }
 export interface Floor {
   n: number; name: string; zone: number; /** 첫 줄 */ y0: number;
@@ -11,7 +11,8 @@ export interface Floor {
   braz: Pt[]; /** 가시 칸(o: 박자 늦춤 초) */ spikes: (Pt & { o: number })[]; vents: (Pt & { r: number; o: number })[]; /** 무너지는 바닥 칸 */ pits: Pt[];
   /** 내려가는 계단 구멍 칸(북쪽 벽에 붙음) */ well: Pt[];
   /** 잠긴 문이 막는 칸 */ gate: Pt[]; /** 금 간 벽 칸 */ secret: Pt[]; chest: Pt & { ry: number };
-  mobs: (Pt & { k: string })[]; elite: Pt & { k: string; n: string };
+  mobs: (Pt & { k: string })[]; elite: Pt & { k: string; n: string }; /** 층 보스(없는 층도 있음) */ boss?: Pt;
+  /** 다가가면 터지는 것(4층 부푼 버섯·5층 고드름). 세기와 때는 balance DEPTH.trig */ trig: Pt[];
   props: (Pt & { k: PropKind; ry: number })[];
 }
 type Grid = Uint8Array;
@@ -35,7 +36,8 @@ class Pen {
   walls() { for (let y = 0; y < DEPTH_ROWS; y++) for (let x = 0; x < this.W; x++) { if (this.get(x, y) !== VD) continue; let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = this.get(x + dx, y + dy); if (t === DF || t === WA) near = true; } if (near) this.g[(y + this.y0) * this.W + x] = DW; } }
   h(x: number, y: number, s: number) { return this.hash(x, y, s); }
 }
-type Spec = Omit<Floor, 'n' | 'zone' | 'y0'>;
+type Spec = Omit<Floor, 'n' | 'zone' | 'y0' | 'trig'> & { trig?: Pt[] };
+const pr = (L: [PropKind, number, number, number][]) => L.map(([k, x, y, ry]) => ({ k, x, y, ry })), mb = (L: [string, number, number][]) => L.map(([k, x, y]) => ({ k, x: x + .5, y: y + .5 })), pt = (L: [number, number][]) => L.map(([x, y]) => ({ x: x + .5, y: y + .5 }));
 const N = 0, WEST = Math.PI / 2;   // 벽 방향: 등을 북벽에 / 서벽에
 const spike = (L: Pt[], o = 0) => L.map(p => ({ ...p, o }));
 /** 1층 묘지 굴: 흙을 파낸 굽이진 굴과 석관 방 */
@@ -86,11 +88,49 @@ function floor3(p: Pen): Spec {
     vents: [{ x: 15, y: 19.5, r: 1.8, o: 0 }, { x: 60, y: 19.5, r: 1.8, o: 3 }, { x: 14, y: 40.5, r: 1.8, o: 1.5 }, { x: 64, y: 40.5, r: 1.8, o: 4.5 }],
     pits: [], gate: p.tiles(39, 45, 5, 1), secret: [{ x: 62, y: 46 }], chest: { x: 64.5, y: 47.7, ry: N },
     mobs: [['drown', 28, 7], ['drown', 34, 9], ['leech', 54, 7], ['drown', 60, 9], ['jelly', 24, 20], ['drown', 30, 17], ['leech', 48, 20], ['jelly', 52, 17], ['wraith', 38, 19], ['drown', 9, 27], ['leech', 14, 29], ['priest', 11, 32], ['drown', 38, 26], ['drown', 41, 32], ['jelly', 30, 29], ['jelly', 49, 30], ['priest', 39, 27], ['drown', 16, 41], ['leech', 26, 38], ['jelly', 50, 41], ['drown', 56, 38], ['wraith', 40, 43], ['skel', 21, 14], ['skel', 51, 14], ['skel', 32, 44], ['skel', 55, 44]].map(([k, x, y]) => ({ k: k as string, x: +x + .5, y: +y + .5 })),
-    elite: { k: 'drown', n: '열쇠지기 익사한 간수장', x: 69.5, y: 28.5 },
+    elite: { k: 'drown', n: '열쇠지기 익사한 간수장', x: 69.5, y: 28.5 }, boss: { x: 43.5, y: 53.5 },
     props: [...cells.map(x => ({ k: 'bars' as PropKind, x: x + 1.5, y: 16.5, ry: 0 })), ...low.map(x => ({ k: 'bars' as PropKind, x: x + 1.5, y: 42.5, ry: 0 })), ...[['cage', 66, 25.2, .3], ['cage', 72, 26, -.2], ['cage', 27, 5, .5], ['cage', 53, 5, 1], ['cage', 8, 25.6, .2], ['bonepile', 15, 14, 1], ['bonepile', 45, 14.2, 2], ['bonepile', 14.5, 45, 3], ['bonepile', 70.4, 44.8, 1], ['cot', 27.4, 14, N], ['cot', 64.6, 14, N], ['cot', 21, 44, N], ['cot', 49.6, 44, N], ['rack', 35, 4.05, N], ['rack', 61, 4.05, N], ['rack', 73, 24.05, N], ['bonepile', 66, 50.2, 2]].map(([k, x, y, ry]) => ({ k: k as PropKind, x: +x, y: +y, ry: +ry }))],
   };
 }
-const FLOORS = [floor1, floor2, floor3];
+/** 4층 독버섯 굴: 젖은 흙굴에 사람 키만 한 버섯 숲. 부푼 버섯은 다가가면 터짐 */
+function floor4(p: Pen): Spec {
+  p.cave(40, 9, 7, 5, 21); p.cave(20, 11, 8, 5, 22); p.cave(8, 26, 5, 6, 23); p.cave(23, 31, 9, 6, 24); p.cave(10, 48, 6, 5, 25); p.cave(28, 49, 7, 5, 26); p.cave(47, 30, 8, 7, 27); p.cave(62, 11, 8, 6, 28); p.cave(70, 29, 5, 6, 29); p.cave(70, 49, 6, 5, 30); p.cave(44, 50, 3.4, 2.8, 31);
+  p.tun([[40, 9], [30, 13], [20, 11]], 3, 1.2, 21); p.tun([[20, 11], [10, 16], [8, 26]], 3, 1.2, 22); p.tun([[8, 26], [15, 30], [23, 31]], 3, 1, 23); p.tun([[23, 31], [35, 28], [47, 30]], 3, 1.4, 24); p.tun([[8, 26], [6, 38], [10, 48]], 3, 1.2, 25); p.tun([[10, 48], [19, 51], [28, 49]], 3, 1, 26); p.tun([[28, 49], [30, 40], [23, 31]], 3, 1.4, 27);
+  p.tun([[40, 9], [51, 7], [62, 11]], 3, 1.2, 28); p.tun([[62, 11], [68, 20], [70, 29]], 3, 1.2, 29); p.tun([[70, 29], [62, 33], [47, 30]], 3, 1, 30); p.tun([[47, 30], [54, 41], [56, 49]], 3, .8, 31); p.tun([[56, 49], [70, 49]], 3, 0, 32); p.room(70, 44, 4, 4); p.room(35, 50, 7, 1);
+  p.room(20, 32, 5, 3, WA); p.room(21, 31, 3, 1, WA); p.room(44, 33, 4, 2, WA);
+  return {
+    name: '독버섯 굴', start: { x: 40.5, y: 10.5 }, up: { x: 38.5, y: 7.5 }, down: { x: 72, y: 47.3 }, well: p.tiles(71, 44, 2, 2),
+    braz: pt([[42, 8], [10, 24], [51, 28], [58, 48]]),
+    spikes: [...spike(p.tiles(29, 9, 1, 8)), ...spike(p.tiles(31, 9, 1, 8), 1.6), ...spike(p.tiles(52, 4, 2, 7)), ...spike(p.tiles(18, 48, 1, 6)), ...spike(p.tiles(20, 48, 1, 6), 1.6)],
+    vents: [{ x: 18, y: 9, r: 1.9, o: 0 }, { x: 24, y: 28, r: 1.9, o: 2 }, { x: 63, y: 9, r: 1.9, o: 1 }, { x: 28, y: 47, r: 1.9, o: 3 }, { x: 45, y: 27, r: 1.9, o: 4.5 }],
+    trig: pt([[14, 13], [9, 20], [15, 29], [31, 30], [34, 27], [39, 30], [6, 36], [29, 41], [45, 6], [57, 9], [67, 18], [69, 24], [63, 32], [54, 31], [52, 38], [24, 50]]),
+    pits: p.tiles(66, 14, 3, 2), gate: p.tiles(62, 46, 1, 7), secret: [{ x: 38, y: 50 }], chest: { x: 45, y: 48.7, ry: N },
+    mobs: mb([['ghoul', 24, 10], ['ashwg', 17, 13], ['jelly', 22, 13], ['ghoul', 15, 10], ['leech', 8, 28], ['ghoul', 6, 24], ['ashwg', 11, 29], ['jelly', 19, 29], ['leech', 26, 33], ['barkg', 28, 29], ['ghoul', 22, 28], ['ashwg', 17, 34], ['ghoul', 9, 46], ['leech', 12, 50], ['ghoul', 26, 51], ['obsid', 31, 47], ['jelly', 29, 52], ['leech', 58, 12], ['ghoul', 65, 9], ['ashwg', 61, 8], ['barkg', 64, 13], ['obsid', 69, 31], ['ghoul', 72, 27], ['jelly', 43, 27], ['ghoul', 50, 33]]),
+    elite: { k: 'barkg', n: '열쇠지기 포자 어미', x: 47.5, y: 30.5 },
+    props: pr([['mush', 44.5, 6.6, .3], ['mush', 35.4, 11, 2], ['spore', 41, 12.6, 1], ['mush', 21, 7.8, 0], ['shelf', 23.4, 7, N], ['shelf', 37, 6, N], ['shelf', 43.4, 5, N], ['shelf', 62.4, 6, N], ['shelf', 66, 6, N], ['shelf', 24.4, 26, N], ['mush', 14.6, 9, 1.4], ['stalag', 25.6, 14, .4], ['spore', 19, 15, 2], ['husk', 24, 7.4, N], ['mush', 5.2, 29.4, 2.4], ['spore', 11.6, 25, .6], ['mush', 5, 23.4, 1], ['mush', 27.6, 26.6, .8], ['mush', 16.4, 27.4, 2.6], ['mush', 26.4, 35.6, 4], ['spore', 19.4, 35.8, 3], ['stalag', 30, 33.6, 1.5], ['spore', 25.6, 31.4, 5], ['husk', 21, 26.6, N], ['mush', 7, 51, .5], ['spore', 13.4, 46.4, 1.2], ['stalag', 8.2, 44.8, 2], ['mush', 25, 45.6, 1.8], ['mush', 32.6, 51.4, 3], ['husk', 28.4, 45.4, N], ['spore', 23.6, 52, .2],
+      ['mush', 42.6, 25.6, .4], ['mush', 52.4, 35, 1.9], ['mush', 41.4, 34.4, 3.3], ['mush', 49.4, 24.8, 5], ['spore', 45.4, 36.2, .9], ['spore', 53.6, 27, 2.2], ['husk', 46, 24.4, N], ['stalag', 40.4, 29, 0], ['mush', 58.6, 7.6, 1], ['mush', 67.4, 8.4, 2.8], ['mush', 59, 15.4, 4.4], ['spore', 63.4, 16, 1], ['stalag', 56.4, 11.6, 2.5], ['husk', 63.6, 6.2, N], ['mush', 73, 31.6, .6], ['mush', 66.6, 26.4, 2], ['spore', 72, 24.6, 3], ['mush', 66.4, 52, 1.1], ['mush', 74, 51.4, 2.3], ['spore', 69.4, 52.6, 0], ['bonepile', 74.2, 48.4, 1], ['spore', 42.6, 51.6, 1]]),
+  };
+}
+/** 5층 얼음 무덤: 얼음 관이 늘어선 긴 전당과 얼어붙은 왕비의 방 */
+function floor5(p: Pen): Spec {
+  p.room(5, 5, 12, 10); p.room(24, 4, 31, 9); p.room(62, 5, 12, 11); p.room(62, 24, 12, 11); p.room(27, 19, 26, 17); p.room(5, 22, 13, 11); p.room(5, 43, 15, 11); p.room(26, 43, 28, 13); p.room(63, 43, 9, 7);
+  p.hall(17, 9, 24, 9); p.hall(55, 9, 62, 9); p.hall(68, 16, 68, 24); p.hall(53, 28, 62, 28); p.hall(18, 27, 27, 27); p.hall(11, 15, 11, 22); p.hall(11, 33, 11, 43); p.hall(40, 13, 40, 19); p.hall(40, 36, 40, 43);
+  for (const [x, y] of [[27, 19], [52, 19], [27, 35], [52, 35]]) for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) p.set(x + (x < 40 ? a : -a), y + (y < 25 ? b : -b), VD);   // 여덟 모 큰 방
+  for (const y of [23, 31]) for (const x of [32, 47]) p.set(x, y, DW); for (const x of [31, 48]) for (const y of [47, 52]) p.set(x, y, DW); p.set(67, 35, DF); p.room(67, 36, 1, 7);
+  return {
+    name: '얼음 무덤', start: { x: 9.5, y: 10.5 }, up: { x: 7.5, y: 8.5 }, down: { x: 52, y: 46.3 }, well: p.tiles(51, 43, 2, 2),
+    braz: pt([[13, 8], [71, 7], [36, 27], [37, 45]]),
+    spikes: [...spike(p.tiles(20, 8, 1, 3)), ...spike(p.tiles(57, 8, 1, 3)), ...spike(p.tiles(59, 8, 1, 3), 1.6), ...spike(p.tiles(67, 19, 3, 1)), ...spike(p.tiles(67, 21, 3, 1), 1.6), ...spike(p.tiles(10, 37, 3, 1)), ...spike(p.tiles(10, 39, 3, 1), 1.6), ...spike(p.tiles(22, 26, 1, 3))],
+    vents: [], trig: pt([[29, 8], [35, 9], [40, 7], [46, 9], [51, 8], [11, 18], [65, 11], [70, 13], [56, 28], [59, 28], [33, 27], [40, 23], [45, 29], [39, 33], [24, 27], [14, 27], [8, 29], [11, 35], [9, 47], [15, 50], [67, 30]]),
+    pits: [], gate: p.tiles(39, 39, 3, 1), secret: [{ x: 67, y: 39 }], chest: { x: 67.5, y: 48.2, ry: N },
+    mobs: mb([['skel', 28, 10], ['frost', 33, 7], ['skel', 38, 10], ['rimek', 43, 7], ['skel', 48, 10], ['frost', 53, 7], ['yeti', 67, 9], ['frwolf', 71, 12], ['frwolf', 65, 13], ['rimek', 66, 27], ['witch', 71, 31], ['skel', 30, 26], ['frost', 36, 31], ['rimek', 43, 31], ['witch', 49, 27], ['frwolf', 35, 21], ['skel', 45, 21], ['yeti', 10, 27], ['skel', 15, 24], ['frwolf', 7, 30], ['witch', 15, 31], ['rimek', 9, 49], ['skel', 15, 46], ['frost', 12, 52], ['frwolf', 17, 51]]),
+    elite: { k: 'rimek', n: '열쇠지기 서리 묘지기', x: 69.5, y: 28.5 }, boss: { x: 40.5, y: 50.5 },
+    props: pr([['fall', 9.5, 5, N], ['icestat', 14.5, 5.4, N], ['spire', 6, 13.6, 1], ...[26.5, 30.5, 34.5, 45.5, 49.5, 53].map((x): [PropKind, number, number, number] => ['icecof', x, 4.3, N]), ['fall', 38, 4, N], ['fall', 42, 4, N], ['spire', 25, 12, .4], ['drift', 33, 12.2, .3], ['drift', 47.6, 12.3, 1.2], ['spire', 54, 12, 2],
+      ['icestat', 64.5, 5.4, N], ['fall', 68, 5, N], ['spire', 73, 14.6, 1], ['drift', 63.4, 14.6, 2], ['fall', 65, 24, N], ['icecof', 72, 24.3, N], ['spire', 63.2, 33.4, .5], ['drift', 72.4, 33.6, 1], ['icestat', 32, 19.4, N], ['icecof', 35.4, 19.3, N], ['icecof', 45.6, 19.3, N], ['icestat', 49, 19.4, N], ['spire', 29, 33.4, .2], ['spire', 50.6, 33.2, 2.2], ['drift', 35, 34.4, .6], ['drift', 46.6, 34.3, 2], ['spire', 40.5, 27.6, 1.2], ['icecof', 7, 22.3, N], ['fall', 10.5, 22, N], ['icecof', 15.6, 22.3, N], ['drift', 6.4, 31.6, 1],
+      ['spire', 16.6, 31.8, 0], ['icecof', 7, 43.3, N], ['icestat', 15.5, 43.4, N], ['fall', 18, 43, N], ['spire', 6.2, 52.4, 2], ['drift', 18, 52.6, .8], ['icestat', 33, 43.4, N], ['fall', 29, 43, N], ['icecof', 44.4, 43.3, N], ['fall', 47.5, 43, N], ['spire', 27.2, 54.4, .4], ['spire', 52.6, 54.2, 1.4], ['drift', 35, 54.6, .2], ['drift', 46, 54.6, 2.4], ['drift', 64.4, 48.4, 0], ['spire', 71, 44, 1]]),
+  };
+}
+const FLOORS = [floor1, floor2, floor3, floor4, floor5];
 export const DEPTHS: Floor[] = [];
 /** 지금 닫혀서 못 지나가는 칸(잠긴 문·금 간 벽). 1 = 막힘 */
 export let shut = new Uint8Array(0);
@@ -105,7 +145,7 @@ export function buildDepths(g: Grid, W: number, y0: number, hash: (x: number, y:
     const Y = y0 + i * DEPTH_ROWS; g.fill(VD, Y * W, (Y + DEPTH_ROWS) * W);
     const s = f(new Pen(g, W, Y, hash, noise)), mv = <T extends Pt>(p: T): T => ({ ...p, y: p.y + Y });
     new Pen(g, W, Y, hash, noise).walls();
-    const F: Floor = { n: i + 1, zone: DEPTH_ZONE + i, y0: Y, name: s.name, start: mv(s.start), up: mv(s.up), down: mv(s.down), braz: s.braz.map(mv), spikes: s.spikes.map(mv), vents: s.vents.map(mv), pits: s.pits.map(mv), well: s.well.map(mv), gate: s.gate.map(mv), secret: s.secret.map(mv), chest: mv(s.chest), mobs: s.mobs.map(mv), elite: mv(s.elite), props: s.props.map(mv) };
+    const F: Floor = { n: i + 1, zone: DEPTH_ZONE + i, y0: Y, name: s.name, start: mv(s.start), up: mv(s.up), down: mv(s.down), braz: s.braz.map(mv), spikes: s.spikes.map(mv), vents: s.vents.map(mv), pits: s.pits.map(mv), well: s.well.map(mv), gate: s.gate.map(mv), secret: s.secret.map(mv), chest: mv(s.chest), mobs: s.mobs.map(mv), elite: mv(s.elite), boss: s.boss && mv(s.boss), trig: (s.trig ?? []).map(mv), props: s.props.map(mv) };
     for (const p of F.spikes) peril[p.y * W + p.x] = 1; for (const p of F.pits) peril[p.y * W + p.x] = 2; for (const p of F.well) { shut[p.y * W + p.x] = 1; if (p.y === F.well[0].y) for (const d of [-1, 0, 1]) g[(p.y - 1) * W + p.x + d] = DW; } for (const p of F.braz) shut[Math.floor(p.y) * W + Math.floor(p.x)] = 1; for (const p of [...F.well, ...F.pits]) hole[p.y * W + p.x] = 1; for (const p of [...F.gate, ...F.secret]) shut[p.y * W + p.x] = 1;
     DEPTHS.push(F);
   });

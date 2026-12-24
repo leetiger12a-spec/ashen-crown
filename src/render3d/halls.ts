@@ -35,5 +35,7 @@ export const HALL: Record<number, Hall> = {
   49: { c: 0xff8a3c, a: 0x6a5840, base: 0x6a5a48, wall: 0x54483c, f: 3, glow: 0, lamp: 'flame', dim: 1, fit: [['urn', 3], ['candle', 1], ['root', 1]] },
   50: { c: 0xff7a34, a: 0x7a4a34, base: 0x68605c, wall: 0x5a504c, f: 1, glow: 0, lamp: 'flame', dim: .92, flag: [0x5c1c1a, 0], fit: [['urn', 1], ['candle', 1]] },
   51: { c: 0x8ad8c0, a: 0x4c6a62, base: 0x54646a, wall: 0x46565c, f: 1, glow: 0, lamp: 'flame', dim: .88, fit: [['urn', 1]] },
+  52: { c: 0xc8f060, a: 0x4c5a2c, base: 0x565038, wall: 0x48442f, f: 3, glow: 0, lamp: 'flame', dim: .92, fit: [['root', 3]] },
+  53: { c: 0x8ad4ff, a: 0x8cc0e0, base: 0x7c94a6, wall: 0x6a8296, f: 1, glow: 0, lamp: 'gem', dim: .98, fit: [['candle', 1]] },
   48: { c: 0xc8e4ff, a: 0xa8c4e8, base: 0x8c98a8, wall: 0x7e8898, f: 4, glow: .6, lamp: 'gem', flag: [0x3a64a0, 0], fit: [['armil', 3], ['candle', 2]] },
 };

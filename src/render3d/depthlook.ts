@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gearGeos } from './depthgeo3d.ts';
 import { hallSkin } from './hall3d.ts';
 
-type Gear = 'cuffs' | 'keys' | 'crown';
+type Gear = 'cuffs' | 'keys' | 'crown' | 'fung' | 'ice';
 export interface Look { /** 재질 색(그 몸의 uniform 이름 → 색) */ c: Record<string, number>; g?: Gear[]; /** 쇠붙이 보석 빛 */ gem?: number }
 export const LOOK: Record<string, Look> = {
   // 1층 묘지 굴: 무덤 흙과 수의
@@ -17,22 +17,35 @@ export const LOOK: Record<string, Look> = {
   '2:drown': { c: { uPl: 0x50685c, uTr: 0x8c5830, uCa: 0x2c4848, uGl: 0x70e8d0 }, g: ['keys'] }, '2:drown*': { c: { uPl: 0x3c4c50, uTr: 0xb88a40, uCa: 0x183c44, uGl: 0xa0ffe0 }, g: ['crown', 'keys', 'cuffs'], gem: 0x70ffd8 },
   '2:leech': { c: { uSk: 0x4c5c3c, uBe: 0x94986c, uFi: 0x5c3c30, uRa: 0x3c4c38, uGl: 0xb8e070 } }, '2:jelly': { c: { uCl: 0x3c8c80 } }, '2:priest': { c: { uCl: 0x40585c, uBa: 0x24343c, uGl: 0x88e8e0 }, g: ['cuffs'] },
   '2:wraith': { c: { uCl: 0x1c4448, uGl: 0x90fff0 }, g: ['cuffs'] }, '2:skel': { c: { uCl: 0x4c6058, uBa: 0x3c4c44, uTr: 0x7c6844, uPl: 0x586860, uHa: 0x3c5848, uGl: 0x90ffd8 }, g: ['cuffs'] },
+  // 3층 보스 간수왕: 물때 낀 청동 갑옷과 사슬
+  '2:iseren!': { c: { uPl: 0x4c6c64, uTr: 0xb07c40, uCa: 0x143c44, uGl: 0x7cffe0 }, g: ['keys', 'cuffs'] },
+  // 4층 독버섯 굴: 썩은 풀빛 살과 등에 돋은 버섯
+  '3:ghoul': { c: { uSk: 0x6c7048, uBe: 0x989468, uFi: 0x4c4428, uRa: 0x5c5030, uGl: 0xd8f060 }, g: ['fung'] }, '3:leech': { c: { uSk: 0x7c5c3c, uBe: 0xb8a878, uFi: 0x6c3820, uRa: 0x4c4c28, uGl: 0xd8f060 }, g: ['fung'] }, '3:jelly': { c: { uCl: 0xa8b830 } },
+  '3:ashwg': { c: { uSk: 0x54502c, uBe: 0x8c8450, uWi: 0x6c5c30, uTi: 0x2c2814, uGl: 0xd8f060 } }, '3:obsid': { c: { uSk: 0x5c4024, uBe: 0x9c7440, uWi: 0x7c4c24, uTi: 0xc89040, uGl: 0x5c6420 } },
+  '3:barkg': { c: { uSk: 0x6c5840, uLe: 0x6c5c28, uMo: 0xb89050, uSt: 0x6c6450, uGl: 0xc8f060 }, g: ['fung'] }, '3:barkg*': { c: { uSk: 0x4c3c30, uLe: 0x7c4420, uMo: 0xd0a058, uSt: 0x5c5444, uGl: 0xf0f060 }, g: ['fung', 'keys', 'crown'], gem: 0xe8ff60 },
+  // 5층 얼음 무덤: 서리 낀 뼈와 푸른 쇠, 어깨의 얼음
+  '4:skel': { c: { uCl: 0x3c5878, uBa: 0x2c4058, uTr: 0x9cb4c4, uPl: 0x88a4b8, uHa: 0x54789c, uGl: 0x90e0ff }, g: ['ice'] }, '4:rimek': { c: { uPl: 0x7c9cb4, uTr: 0xb8c8d4, uCa: 0x1c3c64, uGl: 0x90e0ff }, g: ['ice'] }, '4:rimek*': { c: { uPl: 0x54708c, uTr: 0xd0b468, uCa: 0x14284c, uGl: 0xc0f0ff }, g: ['ice', 'crown', 'keys'], gem: 0x90e0ff },
+  '4:frost': { c: { uCl: 0x5c84a4, uGl: 0xb0f0ff } }, '4:witch': { c: { uCl: 0x54749c, uBa: 0xa8bccc, uGl: 0xb0ecff } }, '4:yeti': { c: { uSt: 0x9cbcd0, uMo: 0xe4f0f8, uGl: 0x90e0ff }, g: ['ice'] }, '4:frwolf': { c: { uSk: 0x8ca4b8, uBe: 0xd8e4ec, uFi: 0xb8d4e4, uGl: 0x90e0ff } },
+  '4:noera!': { c: { uCl: 0x5c88b0, uBa: 0x284870, uTr: 0xd4e4ec, uPl: 0x9cc0d8, uHa: 0xd8ecf8, uGl: 0xa0ecff }, g: ['ice'] },
 };
+/** 등에 돋은 것 자리: 가슴 뼈 기준 [x, y, z, 크기] */
+const BACK: Record<string, [number, number, number, number]> = { ghoul: [.04, .12, -.12, 1], leech: [0, .14, -.12, 1], treant: [.1, .62, -.12, 3], skel2: [.14, .2, -.02, .85], dknight2: [.2, .24, -.02, 1], golem: [.16, .3, -.08, 1.8], queen: [0, .06, -.2, .8] };
 let G: Record<string, THREE.BufferGeometry> | null = null, skin: THREE.MeshStandardMaterial | null = null;
 /** 자리 하나짜리 묶음(홀 세간과 같은 셰이더를 씀) */
 export const one = (g: THREE.BufferGeometry, tint = 0xffffff, m: THREE.Material = (skin ??= hallSkin())) => { const o = new THREE.InstancedMesh(g, m, 1); o.setMatrixAt(0, new THREE.Matrix4()); o.setColorAt(0, new THREE.Color(tint)); o.castShadow = true; return o; };
 /** 왕관·열쇠 자리(머리·허리 뼈 기준): 몸마다 머리 크기와 허리 너비가 다름 */
-const AT: Record<string, { crown: [number, number, number, number]; keys: [number, number, number] }> = { ghoul: { crown: [0, .2, .03, 1], keys: [.19, -.02, .04] }, drown: { crown: [0, .2, .0, 1.12], keys: [.23, .0, .06] }, dknight2: { crown: [0, .3, 0, 1.2], keys: [.23, .0, .06] } };
+const AT: Record<string, { crown: [number, number, number, number]; keys: [number, number, number] }> = { ghoul: { crown: [0, .2, .03, 1], keys: [.19, -.02, .04] }, drown: { crown: [0, .2, .0, 1.12], keys: [.23, .0, .06] }, dknight2: { crown: [0, .3, 0, 1.2], keys: [.23, .0, .06] }, treant: { crown: [0, .34, .02, 1.5], keys: [.3, .0, .14] }, queen: { crown: [0, .22, 0, 1.05], keys: [.2, 0, .06] } };
 const V = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 /** 몸에 찬 것을 벗김(다른 몬스터로 다시 쓰기 전) */
 export function bare(o: THREE.Object3D) { const L: THREE.Object3D[] = []; o.traverse(n => { if (n.name === 'dgear') L.push(n); }); for (const n of L) { n.removeFromParent(); (n as THREE.InstancedMesh).dispose?.(); } }
 /** 색을 바꾸고(us = 그 몸의 uniform 묶음) 뼈에 물건을 채움 */
 export function depthDress(o: THREE.Object3D, mid: string, look: string, us: Record<string, { value: unknown }> | undefined) {
-  const L = LOOK[look] ?? LOOK[look.replace('*', '')]; if (!L) return;
+  const L = LOOK[look] ?? LOOK[look.replace(/[*!]/, '')]; if (!L) return;
   if (us) for (const [k, v] of Object.entries(L.c)) { const u = us[k]?.value; if (u instanceof THREE.Color) u.setHex(v); }
   G ??= gearGeos(); const put = (bone: string, g: string) => { const b = o.getObjectByName(bone); if (!b) return null; const m = one(G![g], L.gem ?? 0xffffff); m.name = 'dgear'; b.add(m); return m; }, A = AT[mid] ?? AT.ghoul;
   for (const g of L.g ?? []) {
     if (g === 'crown') { const m = put('head', 'crown'); if (m) { m.position.set(A.crown[0], A.crown[1], A.crown[2]); m.scale.setScalar(A.crown[3]); m.rotation.x = -.08; } }
+    else if (g === 'fung' || g === 'ice') { const m = put('chest', g), b = BACK[mid] ?? BACK.ghoul; if (m) { m.position.set(b[0], b[1], b[2]); m.scale.setScalar(b[3]); m.rotation.x = -.35; } }
     else if (g === 'keys') put('hips', 'keys')?.position.set(...A.keys);
     else for (const s of ['L', 'R']) { const m = put('farm' + s, 'cuff'), h = o.getObjectByName('hand' + s); if (m && h) { V.copy(h.position); m.position.copy(V).multiplyScalar(.86); m.quaternion.setFromUnitVectors(UP, V.normalize().negate()); } }
   }

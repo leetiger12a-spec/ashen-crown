@@ -5,7 +5,7 @@ const O = process.argv[2]; mkdirSync(O, { recursive: true }); await startServer(
 try {
   const { page, errs } = await open(b, saveOf({ lv: 30 }), false, '?3d'); await page.waitForFunction(() => (window as any).__game.scene.me, null, { timeout: 60000 });
   const R = await page.evaluate(() => {
-    const { S, scene: s, DP } = (window as any).__game, P = S.P, out: Record<string, string> = {}; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => {}; P.x = DP.DEPTHS[0].start.x; P.y = DP.DEPTHS[0].start.y; S.update(.03); const K: [string, number, number, number][] = [['sshard', 1.15, .3, 0], ['dkey', .55, -.75, 0], ['rcoin', .8, .35, 0], ['rmedal', .42, .0, 0], ['rcuff', .7, .3, 0]];
+    const { S, scene: s, DP } = (window as any).__game, P = S.P, out: Record<string, string> = {}; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => {}; P.x = DP.DEPTHS[0].start.x; P.y = DP.DEPTHS[0].start.y; S.update(.03); const K: [string, number, number, number][] = [['sshard', 1.15, .3, 0], ['dkey', .55, -.75, 0], ['rcoin', .8, .35, 0], ['rmedal', .42, .0, 0], ['rcuff', .7, .3, 0], ['rspore', 1.0, .5, 0], ['rsigil', .95, .35, 0]];
     K.forEach(([id], i) => S.loots.push({ x: P.x + i * .2, y: P.y, id, g: 0, t: 2, uid: 90 + i })); s.update(.03);
     const V = s.cam.position.constructor, r = new s.r.constructor({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(512, 512, false); r.setClearColor(0, 0); r.toneMapping = s.r.toneMapping; r.toneMappingExposure = 1.1;
     const sc = new s.sc.constructor(), cam = s.cam.clone(); cam.fov = 14; cam.aspect = 1; cam.near = .1; cam.far = 50; cam.updateProjectionMatrix(); let hemi: any, sun: any; s.sc.traverse((q: any) => { if (q.isHemisphereLight) hemi = q; if (q.isDirectionalLight) sun = q; });

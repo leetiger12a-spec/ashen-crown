@@ -3,7 +3,7 @@ import { AURA, BOSS_FX, auraK, bossIn, bossOut, crackK, goneK, goneSkin, outCamK
 const bosses = Object.entries(MD).filter(([, d]) => d.boss);
 
 test('모든 보스에 제 기운이 있고, 이웃한 지역 보스는 기운이나 빛깔이 다름', () => {
-  for (const [k] of bosses) assert.ok(AURA[k], k); assert.deepEqual(Object.keys(AURA).filter(k => !MD[k]?.boss), []); assert.equal(new Set(Object.values(AURA)).size, 10);
+  for (const [k] of bosses) assert.ok(AURA[k], k); assert.deepEqual(Object.keys(AURA).filter(k => !MD[k]?.boss && !BAL.DEPTH.boss[+k.slice(1) - 1]), []); assert.equal(new Set(Object.values(AURA)).size, 10);
   const L = [...bosses].sort((a, b) => a[1].lv - b[1].lv); for (let i = 1; i < L.length; i++) assert.notEqual(AURA[L[i][0]] + L[i][1].col, AURA[L[i - 1][0]] + L[i - 1][1].col, L[i][0]);
 });
 test('시간표: 금이 번지고 → 무너지고 → 흩어진 뒤에 몸을 치움', () => {

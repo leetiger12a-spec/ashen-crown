@@ -490,5 +490,13 @@
   "rcuff": [
     "use",
     "#8aa090"
+  ],
+  "rspore": [
+    "use",
+    "#c8e060"
+  ],
+  "rsigil": [
+    "use",
+    "#9fdcff"
   ]
 }

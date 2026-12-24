@@ -2,7 +2,7 @@
 import sys, glob, os
 import numpy as np
 from PIL import Image, ImageFilter
-TINT = dict(sshard=(120, 84, 190), dkey=(150, 110, 50), rcoin=(100, 112, 130), rmedal=(150, 70, 40), rcuff=(70, 110, 92))
+TINT = dict(sshard=(120, 84, 190), dkey=(150, 110, 50), rcoin=(100, 112, 130), rmedal=(150, 70, 40), rcuff=(70, 110, 92), rspore=(110, 128, 48), rsigil=(70, 120, 160))
 for f in sorted(glob.glob(sys.argv[1] + '/*.png')):
     n = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA')
     # 쇠붙이답게: 어두운 데는 더 눌러 깊이를 주고 빛깔을 조금 가라앉힘

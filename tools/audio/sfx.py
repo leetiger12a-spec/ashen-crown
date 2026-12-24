@@ -175,6 +175,12 @@ snd('plunge0', [L(wh(1), -2, .5), L(B('rock_falling_07'), -5, .8, .1), L(B('rock
 snd('gate0', [L(O('MECHLock_DoorUnlockKey_OS_02'), -2, .8), L(O('DOORMetl_HatchOpen_OS_01'), -3, .55, .35), L(B('rock_falling_03'), -5, .5, .5), L(B('rock_falling_09'), -5, .45, .9), L(E('cannon_02'), -9, .45, 1.6)], lv=-13, mx=2.6)
 snd('kindle0', [L(fr(5), 0, .7), L(fr(3), -4, .6, .06), L(ss(2), -7, .6)], lv=-14.5, mx=1.4)
 snd('chest0', [L(P('metalLatch'), 0, .8), L(P('creak2'), -2, .85, .15), L(P('handleCoins2'), -2, .9, .65), L(P('handleCoins'), -5, .8, .9)], lv=-14, mx=1.6)
+# 4·5층(3D v142): 부푼 버섯이 부풀고 터짐, 고드름이 금 가고 떨어짐, 간수왕의 사슬
+snd('puffin0', [L(O('GORESqsh_BloodSquishSlimy_OS_02'), 0, .6), L(O('WOODFric_CreaksCreepy_OS_02'), -8, .8, .05, d=.8, fo=.2)], lv=-17, mx=.85)
+snd('puff0', [L(O('GORESqsh_BloodSquishSlimy_OS_01'), 0, .7), L(W('splash_04'), -5, .5, .02), L(ss(2), -4, .55, .08), L(wh(1), -6, .5, .05), L(E('cannon_02'), -9, .7)], lv=-13, mx=1.5)
+snd('iciclein0', [L(I('impactGlass_heavy_002'), -4, .8), L(B('rock_breaking_02'), 0, 1.3, .05), gb(4, 1.3, -9, .25)], lv=-16, mx=.8)
+snd('icicle0', [gb(1, .75), L(O('GLASBrk_WindowPaneSmallBreak_OS_01'), -2, .75, .03), L(I('impactGlass_heavy_002'), -2, .5), L(ph(2), -3, .7)], lv=-13, mx=1.2)
+snd('chainwhip0', [L(O('CHAINMvmt_ChainsCreepy_OS_01'), 0, 1.15, d=1.3, fo=.4), L(wh(1), -3, .6, .1), L(I('impactPlate_heavy_001'), -3, .6, .55), L(O('CHAINMvmt_ChainsCreepy_OS_02'), -3, .9, .5, d=1, fo=.5)], lv=-13, mx=1.7)
 
 if __name__ == '__main__':
     w = [x for x in R.items() if x[0].startswith(ONLY)]
