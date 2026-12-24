@@ -2,7 +2,7 @@
 // 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
 import * as THREE from 'three';
 import { Shapes } from './fxshape3d.ts';
-import { AURA } from './bossfx3d.ts';
+import { AURA } from './bossfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
 import type { Fx, Proj } from '../game/state';
 
 export const PX = 1 / 32;   // 2D 화면 1픽셀 ≈ 3D 1/32 m(2D 기사 키 약 60px ≈ 1.86m)
@@ -86,6 +86,7 @@ export class Fx3D {
   handle(f: Fx) {
     if (f.k === 'num' || f.k === 'flash') return;
     const { x, y } = f, S = this.sh;
+    if ((f.k === 'boom' || f.k === 'zap') && f.mk && f.r && AURA[f.mk]) { warnOut(S, f.mk, hex(f.c ?? '#ff7a2a'), x, y, f.r); this.shake = Math.max(this.shake, f.r > 2 ? 9 : 4); return; }   // 보스 공격이 터짐
     switch (f.k) {
       case 'hit': {   // 맞은 자리 섬광 + 불티, 크게 맞으면 짧은 베임 자국
         const c = hex(f.c), cr = f.c === '#ffd24a'; if (f.big) this.shake = Math.max(this.shake, cr ? 6 : 3); const [yaw] = this.toward(x, y);
@@ -125,7 +126,7 @@ export class Fx3D {
           this.after(.28, () => S.disk('shock', x, y, 0xd8ffb0, .4, f.r * 1.1, .5, .7));
         }
         break;
-      case 'warn': S.disk('warn', x, y, hex(f.c), 0, f.r, f.t, 1); break;
+      case 'warn': warnIn(S, f.mk ?? '', hex(f.c), x, y, f.r, f.t); break;
       case 'warp': S.pillar(x, y, 0x9fd0ff, .7, 3.6, 1); S.disk('rune', x, y, 0xbfe4ff, 0, 1.5, 1.1, 1); for (let i = 0; i < 3; i++) S.arc(x, .4 + i * .6, y, .85 - i * .12, i * 2, .1, 5.6, .6, 0xbfe4ff, .7, .3, i * .08); S.spray('spark', x, .2, y, 22, 0xdff0ff, { v: .8, up: 4.2, g: 1, life: .9, size: .02, sp: .6 }); break;
     }
   }

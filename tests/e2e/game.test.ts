@@ -833,6 +833,7 @@ test('효과음: 처음 묶음을 불러오고, 만난 몬스터의 녹음은 �
     const ks = ['swing', 'hit', 'crit', 'slash', 'cast', 'boom', 'spin', 'heal', 'lvl', 'quest', 'die', 'coin', 'pick', 'gear', 'potion', 'enchantOk', 'enchantNo', 'warp', 'hurt', 'death', 'breath', 'bow', 'zap', 'rain', 'meteor', 'ui', 'step', 'matk', 'open', 'close', 'talk', 'portal', 'roar', 'summon', 'splash'];
     const mks = ['', 'jelly', 'rat', 'wolf', 'gob', 'skel', 'wraith', 'imp', 'ghoul', 'dknight', 'lich', 'wyrm', 'leech', 'golem', 'drown', 'priest', 'queen', 'scale', 'obsid', 'pilgr', 'pyre', 'ignar', 'frwolf', 'frost', 'yeti', 'rimek', 'witch', 'halv', 'stgob', 'spark', 'stgol', 'crownk', 'herald', 'aurel', 'vhound', 'vwraith', 'vgiant', 'vknight', 'oracle', 'nyx', 'glskel', 'crystal', 'mirage', 'starkn', 'astro', 'elion', 'ashwg', 'cinder', 'husk', 'crowng', 'seer', 'orden', 'ashhd', 'saltw', 'reefg', 'silkn', 'keeper', 'velas', 'skyhk', 'emberw', 'skygol', 'flamek', 'pyrem', 'ashara'];
     for (const mk of mks) { for (const k of ks) A.sfx(k, 1, mk); await new Promise(r => setTimeout(r, 60)); }
+    for (const mk of ['wyrm', 'halv', 'aurel', 'nyx', 'elion', 'queen', 'veyra', 'eil', 'tesra', 'kairen']) { for (const k of ['bossin', 'bossout', 'bhit']) for (const v of [0, 1]) A.sfx(k, v, mk); await new Promise(r => setTimeout(r, 60)); }   // 보스 기운 열 갈래(172)
     A.near(['barkg', 'skyhk', 'ashwg', 'windw', 'crystal', 'obsid', 'crgol']);   // 나무·새·박쥐·정령·수정
     for (let z = 0; z < 25; z++) A.setZone(z);
   });

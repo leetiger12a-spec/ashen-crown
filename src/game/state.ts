@@ -19,10 +19,10 @@ export interface Mon {
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
-  | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
+  | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
-  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string };
+  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number };
 export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
@@ -115,7 +115,7 @@ const reach = (m: Mon) => cls().range || .75 + m.d.sz / 40;
 
 export const mons: Mon[] = [], loots: Loot[] = [], fx: Fx[] = [], proj: Proj[] = [];
 // 보스 장판: t 초 뒤 반경 r 안이면 피해
-export const hazards: { x: number; y: number; r: number; t: number; a: number; c: string }[] = [];
+export const hazards: { x: number; y: number; r: number; t: number; a: number; c: string; /** 어느 보스의 공격(그림용) */ mk?: string }[] = [];
 export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
@@ -750,23 +750,23 @@ function bossSpecial(m: Mon, d: number, dt: number) {
     later(1.5, () => hooks.sfx('splash'));
     for (let i = 0; i < 7; i++) {
       const a = i / 6 * Math.PI * 2, rr = i < 6 ? 2 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.5 + (i < 6 ? 0 : .25);
-      hazards.push({ x, y, r: 1.1, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.1, t, c });
+      hazards.push({ x, y, r: 1.1, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c, mk: m.key }); fx.push({ k: 'warn', x, y, r: 1.1, t, c, mk: m.key });
     }
     return;
   }
   if (BOSS.slam.keys.includes(m.key) && (m.sl = (m.sl || 0) + 1) % BOSS.slam.every === 0) {   // 50 강타: 보스 둘레 넓은 경고 → 원 밖으로 피해야 함
     const S = BOSS.slam; hooks.msg(`${m.d.n}이(가) 힘을 모은다! 멀리 피하라`, c); hooks.sfx('roar', 0, m.key, m);
-    hazards.push({ x: m.x, y: m.y, r: S.r, t: S.t, a: m.d.atk * S.mul * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x: m.x, y: m.y, r: S.r, t: S.t, c });
+    hazards.push({ x: m.x, y: m.y, r: S.r, t: S.t, a: m.d.atk * S.mul * (BOSS.atkMul[m.key] || 1), c, mk: m.key }); fx.push({ k: 'warn', x: m.x, y: m.y, r: S.r, t: S.t, c, mk: m.key });
     return;
   }
   const n = lich ? 3 : 5;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, rr = i ? 1 + Math.random() * 1.8 : 0, x = P.x + Math.cos(a) * rr, y = P.y + Math.sin(a) * rr, t = 1.3 + i * .12;
-    hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c }); fx.push({ k: 'warn', x, y, r: 1.25, t, c });
+    hazards.push({ x, y, r: 1.25, t, a: m.d.atk * 1.1 * (BOSS.atkMul[m.key] || 1), c, mk: m.key }); fx.push({ k: 'warn', x, y, r: 1.25, t, c, mk: m.key });
   }
 }
 /** 보스가 알아챔: 포효 소리, 한 생애 처음이면 제자리 포효(BOSS.roar 초) */
-function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key, m); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
+function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key, m); if (!m.rd) hooks.sfx('bossin', 0, m.key, m); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m); return; }
@@ -820,7 +820,7 @@ export function update(dt: number) {
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
     hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) hurtP(roll(h.a, def() * .5), 'haz');
-    if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c }); else fx.push({ k: 'boom', x: h.x, y: h.y });
+    if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r }); else fx.push({ k: 'boom', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r });
   }
   for (const m of mons) upMon(m, dt);
   arenaTick(dt);

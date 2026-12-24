@@ -6,6 +6,7 @@ import { mobModel } from '../../src/render3d/models3d.ts';
 import { matOf, famOf, groundOf, roomOf } from '../../src/audio/kind.ts';
 import { HAS_WAR, LEN, trackOf, TRACKS } from '../../src/audio/mood.ts';
 import { AMB, AMB_NAMES } from '../../src/audio/amb.ts';
+import { AURA, BOSS_BEAT } from '../../src/data/aura.ts'; import { BOSS_FX } from '../../src/render3d/bossfx3d.ts';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 
 const body = (k: string) => mobModel(k, MD[k as keyof typeof MD], '');
@@ -22,6 +23,10 @@ test('모든 몬스터의 맞는·쓰러지는·덤비는·쓰러질 때 목소�
   for (const n of ['swing', 'cast', 'boom', 'meteor', 'bow', 'zap', 'rain', 'breath', 'summon', 'splash', 'warp', 'portal', 'coin', 'pick', 'potion', 'open', 'close', 'talk', 'ui', 'slash', 'spin', 'heal', 'lvl', 'win', 'quest', 'enchantOk', 'enchantNo', 'gear', 'gearb', 'gearc', 'geard', 'step_s', 'step_w', 'step_d', 'step_p', 'step_g', 'ouch_m', 'ouch_l', 'fall_m', 'fall_l', 'eff_m', 'eff_l']) assert.ok(g.has(n), n);
   assert.ok(!/createOscillator|tone\(|bell\(/.test(src + readFileSync('src/audio/ambient.ts', 'utf8')), '효과음·지역 소리에 전자음이 없다');
   assert.equal(readdirSync('src/assets/amb').length, Object.keys(AMB_NAMES).length + 3);
+});
+test('보스마다 등장·쓰러짐·공격 소리가 기운대로 있고, 소리와 그림의 때가 같음', () => {
+  const F = readdirSync('src/assets/sfx'), g = new Set(F.map(f => f.replace(/\d*\.mp3$/, ''))); for (const [k, a] of Object.entries(AURA)) { assert.ok((MD as Record<string, { boss?: boolean }>)[k]?.boss, k); assert.ok(g.has('b_' + a) && g.has('bh_' + a), a); } assert.ok(g.has('bgather') && g.has('bfall'));
+  assert.equal(BOSS_FX.peak, BOSS_BEAT.peak); assert.equal(BOSS_FX.fall, BOSS_BEAT.fall); for (const f of F) if (/^b(h?_|gather|fall)/.test(f)) assert.ok(statSync('src/assets/sfx/' + f).size < 26000, f);
 });
 test('구역마다 울림이 있고 동굴이 들판보다 길게 울리며, 눈밭·물가·돌바닥 발소리가 다르다', () => {
   for (let z = 0; z < AMB.length; z++) assert.ok(roomOf(z)[0] > .5, String(z)); assert.ok(roomOf(5)[0] > roomOf(1)[0] * 2);

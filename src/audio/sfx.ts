@@ -2,13 +2,13 @@
 // 맞는 소리는 몬스터 재질과 무기로, 목소리는 갈래와 몸집으로, 위치가 있으면 방향·거리로 갈림
 import { X, now, place, smp } from './synth';
 import { famOf, groundOf, matOf, type Fam } from './kind';
-import { MD } from '../data/defs';
+import { MD } from '../data/defs'; import { AURA, BOSS_BEAT } from '../data/aura';
 /** 듣는 자리(주인공)와 지금 구역·직업 */
 export const ear = { x: 0, y: 0, z: 0, cls: 'knight' };
 /** 울림으로 보내는 양: 없는 것은 .35 */
-const WET: Record<string, number> = { ui: 0, open: .03, close: .03, coin: .08, pick: .08, gear: .2, potion: .1, step: .15, swing: .15, talk: .1, hurt: .2, hit: .3, crit: .4, boom: .8, meteor: .8, roar: .9, summon: .6, portal: .5, lvl: .1, quest: .5, win: .1, death: .1, heal: .5, enchantOk: .5, enchantNo: .5, warp: .5, matk: .45, die: .5 };
+const WET: Record<string, number> = { ui: 0, open: .03, close: .03, coin: .08, pick: .08, gear: .2, potion: .1, step: .15, swing: .15, talk: .1, hurt: .2, hit: .3, crit: .4, boom: .8, meteor: .8, roar: .9, bossin: .8, bossout: .9, bhit: .6, summon: .6, portal: .5, lvl: .1, quest: .5, win: .1, death: .1, heal: .5, enchantOk: .5, enchantNo: .5, warp: .5, matk: .45, die: .5 };
 /** 종류끼리 크기 맞춤(파일은 tools/audio/mix.py fin 에서 이미 맞춰 둠) */
-const LEVEL: Record<string, number> = { hit: .75, crit: .85, hurt: .5, matk: .7, die: .75, roar: .85, summon: .8, splash: .8, warp: .8, portal: .8 };
+const LEVEL: Record<string, number> = { hit: .75, crit: .85, hurt: .5, matk: .7, die: .75, roar: .85, bossin: .9, bossout: .9, bhit: .75, summon: .8, splash: .8, warp: .8, portal: .8 };
 /** 몬스터 몸집: 기본 음높이(Hz). 낮을수록 큰 몸이라 녹음을 천천히 튼다 */
 const SIZE: Record<string, number> = { jelly: 300, rat: 1400, wolf: 180, gob: 420, wraith: 240, imp: 620, ghoul: 150, dknight: 110, lich: 90, wyrm: 70, leech: 200, golem: 55, drown: 120, priest: 330, queen: 160, scale: 260, obsid: 80, pilgr: 130, pyre: 380, ignar: 60, frwolf: 200, frost: 280, yeti: 60, rimek: 100, witch: 360, halv: 80, stgob: 240, spark: 520, stgol: 50, crownk: 110, herald: 300, aurel: 70, vhound: 170, vwraith: 240, vgiant: 45, vknight: 95, oracle: 330, nyx: 55, glskel: 420, crystal: 600, mirage: 260, starkn: 120, astro: 380, elion: 90, ashwg: 520, cinder: 300, husk: 80, crowng: 130, seer: 360, orden: 70, ashhd: 480, saltw: 280, reefg: 75, silkn: 125, keeper: 340, velas: 65, skyhk: 560, emberw: 320, skygol: 70, flamek: 120, pyrem: 380, ashara: 60, embrg: 600, dawnw: 340, ashtr: 60, dawnk: 130, choir: 420, riel: 70, lightb: 640, sunw: 360, brgol: 60, dawng: 140, sunpr: 440, solen: 80, halow: 680, mistw: 380, crgol: 55, halok: 150, halopr: 460, seraph: 90, cloudw: 700, ringw: 400, clgol: 52, apexk: 160, weaver: 480, noera: 100, isleh: 580, driftw: 330, islgol: 68, gatek: 118, farsr: 400, iseren: 58, ashcr: 620, crownw: 300, ashgnt: 62, kaigd: 112, ashsg: 380, kairen: 52, sprtw: 640, rootw: 290, mossg: 60, rootk: 108, seedp: 360, veyra: 50, leafw: 660, thornw: 280, barkg: 58, seedk: 104, leafpr: 370, orwin: 48, windw: 700, galew: 300, cliffg: 55, windk: 110, windpr: 392, eil: 44, stormw: 640, squallw: 310, canyg: 64, gustk: 114, gustpr: 372, tesra: 50, sparkw: 660, thunsh: 300, passg: 60, thunk: 110, thunpr: 384, urva: 46, skyw: 680, clrsh: 310, meadg: 58, skyk: 112, skypr: 396, arven: 44 };
 const REF: Partial<Record<Fam, number>> = { stone: 58, wood: 60, dragon: 62, wail: 90, whisper: 90, knight: 112, gurgle: 120, ghoul: 160, growl: 185, moan: 260, hiss: 220, slime: 300, spirit: 340, chant: 380, grunt: 330, bat: 580, bird: 590, screech: 590 };
@@ -41,9 +41,13 @@ function cue(k: string, v: number, mk: string) {
     case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .9, m === 's' ? sizeOf(mk) : 1); if (mk) smp('x_' + famOf(mk), 1, sizeOf(mk)); break; }
     case 'matk': if (mk) smp('v_' + famOf(mk), 1, sizeOf(mk)); break;
     case 'roar': { const f = famOf(mk || 'wyrm'); if (HUMAN.has(f)) smp('roarh', 1, 1, 0, .04); else smp('roar', 1, 1, 0, .06); smp('v_' + f, .8, sizeOf(mk || 'wyrm') * .94, .06); break; }
+    // 보스(3D v139): 기운이 모여 포효에서 터짐 · 무너지며 터짐 · 공격이 터짐(v 1 은 큰 강타). 그림의 때와 같음
+    case 'bossin': smp('bgather', 1, 1, 0, .03); smp('b_' + (AURA[mk] ?? 'void'), 1, 1, BOSS_BEAT.peak - .03, .04); break;
+    case 'bossout': smp('bfall', 1, 1, BOSS_BEAT.fall - .05, .03); smp('b_' + (AURA[mk] ?? 'void'), .95, .88, BOSS_BEAT.fall, .04); break;
+    case 'bhit': if (v) smp('b_' + (AURA[mk] ?? 'void'), .85, 1.06); else smp('bh_' + (AURA[mk] ?? 'void'), .8, 1, 0, .16); break;
     case 'step': { const g = groundOf(ear.z, !!v); smp({ stone: 'step_s', snow: 'step_w', ash: 'step_d', wet: 'step_p', grass: 'step_g' }[g], .9); break; }
     default: smp(k);
   }
 }
 /** 가까이 있거나 때린 몬스터의 소리 묶음 이름(미리 받아 두기) */
-export const groupsOf = (mk: string) => { const f = famOf(mk), m = matOf(mk); return ['hit_' + m, 'die_' + m, 'v_' + f, 'x_' + f]; };
+export const groupsOf = (mk: string) => { const f = famOf(mk), m = matOf(mk); return ['hit_' + m, 'die_' + m, 'v_' + f, 'x_' + f, ...(AURA[mk] ? ['bgather', 'bfall', 'b_' + AURA[mk], 'bh_' + AURA[mk]] : [])]; };

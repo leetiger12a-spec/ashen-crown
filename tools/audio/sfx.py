@@ -147,6 +147,25 @@ each('roarh', [[L(ev(2), 0, .74, fo=.4), L(O('DSGNImpt_ImpactCreepyReverb_OS_01'
 
 def one(a):
     n, (ls, lv, mx, tl) = a; s = fin(mix([lay(f, db, r, at, **k) for f, db, r, at, k in ls]), lv, mx, tl); save(s, f'{OUT}/{n}.mp3'); return n, len(s) / 44100
+# ---------- 보스 기운(3D v139): b_ 등장·쓰러짐에서 터지는 큰 소리, bh_ 공격이 터지는 짧은 소리 ----------
+OW = lambda n: O(n); RE = lambda n: f'{LIB}/free-sfx-library/sounds/redeclipse-ambience/{n}.ogg'; GO = lambda n: f'{_L}100-CC0-SFX/gong_0{n}.ogg'
+gb = lambda n, r=1, db=0, at=0: L(B(f'glass_breaking_0{n}'), db, r, at); rf = lambda n, r=1, db=0, at=0: L(B(f'rock_falling_0{n}'), db, r, at)
+AURA = dict(
+  fire=[L(E('cannon_02'), 0, .6), L(fr(5), -2, .6, .03), L(fr(4), -4, .55, .1), L(E('fw_05'), -4, .6), rf(3, .7, -10, .5)],
+  ice=[gb(1, .62), gb(3, .8, -3, .06), L(I('impactGlass_heavy_002'), -1, .55), L(O('GLASBrk_WindowPaneSmallBreak_OS_01'), -4, .8, .12), rf(9, .9, -10, .3), L(O('MUSCChim_WindChimes_LOOP_01'), -16, 1.3, .35, a=1, d=1.8, lo=1500, fo=1)],
+  holy=[L(GO(1), 0, .7, fo=1.2), L(PC('BellTree_Stroke1_v1_Sum'), -7, .9, .02, d=2.4, fo=1), L(HP('C3'), -6, 1), L(HP('G3'), -7, 1, .06), L(E('cannon_02'), -8, .7)],
+  void=[L(PC('bassdrum_rub1_v1'), -7, .7, d=1.7, fo=.8), L(C('weird_06'), 0, .5), L(GO(2), -5, .42, d=1.3, fo=.9), L(RE('eerie_wind'), -5, .85, a=2, d=2, fi=.3, fo=1), L(E('cannon_02'), -8, .6)],
+  star=[L(PC('BellTree_Stroke3_v1_Sum'), -2, 1.05, d=2.2, fo=1), L(E('fw_04'), -1, .85), gb(4, 1.25, -7, .04), L(E('cannon_02'), -5, .8), L(HP('G5'), -8, 1, .1)],
+  water=[L(W('splash_04'), 0, .6), L(W('splash_13'), -2, .55, .08), L(W('splash_11'), -3, .7, .22), L(O('WATRFall_Waterfall_LOOP_01'), -9, .8, .05, a=1, d=1.8, fi=.1, fo=1.2), L(E('cannon_02'), -9, .6)],
+  root=[L(M('wood_cracking_01'), 0, .55), L(M('wood_breaking_02'), -1, .55, .05), L(M('wood_cracking_04'), -3, .6, .25), L(O('WOODFric_CreaksCreepyReverb_OS_01'), -7, .6, .1, d=1.4, fo=.8), rf(3, .7, -5, .1), L(O('WOODImpt_LargeWoodDrop_OS_01'), -4, .6)],
+  wind=[L(wh(1), 0, .45), L(wh(3), -1, .5, .18), L(wh(2), -2, .42, .4), L(RE('eerie_wind'), -5, 1.15, 0, a=2, d=2.4, fi=.15, fo=1.3), L(E('cannon_02'), -12, .6)],
+  storm=[L(E('bang_10'), 0, .9), L(Q('thunder_01'), 0, .9, .02), L(E('fw_03'), -4, 1.2), L(E('cannon_02'), -4, .5, .12)],
+  rock=[rf(3, .6), rf(9, .55, -1, .15), L(I('impactMining_000'), -2, .5), L(E('cannon_02'), -3, .5), L(B('falling_01'), -5, .55, .3), L(G('stones_02'), -7, .7, .55)])
+for k, l in AURA.items(): snd(f'b_{k}0', l, lv=-11.5, mx=2.6)
+for k, l in AURA.items(): snd(f'bh_{k}0', [(f, db, r * 1.25, at * .5, o) for f, db, r, at, o in l[:4]], lv=-13.5, mx=.95)
+snd('bgather0', [L(PC('bassdrum_rub2_v1'), 0, .9, d=1, fi=.5, fo=.12), L(wh(1), -4, .5, .1, fi=.3), L(RE('eerie_wind'), -8, .9, 0, a=4, d=.9, fi=.6, fo=.1)], lv=-15, mx=1.05)
+snd('bfall0', [L(B('falling_01'), 0, .5), L(E('cannon_02'), -3, .45), L(O('WOODImpt_LargeWoodDrop_OS_01'), -4, .5), rf(9, .6, -7, .12)], lv=-12, mx=1.8)
+
 if __name__ == '__main__':
     w = [x for x in R.items() if x[0].startswith(ONLY)]
     with ProcessPoolExecutor(4) as p: r = list(p.map(one, w, chunksize=4))

@@ -27,7 +27,7 @@ export function pause(on: boolean) { if (!ac) return; if (on) ac.suspend().catch
 const URLS = import.meta.glob('../assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GROUP: Record<string, string[]> = {}; for (const [p, u] of Object.entries(URLS)) (GROUP[p.split('/').pop()!.replace(/\d*\.mp3$/, '')] ||= []).push(u);
 /** 몬스터마다 다른 묶음: 그 몬스터를 만날 때 받음(처음 켤 때 받는 양과 메모리를 줄임) */
-const LATE = /^(v|x|hit|die)_|^roar/, ASKED = new Set<string>(), queue: string[] = []; let busy = 0;
+const LATE = /^(v|x|hit|die|b|bh)_|^roar|^bgather|^bfall/, ASKED = new Set<string>(), queue: string[] = []; let busy = 0;
 function need(g: string) { if (ASKED.has(g) || !GROUP[g]) return; ASKED.add(g); queue.push(...GROUP[g].map(u => g + '|' + u)); pump(); }
 function pump() {   // 한 번에 6개씩: 게임 그림 받는 길을 막지 않게
   while (busy < 6 && queue.length && ac) { const [g, u] = queue.shift()!.split('|'); busy++;
