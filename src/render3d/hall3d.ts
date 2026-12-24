@@ -56,19 +56,21 @@ export function hallSkin(tint = false) {
   #endif
   if (aK.y > 3.5 && aK.y < 4.5) transformed.z += .018 * sin(uT * 1.1 + position.y * 2.4 + vSd.x) * (2. - position.y);
   if (aK.y > 4.5 && aK.y < 5.5) { float w = sin(uT * 9. + vSd.x * 5. + position.y * 26.) * .5 + sin(uT * 17. + vSd.z * 3. + position.y * 11.) * .5; transformed.x += w * .012 * (1.3 - color.r) * 2.; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vK; varying vec3 vO; varying vec3 vSd; varying vec3 vTh; uniform float uT; float gH, kM, kR; vec3 kE; vec2 gD;' + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vK; varying vec3 vO; varying vec3 vSd; varying vec3 vTh; uniform float uT; float gH, kM, kR, kF; vec3 kE; vec2 gD;' + NOISE)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  { gH = 0.; kM = 0.; kR = .85; kE = vec3(0.); float k = floor(vK.y + .5), px = length(fwidth(vO)), fm = 1. - smoothstep(.003, .012, px); vec3 p = vO + vSd * 1.7;
+  { gH = 0.; kF = 0.; kM = 0.; kR = .85; kE = vec3(0.); float k = floor(vK.y + .5), px = length(fwidth(vO)), fm = 1. - smoothstep(.003, .012, px); vec3 p = vO + vSd * 1.7;
     if (k < .5) { float a = n3(p * 7.) * .6 + n3(p * 19.) * .4, g = n3(p * 70.), c = abs(n3(p * vec3(6., 4.5, 6.) + 3.) - .5), on = smoothstep(.55, .66, n3(p * 2.1)); diffuseColor.rgb *= vec3(.5, .485, .46) * (.72 + .5 * a) * (.88 + .24 * g) * mix(1., .6 + .4 * smoothstep(.0, .03 + px * 4., c), on); diffuseColor.rgb *= .6 + .4 * smoothstep(-.02, .3, vO.y); gH = (a * .006 + g * .0016) * fm; }
     else if (k < 1.5) { vec3 q = vK.x < .5 ? vO.yzx : vK.x < 1.5 ? vO.xzy : vO.xyz; float g = n3(vec3(q.xy * 55. + n3(vO * 5.) * 3., q.z * 5.) + vSd), b = n3(vec3(q.xy * 14., q.z * 2.) + vSd); g = mix(.5, g, fm); diffuseColor.rgb *= (.6 + .55 * g) * (.7 + .5 * b); gH = g * .0022 * fm; }
     else if (k < 2.5) { float a = n3(p * 11.), g = n3(p * 60.); diffuseColor.rgb *= (.62 + .55 * a) * (.9 + .2 * g); kM = .3; kR = .32 + .3 * a; gH = g * .0007 * fm; }
     else if (k < 3.5) { float a = .75 + .25 * sin(uT * 1.6 + vSd.x + vSd.z * .7 + vO.y * 4.); kE = vTh * vColor.rgb * 1.35 * a; diffuseColor.rgb = vTh * .35; kR = .3; }
     else if (k < 4.5) { float a = n3(p * 6.), wv = mix(.5, .5 + .25 * sin(vO.x * 620.) + .25 * sin(vO.y * 620.), 1. - smoothstep(.001, .004, px)); diffuseColor.rgb *= vTh * 2.1 * (.72 + .4 * a) * (.86 + .28 * wv); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .55, smoothstep(1.0, .66, vO.y) * n3(p * 13.)); kR = .95; kE = diffuseColor.rgb * .1; }
     else if (k < 5.5) { float u = clamp((1.3 - vColor.r) / .75, 0., 1.), fl = .85 + .15 * sin(uT * 13. + vSd.x * 7.); vec3 hot = mix(vTh * 1.1 + .55, vTh, .35); kE = mix(hot * 1.9, vTh * vTh * 1.2, smoothstep(.1, .95, u)) * fl; diffuseColor.rgb = vec3(0.); }
+    else if (k > 7.5) { float a = n3(p * 9.), g = n3(p * 46.), s = n3(p * vec3(26., 5., 26.)); diffuseColor.rgb *= (.62 + .5 * a) * (.84 + .32 * g) * mix(1., .8 + .4 * s, .5); kR = .42 + .3 * g; kF = .3; gH = (a * .003 + g * .0011) * fm; }
+    else if (k > 6.5) { float a = n3(p * 2.6), b = n3(p * 8.5 + 4.), c = abs(n3(p * vec3(5., 3.2, 5.) + 9.) - .5), cr = 1. - smoothstep(.0, .025 + px * 5., c); diffuseColor.rgb *= mix(vec3(.34, .52, .7), vec3(1.02, 1.08, 1.1), smoothstep(.3, .75, a * .6 + b * .4)) ; diffuseColor.rgb += cr * .22 * fm; kR = .1 + .22 * b; kF = 1.; gH = b * .0035 * fm; }
     else { float a = n3(p * 23.), g = n3(p * 90.); diffuseColor.rgb *= (.7 + .45 * a) * (.9 + .2 * g); kR = .6; gH = g * .0008 * fm; } }`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kR;')
       .replace('#include <normal_fragment_maps>', '  gD = vec2(dFdx(gH), dFdy(gH));\n' + CARVE)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (kF > 0.) { float f = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.); kE += kF > .5 ? vec3(.16, .34, .5) * f * .7 + diffuseColor.rgb * .1 : diffuseColor.rgb * (.1 + kF * f); }\n  totalEmissiveRadiance += kE;');
   });
   return m;
 }

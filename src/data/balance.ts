@@ -186,12 +186,19 @@ export const DEPTH = {
   lv: 20, step: 2, hp: 1.05, xp: 1.1, gold: 1.1, eliteXp: 8, resp: 26, eliteResp: 180,
   relicP: .08, shardP: .012, elShard: 2, /** 문 열기·상자: 사냥 몇 분어치 + 조각 */ floorMin: 10, floorShard: 3, boxMin: 10, boxShard: 5, hide: 1.3,
   spike: { T: 3.4, warn: 1.9, up: 2.5, dmg: .09 }, gas: { T: 7, on: 3.4, dmg: .02 }, pit: { wait: .5, back: 9, dmg: .15 },
-  relic: ['rcoin', 'rmedal', 'rcuff'],
-  swap: [{ c: [['rcoin', 12]], id: 'sa', n: 1 }, { c: [['rmedal', 12]], id: 'sw', n: 1 }, { c: [['rcuff', 12]], id: 'haste2', n: 1 }, { c: [['rcoin', 10], ['rmedal', 10], ['rcuff', 10]], id: 'bsw', n: 1 }] as { c: [string, number][]; id: string; n: number }[],
+  /** 다가가면 터지는 것(층 번호 0부터): near 알아챔, r 닿는 반지름, wait 터질 때까지, on 남는 시간(독 안개), back 다시 생김, dmg 피해(최대 체력 비율), slow 발 묶임(초) */
+  trig: { 3: { k: 'puff', near: 1.5, r: 1.9, wait: .85, on: 2.4, back: 15, dmg: .06, slow: 0 }, 4: { k: 'icicle', near: 1.15, r: 1.0, wait: .8, on: 0, back: 12, dmg: .11, slow: 1.6 } } as Record<number, { k: 'puff' | 'icicle'; near: number; r: number; wait: number; on: number; back: number; dmg: number; slow: number }>,
+  /** 층 보스(층 번호 0부터): key 몸, mk 기운(data/aura), mini 부하. 세기 = 그 레벨 보스 × hp */
+  boss: { 2: { key: 'iseren', n: '사슬의 간수왕 드로간', c: '#7ce0d0', mk: 'd3', mini: 'skel', call: '드로간이 사슬을 끌어 죄수들을 일으킨다!', out: '간수왕 드로간의 사슬이 끊어졌다! 감옥의 물이 잔잔해진다.' }, 4: { key: 'noera', n: '얼어붙은 왕비 이렌느', c: '#a8e4ff', mk: 'd5', mini: 'rimek', call: '이렌느가 얼음 관 속의 근위병을 깨운다!', out: '왕비 이렌느가 눈가루로 흩어졌다! 무덤의 한기가 잦아든다.' } } as Record<number, { key: string; n: string; c: string; mk: string; mini: string; call: string; out: string }>,
+  bossHp: .6, bossXp: 45, bossGold: 30, bossResp: 1200, bossShard: 6, bossRelic: 5, bossMin: 20,
+  relic: ['rcoin', 'rmedal', 'rcuff', 'rspore', 'rsigil'],
+  swap: [{ c: [['rcoin', 12]], id: 'sa', n: 1 }, { c: [['rmedal', 12]], id: 'sw', n: 1 }, { c: [['rcuff', 12]], id: 'haste2', n: 1 }, { c: [['rcoin', 10], ['rmedal', 10], ['rcuff', 10]], id: 'bsw', n: 1 }, { c: [['rspore', 20]], id: 'bsa', n: 1 }, { c: [['rsigil', 20]], id: 'bsw', n: 1 }, { c: [['rspore', 10], ['rsigil', 10]], id: 'sshard', n: 8 }] as { c: [string, number][]; id: string; n: number }[],
   /** 층:몸 → 던전에서 부르는 이름·글자색(겉모습은 render3d/depthlook.ts) */
   look: {
     '0:ghoul': { n: '무덤 파먹는 구울', c: '#b8a888' }, '0:rat': { n: '납골당 들쥐', c: '#a89888' }, '0:ashwg': { n: '무덤 박쥐', c: '#8a7a88' }, '0:skel': { n: '깨어난 유골', c: '#d8c8a8' },
     '1:skel': { n: '백골 병졸', c: '#c8b8a0' }, '1:dknight': { n: '병영의 흑철 기사', c: '#a05048' }, '1:wraith': { n: '전사한 병사의 넋', c: '#a8b8d8' }, '1:ashwg': { n: '병영 박쥐', c: '#8a6868' }, '1:rat': { n: '군량 들쥐', c: '#9a8468' },
     '2:drown': { n: '익사한 간수', c: '#78a8a8' }, '2:leech': { n: '배수로 거머리', c: '#88a070' }, '2:jelly': { n: '고인 물 젤리', c: '#68b0a0' }, '2:priest': { n: '물에 잠긴 고해 사제', c: '#88a8b8' }, '2:wraith': { n: '갇힌 자의 넋', c: '#90d0c8' }, '2:skel': { n: '족쇄 찬 유골', c: '#b8c0a8' },
+    '3:ghoul': { n: '포자에 먹힌 구울', c: '#a8b878' }, '3:ashwg': { n: '포자 박쥐', c: '#98a868' }, '3:jelly': { n: '독버섯 젤리', c: '#b8d048' }, '3:leech': { n: '버섯굴 거머리', c: '#a89858' }, '3:barkg': { n: '버섯 숲지기', c: '#c8a878' }, '3:obsid': { n: '포자 전갈', c: '#b88850' },
+    '4:skel': { n: '얼어붙은 유골', c: '#c0dcec' }, '4:frost': { n: '무덤의 서리 넋', c: '#a8e0ff' }, '4:rimek': { n: '얼음 관지기', c: '#90b8d8' }, '4:yeti': { n: '무덤의 얼음 거인', c: '#c8e4f4' }, '4:frwolf': { n: '무덤 서리 늑대', c: '#d0e4f0' }, '4:witch': { n: '왕비의 시녀', c: '#b8c8f0' },
   } as Record<string, { n: string; c: string }>,
 };

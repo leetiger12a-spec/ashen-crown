@@ -1,15 +1,15 @@
 // 175 지하던전 「가라앉은 왕들의 길」 규칙: 층 몬스터 채우기, 열쇠와 문, 함정, 횃대(돌아올 자리), 숨은 방, 드랍. 지도는 world/depths.ts
 import { MD, IT, type MonDef } from '../data/defs';
-import { DEPTH, TOWER, bountyReward } from '../data/balance';
+import { DEPTH, TOWER, BOSS, bountyReward } from '../data/balance';
 import { DEPTHS, DEPTH_ZONE, shut, peril, type Floor } from '../world/depths';
 import { W, blocked } from '../world/map';
-import { P, loots, fx, hooks, addInst, clearInst, gainXp, save, maxHp, maxMp, trapHurt, dropAt, type Mon } from './state';
+import { P, loots, fx, hooks, addInst, clearInst, gainXp, save, maxHp, maxMp, trapHurt, dropAt, hazard, type Mon } from './state';
 import { AR, nearKeys } from './arena';
 import { today } from './progress';
 
 /** 지금 층(-1 = 던전 밖)과 함정 시계. fall·hidT·open*: 3D 그림이 읽음 */
-export const DP = { f: -1, t: 0, wait: 0, spikeHit: -1, gasT: 0, hidT: 0, hinted: 0, /** 무너진 칸 → 남은 초 */ hole: new Map<number, number>(), /** 금 간 칸 → 무너질 때까지 초 */ crack: new Map<number, number>(), say: 0, ver: 0 };
-interface Slot { m: Mon | null; t: number; x: number; y: number; k: string; elite: boolean; use: number }
+export const DP = { f: -1, t: 0, wait: 0, spikeHit: -1, gasT: 0, hidT: 0, hinted: 0, /** 무너진 칸 → 남은 초 */ hole: new Map<number, number>(), /** 금 간 칸 → 무너질 때까지 초 */ crack: new Map<number, number>(), /** 다가가서 건드린 것(부푼 버섯·고드름) → 지난 초 */ trig: new Map<number, number>(), say: 0, ver: 0 };
+interface Slot { m: Mon | null; t: number; x: number; y: number; k: string; elite: boolean; boss: boolean; use: number }
 let slots: Slot[] = [], lit = '';
 const bit = (n: number) => 1 << n, floorOf = (y: number) => DEPTHS.findIndex(f => y >= f.y0 && y < f.y0 + 60);
 export const inDepth = () => floorOf(P.y) >= 0;
@@ -30,10 +30,25 @@ export function depthDef(k: string, f: number, elite: boolean, i = 0): MonDef {
   const lv = depthLv(f), nk = nearKeys(lv), src = MD[nk[i % nk.length]], r = lv / src.lv, b = MD[k], nm = DEPTH.look[`${f}:${k}`];
   return { ...b, lv, hp: Math.round(src.hp * r * (elite ? TOWER.eliteHp : DEPTH.hp)), atk: Math.round(src.atk * r * (elite ? TOWER.eliteAtk : 1)), def: Math.round(src.def * r), xp: Math.round(src.xp * (elite ? DEPTH.eliteXp : DEPTH.xp)), gd: [Math.round(src.gd[0] * DEPTH.gold), Math.round(src.gd[1] * DEPTH.gold)], agg: true, boss: undefined, sz: elite ? Math.round(b.sz * 1.18) : b.sz, n: elite ? DEPTHS[f].elite.n : nm?.n ?? b.n, col: nm?.c ?? b.col };
 }
-function put(s: Slot, i: number) { const m = addInst(s.k, depthDef(s.k, DP.f, s.elite, i), s.x, s.y); m.st = 'idle'; m.cd = 0; m.wt = Math.random() * 3; m.look = `${DP.f}:${s.k}${s.elite ? '*' : ''}`; m.keyer = s.elite; s.m = m; s.use = m.id; }
+/** 층 보스 능력치: 그 레벨에 가장 가까운 보스에서(첨탑 수호자와 같은 셈) */
+export function bossDef(f: number): MonDef {
+  const b = DEPTH.boss[f], lv = depthLv(f), d = MD[Object.keys(MD).filter(k => MD[k].boss).sort((p, q) => Math.abs(MD[p].lv - lv) - Math.abs(MD[q].lv - lv))[0]], src = MD[nearKeys(lv)[0]], r = lv / d.lv, body = MD[b.key];
+  return { ...body, lv, n: b.n, col: b.c, agg: true, boss: true, hp: Math.round(d.hp * r * DEPTH.bossHp), atk: Math.round(d.atk * r), def: Math.round(d.def * r), xp: Math.round(src.xp * DEPTH.bossXp), gd: [Math.round(src.gd[0] * DEPTH.bossGold), Math.round(src.gd[1] * DEPTH.bossGold)] };
+}
+/** 보스가 부른 부하(보스가 쓰러지면 함께 무너짐) */
+let minis: Mon[] = [];
+/** 층 보스의 패턴: 부하 부르기 → 층마다 다른 공격 → 넓은 강타를 차례로 */
+export function depthSpecial(m: Mon) {
+  const f = +m.look!.split(':')[0], b = DEPTH.boss[f], n = m.sl = (m.sl || 0) + 1, rg = m.rage ? 1 : 0, a0 = Math.atan2(P.y - m.y, P.x - m.x);
+  if (n % 4 === 1) { minis = minis.filter(o => !o.dead); const c = Math.min(2 + rg, BOSS.minionMax - minis.length); if (c > 0) { hooks.msg(b.call, b.c); hooks.sfx('summon'); for (let i = 0; i < c; i++) { const a = a0 + (i + .5) / c * Math.PI * 2, x = m.x + Math.cos(a) * 1.9, y = m.y + Math.sin(a) * 1.9; if (blocked(Math.floor(x), Math.floor(y))) continue; const d = depthDef(b.mini, f, false, i), o = addInst(b.mini, { ...d, hp: Math.round(d.hp * BOSS.minionHp), atk: Math.round(d.atk * BOSS.minionAtk), xp: Math.round(d.xp * BOSS.minionXp), gd: [0, 0], n: '불려 나온 ' + d.n }, x, y); o.look = `${f}:${b.mini}`; minis.push(o); fx.push({ k: 'warp', x, y }); } return; } }
+  if (n % 4 === 0) { const S = BOSS.slam; hooks.msg(`${b.n}이(가) 힘을 모은다! 멀리 피하라`, b.c); hooks.sfx('roar', 0, m.key, m); hazard(m, m.x, m.y, S.r, S.t, S.mul); return; }
+  if (f === 2) { for (const d of rg ? [-.42, 0, .42] : [0]) for (let i = 0; i < 6; i++) hazard(m, m.x + Math.cos(a0 + d) * (1.5 + i * 1.35), m.y + Math.sin(a0 + d) * (1.5 + i * 1.35), .85, 1.15 + i * .13, 1.2); hooks.sfx('chainwhip', 0, undefined, m); return; }   // 사슬 후리기: 보스에서 뻗는 줄
+  const gap = Math.floor(Math.random() * 8), x = P.x, y = P.y; for (let i = 0; i < 8; i++) { if (i === gap || i === (gap + 1) % 8) continue; const a = i / 8 * Math.PI * 2; hazard(m, x + Math.cos(a) * 2.3, y + Math.sin(a) * 2.3, .95, 1.2, 1.05); } hazard(m, x, y, 1.45, 2.0 - .3 * rg, 1.3);   // 얼음 꽃: 둘레가 먼저 얼고 가운데가 뒤에 터짐. 비어 있는 쪽으로 빠져나감
+}
+function put(s: Slot, i: number) { if (s.boss) { const m = addInst(s.k, bossDef(DP.f), s.x, s.y); Object.assign(m, { st: 'idle', cd: 0, look: `${DP.f}:${s.k}!`, keyer: false, rd: false, roar: 0, sl: 0, sp: 4, rage: false }); s.m = m; s.use = m.id; return; } const m = addInst(s.k, depthDef(s.k, DP.f, s.elite, i), s.x, s.y); m.st = 'idle'; m.cd = 0; m.wt = Math.random() * 3; m.look = `${DP.f}:${s.k}${s.elite ? '*' : ''}`; m.keyer = s.elite; s.m = m; s.use = m.id; }
 function fill(f: number) {
-  if (!AR.mode) clearInst(); DP.f = f; DP.hole.clear(); DP.crack.clear(); if (f < 0) { slots = []; return; }
-  const F = DEPTHS[f]; slots = [...F.mobs.map(m => ({ ...m, elite: false })), { ...F.elite, elite: true }].map(p => ({ m: null, t: 0, x: p.x, y: p.y, k: p.k, elite: p.elite, use: 0 })); slots.forEach(put);
+  if (!AR.mode) clearInst(); DP.f = f; DP.hole.clear(); DP.crack.clear(); DP.trig.clear(); minis = []; if (f < 0) { slots = []; return; }
+  const F = DEPTHS[f]; slots = [...F.mobs.map(m => ({ ...m, elite: false, boss: false })), { ...F.elite, elite: true, boss: false }, ...(F.boss && DEPTH.boss[f] ? [{ ...F.boss, k: DEPTH.boss[f].key, elite: false, boss: true }] : [])].map(p => ({ m: null, t: 0, x: p.x, y: p.y, k: p.k, elite: p.elite, boss: p.boss, use: 0 })); slots.forEach(put);
   hooks.dirty();
 }
 /** 던전으로: 마지막 횃대에서 이어감 */
@@ -43,11 +58,17 @@ export function enterDepth(): boolean {
 }
 /** 던전에서 쓰러졌을 때 일어날 곳(던전 밖이면 null) */
 export const depthRise = () => inDepth() && P.depth.at >= 0 ? depthHome() : null;
-const elDay = () => { const t = today(); if (P.depth.day !== t) { P.depth.day = t; P.depth.el = 0; } };
+const elDay = () => { const t = today(); if (P.depth.day !== t) { P.depth.day = t; P.depth.el = 0; P.depth.bs = 0; } };
 const near = (p: { x: number; y: number }, r: number) => Math.hypot(p.x + (Number.isInteger(p.x) ? .5 : 0) - P.x, p.y + (Number.isInteger(p.y) ? .5 : 0) - P.y) < r;
 /** 층 몬스터 처치(state.kill 에서): 유물·영혼석 조각·열쇠 */
 export function depthKill(m: Mon) {
-  if (DP.f < 0 || !m.look) return; const f = DP.f, R = DEPTH.relic[f]; if (R && Math.random() < DEPTH.relicP) dropAt(m, R);
+  if (DP.f < 0 || !m.look) return; const f = DP.f, R = DEPTH.relic[f]; if (minis.includes(m)) return;
+  if (m.d.boss) {
+    for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; const b = DEPTH.boss[f]; hooks.msg(b.out, b.c); if (R) for (let i = 0; i < DEPTH.bossRelic; i++) dropAt(m, R);
+    elDay(); if (!(P.depth.bs & bit(f))) { P.depth.bs |= bit(f); for (let i = 0; i < DEPTH.bossShard; i++) dropAt(m, 'sshard'); }
+    if (!(P.depth.bk & bit(f))) { P.depth.bk |= bit(f); dropAt(m, 'bsw'); dropAt(m, 'bsa'); reward(DEPTH.bossMin, DEPTH.floorShard, `지하 ${f + 1}층의 주인을 처음으로 쓰러뜨렸다`); } save(); return;
+  }
+  if (R && Math.random() < DEPTH.relicP) dropAt(m, R);
   if (m.keyer) {
     elDay(); if (!(P.depth.el & bit(f))) { P.depth.el |= bit(f); for (let i = 0; i < DEPTH.elShard; i++) dropAt(m, 'sshard'); }
     if (!(P.depth.open & bit(f)) && !(P.inv.dkey > 0) && !loots.some(l => l.id === 'dkey')) { dropAt(m, 'dkey'); hooks.msg('열쇠지기가 왕릉 열쇠를 떨어뜨렸다!', '#ffd27a'); }
@@ -69,7 +90,7 @@ export function depthTick(dt: number) {
   depthSync(); const f = AR.mode ? -1 : floorOf(P.y); if (f !== DP.f) fill(f); if (f < 0) return;
   const F = DEPTHS[f], S = P.depth; DP.t += dt; if (S.best < f + 1) { S.best = f + 1; save(); }
   // 다시 나타나기: 쓰러진 지 respawn 초가 지났고 주인공이 가까이 없을 때(너무 오래 비면 그냥)
-  slots.forEach((s, i) => { if (s.m && !s.m.dead && s.m.id === s.use) return; s.m = null; s.t += dt; const far = Math.hypot(s.x - P.x, s.y - P.y) > 9; if (s.t > (s.elite ? DEPTH.eliteResp : DEPTH.resp) * (far ? 1 : 2.4)) { s.t = 0; put(s, i); } });
+  slots.forEach((s, i) => { if (s.m && !s.m.dead && s.m.id === s.use) return; s.m = null; s.t += dt; const far = Math.hypot(s.x - P.x, s.y - P.y) > 9; if (s.t > (s.boss ? DEPTH.bossResp : s.elite ? DEPTH.eliteResp : DEPTH.resp) * (far ? 1 : 2.4)) { s.t = 0; put(s, i); } });
   for (const [k, t] of DP.hole) { if (t - dt <= 0) DP.hole.delete(k); else DP.hole.set(k, t - dt); }
   for (const [k, t] of DP.crack) { if (t - dt > 0) { DP.crack.set(k, t - dt); continue; } DP.crack.delete(k); DP.hole.set(k, DEPTH.pit.back); const x = k % W, y = Math.floor(k / W); fx.push({ k: 'crumble', x: x + .5, y: y + .5 }); hooks.sfx('crumble', 0, undefined, { x, y }); }
   if (P.dead) return;
@@ -84,6 +105,9 @@ export function depthTick(dt: number) {
   if (!(S.sec & bit(f))) { const by = F.secret.some(p => near(p, 1.5)); if (F.secret.some(p => near(p, 4)) && DP.hinted !== f + 1) { DP.hinted = f + 1; hooks.msg('어디선가 찬바람이 샌다… 벽에 금이 가 있다.', '#9fb8d8'); }
     DP.hidT = by ? DP.hidT + dt : 0; if (DP.hidT > DEPTH.hide) { DP.hidT = 0; S.sec |= bit(f); depthSync(); const p = F.secret[0]; fx.push({ k: 'crumble', x: p.x + .5, y: p.y + .5 }); hooks.sfx('crumble', 0, undefined, p); hooks.msg('벽이 무너지고 숨은 방이 드러났다!', '#ffd27a'); save(); } }
   else if (!(S.box & bit(f)) && near(F.chest, 1.2)) { S.box |= bit(f); DP.ver++; fx.push({ k: 'chest', x: F.chest.x, y: F.chest.y }); hooks.sfx('chest'); P.inv.bsw = (P.inv.bsw || 0) + 1; P.inv.bsa = (P.inv.bsa || 0) + 1; reward(DEPTH.boxMin, DEPTH.boxShard, `숨은 상자: ${IT.bsw.n}·${IT.bsa.n} 1장씩`); }
+  // 다가가면 터지는 것: 부푼 버섯(독 안개)·고드름(맞으면 느려짐)
+  const G = DEPTH.trig[f]; if (G) { F.trig.forEach((p, i) => { if (!DP.trig.has(i) && Math.hypot(p.x - P.x, p.y - P.y) < G.near) { DP.trig.set(i, 0); hooks.sfx(G.k + 'in', 0, undefined, p); } });
+    for (const [i, t] of DP.trig) { const p = F.trig[i], n = t + dt, inn = Math.hypot(p.x - P.x, p.y - P.y) < G.r; if (n >= G.back) { DP.trig.delete(i); continue; } DP.trig.set(i, n); if (t < G.wait && n >= G.wait) { fx.push({ k: 'burst', x: p.x, y: p.y, v: G.k, r: G.r }); hooks.sfx(G.k, 0, undefined, p); if (inn) { trapHurt(Math.round(maxHp() * G.dmg)); if (G.slow) P.slowT = Math.max(P.slowT, G.slow); DP.gasT = .5; } } else if (G.on && n >= G.wait && n < G.wait + G.on && inn && DP.gasT <= 0) { DP.gasT = .5; trapHurt(Math.round(maxHp() * DEPTH.gas.dmg)); } } }
   // 함정
   for (const p of F.spikes) if (Math.abs(p.x - P.x) + Math.abs(p.y - P.y) < 6) { const q = (DP.t + p.o) % DEPTH.spike.T; if (q >= DEPTH.spike.up && q - dt < DEPTH.spike.up) hooks.sfx('spikeup', 0, undefined, { x: p.x, y: p.y }); }
   const tx = Math.floor(P.x), ty = Math.floor(P.y), here = ty * W + tx, pr = peril[here];
