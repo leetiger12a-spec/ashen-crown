@@ -2335,6 +2335,13 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('183 자동 사냥: 던전 4층(+6)에서도 싸움, 멀리 가는 길에 따라붙은 적과 싸움, 활은 몬스터를 제 구역 밖으로 끌고 나가지 않음', async () => {
+  const { page, errs } = await open(b, saveOf({ cls: 'archer', lv: 60, gold: 1000, inv: { red: 300, blue: 300 } } as any));
+  const r = await page.evaluate(() => { const { S, DP } = (window as any).__game, P = S.P, o: any = {}, step = (n = 1) => { for (let i = 0; i < n; i++) { P.hp = S.maxHp(); P.lv = 60; S.update(1 / 30); } }, F = DP.DEPTHS[3], near = (p: any) => S.mons.filter((m: any) => !m.dead && !m.d.boss && Math.abs(m.y - p.y) < 60).sort((x: any, y: any) => Math.hypot(x.x - p.x, x.y - p.y) - Math.hypot(y.x - p.x, y.y - p.y))[0];
+    P.x = F.start.x; P.y = F.start.y; step(2); const m = near(F.start); P.x = m.x; P.y = m.y; P.auto = true; S.HL.kills = 0; o.up = m.d.lv - P.lv; let far = 0; for (let i = 0; i < 30 * 45; i++) { step(); const t = P.tgt; if (t && !t.dead && t.st === 'home') far++; } o.kills = S.HL.kills > 0; o.home = far < 30;
+    const q = near(P); P.tgt = null; P.x = q.x + 1; P.y = q.y; q.st = 'chase'; q.sx = q.x; q.sy = q.y; S.setPath(F.start.x, F.start.y); step(30); o.fight = !!P.tgt; return o; });
+  assert.deepEqual(r, { up: 6, kills: true, home: true, fight: true }); assert.deepEqual(errs, []); await page.close();
+});
 test('182 지하묘지: 모으는 주엔 닫힘·봉인석이 쌓임, 열린 주엔 켠 봉인의 방만, 일곱을 켜면 대사제 → 은화·첫 승리 보상, 상인, 주가 바뀌면 비워짐', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 } } as any)); await page.evaluate(() => { (window as any).__game.TO.TF.open = false; }); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=chal]');
   assert.equal(await page.locator('.tomb').count(), 1); assert.equal(await page.locator('.tomb [data-a=tpick]').count(), 7); await page.evaluate(() => document.querySelector<HTMLElement>('.tomb [data-a=tpick][data-v="2"]')!.click());
