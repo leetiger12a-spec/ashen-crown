@@ -2,6 +2,7 @@
 // 배치 코드는 slot(id, 자리들, 대체물) 만 부른다. HF 변환 GLB 가 오면 STILL 에 한 줄 추가로 끝(docs/ASSETS.md).
 import * as THREE from 'three';
 import { bandOf } from './bands.ts';
+import type { Near3D } from './near3d.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -75,15 +76,16 @@ export function cells(geo: THREE.BufferGeometry, at: THREE.Matrix4[], min = 2000
 }
 
 /** 자리 하나: 대체물을 바로 그리고, 모델이 있으면 받아서 같은 자리에 한 번에(인스턴스) 바꿔 끼움. 받기 실패하면 대체물 유지 */
-export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true, look?: { mat: (m: THREE.Material) => void; hue: (x: number, z: number) => THREE.Color }): THREE.Group {
+export function slot(parent: THREE.Object3D, id: StillId, at: THREE.Matrix4[], placeholder: (g: THREE.Group) => void, shadow = true, look?: { mat: (m: THREE.Material) => void; hue: (x: number, z: number) => THREE.Color }, near?: Near3D): THREE.Group {
   const g = new THREE.Group(); g.name = id; parent.add(g); placeholder(g);
   const d = STILL[id];
   if (d && at.length) loadStill(d).then(parts => {
-    g.clear(); if (look) for (const p of parts) look.mat(p.mat);
-    for (const p of parts) for (const ix of cells(p.geo, at)) {
+    g.clear(); near?.sets.splice(0); if (look) for (const p of parts) look.mat(p.mat);
+    for (const p of parts) for (const ix of near ? cells(p.geo, at, Infinity) : cells(p.geo, at)) {
       const im = new THREE.InstancedMesh(p.geo, p.mat, ix.length); ix.forEach((n, i) => { im.setMatrixAt(i, at[n]); if (look) im.setColorAt(i, look.hue(at[n].elements[12], at[n].elements[14])); });
-      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); g.add(im);
+      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(at[ix[0]].elements[14]); near?.add(id, im, ix.length); if (near) im.count = 0; g.add(im);
     }
+    near?.setFar(near.far);   // 바로 다시 고르게
   }).catch(e => console.warn('3D 모델 못 받음, 대체물 유지', id, e));
   return g;
 }

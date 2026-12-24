@@ -19,7 +19,8 @@ import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
 import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY } from './render3d/parity3d';
-import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate } from './game/playlog';
+import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
+import { stallSum, stallWord } from './game/stall';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
 
@@ -411,9 +412,18 @@ function renderPanel() {
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
       <li><div><b>3D 화질</b><small>자동: 느린 기기면 스스로 낮춤 · 보통: 해상도 조금 낮춤 · 절약: 30 FPS·그림자 끔(약한 폰)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
-      <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>` : ''}</ul>
+      <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>
+      <li><div><b>끊김 기록</b><small>화면이 멈칫한 횟수와 길이 · ${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
+  }
+  if (pmode === 'stall') {
+    const R = plog().stall, s = stallSum(R), av = stallAvg(), rows = Object.entries(R.z).filter(([, q]) => q[0] > 0).sort((a, b) => b[1][0] / Math.max(1, b[1][4]) - a[1][0] / Math.max(1, a[1][4])).slice(0, 6);
+    h = `<div class="ph"><h2>끊김 기록</h2>${X}</div>
+      <h3>${stallWord(R)}</h3><ul><li><div><b>지금 ${av ? Math.round(1000 / av) : '-'} FPS</b><small>잰 시간 ${s.min < 1 ? '1분 안 됨' : `${Math.round(s.min)}분`} · 1분에 ${s.per.toFixed(1)}번</small></div></li></ul>
+      <table class="stl"><tr><th>길이</th><th>0.05초 넘음</th><th>0.1초 넘음</th><th>0.25초 넘음</th><th>가장 긴 것</th></tr><tr><td>모두</td><td>${s.n}</td><td>${s.mid}</td><td>${s.long}</td><td>${(s.max / 1000).toFixed(2)}초</td></tr>${rows.map(([z, q]) => `<tr><td>${ZN[+z] ?? z}</td><td>${q[0]}</td><td>${q[1]}</td><td>${q[2]}</td><td>${(q[3] / 1000).toFixed(2)}초</td></tr>`).join('')}</table>
+      <h3>최근</h3>${R.last.length ? `<table class="stl"><tr><th>때</th><th>곳</th><th>길이</th><th>무엇을 하던 중</th></tr>${R.last.map(e => `<tr><td>${new Date(e.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</td><td>${ZN[e.z] ?? e.z}</td><td>${(e.ms / 1000).toFixed(2)}초</td><td>${e.why}</td></tr>`).join('')}</table>` : '<p class="sub">끊긴 적이 없습니다.</p>'}
+      <ul><li><div><b>기록 보내기</b><small>이 표도 함께 들어갑니다</small></div><button data-a="p" data-v="plog">열기</button></li><li><div><b>지우고 다시 재기</b><small>화질을 바꾼 뒤 견줘 볼 때</small></div><button data-a="stclr">지우기</button></li></ul>`;
   }
   if (pmode === 'plog') {
     h = `<div class="ph"><h2>기록 보내기</h2>${X}</div>
@@ -522,6 +532,7 @@ function act(a: string, v?: string) {
     msg('저장 파일을 내려받았다.', '#4fd1a5'); return;
   }
   else if (a === 'xopen') { (document.getElementById('xfilein') as HTMLInputElement)?.click(); return; }
+  else if (a === 'stclr') { stallClear(); }
   else if (a === 'rate') { plogRate(+v!, P.lv); msg(`별점 ${v}점, 고마워요.`, '#4fd1a5'); }
   else if (a === 'pcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('기록 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('기록 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
   else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
@@ -764,12 +775,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (off) queue.push('offline');
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);
-  setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
+  setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
   addEventListener('pagehide', () => { S.save(); plogQuit(P.zone ?? 0, P.lv); });
   let acc = 0;
   scene.app.ticker.add(t => {
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt); show(dt); plogTick(dt, P.zone ?? 0);
+    S.update(dt); scene.update(dt); show(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
