@@ -22,8 +22,10 @@ export type Fx =
   | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
   | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
-  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number };
-export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string }
+  | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
+  /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
+  | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number };
+export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string; /** 번개 사슬: 3D 는 구슬 대신 번개로 그림 */ chain?: boolean }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
 
@@ -278,7 +280,7 @@ export function useSkill(id: string, quiet = false): boolean {
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
   if (P.mp < sk.mp) return no('마나가 부족하다.');
-  let m = P.tgt && !P.tgt.dead ? P.tgt : null;
+  const x0 = P.x, y0 = P.y; let m = P.tgt && !P.tgt.dead ? P.tgt : null;
   const range = Math.max(6, cls().range + 2.5), bm = (x: Mon) => x.d.boss && sk.lv >= HI_SK.lv ? HI_SK.boss : 1;   // 고레벨 스킬은 보스에게 절반(22)
   if (sk.kind === 'buff') { const bk = sk.buf ?? sk.id; P.bufs[bk] = Math.max(P.bufs[bk] || 0, sk.dur! + (sk.id === 'cry' && engraved() ? EG().lord.cry : 0)); fx.push({ k: 'lvl', x: P.x, y: P.y, c: sk.col }); fx.push({ k: 'num', x: P.x, y: P.y, s: sk.buf === 'msh' ? '보호막' : sk.buf === 'grd' ? '수호' : sk.buf === 'blk' ? '막기' : sk.buf ? '가속' : '공격 ↑', c: sk.buf === 'msh' || sk.buf === 'grd' || sk.buf === 'blk' ? sk.col : '#ff8a6a', big: true }); }
   else if (sk.kind === 'blink') {   // 순간 이동·바람 피하기: 가장 가까운 적 반대쪽으로 길이 트인 만큼(최대 4칸) + 잠시 무적
@@ -302,7 +304,7 @@ export function useSkill(id: string, quiet = false): boolean {
     const list = mons.filter(x => !x.dead && zoneOf(x.x, x.y) > 0 && dist(P, x) < range).sort((a, b) => dist(P, a) - dist(P, b)).slice(0, sk.cnt);
     if (!list.length) return no('대상이 없다.');
     P.swing = .3; P.swT = .35; if (!P.tgt || P.tgt.dead) P.tgt = list[0]; P.dir = dirOf(list[0].x - P.x, list[0].y - P.y);
-    list.forEach((x, i) => later(i * .09, () => { if (!x.dead) shoot(x, sk.pk!, sk.mul * bm(x), 0, sk.col); }));
+    let lk = { x: P.x, y: P.y }; list.forEach((x, i) => later(i * .09, () => { if (x.dead) return; shoot(x, sk.pk!, sk.mul * bm(x), 0, sk.col); if (id === 'chain') { proj[proj.length - 1].chain = true; fx.push({ k: 'skill', id, x: lk.x, y: lk.y, tx: x.x, ty: x.y }); lk = { x: x.x, y: x.y }; } }));
   } else {
     if (!m) { m = nearestMon(range); if (m) P.tgt = m; }
     if (!m) return no('대상이 없다.');
@@ -316,7 +318,7 @@ export function useSkill(id: string, quiet = false): boolean {
       if (dist(P, m) > reach(m) + .5) { P.queued = id; return false; }
       const as = spd().as; P.swing = P.swT = ATK.T / as; P.cd = cls().cd / as; P.dir = dirOf(m.x - P.x, m.y - P.y);
       const t = m; later((ATK.HIT - .07) / as, () => hooks.sfx('swing'));
-      later(ATK.HIT / as, () => { fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir, c: sk.col }); hitMon(t, roll(atk() * sk.mul * bm(t), t.d.def), true); });
+      later(ATK.HIT / as, () => { if (sk.kind === 'melee') fx.push({ k: 'skill', id, x: P.x, y: P.y, tx: t.x, ty: t.y }); fx.push({ k: 'slash', x: t.x, y: t.y, dir: P.dir, c: sk.col }); hitMon(t, roll(atk() * sk.mul * bm(t), t.d.def), true); });
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
@@ -328,6 +330,7 @@ export function useSkill(id: string, quiet = false): boolean {
       }
     }
   }
+  if (sk.kind !== 'melee' && id !== 'chain') { const q = sk.kind === 'dash' || sk.kind === 'proj' || sk.kind === 'area' ? m ?? P : P; fx.push({ k: 'skill', id, x: x0, y: y0, tx: q.x, ty: q.y, r: sk.r }); }   // 스킬마다의 고유 효과(근접은 닿는 순간, 번개 사슬은 대상마다)
   if (sk.cast) P.castT = CAST_T; P.castId = id; P.skN++;   // 실제로 나갔을 때만 시전 동작(대상이 없어 취소되면 안 함, 12-23)
   P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1) * (P.cls === 'mage' && engraved() ? EG().mage.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
 }
@@ -834,7 +837,7 @@ export function update(dt: number) {
       if (d <= s + .1) {
         proj.splice(i, 1); hitMon(m, roll(atk() * (p.mul ?? 1), m.d.def * (p.pk === 'fire' ? .5 : 1)));
         if (p.slow) m.slow = p.slow;
-        if (p.pk === 'fire') fx.push({ k: 'boom', x: m.x, y: m.y }); else if (p.pk !== 'arrow') fx.push({ k: 'zap', x: m.x, y: m.y, c: p.pk === 'frost' ? '#9fe8ff' : '#c8a0ff' });
+        if (p.pk === 'fire') fx.push({ k: 'boom', x: m.x, y: m.y }); else if (p.pk !== 'arrow') fx.push({ k: 'zap', x: m.x, y: m.y, c: p.pk === 'frost' ? '#9fe8ff' : p.chain ? '#a8d8ff' : '#c8a0ff' });
       }
       else { p.x += dx / d * s; p.y += dy / d * s; }
     } else {

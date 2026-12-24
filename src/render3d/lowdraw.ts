@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { furry } from './fur3d.ts';
 
-export const LOW = { min: 5000, low: 44, mid: 130, fur: 70 };   // low·mid: 키를 몇 칸으로 나눠 합치는지. low 44 = 그림자 지도 두 점쯤
+export const LOW = { min: 5000, low: 44, mid: 130, fur: 70, tiny: 34, tinyPx: 120 };   // low·mid: 키를 몇 칸으로 나눠 합치는지. low 44 = 그림자 지도 두 점쯤
 const find = (u: Int32Array, a: number) => { while (u[a] !== a) { u[a] = u[u[a]]; a = u[a]; } return a; };
 /** 이어진 조각 번호(서로 다른 재질 조각이 한 점으로 합쳐져 색이 번지지 않게) */
 function parts(n: number, idx: ArrayLike<number>): Int32Array { const u = new Int32Array(n); for (let i = 0; i < n; i++) u[i] = i; for (let i = 0; i < idx.length; i += 3) { const a = find(u, idx[i]), b = find(u, idx[i + 1]); if (a !== b) u[b] = a; const c = find(u, idx[i + 2]), d = find(u, a); if (c !== d) u[c] = d; } for (let i = 0; i < n; i++) u[i] = find(u, i); return u; }
@@ -29,17 +29,19 @@ export function addLow(g: THREE.BufferGeometry): Low | null {
   return (g.userData.low = { full: F, low: pair(F, L.length), mid: m ? pair(F + L.length, m.length) : pair(0, F), tall: Math.max(b.max.y - b.min.y, b.max.x - b.min.x), cy: (b.max.y + b.min.y) / 2 });
 }
 /** 털 짐승(fur3d): 면 목록 뒤에 [가벼운 살갗][줄인 살갗][줄인 털 겹 넷]을 붙임. far = 멀리서 그릴 구간, low = 그림자·윤곽 */
-export interface Fur { skin: number; one: number; n: number; far?: [number, number]; low?: [number, number] }
+export interface Fur { skin: number; one: number; n: number; far?: [number, number]; low?: [number, number]; /** 화면에서 LOW.tinyPx 보다 작을 때 */ tiny?: [number, number]; tall?: number }
 export function addFurLow(g: THREE.BufferGeometry) {
   const f = g.userData.fur as Fur, I = g.index!.array, P = g.attributes.position.array, S = I.slice(0, f.skin), a = clusterIndex(P, S, LOW.low), b = clusterIndex(P, S, LOW.fur, true), h = Array.from({ length: Math.min(4, f.n) }, (_, l) => clusterIndex(P, I.slice(f.skin + f.one * l, f.skin + f.one * (l + 1)), LOW.low)), H = h.reduce((q, x) => q + x.length, 0), A = new Uint32Array(I.length + a.length + b.length + H); A.set(I); A.set(a, I.length); A.set(b, I.length + a.length); let e = I.length + a.length + b.length; for (const x of h) { A.set(x, e); e += x.length; }
-  f.low = pair(I.length, a.length); f.far = pair(I.length + a.length, b.length + H); g.setIndex(new THREE.BufferAttribute(A, 1));
+  const T = [clusterIndex(P, S, LOW.low, true), ...[0, 2, 3].filter(l => l < f.n).map(l => clusterIndex(P, I.slice(f.skin + f.one * l, f.skin + f.one * (l + 1)), LOW.tiny))], tn = T.reduce((q, x) => q + x.length, 0), B = new Uint32Array(e + tn); B.set(A); let o = e; for (const x of T) { B.set(x, o); o += x.length; }
+  g.boundingBox ?? g.computeBoundingBox(); const bb = g.boundingBox!; f.tall = Math.max(bb.max.y - bb.min.y, bb.max.x - bb.min.x, bb.max.z - bb.min.z); f.tiny = pair(e, tn);
+  f.low = pair(I.length, a.length); f.far = pair(I.length + a.length, b.length + H); g.setIndex(new THREE.BufferAttribute(B, 1));
 }
 /** 털 짐승 그리기(fur3d furry) 위에 얹음: 겹을 넷만 그릴 만큼 멀면 줄인 구간, 그림자는 가벼운 살갗 */
 export function furDraw(m: THREE.Mesh) {
   if (m.userData.xr) return;   // 가림 윤곽 그물은 늘 가벼운 면(lowDraw)을 그대로: 덮어쓰면 털 겹까지 다 그림
   furry(m); const r = m.onBeforeRender, s = m.onBeforeShadow, F = () => m.geometry.userData.fur as Fur | undefined;
   const p = THREE.SkinnedMesh.prototype, z = m.onAfterShadow;   // 털이 없는 몸이면 보통 몸처럼
-  m.onBeforeRender = (...a) => { const f = F(), g = m.geometry; if (!f) return p.onBeforeRender.apply(m, a); r.apply(m, a); if (!f.far) wait.add(g); else if (g.drawRange.count <= f.skin + f.one * 4) g.setDrawRange(...f.far); };
+  m.onBeforeRender = (...a) => { const f = F(), g = m.geometry; if (!f) return p.onBeforeRender.apply(m, a); r.apply(m, a); if (!f.far) wait.add(g); else if (g.drawRange.count <= f.skin + f.one * 4) g.setDrawRange(...(f.tiny && pxOf(m, f.tall!, a[2] as THREE.PerspectiveCamera, a[0]) < LOW.tinyPx ? f.tiny : f.far)); };
   m.onAfterRender = (...a) => { if (!F()) p.onAfterRender.apply(m, a); };
   m.onBeforeShadow = (...a) => { const f = F(); if (!f) return p.onBeforeShadow.apply(m, a); s.apply(m, a); if (f.low) m.geometry.setDrawRange(...f.low); };
   m.onAfterShadow = (...a) => { if (F()) z.apply(m, a); else p.onAfterShadow.apply(m, a); };
@@ -48,6 +50,15 @@ const low = (g: THREE.BufferGeometry) => { const f = g.userData.fur as Fur | und
 const pair = (a: number, b: number): [number, number] => [a, b];
 const back = (g: THREE.BufferGeometry) => { if (g.userData.low) g.setDrawRange(0, (g.userData.low as Low).full); };
 const v = new THREE.Vector3(), e = new THREE.Vector3(), sz = new THREE.Vector2();
+/** 화면에서 몇 픽셀로 보이는지 */
+const pxOf = (m: THREE.Object3D, tall: number, C: THREE.PerspectiveCamera, r: THREE.WebGLRenderer) => C.isPerspectiveCamera && r ? tall * m.matrixWorld.getMaxScaleOnAxis() * C.projectionMatrix.elements[5] / 2 / Math.max(.1, v.setFromMatrixPosition(m.matrixWorld).distanceTo(e.setFromMatrixPosition(C.matrixWorld)) - tall) * r.getDrawingBufferSize(sz).y : 1e9;
+/** 여러 개를 한 번에 그리는 돌: 그림자는 칸 cells 로 줄인 면 */
+export function stoneDraw(im: THREE.InstancedMesh, cells: number) {
+  const g = im.geometry, Q = g.attributes.position; if (!g.index) return;
+  if (!g.userData.stone) { const P = new Float32Array(Q.count * 3); for (let i = 0; i < Q.count; i++) { P[i * 3] = Q.getX(i); P[i * 3 + 1] = Q.getY(i); P[i * 3 + 2] = Q.getZ(i); }   // 모델은 다른 값과 섞여 저장될 수 있어 하나씩 읽음
+    const I = g.index.array, F = I.length, L = clusterIndex(P, I, cells), A = new Uint32Array(F + L.length); A.set(I); A.set(L, F); g.setIndex(new THREE.BufferAttribute(A, 1)); g.setDrawRange(0, F); g.userData.stone = { full: pair(0, F), low: pair(F, L.length) }; }
+  const w = g.userData.stone as { full: [number, number]; low: [number, number] }; im.onBeforeShadow = () => g.setDrawRange(...w.low); im.onAfterShadow = () => g.setDrawRange(...w.full);
+}
 /** 화면에서 몇 픽셀 키로 보이는지에 따라 고름 */
 export const pick = (l: Low, px: number): [number, number] => px <= LOW.mid * 1.3 ? l.mid : [0, l.full];
 /** 뼈 있는 몸: 그림자는 늘 가벼운 면, 본체는 보이는 크기에 맞춤. 그리는 도중에는 목록을 못 바꾸므로 다음 프레임에 한 몸씩 준비(lowTick) */

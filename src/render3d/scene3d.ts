@@ -78,7 +78,8 @@ import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
-import { lowBodies, lowDraw, lowTick } from './lowdraw';
+import { FootShade, type Foot } from './footshade3d';
+import { lowBodies, lowDraw, lowTick, stoneDraw } from './lowdraw';
 import { bakeCards, Trees3D } from './tree3d';
 import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
@@ -97,6 +98,8 @@ const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(stat
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 /** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
 const ROCK_R = 34;
+/** 몸 모양이 도착했는지(코드로 짓는 몸은 처음에 비어 있음) */
+const bodyIn = (o: THREE.Object3D) => { let n = 0; o.traverse(m => { const g = (m as THREE.SkinnedMesh).isSkinnedMesh ? (m as THREE.SkinnedMesh).geometry : null; if (g) n = Math.max(n, (g.index ?? g.attributes.position)?.count ?? 0); }); return n > 300; };
 const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
@@ -111,7 +114,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 139;
+const V3D = 140;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -271,7 +274,7 @@ export class Scene3D {
       for (const ix of near ? cells(g, list, Infinity) : cells(g, list)) { const im = new THREE.InstancedMesh(g, mat, ix.length); ix.forEach((n, i) => im.setMatrixAt(i, list[n]));
       if (tint) { const c = new THREE.Color(); ix.forEach((n, i) => im.setColorAt(i, c.setHSL(.27 + (hash(n, 3, 9) - .5) * tint, .38, .17 + hash(n, 5, 9) * .08, THREE.SRGBColorSpace))); }
       if (hue) ix.forEach((n, i) => im.setColorAt(i, hue(list[n].elements[12], list[n].elements[14])));
-      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); if (near) { near.add('inst', im, ix.length); im.count = 0; } to.add(im); }
+      im.castShadow = shadow; im.receiveShadow = true; im.userData.band = bandOf(list[ix[0]].elements[14]); if (near) { near.add('inst', im, ix.length); im.count = 0; if (near === this.rockNear) stoneDraw(im, 4); } to.add(im); }
     };
     const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }); seeThru(leaf);
     // 나무: 위아래 두 겹 잎(색 조금씩 다르게)
@@ -622,7 +625,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updDoll(); this.updForm(dt);
+    lowTick(); this.updPet(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -662,7 +665,9 @@ export class Scene3D {
   private formU?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0;
   private updForm(dt: number) {
     const f = curForm(), key = f && !P.dead ? f.mon : '', d = MD[key];
-    this.me.o.visible = !key; if (this.formU && (!key || this.formU.key !== key || (this.formU.mid !== mobModel(key, d, STAND) && this.model(mobModel(key, d, STAND))))) { this.formU.o.removeFromParent(); this.formU = undefined; }
+    if (this.formU && !key && !P.dead) this.fx.handle({ k: 'warp', x: P.x, y: P.y });   // 풀릴 때도 빛
+    const had = !!key && !!this.formU && bodyIn(this.formU.o); this.me.o.visible = !had; if (this.formU) this.formU.o.visible = had;   // 몸을 받는 동안에는 원래 모습 그대로(아무도 안 보이던 것)
+    if (this.formU && (!key || this.formU.key !== key || (this.formU.mid !== mobModel(key, d, STAND) && this.model(mobModel(key, d, STAND))))) { this.formU.o.removeFromParent(); this.formU = undefined; }
     if (!key) return;
     if (this.formU?.mid === STAND && !this.formU.dkF && dknightGeo(this.lite).userData.full) { this.formU.dkF = true; this.dress(this.formU, { key, d } as unknown as Mon); }
     if (!this.formU) { const mid0 = mobModel(key, d, STAND), M = this.model(mid0), mid = M ? mid0 : STAND; const u = this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); }
@@ -766,6 +771,13 @@ export class Scene3D {
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }
 
+  private foot?: FootShade;
+  /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
+  private *feet(): Generator<Foot> {
+    const at = (o: THREE.Object3D, mid?: string, a = 1): Foot => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y, k: o.scale.x, mid, a });
+    if (this.me.o.visible) yield at(this.me.o); if (this.formU?.o.visible) yield at(this.formU.o, this.formU.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid);
+    for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
+  }
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });

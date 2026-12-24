@@ -2,7 +2,7 @@
 // 2D 수치(화면 픽셀)를 그대로 받아 PX(1/32 m)로 바꿔 씀 → 2D 와 효과 조정 값을 맞추기 쉬움.
 import * as THREE from 'three';
 import { Shapes } from './fxshape3d.ts';
-import { AURA } from './bossfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
+import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { chainTo, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
 import type { Fx, Proj } from '../game/state';
 
 export const PX = 1 / 32;   // 2D 화면 1픽셀 ≈ 3D 1/32 m(2D 기사 키 약 60px ≈ 1.86m)
@@ -13,7 +13,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp'] as const;
+export const FX_KINDS = ['num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -93,7 +93,7 @@ export class Fx3D {
         S.spray('flash', x, 1.05, y, 1, c, { life: cr ? .26 : .18, size: cr ? 1.1 : f.big ? .75 : .5 }); S.spray('spark', x, 1.05, y, cr ? 18 : f.big ? 11 : 6, c, { v: 4.6, up: 2.6, g: 9, life: .38, size: .022 });
         if (f.big) S.arc(x - Math.cos(yaw) * .5, 1.05, y - Math.sin(yaw) * .5, .85, yaw, (Math.random() - .5) * 2.2, 1.5 * (Math.random() < .5 ? -1 : 1), .2, c, cr ? .9 : .55, .22); if (cr) S.disk('shock', x, y, c, .1, 1.1, .3, .8); break; }
       case 'boom': this.blast(x, y, 1.5, 0xff7a2a); this.shake = Math.max(this.shake, 4); break;
-      case 'die': if (f.mk && AURA[f.mk]) break;   /* 보스는 bossfx3d 가 맡음 */ S.spray('smoke', x, .5, y, 7, hex(f.c), { v: 1.7, up: 1, life: 1.2, size: .5, sp: .45, a: .85 }); this.emit(x, y, .7, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .2, spread: 20, spark: true }); break;
+      case 'die': if (f.mk && AURA[f.mk]) break;   /* 보스는 bossfx3d 가 맡음 */ { const d = (MD as Record<string, { sz: number } | undefined>)[f.mk ?? '']; mobOut(S, matOf(f.mk ?? ''), hex(f.c), x, y, Math.max(.55, Math.min(2, (d?.sz ?? 22) / 22))); } break;
       case 'lvl': if (f.c) {   // 75 강화 스킬(방패 막기·함성·수호): 발밑 마법진 + 스킬 빛깔 기둥
           const c = hex(f.c); S.disk('rune', x, y, c, 0, 1.7, 1.1, 1); S.pillar(x, y, c, .75, 3, 1); S.disk('shock', x, y, c, .2, 2.2, .5, .8); S.spray('spark', x, .3, y, 14, c, { v: .9, up: 3.4, g: 1.5, life: .9, size: .02, sp: .7 }); break;
         } S.disk('rune', x, y, 0x5fffc8, 0, 2.2, 1.6, 1); S.pillar(x, y, 0x5fffc8, .9, 4.6, 1.5); S.pillar(x, y, 0xfff2c4, .5, 5.4, 1.3, .8, .1); S.disk('shock', x, y, 0xbfffe8, .2, 3, .7, 1); S.spray('spark', x, .2, y, 40, 0xbfffe8, { v: 1.4, up: 5, g: 2, life: 1.3, size: .024, sp: .9, wait: .35 }); break;
@@ -126,6 +126,7 @@ export class Fx3D {
           this.after(.28, () => S.disk('shock', x, y, 0xd8ffb0, .4, f.r * 1.1, .5, .7));
         }
         break;
+      case 'skill': if (f.id === 'chain') chainTo(S, x, y, f.tx, f.ty); else skillOut(S, f.id, x, y, f.tx, f.ty, f.r ?? 1); break;
       case 'warn': warnIn(S, f.mk ?? '', hex(f.c), x, y, f.r, f.t); break;
       case 'warp': S.pillar(x, y, 0x9fd0ff, .7, 3.6, 1); S.disk('rune', x, y, 0xbfe4ff, 0, 1.5, 1.1, 1); for (let i = 0; i < 3; i++) S.arc(x, .4 + i * .6, y, .85 - i * .12, i * 2, .1, 5.6, .6, 0xbfe4ff, .7, .3, i * .08); S.spray('spark', x, .2, y, 22, 0xdff0ff, { v: .8, up: 4.2, g: 1, life: .9, size: .02, sp: .6 }); break;
     }
@@ -162,7 +163,7 @@ export class Fx3D {
     while (this.pm.length < proj.length) { const m = new THREE.Mesh(this.ball, ORB); m.renderOrder = 11; this.sc.add(m); this.pm.push(m); }
     const S = this.sh, now = S.t;
     this.pm.forEach((m, i) => {
-      const p = proj[i]; m.visible = !!p; if (!p) return;
+      const p = proj[i]; m.visible = !!p && !p.chain; if (!p || p.chain) return;
       const pk = p.enemy ? (p.pk === 'bolt' || p.pk === 'frost' ? p.pk : 'enemy') : p.pk || 'fire', C = { enemy: 0xff4a1a, fire: 0xff8a2a, arrow: 0xfff6d0, bolt: 0xa878ff, frost: 0x9fe8ff }[pk];
       if (!p.enemy && !this.mz.has(p) && p.t < .1) { const z = this.muzzle(); if (z) this.mz.set(p, z.clone()); }
       m.position.set(p.x, p.z * PX, p.y); { const z = this.mz.get(p); if (z && p.t < MUZZLE_T) m.position.lerpVectors(z, m.position, p.t / MUZZLE_T); }   // 수정·활에서 나와 잠깐 사이에 게임 위치로(판정은 그대로)
