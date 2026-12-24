@@ -4,21 +4,16 @@ import * as THREE from 'three';
 import { chain } from './see3d.ts';
 import type { Shapes } from './fxshape3d.ts';
 
-export type Aura = 'fire' | 'ice' | 'holy' | 'void' | 'star' | 'water' | 'root' | 'wind' | 'storm' | 'rock';
-/** 보스 → 기운 */
-export const AURA: Record<string, Aura> = {
-  wyrm: 'fire', lich: 'void', queen: 'water', ignar: 'fire', halv: 'ice', aurel: 'holy', nyx: 'void', elion: 'star', orden: 'rock', velas: 'water', ashara: 'fire', riel: 'holy', solen: 'holy', seraph: 'holy',
-  noera: 'star', iseren: 'root', kairen: 'rock', veyra: 'root', orwin: 'root', eil: 'wind', tesra: 'storm', urva: 'storm', arven: 'wind',
-};
+import { AURA, BOSS_BEAT, type Aura } from '../data/aura.ts'; export { AURA, type Aura };
 /** 시간(초). peak 포효가 터지는 때, fall 몸이 바닥에 닿는 때, gone 흩어지기 시작~끝, stay 몸을 치우는 때 */
-export const BOSS_FX = { peak: .75, fall: 1.35, gone: [1.45, 3.1], stay: 3.2, dieSlow: .62, camOut: 2.4, pullOut: .4 } as const;
+export const BOSS_FX = { ...BOSS_BEAT, gone: [1.45, 3.1], stay: 3.2, dieSlow: .62, camOut: 2.4, pullOut: .4 } as const;
 const smooth = (a: number, b: number, t: number) => { const c = Math.max(0, Math.min(1, (t - a) / (b - a))); return c * c * (3 - 2 * c); };
 /** 쓰러진 뒤 t초의 흩어짐(0~1) */
 export const goneK = (t: number) => smooth(BOSS_FX.gone[0], BOSS_FX.gone[1], t);
 /** 쓰러진 뒤 t초의 카메라 끌림(0~1) */
 export const outCamK = (t: number) => t <= 0 || t >= BOSS_FX.camOut ? 0 : smooth(0, .5, t) * (1 - smooth(BOSS_FX.camOut - .8, BOSS_FX.camOut, t));
 
-const TAU = Math.PI * 2, HOT: Record<Aura, number> = { fire: 0xffc060, ice: 0xe8f8ff, holy: 0xfff0c0, void: 0xe0b8ff, star: 0xffffff, water: 0xc8fff4, root: 0xe4ffb0, wind: 0xf0fcff, storm: 0xfff6c0, rock: 0xffc890 };
+const TAU = Math.PI * 2; export const HOT: Record<Aura, number> = { fire: 0xffc060, ice: 0xe8f8ff, holy: 0xfff0c0, void: 0xe0b8ff, star: 0xffffff, water: 0xc8fff4, root: 0xe4ffb0, wind: 0xf0fcff, storm: 0xfff6c0, rock: 0xffc890 };
 /** 기운이 터지는 모양. r = 퍼지는 반지름(m), w = 기다림(초) */
 function burst(S: Shapes, a: Aura, c: number, x: number, y: number, r: number, w: number) {
   const hot = HOT[a], at = (i: number, n: number, q: number, o = 0) => { const A = (i + o) / n * TAU; return [x + Math.cos(A) * q, y + Math.sin(A) * q, A] as const; };
@@ -37,7 +32,7 @@ function burst(S: Shapes, a: Aura, c: number, x: number, y: number, r: number, w
   }
 }
 /** 번개 줄기: 꺾인 토막 아홉 + 곁가지 둘 */
-function bolt(S: Shapes, x: number, y: number, c: number, w: number) { const n = 9, H = 8.5, j = () => (Math.random() - .5) * 1.2; let p = [x + j() * 1.8, H, y + j() * 1.8]; for (let i = 0; i < n; i++) { const e = (i + 1) / n, q = i === n - 1 ? [x, .05, y] : [x + j() * (1.2 - e * .6), H * (1 - e), y + j() * (1.2 - e * .6)]; S.bolt(p, q, .34, c, .2, w); if (i === 3 || i === 5) { const b = [q[0] + j() * 1.8, q[1] - .9, q[2] + j() * 1.8]; S.bolt(q, b, .24, c, .11, w, .8); S.bolt(b, [b[0] + j(), b[1] - .7, b[2] + j()], .2, c, .07, w, .6); } p = q; } }
+export function bolt(S: Shapes, x: number, y: number, c: number, w: number) { const n = 9, H = 8.5, j = () => (Math.random() - .5) * 1.2; let p = [x + j() * 1.8, H, y + j() * 1.8]; for (let i = 0; i < n; i++) { const e = (i + 1) / n, q = i === n - 1 ? [x, .05, y] : [x + j() * (1.2 - e * .6), H * (1 - e), y + j() * (1.2 - e * .6)]; S.bolt(p, q, .34, c, .2, w); if (i === 3 || i === 5) { const b = [q[0] + j() * 1.8, q[1] - .9, q[2] + j() * 1.8]; S.bolt(q, b, .24, c, .11, w, .8); S.bolt(b, [b[0] + j(), b[1] - .7, b[2] + j()], .2, c, .07, w, .6); } p = q; } }
 /** 기운이 밖에서 안으로 모여듦(dur 초) */
 function gather(S: Shapes, c: number, x: number, y: number, r: number, h: number, dur: number, n: number) {
   S.disk('ring', x, y, c, r * 1.25, .3, dur, .8); n = Math.round(n * S.k); for (let i = 0; i < n; i++) { const A = i / n * TAU + Math.random() * .4, q = r * (.8 + Math.random() * .5), L = .3 + Math.random() * .2, w = Math.random() * Math.max(.05, dur - L), H = .2 + Math.random() * h; S.shoot('spark', [x + Math.cos(A) * q, H, y + Math.sin(A) * q], [-Math.cos(A) * q * .9 / L, (h * .6 - H) / L, -Math.sin(A) * q * .9 / L], L, c, .028, 0, w); }

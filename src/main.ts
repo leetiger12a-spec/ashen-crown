@@ -1,3 +1,4 @@
+import { AURA } from './data/aura';
 import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
@@ -571,7 +572,8 @@ function fxSound(f: S.Fx) {
   if (f.k === 'flash') { const g = $('game'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return; }
   A.setEar(P.x, P.y); if (f.k === 'warn') { A.sfx('ui'); return; }
   if (f.k === 'hit') A.sfx(f.c === '#ffd24a' ? 'crit' : 'hit', f.big ? 0 : P.cls === 'archer' ? 1 : P.cls === 'mage' ? 2 : 0, f.mk, f);   // 닿은 무기: 칼 0 · 화살 1 · 마법 2
-  else if (f.k === 'die') A.sfx('die', 0, f.mk, f);
+  else if (f.k === 'die') { A.sfx('die', 0, f.mk, f); if (f.mk && AURA[f.mk]) A.sfx('bossout', 0, f.mk, f); }
+  else if ((f.k === 'boom' || f.k === 'zap') && f.mk && AURA[f.mk]) A.sfx('bhit', (f.r ?? 0) > 2 ? 1 : 0, f.mk, f);
   else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
   else if (f.k === 'lvl') A.sfx('lvl');
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
