@@ -37,5 +37,7 @@ export const HALL: Record<number, Hall> = {
   51: { c: 0x8ad8c0, a: 0x4c6a62, base: 0x54646a, wall: 0x46565c, f: 1, glow: 0, lamp: 'flame', dim: .88, fit: [['urn', 1]] },
   52: { c: 0xc8f060, a: 0x4c5a2c, base: 0x565038, wall: 0x48442f, f: 3, glow: 0, lamp: 'flame', dim: .92, fit: [['root', 3]] },
   53: { c: 0x8ad4ff, a: 0x8cc0e0, base: 0x7c94a6, wall: 0x6a8296, f: 1, glow: 0, lamp: 'gem', dim: .98, fit: [['candle', 1]] },
+  54: { c: 0xff6a28, a: 0xff5a18, base: 0x625248, wall: 0x5e4e44, f: 3, glow: .16, lamp: 'flame', dim: .92, fit: [['urn', 1]] },
+  55: { c: 0xffcf8a, a: 0xb08a48, base: 0x5c5664, wall: 0x524c5c, f: 4, glow: .12, lamp: 'flame', dim: .95, flag: [0x3c1a4c, 0], fit: [['candle', 2], ['urn', 1]] },
   48: { c: 0xc8e4ff, a: 0xa8c4e8, base: 0x8c98a8, wall: 0x7e8898, f: 4, glow: .6, lamp: 'gem', flag: [0x3a64a0, 0], fit: [['armil', 3], ['candle', 2]] },
 };

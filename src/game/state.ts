@@ -22,7 +22,7 @@ export interface Loot { x: number; y: number; id?: string; g?: number; gold?: nu
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
-  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
+  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */

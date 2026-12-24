@@ -498,5 +498,13 @@
   "rsigil": [
     "use",
     "#9fdcff"
+  ],
+  "rslag": [
+    "use",
+    "#ff9a50"
+  ],
+  "rcrown": [
+    "use",
+    "#e8c878"
   ]
 }

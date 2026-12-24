@@ -115,7 +115,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 142;
+const V3D = 143;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -820,7 +820,7 @@ export class Scene3D {
   }
   private dress(u: Unit, m: Mon) {
     const id = m.look ?? m.key; if (u.key === id) return; u.key = id; if (u.dg) { bare(u.o); u.dg = false; } this.dressAs(u, m); if (u.je && !m.look) u.je.uCl.value.setHex(0x5fa83c);
-    if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi ?? u.tn ?? u.gl) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
+    if (m.look) { depthDress(u.o, u.mid!, m.look, (u.wr ?? u.pr ?? u.qu ?? u.dk ?? u.je ?? u.wi ?? u.hi ?? u.tn ?? u.gl ?? u.im) as Record<string, { value: unknown }> | undefined); u.dg = true; } if (m.d.boss && u.mats[0]) { u.go ??= goneSkin(u.mats[0]); u.go.uGoC.value.set(m.d.col).lerp(WHITE3, .15); }
   }
   /** 미리 준비할 것: 장면의 땅·벽·소품(다른 지역 것까지) + 몬스터 종마다 살결 하나(보스는 흩어짐까지) */
   private warmDt = 0;

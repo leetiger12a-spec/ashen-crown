@@ -2,7 +2,7 @@
 // 원점 = 바닥, +z = 앞. 벽에 붙는 것은 z=0 이 벽면. 종류: 0 돌 1 나무 2 쇠 3 빛 4 천 5 불꽃 6 가죽
 import * as THREE from 'three';
 import { Kit } from './hallgeo3d.ts';
-import { geos45, items45, gear45 } from './depthgeo4.ts';
+import { geos45, items45, gear45 } from './depthgeo4.ts'; import { geos67, items67, gear67 } from './depthgeo5.ts';
 
 type P3 = THREE.Vector3;
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, T2 = PI * 2, C = (h: number, k = 1) => new THREE.Color(h).multiplyScalar(k);
@@ -138,11 +138,11 @@ function sshard() { const m = new Kit(); m.box(STONE, 0, V(0, .02, 0), V(.1, .02
 
 /** 몬스터에게 채우는 것(뼈 하나에 붙음, 원점 = 그 뼈). cuff 팔·정강이 족쇄, keys 허리 열쇠 꾸러미, crown 삭은 왕관, moss 등에 진 무덤 흙과 묘비 조각 */
 export const gearGeos = (): Record<string, THREE.BufferGeometry> => ({
-  ...gear45(),
+  ...gear45(), ...gear67(),
   cuff: (() => { const m = new Kit(); m.lathe(IRON, V(0, -.03, 0), [[.052, 0], [.064, .004], [.066, .03], [.066, .046], [.064, .07], [.052, .074]], 20, i => C(i % 3 ? 0x5c6258 : RUST, 1.2)); m.box(IRON, 1, V(0, .007, .068), V(.018, .034, .012), C(RUST, 1.3), .004); chain(m, V(0, -.03, .07), V(.03, -.26, .1), .03, C(0x5c6258, 1.25), .018, .006); return m.done(); })(),
   keys: (() => { const m = new Kit(); ring(m, IRON, V(0, 0, 0), .085, .009, C(BRONZE, 1.2), 'x', 22); for (let i = 0; i < 4; i++) { const a = -.5 + i * .33, o = V(0, -.085 * Math.cos(a), .085 * Math.sin(a)), e = o.clone().add(V((i - 1.5) * .02, -.17 - .03 * (i % 2), .03 * (i - 1.5))); ring(m, IRON, o.clone().add(V(0, -.025, 0)), .025, .007, C(i % 2 ? BRONZE : 0x6a665e, 1.3), 'x', 14); m.pipe(IRON, [o.clone().add(V(0, -.045, 0)), e], .009, C(i % 2 ? BRONZE : 0x6a665e, 1.3), 4, 6); m.box(IRON, 0, e.clone().add(V(0, .015, .022)), V(.006, .018, .02), C(i % 2 ? BRONZE : 0x6a665e, 1.3), .003); } return m.done(); })(),
   crown: (() => { const m = new Kit(); m.lathe(IRON, V(0, 0, 0), [[.118, 0], [.126, .004], [.128, .035], [.12, .04]], 28, () => C(BRONZE, 1.05)); for (let i = 0; i < 9; i++) { const a = i / 9 * T2 + PI / 2, h = i === 0 ? .13 : i % 3 === 1 ? .045 : .085; m.pipe(IRON, [V(Math.cos(a) * .124, .03, Math.sin(a) * .124), V(Math.cos(a) * .136, .03 + h, Math.sin(a) * .136)], u => .018 * (1 - u * .8), C(BRONZE, 1.1), 4, 6); } for (let i = 0; i < 3; i++) { const a = PI / 2 + (i - 1) * .6; m.blob(GLOW, V(Math.cos(a) * .131, .02, Math.sin(a) * .131), V(.013, .015, .013), C(0xffffff), 8, 6); } return m.done(); })(),
 });
-export const itemGeos = (): Record<string, THREE.BufferGeometry> => ({ sshard: sshard(), dkey: dkey(), rcoin: rcoin(), rmedal: rmedal(), rcuff: rcuff(), ...items45() });
-export const depthGeos = () => ({ braz: brazier(), fire: fire(), plate: plate(), spikes: spikes(), vent: vent(), slab0: slab(3), slab1: slab(17), slab2: slab(41), leaf: leaf(), frame: frame(), crack: crack(), rubble: rubbleWall(), chest: chestBase(), lid: chestLid(), well: well(), rack: rack(), cot: cot(), bars: bars(), cage: cage(), grave: grave(), coffin: coffin(), dummy: dummy(), bonepile: bonepile(), ...geos45() });
+export const itemGeos = (): Record<string, THREE.BufferGeometry> => ({ sshard: sshard(), dkey: dkey(), rcoin: rcoin(), rmedal: rmedal(), rcuff: rcuff(), ...items45(), ...items67() });
+export const depthGeos = () => ({ braz: brazier(), fire: fire(), plate: plate(), spikes: spikes(), vent: vent(), slab0: slab(3), slab1: slab(17), slab2: slab(41), leaf: leaf(), frame: frame(), crack: crack(), rubble: rubbleWall(), chest: chestBase(), lid: chestLid(), well: well(), rack: rack(), cot: cot(), bars: bars(), cage: cage(), grave: grave(), coffin: coffin(), dummy: dummy(), bonepile: bonepile(), ...geos45(), ...geos67() });
 export type DepthGeo = keyof ReturnType<typeof depthGeos>;

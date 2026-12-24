@@ -181,6 +181,11 @@ snd('puff0', [L(O('GORESqsh_BloodSquishSlimy_OS_01'), 0, .7), L(W('splash_04'), 
 snd('iciclein0', [L(I('impactGlass_heavy_002'), -4, .8), L(B('rock_breaking_02'), 0, 1.3, .05), gb(4, 1.3, -9, .25)], lv=-16, mx=.8)
 snd('icicle0', [gb(1, .75), L(O('GLASBrk_WindowPaneSmallBreak_OS_01'), -2, .75, .03), L(I('impactGlass_heavy_002'), -2, .5), L(ph(2), -3, .7)], lv=-13, mx=1.2)
 snd('chainwhip0', [L(O('CHAINMvmt_ChainsCreepy_OS_01'), 0, 1.15, d=1.3, fo=.4), L(wh(1), -3, .6, .1), L(I('impactPlate_heavy_001'), -3, .6, .55), L(O('CHAINMvmt_ChainsCreepy_OS_02'), -3, .9, .5, d=1, fo=.5)], lv=-13, mx=1.7)
+# 6·7층(3D v143): 용암 틈이 끓다 솟음, 왕의 문장이 울리고 칼이 솟음
+snd('gushin0', [L(O('WATRBubl_WaterBubbles_LOOP_01'), 0, .5, a=1, d=.95, fi=.1, fo=.1), L(B('rock_breaking_02'), -5, .7, .1), L(ss(2), -9, .6, .3)], lv=-16, mx=1)
+snd('gush0', [L(E('cannon_02'), -1, .6), L(fr(5), 0, .6, .02), L(fr(4), -3, .5, .1), L(W('splash_11'), -6, .5, .05), rf(3, .8, -8, .5)], lv=-12.5, mx=2)
+snd('bladesin0', [L(GO(1), 0, .55, d=.9, fi=.05, fo=.3), L(P('drawKnife3'), -5, .55, .25)], lv=-16, mx=1)
+snd('blades0', [L(P('drawKnife3'), 0, .8), L(P('knifeSlice2'), -1, .7, .02), L(O('WEAPSwrd_SwordClash_OS_01'), -4, .75, .03), L(I('impactMining_003'), -4, .7)], lv=-13, mx=1.1)
 
 if __name__ == '__main__':
     w = [x for x in R.items() if x[0].startswith(ONLY)]

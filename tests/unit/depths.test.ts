@@ -15,7 +15,7 @@ function flood(F: (typeof DEPTHS)[number], gate: boolean, sec: boolean) {
 }
 const by = (s: Set<number>, p: { x: number; y: number }) => [0, 1, -1, W, -W, W + 1].some(d => s.has(id(p.x, p.y) + d));
 test('층마다: 문이 잠기면 내려가는 계단에 못 가고 열면 감, 숨은 상자는 벽을 부숴야 감', () => {
-  assert.equal(DEPTHS.length, 5); for (const F of DEPTHS) { const shutAll = flood(F, false, false), open = flood(F, true, false), all = flood(F, true, true), n = F.name;
+  assert.equal(DEPTHS.length, 7); for (const F of DEPTHS) { const shutAll = flood(F, false, false), open = flood(F, true, false), all = flood(F, true, true), n = F.name;
     assert.equal(M.zoneAt(F.start.x, F.start.y), DEPTH_ZONE + F.n - 1, n); assert.ok(shutAll.has(id(F.elite.x, F.elite.y)), `${n} 열쇠지기는 문 앞쪽`); assert.ok(!by(shutAll, F.down), `${n} 문이 막음`); assert.ok(by(open, F.down), `${n} 계단`); assert.ok(by(shutAll, F.up), `${n} 올라가는 계단`);
     assert.ok(!by(open, F.chest), `${n} 상자는 숨음`); assert.ok(by(all, F.chest), `${n} 상자 길`); assert.ok(F.gate.length && F.secret.length && F.braz.length >= 2, n);
     for (const b of F.braz) assert.ok(by(open, b), `${n} 횃대`); for (const m of F.mobs) assert.ok(shutAll.has(id(m.x, m.y)) || open.has(id(m.x, m.y)), `${n} ${m.k} 벽 속`); }
@@ -26,4 +26,7 @@ test('함정은 바닥 위에만, 무너지는 칸 밑은 아래층이 있음, �
 test('층 몬스터는 모두 이름과 원본이 있고, 유물·바꿀 물건은 아이콘과 바닥 그림이 있음', () => {
   for (const F of DEPTHS) for (const m of F.mobs) { assert.ok(MD[m.k], m.k); assert.ok(DEPTH.look[`${F.n - 1}:${m.k}`], `${F.n - 1}:${m.k}`); }
   for (const k of ['sshard', 'dkey', ...DEPTH.relic]) { assert.ok(IT[k], k); assert.ok(existsSync(`src/assets/icons/${k}.webp`) && existsSync(`src/assets/loot/${k}.webp`), k); } for (const s of DEPTH.swap) { assert.ok(IT[s.id]); for (const [k] of s.c) assert.ok(IT[k]); }
+});
+test('맨 아래층은 계단 구멍 없이 지상으로 나가는 문이 있음', () => {
+  const F = DEPTHS[DEPTHS.length - 1]; assert.equal(F.well.length, 0); for (const G of DEPTHS.slice(0, -1)) assert.ok(G.well.length); const p = M.portals.find(q => q.x === F.down.x && q.y === F.down.y); assert.ok(p && p.to.y < 80 && !M.blocked(Math.floor(p.to.x), Math.floor(p.to.y)));
 });

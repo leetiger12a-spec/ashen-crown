@@ -1,18 +1,19 @@
 // 175 지하던전 「가라앉은 왕들의 길」: 층마다 지도 60줄(G24부터). 방·굴 모양과 문·함정·횃대·상자 자리를 여기서 모두 정함.
 // 새 층은 FLOORS 에 하나를 더하고 H(map.ts)·지역 이름표를 늘리면 됨. 놀이 규칙은 game/depths.ts, 3D 모양은 render3d/depth3d.ts.
 export const DEPTH_ROWS = 60, DEPTH_ZONE = 49;   // 1층 = 구역 49, 2층 = 50 …
-const VD = 11, DF = 12, DW = 13, WA = 2;   // map.ts 의 Tl 과 같은 값(서로 부르는 고리를 만들지 않으려고 숫자로)
+const VD = 11, DF = 12, DW = 13, WA = 2, HS = 10;   // map.ts 의 Tl 과 같은 값(서로 부르는 고리를 만들지 않으려고 숫자로)
 
-export type PropKind = 'rack' | 'cot' | 'bars' | 'cage' | 'grave' | 'coffin' | 'dummy' | 'bonepile' | 'mush' | 'shelf' | 'spore' | 'husk' | 'stalag' | 'icecof' | 'spire' | 'fall' | 'icestat' | 'drift';
+export type PropKind = 'rack' | 'cot' | 'bars' | 'cage' | 'grave' | 'coffin' | 'dummy' | 'bonepile' | 'mush' | 'shelf' | 'spore' | 'husk' | 'stalag' | 'icecof' | 'spire' | 'fall' | 'icestat' | 'drift'
+  | 'anvil' | 'forge' | 'crucible' | 'lavafall' | 'ingot' | 'mould' | 'coal' | 'hoist' | 'throne' | 'kstat' | 'sarc' | 'stdb' | 'hoard' | 'armor' | 'fallen' | 'altar' | 'chand';
 export interface Pt { x: number; y: number }
 export interface Floor {
   n: number; name: string; zone: number; /** 첫 줄 */ y0: number;
   /** 들어와서 서는 자리 */ start: Pt; /** 올라가는 계단·내려가는 계단 */ up: Pt; down: Pt;
   braz: Pt[]; /** 가시 칸(o: 박자 늦춤 초) */ spikes: (Pt & { o: number })[]; vents: (Pt & { r: number; o: number })[]; /** 무너지는 바닥 칸 */ pits: Pt[];
-  /** 내려가는 계단 구멍 칸(북쪽 벽에 붙음) */ well: Pt[];
+  /** 내려가는 계단 구멍 칸(북쪽 벽에 붙음). 맨 아래층은 비어 있고 down 은 지상으로 나가는 문 */ well: Pt[];
   /** 잠긴 문이 막는 칸 */ gate: Pt[]; /** 금 간 벽 칸 */ secret: Pt[]; chest: Pt & { ry: number };
   mobs: (Pt & { k: string })[]; elite: Pt & { k: string; n: string }; /** 층 보스(없는 층도 있음) */ boss?: Pt;
-  /** 다가가면 터지는 것(4층 부푼 버섯·5층 고드름). 세기와 때는 balance DEPTH.trig */ trig: Pt[];
+  /** 다가가면 터지는 것(4층 부푼 버섯·5층 고드름·6층 용암 틈·7층 왕의 문장). 세기와 때는 balance DEPTH.trig */ trig: Pt[];
   props: (Pt & { k: PropKind; ry: number })[];
 }
 type Grid = Uint8Array;
@@ -33,7 +34,7 @@ class Pen {
   hall(ax: number, ay: number, bx: number, by: number, w = 3) { const o = Math.floor(w / 2); for (let x = Math.min(ax, bx) - o; x <= Math.max(ax, bx) + o; x++) for (let j = 0; j < w; j++) this.set(x, ay - o + j, DF); for (let y = Math.min(ay, by) - o; y <= Math.max(ay, by) + o; y++) for (let j = 0; j < w; j++) this.set(bx - o + j, y, DF); }
   /** 네모 안의 바닥 칸들 */
   tiles(x: number, y: number, w: number, h: number): Pt[] { const o: Pt[] = []; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (this.get(i, j) === DF) o.push({ x: i, y: j }); return o; }
-  walls() { for (let y = 0; y < DEPTH_ROWS; y++) for (let x = 0; x < this.W; x++) { if (this.get(x, y) !== VD) continue; let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = this.get(x + dx, y + dy); if (t === DF || t === WA) near = true; } if (near) this.g[(y + this.y0) * this.W + x] = DW; } }
+  walls() { for (let y = 0; y < DEPTH_ROWS; y++) for (let x = 0; x < this.W; x++) { if (this.get(x, y) !== VD) continue; let near = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = this.get(x + dx, y + dy); if (t === DF || t === WA || t === HS) near = true; } if (near) this.g[(y + this.y0) * this.W + x] = DW; } }
   h(x: number, y: number, s: number) { return this.hash(x, y, s); }
 }
 type Spec = Omit<Floor, 'n' | 'zone' | 'y0' | 'trig'> & { trig?: Pt[] };
@@ -130,7 +131,48 @@ function floor5(p: Pen): Spec {
       ['spire', 16.6, 31.8, 0], ['icecof', 7, 43.3, N], ['icestat', 15.5, 43.4, N], ['fall', 18, 43, N], ['spire', 6.2, 52.4, 2], ['drift', 18, 52.6, .8], ['icestat', 33, 43.4, N], ['fall', 29, 43, N], ['icecof', 44.4, 43.3, N], ['fall', 47.5, 43, N], ['spire', 27.2, 54.4, .4], ['spire', 52.6, 54.2, 1.4], ['drift', 35, 54.6, .2], ['drift', 46, 54.6, 2.4], ['drift', 64.4, 48.4, 0], ['spire', 71, 44, 1]]),
   };
 }
-const FLOORS = [floor1, floor2, floor3, floor4, floor5];
+/** 6층 용암 제련소: 가운데 큰 화로 방을 용암 못 넷이 둘러쌈. 아래 가운데서 들어와 양쪽 날개로 돌아 올라감 */
+function floor6(p: Pen): Spec {
+  p.room(34, 46, 13, 10); p.room(5, 44, 17, 11); p.room(4, 22, 15, 14); p.room(4, 4, 16, 11); p.room(58, 44, 17, 11); p.room(60, 23, 14, 13); p.room(60, 4, 15, 12); p.room(27, 20, 26, 17); p.room(29, 4, 22, 9); p.room(22, 9, 5, 5); p.set(21, 11, DF); p.set(20, 11, DF);
+  p.hall(22, 50, 34, 50); p.hall(47, 50, 58, 50); p.hall(11, 36, 11, 44); p.hall(11, 15, 11, 22); p.hall(67, 36, 67, 44); p.hall(67, 16, 67, 23); p.hall(19, 28, 27, 28); p.hall(53, 28, 60, 28); p.hall(40, 13, 40, 20);
+  for (const [x, y] of [[29, 22], [45, 22], [29, 31], [45, 31]]) { p.room(x, y, 6, 4, HS); p.set(x + (x < 40 ? 6 : -1), y + (y < 27 ? 1 : 2), HS); }
+  p.room(8, 48, 4, 3, HS); p.room(68, 47, 4, 3, HS); p.room(9, 27, 5, 3, HS); p.room(12, 28, 3, 3, HS); p.room(66, 28, 4, 3, HS); p.room(8, 8, 3, 3, HS); p.room(66, 8, 4, 2, HS);
+  return {
+    name: '용암 제련소', start: { x: 40.5, y: 52.5 }, up: { x: 37.5, y: 48.5 }, down: { x: 46, y: 7.3 }, well: p.tiles(45, 4, 2, 2),
+    braz: pt([[43, 48], [16, 24], [63, 33], [37, 34]]),
+    spikes: [...spike(p.tiles(26, 49, 1, 3)), ...spike(p.tiles(29, 49, 1, 3), 1.6), ...spike(p.tiles(52, 49, 1, 3)), ...spike(p.tiles(55, 49, 1, 3), 1.6), ...spike(p.tiles(10, 17, 3, 1)), ...spike(p.tiles(10, 19, 3, 1), 1.6), ...spike(p.tiles(22, 27, 1, 3)), ...spike(p.tiles(24, 27, 1, 3), 1.6), ...spike(p.tiles(56, 27, 1, 3), .8), ...spike(p.tiles(66, 19, 3, 1)), ...spike(p.tiles(66, 21, 3, 1), 1.6)],
+    vents: [], trig: pt([[17, 47], [14, 52], [7, 45], [62, 46], [65, 52], [73, 45], [6, 25], [16, 33], [7, 33], [14, 6], [6, 12], [17, 12], [62, 25], [71, 26], [71, 33], [62, 13], [71, 13], [63, 6], [37, 25], [43, 25], [40, 32], [32, 28], [48, 29], [32, 9], [39, 6]]),
+    pits: p.tiles(66, 40, 3, 2), gate: p.tiles(39, 16, 3, 1), secret: [{ x: 20, y: 11 }], chest: { x: 24.5, y: 10.2, ry: N },
+    mobs: mb([['imp', 15, 46], ['obsid', 18, 52], ['imp', 6, 52], ['priest', 13, 45], ['dknight', 61, 48], ['imp', 64, 45], ['obsid', 73, 52], ['imp', 66, 53], ['golem', 7, 31], ['imp', 16, 30], ['dknight', 6, 24], ['priest', 14, 24], ['obsid', 13, 13], ['imp', 16, 8], ['golem', 6, 6], ['dknight', 62, 27], ['priest', 72, 24], ['imp', 71, 30], ['obsid', 63, 31], ['golem', 72, 7], ['imp', 63, 11], ['obsid', 68, 13], ['dknight', 36, 23], ['dknight', 45, 28], ['priest', 41, 35], ['imp', 35, 28], ['golem', 33, 7], ['priest', 41, 9]]),
+    elite: { k: 'golem', n: '열쇠지기 쇳물 거상', x: 40.5, y: 28.5 },
+    props: pr([['anvil', 44.6, 54, .5], ['coal', 35.4, 54.6, 1], ['forge', 40.5, 46, N], ['lavafall', 10, 44, N], ['ingot', 6.2, 47, .6], ['forge', 15.5, 44, N], ['crucible', 13.6, 49.6, .4], ['mould', 18.6, 49, WEST], ['coal', 6.4, 53.6, 2], ['hoist', 20.4, 46, -.6], ['lavafall', 70, 44, N], ['forge', 64.5, 44, N], ['anvil', 62.6, 50.6, 1.2], ['ingot', 73.4, 49, 0], ['mould', 65, 48, .1], ['coal', 59.4, 53.4, .4],
+      ['forge', 7.5, 22, N], ['crucible', 6.2, 29, 0], ['anvil', 9.6, 25.4, .8], ['hoist', 16.8, 26.2, 1], ['ingot', 11, 34, 2], ['coal', 17.6, 34.4, 1.6], ['rack', 14.5, 22, N], ['lavafall', 9.5, 4, N], ['forge', 15.5, 4, N], ['mould', 13.6, 10.6, .2], ['crucible', 5.6, 9.6, 1], ['coal', 18.4, 5.6, 0], ['ingot', 7, 13.4, .3],
+      ['forge', 65, 23, N], ['lavafall', 69.5, 23, N], ['anvil', 63.8, 28.6, .3], ['hoist', 72.4, 28, 2.6], ['ingot', 72.6, 34.4, 1], ['coal', 61.4, 34.6, 2], ['lavafall', 67.8, 4, N], ['forge', 62.5, 4, N], ['crucible', 72.6, 10, 2], ['mould', 64.4, 11, WEST], ['coal', 73.6, 14.4, 1], ['anvil', 61.8, 9, .2],
+      ['lavafall', 32, 20, N], ['lavafall', 48, 20, N], ['crucible', 36.6, 27.4, .3], ['crucible', 44.4, 31, 2], ['anvil', 38, 31.6, .9], ['ingot', 43.6, 24.2, .2], ['hoist', 28.2, 27.4, .8], ['hoist', 51.6, 30, 3.6], ['forge', 36.5, 20, N], ['forge', 44.5, 20, N], ['coal', 35.8, 35.6, .8], ['rack', 32.5, 4, N], ['forge', 36.5, 4, N], ['ingot', 30.6, 11, .5], ['anvil', 36, 8.4, 1], ['mould', 48.6, 10.6, 0], ['rack', 42, 4, N]]),
+  };
+}
+/** 7층 왕의 방: 가운데 줄을 따라 현관 → 열주 회랑 → 옥좌의 방. 양옆은 순장된 이들의 방과 보물 방 */
+function floor7(p: Pen): Spec {
+  p.room(33, 48, 15, 8); p.room(31, 31, 19, 13); p.room(5, 40, 18, 13); p.room(5, 20, 17, 14); p.room(58, 40, 17, 13); p.room(58, 20, 17, 14); p.room(25, 4, 31, 19); p.room(8, 10, 7, 6); p.room(11, 16, 1, 4);
+  p.hall(40, 44, 40, 48, 5); p.hall(23, 50, 33, 50); p.hall(48, 50, 58, 50); p.hall(23, 41, 31, 41); p.hall(50, 41, 58, 41); p.hall(13, 34, 13, 40); p.hall(66, 34, 66, 40); p.hall(40, 23, 40, 31);
+  for (const x of [34, 46]) for (const y of [34, 37, 40]) p.set(x, y, DW); for (const x of [29, 33, 47, 51]) for (const y of [9, 13, 17]) p.set(x, y, DW); for (const [x, y] of [[9, 44], [18, 44], [9, 49], [18, 49], [62, 44], [70, 44], [62, 49], [70, 49]]) p.set(x, y, DW);
+  return {
+    name: '왕의 방', start: { x: 40.5, y: 53.5 }, up: { x: 36.5, y: 50.5 }, down: { x: 53.5, y: 20.5 }, well: [],
+    braz: pt([[44, 50], [20, 23], [60, 31], [37, 32]]),
+    spikes: [...spike(p.tiles(27, 49, 1, 3)), ...spike(p.tiles(30, 49, 1, 3), 1.6), ...spike(p.tiles(51, 49, 1, 3)), ...spike(p.tiles(54, 49, 1, 3), 1.6), ...spike(p.tiles(25, 40, 1, 3)), ...spike(p.tiles(28, 40, 1, 3), 1.6), ...spike(p.tiles(53, 40, 1, 3)), ...spike(p.tiles(56, 40, 1, 3), 1.6), ...spike(p.tiles(12, 36, 3, 1)), ...spike(p.tiles(12, 38, 3, 1), 1.6), ...spike(p.tiles(65, 36, 3, 1), .6)],
+    vents: [], trig: pt([[40, 46], [37, 41], [43, 41], [40, 38], [37, 35], [43, 35], [13, 46], [7, 51], [20, 47], [13, 42], [8, 30], [13, 28], [18, 31], [8, 23], [66, 46], [73, 51], [60, 47], [66, 42], [63, 24], [71, 30], [66, 31], [73, 23], [36, 20], [44, 20], [31, 11], [49, 11]]),
+    pits: [], gate: p.tiles(39, 27, 3, 1), secret: [{ x: 11, y: 18 }], chest: { x: 11.5, y: 11.2, ry: N },
+    mobs: mb([['skel', 36, 33], ['dknight', 44, 38], ['wraith', 37, 38], ['priest', 41, 33], ['dknight', 36, 42], ['skel', 11, 43], ['skel', 15, 43], ['wraith', 13, 48], ['priest', 7, 46], ['skel', 20, 51], ['witch', 16, 51], ['dknight', 8, 26], ['dknight', 18, 26], ['wraith', 13, 31], ['witch', 13, 23], ['skel', 65, 43], ['skel', 68, 47], ['priest', 73, 45], ['wraith', 60, 51], ['dknight', 65, 51], ['witch', 72, 48], ['dknight', 62, 27], ['dknight', 71, 26], ['wraith', 73, 32], ['priest', 63, 22]]),
+    elite: { k: 'dknight', n: '열쇠지기 왕실 집행관', x: 66.5, y: 27.5 }, boss: { x: 40.5, y: 12.5 },
+    props: pr([['kstat', 35, 48.6, N], ['kstat', 46, 48.6, N], ['stdb', 34, 54.4, .3], ['stdb', 46.6, 54.6, -.3], ['armor', 32.4, 31.6, N], ['armor', 48.6, 31.6, N], ['kstat', 36.2, 31.6, N], ['kstat', 44.8, 31.6, N], ['chand', 40.5, 35.6, .4], ['stdb', 32, 38.4, WEST], ['stdb', 48.8, 38.4, -WEST], ['fallen', 42.6, 41.2, .5],
+      ['sarc', 7.4, 42, N], ['sarc', 13.6, 41, N], ['sarc', 20, 42, N], ['sarc', 13.5, 50.6, N], ['altar', 6.6, 48.6, WEST], ['stdb', 21.6, 44.6, 0], ['bonepile', 16, 47, 1], ['chand', 10.6, 51.4, 2],
+      ['hoard', 8, 21.8, .2], ['hoard', 15.4, 22, 1.4], ['hoard', 6.8, 27.8, 2.2], ['armor', 12, 20.6, N], ['armor', 18.4, 20.6, N], ['hoard', 19.6, 29, 3], ['altar', 13.4, 26, 0], ['fallen', 8.4, 32.4, 2.4], ['kstat', 5.8, 24, WEST],
+      ['sarc', 60.4, 42, N], ['sarc', 66.4, 41.4, N], ['sarc', 72.4, 42, N], ['altar', 66.5, 50.6, 0], ['stdb', 59, 45, 0], ['stdb', 74, 46.6, 0], ['fallen', 71, 51.6, 1], ['bonepile', 64, 46.4, 2],
+      ['armor', 60.6, 20.6, N], ['kstat', 66.5, 20.8, N], ['armor', 72.4, 20.6, N], ['hoard', 73, 27.6, 1], ['altar', 60, 25.6, WEST], ['chand', 69, 31.4, 1], ['stdb', 59, 32.6, .2], ['stdb', 74, 21.8, 0],
+      ['throne', 40.5, 4, N], ['kstat', 35.6, 4.8, N], ['kstat', 45.4, 4.8, N], ['hoard', 37, 7.4, .5], ['hoard', 44.4, 7, 2], ['stdb', 31, 4.8, N], ['stdb', 50, 4.8, N], ['armor', 27, 4.6, N], ['armor', 54, 4.6, N], ['fallen', 28.4, 20.6, 1.1], ['chand', 48.4, 19.4, 0], ['altar', 26, 12.6, WEST], ['kstat', 25.8, 9, WEST], ['kstat', 25.8, 16.4, WEST], ['kstat', 55.2, 9, -WEST], ['kstat', 55.2, 16.4, -WEST], ['bonepile', 33.6, 20.4, 1]]),
+  };
+}
+const FLOORS = [floor1, floor2, floor3, floor4, floor5, floor6, floor7];
 export const DEPTHS: Floor[] = [];
 /** 지금 닫혀서 못 지나가는 칸(잠긴 문·금 간 벽). 1 = 막힘 */
 export let shut = new Uint8Array(0);
