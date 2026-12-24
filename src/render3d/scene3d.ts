@@ -26,7 +26,7 @@ import { Deco3D, decoSkin, DECO_R } from './deco3d';
 import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
-import { envOf, qualityOf, readQ, lightRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
+import { envOf, qualityOf, readQ, lightRatio, fastRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
 import { glowOf, ringOf, pulseK } from '../render/glow';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
@@ -135,7 +135,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 159, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 160, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -270,7 +270,7 @@ export class Scene3D {
   /** 화면 크기(CSS 픽셀). 매 장면 다시 읽으면 화면 배치를 새로 계산하느라 전투 계산의 40%를 써서, 바뀔 때만 잼(v136) */ private vw = 1; private vh = 1;
   private resize() {
     const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight;
-    if (this.q >= 3) this.r.setPixelRatio(lightRatio(w, h));
+    if (this.q >= 3) this.r.setPixelRatio(lightRatio(w, h) * fastRatio(this.q));
     this.vw = w; this.vh = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.fx?.resize(h * this.r.getPixelRatio(), this.cam.fov);
   }
 

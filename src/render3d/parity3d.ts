@@ -17,17 +17,19 @@ export function envOf(zone: number, night: number): EnvP[] {
 /** 화질 단계: 0 높음(지금 그대로), 1 보통, 2 절약(약한 폰: 30 FPS·그림자 끔). 기기마다 따로(저장본과 무관) */
 export const Q3D_KEY = 'ac3d.q';
 export const PERF_KEY = 'ac3d.perf';   // 79 게임 안 성능 표시 켜기·끄기
-export const Q3D_NAMES = ['높음', '보통', '절약', '가볍게'] as const;
+export const Q3D_NAMES = ['높음', '보통', '절약', '가볍게', '가장 빠르게'] as const;
 export interface QSet { ratio: number; shadow: boolean; fpsCap: number; fx: number }
 /** 가볍게(189): 그림의 점 수를 정해 두고 해상도를 맞춤 */
 export const LIGHT_PX = 520000;
 export const lightRatio = (w: number, h: number) => Math.min(1, Math.max(.45, Math.sqrt(LIGHT_PX / Math.max(1, w * h))));
+/** 가장 빠르게(192): 가볍게와 같고 3D 해상도만 절반(글자·단추는 그대로). 직접 골랐을 때만 쓰고 자동으로는 내려가지 않음 */
+export const FAST_Q = 4, fastRatio = (q: number) => q >= FAST_Q ? .5 : 1;
 /** 약한 그래픽 장치(태블릿·보급형 폰)는 처음부터 가볍게 */
 export const weakGpu = (n: string) => /Adreno[^0-9]*(3|4|5)\d\d\b|Adreno[^0-9]*6[01]\d\b|Mali-T|Mali-G(31|51|52|57|68)\b|PowerVR|VideoCore/i.test(n);
 /** 자동 화질이 지난번에 내려간 단계(다음에 들어올 때 거기서 시작) */
 export const AUTO_KEY = 'ac3d.auto';
 /** 약한 기기에 예전 화질(높음·보통·절약)이 골라져 있으면 한 번만 자동으로 되돌림(190: 고른 채로는 그래픽 장치가 꺼짐). 그 뒤에 다시 고르면 그대로 둠 */
-export const weakOnce = (ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, gpu: string) => { if (!weakGpu(gpu) || ls.getItem('ac3d.weak')) return false; ls.setItem('ac3d.weak', '1'); if (ls.getItem(Q3D_KEY) === null || ls.getItem(Q3D_KEY) === '3') return false; ls.removeItem(Q3D_KEY); return true; };
+export const weakOnce = (ls: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, gpu: string) => { if (!weakGpu(gpu) || ls.getItem('ac3d.weak')) return false; ls.setItem('ac3d.weak', '1'); if (ls.getItem(Q3D_KEY) === null || Number(ls.getItem(Q3D_KEY)) >= 3) return false; ls.removeItem(Q3D_KEY); return true; };
 /** 본 화면을 만들기 전에 장치 이름만 알아봄(계단 현상 줄이기를 켤지는 만들 때만 정할 수 있음) */
 export function gpuName(): string { try { const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return ''; const ex = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(ex ? ex.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); gl.getExtension('WEBGL_lose_context')?.loseContext(); return n; } catch { return ''; } }
 export function qualityOf(q: number, dpr: number): QSet {
@@ -38,7 +40,7 @@ export function qualityOf(q: number, dpr: number): QSet {
 }
 /** 설정에서 화질을 고른 적이 없으면 자동 */
 export const isAutoQ = (ls: { getItem(k: string): string | null } | undefined) => { try { return ls?.getItem(Q3D_KEY) == null; } catch { return true; } };
-export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= 3 ? Math.floor(v) : 0; };
+export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= FAST_Q ? Math.floor(v) : 0; };
 
 /** 프레임 제한: 지난 그림 뒤 충분히 지났나(브라우저 프레임 간격 오차 2ms 허용) */
 export const frameDue = (now: number, lastDraw: number, cap: number) => !cap || now - lastDraw >= 1000 / cap - 2;

@@ -55,3 +55,14 @@ test('190 원 안만 솎기: 나무가 주인공을 가려도 옛 방식과 같�
   if (await page.evaluate(() => !!(window as any).__game.scene.r)) { const r = await page.evaluate(async () => { const { S, scene: s } = (window as any).__game, P = S.P; P.auto = false; P.x = 30; P.y = 30; s.zoom = 2; await new Promise(q => setTimeout(q, 9000)); s.app.ticker.ready = () => false; const gl = s.r.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, shot = (on: boolean) => { s.hole(on); s.r.render(s.sc, s.cam); const a = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; }, A = shot(false), B = shot(true), C = shot(false); const d = (x: Uint8Array, y: Uint8Array) => { let n = 0; for (let i = 0; i < x.length; i += 4) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) > 30) n++; return n / (W * H); }; return { ab: d(A, B), ac: d(A, C), q: s.q }; }); assert.equal(r.q, 3); assert.ok(r.ac < .001, `같은 방식 ${r.ac}`); assert.ok(r.ab < .01, `옛 방식과 다른 점 ${r.ab}`); }
   await page.close();
 });
+test('192 가장 빠르게: 설정에서 고르면 3D 해상도만 절반, 다시 켜도 그대로, 한 번 더 누르면 자동', async () => {
+  const { page } = await open(b, saveOf({ cls: 'knight', lv: 3 } as any), false, '?3d'); await page.evaluate(() => localStorage.setItem('ac3d.q', '3')); const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 90000 }); await page.reload(); await ready();
+  if (await page.evaluate(() => !!(window as any).__game.scene.r)) {
+    const at = () => page.evaluate(() => { const s = (window as any).__game.scene; return { q: s.q, w: s.r.domElement.width, css: s.r.domElement.clientWidth, ls: localStorage.getItem('ac3d.q'), hud: devicePixelRatio, t: document.querySelector('[data-a="oq3d"]')?.textContent }; });
+    const a = await at(); await page.evaluate(() => (document.querySelector('[data-a="p"][data-v="sound"]') as HTMLElement).click()); await page.waitForSelector('[data-a="oq3d"]'); const hit = () => page.evaluate(() => (document.querySelector('[data-a="oq3d"]') as HTMLElement).click());
+    await hit(); await page.waitForTimeout(600); const f = await at(); assert.equal(a.q, 3); assert.equal(f.q, 4); assert.equal(f.ls, '4'); assert.equal(f.t, '가장 빠르게'); assert.ok(Math.abs(f.w * 2 - a.w) <= 2, `${a.w} → ${f.w}`); assert.equal(f.css, a.css, '보이는 크기는 그대로');
+    await page.reload(); await ready(); const g = await at(); assert.equal(g.q, 4); assert.equal(g.w, f.w);
+    await page.evaluate(() => (document.querySelector('[data-a="p"][data-v="sound"]') as HTMLElement).click()); await page.waitForSelector('[data-a="oq3d"]'); await hit(); await page.waitForTimeout(600); assert.equal((await at()).ls, null, '자동으로');
+  }
+  await page.close();
+});

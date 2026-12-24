@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { slimIndex, slimReady, slimTarget, Slim3D } from '../../src/render3d/slim3d.ts';
 import { LOW, pick, setLight } from '../../src/render3d/lowdraw.ts';
-import { lightRatio, LIGHT_PX, weakGpu, qualityOf, weakOnce, Q3D_NAMES, readQ } from '../../src/render3d/parity3d.ts';
+import { lightRatio, LIGHT_PX, weakGpu, qualityOf, weakOnce, Q3D_NAMES, readQ, fastRatio, FAST_Q } from '../../src/render3d/parity3d.ts';
 const ball = () => { const g = new THREE.SphereGeometry(1, 64, 48); return g; };
 test('가볍게: 삼각형은 줄고 크기는 그대로, 작은 모형은 안 건드림', async () => {
   await slimReady; const g = ball(), n = g.index!.count / 3, ix = slimIndex(g, slimTarget(n))!; assert.ok(ix.length / 3 < n * .45, `${ix.length / 3} / ${n}`); assert.equal(slimTarget(200), 200); assert.ok(slimTarget(30, 'tuft') < 15);
@@ -24,4 +24,8 @@ test('190 약한 기기에 예전 화질이 골라져 있으면 한 번만 자�
   const ls = (o: Record<string, string>) => ({ o, getItem: (k: string) => o[k] ?? null, setItem: (k: string, v: string) => { o[k] = v; }, removeItem: (k: string) => { delete o[k]; } }), W = 'ANGLE (ARM, Mali-G52 MC2)';
   const a = ls({ 'ac3d.q': '1' }); assert.equal(weakOnce(a, W), true); assert.equal(a.getItem('ac3d.q'), null); a.setItem('ac3d.q', '1'); assert.equal(weakOnce(a, W), false); assert.equal(a.getItem('ac3d.q'), '1');
   const c = ls({ 'ac3d.q': '1' }); assert.equal(weakOnce(c, 'Adreno (TM) 740'), false); assert.equal(c.getItem('ac3d.q'), '1');
+});
+test('가장 빠르게: 가볍게와 같고 해상도만 절반, 약한 기기에서 골라 둔 것을 되돌리지 않음', () => {
+  assert.equal(Q3D_NAMES[FAST_Q], '가장 빠르게'); assert.equal(fastRatio(3), 1); assert.equal(fastRatio(FAST_Q), .5); assert.deepEqual(qualityOf(FAST_Q, 2), qualityOf(3, 2)); assert.equal(readQ({ getItem: () => '4' }), 4); assert.equal(readQ({ getItem: () => '5' }), 0);
+  const m = new Map([['ac3d.q', '4']]); assert.equal(weakOnce({ getItem: k => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: k => void m.delete(k) }, 'Adreno (TM) 610'), false); assert.equal(m.get('ac3d.q'), '4');
 });
