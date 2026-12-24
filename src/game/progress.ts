@@ -44,6 +44,24 @@ function claimQuest() {
   save(); hooks.dirty();
   if (questDone()) later(.9, claimQuest);
 }
+/* 188 수련: 퀘스트 자동 진행 중 보스에게 지면 레벨을 2 올린 뒤 다시 도전(같은 보스에게 끝없이 다시 가서 쓰러지던 문제) */
+export const train = { i: -1, lv: 0 };
+export function fell() {
+  const q = quest(); if (!q || q.k !== 'kill' || !MD[q.t!].boss || !trainKey()) return;
+  if (train.i === P.q.i && P.lv < train.lv) return;   // 수련하다 쓰러진 것은 세지 않음
+  train.i = P.q.i; train.lv = P.lv + 2; hooks.msg(`${MD[q.t!].n}은(는) 아직 버겁다. 퀘스트 자동 진행은 Lv ${train.lv}까지 사냥한 뒤 다시 도전한다.`, '#ffd27a');
+}
+/** 다음 지역 포털이나 보스에 레벨이 모자랄 때: 그 레벨까지 수련 */
+export function short(lv: number) {
+  if (lv <= P.lv || !trainKey() || (train.i === P.q.i && train.lv >= lv)) return;
+  train.i = P.q.i; train.lv = lv; hooks.msg(`「${quest()?.n}」은(는) Lv ${lv}부터 갈 수 있다. 그때까지 사냥하며 레벨을 올린다.`, '#ffd27a');
+}
+/** 수련 상대: 지나온 퀘스트의 몬스터 중 내 레벨 이하에서 가장 센 것 */
+function trainKey(): string | null {
+  let best: string | null = null;
+  for (const q of QUESTS.slice(0, P.q.i)) if (q.k === 'kill' && !MD[q.t!].boss && MD[q.t!].lv <= P.lv && (!best || MD[q.t!].lv >= MD[best].lv)) best = q.t!;
+  return best;
+}
 // 자동 사냥에 넘기는 목표
 export function plan(): Plan | null {
   const q = quest();
@@ -52,7 +70,11 @@ export function plan(): Plan | null {
     const bk = bossNext(); return bk ? { k: 'kill', key: bk } : null;
   }
   if (q.k === 'talk') return { k: 'talk' };
-  if (q.k === 'kill') return { k: 'kill', key: q.t! };
+  if (q.k === 'kill') {
+    if (train.i === P.q.i && P.lv < train.lv) { const key = trainKey(); if (key) return { k: 'kill', key }; }
+    return { k: 'kill', key: q.t! };
+  }
+  if (P.lv >= 20) { const key = trainKey(); if (key) return { k: 'kill', key }; }   // 188 뒤쪽 장의 「레벨 달성」: 늘 Lv 17 임프에게 가던 문제
   return { k: 'zone', z: P.lv < 5 ? 1 : P.lv < 10 ? 2 : P.lv < 16 ? 3 : 4 };
 }
 
@@ -193,7 +215,7 @@ function bountyKill(k: string) {
 /* ---------- 연결 ---------- */
 export function initProgress() {
   dailyReset(); bountyReset();
-  hooks.plan = plan;
+  hooks.plan = plan; hooks.fell = fell; hooks.short = short;
   hooks.event = (k, key) => {
     const q = quest();
     if (q && ((k === 'kill' && q.k === 'kill' && q.t === key) || (k === 'talk' && q.k === 'talk'))) P.q.c = Math.min(q.c, P.q.c + 1);

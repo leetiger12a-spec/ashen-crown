@@ -152,7 +152,7 @@ export const hazards: { x: number; y: number; r: number; t: number; a: number; c
 export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
-  event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string, _at?: { x: number; y: number }) => { }, plan: (): Plan | null => null,
+  event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string, _at?: { x: number; y: number }) => { }, plan: (): Plan | null => null, fell: () => { }, short: (_lv: number) => { },
 };
 export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | null, holdT: 0 };
 let uid = 1;
@@ -630,7 +630,7 @@ export function clickNpc() { P.tgt = null; P.npc = true; setPath(NPC.x + .8, NPC
 export function clickGround(x: number, y: number) { bossTgt = null; P.tgt = null; P.npc = false; P.queued = ''; setPath(x, y); }
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
-const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
+const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 60.5, y: 14.5 }, 4: { x: 66.5, y: 72.5 } };
 for (const f of DEPTHS) ZONE_POINT[f.zone] = f.start;
 const skipLoot = new Set<number>(), lootT = { uid: 0, t: 0 };
 // 자동 사냥: 발밑에 보스 장판 경고가 깔리면 원 밖으로 빠져나감
@@ -687,7 +687,12 @@ function autoHunt(dt: number) {
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
   const plan = P.qAuto ? hooks.plan() : P.hz && !inDepth() && !inTomb() ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
-  if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { if (!P.path.length) { const zp = ZONE_POINT[plan.z]; setPath(zp.x, zp.y); } return; }
+  if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { 
+    // 188 가는 길에 따라붙은 적과는 싸우고, 구역 지점에 닿았는데 아직 그 구역이 아니면 그 구역 사냥감 쪽으로 (제자리에 서서 맞기만 하던 문제)
+    const c = nearestMon(2.6, m => m.st === 'chase' && huntable(m)); if (c) { P.path = []; clickMon(c); return; }
+    if (!P.path.length) { const zp = ZONE_POINT[plan.z]; if (!zp || dist(P, zp) < 1.5 || !setPath(zp.x, zp.y)) seekHunt(plan.z); }
+    return;
+  }
   const want = plan?.k === 'kill' ? plan.key : null;
   // 퀘스트 대상이 멀리 있으면 그쪽으로 이동
   const wantF = (m: Mon) => m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock);
@@ -696,9 +701,11 @@ function autoHunt(dt: number) {
       const far = reachMon(monsIn(200, wantF));   // 길이 이어진 것 중 가장 가까운 것(닿을 수 없는 대상 옆에서 멈춰 있던 문제)
       if (far) setPath(far.x, far.y);
       else {   // 다른 층에 있으면 그 층 쪽으로 가는 포털로 (층 순서: 지상 0 → 지하 1 → 2장 2 → 3장 3, 전장 제외)
-        const tw = mons.find(m => m.key === want), w = routeOf(P.y), goal = tw ? routeOf(tw.y) : w, step = w < 0 ? 0 : Math.sign(goal - w);
+        const tw = mons.find(m => m.key === want && !m.inst && !m.tmp && routeOf(m.y) >= 0), w = routeOf(P.y), goal = tw ? routeOf(tw.y) : w, step = w < 0 ? 0 : Math.sign(goal - w);
         const po = portals.find(q => routeOf(q.y) === w && routeOf(q.to.y) === w + step);
+        if (P.qAuto && tw && Math.abs(goal - w) > 1 && questWarp(zoneOf(tw.sx, tw.sy))) return;
         if (po && step && po.lv <= P.lv) setPath(po.x, po.y);
+        else if (P.qAuto) hooks.short(step && po ? po.lv : tw?.d.boss ? tw.d.lv - 4 : 0);   // 188 레벨이 모자라 갈 수 없으면 서 있지 말고 수련
       }
     }
     return;
@@ -751,6 +758,11 @@ function hzSpot(z: number): { x: number; y: number } | null {
   }
   return best ?? (T[0] ? { x: T[0].sx, y: T[0].sy } : null);
 }
+/** 188 퀘스트 자동: 두 지역 넘게 떨어진 곳이 가 본 곳이면 같은 값을 내고 바로(뒤쪽 장은 걷기만 7분) */
+function questWarp(z: number): boolean {
+  const c = hzCost(z); if (!c || P.gold < c * 3 || !hzKnown(z)) return false; const at = hzSpot(z); if (!at) return false;
+  P.gold -= c; fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = at.x; P.y = at.y; P.path = []; bossTgt = null; portalCd = 1.5; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg(`퀘스트 사냥터로 바로 이동했다 (−${c.toLocaleString()} 골드)`, '#4fd1a5'); return true;
+}
 export function hzGo(z: number): boolean {
   const c = hzCost(z), at = !P.dead && !AR.mode && c && hzKnown(z) ? hzSpot(z) : null; if (!at) { if (AR.mode) hooks.msg('지금 하는 도전을 마친 뒤에 이동할 수 있다.', '#ff8a7a'); return false; }
   if (P.gold < c) { hooks.msg(`골드가 모자란다 (${c.toLocaleString()} 필요)`, '#ff8a7a'); return false; }
@@ -761,7 +773,10 @@ export function setHunt(z: number) {
   P.hz = z; if (z) { P.qAuto = false; if (!P.auto) toggleAuto(); hooks.msg(`사냥터를 정했다: 그곳으로 가서 자동 사냥한다.`, '#4fd1a5'); } hooks.dirty(); save();
 }
 export function toggleAuto() { P.auto = !P.auto; if (P.auto && zoneOf(P.x, P.y) > 0) anchor = { x: P.x, y: P.y }; if (!P.auto) P.qAuto = false; P.autoT = 0; hooks.msg(P.auto ? '자동 사냥 시작 — 스킬과 물약을 알아서 사용한다.' : '자동 사냥 종료', P.auto ? '#4fd1a5' : '#a99fae'); hooks.dirty(); }
-export function startQuestAuto() { P.auto = true; P.qAuto = true; P.autoT = 0; P.tgt = null; P.path = []; hooks.msg('퀘스트 자동 진행 시작', '#ffd27a'); hooks.dirty(); }
+export function startQuestAuto() {
+  if (AR.mode) { hooks.msg('지금 하는 도전을 마친 뒤에 할 수 있다.', '#ff8a7a'); return; }
+  if ((inDepth() || inTomb()) && !P.dead) { toTown(); portalCd = 1.5; }   // 188 던전·묘지에는 퀘스트로 가는 길이 없어 서 있던 문제: 먼저 마을로
+  P.auto = true; P.qAuto = true; P.autoT = 0; P.tgt = null; P.path = []; hooks.msg('퀘스트 자동 진행 시작', '#ffd27a'); hooks.dirty(); }
 
 let regen = 0, portalCd = 0, stepD = 0;
 function usePortal(po: Portal) {
@@ -774,7 +789,7 @@ function usePortal(po: Portal) {
 function upPlayer(dt: number) {
   const sp = spd(); if ((P.bufs.ral || 0) > 0 && !P.dead) { P.hp = Math.min(maxHp(), P.hp + maxHp() * .04 * dt); for (const u of band) if (!u.down) u.hp = Math.min(u.mhp, u.hp + u.mhp * .04 * dt); }
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
-  if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; const rise = depthRise(); if (rise) { P.x = rise.x; P.y = rise.y; P.path = []; P.tgt = null; } else toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
+  if (P.dead) { if (P.auto) { if (P.qAuto) hooks.fell(); P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; const rise = depthRise(); if (rise) { P.x = rise.x; P.y = rise.y; P.path = []; P.tgt = null; } else toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) delete P.bufs[k]; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
   const mvK = sp.mv * armMv(), SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
@@ -824,7 +839,7 @@ function upPlayer(dt: number) {
   for (let i = loots.length - 1; i >= 0; i--) if (dist(P, loots[i]) < .6) pickLoot(i);
   portalCd -= dt;
   const fighting = P.auto && P.tgt && !P.tgt.dead && P.cT > 0;   // 자동 사냥 전투 중에는 포털을 타지 않음(물러나다 보스 옆 포털로 빨려 가던 문제, 22)
-  if (!fighting) for (const po of portals) if (portalCd <= 0 && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
+  if (!fighting) for (const po of portals) if (portalCd <= 0 && !(P.qAuto && routeOf(po.to.y) < 0) && Math.hypot(P.x - po.x, P.y - po.y) < .55) usePortal(po);
   const z = zoneOf(P.x, P.y); if (z !== P.zone) { P.zone = z; if (!P.zs.includes(z)) P.zs.push(z); hooks.zone(z); }
   regen += dt;
   if (regen >= 1) {
