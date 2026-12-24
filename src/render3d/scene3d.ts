@@ -57,6 +57,7 @@ import { jellyGeo } from './jelly3d';
 import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
+import { DrawGate } from './drawgate';
 import { fleshFrom, fleshReady } from './flesh3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
@@ -101,7 +102,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 132;
+const V3D = 134;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -132,11 +133,13 @@ interface Unit {
 
 /** requestAnimationFrame 로 도는 간단한 ticker(Pixi ticker 대신). main.ts·bench.ts 가 add 만 씀 */
 class Ticker {
-  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {}; onFrame = (_ms: number) => {};
+  fns: ((t: { deltaMS: number }) => void)[] = []; last = 0; draw = () => {}; fps = 0; private n = 0; private acc = 0; onFps = (_f: number) => {}; onFrame = (_ms: number) => {}; private drawn = 0; /** 새 그림을 주문해도 되는지 */ ready = () => true;
   cap = 0;   // 0 = 제한 없음, 30 = 절약 화질(약한 폰)
   add(fn: (t: { deltaMS: number }) => void) { this.fns.push(fn); }
   start() {
-    const loop = (now: number) => { if (this.last && !frameDue(now, this.last, this.cap)) { requestAnimationFrame(loop); return; } const d = this.last ? now - this.last : 16; this.last = now; this.onFrame(d); this.n++; this.acc += d; if (this.acc >= 500) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } for (const f of this.fns) f({ deltaMS: d }); this.draw(); requestAnimationFrame(loop); };
+    const loop = (now: number) => { if (this.last && !frameDue(now, this.last, this.cap)) { requestAnimationFrame(loop); return; } const d = this.last ? now - this.last : 16; this.last = now; this.acc += d; for (const f of this.fns) f({ deltaMS: d });
+      if (this.ready()) { this.onFrame(this.drawn ? now - this.drawn : 16); this.drawn = now; this.n++; this.draw(); }   // 그래픽 장치가 밀렸으면 이번 그림은 건너뜀(놀이 계산은 계속)
+      if (this.acc >= 500 && this.n) { this.fps = Math.round(this.n * 1000 / this.acc); this.n = 0; this.acc = 0; this.onFps(this.fps); } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 }
@@ -216,7 +219,7 @@ export class Scene3D {
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
-    this.app.ticker.draw = () => this.r.render(this.sc, this.cam);
+    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { this.r.render(this.sc, this.cam); gate.mark(); };
     this.app.ticker.start();
     progress(1, '준비 완료');
   }
