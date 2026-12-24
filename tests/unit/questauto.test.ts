@@ -8,7 +8,8 @@ test('188 「잿불의 길」 퀘스트 자동: 무너진 성채(3구역)까지 
   assert.ok(in3 > 20 * 60, `3구역 ${in3}`); assert.ok(P.kills - k0 >= 5, `처치 ${P.kills - k0}`);
 });
 test('188 수련: 퀘스트 보스에게 지면 레벨 2를 올릴 때까지 지나온 사냥감을 잡고, 다 올리면 보스로. 수련 중 쓰러져도 목표는 그대로', () => {
-  P.q.i = QUESTS.findIndex((q: any) => q.t === 'lich'); P.q.c = 0; P.lv = 26; assert.equal(G.plan().key, 'lich'); P.auto = P.qAuto = true; P.dead = 3; S.update(.05); assert.equal(P.qAuto, false);
+  P.q.i = QUESTS.findIndex((q: any) => q.t === 'lich'); P.q.c = 0; P.lv = 26; assert.equal(G.plan().key, 'lich'); P.auto = P.qAuto = true; P.dead = 3; for (let i = 0; i < 10; i++) S.update(.05);   // 앞 시험의 타격 멈춤이 남아 있을 수 있어 몇 번
+  assert.equal(P.qAuto, false);
   const k = G.plan().key; assert.ok(!MD[k].boss && MD[k].lv <= 26 && MD[k].lv >= 20, k); P.lv = 27; G.fell(); assert.equal(G.train.lv, 28); P.lv = 28; assert.equal(G.plan().key, 'lich'); P.q.i++; assert.notEqual(G.plan()?.key, 'lich'); P.dead = 0;
 });
 const run = (n: number, lv: number) => { const k0 = P.kills; let x = P.x, y = P.y, still = 0, mx = 0; for (let i = 0; i < 20 * n; i++) { P.hp = S.maxHp(); P.lv = lv; P.xp = 0; S.update(.05); if (Math.hypot(P.x - x, P.y - y) > .3 || (P.tgt && P.tgt.hp < P.tgt.mhp)) { x = P.x; y = P.y; still = 0; } else mx = Math.max(mx, still += .05); } return { mx, kills: P.kills - k0, z: M.zoneOf(P.x, P.y) }; };

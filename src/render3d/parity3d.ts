@@ -17,16 +17,24 @@ export function envOf(zone: number, night: number): EnvP[] {
 /** 화질 단계: 0 높음(지금 그대로), 1 보통, 2 절약(약한 폰: 30 FPS·그림자 끔). 기기마다 따로(저장본과 무관) */
 export const Q3D_KEY = 'ac3d.q';
 export const PERF_KEY = 'ac3d.perf';   // 79 게임 안 성능 표시 켜기·끄기
-export const Q3D_NAMES = ['높음', '보통', '절약'] as const;
+export const Q3D_NAMES = ['높음', '보통', '절약', '가볍게'] as const;
 export interface QSet { ratio: number; shadow: boolean; fpsCap: number; fx: number }
+/** 가볍게(189): 그림의 점 수를 정해 두고 해상도를 맞춤 */
+export const LIGHT_PX = 520000;
+export const lightRatio = (w: number, h: number) => Math.min(1, Math.max(.45, Math.sqrt(LIGHT_PX / Math.max(1, w * h))));
+/** 약한 그래픽 장치(태블릿·보급형 폰)는 처음부터 가볍게 */
+export const weakGpu = (n: string) => /Adreno[^0-9]*(3|4|5)\d\d\b|Adreno[^0-9]*6[01]\d\b|Mali-T|Mali-G(31|51|52|57|68)\b|PowerVR|VideoCore/i.test(n);
+/** 자동 화질이 지난번에 내려간 단계(다음에 들어올 때 거기서 시작) */
+export const AUTO_KEY = 'ac3d.auto';
 export function qualityOf(q: number, dpr: number): QSet {
+  if (q >= 3) return { ratio: .8, shadow: false, fpsCap: 30, fx: .3 };
   if (q >= 2) return { ratio: 1, shadow: false, fpsCap: 30, fx: .5 };
   if (q === 1) return { ratio: Math.min(1.5, dpr), shadow: true, fpsCap: 0, fx: .75 };
   return { ratio: Math.min(2, dpr), shadow: true, fpsCap: 0, fx: 1 };
 }
 /** 설정에서 화질을 고른 적이 없으면 자동 */
 export const isAutoQ = (ls: { getItem(k: string): string | null } | undefined) => { try { return ls?.getItem(Q3D_KEY) == null; } catch { return true; } };
-export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= 2 ? Math.floor(v) : 0; };
+export const readQ = (ls: { getItem(k: string): string | null } | undefined) => { const v = Number(ls?.getItem(Q3D_KEY) ?? 0); return v >= 0 && v <= 3 ? Math.floor(v) : 0; };
 
 /** 프레임 제한: 지난 그림 뒤 충분히 지났나(브라우저 프레임 간격 오차 2ms 허용) */
 export const frameDue = (now: number, lastDraw: number, cap: number) => !cap || now - lastDraw >= 1000 / cap - 2;

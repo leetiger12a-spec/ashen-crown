@@ -1049,8 +1049,12 @@ export function restoreBackup(): boolean {
 }
 let saveLock = false;
 export const lockSave = () => { saveLock = true; };
+/* 189 두 창에서 함께 열면 늦게 연 쪽만 저장(앱과 브라우저가 서로의 저장을 덮던 문제) */
+const LIVE_KEY = 'ashen-crown-live', liveId = Math.random().toString(36).slice(2);
+export const claimLive = () => { try { localStorage.setItem(LIVE_KEY, liveId); } catch { /* 무시 */ } };
+export const isLive = () => { try { return (localStorage.getItem(LIVE_KEY) ?? liveId) === liveId; } catch { return true; } };
 export function save() {
-  if (saveLock) return;
+  if (saveLock || !isLive()) return;
   P.ts = Date.now();
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
   if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작

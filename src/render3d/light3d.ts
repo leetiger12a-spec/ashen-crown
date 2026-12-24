@@ -23,6 +23,8 @@ export class Light3D {
     for (let i = 0; i < LIGHTS; i++) { const l = new THREE.PointLight(0xffa848, 0, 8, 1.3); this.pool.push(l); sc.add(l); }
   }
 
+  /** 가볍게(189): 불빛 넷 → 하나(셰이더를 다시 만드므로 화질을 바꿀 때만) */
+  setLow(l: boolean) { this.pool.forEach((p, i) => { p.visible = !l || i === 0; }); }
   /** 밤 정도·지역에 맞춰 해·하늘·안개·불빛을 바꿈. 반환: 지금 쓰는 불빛 목록(불꽃 알갱이용) */
   update(dt: number, time: number, zone: number, px: number, py: number) {
     const { c, night } = dayPhase(time), dk = STYLE.dark[zone], k = Math.min(1, dt * 1.5);

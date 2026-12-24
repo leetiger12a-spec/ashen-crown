@@ -39,3 +39,9 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+test('189 그래픽 장치가 끊기면 저장하고 가벼운 화질로 스스로 다시 엶', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 3, gold: 100 }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return;
+  await page.evaluate(() => { (window as any).old = 1; const g = (window as any).__game; g.S.P.gold = 4321; g.scene.r.getContext().getExtension('WEBGL_lose_context').loseContext(); });
+  await page.waitForFunction(() => !(window as any).old && (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
+  const r = await page.evaluate(() => { const g = (window as any).__game; return { q: g.scene.q, gold: g.S.P.gold, lost: g.scene.r.getContext().isContextLost(), slim: g.scene.slim.on }; }); assert.equal(r.q, 3); assert.ok(r.gold >= 4321); assert.equal(r.lost, false); assert.equal(r.slim, true); assert.deepEqual(errs, []);
+});
