@@ -5,17 +5,18 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { portrait } from './render/chars';
 import { iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import * as AR from './game/arena';
+import * as DP from './game/depths';
 import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
@@ -323,6 +324,15 @@ function renderPanel() {
     }
     if (t === 'chal') {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
+      { const D = P.depth, sh = P.inv.sshard || 0, dn = DP.DP.f; h += `<div class="mcol"><div>
+      <h3>지하던전 「가라앉은 왕들의 길」 · 최고 지하 ${D.best}층</h3>
+      <p>시간 제한 없이 걸어 내려가는 무덤. 층마다 <b>열쇠지기</b>를 쓰러뜨려 문을 열고, 횃대에 불을 붙이면 쓰러져도 거기서 일어난다. 가시·독 안개·금 간 바닥과 숨은 방을 조심히 살필 것.</p>
+      <ul>${DP.DEPTHS.map((f, i) => `<li><div><b>지하 ${f.n}층 ${f.name} · 적 Lv ${DP.depthLv(i)}</b><small>${D.best < f.n ? '아직 내려가지 못했다' : `문 ${D.open >> i & 1 ? '열림' : '잠김'} · 횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length} · 숨은 상자 ${D.box >> i & 1 ? '찾음' : '?'}`}</small></div></li>`).join('')}
+      <li><div><b>${P.lv < DEPTH.lv ? `Lv ${DEPTH.lv}부터` : D.at >= 0 ? `지하 ${Math.floor(D.at / 10) + 1}층 횃대에서 이어 가기` : '1층 입구부터'}</b><small>강 남쪽 돌바닥의 지하 계단으로 걸어 들어갈 수도 있다</small></div>
+      <button data-a="depth" class="${P.lv >= DEPTH.lv && !busy && dn < 0 ? 'hl' : ''}" ${P.lv < DEPTH.lv || busy || dn >= 0 ? 'disabled' : ''}>${dn >= 0 ? '탐험 중' : '입장'}</button></li></ul></div><div>
+      <h3>유물 바꾸기 · 영혼석 조각 ${sh}개</h3>
+      <p>층마다 몬스터가 흘리는 유물을 모아 바꾼다. 영혼석 조각은 다음 판에 열리는 영혼석의 재료다.</p>
+      <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ${s.n}개</b><small>${s.c.map(([id, n]) => `${IT[id].n} ${P.inv[id] || 0}/${n}`).join(' · ')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
       <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
@@ -508,9 +518,11 @@ function act(a: string, v?: string) {
   else if (a === 'dusk') { if (AR.enterDusk()) { closePanel(); return; } }
   else if (a === 'beacon') { if (AR.enterBeacon(true)) { closePanel(); return; } }
   else if (a === 'rbuy') AR.raidBuy(+(v || 0));
+  else if (a === 'depth') { if (DP.enterDepth()) { closePanel(); return; } }
+  else if (a === 'dswap') DP.relicSwap(+(v || 0));
   else if (a === 'twf') { if (AR.enterTower(+(v || 0))) { closePanel(); return; } }
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
-  else if (a === 'leave') { AR.leave(); return; }
+  else if (a === 'leave') { if (AR.AR.mode) AR.leave(); else { S.toTown(); msg('무덤을 벗어나 마을로 돌아왔다. 불붙인 횃대에서 다시 이어 갈 수 있다.', '#c8a8ff'); } return; }
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
   else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
@@ -646,9 +658,10 @@ function hud() {
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
   if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
-  const ab = $('arBar'), am = AR.AR.mode; ab.classList.toggle('on', !!am);
+  const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
+  if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
-  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone === 48 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
+  const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
@@ -660,8 +673,8 @@ function mmBase(y0: number, y1: number) {
   for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const col = MC[map[y * W + x]]; if (!col) continue; g.fillStyle = col; g.beginPath(); const cx = 160 + (x - (y - y0)) * 2, cy = 5 + off + (x + y - y0); g.moveTo(cx, cy); g.lineTo(cx + 2, cy + 1); g.lineTo(cx, cy + 2); g.lineTo(cx - 2, cy + 1); g.fill(); }
   return c;
 }
-const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, G23), mmBase(G23, H)];
-const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
+const bases = [mmBase(0, GH), mmBase(GH, G2), mmBase(G2, G3), mmBase(G3, G4), mmBase(G4, G5), mmBase(G5, G6), mmBase(G6, G7), mmBase(G7, G8), mmBase(G8, G9), mmBase(G9, G10), mmBase(G10, G11), mmBase(G11, G12), mmBase(G12, G13), mmBase(G13, G14), mmBase(G14, G15), mmBase(G15, G16), mmBase(G16, G17), mmBase(G17, G18), mmBase(G18, G19), mmBase(G19, G20), mmBase(G20, G21), mmBase(G21, G22), mmBase(G22, G23), mmBase(G23, G24), ...DP.DEPTHS.map(f => mmBase(f.y0, f.y0 + 60))];
+const Y0 = [0, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G24 + 60, G24 + 120], OFF = [0, 20, 10, 40, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10];   // 층별 미니맵 시작 행·세로 여백
 // 미니맵을 누르면 그 지점으로 걸어감 (pt의 역변환)
 mm.addEventListener('pointerdown', e => {
   e.stopPropagation(); const r = grect(mm), q = gp(e.clientX, e.clientY), w = worldOf(P.y), y0 = Y0[w], off = OFF[w];
@@ -680,6 +693,8 @@ function drawMini() {
   const q = G.quest(), qk = q?.k === 'kill' ? q.t : '';
   for (const m of S.mons) { if (m.dead || worldOf(m.y) !== w) continue; const [x, y] = pt(m.x, m.y); mg.fillStyle = m.d.boss ? '#ff3b2f' : m.key === qk ? '#ffd27a' : '#ff7070cc'; const r = m.d.boss ? 7 : m.key === qk ? 3.5 : 2.5; mg.fillRect(x - r / 2, y - r / 2, r, r); }
   for (const po of portals) if (worldOf(po.y) === w) { const [x, y] = pt(po.x, po.y); mg.fillStyle = '#c8a0ff'; mg.beginPath(); mg.arc(x, y, 4, 0, 7); mg.fill(); }
+  if (DP.DP.f >= 0) { const f = DP.DEPTHS[DP.DP.f], i = DP.DP.f, dot = (p: { x: number; y: number }, c: string, r: number) => { const [x, y] = pt(p.x, p.y); mg.fillStyle = c; mg.fillRect(x - r / 2, y - r / 2, r, r); };   // 지하던전: 횃대·잠긴 문·열린 숨은 방
+    f.braz.forEach((b, j) => dot(b, DP.isLit(i, j) ? '#ffa040' : '#6a5a50', 6)); if (!(P.depth.open >> i & 1)) for (const p of f.gate) dot({ x: p.x + .5, y: p.y + .5 }, '#ff5038', 4); if (P.depth.sec >> i & 1 && !(P.depth.box >> i & 1)) dot(f.chest, '#ffe070', 6); }
   if (!w) { const [nx, ny] = pt(S.NPC.x, S.NPC.y); mg.fillStyle = '#e8c15a'; mg.fillRect(nx - 2.5, ny - 2.5, 5, 5); }
   const [px, py] = pt(P.x, P.y); mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(px, py, 4, 0, 7); mg.fill(); mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.stroke();
 }
@@ -787,5 +802,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, DL, SH, show, hud, scene, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

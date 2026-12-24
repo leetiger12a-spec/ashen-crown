@@ -1,6 +1,7 @@
 // 던전 홀 꾸미기(3D v121): 벽등·깃발·세간 자리, 재질, 홀마다 다른 바닥 무늬. 모양은 hallgeo3d, 색·무늬 표는 halls.
 import * as THREE from 'three';
 import { map, W, H, Tl, GH, hash, zoneAt, portals } from '../world/map.ts';
+import { hole, DEPTHS } from '../world/depths.ts';
 import { bandOf, rowMarks } from './bands.ts';
 import { HALL } from './halls.ts';
 import { hallGeos } from './hallgeo3d.ts';
@@ -12,16 +13,18 @@ const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < W && y < H ? map[y
 /** 홀 안에 홀로 선 벽 칸 → 돌기둥으로 그림 */
 export const isPillar = (x: number, y: number) => at(x, y) === Tl.DW && !!HALL[zoneAt(x, y)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at(x + dx, y + dy) === Tl.DF);
 export interface HallItem { kind: string; x: number; y: number; ry: number; zone: number }
+/** 지하던전 구조물이 차지한 칸: 벽등·세간을 두지 않음 */
+const depthTaken = () => { const s = new Set<number>(), put = (p: { x: number; y: number }, r = 0) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) s.add((Math.floor(p.y) + j) * W + Math.floor(p.x) + i); }; for (const f of DEPTHS) { for (const p of [...f.well, ...f.gate, ...f.secret]) put(p, 1); put(f.chest, 1); for (const p of [...f.braz, ...f.spikes, ...f.vents, ...f.pits]) put(p); for (const p of f.props) put(p, p.k === 'bars' ? 0 : 1); } return s; };
 /** 세간 자리: 카메라가 보는 남쪽·동쪽 벽면에만. 벽등은 6칸마다, 그 사이에 깃발과 세간 */
 export function hallItems(): HallItem[] {
-  const o: HallItem[] = [];
+  const o: HallItem[] = [], taken = depthTaken();
   for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) {
     const t = at(x, y), h = HALL[zoneAt(x, y)]; if (!h || t !== Tl.DF && t !== Tl.DW) continue;
     if (t === Tl.DW) { if (isPillar(x, y) && hash(x, y, 151) < .6) { const e = hash(x, y, 152) < .4; o.push({ kind: h.lamp, x: x + .5 + (e ? .29 : 0), y: y + .5 + (e ? 0 : .29), ry: e ? Math.PI / 2 : 0, zone: zoneAt(x, y) }); } continue; }
     for (const [dx, dy, ry, u] of [[0, -1, 0, x], [-1, 0, Math.PI / 2, y]] as const) {
-      if (at(x + dx, y + dy) !== Tl.DW || isPillar(x + dx, y + dy)) continue; const wide = (n: number) => { for (let k = -n; k <= n; k++) { const q = dx ? [x, y + k] : [x + k, y]; if (at(q[0], q[1]) !== Tl.DF || at(q[0] + dx, q[1] + dy) !== Tl.DW) return false; } return true; };
+      if (at(x + dx, y + dy) !== Tl.DW || isPillar(x + dx, y + dy) || taken.has(y * W + x)) continue; const wide = (n: number) => { for (let k = -n; k <= n; k++) { const q = dx ? [x, y + k] : [x + k, y]; if (at(q[0], q[1]) !== Tl.DF || at(q[0] + dx, q[1] + dy) !== Tl.DW) return false; } return true; };
       const near = portals.some(p => Math.hypot(p.x - x - .5, p.y - y - .5) < 2.6), s = u % 6, put = (kind: string) => o.push({ kind, x: x + .5 + dx * .47, y: y + .5 + dy * .47, ry, zone: zoneAt(x, y) });
-      if (s === 3) { put(h.lamp); continue; }
+      if (s === 3) { if (!h.dim || u % 12 === 3 && hash(x, y, 158) < .6) put(h.lamp); continue; }
       if (near) continue;
       if (h.flag && s === 0) { put('flag' + h.flag[1]); continue; }
       if (s !== 1 && s !== 5 || hash(x, y, 153) > .62 || (dx ? at(x, y - 1) : at(x - 1, y)) !== Tl.DF) continue;
@@ -120,7 +123,7 @@ vec3 tileOf(float st, vec2 p) {
 /** 띠마다 바닥(DF)의 가운뎃줄 */
 function middles() { const lo = new Map<number, number>(), hi = new Map<number, number>(); for (let y = GH; y < H; y++) for (let x = 0; x < W; x++) if (at(x, y) === Tl.DF && HALL[zoneAt(x, y)]) { const z = zoneAt(x, y); if (!lo.has(z)) lo.set(z, y); hi.set(z, y + 1); } return (z: number) => (lo.get(z)! + hi.get(z)!) / 2; }
 /** 홀 바닥 칸인지(기둥 밑도 깖) */
-export const isHallFloor = (x: number, y: number) => !!HALL[zoneAt(x, y)] && (at(x, y) === Tl.DF || at(x, y) === Tl.HS || isPillar(x, y));
+export const isHallFloor = (x: number, y: number) => !hole[y * W + x] && !!HALL[zoneAt(x, y)] && (at(x, y) === Tl.DF || at(x, y) === Tl.HS || isPillar(x, y));
 
 export class Hall3D {
   srcs: Src[] = []; near = new Near3D(24);

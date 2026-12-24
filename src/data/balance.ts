@@ -180,3 +180,18 @@ export const FORMS = [
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
+
+/** 175 지하던전 「가라앉은 왕들의 길」. 보상은 같은 레벨 사냥터의 1.3배 이하(8번에서 다시 잼) */
+export const DEPTH = {
+  lv: 20, step: 2, hp: 1.05, xp: 1.1, gold: 1.1, eliteXp: 8, resp: 26, eliteResp: 180,
+  relicP: .08, shardP: .012, elShard: 2, /** 문 열기·상자: 사냥 몇 분어치 + 조각 */ floorMin: 10, floorShard: 3, boxMin: 10, boxShard: 5, hide: 1.3,
+  spike: { T: 3.4, warn: 1.9, up: 2.5, dmg: .09 }, gas: { T: 7, on: 3.4, dmg: .02 }, pit: { wait: .5, back: 9, dmg: .15 },
+  relic: ['rcoin', 'rmedal', 'rcuff'],
+  swap: [{ c: [['rcoin', 12]], id: 'sa', n: 1 }, { c: [['rmedal', 12]], id: 'sw', n: 1 }, { c: [['rcuff', 12]], id: 'haste2', n: 1 }, { c: [['rcoin', 10], ['rmedal', 10], ['rcuff', 10]], id: 'bsw', n: 1 }] as { c: [string, number][]; id: string; n: number }[],
+  /** 층:몸 → 던전에서 부르는 이름·글자색(겉모습은 render3d/depthlook.ts) */
+  look: {
+    '0:ghoul': { n: '무덤 파먹는 구울', c: '#b8a888' }, '0:rat': { n: '납골당 들쥐', c: '#a89888' }, '0:ashwg': { n: '무덤 박쥐', c: '#8a7a88' }, '0:skel': { n: '깨어난 유골', c: '#d8c8a8' },
+    '1:skel': { n: '백골 병졸', c: '#c8b8a0' }, '1:dknight': { n: '병영의 흑철 기사', c: '#a05048' }, '1:wraith': { n: '전사한 병사의 넋', c: '#a8b8d8' }, '1:ashwg': { n: '병영 박쥐', c: '#8a6868' }, '1:rat': { n: '군량 들쥐', c: '#9a8468' },
+    '2:drown': { n: '익사한 간수', c: '#78a8a8' }, '2:leech': { n: '배수로 거머리', c: '#88a070' }, '2:jelly': { n: '고인 물 젤리', c: '#68b0a0' }, '2:priest': { n: '물에 잠긴 고해 사제', c: '#88a8b8' }, '2:wraith': { n: '갇힌 자의 넋', c: '#90d0c8' }, '2:skel': { n: '족쇄 찬 유골', c: '#b8c0a8' },
+  } as Record<string, { n: string; c: string }>,
+};

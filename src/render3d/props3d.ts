@@ -91,10 +91,11 @@ export class Props3D {
     // 집 옆 통·상자(CC0 실사 모델만, 대체물 없음): 집마다 한쪽에 통, 반대쪽에 상자
     slot(sc, 'barrel', houses.map(h => at(h.x + (h.v % 2 ? 2.3 : -.3), h.y + 1.6, h.v)), () => {});
     slot(sc, 'crate', houses.map(h => at(h.x + (h.v % 2 ? -.25 : 2.25), h.y + 1.7, Math.PI / 2 + h.v * .3)), () => {});
-    slot(sc, 'portal', portals.map(p => at(p.x, p.y)), () => {});   // 포털 틀(모델이 오면). 빛 고리·알갱이는 코드로 남음
+    slot(sc, 'portal', portals.filter(p => !p.stair).map(p => at(p.x, p.y)), () => {});   // 포털 틀(모델이 오면). 빛 고리·알갱이는 코드로 남음
     // 포털: 빛나는 고리 + 올라가는 빛
     const up = stairs();
     for (const p of portals) {
+      if (p.stair) continue;   // 지하던전 층 사이는 계단(envmap·depth3d)
       const ok = [0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + Math.PI / 4, x = p.x + Math.cos(a) * PORTAL.stoneR, y = p.y + Math.sin(a) * PORTAL.stoneR; return !up.some(s => Math.hypot(s.x - x, s.y - y) < 1.7) && [-.25, .25].every(d => !solidAt(x + d, y) && !solidAt(x, y + d)); });   // 벽·물·계단에 걸리는 선돌은 세우지 않음
       const m = makePortal(p.lv, this.gates.length + 1, ok, TT); m.position.set(p.x, 0, p.y); m.userData.band = bandOf(p.y); sc.add(m);
       this.gates.push({ x: p.x, y: p.y, c: portalTint(p.lv) }); this.srcs.push({ x: p.x, y: p.y, h: 1, c: portalTint(p.lv), r: 5, a: .45, night: false, flick: 0 });

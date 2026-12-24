@@ -34,7 +34,7 @@ export class Light3D {
     // 달빛: 밤 색을 해·하늘에 그대로 곱하면 숲·들판이 새까맣게 됨 → 하얀 쪽으로 조금 풀어 윤곽은 보이게(v62)
     const lt = this.tmp.copy(this.tint).lerp(WHITE, (ug ? .16 : .3) * n); this.hemi.groundColor.copy(GD).lerp(GN, n);
     this.sun.color.copy(lt); this.sun.intensity = (ug ? .55 : 2.4 * (LAND[zone]?.k ?? 1)) * (1 - n * (ug ? .72 : .5));
-    this.hemi.color.copy(this.skyDay).lerp(this.skyNight, n).multiply(lt); this.hemi.intensity = (ug ? HALL[zone] ? 1.75 : 1.1 : 1.3) * (1 - n * .2);
+    this.hemi.color.copy(this.skyDay).lerp(this.skyNight, n).multiply(lt); this.hemi.intensity = (ug ? HALL[zone] ? 1.75 * (HALL[zone].dim ?? 1) : 1.1 : 1.3) * (1 - n * .2);
     const fog = this.sc.fog as THREE.Fog, bg = this.sc.background as THREE.Color;
     fog.color.copy(this.fogDay).lerp(this.fogNight, ug ? .85 : n).multiply(this.tint); bg.copy(fog.color);
     // 가까운 불빛 4개 고르기(밤에만 켜는 것은 낮엔 뺌) + 밤·지하엔 주인공 등불

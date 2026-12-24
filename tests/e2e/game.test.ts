@@ -2317,3 +2317,21 @@ test('v88 직업 선택 화면: 휴대폰에서 네 직업·설명·시작 단�
   assert.deepEqual(r.out, ['archer', 'mage', 'lord', 'knight', 'mage'].map(k => `${k}:true:true:6`)); assert.equal(r.hud, 'hidden'); assert.equal(r.cls, 'mage'); assert.equal(r.full, false, '시작하면 게임 단추가 다시 보임');
   assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 방 상자 → 추락, 쓰러지면 횃대에서 일어나고 유물을 바꿈', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30 }));
+  await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); assert.match((await page.textContent('#panel'))!, /가라앉은 왕들의 길/); await page.click('button[data-a=depth]');
+  await page.waitForFunction(() => document.getElementById('arBar')!.classList.contains('on')); assert.equal(await page.evaluate(() => { const q = document.querySelector('#arBar button')!.getBoundingClientRect(); return document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2)?.textContent; }), '나가기', '작은 화면에서도 나가기가 눌림');
+  const r = await page.evaluate(() => {
+    const { S, DP } = (window as any).__game, P = S.P, F = DP.DEPTHS[0], out: any = {}, go = (p: any, n = 1, dt = .05) => { P.x = Number.isInteger(p.x) ? p.x + .5 : p.x; P.y = Number.isInteger(p.y) ? p.y + .5 : p.y; P.path = []; for (let i = 0; i < n; i++) { P.hp = 1e6; DP.depthTick(dt); } };
+    P.auto = false; out.f0 = P.y >= F.y0; go(F.start); out.f = DP.DP.f; out.mobs = S.mons.filter((m: any) => m.inst).length; out.want = F.mobs.length + 1;
+    go({ x: F.braz[0].x + 1, y: F.braz[0].y }); out.lit = P.depth.lit.length; const at = P.depth.at;
+    const g = F.gate[0]; go({ x: g.x, y: g.y - 1 }); out.shut = P.depth.open; P.inv.dkey = 1; const sh = P.inv.sshard || 0; go({ x: g.x, y: g.y - 1 }); out.open = P.depth.open & 1; out.key = P.inv.dkey; out.sh = P.inv.sshard - sh;
+    go(F.secret[0], 40); out.sec = P.depth.sec & 1; go(F.chest); out.box = P.depth.box & 1;
+    const pit = F.pits[0]; if (pit) { go(pit, 30); out.fell = DP.DEPTHS.findIndex((q: any) => P.y >= q.y0 && P.y < q.y0 + 60); go({ x: P.x, y: P.y }); out.fell2 = DP.DP.f; }
+    const h = DP.depthRise(); out.rise = Math.hypot(h.x - F.braz[0].x, h.y - F.braz[0].y) < 2 || at !== P.depth.at; P.inv.rcoin = 12; const sa = P.inv.sa || 0; out.swap = DP.relicSwap(0) && P.inv.rcoin === 0 && P.inv.sa === sa + 1 && !DP.relicSwap(0);
+    S.toTown(); DP.depthTick(.05); out.out = DP.DP.f; out.left = S.mons.filter((m: any) => m.inst && !m.dead).length; return out; });
+  assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
+  assert.deepEqual(errs, []); await page.context().close();
+});

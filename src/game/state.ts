@@ -5,6 +5,8 @@ import { SK, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_I
 import { wepTempo, armMove } from '../data/heft';
 import { need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill } from './arena';
+import { depthTick, depthKill, depthRise, depthSync, inDepth, trapWait } from './depths';
+import { DEPTHS, peril } from '../world/depths';
 import { petTick, petJoin, petOn } from './pet';
 import { TC, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, type Portal } from '../world/map';
 
@@ -14,13 +16,13 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
+  hit: number; die: number; resp: number; br: number; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number; c?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
-  | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number }
+  | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'die'; x: number; y: number; c: string; mk?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
@@ -50,6 +52,7 @@ export const P = {
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
+  depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
   end8: 0,   // 122 6부 엔딩: 0 아직 · 1 아르벤 처치(엔딩 창 대기) · 2 엔딩 봄
   end6: 0,   // 76 4부 2막 엔딩: 0 아직 · 1 카이렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end5: 0,   // 60 4부 1막 엔딩: 0 아직 · 1 노에라 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -64,7 +67,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -141,13 +144,14 @@ for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k
 export function addInst(key: string, d: MonDef, x: number, y: number, elite = false) {
   let m = mons.find(o => o.inst && o.dead && o.die > 1);
   if (!m) { m = { key, id: uid++, inst: true } as Mon; mons.push(m); }
-  Object.assign(m, { key, d, slow: 0, x, y, sx: x, sy: y, hp: d.hp, mhp: d.hp, dead: false, st: 'chase', cd: .6, wt: 0, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10, rage: elite, resp: 1e9 });
+  Object.assign(m, { key, d, slow: 0, x, y, sx: x, sy: y, hp: d.hp, mhp: d.hp, dead: false, look: undefined, keyer: false, st: 'chase', cd: .6, wt: 0, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10, rage: elite, resp: 1e9 });
   return m;
 }
 export function clearInst() { for (const m of mons) if (m.inst && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } if (P.tgt?.inst) P.tgt = null; }
 
 export function setPath(wx: number, wy: number) {
-  const p = findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(wx), Math.floor(wy));
+  const f = (a?: Uint8Array, lv?: number) => findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(wx), Math.floor(wy), a, lv);
+  const p = inDepth() ? f(peril, 1) || f(peril, 2) || f() : f();   // 지하던전: 함정을 돌아가고, 길이 그뿐이면 가시 → 무너지는 바닥 순으로 지남
   if (!p) return false;
   if (p.length) p[p.length - 1] = { x: wx, y: wy }; else p.push({ x: wx, y: wy });
   P.path = p; return true;
@@ -208,7 +212,7 @@ function kill(m: Mon) {
   if (m.key === 'kairen' && !P.end6) { P.end6 = 1; P.gold += END6.gold; P.inv.bsw = (P.inv.bsw || 0) + END6.bsw; P.inv.bsa = (P.inv.bsa || 0) + END6.bsa; hooks.msg('4부 「먼 땅」을 마쳤다!', '#e8dcc0'); }   // 76 4부 2막 엔딩 보상(한 번)   // 60 4부 1막 엔딩 보상(한 번)
   if (m.key === 'orwin' && !P.end7) { P.end7 = 1; P.gold += END7.gold; P.inv.bsw = (P.inv.bsw || 0) + END7.bsw; P.inv.bsa = (P.inv.bsa || 0) + END7.bsa; hooks.msg('5부 「뿌리」를 마쳤다!', '#d8f0c8'); }   // 90 5부 엔딩 보상(한 번)
   if (m.key === 'arven' && !P.end8) { P.end8 = 1; P.gold += END8.gold; P.inv.bsw = (P.inv.bsw || 0) + END8.bsw; P.inv.bsa = (P.inv.bsa || 0) + END8.bsa; hooks.msg('6부 「바람」을 마쳤다!', '#e0eef8'); }   // 122 6부 엔딩 보상(한 번)
-  if (m.inst) arenaKill();
+  if (m.inst) { arenaKill(); depthKill(m); }
   hooks.event('kill', m.key);
 }
 const MOB_RNG_CD = 2.4;
@@ -226,9 +230,13 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
     if (P.auto) { const k = P.tgt && !P.tgt.dead ? P.tgt : nearestMon(3, m => m.st === 'chase'); if (k && !k.d.boss) fearMon(k); }   // 123 자동 사냥: 나를 쓰러뜨린 종류는 잠시 고르지 않음
     P.hp = 0; P.dead = 4; P.path = []; P.tgt = null; hooks.sfx('death');
     const l = Math.floor(need(P.lv) * .05); P.xp = Math.max(0, P.xp - l);
-    hooks.msg(`쓰러졌다… 경험치 ${l} 손실. 마을에서 다시 일어난다.`, '#ff8080');
+    hooks.msg(`쓰러졌다… 경험치 ${l} 손실. ${depthRise() ? '마지막 횃대' : '마을'}에서 다시 일어난다.`, '#ff8080');
   }
 }
+/** 지하던전 함정 피해 */
+export const trapHurt = (v: number) => hurtP({ v: Math.max(1, v), cr: false }, 'trap');
+/** 몬스터 자리에 아이템 떨구기 */
+export const dropAt = (m: { x: number; y: number }, id: string) => { let x = m.x + (Math.random() - .5) * .9, y = m.y + (Math.random() - .5) * .9; if (solidAt(x, y)) { x = m.x; y = m.y; } loots.push({ x, y, id, g: 0, t: 0, uid: uid++ }); };
 export function toTown() { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = START.x; P.y = START.y; P.path = []; P.tgt = null; fx.push({ k: 'warp', x: P.x, y: P.y }); }
 export function addGear(id: string, g: number) { P.gear.push({ id, e: 0, g }); P.bestG = Math.max(P.bestG, g); }
 
@@ -246,6 +254,7 @@ export function useItem(id: string) {
     P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
   }
   else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
+  else if (id === 'sshard' || id === 'dkey' || id[0] === 'r' && ['rcoin', 'rmedal', 'rcuff'].includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
   else if (id === 'tpt') { hooks.msg('첨탑 이동 부적은 도전 탭의 잿불 첨탑에서 층을 골라 쓴다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
@@ -519,6 +528,7 @@ export function clickGround(x: number, y: number) { bossTgt = null; P.tgt = null
 
 /* ---------- 자동 사냥 / 퀘스트 자동 진행 ---------- */
 const ZONE_POINT: Record<number, { x: number; y: number }> = { 1: { x: 30.5, y: 40.5 }, 2: { x: 46.5, y: 40.5 }, 3: { x: 50.5, y: 18.5 }, 4: { x: 66.5, y: 72.5 } };
+for (const f of DEPTHS) ZONE_POINT[f.zone] = f.start;
 const skipLoot = new Set<number>(), lootT = { uid: 0, t: 0 };
 // 자동 사냥: 발밑에 보스 장판 경고가 깔리면 원 밖으로 빠져나감
 function dodge() {
@@ -568,7 +578,7 @@ function autoHunt(dt: number) {
   autoSkills();
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
-  const plan = P.qAuto ? hooks.plan() : P.hz ? hzPlan() : null;
+  const plan = P.qAuto ? hooks.plan() : P.hz && !inDepth() ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { if (!P.path.length) { const zp = ZONE_POINT[plan.z]; setPath(zp.x, zp.y); } return; }
   const want = plan?.k === 'kill' ? plan.key : null;
@@ -629,13 +639,13 @@ function usePortal(po: Portal) {
   portalCd = 1.5;
   if (P.lv < po.lv) { hooks.msg(`${po.n}: Lv ${po.lv} 이상만 들어갈 수 있다.`, '#ff8a7a'); P.path = []; return; }
   hooks.sfx('portal'); fx.push({ k: 'warp', x: P.x, y: P.y });
-  P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false; if (po.y < 80) P.dun = true;
-  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
+  P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false; if (po.y < 80 && !po.say) P.dun = true;
+  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.say ? po.say : po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
 }
 function upPlayer(dt: number) {
   const sp = spd();
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
-  if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
+  if (P.dead) { if (P.auto) { P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; const rise = depthRise(); if (rise) { P.x = rise.x; P.y = rise.y; P.path = []; P.tgt = null; } else toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) delete P.bufs[k]; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
   const mvK = sp.mv * armMv(), SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
@@ -673,7 +683,7 @@ function upPlayer(dt: number) {
         }
       }
     }
-    if (P.path.length) {
+    if (P.path.length && !(P.auto && trapWait(P.path[0].x, P.path[0].y))) {   // 자동: 솟은 가시 앞에서 기다림
       const w = P.path[0], dx = w.x - P.x, dy = w.y - P.y, d = Math.hypot(dx, dy), s = SPD * dt;
       if (d <= s) { P.x = w.x; P.y = w.y; P.path.shift(); } else { P.x += dx / d * s; P.y += dy / d * s; }
       if (d > .01) P.dir = dirOf(dx, dy); P.mv = true;
@@ -698,7 +708,7 @@ function upPlayer(dt: number) {
 function mvToward(m: Mon, tx: number, ty: number, s: number) {
   const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy); if (d < .01) return true;
   const k = Math.min(s, d) / d, nx = m.x + dx * k, ny = m.y + dy * k;
-  const ok = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y); return zoneOf(x, y) > 0 && (m.d.fly ? a > 0 && b > 0 && a < 79 && b < 79 : !blocked(a, b)); };
+  const ok = (x: number, y: number) => { const a = Math.floor(x), b = Math.floor(y); return zoneOf(x, y) > 0 && (m.d.fly && b < 79 ? a > 0 && b > 0 && a < 79 : !blocked(a, b)); };
   if (ok(nx, m.y)) m.x = nx; if (ok(m.x, ny)) m.y = ny;
   const sdx = dx - dy; if (Math.abs(sdx) > .05) m.f = sdx > 0 ? 1 : -1;
   return d <= s;
@@ -827,6 +837,7 @@ export function update(dt: number) {
   }
   for (const m of mons) upMon(m, dt);
   arenaTick(dt);
+  depthTick(dt);
   petTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
@@ -905,6 +916,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0 }, ...P.depth }; depthSync();
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

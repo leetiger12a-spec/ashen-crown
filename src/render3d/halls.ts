@@ -2,6 +2,7 @@
 export type Fit = 'tomb' | 'urn' | 'candle' | 'obelisk' | 'armil' | 'shelf' | 'root' | 'nest' | 'rod';
 export interface Hall {
   /** 불빛 색 */ c: number;
+  /** 늘 어두운 층: 하늘빛에 곱함(없으면 1). 벽등도 드문드문 */ dim?: number;
   /** 바닥 박음 장식 색 */ a: number;
   /** 바닥 돌 색 */ base: number;
   /** 벽 돌 색 */ wall: number;
@@ -31,5 +32,8 @@ export const HALL: Record<number, Hall> = {
   42: { c: 0xb8f0ff, a: 0x90b8c4, base: 0x7e8c94, wall: 0x707e86, f: 0, glow: .2, lamp: 'gem', flag: [0xa8bcc4, 1], fit: [['armil', 1], ['shelf', 1], ['urn', 1]] },
   44: { c: 0x88b8ff, a: 0x6c8cc0, base: 0x687488, wall: 0x5c6678, f: 3, glow: .5, lamp: 'gem', fit: [['nest', 4], ['rod', 2]] },
   46: { c: 0xffe878, a: 0xe0c040, base: 0x7e7862, wall: 0x6e6854, f: 4, glow: .8, lamp: 'gem', fit: [['rod', 4], ['obelisk', 2]] },
+  49: { c: 0xff8a3c, a: 0x6a5840, base: 0x6a5a48, wall: 0x54483c, f: 3, glow: 0, lamp: 'flame', dim: 1, fit: [['urn', 3], ['candle', 1], ['root', 1]] },
+  50: { c: 0xff7a34, a: 0x7a4a34, base: 0x68605c, wall: 0x5a504c, f: 1, glow: 0, lamp: 'flame', dim: .92, flag: [0x5c1c1a, 0], fit: [['urn', 1], ['candle', 1]] },
+  51: { c: 0x8ad8c0, a: 0x4c6a62, base: 0x54646a, wall: 0x46565c, f: 1, glow: 0, lamp: 'flame', dim: .88, fit: [['urn', 1]] },
   48: { c: 0xc8e4ff, a: 0xa8c4e8, base: 0x8c98a8, wall: 0x7e8898, f: 4, glow: .6, lamp: 'gem', flag: [0x3a64a0, 0], fit: [['armil', 3], ['candle', 2]] },
 };
