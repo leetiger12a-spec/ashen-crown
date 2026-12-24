@@ -12,20 +12,20 @@ export const FBONES: typeof KBONES = [
     ['uarm' + s, 'chest', k * .172, 1.435, -.005], ['farm' + s, 'uarm' + s, k * .232, 1.175, -.005], ['hand' + s, 'farm' + s, k * .265, .93, .033],
     ['thigh' + s, 'hips', k * .085, .965, .004], ['shin' + s, 'thigh' + s, k * .15, .525, .054], ['foot' + s, 'shin' + s, k * .2, .105, .046]] as typeof KBONES; }),
 ];
-const J = Object.fromEntries(FBONES.map(b => [b[0], V(b[2], b[3], b[4])]));
+export const J = Object.fromEntries(FBONES.map(b => [b[0], V(b[2], b[3], b[4])]));
 /** 종류(folkSkin): 0 살갗, 1 천, 2 가죽·나무, 3 쇠, 4 머리카락(aQ = 결), 5 어둠, 6 사슬, 7 눈알, 8 빛, 9 털 */
-const cl = (c: number): Mt => [c, 0, .92, 1], le = (c: number): Mt => [c, 0, .68, 2], IRON: Mt = [0x9a9ea6, .7, .38, 3], BRASS: Mt = [0xc49a48, .75, .35, 3], VOID: Mt = [0x140c0a, 0, .8, 5], WOOD: Mt = [0x7c5632, 0, .8, 2];
+export const cl = (c: number): Mt => [c, 0, .92, 1], le = (c: number): Mt => [c, 0, .68, 2], IRON: Mt = [0x9a9ea6, .7, .38, 3], BRASS: Mt = [0xc49a48, .75, .35, 3], VOID: Mt = [0x140c0a, 0, .8, 5], WOOD: Mt = [0x7c5632, 0, .8, 2];
 
 export interface Folk {
   skin: number; hair: number; eye: number; top: number; leg: number; boot: number;
-  fem?: boolean; wide?: number; belly?: number; arm?: number;   // wide 몸 굵기, belly 배, arm 팔 굵기
+  fem?: boolean; /** 긴 옷만 보임: 다리를 가늘게(옷자락을 뚫지 않게) */ robe?: boolean; wide?: number; belly?: number; arm?: number;   // wide 몸 굵기, belly 배, arm 팔 굵기
   sleeve?: 'long' | 'roll'; skirt?: [color: number, flare: number];
   head: (B: Body) => void; extra: (B: Body) => void;
 }
 const HC = V(0, 1.662, .018), HR = V(.077, .116, .096);
 const headF = (d: THREE.Vector3, fem: boolean) => { const ax = Math.abs(d.x); return 1 + (fem ? .02 : .045) * bell(d.y, .3, .13) * sm(.55, .9, d.z) - .085 * bell(ax, .4, .16) * bell(d.y, .1, .13) * sm(.5, .85, d.z) + .045 * bell(ax, .6, .17) * bell(d.y, -.14, .16) * sm(.25, .7, d.z) - (fem ? .15 : .09) * sm(-.3, -.85, d.y) * sm(.1, .5, ax) + (fem ? .03 : .06) * bell(d.y, -.86, .14) * sm(.2, .6, d.z) - .1 * sm(-.35, -.95, d.y) * sm(.2, -.4, d.z) + .07 * sm(.1, .8, -d.z) * sm(-.5, .3, d.y) - .075 * sm(.55, 1, d.y); };
 
-class Body {
+export class Body {
   F = new Forge(.56); s: Folk; w: number; b: number;
   constructor(s: Folk) { this.s = s; this.w = s.wide ?? 1; this.b = s.belly ?? 0; }
   /** 방금 만든 조각의 색을 자리마다 바꿈 */
@@ -82,7 +82,7 @@ class Body {
       this.hand(k, SK);
       // 다리: 바지(치마를 입으면 종아리만), 신
       const th = J['thigh' + q], sh = J['shin' + q], ft = J['foot' + q], lw: W = p => p.y > .84 ? (t => [['hips', t], ['thigh' + q, 1 - t]] as [string, number][])(.6 * sm(.84, .97, p.y)) : p.y < .16 ? (t => [['foot' + q, 1 - t], ['shin' + q, t]] as [string, number][])(sm(.08, .16, p.y)) : (t => [['shin' + q, 1 - t], ['thigh' + q, t]] as [string, number][])(sm(.47, .59, p.y));
-      const L: Mt = cl(s.leg), lk = s.skirt ? .8 : w; F.tube([th.clone().add(V(-k * .012, .02, 0)), th.clone().lerp(sh, .4).add(V(k * .012, 0, .004)), sh.clone().add(V(0, .02, 0)), sh.clone().lerp(ft, .35).add(V(k * .004, 0, -.02)), ft.clone().add(V(0, .06, -.006))], u => (.1 - .031 * sm(.05, .5, u) - .008 * bell(u, .52, .08) + .006 * bell(u, .68, .1) - .008 * sm(.75, 1, u) + .0025 * Math.sin(u * 60)) * lk, L, lw, 30, 20);
+      const L: Mt = cl(s.leg), lk = s.skirt ? .8 : w, rk = (u: number) => s.robe ? .12 + .4 * sm(.62, .8, u) : 1; F.tube([th.clone().add(V(-k * .012, .02, 0)), th.clone().lerp(sh, .4).add(V(k * .012, 0, .004)), sh.clone().add(V(0, .02, 0)), sh.clone().lerp(ft, .35).add(V(k * .004, 0, -.02)), ft.clone().add(V(0, .06, -.006))], u => (.1 - .031 * sm(.05, .5, u) - .008 * bell(u, .52, .08) + .006 * bell(u, .68, .1) - .008 * sm(.75, 1, u) + .0025 * Math.sin(u * 60)) * lk * rk(u), L, lw, 30, 20);
       if (!s.skirt) F.ball([k * .055, .93, -.018], [.085 * w, .1, .1 * w], L, [['hips', .75], ['thigh' + q, .25]], { seg: 20 });
       this.shoe(k, lw);
     }
@@ -94,7 +94,7 @@ class Body {
   /** 손: 손바닥, 네 손가락, 엄지. 경비병 오른손은 칼을 쥠 */
   hand(k: number, M: Mt) {
     const { F } = this, q = k > 0 ? 'L' : 'R', fa = J['farm' + q], ha = J['hand' + q], fd = ha.clone().sub(fa).normalize(), W0: W = [['hand' + q, 1]], z = V(0, 0, 1).addScaledVector(fd, -fd.z).normalize(), x = V(k, 0, 0).addScaledVector(fd, -fd.x * k).normalize(), P = (a: number, b: number, c: number) => ha.clone().addScaledVector(x, a).addScaledVector(fd, b).addScaledVector(z, c), g = this.s.fem ? .86 : 1.02;
-    if (this.fist === q) {
+    if (this.fist.includes(q)) {
       const o = ha.clone().addScaledVector(fd, PALM), d = GRIP[q], side = fd.clone().cross(d).normalize(); if (side.x * k < 0) side.negate(); const out = d.clone().cross(side).normalize(); if (out.dot(fd) < 0) out.negate(); const at = (c: THREE.Vector3, a: number, r: number) => c.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(out, Math.sin(a) * r);
       F.tube([ha.clone().addScaledVector(fd, -.03), o.clone().addScaledVector(side, .012)], u => .03 + .006 * u, M, W0, 6, 14); F.ball([o.x + side.x * .02, o.y + side.y * .02, o.z + side.z * .02], [.026, .042, .038], M, W0, { seg: 16 });
       for (let i = 0; i < 4; i++) { const c = o.clone().addScaledVector(d, (i - 1.5) * .0215); F.tube([at(c, -.1, .029), at(c, .7, .034), at(c, 1.6, .033), at(c, 2.5, .031), at(c, 3.3, .027)], u => .0125 - .002 * u, M, W0, 14, 10); } { const c = o.clone().addScaledVector(d, .045); F.tube([at(c, .3, .028), at(c, -.7, .034), at(c, -1.7, .032), at(c, -2.6, .028)], u => .0135 - .003 * u, M, W0, 12, 10); } return;
@@ -129,12 +129,12 @@ class Body {
   hat(M: Mt, brim: number, tall: number, band: Mt, dip = .1) { const { F } = this, y = 1.728, o = V(0, y, .012), up = V(0, y + 1, -.09); F.turn(o, up, [[-.004, .092], [.03, .094], [tall * .7, .086], [tall * .95, .07], [tall, .04], [tall + .003, .001]], M, H, { k: 1.16, seg: 34 }); F.turn(o, up, [[.004, .09], [.0, .11], [-.006, brim * .75], [-.004, brim], [-.012, brim], [-.012, brim * .72], [-.006, .088]], M, H, { k: 1.1, seg: 46, f: th => 1 + .025 * Math.sin(th * 2 + dip * 9) }); F.turn(o, up, [[.004, .09], [.006, .099], [.03, .0985], [.032, .09]], band, H, { k: 1.16, seg: 34 }); }
 }
 
-const W1 = (n: string): W => [[n, 1]];
-const beltBag = (B: Body, a: number, c: number, y = 1.0) => { const p = B.tor(a, y, .045); B.F.ball([p.x, y - .03, p.z], [.042, .052, .04], le(c), HP, { seg: 20 }); B.F.ball([p.x * 1.03, y - .004, p.z * 1.03], [.044, .024, .043], le(c), HP, { seg: 18 }); B.tint(0, () => .3); const q = p.clone().multiplyScalar(1.24); B.F.ball([q.x, y - .02, q.z], [.007, .007, .007], BRASS, HP, { seg: 10 }); };
-const short = (f = .92, s = 1.42, b = 2.12) => (a: number) => { const x = Math.abs(a); return f + (s - f) * sm(.55, 1.15, x) + (b - s) * sm(1.45, 2.3, x) - .22 * bell(x, 1.62, .16); };
+export const W1 = (n: string): W => [[n, 1]];
+export const beltBag = (B: Body, a: number, c: number, y = 1.0) => { const p = B.tor(a, y, .045); B.F.ball([p.x, y - .03, p.z], [.042, .052, .04], le(c), HP, { seg: 20 }); B.F.ball([p.x * 1.03, y - .004, p.z * 1.03], [.044, .024, .043], le(c), HP, { seg: 18 }); B.tint(0, () => .3); const q = p.clone().multiplyScalar(1.24); B.F.ball([q.x, y - .02, q.z], [.007, .007, .007], BRASS, HP, { seg: 10 }); };
+export const short = (f = .92, s = 1.42, b = 2.12) => (a: number) => { const x = Math.abs(a); return f + (s - f) * sm(.55, 1.15, x) + (b - s) * sm(1.45, 2.3, x) - .22 * bell(x, 1.62, .16); };
 /** 긴 가닥 하나(폭 w) */
-const lock = (B: Body, P: V3[], w: number, hw: W = H, i = 0) => { B.F.tube(P.map(p => V(...p)), u => w * Math.sin(PI * Math.min(.97, .2 + u * .78)) ** .6, B.hairM(), hw, 16, 10, false, .6); const g = B.F.L[B.F.L.length - 1].attributes.aQ, n = g.count, rs = Math.max(3, Math.round(10 * .56)); for (let j = 0; j < n; j++) g.setXY(j, (j % rs) / rs + i, Math.floor(j / rs) / (n / rs)); };
-const HW: W = p => { const t = sm(1.4, 1.58, p.y); return [['head', t], ['chest', 1 - t]]; };
+export const lock = (B: Body, P: V3[], w: number, hw: W = H, i = 0) => { B.F.tube(P.map(p => V(...p)), u => w * Math.sin(PI * Math.min(.97, .2 + u * .78)) ** .6, B.hairM(), hw, 16, 10, false, .6); const g = B.F.L[B.F.L.length - 1].attributes.aQ, n = g.count, rs = Math.max(3, Math.round(10 * .56)); for (let j = 0; j < n; j++) g.setXY(j, (j % rs) / rs + i, Math.floor(j / rs) / (n / rs)); };
+export const HW: W = p => { const t = sm(1.4, 1.58, p.y); return [['head', t], ['chest', 1 - t]]; };
 
 export const FOLKS: Record<string, Folk> = {
   // 대장장이: 민머리, 짧은 검은 수염, 굵은 팔, 가죽 앞치마, 허리의 망치
@@ -199,9 +199,10 @@ const G = new Map<string, THREE.BufferGeometry>();
 export function folkGeo(k: string) { let g = G.get(k); if (!g) { const B = new Body(FOLKS[k]); if (k === 'guard') B.fist = 'R'; g = B.build(); G.set(k, g); } return g; }
 export const folkBase = (k: string) => rigOf(folkGeo(k), 'folk', FBONES);
 /** 재질: 살갗(매끈하고 붉은 기), 천 짜임, 가죽, 쇠, 머리결, 사슬 고리, 젖은 눈, 털 */
-export function folkSkin(m: THREE.MeshStandardMaterial, time: { value: number }) {
+/** lift: 어두운 전장에서도 형체가 보이게 제 색을 조금 띄움(용병) */
+export function folkSkin(m: THREE.MeshStandardMaterial, time: { value: number }, lift = 0) {
   m.side = THREE.DoubleSide;
-  chain(m, 'folk', s => {
+  chain(m, 'folk' + lift, s => {
     s.uniforms.uPt = time;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; varying vec3 vC; varying vec3 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM.xyz; vQ = aQ; vLo = position;\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 1.7 + position.z * 4. + position.y * 3.) * .06, 0., sin(uPt * 1.3 + position.x * 5.) * .05);');
@@ -218,6 +219,6 @@ export function folkSkin(m: THREE.MeshStandardMaterial, time: { value: number })
     else if (k > 8.5) { float h = n3(p * vec3(150., 60., 150.)); c *= .4 + h * .85 + a * .2; gH = (h - .5) * .006 * fm; }
     diffuseColor.rgb *= c; }`.replace('uPt2()', 'p.y * 90.'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRo, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vec3(.05, .055, .06) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + vC * ' + lift.toFixed(3) + ' + vec3(.05, .055, .06) * ' + (1 + lift * 14).toFixed(2) + ' * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');
   });
 }

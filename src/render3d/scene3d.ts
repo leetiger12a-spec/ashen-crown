@@ -45,6 +45,9 @@ import { wraithBase, wraithGeo, wraithSkin, wraithOf, type WraithU } from './wra
 import { dknightBase, dknightGeo, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
 import { impBase, impGeo, impSkin, impOf, type ImpU } from './imp3d';
 import { folkBase, folkSkin } from './folkbody3d';
+import { band, flag, type BU } from '../game/band';
+import { DYES } from '../data/band';
+import { mercBase, mercSc, flagGeo } from './merc3d';
 import { dollGeo, DOLL_SKIN } from './doll3d';
 import { gobBase, gobGeoOf, gobOf } from './gob3d';
 import { wyrmBase, wyrmClips, wyrmGeoOf, wyrmOf, wyrmRoar, wyrmSkin } from './wyrm3d';
@@ -117,7 +120,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 144;
+const V3D = 145;
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 const HERO = 'knight2';
@@ -629,7 +632,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; this.ring.scale.setScalar(Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.max(.8, h.d.sz / 18)); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
+    lowTick(); this.updPet(dt); this.updBand(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -699,6 +702,36 @@ export class Scene3D {
     if (!u.ac.run) u.ac.run = u.mx.clipAction(C.run);
     const v = Math.min(12, Math.hypot(dx, dy) / Math.max(dt, 1e-3)); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6);
     const st = strideOf(u.vs, ((C.walk.userData.speed as number | undefined) ?? 1.8) * sc, ((C.run.userData.speed as number | undefined) ?? 0) * sc); this.play(u, st.k, .2, false, st.ts);
+  }
+  /* ---------- 179 용병단 ---------- */
+  private bandU = new Map<string, Unit & { hc?: number[]; was?: number }>(); private flagM?: THREE.Mesh; private flagK = ''; private bandC?: Record<string, THREE.AnimationClip>; private bandL = false;
+  /** 사람마다 쓰는 동작: 서기·걷기·치기·맞기·쓰러지기·기술 */
+  private static readonly BAND_MX: Record<string, string[]> = { dorgan: ['mx_idle_1h', 'mx_run_1h', 'mx_atk_1h_a', 'mx_hit_1h', 'mx_die_1h', 'mx_boss_taunt'], ien: ['mx_loc_idle', 'mx_bow_run', 'mx_bow_atk', 'mx_bow_hit', 'mx_bow_die', 'mx_bow_atk'], aris: ['mx_mag_idle', 'mx_mag_run', 'mx_mag_atk1_1', 'mx_mag_hit', 'mx_mag_die', 'mx_mag_cast1'], kazel: ['mx_mag_idle', 'mx_mag_run', 'mx_mag_atk2_1', 'mx_mag_hit', 'mx_mag_die', 'mx_mag_area_2'], brant: ['mx_idle_2h', 'mx_run_2h', 'mx_atk_2h_c', 'mx_hit_2h', 'mx_die_2h', 'mx_axe_spin_h'], nir: ['mx_adv_idle', 'mx_adv_run', 'mx_atk_1h_d', 'mx_hit_1h', 'mx_die_1h', 'mx_atk_1h_f'] };
+  private bandMake(id: string): Unit & { hc?: number[]; was?: number } {
+    const base = mercBase(id, P.band.dye), C = this.bandC!, N = Scene3D.BAND_MX[id], K: Act[] = ['idle', 'walk', 'atk', 'hit', 'die', 'cast'], clips: Partial<Record<Act, THREE.AnimationClip>> = {}; base.traverse(o => { o.castShadow = true; });
+    N.forEach((n, i) => { if (!C[n]) return; const c = clips[K[i]] = plant(base, retarget(C[n], this.KN.base, base), i === 4); c.userData = C[n].userData; });
+    const u: Unit & { hc?: number[]; was?: number } = this.make({ base, clips } as Model, mercSc(id) * FOLK_K, null, 'band'); folkSkin(u.mats[0], this.uTime, .11); u.hc = ['atk', 'cast'].map(k => (clips[k as Act]?.userData as { contact?: number } | undefined)?.contact ?? .45);
+    if (id === 'ien') { const c = clips.atk!; u.bow = bowRig(base, c, (u.hc[0] - .04) * c.duration, 'mana'); this.stickSkin(u.bow.g, u.bow.cm); u.o.getObjectByName('handL')!.add(u.bow.g); }
+    if (id === 'aris' || id === 'kazel') { u.staff = staffRig(base, clips.idle!, id === 'aris' ? 'silver' : 'ember'); this.stickSkin(u.staff.g, u.staff.cm); u.o.getObjectByName('handR')!.add(u.staff.g); }
+    return u;
+  }
+  private updBand(dt: number) {
+    if (!band.length && !flag.on) { if (this.bandU.size) { for (const u of this.bandU.values()) u.o.removeFromParent(); this.bandU.clear(); } if (this.flagM) this.flagM.visible = false; return; }
+    const fk = P.band.em + ':' + P.band.dye; if (!this.flagM || this.flagK !== fk) { this.flagM?.geometry.dispose(); this.flagM?.removeFromParent(); const m = new THREE.MeshStandardMaterial(); folkSkin(m, this.uTime); m.emissive.set(DYES[P.band.dye][1]).multiplyScalar(.14); this.flagM = new THREE.Mesh(flagGeo(P.band.em, P.band.dye), m); this.flagM.castShadow = true; this.flagK = fk; this.sc.add(this.flagM); }
+    this.flagM.visible = flag.on; this.flagM.position.set(flag.x * TS, 0, flag.y * TS); this.flagM.rotation.y = Math.PI * .25;
+    if (!this.bandC) { if (!this.bandL && this.KN) { this.bandL = true; loadMx('lab/3d/motion/clips/', [...new Set(Object.values(Scene3D.BAND_MX).flat())]).then(c => { this.bandC = c; }, e => { this.bandL = false; console.warn('용병 동작 못 받음', e); }); } return; }
+    for (const [id, u] of this.bandU) if (!band.some(b => b.id === id)) { u.o.removeFromParent(); this.bandU.delete(id); }
+    for (const b of band) { let u = this.bandU.get(b.id); if (!u) { u = this.bandMake(b.id); u.px = b.x; u.py = b.y; this.bandU.set(b.id, u); this.poseBand(u, b, 0); return this.bandRest(dt, b); } this.poseBand(u, b, dt); }   // 한 칸에 한 사람씩 만듦(끊김 막음)
+  }
+  private bandRest(dt: number, till: BU) { for (const b of band) { if (b === till) return; this.poseBand(this.bandU.get(b.id)!, b, dt); } }
+  private poseBand(u: Unit & { hc?: number[]; was?: number }, b: BU, dt: number) {
+    const dx = b.x - u.px, dy = b.y - u.py; u.px = b.x; u.py = b.y; u.o.position.set(b.x * TS, 0, b.y * TS);
+    if (b.down) this.play(u, 'die', .12);
+    else if (b.atkA > (u.was ?? 0) + 1e-6) { const k: Act = b.how === 'sk' ? 'cast' : 'atk', L = this.clipLen(u, k), c = u.hc![k === 'atk' ? 0 : 1], ts = Math.max(1.2, Math.min(2.4, L * .55)); this.play(u, k, .08, true, ts, Math.max(0, c * L - .3 * ts)); }
+    else if (b.atkA <= 0) { if (b.mv) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .16, false, Math.max(.7, Math.min(1.5, u.vs / 3.6))); } else this.play(u, 'idle', .2); }
+    u.was = b.atkA; if (!b.down) this.face(u, b.fx, b.fy, dt); this.flash(u, b.hit > 0 ? 0x220603 : 0); u.mx.update(dt);
+    if (u.bow) { const on = u.cur === 'atk' || u.cur === 'cast', p = on ? u.ac[u.cur as Act]!.time / this.clipLen(u, u.cur as Act) : 0; u.o.updateMatrixWorld(true); u.bow.pull(u.o, on && p > .35 && p < u.hc![0]); }
+    if (u.staff && u.cur) { const a = u.ac[u.cur]; u.o.updateMatrixWorld(true); u.staff.pose(u.o, u.cur, a ? a.time / this.clipLen(u, u.cur) : 0, u.hc![u.cur === 'cast' ? 1 : 0], dt); }
   }
   private updPet(dt: number) {
     const on = petOn() && PT.shown; if (on && !this.petU) { const M = this.model('wolf'); if (M) { const p = this.make(M, PET_LOOK.k, null, ''); p.mid = 'wolf'; this.petU = p; } }   // 늑대 몸(wolf3d, v79)
@@ -782,7 +815,7 @@ export class Scene3D {
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
   private *feet(): Generator<Foot> {
     const at = (o: THREE.Object3D, mid?: string, a = 1): Foot => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y, k: o.scale.x, mid, a });
-    if (this.me.o.visible) yield at(this.me.o); if (this.formU?.o.visible) yield at(this.formU.o, this.formU.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid);
+    if (this.me.o.visible) yield at(this.me.o); if (this.formU?.o.visible) yield at(this.formU.o, this.formU.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o);
     for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
   }
   private updHud(dt: number, tg: Mon | null) {

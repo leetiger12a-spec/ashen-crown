@@ -1,11 +1,13 @@
 // 장면 구성: 지면 청크 → 그림자/표식 → 깊이 정렬 오브젝트 → 이펙트 → 조명(곱하기) → 비네트
+import { mercOf } from '../data/band';
+import { band } from '../game/band';
 import { SOUL } from '../data/soul';
 import { STYLE } from './style';
 import { loadProps } from './props';
 import { sheetFor, sweepSheets, dir8, sheetCol, type DirSheet } from './sprites';
 import { ColorMatrixFilter } from 'pixi.js';
 import { Application, Assets, Container, Sprite, Graphics, RenderTexture, Text, TextStyle, Texture } from 'pixi.js';
-import { lootUrl } from './icons';
+import { mercUrl, lootUrl } from './icons';
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const NPCURL = NPCS['../assets/npc/merchant.webp'];
 import { map, W, H, zoneAt, Tl, houses, lamps, folk, townProps, decos, hash, torches, portals } from '../world/map';
@@ -60,6 +62,7 @@ export class Scene {
   T: Record<string, A.Art> = {}; knight!: KnightSet; lookKey = ''; heroKey = ''; monTex: Record<string, A.Art[]> = {};
   pGlow = new Sprite(); pRing = new Sprite(); heroGlow: HeroBake | null = null; glow: Glow = glowOf(0);   // 11 강화 빛
   player = new Sprite(); pShadow = new Sprite(); pCast = new Sprite(); npcS = new Sprite();
+  bandE = new Map<string, Sprite>();   // 179 용병
   monS = new Map<number, { s: Sprite; sh: Sprite; cs: Sprite; d: number; px: number; py: number }>(); sheets: Record<string, DirSheet> = {}; heroL: Record<string, HeroLayers> = {}; hero: (HeroBake & { cls: string }) | null = null; lootS = new Map<number, Sprite>(); petE: { s: Sprite; sh: Sprite; d: number; px: number; py: number } | null = null;
   parts: Part[] = []; nums: { t: Text; x: number; y: number; life: number; vy: number }[] = [];
   folkS: { c: Container; say: Text; t: number; i: number }[] = [];
@@ -306,6 +309,7 @@ export class Scene {
       case 'boom': this.emit(p.x, p.y, 24, { n: 30, c: 0xff7a2a, spd: 150, up: 80, life: .6, g: 60, size: .5, grow: 1.2 }); this.emit(p.x, p.y, 24, { n: 14, c: 0xffe08a, spd: 220, up: 120, life: .45, g: 300, size: .16, spark: true }); this.shake = Math.max(this.shake, 4); break;
       case 'die': this.emit(p.x, p.y, 16, { n: 26, c: hex(f.c), spd: 90, up: 50, life: .8, g: 120, size: .3 }); this.emit(p.x, p.y, 20, { n: 10, c: 0xdfefff, spd: 10, up: 70, life: 1.4, size: .22, spread: 20 }); break;
       case 'lvl': for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 }), i * 120); this.emit(p.x, p.y, 0, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); break;
+      case 'merc': this.emit(f.v === 'dorgan' || f.v === 'brant' ? p.x : iso(f.tx, f.ty).x, f.v === 'dorgan' || f.v === 'brant' ? p.y : iso(f.tx, f.ty).y, 30, { n: f.how === 'sk' ? 26 : 5, c: parseInt(mercOf(f.v).c.slice(1), 16), spd: f.how === 'sk' ? 120 : 60, up: 70, life: .6, g: 60, size: .2, spark: true, spread: 12 }); break;
       case 'soul': this.emit(p.x, p.y, 30, { n: f.how === 'hit' ? 8 : 36, c: f.how === 'fail' ? 0x807880 : SOUL[f.v].c, spd: f.how === 'hit' ? 110 : 60, up: 90, life: .8, g: 20, size: .22, spark: true, spread: 14 }); break;
       case 'enchant': this.emit(p.x, p.y, 30, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
       case 'slash': {
@@ -459,6 +463,9 @@ export class Scene {
       if (m.key === 'wraith' || m.key === 'lich' || m.key === 'queen' || m.key === 'ignar' || m.key === 'frost' || m.key === 'halv' || m.key === 'spark' || m.key === 'vwraith') { e.s.position.y -= 6 + Math.sin(m.anim * 3) * 3; e.sh.alpha *= .5; }
       if (m.key === 'imp' || m.key === 'wyrm' || m.key === 'ignar' || m.key === 'pyre') if (Math.random() < dt * (m.d.boss ? 14 : 3)) this.emit(p.x + (Math.random() - .5) * m.d.sz * 2, p.y, m.d.sz * 1.5, { c: 0xff7a2a, spd: 10, up: 40, life: 1, size: .14, g: -10 });
     }
+    // 179 용병단(2D): 온몸 그림
+    for (const [id, s] of this.bandE) if (!band.some(b => b.id === id)) { s.destroy(); this.bandE.delete(id); }
+    for (const b of band) { let s = this.bandE.get(b.id); if (!s) { s = new Sprite(); s.anchor.set(.5, .93); this.objs.addChild(s); this.bandE.set(b.id, s); const w = s; Assets.load(mercUrl(b.id, true)).then((t: Texture) => { if (!w.destroyed) w.texture = t; }).catch(() => {}); } const q = iso(b.x, b.y); s.position.set(q.x, q.y - (b.mv ? Math.abs(Math.sin(b.anim * 9)) * 3 : 0)); s.scale.set((b.fx - b.fy < 0 ? -1 : 1) * .5, .5); s.rotation = b.down ? 1.4 : b.atkA > 0 ? .12 : 0; s.tint = b.hit > 0 ? 0xff9080 : 0xffffff; s.zIndex = b.x + b.y; }
     // 05 동료(잿불 새끼늑대)
     if (!this.petE) { this.petE = { s: new Sprite(), sh: new Sprite(this.T.shadow.tex), d: 0, px: PT.x, py: PT.y }; this.petE.sh.anchor.set(.5); this.objs.addChild(this.petE.s); this.decal.addChild(this.petE.sh); }
     { const e = this.petE, on = petOn() && PT.shown; e.s.visible = on; e.sh.visible = on;

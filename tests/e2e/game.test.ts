@@ -2335,6 +2335,15 @@ test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 �
   assert.deepEqual({ ...r, mobs: r.mobs === r.want }, { f0: true, f: 0, mobs: true, want: r.want, lit: 1, shut: 0, open: 1, key: 0, sh: 3, sec: 1, box: 1, ...(r.fell === undefined ? {} : { fell: 1, fell2: 1 }), rise: true, swap: true, out: -1, left: 0 });
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('179 용병단: 셋을 데리고 깃발 임무 → 물결·약탈대장을 넘기면 인장·합류, 승급·동행 바꾸기, 나가면 용병도 사라짐', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 9e7, band: { g: {}, p: ['dorgan', 'ien', 'aris'], seal: 3, win: 2, day: '', em: 0, dye: 0 } } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=band]');
+  assert.equal(await page.locator('.merc').count(), 6); assert.equal(await page.locator('.merc.on').count(), 3); assert.equal(await page.locator('.merc.raw').count(), 3);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=bup][data-v=ien]')!.click()); assert.deepEqual(await page.evaluate(() => { const B = (window as any).__game.S.P.band; return [B.g.ien, B.seal]; }), [2, 0]);
+  await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=bem][data-v="2"]')!.click()); await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=bgo]')!.click());
+  const r = await page.evaluate(() => { const { S, AR, BD } = (window as any).__game, P = S.P, o: any = { n: BD.band.length, em: P.band.em, flag: BD.flag.on }; const cut = () => { for (const m of S.mons) if (m.inst && !m.dead) m.hp = Math.min(m.hp, 1); }; let t = 0, foe = 0; o.max = 0; while (AR.AR.mode && t < 200) { P.hp = S.maxHp(); if (t > 6) cut(); S.update(1 / 30); t += 1 / 30; o.max = Math.max(o.max, AR.AR.floor); if (S.mons.some((m: any) => m.inst && !m.dead && m.foe)) foe++; } S.update(1 / 30); o.foe = foe > 0; o.done = [P.band.win, P.band.seal, AR.bandDone(), BD.band.length, BD.flag.on, S.mons.some((m: any) => m.foe)]; o.join = BD.joined('kazel'); o.full = BD.mercPick('kazel'); BD.mercPick('aris'); o.swap = [BD.mercPick('kazel'), [...P.band.p]]; return o; });
+  assert.deepEqual(r, { n: 3, em: 2, flag: true, max: 4, foe: true, done: [3, 3, true, 0, false, false], join: true, full: false, swap: [true, ['dorgan', 'ien', 'kazel']] });
+  assert.deepEqual(errs, []); await page.close();
+});
 test('178 영혼석: 빚고 키우고 깃들이면 치명·공격 속도·마나 회복이 오르고, 실패해도 단계가 남는다(보스 조각 포함)', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 9e6, inv: { sshard: 400, red: 5 } } as any)); await page.keyboard.press('i'); await page.click('[data-a=tab][data-v=soul]');
   await page.click('[data-a=soulg][data-v=g]'); assert.equal(await page.locator('.soul.on').count(), 1);

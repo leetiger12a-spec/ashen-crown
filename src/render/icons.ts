@@ -16,3 +16,7 @@ export const heroArt = (cls: string): string => HA[`../assets/title/${cls}.webp`
 export const uiUrl = (id: string): string => K[`../assets/ui/${id}.webp`] ?? '';
 /** 아이콘 미리 받기(설치 앱 오프라인용: 서비스 워커가 받은 파일만 캐시). 시작 뒤 한가할 때 한 번 */
 export function preloadIcons() { for (const u of [...Object.values(U), ...Object.values(K)]) fetch(u).catch(() => { /* 무시 */ }); }
+
+/** 179 용병 얼굴·온몸(온몸은 2D 화면용) */
+const BA = import.meta.glob('../assets/band/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const mercUrl = (id: string, full = false) => BA[`../assets/band/${id}${full ? '_f' : ''}.webp`] || '';

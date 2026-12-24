@@ -1,0 +1,20 @@
+// 용병 그림(179): 게임 속 몸을 배경 없이 찍음. 실행: npm run build 뒤 PORT=<번호> node tools/art/portraits_merc.ts <폴더> [깃발 빛깔] → python3 tools/art/packportraits.py <폴더>
+// <id>_f 온몸 앞, <id>_b 뒤, <id>_p 가슴 위, <id>_a 치는 순간, flag<무늬>
+import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts'; import { mkdirSync, writeFileSync } from 'node:fs';
+const O = process.argv[2], dye = +(process.argv[3] || 0); mkdirSync(O, { recursive: true }); await startServer(); const b = await launch();
+try {
+  const { page, errs } = await open(b, saveOf({ lv: 60, band: { g: {}, p: ['dorgan'], seal: 0, win: 12, day: '', em: 0, dye } } as never), false, '?3d'); await page.waitForFunction(() => (window as any).__game.scene.me, null, { timeout: 60000 });
+  await page.evaluate(() => { const { AR, BD, S, scene: s } = (window as any).__game; AR.enterBand(); const u = BD.band[0]; BD.band.length = 0; for (const d of BD.MERCS) BD.band.push({ ...u, id: d.id, d, sk: 1e9, cd: 1e9 }); void S; void s; });
+  await page.waitForFunction(() => (window as any).__game.scene.bandU.size === 6, null, { timeout: 60000 });
+  const R = await page.evaluate(() => {
+    const { scene: s } = (window as any).__game, out: Record<string, string> = {}; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => {};
+    const V = s.cam.position.constructor, r = new s.r.constructor({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(640, 960, false); r.setClearColor(0, 0); r.toneMapping = s.r.toneMapping; r.toneMappingExposure = 1.12; r.shadowMap.enabled = true;
+    const sc = new s.sc.constructor(), cam = s.cam.clone(); cam.near = .1; cam.far = 60; let hemi: any, sun: any; s.sc.traverse((q: any) => { if (q.isHemisphereLight) hemi = q; if (q.isDirectionalLight) sun = q; });
+    { const h = hemi.clone(); h.color.set(0xc8d4f4); h.groundColor.set(0x504438); h.intensity = .8; h.visible = true; sc.add(h); for (const [x, y, z, i, c] of [[-3.5, 5, 5, 4.2, 0xffe8cc], [5, 3, -4, 5, 0x8aaeff], [3, 2.4, 5, 1.2, 0xffffff], [-5, 2, -4, 2.6, 0xffb070]]) { const l = sun.clone(false); l.castShadow = false; l.color.set(c); l.intensity = i; l.visible = true; l.position.set(x, y, z); l.target = new s.me.o.constructor(); sc.add(l, l.target); } }
+    const shot = (n: string, w: number, h: number, yaw: number, y: number, half: number) => { r.setSize(w, h, false); cam.fov = 16; cam.aspect = w / h; cam.updateProjectionMatrix(); const d = half / Math.tan(8 * Math.PI / 180); cam.position.set(Math.sin(yaw) * d, y + d * .16, Math.cos(yaw) * d); cam.lookAt(new V(0, y, 0)); cam.updateMatrixWorld(); r.render(sc, cam); out[n] = r.domElement.toDataURL('image/png'); };
+    for (const [id, u] of s.bandU) { u.o.removeFromParent(); sc.add(u.o); u.o.position.set(0, 0, 0); u.o.rotation.set(0, 0, 0); for (const x of u.xr ?? []) x.visible = false;
+      const pose = (k: string, t: number, c: number) => { u.mx.stopAllAction(); const a = u.ac[k]; a.reset().setEffectiveWeight(1).play(); a.time = t * a.getClip().duration; u.mx.update(0); u.o.updateMatrixWorld(true); if (u.staff) for (let i = 0; i < 40; i++) u.staff.pose(u.o, k, t, c, .1); if (u.bow) u.bow.pull(u.o, k === 'atk'); u.o.updateMatrixWorld(true); };
+      pose('idle', .3, .5); shot(id + '_f', 640, 960, .35, 1.12, 1.36); shot(id + '_b', 640, 960, Math.PI + .45, 1.12, 1.36); { const h = u.o.getObjectByName('head').getWorldPosition(new V()); const q = new V(0, 0, 1).applyQuaternion(u.o.getObjectByName('head').getWorldQuaternion(u.o.quaternion.clone())); u.o.position.set(-h.x, 0, -h.z); u.o.updateMatrixWorld(true); shot(id + '_p', 512, 512, Math.atan2(q.x, q.z) + .35, h.y + .02, .36); u.o.position.set(0, 0, 0); }; pose('atk', u.hc[0], u.hc[0]); shot(id + '_a', 640, 960, .6, 1.12, 1.5); u.o.removeFromParent(); }
+    { const m = s.flagM; m.removeFromParent(); m.visible = true; m.position.set(0, 0, 0); m.rotation.y = 0; sc.add(m); shot('flag', 640, 960, .3, 1.55, 1.7); } return out; });
+  for (const [k, x] of Object.entries(R)) writeFileSync(`${O}/${k}.png`, Buffer.from(x.split(',')[1], 'base64')); if (errs.length) console.log(errs.map(e => e.slice(0, 400)));
+} finally { await b.close(); stopServer(); }
