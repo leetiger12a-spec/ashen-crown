@@ -861,7 +861,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   const again = (t: string, b: string) => { if ($('again')) return; const d = document.createElement('div'); d.id = 'again'; d.innerHTML = `<p>${t}</p><button>${b}</button>`; d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); };   // 저장하지 않고 다시 읽음: 다른 창에서 더 나아간 저장을 덮지 않게
   // 189 그래픽 장치가 끊기면(메모리 부족 등) 화면이 하얘진 채 남던 문제: 저장하고 가벼운 화질로 다시 엶. 5분에 세 번 넘으면 2D 로
   if (Q3D) (scene as unknown as { onLost: () => void }).onLost = () => {
-    S.save(); if (isAutoQ(localStorage)) localStorage.setItem(AUTO_KEY, '3'); const L = (JSON.parse(sessionStorage.getItem('ac.lost') || '[]') as number[]).filter(t => Date.now() - t < 3e5); L.push(Date.now()); sessionStorage.setItem('ac.lost', JSON.stringify(L));
+    S.save(); localStorage.removeItem(Q3D_KEY); localStorage.setItem(AUTO_KEY, '3'); const L = (JSON.parse(sessionStorage.getItem('ac.lost') || '[]') as number[]).filter(t => Date.now() - t < 3e5); L.push(Date.now()); sessionStorage.setItem('ac.lost', JSON.stringify(L));
     const go = () => { if (document.hidden) { addEventListener('visibilitychange', go, { once: true }); return; } if (L.length > 3) location.search = '?2d'; else location.reload(); }; setTimeout(go, 600);
   };
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
