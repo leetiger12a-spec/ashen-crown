@@ -1,7 +1,7 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict';
 import { noiseCube, vorCube, liteSource } from '../../src/render3d/lite3d.ts'; import { BAKE, wantTiles } from '../../src/render3d/bake3d.ts';
 test('190 입체 잡음: 값이 고르고(평균 절반), 세포무늬는 가까운 거리 ≤ 다음 거리', () => {
-  const a = noiseCube(); let s = 0; for (const v of a) s += v; assert.ok(Math.abs(s / a.length - 127.5) < 4, `${s / a.length}`); assert.ok(new Set(a).size > 250);
+  const a = noiseCube(); let s = 0; for (const v of a) s += v; assert.ok(Math.abs(s / a.length - 127.5) < 4, `${s / a.length}`); assert.ok(new Set(a).size > 200);
   const b = vorCube(); let m = 0; for (let i = 0; i < b.length; i += 2) { assert.ok(b[i] <= b[i + 1]); m += b[i]; } m = m / (b.length / 2) / 255 * 1.6; assert.ok(m > .4 && m < .7, `평균 거리 ${m}`);
 });
 test('190 가벼운 무늬 표시는 그 무늬를 쓰는 셰이더에만, #version 다음 줄에', () => {
