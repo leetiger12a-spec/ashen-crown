@@ -50,6 +50,8 @@ export const DEXC = { gold: [600, 3000] };
 /** 52 장신구 강화: 반지·목걸이 +0→+5, 잿가루 + 골드. 실패해도 그대로(재료만 소모). 1단계당 장신구 기본 수치 +8% */
 export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
 /** 53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 마을에서 빨간 물약을 사고(골드의 최대 50%, 최대 100개) 귀환 주문서 1장을 챙겨 사냥터로 돌아간다. 10개도 못 사면 멈춤 */
+/** 184 사냥터 바로 이동 값: base + lv × 그 사냥터 최저 레벨 */
+export const HZGO = { base: 60, lv: 8 };
 export const REFILL = { n: 100, min: 10, budget: .5, ret: 1 };
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 }, gsw: { dust: 4000, gold: 300000 }, gsa: { dust: 4000, gold: 300000 } } as Record<string, { dust: number; gold: number }> };
 export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8, star: [.5, .35, .15] };   // 71 star: 별빛 주문서 성공 시 +1·+2·+3 확률   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수

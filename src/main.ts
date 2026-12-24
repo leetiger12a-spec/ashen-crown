@@ -330,9 +330,9 @@ function renderPanel() {
       <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <h3>강화 · 각인 · 제작</h3><div class="craft">${engLine()}${encLog()}${craftLine()}${accLine()}</div>`;
   }
-  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
-    <h3>단축 칸 ${skPick ? '— 넣을 칸을 누르세요' : '— 스킬의 「칸 지정」을 누른 뒤 칸을 고르세요'}</h3><div class="bar6${skPick ? ' pick' : ''}">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div>
-    <ul>${S.mySkills().map(s => skRow(s.id, `<b>${s.n}</b> ${P.lv >= s.lv ? '' : `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>`}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : ''}">칸 지정</button><button data-a="sk" data-v="${s.id}" ${P.lv < s.lv ? 'disabled' : ''}>사용</button>`)).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
+  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다. 쓰지 않을 스킬은 「자동 끔」으로 바꾸세요.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>
+    <div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 선택 — 바꿀 칸이나 아래 스킬의 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> — 넣을 칸을 누르세요`) : '칸을 누르고 다른 칸이나 스킬을 누르면 바뀝니다'}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : ''}</p><div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
+    <ul>${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`); }).join('')}</ul>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat)!, inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady();
@@ -370,11 +370,11 @@ function renderPanel() {
     <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady()}</em>` : ''}</button><button data-a="tab" data-v="band" class="${t === 'band' ? 'on' : ''}">용병단 ${AR.bandReady() || AR.vargosReady() || MERCS.some(m => BD.canUp(m.id)) ? '<em>!</em>' : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
     if (t === 'band') h += bandTab();
     if (t === 'hunt') {   // 26 사냥터 안내
-      const hs = S.huntZones(), hl = S.HL, hr = Math.max(hl.t, 60) / 3600, ph = (v: number) => Math.round(v / hr).toLocaleString();
+      const hs = S.huntZones().sort((a, b) => +S.hzFit(b) - +S.hzFit(a)), hl = S.HL, hr = Math.max(hl.t, 60) / 3600, ph = (v: number) => Math.round(v / hr).toLocaleString();
       h += `<h3>사냥 기록 · ${Math.floor(hl.t / 60)}분 <button data-a="hlr">초기화</button></h3><p class="st">처치 ${hl.kills.toLocaleString()} · 경험치 ${hl.xp.toLocaleString()} (시간당 ${ph(hl.xp)}) · 골드 ${hl.gold.toLocaleString()} (시간당 ${ph(hl.gold)}) · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
-      <p class="st">추천: 몬스터 레벨 −2 ~ +4. 고르면 그곳까지 가서 자동 사냥(퀘스트 카드 자동 이동을 누르면 퀘스트가 먼저)</p><ul>${hs.map(x => {
+      <p class="st">추천: 몬스터 레벨 −2 ~ +4. <b>바로 이동</b>은 가 본 곳만 골드를 내고 즉시, <b>걸어가기</b>는 무료지만 먼 곳은 몇 분 걸린다. 도착하면 자동 사냥</p><ul>${hs.map(x => {
         const fit = S.hzFit(x), on = P.hz === x.z;
-        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small>Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}`, x.keys.map(k => MD[k].n).join(' · '), on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 ? 'disabled' : ''}>여기서 사냥</button>`);
+        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small>Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}`, x.keys.map(k => MD[k].n).join(' · '), `<span class="hzb">${S.hzKnown(x.z) ? `<button data-a="hzgo" data-v="${x.z}" class="${fit && !on && P.gold >= S.hzCost(x.z) ? 'hl' : ''}" ${P.lv < x.lo - 6 || P.gold < S.hzCost(x.z) || AR.AR.mode ? 'disabled' : ''}>바로 이동<small>${S.hzCost(x.z).toLocaleString()} G</small></button>` : '<small>처음 한 번은 걸어서</small>'}${on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 || AR.AR.mode ? 'disabled' : ''}>걸어가기</button>`}</span>`);
       }).join('')}</ul>`;
     }
     if (t === 'chal') {
@@ -541,8 +541,9 @@ function act(a: string, v?: string) {
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
   else if (a === 'bag') bagSel = bagSel === v ? '' : v!;   // 가방 칸 고르기
-  else if (a === 'pick') skPick = skPick === v ? '' : v!;   // 55 스킬 창: 단축 칸에 넣을 스킬 고르기
-  else if (a === 'bar') { if (skPick) { S.setBar(+v!, skPick); skPick = ''; } }
+  else if (a === 'pick') { if (v && skPick[0] === '#') { S.setBar(+skPick.slice(1), v); skPick = ''; S.save(); } else skPick = skPick === v ? '' : v!; }
+  else if (a === 'skauto') { P.skOff = P.skOff.includes(v!) ? P.skOff.filter(x => x !== v) : [...P.skOff, v!]; S.save(); }   // 55 스킬 창: 단축 칸에 넣을 스킬 고르기
+  else if (a === 'bar') { if (skPick) { if (skPick !== '#' + v) S.setBar(+v!, skPick[0] === '#' ? S.bar()[+skPick.slice(1)] : skPick); skPick = ''; S.save(); } else skPick = '#' + v; }
   else if (a === 'attack') S.attackNearest();
   else if (a === 'auto') S.toggleAuto();
   else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
@@ -564,6 +565,7 @@ function act(a: string, v?: string) {
   else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
   else if (a === 'dex') G.claimDex(v!);
   else if (a === 'dexc') G.claimDexCh(v!);
+  else if (a === 'hzgo') { if (S.hzGo(+v!)) { closePanel(); return; } }
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
   else if (a === 'dollUp') DL.dollUp(v || '');
