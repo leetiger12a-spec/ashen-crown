@@ -1,4 +1,5 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
+import { josa } from '../data/josa';
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER } from '../data/balance';
@@ -49,7 +50,7 @@ export const train = { i: -1, lv: 0 };
 export function fell() {
   const q = quest(); if (!q || q.k !== 'kill' || !MD[q.t!].boss || !trainKey()) return;
   if (train.i === P.q.i && P.lv < train.lv) return;   // 수련하다 쓰러진 것은 세지 않음
-  train.i = P.q.i; train.lv = P.lv + 2; hooks.msg(`${MD[q.t!].n}은(는) 아직 버겁다. Lv ${train.lv}까지 사냥한다.`, '#ffd27a');
+  train.i = P.q.i; train.lv = P.lv + 2; hooks.msg(`${josa(MD[q.t!].n, '은')} 아직 버겁다. Lv ${train.lv}까지 사냥한다.`, '#ffd27a');
 }
 /** 다음 지역 포털이나 보스에 레벨이 모자랄 때: 그 레벨까지 수련 */
 export function short(lv: number) {

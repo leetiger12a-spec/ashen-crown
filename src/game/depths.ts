@@ -1,10 +1,11 @@
 // 175 지하던전 「가라앉은 왕들의 길」 규칙: 층 몬스터 채우기, 열쇠와 문, 함정, 횃대(돌아올 자리), 숨은 방, 드랍. 지도는 world/depths.ts
+import { josa } from '../data/josa';
 import { VG } from '../data/vargos';
 import { MD, IT, type MonDef } from '../data/defs';
 import { DEPTH, TOWER, BOSS, bountyReward } from '../data/balance';
 import { DEPTHS, DEPTH_ZONE, shut, peril, type Floor } from '../world/depths';
 import { W, blocked } from '../world/map';
-import { P, loots, fx, hooks, addInst, clearInst, gainXp, save, maxHp, maxMp, trapHurt, dropAt, hazard, type Mon } from './state';
+import { P, loots, fx, hooks, addInst, clearInst, gainXp, save, maxHp, maxMp, trapHurt, dropAt, hazard, MINION, type Mon } from './state';
 import { AR, nearKeys } from './arena';
 import { today } from './progress';
 
@@ -41,8 +42,8 @@ let minis: Mon[] = [];
 /** 층 보스의 패턴: 부하 부르기 → 층마다 다른 공격 → 넓은 강타를 차례로 */
 export function depthSpecial(m: Mon) {
   const f = +m.look!.split(':')[0], b = DEPTH.boss[f], n = m.sl = (m.sl || 0) + 1, rg = m.rage ? 1 : 0, a0 = Math.atan2(P.y - m.y, P.x - m.x);
-  if (n % 4 === 1) { minis = minis.filter(o => !o.dead); const c = Math.min(2 + rg, BOSS.minionMax - minis.length); if (c > 0) { hooks.msg(b.call, b.c); hooks.sfx('summon'); for (let i = 0; i < c; i++) { const a = a0 + (i + .5) / c * Math.PI * 2, x = m.x + Math.cos(a) * 1.9, y = m.y + Math.sin(a) * 1.9; if (blocked(Math.floor(x), Math.floor(y))) continue; const d = depthDef(b.mini, f, false, i), o = addInst(b.mini, { ...d, hp: Math.round(d.hp * BOSS.minionHp), atk: Math.round(d.atk * BOSS.minionAtk), xp: Math.round(d.xp * BOSS.minionXp), gd: [0, 0], n: '불려 나온 ' + d.n }, x, y); o.look = `${f}:${b.mini}`; minis.push(o); fx.push({ k: 'warp', x, y }); } return; } }
-  if (n % 4 === 0) { const S = BOSS.slam; hooks.msg(`${b.n}이(가) 힘을 모은다! 멀리 피하라`, b.c); hooks.sfx('roar', 0, m.key, m); hazard(m, m.x, m.y, S.r, S.t, S.mul); return; }
+  if (n % 4 === 1) { minis = minis.filter(o => !o.dead); const c = Math.min(2 + rg, BOSS.minionMax - minis.length); if (c > 0) { hooks.msg(b.call, b.c); hooks.sfx('summon'); for (let i = 0; i < c; i++) { const a = a0 + (i + .5) / c * Math.PI * 2, x = m.x + Math.cos(a) * 1.9, y = m.y + Math.sin(a) * 1.9; if (blocked(Math.floor(x), Math.floor(y))) continue; const d = depthDef(b.mini, f, false, i), o = addInst(b.mini, { ...d, hp: Math.round(d.hp * BOSS.minionHp), atk: Math.round(d.atk * BOSS.minionAtk), xp: Math.round(d.xp * BOSS.minionXp), gd: [0, 0], n: MINION + d.n }, x, y); o.look = `${f}:${b.mini}`; minis.push(o); fx.push({ k: 'warp', x, y }); } return; } }
+  if (n % 4 === 0) { const S = BOSS.slam; hooks.msg(`${josa(b.n, '이')} 힘을 모은다! 멀리 피하라`, b.c); hooks.sfx('roar', 0, m.key, m); hazard(m, m.x, m.y, S.r, S.t, S.mul); return; }
   if (f === 2) { for (const d of rg ? [-.42, 0, .42] : [0]) for (let i = 0; i < 6; i++) hazard(m, m.x + Math.cos(a0 + d) * (1.5 + i * 1.35), m.y + Math.sin(a0 + d) * (1.5 + i * 1.35), .85, 1.15 + i * .13, 1.2); hooks.sfx('chainwhip', 0, undefined, m); return; }   // 사슬 후리기: 보스에서 뻗는 줄
   if (f === 6) {   // 왕의 심판: 십자로 솟는 칼 → 엇갈린 십자 / 옥좌의 물결: 보스에서 번지는 고리 셋(틈으로 빠져나감)
     if (n % 4 === 2) { const x = P.x, y = P.y; for (const [q, t] of [[0, 1.15], [Math.PI / 4, 1.95 - .25 * rg]]) for (let i = -3; i <= 3; i++) for (const s of i ? [0, Math.PI / 2] : [0]) hazard(m, x + Math.cos(q + s) * i * 1.3, y + Math.sin(q + s) * i * 1.3, .78, t, 1.1); hooks.sfx('bladesin', 0, undefined, m); return; }
@@ -77,7 +78,7 @@ export function depthKill(m: Mon) {
   if (R && Math.random() < DEPTH.relicP) dropAt(m, R);
   if (m.keyer) {
     elDay(); if (!(P.depth.el & bit(f))) { P.depth.el |= bit(f); for (let i = 0; i < DEPTH.elShard; i++) dropAt(m, 'sshard'); }
-    if (!(P.depth.open & bit(f)) && !(P.inv.dkey > 0) && !loots.some(l => l.id === 'dkey')) { dropAt(m, 'dkey'); hooks.msg('열쇠지기가 왕릉 열쇠를 떨어뜨렸다!', '#ffd27a'); }
+    if (!(P.depth.open & bit(f)) && !(P.inv.dkey > 0) && !loots.some(l => l.id === 'dkey')) { dropAt(m, 'dkey'); hooks.msg('키마스터가 왕릉 열쇠를 떨어뜨렸다!', '#ffd27a'); }
   } else if (Math.random() < DEPTH.shardP) dropAt(m, 'sshard');
 }
 /** 가시 높이 0~1: 숨음 → 끝이 보임(경고) → 솟음 */
@@ -105,7 +106,7 @@ export function depthTick(dt: number) {
   // 잠긴 문
   if (!(S.open & bit(f)) && F.gate.some(p => near(p, 1.7))) {
     if (P.inv.dkey > 0) { P.inv.dkey--; S.open |= bit(f); depthSync(); const c = F.gate[F.gate.length >> 1]; fx.push({ k: 'gate', x: c.x + .5, y: c.y + .5 }); hooks.sfx('gate'); reward(DEPTH.floorMin, DEPTH.floorShard, `지하 ${F.n}층의 문을 열었다`); }
-    else if ((DP.say -= dt) <= 0) { DP.say = 6; hooks.msg('잠긴 문이다. 열쇠지기를 쓰러뜨려야 한다.', '#c8a8ff'); }
+    else if ((DP.say -= dt) <= 0) { DP.say = 6; hooks.msg('잠긴 문이다. 키마스터를 쓰러뜨려야 한다.', '#c8a8ff'); }
   }
   // 금 간 벽 → 숨은 방
   if (!(S.sec & bit(f))) { const by = F.secret.some(p => near(p, 1.5)); if (F.secret.some(p => near(p, 4)) && DP.hinted !== f + 1) { DP.hinted = f + 1; hooks.msg('어디선가 찬바람이 샌다… 벽에 금이 가 있다.', '#9fb8d8'); }

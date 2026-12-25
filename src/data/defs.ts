@@ -9,9 +9,9 @@ export const IT: Record<string, ItemDef> = {
   blue: { n: '푸른 물약', k: 'use', col: '#4b7be0', price: 40, desc: '마나 40 회복' },
   ret: { n: '귀환 주문서', k: 'use', col: '#d8c8a0', price: 60, desc: '즉시 마을로 귀환' },
   poly: { n: '변신 주문서', k: 'use', col: '#e0a0ff', price: 400, desc: '30분 변신 (스킬 창에서 고르기)' },
-  tpt: { n: '첨탑 이동 부적', k: 'use', col: '#ffb070', price: 1500, desc: '오른 수호자 층부터 다시 (도전 탭)' },
+  tpt: { n: '첨탑 이동 부적', k: 'use', col: '#ffb070', price: 1500, desc: '오른 가디언 층부터 다시 (도전 탭)' },
   dkey: { n: '왕릉 열쇠', k: 'use', col: '#d8b060', price: 0, desc: '지하던전 문 앞에서 저절로 쓰임' },
-  ocoin: { n: '옛 은화', k: 'use', col: '#c8d0dc', price: 0, desc: '지하묘지의 상인 네브에게 씀' },   // 182
+  ocoin: { n: '옛 은화', k: 'use', col: '#c8d0dc', price: 0, desc: '지하묘지의 머천트 네브에게 씀' },   // 182
   vscale: { n: '산의 비늘', k: 'use', col: '#ffb050', price: 0, desc: '바르고스 도전 증표 (용병단 탭)' },
   sshard: { n: '영혼석 조각', k: 'use', col: '#b890ff', price: 0, desc: '영혼석을 키우는 재료 (영혼석 탭)' },
   rcoin: { n: '무덤 은화', k: 'use', col: '#c8ccd4', price: 0, desc: '지하 1층 유물 (도전 탭에서 교환)' },
@@ -169,165 +169,165 @@ export interface MonDef {
 }
 // spd: 타일/초, sz: 화면상 크기(px, 1배율)
 export const MD: Record<string, MonDef> = {
-  jelly: { n: '초록 젤리', lv: 1, hp: 28, atk: 5, def: 0, xp: 7, gd: [1, 4], spd: 0.95, sz: 14, col: '#7bd65a', z: 1 },
-  rat: { n: '언덕 들쥐', lv: 3, hp: 55, atk: 8, def: 1, xp: 15, gd: [3, 8], spd: 1.75, sz: 13, col: '#9a7b5c', z: 1 },
-  wolf: { n: '회색 늑대', lv: 6, hp: 120, atk: 15, def: 3, xp: 36, gd: [6, 14], spd: 2.4, sz: 18, col: '#8d8f99', agg: true, z: 2 },
-  gob: { n: '숲 고블린', lv: 8, hp: 170, atk: 19, def: 5, xp: 52, gd: [10, 24], spd: 1.6, sz: 16, col: '#5f8f3e', agg: true, z: 2 },
-  skel: { n: '해골 병사', lv: 11, hp: 280, atk: 29, def: 9, xp: 92, gd: [18, 40], spd: 1.5, sz: 17, col: '#e6e0cf', agg: true, z: 3 },
-  wraith: { n: '성채 망령', lv: 14, hp: 360, atk: 37, def: 8, xp: 140, gd: [25, 55], spd: 2, sz: 17, col: '#9fb6ff', agg: true, z: 3, fly: true },
-  imp: { n: '잿불 임프', lv: 17, hp: 480, atk: 47, def: 14, xp: 210, gd: [40, 80], spd: 2.1, sz: 15, col: '#ff8a3d', agg: true, z: 4 },
-  ghoul: { n: '굶주린 구울', lv: 20, hp: 720, atk: 58, def: 18, xp: 330, gd: [60, 110], spd: 2.2, sz: 16, col: '#9aa890', agg: true, z: 5, gb: 1 },
-  dknight: { n: '타락한 근위병', lv: 23, hp: 980, atk: 70, def: 26, xp: 460, gd: [80, 150], spd: 1.6, sz: 18, col: '#6a5a8a', agg: true, z: 5, gb: 1 },
-  lich: { n: '잿빛 왕 모르반', lv: 28, hp: 7200, atk: 96, def: 30, xp: 9000, gd: [2500, 4000], spd: 1.5, sz: 30, col: '#b48aff', agg: true, z: 5, fly: true, boss: true, gb: 2 },
-  wyrm: { n: '잿불 와이번 카르각', lv: 22, hp: 3200, atk: 70, def: 20, xp: 2600, gd: [800, 1500], spd: 1.75, sz: 44, col: '#c2412f', agg: true, z: 4, boss: true },
+  jelly: { n: '그린 슬라임', lv: 1, hp: 28, atk: 5, def: 0, xp: 7, gd: [1, 4], spd: 0.95, sz: 14, col: '#7bd65a', z: 1 },
+  rat: { n: '필드 랫', lv: 3, hp: 55, atk: 8, def: 1, xp: 15, gd: [3, 8], spd: 1.75, sz: 13, col: '#9a7b5c', z: 1 },
+  wolf: { n: '그레이 울프', lv: 6, hp: 120, atk: 15, def: 3, xp: 36, gd: [6, 14], spd: 2.4, sz: 18, col: '#8d8f99', agg: true, z: 2 },
+  gob: { n: '포레스트 고블린', lv: 8, hp: 170, atk: 19, def: 5, xp: 52, gd: [10, 24], spd: 1.6, sz: 16, col: '#5f8f3e', agg: true, z: 2 },
+  skel: { n: '스켈레톤 솔저', lv: 11, hp: 280, atk: 29, def: 9, xp: 92, gd: [18, 40], spd: 1.5, sz: 17, col: '#e6e0cf', agg: true, z: 3 },
+  wraith: { n: '캐슬 고스트', lv: 14, hp: 360, atk: 37, def: 8, xp: 140, gd: [25, 55], spd: 2, sz: 17, col: '#9fb6ff', agg: true, z: 3, fly: true },
+  imp: { n: '엠버 임프', lv: 17, hp: 480, atk: 47, def: 14, xp: 210, gd: [40, 80], spd: 2.1, sz: 15, col: '#ff8a3d', agg: true, z: 4 },
+  ghoul: { n: '블러드 구울', lv: 20, hp: 720, atk: 58, def: 18, xp: 330, gd: [60, 110], spd: 2.2, sz: 16, col: '#9aa890', agg: true, z: 5, gb: 1 },
+  dknight: { n: '폴른 가드', lv: 23, hp: 980, atk: 70, def: 26, xp: 460, gd: [80, 150], spd: 1.6, sz: 18, col: '#6a5a8a', agg: true, z: 5, gb: 1 },
+  lich: { n: '애쉬 킹 모르반', lv: 28, hp: 7200, atk: 96, def: 30, xp: 9000, gd: [2500, 4000], spd: 1.5, sz: 30, col: '#b48aff', agg: true, z: 5, fly: true, boss: true, gb: 2 },
+  wyrm: { n: '엠버 와이번 카르각', lv: 22, hp: 3200, atk: 70, def: 20, xp: 2600, gd: [800, 1500], spd: 1.75, sz: 44, col: '#c2412f', agg: true, z: 4, boss: true },
   // ---- 03 2장 가라앉은 왕도 세르벨 (구역 6 외곽 · 7 왕궁)
-  leech: { n: '늪 거머리인', lv: 29, hp: 1250, atk: 80, def: 30, xp: 430, gd: [90, 170], spd: 2.2, sz: 16, col: '#5f8a7a', agg: true, z: 6, gb: 1 },
-  golem: { n: '이끼 골렘', lv: 32, hp: 1500, atk: 88, def: 44, xp: 520, gd: [110, 200], spd: 1.2, sz: 22, col: '#7d8f6a', agg: true, z: 6, gb: 1 },
-  drown: { n: '익사한 근위 기사', lv: 35, hp: 1750, atk: 104, def: 40, xp: 660, gd: [130, 240], spd: 1.6, sz: 18, col: '#4f7f8f', agg: true, z: 7, gb: 2 },
-  priest: { n: '물의 사제', lv: 38, hp: 1800, atk: 118, def: 34, xp: 760, gd: [150, 260], spd: 1.4, sz: 17, col: '#6fb0d0', agg: true, z: 7, gb: 2, rng: 6 },
-  scale: { n: '잿비늘 도마뱀인', lv: 41, hp: 1800, atk: 132, def: 46, xp: 680, gd: [170, 300], spd: 2.2, sz: 16, col: '#c8683a', agg: true, z: 9, gb: 2, sh: 'leech', tint: 0xffa070 },
-  obsid: { n: '흑요석 전갈', lv: 44, hp: 1950, atk: 140, def: 56, xp: 760, gd: [190, 330], spd: 1.2, sz: 22, col: '#4a3e52', agg: true, z: 9, gb: 2, sh: 'golem', tint: 0x8a7890 },
-  pilgr: { n: '재의 순례자', lv: 47, hp: 2150, atk: 152, def: 50, xp: 830, gd: [210, 360], spd: 1.6, sz: 18, col: '#9a5a40', agg: true, z: 10, gb: 3, sh: 'drown', tint: 0xff9070 },
-  pyre: { n: '잿불 무녀', lv: 49, hp: 2200, atk: 160, def: 44, xp: 880, gd: [230, 380], spd: 1.4, sz: 17, col: '#ff6a3a', agg: true, z: 10, gb: 3, rng: 6, sh: 'priest', tint: 0xff7050 },
-  ignar: { n: '잿불의 근원 이그나르', lv: 50, hp: 16000, atk: 150, def: 54, xp: 50000, gd: [7000, 10000], spd: 1.4, sz: 30, col: '#ff5a2a', agg: true, z: 10, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xff8060, sc: 1.2 },   // fly: 세르벨과 같이 제자리(이동 판정이 지상 y<79 에서만 열림),
+  leech: { n: '스웜프 크롤러', lv: 29, hp: 1250, atk: 80, def: 30, xp: 430, gd: [90, 170], spd: 2.2, sz: 16, col: '#5f8a7a', agg: true, z: 6, gb: 1 },
+  golem: { n: '모스 골렘', lv: 32, hp: 1500, atk: 88, def: 44, xp: 520, gd: [110, 200], spd: 1.2, sz: 22, col: '#7d8f6a', agg: true, z: 6, gb: 1 },
+  drown: { n: '선큰 나이트', lv: 35, hp: 1750, atk: 104, def: 40, xp: 660, gd: [130, 240], spd: 1.6, sz: 18, col: '#4f7f8f', agg: true, z: 7, gb: 2 },
+  priest: { n: '타이드 프리스트', lv: 38, hp: 1800, atk: 118, def: 34, xp: 760, gd: [150, 260], spd: 1.4, sz: 17, col: '#6fb0d0', agg: true, z: 7, gb: 2, rng: 6 },
+  scale: { n: '애쉬 리자드맨', lv: 41, hp: 1800, atk: 132, def: 46, xp: 680, gd: [170, 300], spd: 2.2, sz: 16, col: '#c8683a', agg: true, z: 9, gb: 2, sh: 'leech', tint: 0xffa070 },
+  obsid: { n: '옵시디언 스콜피온', lv: 44, hp: 1950, atk: 140, def: 56, xp: 760, gd: [190, 330], spd: 1.2, sz: 22, col: '#4a3e52', agg: true, z: 9, gb: 2, sh: 'golem', tint: 0x8a7890 },
+  pilgr: { n: '엠버 필그림', lv: 47, hp: 2150, atk: 152, def: 50, xp: 830, gd: [210, 360], spd: 1.6, sz: 18, col: '#9a5a40', agg: true, z: 10, gb: 3, sh: 'drown', tint: 0xff9070 },
+  pyre: { n: '엠버 샤먼', lv: 49, hp: 2200, atk: 160, def: 44, xp: 880, gd: [230, 380], spd: 1.4, sz: 17, col: '#ff6a3a', agg: true, z: 10, gb: 3, rng: 6, sh: 'priest', tint: 0xff7050 },
+  ignar: { n: '엠버 로드 이그나르', lv: 50, hp: 16000, atk: 150, def: 54, xp: 50000, gd: [7000, 10000], spd: 1.4, sz: 30, col: '#ff5a2a', agg: true, z: 10, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xff8060, sc: 1.2 },   // fly: 세르벨과 같이 제자리(이동 판정이 지상 y<79 에서만 열림),
   // ---- 16 4장 잿눈 설원 (구역 11 설원 · 12 왕릉). 임시 그림: 다른 시트 + 색조
-  frwolf: { n: '잿눈 늑대', lv: 51, hp: 2250, atk: 168, def: 48, xp: 1000, gd: [250, 410], spd: 2.6, sz: 19, col: '#c8d4e0', agg: true, z: 11, gb: 3, sh: 'wolf', tint: 0xdce8f4, fast: true },
-  frost: { n: '서리 망령', lv: 53, hp: 2350, atk: 176, def: 50, xp: 1060, gd: [260, 430], spd: 2, sz: 18, col: '#a0e0ff', agg: true, z: 11, gb: 3, fly: true, sh: 'wraith', tint: 0xa8e8ff },
-  yeti: { n: '눈보라 거인', lv: 55, hp: 2650, atk: 184, def: 64, xp: 1140, gd: [280, 460], spd: 1.2, sz: 24, col: '#e8f0ff', agg: true, z: 11, gb: 3, sh: 'golem', tint: 0xeef4ff, sc: 1.1 },
-  rimek: { n: '얼음 근위병', lv: 57, hp: 2700, atk: 192, def: 60, xp: 1200, gd: [300, 490], spd: 1.6, sz: 18, col: '#9fc8f0', agg: true, z: 12, gb: 3, sh: 'dknight', tint: 0xa8d0ff },
-  witch: { n: '서리 마녀', lv: 59, hp: 2750, atk: 200, def: 52, xp: 1270, gd: [320, 520], spd: 1.4, sz: 17, col: '#c0e8ff', agg: true, z: 12, gb: 3, rng: 6, sh: 'priest', tint: 0xc8ecff },
-  halv: { n: '서리 왕 할바른', lv: 60, hp: 16000, atk: 172, def: 60, xp: 80000, gd: [10000, 14000], spd: 1.4, sz: 30, col: '#9fd8ff', agg: true, z: 12, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xb0e0ff, sc: 1.2 },   // fly: 세르벨·이그나르처럼 제자리
+  frwolf: { n: '스노우 울프', lv: 51, hp: 2250, atk: 168, def: 48, xp: 1000, gd: [250, 410], spd: 2.6, sz: 19, col: '#c8d4e0', agg: true, z: 11, gb: 3, sh: 'wolf', tint: 0xdce8f4, fast: true },
+  frost: { n: '프로스트 고스트', lv: 53, hp: 2350, atk: 176, def: 50, xp: 1060, gd: [260, 430], spd: 2, sz: 18, col: '#a0e0ff', agg: true, z: 11, gb: 3, fly: true, sh: 'wraith', tint: 0xa8e8ff },
+  yeti: { n: '블리자드 자이언트', lv: 55, hp: 2650, atk: 184, def: 64, xp: 1140, gd: [280, 460], spd: 1.2, sz: 24, col: '#e8f0ff', agg: true, z: 11, gb: 3, sh: 'golem', tint: 0xeef4ff, sc: 1.1 },
+  rimek: { n: '아이스 가드', lv: 57, hp: 2700, atk: 192, def: 60, xp: 1200, gd: [300, 490], spd: 1.6, sz: 18, col: '#9fc8f0', agg: true, z: 12, gb: 3, sh: 'dknight', tint: 0xa8d0ff },
+  witch: { n: '프로스트 위치', lv: 59, hp: 2750, atk: 200, def: 52, xp: 1270, gd: [320, 520], spd: 1.4, sz: 17, col: '#c0e8ff', agg: true, z: 12, gb: 3, rng: 6, sh: 'priest', tint: 0xc8ecff },
+  halv: { n: '프로스트 킹 할바른', lv: 60, hp: 16000, atk: 172, def: 60, xp: 80000, gd: [10000, 14000], spd: 1.4, sz: 30, col: '#9fd8ff', agg: true, z: 12, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xb0e0ff, sc: 1.2 },   // fly: 세르벨·이그나르처럼 제자리
   // ---- 17 5장 (구역 13 폭풍 절벽 · 14 잿빛 왕좌). 임시 그림: 다른 시트 + 색조
-  stgob: { n: '폭풍 약탈자', lv: 61, hp: 2700, atk: 208, def: 54, xp: 1365, gd: [280, 460], spd: 2.6, sz: 17, col: '#a8b4c8', agg: true, z: 13, gb: 3, sh: 'gob', tint: 0xb0bccc, fast: true },
-  spark: { n: '번개 정령', lv: 63, hp: 2800, atk: 216, def: 56, xp: 1445, gd: [290, 480], spd: 2, sz: 16, col: '#fff080', agg: true, z: 13, gb: 3, fly: true, sh: 'imp', tint: 0xfff4a0 },
-  stgol: { n: '천둥 거상', lv: 65, hp: 3200, atk: 224, def: 72, xp: 1555, gd: [310, 510], spd: 1.2, sz: 24, col: '#8890a8', agg: true, z: 13, gb: 3, sh: 'golem', tint: 0x8890a8, sc: 1.15 },
-  crownk: { n: '왕좌 수호기사', lv: 67, hp: 3250, atk: 232, def: 68, xp: 1640, gd: [330, 540], spd: 1.6, sz: 18, col: '#e8c870', agg: true, z: 14, gb: 3, sh: 'dknight', tint: 0xf0d890 },
-  herald: { n: '잿빛 전령', lv: 69, hp: 3300, atk: 240, def: 58, xp: 1735, gd: [350, 570], spd: 1.4, sz: 17, col: '#c8c0b8', agg: true, z: 14, gb: 3, rng: 6, sh: 'priest', tint: 0xd0c8c0 },
-  aurel: { n: '왕관의 주인 아우렐', lv: 70, hp: 18000, atk: 182, def: 66, xp: 110000, gd: [14000, 19000], spd: 1.4, sz: 32, col: '#ffe680', agg: true, z: 14, fly: true, boss: true, gb: 3, sh: 'dknight', tint: 0xffe8a0, sc: 1.45 },   // 마지막 보스, fly: 제자리
+  stgob: { n: '스톰 밴딧', lv: 61, hp: 2700, atk: 208, def: 54, xp: 1365, gd: [280, 460], spd: 2.6, sz: 17, col: '#a8b4c8', agg: true, z: 13, gb: 3, sh: 'gob', tint: 0xb0bccc, fast: true },
+  spark: { n: '라이트닝 스피릿', lv: 63, hp: 2800, atk: 216, def: 56, xp: 1445, gd: [290, 480], spd: 2, sz: 16, col: '#fff080', agg: true, z: 13, gb: 3, fly: true, sh: 'imp', tint: 0xfff4a0 },
+  stgol: { n: '라이트닝 골렘', lv: 65, hp: 3200, atk: 224, def: 72, xp: 1555, gd: [310, 510], spd: 1.2, sz: 24, col: '#8890a8', agg: true, z: 13, gb: 3, sh: 'golem', tint: 0x8890a8, sc: 1.15 },
+  crownk: { n: '쓰론 나이트', lv: 67, hp: 3250, atk: 232, def: 68, xp: 1640, gd: [330, 540], spd: 1.6, sz: 18, col: '#e8c870', agg: true, z: 14, gb: 3, sh: 'dknight', tint: 0xf0d890 },
+  herald: { n: '쓰론 헤럴드', lv: 69, hp: 3300, atk: 240, def: 58, xp: 1735, gd: [350, 570], spd: 1.4, sz: 17, col: '#c8c0b8', agg: true, z: 14, gb: 3, rng: 6, sh: 'priest', tint: 0xd0c8c0 },
+  aurel: { n: '크라운 로드 아우렐', lv: 70, hp: 18000, atk: 182, def: 66, xp: 110000, gd: [14000, 19000], spd: 1.4, sz: 32, col: '#ffe680', agg: true, z: 14, fly: true, boss: true, gb: 3, sh: 'dknight', tint: 0xffe8a0, sc: 1.45 },   // 마지막 보스, fly: 제자리
   // ---- 20 6장 (구역 15 공허 해안 · 16 공허의 성소). 임시 그림: 다른 시트 + 색조
-  vhound: { n: '공허 사냥개', lv: 71, hp: 3100, atk: 248, def: 60, xp: 1781, gd: [310, 510], spd: 2.6, sz: 19, col: '#9080c0', agg: true, z: 15, gb: 3, sh: 'wolf', tint: 0x9a88d0, fast: true },
-  vwraith: { n: '공허 망령', lv: 73, hp: 3220, atk: 256, def: 62, xp: 1886, gd: [320, 530], spd: 2, sz: 18, col: '#c890ff', agg: true, z: 15, gb: 3, fly: true, sh: 'wraith', tint: 0xc8a0ff },
-  vgiant: { n: '심연 거인', lv: 75, hp: 3680, atk: 264, def: 80, xp: 2029, gd: [340, 560], spd: 1.2, sz: 24, col: '#6a5a90', agg: true, z: 15, gb: 3, sh: 'golem', tint: 0x7868a0, sc: 1.15 },
-  vknight: { n: '공허 기사', lv: 77, hp: 3740, atk: 272, def: 76, xp: 2140, gd: [360, 590], spd: 1.6, sz: 18, col: '#a890e0', agg: true, z: 16, gb: 3, sh: 'dknight', tint: 0xa898e0 },
-  oracle: { n: '공허 예언자', lv: 79, hp: 3800, atk: 280, def: 64, xp: 2264, gd: [380, 620], spd: 1.4, sz: 17, col: '#d8b8ff', agg: true, z: 16, gb: 3, rng: 6, sh: 'priest', tint: 0xd0b0ff },
-  nyx: { n: '공허룡 녹스', lv: 80, hp: 24000, atk: 192, def: 72, xp: 145000, gd: [18000, 25000], spd: 1.4, sz: 34, col: '#c890ff', agg: true, z: 16, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xb898ff, sc: 1.3 },   // 6장 보스, fly: 제자리
+  vhound: { n: '보이드 하운드', lv: 71, hp: 3100, atk: 248, def: 60, xp: 1781, gd: [310, 510], spd: 2.6, sz: 19, col: '#9080c0', agg: true, z: 15, gb: 3, sh: 'wolf', tint: 0x9a88d0, fast: true },
+  vwraith: { n: '보이드 고스트', lv: 73, hp: 3220, atk: 256, def: 62, xp: 1886, gd: [320, 530], spd: 2, sz: 18, col: '#c890ff', agg: true, z: 15, gb: 3, fly: true, sh: 'wraith', tint: 0xc8a0ff },
+  vgiant: { n: '어비스 자이언트', lv: 75, hp: 3680, atk: 264, def: 80, xp: 2029, gd: [340, 560], spd: 1.2, sz: 24, col: '#6a5a90', agg: true, z: 15, gb: 3, sh: 'golem', tint: 0x7868a0, sc: 1.15 },
+  vknight: { n: '보이드 나이트', lv: 77, hp: 3740, atk: 272, def: 76, xp: 2140, gd: [360, 590], spd: 1.6, sz: 18, col: '#a890e0', agg: true, z: 16, gb: 3, sh: 'dknight', tint: 0xa898e0 },
+  oracle: { n: '보이드 오라클', lv: 79, hp: 3800, atk: 280, def: 64, xp: 2264, gd: [380, 620], spd: 1.4, sz: 17, col: '#d8b8ff', agg: true, z: 16, gb: 3, rng: 6, sh: 'priest', tint: 0xd0b0ff },
+  nyx: { n: '보이드 드래곤 녹스', lv: 80, hp: 24000, atk: 192, def: 72, xp: 145000, gd: [18000, 25000], spd: 1.4, sz: 34, col: '#c890ff', agg: true, z: 16, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xb898ff, sc: 1.3 },   // 6장 보스, fly: 제자리
   // ---- 21 7장 (구역 17 유리 사막 · 18 별빛 신전). 임시 그림: 다른 시트 + 색조
-  glskel: { n: '유리 해골', lv: 81, hp: 3800, atk: 288, def: 66, xp: 2248, gd: [340, 560], spd: 2.6, sz: 17, col: '#dff6ff', agg: true, z: 17, gb: 3, sh: 'skel', tint: 0xdff6ff, fast: true },
-  crystal: { n: '수정 거머리', lv: 83, hp: 3640, atk: 296, def: 70, xp: 2380, gd: [350, 580], spd: 1.8, sz: 19, col: '#9fe8ff', agg: true, z: 17, gb: 3, sh: 'leech', tint: 0xa8f0ff },
-  mirage: { n: '신기루 방랑자', lv: 85, hp: 4160, atk: 304, def: 86, xp: 2561, gd: [370, 610], spd: 1.3, sz: 19, col: '#f0e0b0', agg: true, z: 17, gb: 3, sh: 'drown', tint: 0xf4e4b8 },
-  starkn: { n: '별빛 기사', lv: 87, hp: 4230, atk: 312, def: 84, xp: 2701, gd: [390, 640], spd: 1.6, sz: 18, col: '#e0f0ff', agg: true, z: 18, gb: 3, sh: 'dknight', tint: 0xe4f0ff },
-  astro: { n: '별의 점성술사', lv: 89, hp: 4650, atk: 320, def: 70, xp: 2857, gd: [410, 670], spd: 1.4, sz: 17, col: '#c8e0ff', agg: true, z: 18, gb: 3, rng: 6, sh: 'priest', tint: 0xc8e0ff },
-  elion: { n: '별의 여제 엘리온', lv: 90, hp: 22000, atk: 202, def: 78, xp: 183000, gd: [22000, 30000], spd: 1.4, sz: 32, col: '#fff0b0', agg: true, z: 18, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xfff4d0, sc: 1.3 },   // 7장 보스, fly: 제자리
+  glskel: { n: '글래스 스켈레톤', lv: 81, hp: 3800, atk: 288, def: 66, xp: 2248, gd: [340, 560], spd: 2.6, sz: 17, col: '#dff6ff', agg: true, z: 17, gb: 3, sh: 'skel', tint: 0xdff6ff, fast: true },
+  crystal: { n: '크리스탈 크롤러', lv: 83, hp: 3640, atk: 296, def: 70, xp: 2380, gd: [350, 580], spd: 1.8, sz: 19, col: '#9fe8ff', agg: true, z: 17, gb: 3, sh: 'leech', tint: 0xa8f0ff },
+  mirage: { n: '미라지 노마드', lv: 85, hp: 4160, atk: 304, def: 86, xp: 2561, gd: [370, 610], spd: 1.3, sz: 19, col: '#f0e0b0', agg: true, z: 17, gb: 3, sh: 'drown', tint: 0xf4e4b8 },
+  starkn: { n: '스타 나이트', lv: 87, hp: 4230, atk: 312, def: 84, xp: 2701, gd: [390, 640], spd: 1.6, sz: 18, col: '#e0f0ff', agg: true, z: 18, gb: 3, sh: 'dknight', tint: 0xe4f0ff },
+  astro: { n: '스타 위저드', lv: 89, hp: 4650, atk: 320, def: 70, xp: 2857, gd: [410, 670], spd: 1.4, sz: 17, col: '#c8e0ff', agg: true, z: 18, gb: 3, rng: 6, sh: 'priest', tint: 0xc8e0ff },
+  elion: { n: '스타 엠프레스 엘리온', lv: 90, hp: 22000, atk: 202, def: 78, xp: 183000, gd: [22000, 30000], spd: 1.4, sz: 32, col: '#fff0b0', agg: true, z: 18, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xfff4d0, sc: 1.3 },   // 7장 보스, fly: 제자리
   // ---- 23 8장 (구역 19 잿하늘 고원 · 20 근원의 제단). 임시 그림: 다른 시트 + 색조
-  ashwg: { n: '재날개 박쥐', lv: 91, hp: 4300, atk: 320, def: 74, xp: 2760, gd: [370, 620], spd: 2.6, sz: 16, col: '#d8c0b0', agg: true, z: 19, gb: 3, sh: 'imp', tint: 0xd8c0b0, fast: true },
-  cinder: { n: '잿불 정령', lv: 93, hp: 4110, atk: 328, def: 78, xp: 2925, gd: [385, 640], spd: 1.8, sz: 18, col: '#ffb080', agg: true, z: 19, gb: 3, sh: 'wraith', tint: 0xffb890 },
-  husk: { n: '잿빛 거인', lv: 95, hp: 4700, atk: 336, def: 94, xp: 3150, gd: [405, 670], spd: 1.2, sz: 21, col: '#b8a8a0', agg: true, z: 19, gb: 3, sh: 'golem', tint: 0xc0b0a8 },
-  crowng: { n: '왕관 수호병', lv: 97, hp: 4780, atk: 344, def: 92, xp: 3320, gd: [430, 700], spd: 1.6, sz: 18, col: '#ffd8a0', agg: true, z: 20, gb: 3, sh: 'dknight', tint: 0xffd8a8 },
-  seer: { n: '근원의 예언자', lv: 99, hp: 5250, atk: 352, def: 78, xp: 3510, gd: [450, 740], spd: 1.4, sz: 17, col: '#ffc0a0', agg: true, z: 20, gb: 3, rng: 6, sh: 'priest', tint: 0xffc8a8 },
-  orden: { n: '근원의 왕 오르덴', lv: 100, hp: 24000, atk: 216, def: 86, xp: 225000, gd: [26000, 34000], spd: 1.4, sz: 34, col: '#ffc890', agg: true, z: 20, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xffc8a0, sc: 1.4 },   // 8장 보스(2부 마지막), fly: 제자리
+  ashwg: { n: '애쉬 배트', lv: 91, hp: 4300, atk: 320, def: 74, xp: 2760, gd: [370, 620], spd: 2.6, sz: 16, col: '#d8c0b0', agg: true, z: 19, gb: 3, sh: 'imp', tint: 0xd8c0b0, fast: true },
+  cinder: { n: '애쉬 스피릿', lv: 93, hp: 4110, atk: 328, def: 78, xp: 2925, gd: [385, 640], spd: 1.8, sz: 18, col: '#ffb080', agg: true, z: 19, gb: 3, sh: 'wraith', tint: 0xffb890 },
+  husk: { n: '애쉬 자이언트', lv: 95, hp: 4700, atk: 336, def: 94, xp: 3150, gd: [405, 670], spd: 1.2, sz: 21, col: '#b8a8a0', agg: true, z: 19, gb: 3, sh: 'golem', tint: 0xc0b0a8 },
+  crowng: { n: '오리진 가드', lv: 97, hp: 4780, atk: 344, def: 92, xp: 3320, gd: [430, 700], spd: 1.6, sz: 18, col: '#ffd8a0', agg: true, z: 20, gb: 3, sh: 'dknight', tint: 0xffd8a8 },
+  seer: { n: '오리진 오라클', lv: 99, hp: 5250, atk: 352, def: 78, xp: 3510, gd: [450, 740], spd: 1.4, sz: 17, col: '#ffc0a0', agg: true, z: 20, gb: 3, rng: 6, sh: 'priest', tint: 0xffc8a8 },
+  orden: { n: '오리진 킹 오르덴', lv: 100, hp: 24000, atk: 216, def: 86, xp: 225000, gd: [26000, 34000], spd: 1.4, sz: 34, col: '#ffc890', agg: true, z: 20, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xffc8a0, sc: 1.4 },   // 8장 보스(2부 마지막), fly: 제자리
   // ---- 35 9장 (구역 21 재빛 해협 · 22 침묵의 탑). 임시 그림: 다른 시트 + 색조
-  ashhd: { n: '재빛 사냥개', lv: 101, hp: 4650, atk: 360, def: 80, xp: 3050, gd: [400, 660], spd: 2.6, sz: 19, col: '#b8c0c8', agg: true, z: 21, gb: 3, sh: 'wolf', tint: 0xb8c4d0, fast: true },
-  saltw: { n: '소금 망령', lv: 103, hp: 4500, atk: 368, def: 84, xp: 3230, gd: [415, 690], spd: 2, sz: 18, col: '#e0e8f0', agg: true, z: 21, gb: 3, fly: true, sh: 'wraith', tint: 0xe4ecf4 },
-  reefg: { n: '산호 거인', lv: 105, hp: 5150, atk: 376, def: 100, xp: 3480, gd: [440, 720], spd: 1.2, sz: 24, col: '#d89890', agg: true, z: 21, gb: 3, sh: 'golem', tint: 0xe0a098, sc: 1.15 },
-  silkn: { n: '침묵의 기사', lv: 107, hp: 5250, atk: 384, def: 98, xp: 3660, gd: [465, 750], spd: 1.6, sz: 18, col: '#8898b0', agg: true, z: 22, gb: 3, sh: 'dknight', tint: 0x90a0b8 },
-  keeper: { n: '등불 없는 파수꾼', lv: 109, hp: 5750, atk: 392, def: 84, xp: 3870, gd: [490, 800], spd: 1.4, sz: 17, col: '#c8d0e0', agg: true, z: 22, gb: 3, rng: 6, sh: 'priest', tint: 0xc8d4e8 },
-  velas: { n: '침묵의 군주 벨라스', lv: 110, hp: 26000, atk: 230, def: 92, xp: 280000, gd: [30000, 40000], spd: 1.4, sz: 34, col: '#a8c0d8', agg: true, z: 22, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0x9cb4d0, sc: 1.45 },   // 9장 보스(3부 첫 보스), fly: 제자리
+  ashhd: { n: '솔트 하운드', lv: 101, hp: 4650, atk: 360, def: 80, xp: 3050, gd: [400, 660], spd: 2.6, sz: 19, col: '#b8c0c8', agg: true, z: 21, gb: 3, sh: 'wolf', tint: 0xb8c4d0, fast: true },
+  saltw: { n: '솔트 고스트', lv: 103, hp: 4500, atk: 368, def: 84, xp: 3230, gd: [415, 690], spd: 2, sz: 18, col: '#e0e8f0', agg: true, z: 21, gb: 3, fly: true, sh: 'wraith', tint: 0xe4ecf4 },
+  reefg: { n: '코랄 자이언트', lv: 105, hp: 5150, atk: 376, def: 100, xp: 3480, gd: [440, 720], spd: 1.2, sz: 24, col: '#d89890', agg: true, z: 21, gb: 3, sh: 'golem', tint: 0xe0a098, sc: 1.15 },
+  silkn: { n: '사일런트 나이트', lv: 107, hp: 5250, atk: 384, def: 98, xp: 3660, gd: [465, 750], spd: 1.6, sz: 18, col: '#8898b0', agg: true, z: 22, gb: 3, sh: 'dknight', tint: 0x90a0b8 },
+  keeper: { n: '사일런트 센티넬', lv: 109, hp: 5750, atk: 392, def: 84, xp: 3870, gd: [490, 800], spd: 1.4, sz: 17, col: '#c8d0e0', agg: true, z: 22, gb: 3, rng: 6, sh: 'priest', tint: 0xc8d4e8 },
+  velas: { n: '사일런트 로드 벨라스', lv: 110, hp: 26000, atk: 230, def: 92, xp: 280000, gd: [30000, 40000], spd: 1.4, sz: 34, col: '#a8c0d8', agg: true, z: 22, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0x9cb4d0, sc: 1.45 },   // 9장 보스(3부 첫 보스), fly: 제자리
   // ---- 36 10장 (구역 23 부서진 하늘길 · 24 첫 불의 옥좌). 임시 그림: 다른 시트 + 색조
-  skyhk: { n: '하늘 갈퀴새', lv: 111, hp: 5000, atk: 400, def: 86, xp: 3630, gd: [430, 710], spd: 2.6, sz: 16, col: '#e8d0b8', agg: true, z: 23, gb: 3, fly: true, sh: 'imp', tint: 0xf0d8c0, fast: true },
-  emberw: { n: '불티 망령', lv: 113, hp: 4850, atk: 408, def: 90, xp: 3850, gd: [445, 740], spd: 2, sz: 18, col: '#ffa060', agg: true, z: 23, gb: 3, fly: true, sh: 'wraith', tint: 0xffa868 },
-  skygol: { n: '하늘섬 골렘', lv: 115, hp: 5550, atk: 416, def: 108, xp: 4140, gd: [470, 770], spd: 1.2, sz: 24, col: '#c8b8a8', agg: true, z: 23, gb: 3, sh: 'golem', tint: 0xd0c0b0, sc: 1.15 },
-  flamek: { n: '첫 불의 기사', lv: 117, hp: 5650, atk: 424, def: 106, xp: 4350, gd: [495, 800], spd: 1.6, sz: 18, col: '#ff9050', agg: true, z: 24, gb: 3, sh: 'dknight', tint: 0xff9858 },
-  pyrem: { n: '옥좌의 불꽃 사제', lv: 119, hp: 6200, atk: 432, def: 90, xp: 4600, gd: [520, 850], spd: 1.4, sz: 17, col: '#ffc890', agg: true, z: 24, gb: 3, rng: 6, sh: 'priest', tint: 0xffc890 },
-  ashara: { n: '첫 불꽃 아샤라', lv: 120, hp: 28000, atk: 244, def: 98, xp: 340000, gd: [34000, 45000], spd: 1.4, sz: 34, col: '#ffb070', agg: true, z: 24, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xffb878, sc: 1.4 },   // 10장 보스(3부 1차 마지막), fly: 제자리
+  skyhk: { n: '스카이 랩터', lv: 111, hp: 5000, atk: 400, def: 86, xp: 3630, gd: [430, 710], spd: 2.6, sz: 16, col: '#e8d0b8', agg: true, z: 23, gb: 3, fly: true, sh: 'imp', tint: 0xf0d8c0, fast: true },
+  emberw: { n: '스파크 고스트', lv: 113, hp: 4850, atk: 408, def: 90, xp: 3850, gd: [445, 740], spd: 2, sz: 18, col: '#ffa060', agg: true, z: 23, gb: 3, fly: true, sh: 'wraith', tint: 0xffa868 },
+  skygol: { n: '스카이 골렘', lv: 115, hp: 5550, atk: 416, def: 108, xp: 4140, gd: [470, 770], spd: 1.2, sz: 24, col: '#c8b8a8', agg: true, z: 23, gb: 3, sh: 'golem', tint: 0xd0c0b0, sc: 1.15 },
+  flamek: { n: '플레임 나이트', lv: 117, hp: 5650, atk: 424, def: 106, xp: 4350, gd: [495, 800], spd: 1.6, sz: 18, col: '#ff9050', agg: true, z: 24, gb: 3, sh: 'dknight', tint: 0xff9858 },
+  pyrem: { n: '플레임 프리스트', lv: 119, hp: 6200, atk: 432, def: 90, xp: 4600, gd: [520, 850], spd: 1.4, sz: 17, col: '#ffc890', agg: true, z: 24, gb: 3, rng: 6, sh: 'priest', tint: 0xffc890 },
+  ashara: { n: '퍼스트 플레임 아샤라', lv: 120, hp: 28000, atk: 244, def: 98, xp: 340000, gd: [34000, 45000], spd: 1.4, sz: 34, col: '#ffb070', agg: true, z: 24, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xffb878, sc: 1.4 },   // 10장 보스(3부 1차 마지막), fly: 제자리
   // ---- 47 11장 (구역 25 불씨의 정원 · 26 새벽의 대성당). 임시 그림: 다른 시트 + 색조
-  embrg: { n: '불씨 정령', lv: 121, hp: 5380, atk: 440, def: 92, xp: 4070, gd: [460, 760], spd: 2.6, sz: 16, col: '#ffd080', agg: true, z: 25, gb: 3, fly: true, sh: 'imp', tint: 0xffd890, fast: true },
-  dawnw: { n: '새벽 망령', lv: 123, hp: 5210, atk: 449, def: 96, xp: 4310, gd: [475, 790], spd: 2, sz: 18, col: '#fff0c0', agg: true, z: 25, gb: 3, fly: true, sh: 'wraith', tint: 0xfff0c8 },
-  ashtr: { n: '재 나무 거인', lv: 125, hp: 5970, atk: 458, def: 116, xp: 4640, gd: [500, 820], spd: 1.2, sz: 24, col: '#b8a890', agg: true, z: 25, gb: 3, sh: 'golem', tint: 0xc0b098, sc: 1.15 },
-  dawnk: { n: '새벽의 성기사', lv: 127, hp: 6070, atk: 466, def: 113, xp: 4870, gd: [525, 860], spd: 1.6, sz: 18, col: '#ffe0a0', agg: true, z: 26, gb: 3, sh: 'dknight', tint: 0xffe4a8 },
-  choir: { n: '대성당 성가대', lv: 129, hp: 6670, atk: 475, def: 96, xp: 5150, gd: [550, 910], spd: 1.4, sz: 17, col: '#f8f0d8', agg: true, z: 26, gb: 3, rng: 6, sh: 'priest', tint: 0xf8f0d8 },
-  riel: { n: '새벽의 사도 리엘', lv: 130, hp: 30000, atk: 258, def: 104, xp: 410000, gd: [38000, 50000], spd: 1.4, sz: 34, col: '#ffe8a8', agg: true, z: 26, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xfff0c0, sc: 1.45 },   // 11장 보스(3부 2막), fly: 제자리
+  embrg: { n: '버닝 스피릿', lv: 121, hp: 5380, atk: 440, def: 92, xp: 4070, gd: [460, 760], spd: 2.6, sz: 16, col: '#ffd080', agg: true, z: 25, gb: 3, fly: true, sh: 'imp', tint: 0xffd890, fast: true },
+  dawnw: { n: '오로라 고스트', lv: 123, hp: 5210, atk: 449, def: 96, xp: 4310, gd: [475, 790], spd: 2, sz: 18, col: '#fff0c0', agg: true, z: 25, gb: 3, fly: true, sh: 'wraith', tint: 0xfff0c8 },
+  ashtr: { n: '버닝 트렌트', lv: 125, hp: 5970, atk: 458, def: 116, xp: 4640, gd: [500, 820], spd: 1.2, sz: 24, col: '#b8a890', agg: true, z: 25, gb: 3, sh: 'golem', tint: 0xc0b098, sc: 1.15 },
+  dawnk: { n: '오로라 팔라딘', lv: 127, hp: 6070, atk: 466, def: 113, xp: 4870, gd: [525, 860], spd: 1.6, sz: 18, col: '#ffe0a0', agg: true, z: 26, gb: 3, sh: 'dknight', tint: 0xffe4a8 },
+  choir: { n: '홀리 콰이어', lv: 129, hp: 6670, atk: 475, def: 96, xp: 5150, gd: [550, 910], spd: 1.4, sz: 17, col: '#f8f0d8', agg: true, z: 26, gb: 3, rng: 6, sh: 'priest', tint: 0xf8f0d8 },
+  riel: { n: '오로라 세인트 리엘', lv: 130, hp: 30000, atk: 258, def: 104, xp: 410000, gd: [38000, 50000], spd: 1.4, sz: 34, col: '#ffe8a8', agg: true, z: 26, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xfff0c0, sc: 1.45 },   // 11장 보스(3부 2막), fly: 제자리
   // ---- 48 12장 (구역 27 빛바랜 성벽 길 · 28 여명의 왕좌). 임시 그림: 다른 시트 + 색조
-  lightb: { n: '빛 박쥐', lv: 131, hp: 5780, atk: 484, def: 98, xp: 4560, gd: [490, 810], spd: 2.6, sz: 16, col: '#fff0a0', agg: true, z: 27, gb: 3, fly: true, sh: 'imp', tint: 0xfff0a8, fast: true },
-  sunw: { n: '햇살 망령', lv: 133, hp: 5600, atk: 494, def: 103, xp: 4830, gd: [505, 840], spd: 2, sz: 18, col: '#ffe890', agg: true, z: 27, gb: 3, fly: true, sh: 'wraith', tint: 0xffe898 },
-  brgol: { n: '성벽 골렘', lv: 135, hp: 6420, atk: 504, def: 124, xp: 5200, gd: [530, 870], spd: 1.2, sz: 24, col: '#d8c8a0', agg: true, z: 27, gb: 3, sh: 'golem', tint: 0xdcd0a8, sc: 1.15 },
-  dawng: { n: '여명의 근위병', lv: 137, hp: 6530, atk: 513, def: 121, xp: 5450, gd: [555, 910], spd: 1.6, sz: 18, col: '#ffd070', agg: true, z: 28, gb: 3, sh: 'dknight', tint: 0xffd478 },
-  sunpr: { n: '태양 사제', lv: 139, hp: 7170, atk: 522, def: 103, xp: 5770, gd: [580, 960], spd: 1.4, sz: 17, col: '#fff4c0', agg: true, z: 28, gb: 3, rng: 6, sh: 'priest', tint: 0xfff4c8 },
-  solen: { n: '여명의 군주 솔렌', lv: 140, hp: 32000, atk: 272, def: 110, xp: 495000, gd: [42000, 55000], spd: 1.4, sz: 34, col: '#ffd060', agg: true, z: 28, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xffd868, sc: 1.45 },   // 12장 보스(3부 2막 마지막), fly: 제자리
+  lightb: { n: '라이트 배트', lv: 131, hp: 5780, atk: 484, def: 98, xp: 4560, gd: [490, 810], spd: 2.6, sz: 16, col: '#fff0a0', agg: true, z: 27, gb: 3, fly: true, sh: 'imp', tint: 0xfff0a8, fast: true },
+  sunw: { n: '선라이트 고스트', lv: 133, hp: 5600, atk: 494, def: 103, xp: 4830, gd: [505, 840], spd: 2, sz: 18, col: '#ffe890', agg: true, z: 27, gb: 3, fly: true, sh: 'wraith', tint: 0xffe898 },
+  brgol: { n: '브릭 골렘', lv: 135, hp: 6420, atk: 504, def: 124, xp: 5200, gd: [530, 870], spd: 1.2, sz: 24, col: '#d8c8a0', agg: true, z: 27, gb: 3, sh: 'golem', tint: 0xdcd0a8, sc: 1.15 },
+  dawng: { n: '선라이즈 가드', lv: 137, hp: 6530, atk: 513, def: 121, xp: 5450, gd: [555, 910], spd: 1.6, sz: 18, col: '#ffd070', agg: true, z: 28, gb: 3, sh: 'dknight', tint: 0xffd478 },
+  sunpr: { n: '솔라 프리스트', lv: 139, hp: 7170, atk: 522, def: 103, xp: 5770, gd: [580, 960], spd: 1.4, sz: 17, col: '#fff4c0', agg: true, z: 28, gb: 3, rng: 6, sh: 'priest', tint: 0xfff4c8 },
+  solen: { n: '선라이즈 로드 솔렌', lv: 140, hp: 32000, atk: 272, def: 110, xp: 495000, gd: [42000, 55000], spd: 1.4, sz: 34, col: '#ffd060', agg: true, z: 28, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xffd868, sc: 1.45 },   // 12장 보스(3부 2막 마지막), fly: 제자리
   // ---- 58 13장 (구역 29 빛고리 고원 · 30 고리의 성소). 임시 그림: 다른 시트 + 색조
-  halow: { n: '빛고리 정령', lv: 141, hp: 6210, atk: 532, def: 104, xp: 5110, gd: [525, 870], spd: 2.6, sz: 16, col: '#fff8d8', agg: true, z: 29, gb: 3, fly: true, sh: 'imp', tint: 0xfff8dc, fast: true },
-  mistw: { n: '고원 안개 망령', lv: 143, hp: 6020, atk: 543, def: 109, xp: 5410, gd: [540, 900], spd: 2, sz: 18, col: '#e8f0f8', agg: true, z: 29, gb: 3, fly: true, sh: 'wraith', tint: 0xe8f0f8 },
-  crgol: { n: '왕관바위 골렘', lv: 145, hp: 6900, atk: 554, def: 130, xp: 5820, gd: [570, 935], spd: 1.2, sz: 24, col: '#e0d8c0', agg: true, z: 29, gb: 3, sh: 'golem', tint: 0xe4dcc4, sc: 1.15 },
-  halok: { n: '고리의 수호기사', lv: 147, hp: 7020, atk: 564, def: 127, xp: 6100, gd: [595, 980], spd: 1.6, sz: 18, col: '#fff0b8', agg: true, z: 30, gb: 3, sh: 'dknight', tint: 0xfff0c0 },
-  halopr: { n: '고리의 예언자', lv: 149, hp: 7710, atk: 574, def: 109, xp: 6460, gd: [625, 1030], spd: 1.4, sz: 17, col: '#fffae0', agg: true, z: 30, gb: 3, rng: 6, sh: 'priest', tint: 0xfffae8 },
-  seraph: { n: '빛고리의 수호자 세라핀', lv: 150, hp: 34000, atk: 286, def: 116, xp: 590000, gd: [46000, 60000], spd: 1.4, sz: 34, col: '#fff4c8', agg: true, z: 30, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xfff8d8, sc: 1.45 },   // 13장 보스(4부 1막), fly: 제자리
+  halow: { n: '헤일로 스피릿', lv: 141, hp: 6210, atk: 532, def: 104, xp: 5110, gd: [525, 870], spd: 2.6, sz: 16, col: '#fff8d8', agg: true, z: 29, gb: 3, fly: true, sh: 'imp', tint: 0xfff8dc, fast: true },
+  mistw: { n: '미스트 고스트', lv: 143, hp: 6020, atk: 543, def: 109, xp: 5410, gd: [540, 900], spd: 2, sz: 18, col: '#e8f0f8', agg: true, z: 29, gb: 3, fly: true, sh: 'wraith', tint: 0xe8f0f8 },
+  crgol: { n: '헤일로 골렘', lv: 145, hp: 6900, atk: 554, def: 130, xp: 5820, gd: [570, 935], spd: 1.2, sz: 24, col: '#e0d8c0', agg: true, z: 29, gb: 3, sh: 'golem', tint: 0xe4dcc4, sc: 1.15 },
+  halok: { n: '헤일로 나이트', lv: 147, hp: 7020, atk: 564, def: 127, xp: 6100, gd: [595, 980], spd: 1.6, sz: 18, col: '#fff0b8', agg: true, z: 30, gb: 3, sh: 'dknight', tint: 0xfff0c0 },
+  halopr: { n: '헤일로 오라클', lv: 149, hp: 7710, atk: 574, def: 109, xp: 6460, gd: [625, 1030], spd: 1.4, sz: 17, col: '#fffae0', agg: true, z: 30, gb: 3, rng: 6, sh: 'priest', tint: 0xfffae8 },
+  seraph: { n: '헤일로 가디언 세라핀', lv: 150, hp: 34000, atk: 286, def: 116, xp: 590000, gd: [46000, 60000], spd: 1.4, sz: 34, col: '#fff4c8', agg: true, z: 30, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xfff8d8, sc: 1.45 },   // 13장 보스(4부 1막), fly: 제자리
   // ---- 60 14장 (구역 31 운해의 계단 · 32 고리의 정점). 임시 그림: 다른 시트 + 색조
-  cloudw: { n: '운해 날개', lv: 151, hp: 6680, atk: 585, def: 110, xp: 5720, gd: [565, 935], spd: 2.6, sz: 16, col: '#e8f4ff', agg: true, z: 31, gb: 3, fly: true, sh: 'imp', tint: 0xe8f4ff, fast: true },
-  ringw: { n: '흩어진 고리 망령', lv: 153, hp: 6470, atk: 597, def: 115, xp: 6060, gd: [580, 970], spd: 2, sz: 18, col: '#d8e8ff', agg: true, z: 31, gb: 3, fly: true, sh: 'wraith', tint: 0xd8e8ff },
-  clgol: { n: '구름바위 골렘', lv: 155, hp: 7420, atk: 609, def: 137, xp: 6520, gd: [610, 1005], spd: 1.2, sz: 24, col: '#d0d8e4', agg: true, z: 31, gb: 3, sh: 'golem', tint: 0xd4dce8, sc: 1.15 },
-  apexk: { n: '정점의 기사', lv: 157, hp: 7550, atk: 620, def: 134, xp: 6830, gd: [635, 1050], spd: 1.6, sz: 18, col: '#e0ecff', agg: true, z: 32, gb: 3, sh: 'dknight', tint: 0xe0ecff },
-  weaver: { n: '고리 짜는 자', lv: 159, hp: 8290, atk: 631, def: 115, xp: 7240, gd: [665, 1100], spd: 1.4, sz: 17, col: '#f0f4ff', agg: true, z: 32, gb: 3, rng: 6, sh: 'priest', tint: 0xf0f4ff },
-  noera: { n: '고리를 엮은 자 노에라', lv: 160, hp: 36000, atk: 300, def: 122, xp: 700000, gd: [50000, 65000], spd: 1.4, sz: 34, col: '#e0f0ff', agg: true, z: 32, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xe4f0ff, sc: 1.45 },   // 14장 보스(4부 1막 마지막), fly: 제자리
+  cloudw: { n: '클라우드 윙', lv: 151, hp: 6680, atk: 585, def: 110, xp: 5720, gd: [565, 935], spd: 2.6, sz: 16, col: '#e8f4ff', agg: true, z: 31, gb: 3, fly: true, sh: 'imp', tint: 0xe8f4ff, fast: true },
+  ringw: { n: '링 고스트', lv: 153, hp: 6470, atk: 597, def: 115, xp: 6060, gd: [580, 970], spd: 2, sz: 18, col: '#d8e8ff', agg: true, z: 31, gb: 3, fly: true, sh: 'wraith', tint: 0xd8e8ff },
+  clgol: { n: '클라우드 골렘', lv: 155, hp: 7420, atk: 609, def: 137, xp: 6520, gd: [610, 1005], spd: 1.2, sz: 24, col: '#d0d8e4', agg: true, z: 31, gb: 3, sh: 'golem', tint: 0xd4dce8, sc: 1.15 },
+  apexk: { n: '에이펙스 나이트', lv: 157, hp: 7550, atk: 620, def: 134, xp: 6830, gd: [635, 1050], spd: 1.6, sz: 18, col: '#e0ecff', agg: true, z: 32, gb: 3, sh: 'dknight', tint: 0xe0ecff },
+  weaver: { n: '링 위버', lv: 159, hp: 8290, atk: 631, def: 115, xp: 7240, gd: [665, 1100], spd: 1.4, sz: 17, col: '#f0f4ff', agg: true, z: 32, gb: 3, rng: 6, sh: 'priest', tint: 0xf0f4ff },
+  noera: { n: '링 메이커 노에라', lv: 160, hp: 36000, atk: 300, def: 122, xp: 700000, gd: [50000, 65000], spd: 1.4, sz: 34, col: '#e0f0ff', agg: true, z: 32, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xe4f0ff, sc: 1.45 },   // 14장 보스(4부 1막 마지막), fly: 제자리
   // ---- 74 15장 (구역 33 떠도는 하늘섬 · 34 먼 땅의 관문). 임시 그림: 다른 시트 + 색조. 14장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
-  isleh: { n: '하늘섬 매', lv: 161, hp: 7180, atk: 644, def: 116, xp: 6410, gd: [605, 1000], spd: 2.6, sz: 16, col: '#e0f8e8', agg: true, z: 33, gb: 3, fly: true, sh: 'imp', tint: 0xe0f8e8, fast: true },
-  driftw: { n: '떠도는 빛 망령', lv: 163, hp: 6960, atk: 657, def: 121, xp: 6790, gd: [620, 1035], spd: 2, sz: 18, col: '#d0f0e0', agg: true, z: 33, gb: 3, fly: true, sh: 'wraith', tint: 0xd0f0e0 },
-  islgol: { n: '섬뿌리 골렘', lv: 165, hp: 7980, atk: 670, def: 144, xp: 7300, gd: [650, 1075], spd: 1.2, sz: 24, col: '#c8d8c8', agg: true, z: 33, gb: 3, sh: 'golem', tint: 0xccdccc, sc: 1.15 },
-  gatek: { n: '관문의 기사', lv: 167, hp: 8120, atk: 682, def: 141, xp: 7650, gd: [680, 1120], spd: 1.6, sz: 18, col: '#d8ecdc', agg: true, z: 34, gb: 3, sh: 'dknight', tint: 0xd8ecdc },
-  farsr: { n: '먼 땅의 예언자', lv: 169, hp: 8910, atk: 694, def: 121, xp: 8110, gd: [710, 1170], spd: 1.4, sz: 17, col: '#e8f8ec', agg: true, z: 34, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f8ec },
-  iseren: { n: '먼 땅의 문지기 이세른', lv: 170, hp: 38000, atk: 314, def: 128, xp: 820000, gd: [54000, 70000], spd: 1.4, sz: 34, col: '#d8f0e0', agg: true, z: 34, fly: true, boss: true, gb: 3, sh: 'dknight', tint: 0xdcf4e4, sc: 1.5 },   // 15장 보스(4부 2막 첫 장), fly: 제자리
+  isleh: { n: '아일랜드 호크', lv: 161, hp: 7180, atk: 644, def: 116, xp: 6410, gd: [605, 1000], spd: 2.6, sz: 16, col: '#e0f8e8', agg: true, z: 33, gb: 3, fly: true, sh: 'imp', tint: 0xe0f8e8, fast: true },
+  driftw: { n: '원더링 고스트', lv: 163, hp: 6960, atk: 657, def: 121, xp: 6790, gd: [620, 1035], spd: 2, sz: 18, col: '#d0f0e0', agg: true, z: 33, gb: 3, fly: true, sh: 'wraith', tint: 0xd0f0e0 },
+  islgol: { n: '아일랜드 골렘', lv: 165, hp: 7980, atk: 670, def: 144, xp: 7300, gd: [650, 1075], spd: 1.2, sz: 24, col: '#c8d8c8', agg: true, z: 33, gb: 3, sh: 'golem', tint: 0xccdccc, sc: 1.15 },
+  gatek: { n: '게이트 나이트', lv: 167, hp: 8120, atk: 682, def: 141, xp: 7650, gd: [680, 1120], spd: 1.6, sz: 18, col: '#d8ecdc', agg: true, z: 34, gb: 3, sh: 'dknight', tint: 0xd8ecdc },
+  farsr: { n: '게이트 오라클', lv: 169, hp: 8910, atk: 694, def: 121, xp: 8110, gd: [710, 1170], spd: 1.4, sz: 17, col: '#e8f8ec', agg: true, z: 34, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f8ec },
+  iseren: { n: '게이트 키퍼 이세른', lv: 170, hp: 38000, atk: 314, def: 128, xp: 820000, gd: [54000, 70000], spd: 1.4, sz: 34, col: '#d8f0e0', agg: true, z: 34, fly: true, boss: true, gb: 3, sh: 'dknight', tint: 0xdcf4e4, sc: 1.5 },   // 15장 보스(4부 2막 첫 장), fly: 제자리
   // ---- 76 16장 (구역 35 잿빛 왕관의 들 · 36 첫 왕관의 무덤). 임시 그림: 다른 시트 + 색조. 15장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
-  ashcr: { n: '잿빛 들 까마귀', lv: 171, hp: 7720, atk: 708, def: 123, xp: 7180, gd: [640, 1060], spd: 2.6, sz: 16, col: '#e8dcc0', agg: true, z: 35, gb: 3, fly: true, sh: 'imp', tint: 0xe8dcc0, fast: true },
-  crownw: { n: '왕관 그림자', lv: 173, hp: 7480, atk: 723, def: 128, xp: 7600, gd: [657, 1097], spd: 2, sz: 18, col: '#d8ccb0', agg: true, z: 35, gb: 3, fly: true, sh: 'wraith', tint: 0xd8ccb0 },
-  ashgnt: { n: '재먼지 거인', lv: 175, hp: 8580, atk: 737, def: 151, xp: 8180, gd: [690, 1140], spd: 1.2, sz: 24, col: '#c8c0b0', agg: true, z: 35, gb: 3, sh: 'golem', tint: 0xccc4b4, sc: 1.15 },
-  kaigd: { n: '첫 왕관의 근위병', lv: 177, hp: 8730, atk: 750, def: 148, xp: 8570, gd: [720, 1187], spd: 1.6, sz: 18, col: '#e0d4bc', agg: true, z: 36, gb: 3, sh: 'dknight', tint: 0xe0d4bc },
-  ashsg: { n: '재를 읽는 현자', lv: 179, hp: 9580, atk: 763, def: 128, xp: 9080, gd: [753, 1240], spd: 1.4, sz: 17, col: '#f0e6d0', agg: true, z: 36, gb: 3, rng: 6, sh: 'priest', tint: 0xf0e6d0 },
-  kairen: { n: '첫 왕관을 쓴 자 카이렌', lv: 180, hp: 40000, atk: 328, def: 134, xp: 960000, gd: [58000, 75000], spd: 1.4, sz: 34, col: '#e8dcc0', agg: true, z: 36, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xece0c4, sc: 1.5 },   // 16장 보스(4부 2막 끝), fly: 제자리
+  ashcr: { n: '더스트 크로우', lv: 171, hp: 7720, atk: 708, def: 123, xp: 7180, gd: [640, 1060], spd: 2.6, sz: 16, col: '#e8dcc0', agg: true, z: 35, gb: 3, fly: true, sh: 'imp', tint: 0xe8dcc0, fast: true },
+  crownw: { n: '크라운 섀도우', lv: 173, hp: 7480, atk: 723, def: 128, xp: 7600, gd: [657, 1097], spd: 2, sz: 18, col: '#d8ccb0', agg: true, z: 35, gb: 3, fly: true, sh: 'wraith', tint: 0xd8ccb0 },
+  ashgnt: { n: '더스트 자이언트', lv: 175, hp: 8580, atk: 737, def: 151, xp: 8180, gd: [690, 1140], spd: 1.2, sz: 24, col: '#c8c0b0', agg: true, z: 35, gb: 3, sh: 'golem', tint: 0xccc4b4, sc: 1.15 },
+  kaigd: { n: '로열 가드', lv: 177, hp: 8730, atk: 750, def: 148, xp: 8570, gd: [720, 1187], spd: 1.6, sz: 18, col: '#e0d4bc', agg: true, z: 36, gb: 3, sh: 'dknight', tint: 0xe0d4bc },
+  ashsg: { n: '로열 세이지', lv: 179, hp: 9580, atk: 763, def: 128, xp: 9080, gd: [753, 1240], spd: 1.4, sz: 17, col: '#f0e6d0', agg: true, z: 36, gb: 3, rng: 6, sh: 'priest', tint: 0xf0e6d0 },
+  kairen: { n: '퍼스트 킹 카이렌', lv: 180, hp: 40000, atk: 328, def: 134, xp: 960000, gd: [58000, 75000], spd: 1.4, sz: 34, col: '#e8dcc0', agg: true, z: 36, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xece0c4, sc: 1.5 },   // 16장 보스(4부 2막 끝), fly: 제자리
   // ---- 82 17장 (구역 37 잿풀 골짜기 · 38 첫 뿌리의 굴). 임시 그림: 다른 시트 + 색조. 16장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
-  sprtw: { n: '잿풀 나비 정령', lv: 181, hp: 8300, atk: 779, def: 130, xp: 8040, gd: [700, 1160], spd: 2.6, sz: 16, col: '#c8e8b0', agg: true, z: 37, gb: 3, fly: true, sh: 'imp', tint: 0xc8e8b0, fast: true },
-  rootw: { n: '뿌리 그림자', lv: 183, hp: 8040, atk: 795, def: 135, xp: 8510, gd: [720, 1200], spd: 2, sz: 18, col: '#a8c890', agg: true, z: 37, gb: 3, fly: true, sh: 'wraith', tint: 0xa8c890 },
-  mossg: { n: '이끼 거인', lv: 185, hp: 9220, atk: 811, def: 158, xp: 9160, gd: [755, 1250], spd: 1.2, sz: 24, col: '#98b880', agg: true, z: 37, gb: 3, sh: 'golem', tint: 0x9cbc84, sc: 1.15 },
-  rootk: { n: '뿌리 감긴 기사', lv: 187, hp: 9380, atk: 825, def: 155, xp: 9600, gd: [790, 1300], spd: 1.6, sz: 18, col: '#b0d098', agg: true, z: 38, gb: 3, sh: 'dknight', tint: 0xb0d098 },
-  seedp: { n: '씨앗을 읽는 자', lv: 189, hp: 10300, atk: 839, def: 135, xp: 10170, gd: [825, 1360], spd: 1.4, sz: 17, col: '#d8f0c0', agg: true, z: 38, gb: 3, rng: 6, sh: 'priest', tint: 0xd8f0c0 },
-  veyra: { n: '첫 뿌리의 어머니 베이라', lv: 190, hp: 43000, atk: 342, def: 140, xp: 1075000, gd: [62000, 80000], spd: 1.4, sz: 34, col: '#c8e8b0', agg: true, z: 38, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xccecb4, sc: 1.5 },   // 17장 보스(5부 1막), fly: 제자리
+  sprtw: { n: '버터플라이 스피릿', lv: 181, hp: 8300, atk: 779, def: 130, xp: 8040, gd: [700, 1160], spd: 2.6, sz: 16, col: '#c8e8b0', agg: true, z: 37, gb: 3, fly: true, sh: 'imp', tint: 0xc8e8b0, fast: true },
+  rootw: { n: '루트 섀도우', lv: 183, hp: 8040, atk: 795, def: 135, xp: 8510, gd: [720, 1200], spd: 2, sz: 18, col: '#a8c890', agg: true, z: 37, gb: 3, fly: true, sh: 'wraith', tint: 0xa8c890 },
+  mossg: { n: '밸리 자이언트', lv: 185, hp: 9220, atk: 811, def: 158, xp: 9160, gd: [755, 1250], spd: 1.2, sz: 24, col: '#98b880', agg: true, z: 37, gb: 3, sh: 'golem', tint: 0x9cbc84, sc: 1.15 },
+  rootk: { n: '루트 나이트', lv: 187, hp: 9380, atk: 825, def: 155, xp: 9600, gd: [790, 1300], spd: 1.6, sz: 18, col: '#b0d098', agg: true, z: 38, gb: 3, sh: 'dknight', tint: 0xb0d098 },
+  seedp: { n: '루트 세이지', lv: 189, hp: 10300, atk: 839, def: 135, xp: 10170, gd: [825, 1360], spd: 1.4, sz: 17, col: '#d8f0c0', agg: true, z: 38, gb: 3, rng: 6, sh: 'priest', tint: 0xd8f0c0 },
+  veyra: { n: '루트 마더 베이라', lv: 190, hp: 43000, atk: 342, def: 140, xp: 1075000, gd: [62000, 80000], spd: 1.4, sz: 34, col: '#c8e8b0', agg: true, z: 38, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xccecb4, sc: 1.5 },   // 17장 보스(5부 1막), fly: 제자리
   // ---- 90 18장 (구역 39 첫 잎의 숲 · 40 첫 씨앗의 제단). 임시 그림: 다른 시트 + 색조. 17장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
-  leafw: { n: '잎날개 정령', lv: 191, hp: 8920, atk: 857, def: 135, xp: 9000, gd: [735, 1220], spd: 2.6, sz: 16, col: '#d8f0c8', agg: true, z: 39, gb: 3, fly: true, sh: 'imp', tint: 0xd8f0c8, fast: true },
-  thornw: { n: '가시 그림자', lv: 193, hp: 8640, atk: 875, def: 140, xp: 9530, gd: [755, 1260], spd: 2, sz: 18, col: '#98c088', agg: true, z: 39, gb: 3, fly: true, sh: 'wraith', tint: 0x98c088 },
-  barkg: { n: '껍질 거인', lv: 195, hp: 9910, atk: 892, def: 163, xp: 10260, gd: [795, 1310], spd: 1.2, sz: 24, col: '#a89878', agg: true, z: 39, gb: 3, sh: 'golem', tint: 0xa89c7c, sc: 1.15 },
-  seedk: { n: '씨앗 수호 기사', lv: 197, hp: 10080, atk: 908, def: 160, xp: 10750, gd: [830, 1365], spd: 1.6, sz: 18, col: '#c0e0a8', agg: true, z: 40, gb: 3, sh: 'dknight', tint: 0xc0e0a8 },
-  leafpr: { n: '잎을 엮는 사제', lv: 199, hp: 11070, atk: 923, def: 140, xp: 11390, gd: [865, 1430], spd: 1.4, sz: 17, col: '#e8f8d8', agg: true, z: 40, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f8d8 },
-  orwin: { n: '첫 씨앗의 왕 오르윈', lv: 200, hp: 46200, atk: 360, def: 146, xp: 1204000, gd: [66000, 85000], spd: 1.4, sz: 34, col: '#d8f0c8', agg: true, z: 40, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xd8f4c8, sc: 1.5 },   // 18장 보스(5부 엔딩), fly: 제자리
+  leafw: { n: '리프 스피릿', lv: 191, hp: 8920, atk: 857, def: 135, xp: 9000, gd: [735, 1220], spd: 2.6, sz: 16, col: '#d8f0c8', agg: true, z: 39, gb: 3, fly: true, sh: 'imp', tint: 0xd8f0c8, fast: true },
+  thornw: { n: '쏜 섀도우', lv: 193, hp: 8640, atk: 875, def: 140, xp: 9530, gd: [755, 1260], spd: 2, sz: 18, col: '#98c088', agg: true, z: 39, gb: 3, fly: true, sh: 'wraith', tint: 0x98c088 },
+  barkg: { n: '우드 자이언트', lv: 195, hp: 9910, atk: 892, def: 163, xp: 10260, gd: [795, 1310], spd: 1.2, sz: 24, col: '#a89878', agg: true, z: 39, gb: 3, sh: 'golem', tint: 0xa89c7c, sc: 1.15 },
+  seedk: { n: '시드 나이트', lv: 197, hp: 10080, atk: 908, def: 160, xp: 10750, gd: [830, 1365], spd: 1.6, sz: 18, col: '#c0e0a8', agg: true, z: 40, gb: 3, sh: 'dknight', tint: 0xc0e0a8 },
+  leafpr: { n: '리프 프리스트', lv: 199, hp: 11070, atk: 923, def: 140, xp: 11390, gd: [865, 1430], spd: 1.4, sz: 17, col: '#e8f8d8', agg: true, z: 40, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f8d8 },
+  orwin: { n: '시드 킹 오르윈', lv: 200, hp: 46200, atk: 360, def: 146, xp: 1204000, gd: [66000, 85000], spd: 1.4, sz: 34, col: '#d8f0c8', agg: true, z: 40, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xd8f4c8, sc: 1.5 },   // 18장 보스(5부 엔딩), fly: 제자리
   // ---- 98 19장 (구역 41 바람 잎 고원 · 42 첫 바람의 탑). 임시 그림: 다른 시트 + 색조. 18장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.12
-  windw: { n: '바람깃 정령', lv: 201, hp: 9590, atk: 943, def: 140, xp: 10080, gd: [770, 1280], spd: 2.6, sz: 16, col: '#e0f4fc', agg: true, z: 41, gb: 3, fly: true, sh: 'imp', tint: 0xe0f4fc, fast: true },
-  galew: { n: '돌개 그림자', lv: 203, hp: 9290, atk: 963, def: 145, xp: 10670, gd: [795, 1325], spd: 2, sz: 18, col: '#a8c0d0', agg: true, z: 41, gb: 3, fly: true, sh: 'wraith', tint: 0xa8c0d0 },
-  cliffg: { n: '절벽 거인', lv: 205, hp: 10650, atk: 981, def: 168, xp: 11490, gd: [835, 1375], spd: 1.2, sz: 24, col: '#b0a898', agg: true, z: 41, gb: 3, sh: 'golem', tint: 0xb4aca0, sc: 1.15 },
-  windk: { n: '바람 수호 기사', lv: 207, hp: 10840, atk: 999, def: 165, xp: 12040, gd: [870, 1435], spd: 1.6, sz: 18, col: '#c8e0f0', agg: true, z: 42, gb: 3, sh: 'dknight', tint: 0xc8e0f0 },
-  windpr: { n: '바람을 부르는 사제', lv: 209, hp: 11900, atk: 1015, def: 145, xp: 12760, gd: [910, 1500], spd: 1.4, sz: 17, col: '#f0f8fc', agg: true, z: 42, gb: 3, rng: 6, sh: 'priest', tint: 0xf0f8fc },
-  eil: { n: '첫 바람의 날개 에일', lv: 210, hp: 49700, atk: 396, def: 151, xp: 1348000, gd: [69000, 89000], spd: 1.4, sz: 34, col: '#e0f4fc', agg: true, z: 42, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xe0f4fc, sc: 1.3 },   // 19장 보스(6부 1막), fly: 제자리
+  windw: { n: '윈드 스피릿', lv: 201, hp: 9590, atk: 943, def: 140, xp: 10080, gd: [770, 1280], spd: 2.6, sz: 16, col: '#e0f4fc', agg: true, z: 41, gb: 3, fly: true, sh: 'imp', tint: 0xe0f4fc, fast: true },
+  galew: { n: '게일 섀도우', lv: 203, hp: 9290, atk: 963, def: 145, xp: 10670, gd: [795, 1325], spd: 2, sz: 18, col: '#a8c0d0', agg: true, z: 41, gb: 3, fly: true, sh: 'wraith', tint: 0xa8c0d0 },
+  cliffg: { n: '클리프 자이언트', lv: 205, hp: 10650, atk: 981, def: 168, xp: 11490, gd: [835, 1375], spd: 1.2, sz: 24, col: '#b0a898', agg: true, z: 41, gb: 3, sh: 'golem', tint: 0xb4aca0, sc: 1.15 },
+  windk: { n: '윈드 나이트', lv: 207, hp: 10840, atk: 999, def: 165, xp: 12040, gd: [870, 1435], spd: 1.6, sz: 18, col: '#c8e0f0', agg: true, z: 42, gb: 3, sh: 'dknight', tint: 0xc8e0f0 },
+  windpr: { n: '윈드 프리스트', lv: 209, hp: 11900, atk: 1015, def: 145, xp: 12760, gd: [910, 1500], spd: 1.4, sz: 17, col: '#f0f8fc', agg: true, z: 42, gb: 3, rng: 6, sh: 'priest', tint: 0xf0f8fc },
+  eil: { n: '윈드 윙 에일', lv: 210, hp: 49700, atk: 396, def: 151, xp: 1348000, gd: [69000, 89000], spd: 1.4, sz: 34, col: '#e0f4fc', agg: true, z: 42, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xe0f4fc, sc: 1.3 },   // 19장 보스(6부 1막), fly: 제자리
   // ---- 107 20장 (구역 43 구름 바람 협곡 · 44 첫 폭풍의 둥지). 임시 그림: 다른 시트 + 색조. 19장 대비 체력 ×1.075, 공격 ×1.10, 경험치 ×1.10(100 규칙), 방어 +5
-  stormw: { n: '폭풍 깃 정령', lv: 211, hp: 10310, atk: 1037, def: 145, xp: 11090, gd: [805, 1340], spd: 2.6, sz: 16, col: '#b8c8e0', agg: true, z: 43, gb: 3, fly: true, sh: 'imp', tint: 0xb8c8e0, fast: true },
-  squallw: { n: '소나기 그림자', lv: 213, hp: 9990, atk: 1059, def: 150, xp: 11740, gd: [830, 1385], spd: 2, sz: 18, col: '#8898b0', agg: true, z: 43, gb: 3, fly: true, sh: 'wraith', tint: 0x8898b0 },
-  canyg: { n: '협곡 바위 거인', lv: 215, hp: 11450, atk: 1079, def: 173, xp: 12640, gd: [875, 1435], spd: 1.2, sz: 24, col: '#a0a0a8', agg: true, z: 43, gb: 3, sh: 'golem', tint: 0xa4a4ac, sc: 1.15 },
-  gustk: { n: '폭풍 수호 기사', lv: 217, hp: 11650, atk: 1099, def: 170, xp: 13240, gd: [910, 1500], spd: 1.6, sz: 18, col: '#a8b8d0', agg: true, z: 44, gb: 3, sh: 'dknight', tint: 0xa8b8d0 },
-  gustpr: { n: '돌풍을 엮는 사제', lv: 219, hp: 12790, atk: 1117, def: 150, xp: 14040, gd: [950, 1570], spd: 1.4, sz: 17, col: '#d0dcec', agg: true, z: 44, gb: 3, rng: 6, sh: 'priest', tint: 0xd0dcec },
-  tesra: { n: '첫 폭풍의 눈 테스라', lv: 220, hp: 53430, atk: 436, def: 156, xp: 1483000, gd: [72000, 93000], spd: 1.4, sz: 34, col: '#b8c8e0', agg: true, z: 44, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xb8c8e0, sc: 1.5 },   // 20장 보스(6부 2막), fly: 제자리
-  sparkw: { n: '번개 깃 정령', lv: 221, hp: 11080, atk: 1141, def: 150, xp: 12200, gd: [885, 1475], spd: 2.6, sz: 16, col: '#e0d890', agg: true, z: 45, gb: 3, fly: true, sh: 'imp', tint: 0xe0d890, fast: true },
-  thunsh: { n: '천둥 그림자', lv: 223, hp: 10740, atk: 1165, def: 155, xp: 12910, gd: [915, 1525], spd: 2, sz: 18, col: '#8c88a8', agg: true, z: 45, gb: 3, fly: true, sh: 'wraith', tint: 0x8c88a8 },
-  passg: { n: '고개 바위 거인', lv: 225, hp: 12310, atk: 1187, def: 178, xp: 13900, gd: [960, 1580], spd: 1.2, sz: 24, col: '#a8a49c', agg: true, z: 45, gb: 3, sh: 'golem', tint: 0xa8a49c, sc: 1.15 },
-  thunk: { n: '천둥 수호 기사', lv: 227, hp: 12520, atk: 1209, def: 175, xp: 14560, gd: [1000, 1650], spd: 1.6, sz: 18, col: '#c8c098', agg: true, z: 46, gb: 3, sh: 'dknight', tint: 0xc8c098 },
-  thunpr: { n: '천둥을 부르는 사제', lv: 229, hp: 13750, atk: 1229, def: 155, xp: 15440, gd: [1045, 1725], spd: 1.4, sz: 17, col: '#ece4b8', agg: true, z: 46, gb: 3, rng: 6, sh: 'priest', tint: 0xece4b8 },
-  urva: { n: '첫 천둥의 목소리 우르바', lv: 230, hp: 57440, atk: 480, def: 161, xp: 1631000, gd: [79000, 102000], spd: 1.4, sz: 34, col: '#e0d890', agg: true, z: 46, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xe0d890, sc: 1.5 },   // 21장 보스(6부 3막), fly: 제자리
-  skyw: { n: '하늘 깃 정령', lv: 231, hp: 11910, atk: 1255, def: 155, xp: 13420, gd: [975, 1625], spd: 2.6, sz: 16, col: '#a8d8f0', agg: true, z: 47, gb: 3, fly: true, sh: 'imp', tint: 0xa8d8f0, fast: true },
-  clrsh: { n: '갠 하늘 그림자', lv: 233, hp: 11550, atk: 1282, def: 160, xp: 14200, gd: [1005, 1680], spd: 2, sz: 18, col: '#8cb0c8', agg: true, z: 47, gb: 3, fly: true, sh: 'wraith', tint: 0x8cb0c8 },
-  meadg: { n: '들판 바위 거인', lv: 235, hp: 13230, atk: 1306, def: 183, xp: 15290, gd: [1055, 1740], spd: 1.2, sz: 24, col: '#b0b8a8', agg: true, z: 47, gb: 3, sh: 'golem', tint: 0xb0b8a8, sc: 1.15 },
-  skyk: { n: '하늘 수호 기사', lv: 237, hp: 13460, atk: 1330, def: 180, xp: 16020, gd: [1100, 1815], spd: 1.6, sz: 18, col: '#c8d8e8', agg: true, z: 48, gb: 3, sh: 'dknight', tint: 0xc8d8e8 },
-  skypr: { n: '하늘을 여는 사제', lv: 239, hp: 14780, atk: 1352, def: 160, xp: 16980, gd: [1150, 1900], spd: 1.4, sz: 17, col: '#e8f4fc', agg: true, z: 48, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f4fc },
-  arven: { n: '첫 하늘의 숨 아르벤', lv: 240, hp: 61750, atk: 528, def: 166, xp: 1794000, gd: [86000, 112000], spd: 1.4, sz: 34, col: '#a8d8f0', agg: true, z: 48, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xa8d8f0, sc: 1.5 },   // 22장 보스(6부 엔딩), fly: 제자리
-  duskf: { n: '놀빛 여우', lv: 241, hp: 12800, atk: 1381, def: 160, xp: 14760, gd: [1070, 1785], spd: 2.6, sz: 16, col: '#f0a060', agg: true, z: 58, gb: 3, sh: 'wolf', tint: 0xf0a060, fast: true },
-  lanmo: { n: '갈대 등나방', lv: 243, hp: 12420, atk: 1410, def: 165, xp: 15620, gd: [1105, 1850], spd: 2, sz: 18, col: '#ffd890', agg: true, z: 58, gb: 3, fly: true, sh: 'imp', tint: 0xffd890 },
-  reedg: { n: '갈대 언덕 거인', lv: 245, hp: 14220, atk: 1437, def: 188, xp: 16820, gd: [1160, 1915], spd: 1.2, sz: 24, col: '#c8a868', agg: true, z: 58, gb: 3, sh: 'golem', tint: 0xc8a868, sc: 1.15 },
-  lantk: { n: '등불 수호 기사', lv: 247, hp: 14470, atk: 1463, def: 185, xp: 17620, gd: [1210, 1995], spd: 1.6, sz: 18, col: '#d89058', agg: true, z: 59, gb: 3, sh: 'dknight', tint: 0xd89058 },
-  lantp: { n: '등불을 켜는 사제', lv: 249, hp: 15890, atk: 1487, def: 165, xp: 18680, gd: [1265, 2090], spd: 1.4, sz: 17, col: '#ffd8a8', agg: true, z: 59, gb: 3, rng: 6, sh: 'priest', tint: 0xffd8a8 },
-  hesrin: { n: '첫 노을의 등불 헤스린', lv: 250, hp: 66380, atk: 581, def: 171, xp: 1973000, gd: [94000, 122000], spd: 1.4, sz: 34, col: '#ffb060', agg: true, z: 59, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xffb060, sc: 1.5 },   // 23장 보스(7부 「밤」 1막), fly: 제자리
-  queen: { n: '가라앉은 여왕 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
+  stormw: { n: '사이클론 스피릿', lv: 211, hp: 10310, atk: 1037, def: 145, xp: 11090, gd: [805, 1340], spd: 2.6, sz: 16, col: '#b8c8e0', agg: true, z: 43, gb: 3, fly: true, sh: 'imp', tint: 0xb8c8e0, fast: true },
+  squallw: { n: '레인 섀도우', lv: 213, hp: 9990, atk: 1059, def: 150, xp: 11740, gd: [830, 1385], spd: 2, sz: 18, col: '#8898b0', agg: true, z: 43, gb: 3, fly: true, sh: 'wraith', tint: 0x8898b0 },
+  canyg: { n: '캐니언 자이언트', lv: 215, hp: 11450, atk: 1079, def: 173, xp: 12640, gd: [875, 1435], spd: 1.2, sz: 24, col: '#a0a0a8', agg: true, z: 43, gb: 3, sh: 'golem', tint: 0xa4a4ac, sc: 1.15 },
+  gustk: { n: '사이클론 나이트', lv: 217, hp: 11650, atk: 1099, def: 170, xp: 13240, gd: [910, 1500], spd: 1.6, sz: 18, col: '#a8b8d0', agg: true, z: 44, gb: 3, sh: 'dknight', tint: 0xa8b8d0 },
+  gustpr: { n: '사이클론 프리스트', lv: 219, hp: 12790, atk: 1117, def: 150, xp: 14040, gd: [950, 1570], spd: 1.4, sz: 17, col: '#d0dcec', agg: true, z: 44, gb: 3, rng: 6, sh: 'priest', tint: 0xd0dcec },
+  tesra: { n: '사이클론 아이 테스라', lv: 220, hp: 53430, atk: 436, def: 156, xp: 1483000, gd: [72000, 93000], spd: 1.4, sz: 34, col: '#b8c8e0', agg: true, z: 44, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xb8c8e0, sc: 1.5 },   // 20장 보스(6부 2막), fly: 제자리
+  sparkw: { n: '썬더 스피릿', lv: 221, hp: 11080, atk: 1141, def: 150, xp: 12200, gd: [885, 1475], spd: 2.6, sz: 16, col: '#e0d890', agg: true, z: 45, gb: 3, fly: true, sh: 'imp', tint: 0xe0d890, fast: true },
+  thunsh: { n: '썬더 섀도우', lv: 223, hp: 10740, atk: 1165, def: 155, xp: 12910, gd: [915, 1525], spd: 2, sz: 18, col: '#8c88a8', agg: true, z: 45, gb: 3, fly: true, sh: 'wraith', tint: 0x8c88a8 },
+  passg: { n: '마운틴 자이언트', lv: 225, hp: 12310, atk: 1187, def: 178, xp: 13900, gd: [960, 1580], spd: 1.2, sz: 24, col: '#a8a49c', agg: true, z: 45, gb: 3, sh: 'golem', tint: 0xa8a49c, sc: 1.15 },
+  thunk: { n: '썬더 나이트', lv: 227, hp: 12520, atk: 1209, def: 175, xp: 14560, gd: [1000, 1650], spd: 1.6, sz: 18, col: '#c8c098', agg: true, z: 46, gb: 3, sh: 'dknight', tint: 0xc8c098 },
+  thunpr: { n: '썬더 프리스트', lv: 229, hp: 13750, atk: 1229, def: 155, xp: 15440, gd: [1045, 1725], spd: 1.4, sz: 17, col: '#ece4b8', agg: true, z: 46, gb: 3, rng: 6, sh: 'priest', tint: 0xece4b8 },
+  urva: { n: '썬더 보이스 우르바', lv: 230, hp: 57440, atk: 480, def: 161, xp: 1631000, gd: [79000, 102000], spd: 1.4, sz: 34, col: '#e0d890', agg: true, z: 46, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xe0d890, sc: 1.5 },   // 21장 보스(6부 3막), fly: 제자리
+  skyw: { n: '헤븐 스피릿', lv: 231, hp: 11910, atk: 1255, def: 155, xp: 13420, gd: [975, 1625], spd: 2.6, sz: 16, col: '#a8d8f0', agg: true, z: 47, gb: 3, fly: true, sh: 'imp', tint: 0xa8d8f0, fast: true },
+  clrsh: { n: '헤븐 섀도우', lv: 233, hp: 11550, atk: 1282, def: 160, xp: 14200, gd: [1005, 1680], spd: 2, sz: 18, col: '#8cb0c8', agg: true, z: 47, gb: 3, fly: true, sh: 'wraith', tint: 0x8cb0c8 },
+  meadg: { n: '메도우 자이언트', lv: 235, hp: 13230, atk: 1306, def: 183, xp: 15290, gd: [1055, 1740], spd: 1.2, sz: 24, col: '#b0b8a8', agg: true, z: 47, gb: 3, sh: 'golem', tint: 0xb0b8a8, sc: 1.15 },
+  skyk: { n: '헤븐 나이트', lv: 237, hp: 13460, atk: 1330, def: 180, xp: 16020, gd: [1100, 1815], spd: 1.6, sz: 18, col: '#c8d8e8', agg: true, z: 48, gb: 3, sh: 'dknight', tint: 0xc8d8e8 },
+  skypr: { n: '헤븐 프리스트', lv: 239, hp: 14780, atk: 1352, def: 160, xp: 16980, gd: [1150, 1900], spd: 1.4, sz: 17, col: '#e8f4fc', agg: true, z: 48, gb: 3, rng: 6, sh: 'priest', tint: 0xe8f4fc },
+  arven: { n: '헤븐 브레스 아르벤', lv: 240, hp: 61750, atk: 528, def: 166, xp: 1794000, gd: [86000, 112000], spd: 1.4, sz: 34, col: '#a8d8f0', agg: true, z: 48, fly: true, boss: true, gb: 3, sh: 'queen', tint: 0xa8d8f0, sc: 1.5 },   // 22장 보스(6부 엔딩), fly: 제자리
+  duskf: { n: '선셋 폭스', lv: 241, hp: 12800, atk: 1381, def: 160, xp: 14760, gd: [1070, 1785], spd: 2.6, sz: 16, col: '#f0a060', agg: true, z: 58, gb: 3, sh: 'wolf', tint: 0xf0a060, fast: true },
+  lanmo: { n: '랜턴 윙', lv: 243, hp: 12420, atk: 1410, def: 165, xp: 15620, gd: [1105, 1850], spd: 2, sz: 18, col: '#ffd890', agg: true, z: 58, gb: 3, fly: true, sh: 'imp', tint: 0xffd890 },
+  reedg: { n: '선셋 자이언트', lv: 245, hp: 14220, atk: 1437, def: 188, xp: 16820, gd: [1160, 1915], spd: 1.2, sz: 24, col: '#c8a868', agg: true, z: 58, gb: 3, sh: 'golem', tint: 0xc8a868, sc: 1.15 },
+  lantk: { n: '랜턴 나이트', lv: 247, hp: 14470, atk: 1463, def: 185, xp: 17620, gd: [1210, 1995], spd: 1.6, sz: 18, col: '#d89058', agg: true, z: 59, gb: 3, sh: 'dknight', tint: 0xd89058 },
+  lantp: { n: '랜턴 프리스트', lv: 249, hp: 15890, atk: 1487, def: 165, xp: 18680, gd: [1265, 2090], spd: 1.4, sz: 17, col: '#ffd8a8', agg: true, z: 59, gb: 3, rng: 6, sh: 'priest', tint: 0xffd8a8 },
+  hesrin: { n: '선셋 랜턴 헤스린', lv: 250, hp: 66380, atk: 581, def: 171, xp: 1973000, gd: [94000, 122000], spd: 1.4, sz: 34, col: '#ffb060', agg: true, z: 59, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xffb060, sc: 1.5 },   // 23장 보스(7부 「밤」 1막), fly: 제자리
+  queen: { n: '타이드 퀸 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };
 /** 'cpot' = 줍는 사람 직업의 2단 물약(14b, Lv 10+ 일반 몬스터) */
 export const DROP: Record<string, [string, number][]> = {

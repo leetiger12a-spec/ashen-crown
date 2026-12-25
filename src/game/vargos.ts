@@ -7,7 +7,7 @@ import { blocked } from '../world/map';
 export const VS = { m: null as Mon | null, act: '' as VAct | '', t: 0, dir: Math.PI / 2, ph: 0, gap: 0, last: '', sp: 1 };
 const near = () => Object.keys(MD).filter(k => MD[k].boss).sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[a].lv - MD[b].lv)[0];
 /** 내 레벨에 맞춘 능력치: 가장 가까운 레벨의 보스를 늘이거나 줄임 */
-export function vargosDef(): MonDef { const d = MD[near()], r = P.lv / d.lv; return { ...MD.wyrm, n: '잠든 산 바르고스', lv: P.lv, hp: Math.round(d.hp * r * VG.hp), atk: Math.round(d.atk * r * VG.atk), def: Math.round(d.def * r * VG.def), xp: 0, gd: [0, 0], sz: VG.sz, spd: 0, agg: true, boss: true, col: '#ffb050' }; }
+export function vargosDef(): MonDef { const d = MD[near()], r = P.lv / d.lv; return { ...MD.wyrm, n: '마운틴 드래곤 바르고스', lv: P.lv, hp: Math.round(d.hp * r * VG.hp), atk: Math.round(d.atk * r * VG.atk), def: Math.round(d.def * r * VG.def), xp: 0, gd: [0, 0], sz: VG.sz, spd: 0, agg: true, boss: true, col: '#ffb050' }; }
 export function vargosOn(x: number, y: number) { const m = addInst('wyrm', vargosDef(), x, y); m.look = 'vargos'; m.rd = true; m.roar = VG.roar; Object.assign(VS, { m, act: '', t: 0, dir: Math.PI / 2, ph: 0, gap: .4, last: '', sp: 1 }); hooks.sfx('roar', 0, 'wyrm', m); return m; }
 export function vargosOff() { VS.m = null; VS.act = ''; }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -40,7 +40,7 @@ function phase(m: Mon) {
   if (n === 1) hooks.msg('바르고스가 땅을 가른다! 갈라진 틈을 피하라', '#ffb050');
   else if (n === 2) {
     hooks.msg('둥지의 알이 깨진다! 새끼 용이 덤벼든다', '#ffb050'); hooks.sfx('crumble', 0, 'wyrm', m); const d = vargosDef();
-    for (let i = 0; i < VG.pups; i++) { const p = EGGS[i], x = m.x + p[0], y = m.y + p[1], q = addInst('wyrm', { ...d, n: '새끼 산룡', boss: false, hp: Math.round(m.mhp / VG.hp * .035 * VG.pupHp), atk: Math.round(d.atk * VG.pupAtk), sz: 17, spd: 1.7 }, x, y); q.look = 'vpup'; fx.push({ k: 'vargos', v: 'egg', x, y, dir: 0 }); }
+    for (let i = 0; i < VG.pups; i++) { const p = EGGS[i], x = m.x + p[0], y = m.y + p[1], q = addInst('wyrm', { ...d, n: '마운틴 드레이크', boss: false, hp: Math.round(m.mhp / VG.hp * .035 * VG.pupHp), atk: Math.round(d.atk * VG.pupAtk), sz: 17, spd: 1.7 }, x, y); q.look = 'vpup'; fx.push({ k: 'vargos', v: 'egg', x, y, dir: 0 }); }
   } else { VS.sp = VG.fast; hooks.msg('바르고스가 미쳐 날뛴다! 몸의 불길이 터져 나온다', '#ff7a4a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '광폭', c: '#ff6a5a', big: true }); }
 }
 /** 둥지 뒤쪽 바위 테(nest3d 와 같은 타원) 안으로 되돌림: 사람과 용병이 바위 속에 서지 않게 */

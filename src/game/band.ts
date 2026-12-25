@@ -1,4 +1,5 @@
 // 179 용병단: 함께 싸우는 단원(움직임·공격·기술·쓰러짐), 등급·동행·깃발, 깃발 임무(도전 전장)
+import { josa } from '../data/josa';
 import { MERCS, mercOf, mercGrow, BAND, EMBLEMS, DYES, type MercDef, type MercId } from '../data/band';
 import { huntGoldMin, MOVE } from '../data/balance';
 import { MON_ATK_T } from '../render/dir';
@@ -48,7 +49,7 @@ export function foeTick(m: Mon, dt: number) {
 export function hurtMerc(u: BU, a: number) {
   if (u.down) return; const v = Math.max(1, Math.round(roll(a, def()).v * (u.id === 'dorgan' && u.sk > u.d.skCd - BAND.taunt ? BAND.tauntCut : 1)));
   u.hp -= v; u.hit = .15; fx.push({ k: 'num', x: u.x, y: u.y, s: '-' + v, c: '#ffa08a' });
-  if (u.hp <= 0) { u.hp = 0; u.down = BAND.down; hooks.msg(`${u.d.n}이(가) 쓰러졌다. ${BAND.down}초 뒤 다시 일어난다.`, '#ff9a7a'); }
+  if (u.hp <= 0) { u.hp = 0; u.down = BAND.down; hooks.msg(`${josa(u.d.n, '이')} 쓰러졌다. ${BAND.down}초 뒤 다시 일어난다.`, '#ff9a7a'); }
 }
 /** 바닥 공격이 단원에게 */
 export function splash(x: number, y: number, r: number, a: number) { for (const u of band) if (near(u, { x, y }) < r) hurtMerc(u, a * BAND.splash); }

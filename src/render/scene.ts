@@ -270,7 +270,7 @@ export class Scene {
     const ns = new Sprite(T.shadow.tex); ns.anchor.set(.5); ns.width = 46; ns.height = 20; ns.position.set(np.x, np.y + 2); this.decal.addChild(ns);
     this.lights.push({ x: np.x + 15, y: np.y - 48, r: 110, c: 0xffd070, a: .9, flick: 1 });
     const st = (sz: number, c = '#ffffff') => new TextStyle({ fontFamily: 'Gowun Dodum, sans-serif', fontSize: sz, fontWeight: '700', fill: c, stroke: { color: '#000000', width: 4, join: 'round' } });
-    this.npcName = new Text({ text: '상인 오르덴', style: st(13, '#e8c15a'), resolution: 2 }); this.npcName.anchor.set(.5, 1); this.npcName.position.set(np.x, np.y - 82); this.top.addChild(this.npcName);
+    this.npcName = new Text({ text: '머천트 휴고', style: st(13, '#e8c15a'), resolution: 2 }); this.npcName.anchor.set(.5, 1); this.npcName.position.set(np.x, np.y - 82); this.top.addChild(this.npcName);
     folk.forEach((f, i) => {   // 마을 사람: 렌더 그림(packnpc.sh) 불러온 뒤 배치
       const u = NPCS[`../assets/npc/${f.k}.webp`]; if (!u) return;
       const p = iso(f.x, f.y), c = new Container(); c.position.set(p.x, p.y); c.zIndex = f.x + f.y; this.objs.addChild(c);
