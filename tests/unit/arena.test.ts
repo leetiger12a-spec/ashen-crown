@@ -8,8 +8,10 @@ test('첨탑: 층 레벨 1층 4 · 10층 16 · 20층 28 · 30층 41, 보상 = �
   assert.deepEqual([1, 10, 20, 30].map(towerLv), [4, 16, 28, 41]);
   for (const f of [1, 15, 30]) assert.equal(towerGold(f), Math.round(huntGoldMin(towerLv(f)) * 2));
   const sc = Array.from({ length: TOWER.floors }, (_, i) => towerScroll(i + 1)).filter(Boolean);
-  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw'], '5층마다 무기·갑옷 번갈아, 35층부터 축복(18), 51층부터는 10층마다(70)');
-  assert.equal(towerLv(TOWER.floors), 191, '150층 = 적 Lv 191 (92)');
+  assert.deepEqual(sc, ['sw', 'sa', 'sw', 'sa', 'sw', 'sa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa', 'bsw', 'bsa'], '5층마다 무기·갑옷 번갈아, 35층부터 축복(18), 51층부터는 10층마다(70)');
+  assert.equal(towerLv(150), 191, '150층 = 적 Lv 191 (92)');
+  assert.equal(TOWER.floors, 180); assert.deepEqual([151, 160, 170, 180].map(towerLv), [193, 211, 231, 251], '151층부터는 층마다 2레벨, 180층 = 23장 끝(200)');
+  for (let f = 2; f <= TOWER.floors; f++) assert.ok(towerLv(f) > towerLv(f - 1), `${f}층`);
 });
 
 test('균열: 처치 비율만큼 보상, 기준 이상이면 사냥 5분어치에서 멈춤', () => {

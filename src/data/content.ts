@@ -509,7 +509,8 @@ export const ACH: AchDef[] = [
   { id: 'rd20', n: '레이드 대장 · 레이드 보스 20번', k: 'raid', c: 20, r: { gold: 500000, items: { bsw: 3, bsa: 3 } } },
   { id: 'dx5', n: '도감 편찬자 · 도감 구간 5개 완성', k: 'dexc', c: 5, r: { gold: 80000, items: { sw: 3, sa: 3 } } },
   { id: 'dx19', n: '도감의 끝 · 도감 구간 19개 완성', k: 'dexc', c: 19, r: { gold: 600000, items: { bsw: 4, bsa: 4 } } },
-  { id: 't150', n: '첨탑의 정상 · 잿불 첨탑 150층', k: 'tower', c: 150, r: { gold: 800000, items: { bsw: 4, bsa: 4 } } },
+  { id: 't150', n: '첨탑의 옛 정상 · 잿불 첨탑 150층', k: 'tower', c: 150, r: { gold: 800000, items: { bsw: 4, bsa: 4 } } },
+  { id: 't180', n: '첨탑의 정상 · 잿불 첨탑 180층', k: 'tower', c: 180, r: { gold: 1200000, items: { bsw: 6, bsa: 6 } } },   // 200
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

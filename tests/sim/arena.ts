@@ -2,11 +2,10 @@
 // 사용: npm run build && node tests/sim/arena.ts   (N=시행 횟수 기본 3, ONLY=tower|rift)
 import { CLS } from '../../src/data/content.ts';
 import { towerLv, RIFT } from '../../src/data/balance.ts';
+import { HI } from './towergear.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
 
 type G = [string, number, number];
-// 70: Lv50 이후는 사냥 시뮬과 같은 장비 단계(레벨 10마다 무기·갑옷 한 단계)
-const HI: [number, string, string][] = [[50, 'tide', 'obsp'], [60, 'ignw', 'rimep'], [70, 'rimeb', 'stormp'], [80, 'stormb', 'voidp'], [90, 'voidb', 'starp'], [100, 'starb', 'originp'], [110, 'originb', 'silentp'], [120, 'silentb', 'flamep'], [130, 'flameb', 'dawnp'], [140, 'dawnb', 'sunp'], [150, 'sunb', 'haloa']];
 const GEAR = (lv: number): [G, G] => { const h = HI.filter(x => lv >= x[0]).at(-1); return h ? [[h[1], 8, 2], [h[2], 6, 2]] : lv < 20 ? [['sword', 4, 0], ['chain', 3, 0]] : lv < 34 ? [['great', 7, 2], ['plate', 4, 2]] : [['ember', 8, 2], ['tidep', 5, 2]]; };
 const FLOORS = process.env.FLOORS ? process.env.FLOORS.split(',').map(Number) : [9, 10, 19, 20, 29, 30], RLV = [16, 28, 40], N = +(process.env.N || 3), ONLY = process.env.ONLY;
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

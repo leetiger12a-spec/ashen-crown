@@ -1,6 +1,11 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v170)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v171)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 잿불 첨탑 180층 (200, 3D v171, 2026-12-25)
+- 사용자 12-25 "3 4 7 8 도해"의 7번. 수치 `balance.ts` `TOWER`(`hi`·`hiLv`·`hiHp`·`hiAtk`·`again`)·`TOWER_TOP2`, 로직 `arena.ts`, 설계·측정 `docs/design/200-tower180.md`. 150층 날짜·기록은 `P.tower.top`·`rec`, 180층은 `top2`·`rec2`.
+- 난이도는 `node tests/sim/tower.ts`(브라우저 없이, `SET=bare,mid,full FLOORS= N= LV=`)로 잼. 사진은 `Screenshots` `set=tower`.
+- 층을 더 늘릴 때: `TOWER.floors` 만 올리면 정상 보상이 그 층으로 옮겨 감 → 180층 날짜·기록(`top2`)을 어떻게 이을지 먼저 정할 것.
 
 ## 변신 연출 (199, 3D v170, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 4번. 차례와 모양 `src/render3d/morph3d.ts`, 몸 바꿔 끼우기 `scene3d.ts` `updForm`, 설계 `docs/design/199-transform-fx.md`.
