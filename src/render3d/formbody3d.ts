@@ -1,0 +1,33 @@
+// 변신 모습이 쓸 몸(200). 여기 적힌 변신은 전용 몸, 없는 변신은 예전처럼 사냥터 몬스터의 몸(models3d mobModel). 몬스터 쪽은 바뀌지 않음.
+import * as THREE from 'three';
+import { mobModel } from './models3d.ts';
+import type { MobAct } from './mob3d.ts';
+import { addTracks, fmSkin, type FmU } from './formkit3d.ts';
+import { DBONES, DRAKON, DRAKON_UP, drakonBase, drakonGeo, drakonMove } from './drakon3d.ts';
+import { INFERN, NBONES, infernBase, infernGeo, infernMove } from './infern3d.ts';
+import { SERAPH, seraphBase, seraphClips, seraphGeo } from './seraph3d.ts';
+import type { FormFlesh } from './flesh3d.ts';
+
+/** 변신(FORMS 의 mon) → 전용 몸 */
+export const FORM_BODY: Record<string, FormFlesh> = { dknight: 'drakon', flamek: 'infern', skyk: 'seraph' };
+interface Body { base: () => THREE.Group; geo: (lite: boolean) => THREE.BufferGeometry; look: { plate: number; trim: number; glow: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; bones?: string[]; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: Record<string, number> }
+const extra = (B: typeof DBONES) => B.slice(16).map(b => b[0]);
+/** k: 크기(1 = 만든 그대로) */
+export const BODIES: Record<FormFlesh, Body> = {
+  drakon: { base: drakonBase, geo: drakonGeo, look: DRAKON, k: 1, bones: extra(DBONES), move: drakonMove, up: DRAKON_UP },
+  infern: { base: infernBase, geo: infernGeo, look: INFERN, k: .96, bones: extra(NBONES), move: infernMove },
+  seraph: { base: seraphBase, geo: seraphGeo, look: SERAPH, k: .92, own: seraphClips },
+};
+export const isBody = (mid?: string): mid is FormFlesh => !!mid && mid in BODIES;
+export const formModel = (key: string, d: { sh?: string } | undefined, fallback: string): string => FORM_BODY[key] ?? mobModel(key, d, fallback);
+/** 옮긴 동작 다듬기: 웅크림을 펴고(up) 꼬리·날개·턱의 움직임을 더함 */
+export function finishClip(id: FormFlesh, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
+  const b = BODIES[id], q = new THREE.Quaternion(), r = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+  if (k !== 'die') for (const [n, a] of Object.entries(b.up ?? {})) { const t = c.tracks.find(t => t.name === n + '.quaternion'); if (!t) continue; r.setFromAxisAngle(X, a); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).multiply(r).toArray(t.values, i); }
+  return b.move && b.bones ? addTracks(c, b.bones, b.move(k)) : c;
+}
+export type FormU = FmU;
+export function formDress(mid: FormFlesh, m: THREE.MeshStandardMaterial, o: THREE.Object3D, lite: boolean, time: { value: number }, was?: FmU): FmU {
+  const u = was ?? fmSkin(m), b = BODIES[mid]; u.uPt = time; u.uGl.value.setHex(b.look.glow); u.uPl.value.setHex(b.look.plate); u.uTr.value.setHex(b.look.trim);
+  o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = b.geo(lite); }); return u;
+}

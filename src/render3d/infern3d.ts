@@ -101,7 +101,7 @@ export function carveInfern(lite: boolean) {
     const n = lite ? 5 : 8; for (let i = 0; i < n; i++) { const v = .08 + .8 * i / (n - 1), c = at(back(v) + .05, .16 + v * L, 0), up = x.clone().multiplyScalar(-1).addScaledVector(ax, .55).normalize(); for (const q of [0, 1]) F.grid((u, w) => { const X = u * 2 - 1; return c.clone().addScaledVector(up, w * (.24 - .06 * v)).addScaledVector(q ? z : ax, X * .1 * (1 - .4 * w)); }, 3, lite ? 4 : 6, false, FIRE, W0, { q: (u, w) => [u * 2 - 1, .15 + w * .85], sway: (_u, w) => w * w * .4 }); } }
   void DARK; return warp(F.done(), ['head', 'ijaw'], V(0, 2.14, .1), -.1, 1.2);
 }
-export const infernGeo = (lite = false) => flesh('infern' as never, lite), infernBase = () => rigOf(infernGeo(true), 'infern', NBONES);
+export const infernGeo = (lite = false) => flesh('infern', lite), infernBase = () => rigOf(infernGeo(true), 'infern', NBONES);
 /** 날개·턱: 서 있을 때 느리게 숨 쉬고, 달리면 뒤로 젖히고, 칼을 들 때 활짝 폈다 내려칠 때 몰아침 */
 export function infernMove(k: string) {
   const S = Math.sin; return (t: number): Record<string, [number, number, number]> => { const a = t * T2, o: Record<string, [number, number, number]> = {};

@@ -103,7 +103,7 @@ export function carveDrakon(lite: boolean) {
     if (f > 0) { G(at, 44, 30, RED, legs, { q: (u, v) => [u * 2 - 1, v], sway: (_u, v) => v * v * .5, out: V(0, 0, f), shade: (u, v) => .62 + .38 * PL((u * 2 - 1) * PI, v) }); for (const u of [0, 1]) F.tube(Array.from({ length: 10 }, (_, i) => at(u, i / 9 * .98)), () => .0055, GOLD, legs, 26, 6); const cr = (x: number, y: number) => at(.5 + x / .3, (1.118 - y) / .62 / .86).add(V(0, 0, .007)); F.tube([cr(-.05, .84), cr(-.055, .91), cr(-.028, .875), cr(0, .93), cr(.028, .875), cr(.055, .91), cr(.05, .84), cr(0, .835)], () => .0055, GOLD, legs, 60, 6, true); } }
   return warp(F.done(), ['head', 'jaw'], J.head, -.22, 1.08);   // 괴물 동작이 윗몸을 숙이므로 머리를 미리 들어 둠
 }
-export const drakonGeo = (lite = false) => flesh('drakon' as never, lite), drakonBase = () => rigOf(drakonGeo(true), 'drakon', DBONES);
+export const drakonGeo = (lite = false) => flesh('drakon', lite), drakonBase = () => rigOf(drakonGeo(true), 'drakon', DBONES);
 /** 꼬리·턱: k 는 동작 이름. 몸이 흔들리는 반대로 꼬리가 늦게 따라감 */
 export function drakonMove(k: string) {
   const S = Math.sin, tail = (a: number, amp: number, up: number, lag = .8): Record<string, [number, number, number]> => Object.fromEntries([1, 2, 3, 4, 5].map(i => ['tl' + i, [up * (i < 3 ? .5 : 1), amp * (.5 + .22 * i) * S(a - i * lag), 0] as [number, number, number]]));

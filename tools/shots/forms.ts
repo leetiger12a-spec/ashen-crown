@@ -1,5 +1,5 @@
 // 변신 모습 촬영(200): 모습마다 보통 거리 · 가까이 앞·뒤 · 동작(걷기·공격) · 휴대폰, 그리고 그리는 양과 시간. 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
-// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·act·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
+// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·act·sil(까만 윤곽)·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 import { FORMS } from '../../src/data/balance.ts';
@@ -16,7 +16,7 @@ async function ready(phone: boolean, size?: { width: number; height: number }, q
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(({ q, names }) => {
-    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; w.names = names; s.app.ticker.draw = () => { }; s.setQuality(q, true);
+    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; w.names = names; s.app.ticker.draw = () => { }; s.setQuality(q, true); if (P.pet) P.pet.on = false; s.petOff = true;
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;   // 풀밭 가운데 나무가 카메라를 안 가리는 곳(glow.ts 와 같음)
     for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
     w.yaw = .35;
@@ -44,12 +44,17 @@ const sheet = (page: any, L: string[], zoom: number, W: number, H: number, rows:
   return cv.toDataURL('image/webp', .92);
 }, { L, zoom, W, H, rows, night });
 try {
-  if (['far', 'near', 'act', 'night'].some(on)) await run('pc', async () => {
+  if (['far', 'near', 'act', 'night', 'sil'].some(on)) await run('pc', async () => {
     const { page, errs } = await ready(false, { width: 560, height: 640 });
     if (on('far')) for (const [i, L] of chunk(ids, 7).entries()) save(`far_${i + 1}`, await sheet(page, L, 1, 220, 240, [[.35, '', 0, .9], [2.6, '', 0, .9]]));
     if (on('near')) for (const [i, L] of chunk(ids, 5).entries()) save(`near_${i + 1}`, await sheet(page, L, 2.6, 400, 520, [[.45, '', 0, 1.15], [2.75, '', 0, 1.15]]));
     if (on('night')) for (const [i, L] of chunk(ids, 5).entries()) save(`night_${i + 1}`, await sheet(page, L, 1.6, 300, 360, [[.45, '', 0, 1.1], [2.75, '', 0, 1.1]], true));
     if (on('act')) for (const [i, L] of chunk(ids, 4).entries()) save(`act_${i + 1}`, await sheet(page, L, 1.9, 380, 380, [[.5, 'walk', .1, 1.1], [2.6, 'walk', .6, 1.1], [.5, 'atk', .25, 1.1], [.5, 'atk', .45, 1.1], [2.6, 'atk', .6, 1.1]]));
+    if (on('sil')) for (const [i, L] of chunk(ids, 7).entries()) save(`sil_${i + 1}`, await page.evaluate(({ L }: { L: string[] }) => {
+      const w = window as any, { S, scene: s } = w.__game, W = 220, H = 240, cv = document.createElement('canvas'); cv.width = W * L.length; cv.height = H * 2; const g = cv.getContext('2d')!; s.zoom = 1; const B = new s.hring.material.constructor({ color: 0 }); B.side = 2;
+      L.forEach((id, i) => { S.untransform(); w.step(90); S.transform(id); w.step(150); const bg = s.sc.background, fog = s.sc.fog;
+        for (const [j, yaw] of [[0, .35], [1, 1.6]] as const) { w.yaw = yaw; w.step(2); const was: [any, any][] = []; for (const c of s.sc.children) { was.push([c, c.visible]); c.visible = c === s.formU.o; } const m: [any, any][] = []; s.formU.o.traverse((n: any) => { if (n.isMesh) { m.push([n, n.visible]); if (n.userData.xr) n.visible = false; } }); s.sc.background = B.color.clone().set(0xd8d8d8); s.sc.fog = null; s.sc.overrideMaterial = B; w.crop(g, i, j, W, H, .95, ''); s.sc.overrideMaterial = null; s.sc.background = bg; s.sc.fog = fog; for (const [c, v] of was) c.visible = v; for (const [c, v] of m) c.visible = v; } g.font = '700 16px sans-serif'; g.fillStyle = '#000'; g.fillText(w.names[id], i * W + 7, 20); }); w.yaw = .35;
+      return cv.toDataURL('image/webp', .92); }, { L }));
     await page.context().close(); return errs;
   });
   if (on('phone')) await run('phone', async () => { const { page, errs } = await ready(true); for (const id of ids) { await page.evaluate(i => { const w = window as any; w.__game.S.untransform(); w.step(90); w.__game.S.transform(i); w.step(160); w.when(false); w.step(10); w.__game.scene.r.render(w.__game.scene.sc, w.__game.scene.cam); }, id); await page.screenshot({ path: `${out}/phone_${id}.png` }); } await page.context().close(); return errs; });

@@ -102,7 +102,7 @@ export function carveSeraph(lite: boolean) {
   for (const w of WN) for (const s of LR) wing(F, lite, w, s);
   void LIGHT; return F.done();
 }
-export const seraphGeo = (lite = false) => flesh('seraph' as never, lite), seraphBase = () => rigOf(seraphGeo(true), 'seraph', SBN);
+export const seraphGeo = (lite = false) => flesh('seraph', lite), seraphBase = () => rigOf(seraphGeo(true), 'seraph', SBN);
 
 const S = Math.sin, C2 = Math.cos;
 /** 날개 셋: up 들기, back 뒤로 젖히기, lag 손목 늦음 */
