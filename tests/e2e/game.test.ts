@@ -2561,7 +2561,7 @@ test('190 저장 옮기기: 붙여 넣은 코드가 자동 사냥 중에도 남�
 test('191 휴식 보상 창을 띄운 채 저장되고 닫혀도 다시 열면 그대로 있고, 받으면 한 번만', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30, gold: 100, ts: Date.now() - 125 * 60e3 })), txt = () => page.locator('#panel .off strong').innerText({ timeout: 60000 }), gold = () => page.evaluate(() => (window as any).__game.S.P.gold);
   const again = async () => { await page.reload(); await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); };
-  const t = await txt(); assert.match(t, /골드/); await page.evaluate(() => (window as any).__game.S.save()); await again();   // 8초 자동 저장과 같은 저장. 다시 읽을 때 pagehide 저장도 함께 돎
+  const t = await txt(); assert.match(t, /골드/); assert.equal(await page.evaluate(() => document.querySelector('#panel .offr small')!.getClientRects().length), 1, '골드 글자가 줄바꿈 없이 한 줄'); await page.evaluate(() => (window as any).__game.S.save()); await again();   // 8초 자동 저장과 같은 저장. 다시 읽을 때 pagehide 저장도 함께 돎
   assert.equal(await txt(), t, '보상이 그대로'); const g0 = await gold(); assert.equal(g0, 100); await page.click('#panel [data-a=offx]'); const g1 = await gold(); assert.ok(g1 > 1000, `골드 ${g1}`);
   await again(); assert.equal(await page.locator('#panel .off').count(), 0, '두 번 주지 않음'); assert.equal(await gold(), g1); assert.deepEqual(errs, []);
 });
