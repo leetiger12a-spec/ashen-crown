@@ -7,6 +7,7 @@ import { lootGeo, lootKey, poseOf, skinOf, tintOf, type Pose } from './lootgeo3d
 import { ask, canWork, fill } from './geowork.ts';
 import { hallSkin } from './hall3d.ts';
 import { knightSkin } from './knight3d.ts';
+import { chain } from './see3d.ts';
 import type { Fx3D } from './fx3d.ts';
 
 export interface Drop { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
@@ -49,6 +50,18 @@ void main() { float y = vU.y, x = vU.x / mix(1., .62, y), s = vI.w, ed = 1. - sm
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, min(1., a) * uO); }`;
 
+/** 절약·가볍게 화질의 재질: 무늬 계산 없이 색과 빛만. hall 은 세간(색 color·종류 aK), 아니면 장비(색 aC·종류 aM) */
+function plain(hall: boolean): THREE.MeshLambertMaterial {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: hall, side: hall ? THREE.FrontSide : THREE.DoubleSide });
+  chain(m, 'loot' + hall, s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLc; varying vec3 vLe;' + (hall ? 'attribute vec2 aK;' : 'attribute vec3 aC; attribute vec4 aM;')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (hall ? `  { vec3 th = vec3(1.);
+  #ifdef USE_INSTANCING_COLOR
+  th = instanceColor.rgb;
+  #endif
+  bool gl = aK.y > 2.5 && aK.y < 3.5; vLc = gl ? th * .35 : color.rgb * (aK.y > 6.5 && aK.y < 7.5 ? .7 : .85); vLe = gl ? th * color.rgb * 1.1 : vec3(0.); }` : '  vLc = aC * (aM.x > .3 ? 1.15 : .9); vLe = aM.z > 7.5 ? aC * .5 : aM.z > 6.5 ? vec3(1., .3, .05) * .8 : vec3(0.);'));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLc; varying vec3 vLe;').replace('#include <color_fragment>', 'diffuseColor.rgb = vLc;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vLe;');
+  }); return m;
+}
 /** 빛 판 묶음(자리마다 색 aT 와 값 aI) */
 class Sheets {
   im: THREE.InstancedMesh; private t: THREE.InstancedBufferAttribute; private i: THREE.InstancedBufferAttribute; n = 0; private cap: number;
@@ -67,7 +80,7 @@ const BASE = ['gold:0', 'swd:sword'];   // 늘 쥐고 있는 둘(재질 미리 �
 export class Loot3D {
   /** 보이는 전리품(uid) */ at = new Map<number, Rec>();
   /** 짓는 중인 모양 수 · 모양마다 짓는 데 걸린 시간(ms, 촬영 도구가 봄) */ busy = 0; took: Record<string, number> = {};
-  private B = new Map<string, Batch>(); private hall = hallSkin(); private steel: THREE.MeshStandardMaterial; private disc: Sheets; private pil: Sheets; private uO = { value: .6 };
+  private B = new Map<string, Batch>(); private hall = hallSkin(); private steel: THREE.MeshStandardMaterial; private lowMat: [THREE.Material, THREE.Material] | null = null; private disc: Sheets; private pil: Sheets; private uO = { value: .6 };
   private m = new THREE.Matrix4(); private p = new THREE.Vector3(); private s = new THREE.Vector3(); private q = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private sc: THREE.Object3D;
   constructor(sc: THREE.Object3D, uT: { value: number }) {
     this.sc = sc; this.steel = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(this.steel, uT, true); const u = { uT, uO: this.uO };
@@ -81,7 +94,7 @@ export class Loot3D {
     if (canWork()) { this.busy++; ask({ k: 'loot', key, low: this.low }).then(p => { fill(o.g, p); done(); }).catch(e => { console.warn('전리품 모양을 바로 지음', key, e); now(); }).finally(() => { this.busy--; }); } else now(); return b;
   }
   private grow(b: Batch, key: string, cap: number) {
-    const old = b.im, hall = skinOf(key) === 'hall', im = b.im = new THREE.InstancedMesh(b.g, hall ? this.hall : this.steel, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = 'loot'; im.count = 0; im.visible = false; im.boundingSphere = new THREE.Sphere();
+    const old = b.im, hall = skinOf(key) === 'hall', im = b.im = new THREE.InstancedMesh(b.g, this.low ? (this.lowMat ??= [plain(true), plain(false)])[hall ? 0 : 1] : hall ? this.hall : this.steel, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = 'loot'; im.count = 0; im.visible = false; im.boundingSphere = new THREE.Sphere();
     if (hall) { const c = new THREE.Color(1, 1, 1); for (let i = 0; i < cap; i++) im.setColorAt(i, c); }
     if (old) { im.instanceMatrix.array.set(old.instanceMatrix.array); if (old.instanceColor) im.instanceColor!.array.set(old.instanceColor.array); im.boundingSphere.copy(old.boundingSphere!); old.removeFromParent(); old.dispose(); } this.sc.add(im);
   }
