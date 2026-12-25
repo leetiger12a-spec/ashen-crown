@@ -77,8 +77,8 @@ export class Loot3D {
   private batch(key: string): Batch {
     let b = this.B.get(key); if (b) return b; b = { g: new THREE.BufferGeometry(), im: null, ok: false, n: 0, idle: 0, pose: poseOf(key), lean: /^(plt|lite)/.test(key) ? .42 : /^(pot|robe)/.test(key) ? .1 : key.startsWith('ring') ? .35 : .9, size: new THREE.Vector3() }; this.B.set(key, b); const o = b, t0 = performance.now();
     const done = () => { if (this.B.get(key) !== o) { o.g.dispose(); return; } o.g.computeBoundingBox(); o.g.boundingBox!.getSize(o.size); o.ok = true; this.took[key] = +(performance.now() - t0).toFixed(1); this.grow(o, key, 4); };
-    const now = () => { o.g.dispose(); o.g = lootGeo(key); done(); };
-    if (canWork()) { this.busy++; ask({ k: 'loot', key }).then(p => { fill(o.g, p); done(); }).catch(e => { console.warn('전리품 모양을 바로 지음', key, e); now(); }).finally(() => { this.busy--; }); } else now(); return b;
+    const now = () => { o.g.dispose(); o.g = lootGeo(key, this.low); done(); };
+    if (canWork()) { this.busy++; ask({ k: 'loot', key, low: this.low }).then(p => { fill(o.g, p); done(); }).catch(e => { console.warn('전리품 모양을 바로 지음', key, e); now(); }).finally(() => { this.busy--; }); } else now(); return b;
   }
   private grow(b: Batch, key: string, cap: number) {
     const old = b.im, hall = skinOf(key) === 'hall', im = b.im = new THREE.InstancedMesh(b.g, hall ? this.hall : this.steel, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.name = 'loot'; im.count = 0; im.visible = false; im.boundingSphere = new THREE.Sphere();
@@ -94,6 +94,9 @@ export class Loot3D {
       default: q.setFromAxisAngle(Y, r * 6); return 0;
     }
   }
+  /** 화질이 절약 아래로 바뀌거나 돌아오면 모양을 다시 지음 */
+  private low = false;
+  setLow(low: boolean) { if (low === this.low) return; this.low = low; for (const b of this.B.values()) { b.im?.removeFromParent(); b.im?.dispose(); b.g.dispose(); } this.B.clear(); this.at.clear(); for (const k of BASE) this.batch(k); }
   /** list 게임의 바닥 전리품, near 이 거리(칸) 안만. night 0 낮 ~ 1 밤 */
   update(dt: number, time: number, list: readonly Drop[], px: number, py: number, near: number, cls: string, night: number, fx: Pick<Fx3D, 'emit' | 'ring'>) {
     this.uO.value = .62 - .45 * night; const seen = new Set<number>(); let pillars = 0; for (const l of list) if (l.id && (l.g ?? 0) >= PILLAR_G) pillars++; const dim = pillars > 4 ? Math.max(.55, 4 / pillars) : 1;   // 보스가 여럿 떨구면 조금씩 옅게
@@ -102,7 +105,7 @@ export class Loot3D {
       if (Math.abs(l.x - px) > near || Math.abs(l.y - py) > near) continue; seen.add(l.uid); let r = this.at.get(l.uid); const it = l.id ? IT[l.id] : null, gear = !!it && it.k !== 'use', g = gear ? Math.min(SHINE.length - 1, l.g ?? 0) : 0;
       if (!r) {
         const key = lootKey(l, cls), b = this.batch(key), a = h01(l.uid, 2) * PI * 2, tc = tintOf(l, key); r = { b, key, at: l.t > 1.2 ? -1e3 : null, q: new THREE.Quaternion(), ax: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).normalize(), y0: -1, hit: l.t > 1.2, c: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : it?.col ?? '#ffffff').getHex(), tint: new THREE.Color(tc), glow: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : '#ffffff') };
-        this.at.set(l.uid, r); fx.emit(l.x, l.y, .3, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true });
+        this.at.set(l.uid, r); if (!r.hit) fx.emit(l.x, l.y, .3, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true });
       }
       const b = r.b; b.idle = 0; if (!b.ok) continue; if (r.y0 < 0) r.y0 = this.rest(b, l.uid, r.q); r.at ??= time;
       const age = time - r.at, f = fallAt(age), spin = b.pose === 'spin', S = SHINE[g], fl = g >= PILLAR_G ? sm((age - FALL.t - FALL.hop) / FALL.rise) : 0, bob = Math.sin(time * 2.2 + l.uid) * .035; let y: number, k = 1;

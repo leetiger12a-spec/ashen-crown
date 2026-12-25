@@ -10,7 +10,7 @@ import { dump, type Job } from './geowork';
 const got = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return new Uint8Array(await r.arrayBuffer()); };
 const spirit = new Map<boolean, Promise<void>>();
 async function run(j: Job): Promise<THREE.BufferGeometry> {
-  if (j.k === 'loot') return lootGeo(j.key);
+  if (j.k === 'loot') return lootGeo(j.key, j.low);
   if (j.k === 'flesh') return fleshOf(await got(j.url), j.lite);
   if (j.k === 'sprite') {   // 정령은 구운 옷·손·가면 조각을 함께 씀
     let p = spirit.get(j.lite); if (!p) { p = got(j.url!).then(b => fleshPut('spirit', j.lite, b)); spirit.set(j.lite, p); p.catch(() => spirit.delete(j.lite)); }
