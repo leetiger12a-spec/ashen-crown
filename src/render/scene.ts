@@ -344,6 +344,7 @@ export class Scene {
       case 'burst': this.emit(p.x, p.y, 10, { n: 26, c: BURST[f.v], spd: 110, up: 90, life: 1, g: f.v === 'puff' ? 20 : 280, size: .3 }); this.ring(p.x, p.y, BURST[f.v], .2, f.r, .5, .8); break;
       case 'crumble': this.emit(p.x, p.y, 0, { n: 24, c: 0x9a8c78, spd: 120, up: 90, life: .8, g: 300, size: .3 }); this.shake = Math.max(this.shake, 6); break;
       case 'kindle': case 'gate': case 'chest': { const c = f.k === 'gate' ? 0x70c8ff : f.k === 'chest' ? 0xffe090 : 0xffa050; this.emit(p.x, p.y, 20, { n: 30, c, spd: 70, up: 120, life: 1, size: .25, spark: true, spread: 20 }); this.ring(p.x, p.y, c, .2, 1.4, .8, .8); break; }
+      case 'form': { const c = parseInt((MD[f.mon as keyof typeof MD]?.col ?? '#e0a0ff').slice(1), 16), o = f.how === 'out'; this.emit(p.x, p.y, 20, { n: o ? 20 : 44, c, spd: o ? 50 : 110, up: o ? 40 : 90, life: o ? .5 : .8, size: .26, spread: 22 }); break; }   // 199
       case 'warp': this.emit(p.x, p.y, 0, { n: 40, c: 0xbfe4ff, spd: 30, up: 180, life: .9, size: .28, spread: 26 }); break;
     }
   }
