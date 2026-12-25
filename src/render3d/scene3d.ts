@@ -26,7 +26,7 @@ import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
 import { envOf, qualityOf, readQ, lightRatio, fastRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
-import { ringOf, pulseK } from '../render/glow'; import { enchOf } from './enchtier.ts'; import { EnchFx, enchGroup } from './enchant3d.ts';
+import { ringOf, pulseK } from '../render/glow'; import { enchOf } from './enchtier.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
@@ -183,6 +183,7 @@ class Ticker {
 }
 
 export class Scene3D {
+  /** 주인공을 화면 가운데에서 왼쪽으로 비켜 보이게 하는 거리(px): 강화 창이 주인공을 가릴 때(194) */ side = 0; private sideN = 0;
   zoom = 1.0; time = 60; shake = 0; hover: Mon | null = null; hero = false;
   app: { canvas: HTMLCanvasElement; ticker: Ticker };
   private r!: THREE.WebGLRenderer; private sc = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(32, 1, .1, 120);
@@ -568,7 +569,7 @@ export class Scene3D {
     this.time += dt; this.warmDt += dt;
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
     // 주인공
-    this.heroModel(); this.dressHero();
+    this.heroModel(); this.dressHero(); for (const h of [this.me.held?.o, this.me.staff?.g, this.me.bow?.g]) if (h) h.visible = !!P.wep;   // 194 증발하면 손에서도 사라짐(예전엔 무기가 없어도 기본 칼이 그대로 보였음)
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (!me.mk && !me.bow && me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기
@@ -663,7 +664,7 @@ export class Scene3D {
     VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
-    this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
+    this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
     if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else this.vK = 0;   // 180 큰 용: 둘을 함께 비춤
@@ -678,6 +679,7 @@ export class Scene3D {
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
     this.cam.lookAt(this.camT);
+    { const d = this.side - this.sideN; this.sideN = Math.abs(d) < .5 ? this.side : this.sideN + d * Math.min(1, dt * 9); if (this.sideN) this.cam.setViewOffset(this.vw, this.vh, this.sideN, 0, this.vw, this.vh); else if (this.cam.view?.enabled) this.cam.clearViewOffset(); }
     { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
     seeAt(0, this.cam, x, z, SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0); holeAt(this.cam);   // 앞을 가리는 나무·벽 비춰 보기
@@ -1023,6 +1025,7 @@ export class Scene3D {
   }
 
   handleFx(f: Fx) {
+    if (f.k === 'enchant') this.fx.weapon = () => wepAt(this.me?.bl);   // 증발한 무기도 이때까지는 손에 있음(dressHero 앞)
     if (f.k === 'num') this.hud.num(f.x, f.y, f.s, f.c, f.big); else this.fx.handle(f);
   }
 

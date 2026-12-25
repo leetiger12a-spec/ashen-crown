@@ -9,8 +9,8 @@ export class View3D {
   ver = 0; /** 당겨 보는 중(카메라가 13 m 안): 눈앞 나무를 더 촘촘히 */ close = false; private key = ''; private f = new THREE.Frustum(); private s = new THREE.Sphere(); private m = new THREE.Matrix4(); private c = new THREE.PerspectiveCamera();
   /** cam: 화면 카메라, at: 카메라가 보는 점(높이 1) */
   set(cam: THREE.PerspectiveCamera, at: THREE.Vector3) {
-    const o = [cam.position.x - at.x, cam.position.y - at.y, cam.position.z - at.z].map(v => Math.round(v * 2) / 2), k = o.join() + '|' + cam.fov + '|' + cam.aspect.toFixed(2); if (k === this.key) return; this.key = k; this.ver++; this.close = Math.hypot(o[0], o[1], o[2]) < 13;
-    this.c.fov = cam.fov; this.c.aspect = cam.aspect; this.c.near = cam.near; this.c.far = cam.far; this.c.updateProjectionMatrix(); this.c.position.set(o[0], o[1] + 1, o[2]); this.c.lookAt(0, 1, 0); this.c.updateMatrixWorld(true);
+    const o = [cam.position.x - at.x, cam.position.y - at.y, cam.position.z - at.z].map(v => Math.round(v * 2) / 2), vo = cam.view?.enabled ? Math.round(cam.view.offsetX / cam.view.fullWidth * 8) / 8 : 0, k = o.join() + '|' + cam.fov + '|' + cam.aspect.toFixed(2) + '|' + vo; if (k === this.key) return; this.key = k; this.ver++; this.close = Math.hypot(o[0], o[1], o[2]) < 13;
+    this.c.fov = cam.fov; this.c.aspect = cam.aspect; this.c.near = cam.near; this.c.far = cam.far; if (vo) this.c.setViewOffset(cam.aspect, 1, vo * cam.aspect, 0, cam.aspect, 1); else this.c.clearViewOffset();   /* 옆으로 민 화면(194) */ this.c.position.set(o[0], o[1] + 1, o[2]); this.c.lookAt(0, 1, 0); this.c.updateMatrixWorld(true);
     this.f.setFromProjectionMatrix(this.m.multiplyMatrices(this.c.projectionMatrix, this.c.matrixWorldInverse));
   }
   /** 주인공에서 (dx, dz) 떨어진, 반지름 r 인 것이 보일 수 있는지 */

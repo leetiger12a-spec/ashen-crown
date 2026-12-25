@@ -39,8 +39,8 @@ void main() { float r = length(vU); if (r >= 1.) discard; float an = atan(vU.y, 
   float sh = vI.y * (1. - smoothstep(.0, .5, r)) * .6; gl_FragColor = vec4(mix(vT, vec3(1.), soft * soft * .25), 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, min(1., sh * (1. - min(1., a)) + a * uO)); }`;
-/** 빛기둥: 늘 카메라를 보는 세로 판. aI = 너비, 높이, 자란 정도, 씨앗. aT.a 없음 → 세기는 색에 곱함 */
-const PIL_V = 'uniform float uN; void main() { vT = aT; vI = aI; vU = vec2(position.x * 2., position.y); vec3 b = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, d = cameraPosition - b, R = normalize(vec3(d.z, 0., -d.x)); gl_Position = projectionMatrix * viewMatrix * vec4(b + R * position.x * aI.x + vec3(0., position.y * aI.y, 0.), 1.); }';
+/** 빛기둥: 늘 카메라를 보는 세로 판(물건 바로 뒤에 서서 물건을 가리지 않음). aI = 너비, 높이, 자란 정도, 씨앗. aT.a 없음 → 세기는 색에 곱함 */
+const PIL_V = 'uniform float uN; void main() { vT = aT; vI = aI; vU = vec2(position.x * 2., position.y); vec3 b = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, d = cameraPosition - b, R = normalize(vec3(d.z, 0., -d.x)); b.xz -= normalize(d.xz) * .28; gl_Position = projectionMatrix * viewMatrix * vec4(b + R * position.x * aI.x + vec3(0., position.y * aI.y, 0.), 1.); }';
 const PIL_F = `
 void main() { float y = vU.y, x = vU.x / mix(1., .62, y), s = vI.w, ed = 1. - smoothstep(.72, 1., abs(x)); if (ed <= 0.) discard; float st = n2(vec2(x * 4.5 + s, y * vI.y * 1.1 - uT * 1.25)) * .6 + n2(vec2(x * 11. + s * 3., y * vI.y * 2.6 - uT * 2.3)) * .4;
   float core = exp(-x * x * 26.), body = exp(-x * x * 4.2) * ed, fall = pow(1. - y, 1.35) * smoothstep(0., .02, y), up = smoothstep(y - .06, y + .1, vI.z * 1.1), a = (body * (.26 + .6 * st * st) + core * .5) * fall * up;

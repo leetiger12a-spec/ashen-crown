@@ -152,7 +152,7 @@ function staff(k: string, col?: string) { const boss = !!BOSS_STICK[k], dn = -.3
 function bow(k: string, col?: string) { const boss = !!BOSS_STICK[k], H = .92, A: ReturnType<typeof bowArt> = boss ? bossBow(k, H) : bowArt(k as 'mana', H), c = new THREE.Color(staffGem(boss ? k : { novice: 'dagger', mana: 'sword', silver: 'great', ember: 'ember' }[k], col)); return join([...dress(A.limb, A.limbM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7]), ...dress(taper([A.top, A.top.clone().lerp(A.bot, .5), A.bot], () => .0045, 4, 4), [0xe8e2d4, 0, .8, 3])]); }
 
 /** 화면에서 알아볼 크기(m): 가장 긴 쪽. 물약·반지는 실제보다 크게 */
-const SIZE: Record<string, number> = { gold0: .4, gold1: .52, gold2: .66, pot: .44, scr: .52, ring: .4, neck: .52, swd: 1, bow: 1.04, stf: 1.14, plt: .72, lite: .72, robe: .9 };
+const SIZE: Record<string, number> = { gold0: .4, gold1: .52, gold2: .66, pot: .52, scr: .58, ring: .45, neck: .56, swd: 1, bow: 1.04, stf: 1.14, plt: .72, lite: .72, robe: .9 };
 /** 열쇠 → 모양. 눕거나 기대는 것은 가운데가, 서는 것은 밑면 가운데가 원점 */
 export function lootGeo(key: string): G {
   const at = key.indexOf(':'), k = key.slice(0, at), v = key.slice(at + 1), col = IT[v]?.col;
