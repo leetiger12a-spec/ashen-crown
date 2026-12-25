@@ -1,12 +1,17 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v168)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v169)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
-## 23장과 Lv 245 변신·인형 (198, 2026-12-25)
+## 23장과 Lv 245 변신·인형 (198, 3D v169, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 8번. 설계·수치·측정 `docs/design/198-region23.md`. 구역 58·59(행 1940~1999, `G27`), 보스 헤스린, 퀘스트 161~167, 변신·인형 키 `dusk`.
 - 다음 지역(24장)을 더할 때: `H`·`G28`, 구역 60·61 을 맨 뒤에, `region23()` 방식 그대로. 7부 엔딩은 아직 없음(6부 엔딩 창에서 바로 이어짐).
 - 임시 그림: 반지·목걸이·판금 아이콘은 앞 장 그림의 색을 바꾼 것(입은 모습은 새 3D). 검·활·지팡이 아이콘은 새 3D 를 찍은 것(`Screenshots` `set=region23 mode=icons` → `ONLY=hesb python3 tools/art/packicons_wep.py <폴더>`).
 - 다듬을 때: `Screenshots` 를 `set=region23`, `mode=land|mobs|boss|form|gear|icons|ms`(쉼표로 여러 개)로.
+
+## 바닥 전리품 입체·빛기둥 (195, 3D v168, 2026-12-25)
+- 사용자 12-25 "1·2번만 먼저"의 2번. 모양 `src/render3d/lootgeo3d.ts`(종류별 모양 + 색, `geo.worker` 에서 지음), 움직임·빛 `src/render3d/loot3d.ts`(같은 모양은 한 번에 그림). 설계 `docs/design/195-ground-loot.md`.
+- 빛기둥은 영웅·전설 장비만(`PILLAR_G`). 새 아이템을 더하면: 물약은 `POT`, 주문서는 `SCR` 에 한 칸(없으면 둥근 병), 무기·갑옷·반지·목걸이는 자동.
+- 다듬을 때: `Screenshots` 를 `set=loot`, `mode=kinds,grades,cls,phone,fall,ms` 로. 여러 작업이 shots 브랜치를 같이 써서 덮일 수 있음 → 실행 기록의 커밋 번호로 받으면 됨.
 
 ## 치명타 멈춤·연속 처치 (197, 3D v167, 2026-12-25)
 - 사용자 12-25 "1 2 진동은 빼고". 치명타 때 게임이 이미 서 있던 시간(`feel.stop`)에 그림도 세움(`src/render3d/critstop.ts`). 연속 처치는 보여 주기만(`src/game/streak.ts` 값, `streakfx3d.ts` 불길, `main.ts` `streakHud` 숫자). 설계 `docs/design/197-crit-streak.md`.

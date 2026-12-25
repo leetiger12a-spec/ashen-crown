@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export type Kind = 'treant' | 'sprite' | 'bird';
-export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string };
+export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string } | { k: 'loot'; key: string; low: boolean; url?: undefined };
 export interface Packed { at: [string, THREE.TypedArray, number, boolean][]; ix: Uint16Array | Uint32Array | null; fur?: unknown }
 type Geo = THREE.BufferGeometry;
 

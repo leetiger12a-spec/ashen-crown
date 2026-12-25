@@ -82,6 +82,19 @@ test('194 강화 연출: 주문서를 고르면 주인공이 창 옆에 보이�
   await tap('[data-a="close"]'); await page.waitForFunction(() => (window as any).__game.scene.side === 0, null, { timeout: 60000 }); const a2 = await at(); assert.ok(Math.abs(a2.x - a2.w / 2) < 30, '닫으면 가운데');
   assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('195 바닥 전리품: 종류마다 입체로 떨어지고, 빛기둥은 영웅·전설 장비에만, 60개여도 종류 수만큼만 그림, 주우면 사라짐', async t => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 0, g: 0 } }), false, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.context().close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
+  await page.evaluate(() => { const { S, scene: s } = (window as any).__game, P = S.P; s.app.ticker.fns.length = 0; P.auto = false; S.loots.length = 0; ['', 'red', 'blood', 'sw', 'ret', 'ring8', 'neck3', 'sword', 'plate', 'sshard'].forEach((id, i) => { for (let k = 0; k < 6; k++) S.loots.push({ x: P.x + i * .7 - 3, y: P.y + k * .8 - 2, ...(id ? { id, g: ['ring8', 'neck3', 'sword', 'plate'].includes(id) ? k % 5 : 0 } : { gold: 50 }), t: 0, uid: 7e6 + i * 10 + k }); }); s.update(.03); });
+  await page.waitForFunction(() => (window as any).__game.scene.loot.busy === 0, null, { timeout: 60000 });
+  const r = await page.evaluate(() => { const { S, scene: s } = (window as any).__game, L = () => s.sc.children.filter((o: any) => o.visible && /^loot/.test(o.name)), top: number[] = []; const y = () => Math.max(...L().filter((o: any) => o.name === 'loot').map((o: any) => { let m = 0; for (let i = 0; i < o.count; i++) m = Math.max(m, o.instanceMatrix.array[i * 16 + 13]); return m; }));
+    s.update(.05); top.push(y()); for (let i = 0; i < 60; i++) s.update(.03); top.push(y()); s.r.render(s.sc, s.cam); const o = { top, kinds: L().filter((o: any) => o.name === 'loot').length, n: L().filter((o: any) => o.name === 'loot').reduce((a: number, o: any) => a + o.count, 0), pil: s.sc.getObjectByName('lootpillar').count, want: S.loots.filter((l: any) => l.g >= 3).length, at: s.lu.size }; S.loots.length = 0; s.update(.03); return { ...o, left: L().length + s.lu.size }; });
+  assert.equal(r.at, 60); assert.equal(r.n, 60); assert.equal(r.kinds, 10); assert.equal(r.pil, r.want); assert.ok(r.want > 0); assert.ok(r.top[0] > .5 && r.top[1] < 1.3, `높이 ${r.top}`); assert.equal(r.left, 0);
+  assert.deepEqual(errs, []); await page.context().close();
+});
+
 test('197 치명타 짧은 멈춤: 치명타에만 그림이 0.1초쯤 서고, 연출 줄이기면 안 서며, 게임이 흐르는 동안에는 절대 안 섬', async t => {
   const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'sword', e: 7, g: 2 } }), false, '?3d');
   if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.close(); return; }
