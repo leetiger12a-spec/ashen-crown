@@ -79,7 +79,8 @@ test('73 변신: 모습 10종 레벨 순서 · 몬스터가 있음 · 배율 범
   const { FORMS, FORM, formOf } = await import('../../src/data/balance.ts');
   const { MD } = await import('../../src/data/defs.ts');
   assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117, 140, 165, 180, 195, 205, 215, 225, 235, 245]); assert.equal(FORM.time, 1800);
-  for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= 1.2, `${f.id}.${k}`); }
+  for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= (k === 'mv' ? 1.35 : 1.25), `${f.id}.${k}`); }   // 201 상한: 높은 변신일수록 혜택이 커지게 올리며 이동 1.2→1.35, 나머지 1.2→1.25
+  for (let i = 1; i < FORMS.length; i++) for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(FORMS[i][k] >= FORMS[i - 1][k], `${FORMS[i].id}.${k} 앞 변신보다 낮음`);
   assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
 

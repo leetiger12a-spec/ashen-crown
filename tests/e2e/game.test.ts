@@ -950,7 +950,7 @@ test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% ·
   await page.context().close();
 });
 
-test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
+test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 +22% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P;
@@ -965,7 +965,7 @@ test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 −8% 
     await new Promise(res => setTimeout(res, 300));
     return { ok, t, h1, m1, left1, hi, sw, left2, form, m2, svForm: sv.form, svT: sv.bufs?.form > 0, h3, on };
   });
-  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - .92) < 1e-6, `이동 ${r.m1}`);
+  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - 1.22) < 1e-6, `이동 ${r.m1}`);
   assert.equal(r.left1, 1); assert.equal(r.hi, false, 'Lv 117 모습 거절');
   assert.ok(r.sw && r.left2 === 1 && r.form === 'wolf', '바꾸기는 주문서 안 씀'); assert.ok(Math.abs(r.m2 - 1.2) < 1e-6);
   assert.equal(r.svForm, 'wolf'); assert.ok(r.svT, '남은 시간 저장');
@@ -991,7 +991,7 @@ test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · �
   await page.context().close();
 });
 
-test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +10% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +12% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 188, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -1001,7 +1001,7 @@ test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +10% · �
     await new Promise(res => setTimeout(res, 300));
     return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.grass, three: !!document.querySelector('canvas') };
   });
-  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`);
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.12) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.04) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -2193,7 +2193,7 @@ test('124 Lv 235 변신·인형(3D 화면): 하늘 수호 기사 모습 체력 +
   await page.context().close();
 });
 
-test('198 Lv 245 변신·인형(3D 화면): 놀빛 여우 모습 체력 +16% · 노을 등불 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('198 Lv 245 변신·인형(3D 화면): 놀빛 여우 모습 체력 +17% · 노을 등불 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 248, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2203,7 +2203,7 @@ test('198 Lv 245 변신·인형(3D 화면): 놀빛 여우 모습 체력 +16% · 
     await new Promise(res => setTimeout(res, 300));
     return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.dusk, three: !!document.querySelector('canvas') };
   });
-  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.16) < .01, `체력 ${r.h1}`);
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.17) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.048) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
