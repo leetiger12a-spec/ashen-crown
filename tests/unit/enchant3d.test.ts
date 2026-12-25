@@ -8,6 +8,7 @@ test('193 강화 빛 단계표: +5부터, 단계마다 색이 다르고 오를�
   const at = [5, 7, 9, 10, 12, 15].map(e => enchOf(e)!); assert.deepEqual(at.map(t => t.k), [1, 2, 3, 4, 5, 6]);
   assert.equal(new Set(at.map(t => t.core)).size, 6); assert.equal(new Set(at.map(t => t.rim)).size, 6);
   for (let e = 6; e <= 15; e++) { const a = enchOf(e - 1)!, b = enchOf(e)!; for (const k of ['w', 'halo', 'skin', 'mote', 'trail'] as const) assert.ok(b[k] >= a[k], `+${e} ${k} ${a[k]} → ${b[k]}`); }
+  assert.deepEqual([5, 7, 9, 10, 12].filter(e => enchOf(e)!.two), [], '두 색이 흐르는 것은 +15 만'); assert.equal(enchOf(15)!.two!.length, 2); assert.equal(enchOf(14)!.two, undefined);
   for (let e = 5; e <= 15; e++) assert.ok(enchOf(e)!.w <= .3, '번지는 폭은 30cm 안(판처럼 퍼지지 않음)');
 });
 test('193 궤적은 휘두를 때만: 숨쉬기·걷기 흔들림에는 0, 빠른 칼끝에 1', () => {

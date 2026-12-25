@@ -27,21 +27,21 @@ const mat = (u: Record<string, THREE.IUniform>, vs: string, fs: string) => new T
 const HALO_V = `attribute float aS; attribute float aU; attribute vec3 aT; attribute float aW; uniform float uW; uniform float uL; varying float vS; varying float vE; varying float vU;
 void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vec3 t = normalize((modelViewMatrix * vec4(aT, 0.)).xyz), c = cross(t, normalize(p.xyz)); float w = uW * aW;
   p.xyz += c / max(length(c), .3) * aS * w; vS = aS; vU = aU; vE = max(-aU, aU - uL) / max(w, 1e-3); gl_Position = projectionMatrix * p; }`;   // 줄이 카메라를 똑바로 보면 띠가 좁아져 사라짐(넓은 판이 되지 않음)
-const HALO_F = `uniform vec3 uC; uniform vec3 uR; uniform float uA; uniform float uT; uniform float uO; uniform float uK; uniform float uF; varying float vS; varying float vE; varying float vU;
+const HALO_F = `uniform vec3 uC; uniform vec3 uR; uniform vec3 uC2; uniform vec3 uR2; uniform float uX; uniform float uA; uniform float uT; uniform float uO; uniform float uK; uniform float uF; varying float vS; varying float vE; varying float vU;
 void main() { float r = length(vec2(vS, max(0., vE))); if (r >= 1.) discard; float sd = vS > 0. ? 3.7 : 11.3, n = n2(vec2(vU * 9. - uT * uF * 3., sd + vS * 1.6)) * .62 + n2(vec2(vU * 23. - uT * uF * 5.2, sd * 2. + vS * 3.)) * .38;
-  float soft = pow(1. - r, 2.3), fl = pow(clamp(1. - r * (1.75 - 1.5 * n), 0., 1.), 1.7), a = mix(soft, soft * .45 + fl * .8, uK); vec3 col = mix(uR, uC, smoothstep(.12, .75, a)); float op = uO; a *= uA; ${OUT} }`;
+  float soft = pow(1. - r, 2.3), fl = pow(clamp(1. - r * (1.75 - 1.5 * n), 0., 1.), 1.7), a = mix(soft, soft * .45 + fl * .8, uK); float hq = uX * smoothstep(.2, .8, .5 + .5 * sin((vU) * 6. - uT * 1.1)); vec3 cC = mix(uC, uC2, hq), cR = mix(uR, uR2, hq); vec3 col = mix(cR, cC, smoothstep(.12, .75, a)); float op = uO; a *= uA; ${OUT} }`;
 /** 겉면. vY 0 밑동 ~ 1 끝 */
 const SKIN_V = `uniform vec2 uY; uniform float uM; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vY;
 void main() { vP = position; vY = uM > 1.5 ? abs(position.y) / uY.y : (position.y - uY.x) / (uY.y - uY.x); vec4 p = modelViewMatrix * vec4(position + normal * .0025, 1.); vN = normalize(normalMatrix * normal); vV = -normalize(p.xyz); gl_Position = projectionMatrix * p; }`;
-const SKIN_F = `uniform vec3 uC; uniform vec3 uR; uniform float uA; uniform float uT; uniform float uO; uniform float uV; uniform float uS; uniform float uF; uniform float uM; uniform float uH; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vY;
+const SKIN_F = `uniform vec3 uC; uniform vec3 uR; uniform vec3 uC2; uniform vec3 uR2; uniform float uX; uniform float uA; uniform float uT; uniform float uO; uniform float uV; uniform float uS; uniform float uF; uniform float uM; uniform float uH; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying float vY;
 void main() { if (vY < 0.) discard; float m = uM < .5 ? smoothstep(0., .06, vY) * mix(.65, 1., vY) : uM < 1.5 ? mix(.12, 1., vY * vY) : smoothstep(.04, .2, vY), rim = pow(1. - abs(dot(normalize(vN), vV)), 2.);
   float ed = uH > 0. ? smoothstep(.45, 1., abs(vP.x) / uH) : 0., n = n2(vec2((vP.x + vP.z * .7) * 58., vP.y * 4.2 * (uM > 1.5 ? sign(vP.y) : 1.) - uT * uF * 1.5)), vein = pow(1. - abs(n * 2. - 1.), 4.);
-  float sw = fract(uT * .3) * 2.2 - .4, gl = exp(-pow((vY - sw) * 8., 2.)) * uS, a = (.55 + .5 * rim + .6 * ed + vein * uV * .8) * uA + gl * .55; vec3 col = mix(uR, uC, clamp(.25 + ed * .5 + vein * uV + gl, 0., 1.)); col = mix(col, vec3(1.), clamp(gl * .45 + vein * uV * .12, 0., .7)); float op = uO; a *= m; ${OUT} }`;
+  float sw = fract(uT * .3) * 2.2 - .4, gl = exp(-pow((vY - sw) * 8., 2.)) * uS, a = (.55 + .5 * rim + .6 * ed + vein * uV * .8) * uA + gl * .55; float hq = uX * smoothstep(.2, .8, .5 + .5 * sin((vP.y) * 6. - uT * 1.1)); vec3 cC = mix(uC, uC2, hq), cR = mix(uR, uR2, hq); vec3 col = mix(cR, cC, clamp(.25 + ed * .5 + vein * uV + gl, 0., 1.)); col = mix(col, vec3(1.), clamp(gl * .45 + vein * uV * .12, 0., .7)); float op = uO; a *= m; ${OUT} }`;
 /** 궤적. aA (지난 시간 0~1, 안쪽 0 ~ 끝 1, 짙기) */
 const CUT_V = `attribute vec3 aA; varying vec3 vA; void main() { vA = aA; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
-const CUT_F = `uniform vec3 uC; uniform vec3 uR; uniform float uA; uniform float uT; uniform float uO; varying vec3 vA;
+const CUT_F = `uniform vec3 uC; uniform vec3 uR; uniform vec3 uC2; uniform vec3 uR2; uniform float uX; uniform float uA; uniform float uT; uniform float uO; varying vec3 vA;
 void main() { float k = vA.x, v = clamp((vA.y - k * .85) / (1. - k * .85), 0., 1.), st = n2(vec2(vA.y * 23., k * 1.6 + uT)) * .65 + n2(vec2(vA.y * 61., k * 2.4)) * .35, b = pow(v, 1.3) * (.25 + 1.1 * st * st) * smoothstep(1., .9, vA.y), e = smoothstep(.8, .96, vA.y) * smoothstep(1., .965, vA.y) * (1. - k);   // 지난 자리일수록 끝쪽으로 가늘어짐(고리처럼 남지 않게)
-  float a = (b * 1.15 + e * .6) * pow(1. - k, 1.2) * vA.z * uA; vec3 col = mix(uR, uC, clamp(v * .8 + e * .4, 0., 1.)); col = mix(col, vec3(1.), e * .45); float op = uO; ${OUT} }`;
+  float a = (b * 1.15 + e * .6) * pow(1. - k, 1.2) * vA.z * uA; float hq = uX * smoothstep(.2, .8, .5 + .5 * sin((vA.y * .6 + k * .7) * 6. - uT * 1.1)); vec3 cC = mix(uC, uC2, hq), cR = mix(uR, uR2, hq); vec3 col = mix(cR, cC, clamp(v * .8 + e * .4, 0., 1.)); col = mix(col, vec3(1.), e * .45); float op = uO; ${OUT} }`;
 
 /** 줄을 따라가는 띠 모양. 양 끝은 pad(m) 만큼 더 뻗어 둥글게 스러질 자리를 둠 */
 export function haloGeo(line: THREE.Vector3[], prof: (u: number) => number, pad = .34): { g: THREE.BufferGeometry; L: number } {
@@ -63,7 +63,7 @@ export const smooth = (a: number, b: number, c: number, d: number, t: number) =>
 const LIFE = .15, KEEP = 14, SUB = 4, COLS = (KEEP - 1) * SUB + 1;
 interface Cut { a: THREE.Vector3; b: THREE.Vector3; t: number; k: number }
 export class EnchFx {
-  private U = { uT: { value: 0 }, uC: { value: new THREE.Color() }, uR: { value: new THREE.Color() }, uO: { value: .3 }, uF: { value: 1 } };
+  private U = { uT: { value: 0 }, uC: { value: new THREE.Color() }, uR: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uR2: { value: new THREE.Color() }, uX: { value: 0 }, uO: { value: .3 }, uF: { value: 1 } };
   private hU = { ...this.U, uA: { value: 0 }, uW: { value: .1 }, uL: { value: 1 }, uK: { value: 0 } };
   private sU = { ...this.U, uA: { value: 0 }, uV: { value: 0 }, uS: { value: 0 }, uM: { value: 0 }, uH: { value: 0 }, uY: { value: new THREE.Vector2(0, 1) } };
   private cU = { ...this.U, uA: { value: 0 } };
@@ -84,12 +84,12 @@ export class EnchFx {
   /** 매 칸. t 는 지금 단계(없으면 끔), hit 은 공격·주문 동작 중인지, night 밤 정도, low 연출 줄이기, q 알갱이 양 */
   update(dt: number, time: number, gl: THREE.Object3D | undefined, body: THREE.Object3D | undefined, t: Ench | null, hit: boolean, night: number, low: boolean, q: number, emit: (x: number, z: number, h: number, c: number, hot: boolean) => void) {
     const on = !!gl && !!t && !!body?.visible; if (gl) gl.visible = on; if (!on || !gl || !t || !body) { this.trail.visible = false; this.cuts.length = 0; this.cur = null; return; }
-    const s = this.build(gl), U = this.U; U.uT.value = time % 600; U.uC.value.setHex(t.core); U.uR.value.setHex(t.rim); U.uF.value = t.flow; U.uO.value = .5 - .3 * night;
+    const s = this.build(gl), U = this.U; U.uT.value = time % 600; U.uC.value.setHex(t.core); U.uR.value.setHex(t.rim); U.uX.value = t.two ? 1 : 0; if (t.two) { U.uC2.value.setHex(t.two[0]); U.uR2.value.setHex(t.two[1]); } U.uF.value = t.flow; U.uO.value = .5 - .3 * night;
     this.k += ((hit ? 1.35 : 1) - this.k) * Math.min(1, dt * 9); const k = this.k * (low || !t.pulse ? 1 : .86 + .14 * Math.sin(time * Math.PI * 2 / t.pulse)) * (1.15 - .2 * night);
     this.hU.uA.value = t.halo * k; this.hU.uW.value = t.w; this.hU.uL.value = gl.userData.L as number; this.hU.uK.value = t.wisp; this.sU.uA.value = t.skin * k; this.sU.uV.value = t.vein * 1.4; this.sU.uS.value = low ? 0 : t.sweep; this.sU.uM.value = s.mode; this.sU.uH.value = s.hw; this.sU.uY.value.set(...s.y);
     gl.updateWorldMatrix(true, false); const n = s.line.length;
     // 알갱이: 줄 위 아무 자리에서 떨어져 위로 흩어짐
-    this.acc = Math.min(4, this.acc + dt * t.mote * (low ? .35 : 1) * q * (hit ? 1.6 : 1)); while (this.acc >= 1) { this.acc--; const f = Math.random() ** .7 * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = t.w * .45; gl.localToWorld(this.va.copy(s.line[i]).lerp(s.line[i + 1], f - i)); emit(this.va.x + (Math.random() - .5) * w, this.va.z + (Math.random() - .5) * w, this.va.y, t.mc, t.k >= 3); }
+    this.acc = Math.min(4, this.acc + dt * t.mote * (low ? .35 : 1) * q * (hit ? 1.6 : 1)); while (this.acc >= 1) { this.acc--; const f = Math.random() ** .7 * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = t.w * .45; gl.localToWorld(this.va.copy(s.line[i]).lerp(s.line[i + 1], f - i)); emit(this.va.x + (Math.random() - .5) * w, this.va.z + (Math.random() - .5) * w, this.va.y, t.two && Math.random() < .5 ? t.two[0] : t.mc, t.k >= 3); }
     this.cut(dt, time, gl, body, s, t, low);
   }
   /** 휘두른 자리 */
