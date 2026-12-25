@@ -1,6 +1,6 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, TOWER_TOP, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
+import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
@@ -42,12 +42,13 @@ export function enterTower(f?: number): boolean {
 }
 /** 70 층 수호자: 층 레벨에 가장 가까운 보스를 층 레벨로 맞춤 */
 export const towerBoss = (f: number) => { const lv = towerLv(f); return Object.keys(MD).filter(k => MD[k].boss).sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv) || MD[a].lv - MD[b].lv)[0]; };
-export const towerBossDef = (f: number): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv; return { ...d, lv, xp: Math.round(d.xp * r), hp: Math.round(d.hp * r * TOWER.bossHp), atk: Math.round(d.atk * r), def: Math.round(d.def * r), n: '첨탑 수호자 ' + d.n }; };
+/** again: 이미 넘은 층. 200: 150층 위 수호자는 더 단단하고(hiHp·hiAtk), 다시 잡으면 경험치·골드가 again 배(부적으로 되풀이하는 것이 23장 사냥보다 낫지 않게) */
+export const towerBossDef = (f: number, again = false): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv, hi = f > TOWER.hi, w = again && hi ? TOWER.again : 1; return { ...d, lv, xp: Math.round(d.xp * r * w), gd: [Math.round(d.gd[0] * w), Math.round(d.gd[1] * w)], hp: Math.round(d.hp * r * (hi ? TOWER.hiHp : TOWER.bossHp)), atk: Math.round(d.atk * r * (hi ? TOWER.hiAtk : 1)), def: Math.round(d.def * r), n: '첨탑 수호자 ' + d.n }; };
 function startFloor(f: number) {
   const boss = f % TOWER.bossEvery === 0, time = boss ? TOWER.bossTime : TOWER.time;
   clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
   for (let i = 0; i < (boss ? TOWER.bossMobs : f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
-  if (boss) addInst(towerBoss(f), towerBossDef(f), ARENA.x, ARENA.y - ARENA.ry * .45);
+  if (boss) addInst(towerBoss(f), towerBossDef(f, f <= P.tower.best), ARENA.x, ARENA.y - ARENA.ry * .45);
   else if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
   hooks.msg(`잿불 첨탑 ${f}층 (Lv ${AR.lv}) — ${time}초 안에 모두 쓰러뜨려라${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
 }
@@ -61,11 +62,12 @@ function clearFloor() {
     hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 첨탑 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
   } else { const g = Math.round(towerGold(f) * TOWER.recl); P.gold += g; hooks.msg(`${f}층 다시 돌파 +${g.toLocaleString()} 골드`, '#e8d6a8'); }   // 70 다시 오르기 보상
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
-  if (f >= TOWER.floors) {   // 104 정상: 첫 도달 보상(한 번) + 날짜·최고 기록(초)
-    const used = Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t), prev = P.tower.rec || 0, best = !prev || used < prev; if (best) P.tower.rec = used;
-    if (!P.tower.top) { P.tower.top = today(); P.gold += TOWER_TOP.gold; P.inv.bsw = (P.inv.bsw || 0) + TOWER_TOP.bsw; P.inv.bsa = (P.inv.bsa || 0) + TOWER_TOP.bsa; hooks.msg(`잿불 첨탑 정상에 섰다! 정상 보상 +${TOWER_TOP.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${TOWER_TOP.bsw}장 · ${IT.bsa.n} ${TOWER_TOP.bsa}장 · 기록 ${used}초`, '#ffb070'); }
-    else hooks.msg(`잿불 첨탑 정상 ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${P.tower.rec}초`}`, '#ffb070');
-    save(); leave(); return;
+  if (f === TOWER.hi || f === TOWER.floors) {   // 104 150층 · 200 정상(180층): 첫 도달 보상(한 번) + 날짜·최고 기록(초)
+    const top = f === TOWER.floors, R = top ? TOWER_TOP2 : TOWER_TOP, T = P.tower, name = top ? '정상' : `${f}층`, used = Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t), prev = (top ? T.rec2 : T.rec) || 0, best = !prev || used < prev;
+    if (best) { if (top) T.rec2 = used; else T.rec = used; }
+    if (!(top ? T.top2 : T.top)) { if (top) T.top2 = today(); else T.top = today(); P.gold += R.gold; P.inv.bsw = (P.inv.bsw || 0) + R.bsw; P.inv.bsa = (P.inv.bsa || 0) + R.bsa; hooks.msg(`잿불 첨탑 ${name}에 섰다! ${name} 보상 +${R.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${R.bsw}장 · ${IT.bsa.n} ${R.bsa}장 · 기록 ${used}초`, '#ffb070'); }
+    else hooks.msg(`잿불 첨탑 ${name} ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${prev}초`}`, '#ffb070');
+    save(); if (top) { leave(); return; }
   }
   AR.next = TOWER.next; hooks.dirty();
 }

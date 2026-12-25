@@ -5,7 +5,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
@@ -322,7 +322,7 @@ function renderPanel() {
     <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계), Lv 100부터 잿불 늑대로 성장(20단계)</li>
     <li><b>변신</b> Lv 15부터 변신 주문서(상점)로 30분 동안 몬스터 모습이 된다. 모습마다 이동·공격 속도와 능력치가 다르다. 스킬 창에서 고르기·풀기</li>
     <li><b>마법인형</b> Lv 20부터 스킬 창(동료 아래)에서 골드로 얻는다. 싸우지 않고 데리고 다니면 공격·방어·체력이 % 로 오른다. 하나만 데리고 다닌다</li>
-    <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(30층, 층마다 90초)과 잿불 균열(하루 2회, 120초), 황혼 사냥터(하루 30분, 경험치·골드 2배), 봉화 보스(12·20·22시)</li>
+    <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(${TOWER.floors}층, 층마다 ${TOWER.time}초)과 잿불 균열(하루 2회, 120초), 황혼 사냥터(하루 30분, 경험치·골드 2배), 봉화 보스(12·20·22시)</li>
     <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
     <li><b>지하 성채</b> 무너진 성채 북쪽의 보랏빛 포털(Lv 18 이상). 구울·타락한 근위병, 가장 깊은 곳에 잿빛 왕 모르반. 장비 등급이 한 단계 높게 나옴</li>
     <li><b>강화</b> 무기 +6, 갑옷 +4까지 안전. 이후 성공률 34%, 실패하면 증발</li>
@@ -402,10 +402,10 @@ function renderPanel() {
       h += `<div class="mcol"><div>
       <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
       <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
-      <ul><li><div><b>${top ? `정상 도달${P.tower.top ? ` · ${P.tower.top}` : ''}` : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? `모든 층을 돌파했다${P.tower.rec ? ` · ${TOWER.floors}층 최고 기록 ${P.tower.rec}초` : ''} · 이동 부적으로 정상에 다시 올라 기록을 줄일 수 있다` : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
+      <ul><li><div><b>${top ? `정상 도달${P.tower.top2 ? ` · ${P.tower.top2}` : ''}` : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? `모든 층을 돌파했다${P.tower.rec2 ? ` · ${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : ''} · 이동 부적으로 정상에 다시 올라 기록을 줄일 수 있다` : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
-      <li><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%</small></div>
-      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul>${!top ? `<p><small>정상 첫 돌파 ${TOWER_TOP.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${TOWER_TOP.bsw}장씩</small></p>` : ''}</div><div>
+      <li><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%${P.tower.best > TOWER.hi ? `, ${TOWER.hi}층 위 수호자는 경험치·골드 ${Math.round(TOWER.again * 100)}%` : ''}</small></div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul>${P.tower.top ? `<p><small>${TOWER.hi}층 도달 · ${P.tower.top}${P.tower.rec ? ` · 최고 기록 ${P.tower.rec}초` : ''}</small></p>` : ''}${!top ? `<p><small>${[[TOWER.hi, P.tower.top, TOWER_TOP], [TOWER.floors, P.tower.top2, TOWER_TOP2]].filter(x => !x[1]).map(x => { const R = x[2] as typeof TOWER_TOP; return `${x[0] === TOWER.floors ? `정상(${x[0]}층)` : `${x[0]}층`} 첫 돌파 ${R.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${R.bsw}장씩`; }).join('<br>')}</small></p>` : ''}</div><div>
       <h3>잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회</h3>
       <p>${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. ${riftPar(P.lv)}마리 이상 쓰러뜨리면 최대 보상.</p>
       <ul><li><div><b>최대 보상</b><small>경험치 ${rr.xp.toLocaleString()} · ${rr.gold.toLocaleString()} 골드 (+ 처치 경험치)</small></div>

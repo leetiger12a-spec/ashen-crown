@@ -10,7 +10,7 @@ on:
       mode: { type: string, default: '' }
   workflow_dispatch:
     inputs:
-      set: { description: '찍을 묶음(tools/shots/<이름>.ts): shots · classes(직업 4종, 192) · glow(193) · enchant(194) · loot(바닥 전리품, 195)', default: 'shots' }
+      set: { description: '찍을 묶음(tools/shots/<이름>.ts): shots · classes(직업 4종, 192) · glow(193) · enchant(194) · loot(바닥 전리품, 195) · tower(첨탑 151~180층, 200)', default: 'shots' }
       mode: { description: 'classes 에서 face 면 얼굴 장면만', default: '' }
 permissions:
   contents: write
