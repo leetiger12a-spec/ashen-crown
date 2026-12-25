@@ -46,7 +46,7 @@ const PLAIN: Burst = { k: 0, a: 0xdfe8f4, b: 0x8fa6c8, n: '옅은 빛' };
 /** 갑옷 빛(196): 색·흐르는 빠르기·숨쉬기는 무기와 같은 단계표(t), 세기만 갑옷 몫. 몸을 덮지 않게 무기보다 약함 */
 export interface ArmGlow { t: Ench; rim: number; vein: number; sweep: number; aura: number; w: number; mote: number }
 /** 단계 1~6 의 [가장자리 빛, 판을 흐르는 빛줄기, 아래에서 위로 훑는 빛, 몸 밖으로 번지는 빛, 번지는 폭(m), 초당 알갱이] */
-const A: [number, number, number, number, number, number][] = [[.5, .05, .3, .16, .1, 0], [.62, .2, .34, .32, .13, 1.5], [.7, .32, .36, .42, .16, 3], [.78, .4, .42, .5, .19, 5], [.86, .48, .48, .58, .22, 6.5], [.95, .56, .54, .68, .27, 9]];
+const A: [number, number, number, number, number, number][] = [[.72, .08, .34, .27, .11, 0], [.74, .2, .35, .34, .13, 1.5], [.76, .32, .36, .42, .16, 3], [.8, .4, .42, .5, .19, 5], [.86, .48, .48, .58, .22, 6.5], [.95, .56, .54, .68, .27, 9]];
 /** 갑옷 강화 e 의 빛. 무기 강화 wep 도 높으면 몸 밖으로 번지는 빛과 알갱이를 줄여 캐릭터가 빛에 묻히지 않게 함 */
 export function armGlow(e: number, wep = 0): ArmGlow | null {
   const t = enchOf(e); if (!t) return null; const i = t.k - 1, up = T.find(([, n]) => n.k === t.k + 1), at = T.find(([, n]) => n.k === t.k)![0], f = up ? (e - at) / (up[0] - at) * .7 : 0, v = A[i].map((x, j) => x + ((A[i + 1] ?? A[i])[j] - x) * f);

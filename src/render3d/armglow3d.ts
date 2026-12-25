@@ -24,7 +24,7 @@ void main() { vec2 p = vP.xy / -vP.z * uC0.z - uC0.xy; float n = n2(vec2(p.x * 7
 /** 겉면 조각의 짙기(재질 종류마다). knight: 코드 갑옷(aM.z 종류), glb: 변환 모델(tint3d 의 vBlade·vHead, 살빛 빼기) */
 const MASK = {
   knight: 'float ak = floor(vM.z + .5), am = ak < 1.5 ? 1. : ak < 2.5 ? .3 : ak < 3.5 ? .75 : ak < 4.5 ? .25 : ak > 5.5 && ak < 6.5 ? .55 : 0.;',
-  glb: 'vec3 ac = diffuseColor.rgb; float am = (1. - vBlade) * (1. - vHead) * (1. - .85 * smoothstep(.12, .3, ac.r - ac.b) * smoothstep(.0, .06, ac.g - ac.b) * smoothstep(.2, .4, ac.r)) * .7;',
+  glb: 'vec3 ac = diffuseColor.rgb; float am = (1. - vBlade) * (1. - vHead) * (1. - .85 * smoothstep(.12, .3, ac.r - ac.b) * smoothstep(.0, .06, ac.g - ac.b) * smoothstep(.2, .4, ac.r)) * .58;',
 };
 
 type Bones = { b: THREE.Object3D[]; k: number } | null;
