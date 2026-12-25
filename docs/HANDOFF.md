@@ -1,6 +1,11 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v162)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v164)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 강화 성공·증발 연출 (194, 3D v164, 2026-12-25)
+- 사용자 12-25 "강화 성공 연출 해". 그리기 `src/render3d/enchfx3d.ts`, 색·크기는 `enchtier.ts` 의 `burstOf`(무기 빛 단계표에서 읽음 → 빛 색을 바꾸면 성공 연출·숫자·메시지 이름까지 같이 바뀜). 설계 `docs/design/194-enchant-burst.md`.
+- 강화 주문서를 고르면 주인공이 가방 창 옆에 보이게 화면을 옆으로 밂(`main.ts` `encView` → `scene3d.side`). 증발하면 손의 무기 그림도 사라짐.
+- 다듬을 때: `Screenshots` 를 `set=enchant`, `mode=knight`(archer·mage·lord·panel·ms)로. 소리는 바꾸지 않음.
 
 ## 무기 강화 빛 (193, 3D v161, 2026-12-25)
 - 사용자 12-25 "무기강화이펙트 진행해"로 다시 만듦(예전 "손대기 금지"는 풀림). 단계표 `src/render3d/enchtier.ts`, 그리기 `src/render3d/enchant3d.ts`, 설계 `docs/design/193-weapon-glow.md`.
