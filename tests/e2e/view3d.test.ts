@@ -82,3 +82,22 @@ test('194 강화 연출: 주문서를 고르면 주인공이 창 옆에 보이�
   await tap('[data-a="close"]'); await page.waitForFunction(() => (window as any).__game.scene.side === 0, null, { timeout: 60000 }); const a2 = await at(); assert.ok(Math.abs(a2.x - a2.w / 2) < 30, '닫으면 가운데');
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('199 변신 연출: 몸을 받는 동안에도 늘 한 몸만 보이고, 터진 뒤 사라지며, 전투 시간은 그대로, 연달아 바꾸고 풀어도 제자리', async t => {
+  const { page, errs } = await open(b, saveOf({ lv: 240, inv: { poly: 9 } }), false, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.context().close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
+  await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game; S.P.auto = false; s.app.ticker.draw = () => { }; w.bad = 0; w.top = 0; const up = s.update.bind(s); s.update = (dt: number) => { up(dt); if ([s.me, s.formU, s.formP].filter(u => u?.o.visible).length !== 1) w.bad++; w.top = Math.max(w.top, s.fx.active().shapes); }; });
+  const a = await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; P.swing = .3; P.cd = .5; const sw = P.swing, cd = P.cd; S.transform('wolf'); const same = P.swing === sw && P.cd === cd; const c = S.curForm()?.id; s.update(1 / 60); return { same, c, hero: s.me.o.visible }; }); assert.ok(a.same && a.hero, JSON.stringify(a)); assert.equal(a.c, 'wolf', '능력은 바로');
+  const shown = (id: string) => page.waitForFunction(k => { const s = (window as any).__game.scene; s.update(1 / 60); return s.formU?.o.visible && s.formU.key === k; }, id, { timeout: 120000 }); await shown('wolf');
+  const top = await page.evaluate(() => { const w = window as any, s = w.__game.scene; for (let i = 0; i < 6; i++) s.update(1 / 60); return w.top; }); assert.ok(top > 40, `조각 ${top}`);
+  await page.evaluate(() => (window as any).__game.S.transform('thunder')); await page.evaluate(() => { const s = (window as any).__game.scene; s.update(1 / 60); }); await shown('thunk');
+  const r = await page.evaluate(() => {
+    const w = window as any, { S, scene: s } = w.__game, n = (k = 90) => { for (let i = 0; i < k; i++) s.update(1 / 60); }; n(); const sc = s.formU.o.scale.toArray().map((v: number) => +v.toFixed(3)), end = s.fx.active().shapes, kids = s.sc.children.length;
+    for (let k = 0; k < 6; k++) { S.transform(k % 2 ? 'thunder' : 'wolf'); n(3); } n(); const many = { key: s.formU.key, vis: s.formU.o.visible, prev: !!s.formP, kids: s.sc.children.length - kids };
+    S.untransform(); n(20); const off = { hero: s.me.o.visible, form: !!s.formU, sc: s.me.o.scale.toArray() }; n(); const off2 = { sc: s.me.o.scale.toArray(), heat: Math.max(...s.me.mats.map((m: any) => m.emissive.r + m.emissive.g + m.emissive.b)), shapes: s.fx.active().shapes };
+    S.transform('wolf'); n(); S.P.bufs.form = .001; S.update(.02); n(60); const gone = { hero: s.me.o.visible, form: !!s.formU, on: !!S.curForm() }; return { sc, end, many, off, off2, gone, bad: w.bad };
+  });
+  assert.equal(new Set(r.sc).size, 1, `크기 ${r.sc}`); assert.ok(r.end < 5, `남음 ${r.end}`); assert.deepEqual(r.many, { key: 'thunk', vis: true, prev: false, kids: 0 });
+  assert.ok(r.off.hero && !r.off.form); assert.deepEqual(r.off2.sc, [1, 1, 1]); assert.equal(r.off2.heat, 0); assert.ok(r.off2.shapes < 5); assert.deepEqual(r.gone, { hero: true, form: false, on: false }, '시간이 다 돼도 풀림'); assert.equal(r.bad, 0, '아무도 안 보이거나 둘이 보인 장면');
+  assert.deepEqual(errs, []); await page.context().close();
+});

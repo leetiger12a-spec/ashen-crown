@@ -101,7 +101,7 @@ export class Shapes {
     for (let i = 0; i < n; i++) { const A = (i + Math.random()) / n * Math.PI * 2, V = v * (.35 + .65 * Math.random()), R = sp * Math.sqrt(Math.random()), B = Math.random() * Math.PI * 2; P.put([x + Math.cos(B) * R, h * (.8 + .4 * Math.random()), y + Math.sin(B) * R, this.t + wait * (.5 + Math.random())], [Math.cos(A) * V, up * (.5 + .7 * Math.random()), Math.sin(A) * V, life * (.65 + .5 * Math.random())], this.col(c), a, [size * (.7 + .6 * Math.random()), id, Math.random(), g]); }
   }
   /** 정한 속도로 하나 */
-  shoot(kind: 'spark' | 'hot' | 'fire' | 'smoke' | 'flash', p: number[], v: number[], life: number, c: number, size: number, g = 0, wait = 0, a = 1) { const s = kind === 'hot'; (s ? this.shd : this.puf).put([p[0], p[1], p[2], this.t + wait], [v[0], v[1], v[2], life], this.col(c), a, [size, { spark: 3, hot: 2, fire: 0, smoke: 1, flash: 2 }[kind], Math.random(), g]); }
+  shoot(kind: 'spark' | 'hot' | 'fire' | 'smoke' | 'flash' | 'ice' | 'rock', p: number[], v: number[], life: number, c: number, size: number, g = 0, wait = 0, a = 1) { const s = kind === 'hot' || kind === 'ice' || kind === 'rock'; (s ? this.shd : this.puf).put([p[0], p[1], p[2], this.t + wait], [v[0], v[1], v[2], life], this.col(c), a, [size, { spark: 3, hot: 2, fire: 0, smoke: 1, flash: 2, ice: 0, rock: 1 }[kind], Math.random(), g]); }
   /** 번개 한 토막(가만히 있다 깜빡이며 사라짐): p 에서 q 까지 */
   bolt(p: number[], q: number[], life: number, c: number, size: number, wait = 0, a = 1) { this.puf.put([p[0], p[1], p[2], this.t + wait], [q[0] - p[0], q[1] - p[1], q[2] - p[2], life], this.col(c), a, [size, 4, 0, 0]); }
   update(dt: number) { this.t += dt; for (const p of [this.disc, this.arcs, this.pil, this.puf, this.shd]) p.tick(this.t); }

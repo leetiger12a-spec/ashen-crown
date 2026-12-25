@@ -662,6 +662,7 @@ function fxSound(f: S.Fx) {
   else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
   else if ((f.k === 'slash' || f.k === 'spin' || f.k === 'lvl') && f.id && skSnd(f.id)) { /* 'skill' 이 냄 */ }
   else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
+  else if (f.k === 'form') { if (f.how !== 'out') A.near([f.mon]); A.sfx('form', f.how === 'out' ? 1 : 0, f.mon, f); }   // 199 새 몸의 목소리
   else if (f.k === 'lvl') A.sfx(f.c ? 'heal' : 'lvl');   // 색이 있으면 용병이 일어남
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
 }

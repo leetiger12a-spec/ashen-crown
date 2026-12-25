@@ -35,7 +35,7 @@ export interface Loot { x: number; y: number; id?: string; g?: number; gold?: nu
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number; c?: string; id?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
-  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean; /** 194 결과(없으면 직업 각인), 강화 뒤 단계(증발은 잃은 단계), 전 단계 */ r?: 'ok' | 'down' | 'gone'; slot?: 'wep' | 'arm'; id?: string; e?: number; from?: number } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'siege'; v: SFx; x: number; y: number; tx?: number; ty?: number } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
+  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean; /** 194 결과(없으면 직업 각인), 강화 뒤 단계(증발은 잃은 단계), 전 단계 */ r?: 'ok' | 'down' | 'gone'; slot?: 'wep' | 'arm'; id?: string; e?: number; from?: number } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'siege'; v: SFx; x: number; y: number; tx?: number; ty?: number } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'form'; x: number; y: number; /** 199 변신·바꾸기·풀림 */ how: 'in' | 'swap' | 'out'; mon: string } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string; id?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number; id?: string } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
@@ -520,13 +520,15 @@ export const bestForm = () => [...FORMS].reverse().find(f => P.lv >= f.lv)?.id |
 export function transform(id: string): boolean {
   const f = formOf(id); if (!f) { hooks.msg('Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
   if (P.lv < f.lv) { hooks.msg(`${f.n}은(는) Lv ${f.lv}부터.`, '#a99fae'); return false; }
-  if ((P.bufs.form || 0) > 0) { P.form = id; hooks.msg(`${f.n}(으)로 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
+  if ((P.bufs.form || 0) > 0) { if (P.form !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${f.n}(으)로 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
   if (!((P.inv.poly || 0) > 0)) { hooks.msg('변신 주문서가 없다.', '#a99fae'); return false; }
   P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
-  hooks.msg(`${f.n}(으)로 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.dirty(); save(); return true;
+  hooks.msg(`${f.n}(으)로 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
 }
+/** 199 풀릴 때의 그림(직접 풀기·시간이 다 됨) */
+const formEnd = () => { fx.push({ k: 'form', x: P.x, y: P.y, how: 'out', mon: formOf(P.form)?.mon ?? '' }); };
 /** 73 변신 풀기(남은 시간 버림) */
-export function untransform() { if (!((P.bufs.form || 0) > 0)) return; delete P.bufs.form; P.hp = Math.min(P.hp, maxHp()); hooks.msg('원래 모습으로 돌아왔다.', '#e0a0ff'); hooks.dirty(); save(); }
+export function untransform() { if (!((P.bufs.form || 0) > 0)) return; formEnd(); delete P.bufs.form; P.hp = Math.min(P.hp, maxHp()); hooks.msg('원래 모습으로 돌아왔다.', '#e0a0ff'); hooks.dirty(); save(); }
 export function enchInfo(id: string): { slot: 'wep' | 'arm'; e: number; p: number; fail: string } | null {
   if (!['sw', 'sa', 'bsw', 'bsa', 'gsw', 'gsa'].includes(id)) return null;
   const slot = id.endsWith('w') ? 'wep' : 'arm', it = P[slot]; if (!it) return { slot, e: -1, p: 0, fail: '' };
@@ -792,7 +794,7 @@ function upPlayer(dt: number) {
   const sp = spd(); if ((P.bufs.ral || 0) > 0 && !P.dead) { P.hp = Math.min(maxHp(), P.hp + maxHp() * .04 * dt); for (const u of band) if (!u.down) u.hp = Math.min(u.mhp, u.hp + u.mhp * .04 * dt); }
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { if (P.qAuto) hooks.fell(); P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; const rise = depthRise(); if (rise) { P.x = rise.x; P.y = rise.y; P.path = []; P.tgt = null; } else toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
-  P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) delete P.bufs[k]; P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
+  P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) { if (k === 'form') formEnd(); delete P.bufs[k]; } P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
   const mvK = sp.mv * armMv(), SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;
