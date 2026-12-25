@@ -708,7 +708,7 @@ export class Scene3D {
   private petU?: Unit; private petKey = ''; private petM?: Mon; private petXY = { x: 0, y: 0 };
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 올 때까지 원래 모습(오래 안 오면 흑기사 대역).
    *  199 변신 순간: 차례는 morph3d 의 Morph 가 세고 여기서는 몸을 바꿔 끼움. formU 지금 모습, formP 바꾸기 전 모습(새 몸이 준비될 때까지 보임) */
-  private formU?: Unit; private formP?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0; private formW = 0; private mph = new Morph(); private formL = new Map<string, MorphLook>();
+  private formU?: Unit; private formP?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0; private formW = 0; private formC = 0xffffff; private mph = new Morph(); private formL = new Map<string, MorphLook>();
   private formOff(u?: Unit) { if (!u) return; u.o.removeFromParent(); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).skeleton.dispose(); }); }
   /** 변신할 몸의 빛깔·재질·크기. 빛깔은 몬스터에게 입히는 색(dressAs)을 빈 몸에 입혀 읽으므로 모델을 받기 전에도, 새 변신에도 맞음 */
   private formLook(key: string): MorphLook {
@@ -738,7 +738,7 @@ export class Scene3D {
     for (const u of [this.formU, this.formP]) if (u) this.formMove(u, dx, dy, dt);
     this.formSw = P.swing; me.o.visible = on === me; if (this.formU) this.formU.o.visible = on === this.formU; if (this.formP) this.formP.o.visible = on === this.formP;
     const s = on === me ? 1 : formK(MD[on.key]); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1);
-    if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formLook(key || on.key).glow).multiplyScalar(p.heat).getHex());
+    if (key) this.formC = this.formLook(key).glow; if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formC).multiplyScalar(p.heat).getHex());   // 풀린 뒤에도 방금까지의 빛깔로 식음
   }
   private formMove(u: Unit, dx: number, dy: number, dt: number) {
     const k = formK(MD[u.key]); u.o.position.set(P.x * TS, 0, P.y * TS);
@@ -943,7 +943,7 @@ export class Scene3D {
     if (P.soul.on && !this.soul) { this.soul = new SoulStone((x, y, h, c, k) => this.fx.emit(x, y, h, { c, spd: k === 'g' ? 16 : 5, up: k === 'b' ? -8 : 12, life: 1, size: .075, spark: true })); this.sc.add(this.soul.g); }   // 178 영혼석
     this.soul?.update(dt, this.time, this.me?.o, P.soul.on, P.soul.on ? P.soul.lv[P.soul.on] : 0, !!P.wep && !P.dead && !!this.me?.o.visible, low);
     this.armFx.update(dt, this.time, this.me?.o, P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, this.light.nightK, low, k, this.heroId === 'mage' ? 1 : 0, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(196)
-    const rc = P.arm && this.formU?.o.visible ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
+    const rc = P.arm && (this.formU?.o.visible || this.formP?.o.visible) ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }
 
