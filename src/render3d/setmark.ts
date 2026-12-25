@@ -58,7 +58,7 @@ export type Mark = keyof typeof M;
 const LOOK: Record<string, [Mark, number]> = {
   guard: ['shield', 0xb9c4d4], silver: ['oath', 0xd4dcec], ashen: ['ember', 0xff8a4a], tide: ['wave', 0x4fd0b8], ignis: ['horn', 0xf0483a], rime: ['frost', 0xa8dcff], storm: ['gale', 0xf2dc6a], void: ['eclipse', 0xa878ff], star: ['star', 0xdce8ff],
   origin: ['rune', 0x3fe0d0], silent: ['hush', 0xa9b6cc], flame: ['blaze', 0xff8438], dawn: ['dawn', 0xffcf8a], sun: ['sun', 0xffcf50], halo: ['halo', 0xfff0c0], noera: ['cloud', 0xc4e2ff], iser: ['gate', 0x3cc8b4], kair: ['crown', 0xf0b848],
-  veyr: ['roots', 0x74dc68], orw: ['leaf', 0xb4e86c], eil: ['wind', 0x8cecc8], tes: ['vortex', 0x6aa8ff], urv: ['bolt', 0x58c4ff], arv: ['wheel', 0xffe690], hes: ['lamp', 0xffac68],
+  veyr: ['roots', 0x74dc68], orw: ['leaf', 0xb4e86c], eil: ['wind', 0x8cecc8], tes: ['vortex', 0x6aa8ff], urv: ['bolt', 0x58c4ff], arv: ['wheel', 0xffe690], hes: ['lamp', 0xff9668],
 };
 /** 갑옷 문장(armor3d) → 비슷한 문양. 표에 없는 세트가 씀 */
 const FROM: Record<string, Mark> = { lace: 'oath', wave: 'wave', stars: 'star', rune: 'rune', flame: 'blaze', sun: 'sun', filigree: 'halo', cloud: 'cloud', gate: 'gate', crown: 'crown', roots: 'roots', wind: 'wind', vine: 'leaf', storm: 'vortex', rain: 'bolt', wheel: 'wheel', ice: 'frost', lamp: 'lamp' };
