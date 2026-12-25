@@ -916,7 +916,7 @@ export class Scene3D {
       this.ench.update(dt, this.time, me?.bl, me?.o, P.dead ? null : enchOf(P.wep?.e || 0, P.wep?.id), hit, this.light.nightK, low, k, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: hot ? 9 : 5, up: hot ? 26 : 13, life: hot ? .75 : 1, size: hot ? .085 : .07, spark: true })); }
     if (P.soul.on && !this.soul) { this.soul = new SoulStone((x, y, h, c, k) => this.fx.emit(x, y, h, { c, spd: k === 'g' ? 16 : 5, up: k === 'b' ? -8 : 12, life: 1, size: .075, spark: true })); this.sc.add(this.soul.g); }   // 178 영혼석
     this.soul?.update(dt, this.time, this.me?.o, P.soul.on, P.soul.on ? P.soul.lv[P.soul.on] : 0, !!P.wep && !P.dead && !!this.me?.o.visible, low);
-    this.armFx.update(dt, this.time, this.me?.o, P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, this.light.nightK, low, k, this.heroId === 'mage' ? 1.9 : this.heroId === 'archer' ? .85 : 1, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(195)
+    this.armFx.update(dt, this.time, this.me?.o, P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, this.light.nightK, low, k, this.heroId === 'mage' ? 1 : 0, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(195)
     const rc = P.arm && this.formU?.o.visible ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }

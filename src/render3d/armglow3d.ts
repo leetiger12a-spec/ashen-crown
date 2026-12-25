@@ -3,7 +3,7 @@
 // ② 몸 밖으로 번지는 빛 — 몸 뒤에 세운 얇은 막 한 장(세모 넷)에 뼈 자리로 잰 윤곽만큼만 그림. 몸이 앞을 가리므로 캐릭터를 덮지 않음. 막 아래쪽은 땅에 누워 발밑에 빛이 비침
 // 색과 세기는 enchtier.ts(무기 빛과 같은 단계표)
 import * as THREE from 'three';
-import { mat, NZ, OUT } from './enchant3d.ts';
+import { mat, OUT } from './enchant3d.ts';
 import type { ArmGlow } from './enchtier.ts';
 import { chain, NOISE } from './see3d.ts';
 
@@ -33,7 +33,7 @@ export class ArmFx {
   private U = { uT: { value: 0 }, uC: { value: new THREE.Color() }, uR: { value: new THREE.Color() }, uC2: { value: new THREE.Color() }, uR2: { value: new THREE.Color() }, uX: { value: 0 }, uO: { value: .3 }, uF: { value: 1 } };
   private sU = { uAgT: this.U.uT, uAgC: this.U.uC, uAgR: this.U.uR, uAgC2: this.U.uC2, uAgR2: this.U.uR2, uAgX: this.U.uX, uAgO: { value: 0 }, uAgF: this.U.uF, uAg: { value: new THREE.Vector3() } };
   private hU = { ...this.U, uA: { value: 0 }, uW: { value: .1 }, uK: { value: 0 }, uC0: { value: new THREE.Vector3(0, 0, 1) }, uO0: { value: new THREE.Vector3() }, uRt: { value: new THREE.Vector3(1, 0, 0) }, uFw: { value: new THREE.Vector3(0, 0, 1) }, uBx: { value: new THREE.Vector4(-1, 1, 2, 0) }, uS: { value: SEG.map(() => new THREE.Vector4()) }, uRd: { value: SEG.map(() => new THREE.Vector2(.1, .1)) } };
-  readonly aura: THREE.Mesh; private bones = new WeakMap<THREE.Object3D, NonNullable<Bones> | 0>(); private cur: Bones = null; private body: THREE.Object3D | null = null; /** 아랫도리 굵기 배율(로브) */ private skirt = 1; private acc = 0; private P = Array.from({ length: TOP + 1 }, () => new THREE.Vector3()); private v = new THREE.Vector3();
+  readonly aura: THREE.Mesh; private bones = new WeakMap<THREE.Object3D, NonNullable<Bones> | 0>(); private cur: Bones = null; private body: THREE.Object3D | null = null; /** 로브 자락이 퍼진 정도(0 바지·정강이받이, 1 땅까지 퍼진 로브) */ private skirt = 0; private acc = 0; private P = Array.from({ length: TOP + 1 }, () => new THREE.Vector3()); private v = new THREE.Vector3();
   constructor(sc: THREE.Scene) {
     const g = new THREE.BufferGeometry(); g.setAttribute('aP', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1, 0, 2, 1, 2], 2)); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]);
     this.aura = new THREE.Mesh(g, mat(this.hU, AURA_V, AURA_F)); this.aura.name = 'armaura'; this.aura.frustumCulled = false; this.aura.visible = false; this.aura.renderOrder = 2; this.aura.onBeforeRender = (_r, _s, cam) => this.place(cam); sc.add(this.aura);
@@ -65,10 +65,10 @@ export class ArmFx {
     const c = this.cur, o = this.body; if (!c || !o) return; const U = this.hU, P = this.points(c), e = cam.matrixWorld.elements, v = this.v, rt = U.uRt.value.set(e[0], 0, e[2]).normalize(), fw = U.uFw.value.set(-e[8], 0, -e[10]); if (fw.lengthSq() < 1e-6) fw.set(e[4], 0, e[6]); fw.normalize();
     const at = U.uO0.value.set(o.position.x, 0, o.position.z), w = U.uW.value, pad = .2 * c.k + w; let x0 = 0, x1 = 0, y1 = 0; for (const p of P) { const x = v.copy(p).sub(at).dot(rt); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, p.y); }
     U.uBx.value.set(x0 - pad - .1, x1 + pad + .1, y1 + pad + w * 1.5 + .25, 0); v.copy(at).setY(1).applyMatrix4(cam.matrixWorldInverse); const D = -v.z, cx = v.x, cy = v.y; U.uC0.value.set(cx, cy, D);
-    SEG.forEach(([a, b, r0, r1], i) => { const q = U.uS.value[i], f = a >= 9 ? this.skirt : 1; v.copy(P[a]).applyMatrix4(cam.matrixWorldInverse); q.x = v.x / -v.z * D - cx; q.y = v.y / -v.z * D - cy; v.copy(P[b]).applyMatrix4(cam.matrixWorldInverse); q.z = v.x / -v.z * D - cx; q.w = v.y / -v.z * D - cy; U.uRd.value[i].set(r0 * c.k * f, r1 * c.k * f); });
+    SEG.forEach(([a, b, r0, r1], i) => { const q = U.uS.value[i], f0 = a < 9 ? 1 : 1 + this.skirt * (a < 11 ? .3 : 1.2), f1 = a < 9 ? 1 : 1 + this.skirt * (a < 11 ? 1.2 : 2.4); v.copy(P[a]).applyMatrix4(cam.matrixWorldInverse); q.x = v.x / -v.z * D - cx; q.y = v.y / -v.z * D - cy; v.copy(P[b]).applyMatrix4(cam.matrixWorldInverse); q.z = v.x / -v.z * D - cx; q.w = v.y / -v.z * D - cy; U.uRd.value[i].set(r0 * c.k * f0, r1 * c.k * f1); });
     (this.aura.material as THREE.ShaderMaterial).uniformsNeedUpdate = true;
   }
-  /** 매 칸. g 는 지금 갑옷의 빛(없으면 끔), night 밤 정도, low 연출 줄이기, q 알갱이 양, skirt 아랫도리 굵기 배율(로브) */
+  /** 매 칸. g 는 지금 갑옷의 빛(없으면 끔), night 밤 정도, low 연출 줄이기, q 알갱이 양, skirt 로브 자락이 퍼진 정도 */
   update(dt: number, time: number, body: THREE.Object3D | undefined, g: ArmGlow | null, night: number, low: boolean, q: number, skirt: number, emit: (x: number, z: number, h: number, c: number, hot: boolean) => void) {
     const a = this.sU.uAg.value; if (!g || !body?.visible) { a.set(0, 0, 0); this.aura.visible = false; this.cur = null; return; }
     const t = g.t, U = this.U, k = (low || !t.pulse ? 1 : .88 + .12 * Math.sin(time * Math.PI * 2 / (t.pulse * 1.6))) * (1.15 - .3 * night); U.uT.value = time % 600; U.uC.value.setHex(t.core); U.uR.value.setHex(t.rim); U.uX.value = t.two ? 1 : 0; if (t.two) { U.uC2.value.setHex(t.two[0]); U.uR2.value.setHex(t.two[1]); } U.uF.value = t.flow; U.uO.value = .5 - .3 * night;

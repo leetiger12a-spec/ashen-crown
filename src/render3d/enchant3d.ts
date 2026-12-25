@@ -17,7 +17,7 @@ export interface EnchSpec {
 /** 무기에 붙여 두는 빈 자리. 모양은 처음 빛날 때 만듦(강화하지 않은 무기·용병은 아무것도 안 만듦) */
 export function enchGroup(spec: () => EnchSpec): THREE.Group { const g = new THREE.Group(); g.name = 'ench'; g.visible = false; g.userData.spec = spec; return g; }
 
-export const NZ = `float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+const NZ = `float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }`;
 /** 색 a 짙기 op 뒤를 가리는 정도(0 더하기만). 낮에는 조금 가려야 밝은 땅에서도 색이 보임 */
 export const OUT = `if (a < .004) discard; gl_FragColor = vec4(col, 1.);\n#include <colorspace_fragment>\ngl_FragColor = vec4(gl_FragColor.rgb * a, min(1., a) * op);`;
