@@ -19,6 +19,8 @@
   <div id="game">
     <div id="loading"><i class="tl sky"></i><i class="tl sun"></i><i class="tl castle"></i><i class="tl fog f1"></i><i class="tl party"></i><i class="tl fog f2"></i><div class="embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ttl"><h1>잿빛 왕관</h1><i class="sweep"></i></div><div class="ldw"><div class="ld"><i id="ldBar"></i></div><p id="ldMsg"></p></div><i class="tl flare"></i></div>
 
+    <!-- 왼쪽: 상태 → 퀘스트 → 알림을 위에서 아래로 쌓음(209: 버프가 늘면 퀘스트가 밀려 내려감) -->
+    <div class="hud left">
     <!-- 왼쪽 위: 캐릭터 상태 -->
     <div class="hud stat">
       <div class="crest"><i class="por" id="hPor"></i><b id="hLv">1</b></div>
@@ -35,9 +37,11 @@
       <button class="qcard" data-a="qauto" id="qCard"><small><span>메인 퀘스트<i id="qC"></i></span><u>자동 진행</u></small><b id="qN"></b><span id="qD"></span><em id="qP"></em></button>
       <div class="log" id="log"></div>
     </div>
+    </div>
 
     <!-- 가운데 위: 지역 이름 · 대상 -->
-    <div class="hud tc"><div class="bossB" id="bossB"><small id="bossS"></small><b id="bossN"></b></div><div class="zone" id="zone"><i></i><span id="zoneT"></span><i></i></div>
+    <div class="hud mid"><div class="bossB" id="bossB"><small id="bossS"></small><b id="bossN"></b></div></div>
+    <div class="hud tc"><div class="zone" id="zone"><i></i><span id="zoneT"></span><i></i></div>
       <div class="arbar" id="arBar"><span id="arT"></span><button data-a="leave">나가기</button></div>
       <div class="bandhud" id="bandHud"></div>
       <div class="tgt" id="tgt"><span id="tgN"></span><div class="tbar"><i id="tgB"></i></div></div></div>
