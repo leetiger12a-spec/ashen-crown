@@ -419,7 +419,7 @@ html.rot .eq > div.slot { gap: 5px; padding: 5px } html.rot .eq > div.slot > i {
 /* 캐릭터 선택·직업 선택 */
 #game.fullp .hud, #game.fullp .bars { visibility: hidden !important }
 #game .panel.fp { inset: 0; left: 0; right: 0; top: 0; width: auto; height: 100%; max-height: none; transform: none; padding: 0; border: 0; filter: none; overflow: hidden; background: linear-gradient(90deg, #07050ccc, #07050c00 38% 70%, #07050cb0), url(./assets/title/castle.webp) 50% 100%/102vmax auto no-repeat, url(./assets/title/sun.webp) 50% -25vmin/102vmin auto no-repeat, #0c0712 url(./assets/title/sky.webp) 50% 0/cover no-repeat } #game .panel.fp::after { display: none }
-#game .panel.fp.stage { background: linear-gradient(90deg, #07050cea, #07050cc4 20%, #07050c00 42% 64%, #07050cb0), linear-gradient(0deg, #07050c90, #07050c00 22%) }
+#game .panel.fp.stage { background: linear-gradient(90deg, #07050cea, #07050cc4 20%, #07050c00 42% 62%, #07050ca8 80%, #07050cc0), linear-gradient(0deg, #07050c90, #07050c00 22%) }
 .full { position: absolute; inset: 0; --x: calc(22px + var(--sl)); --xr: calc(22px + var(--sr)) } .full > * { position: absolute; margin: 0 }
 .full .hero { left: 28%; right: 20%; top: 4%; bottom: 3%; background: center bottom/contain no-repeat; filter: drop-shadow(0 0 18px #ff8a3a55) drop-shadow(0 14px 10px #000); touch-action: none; cursor: grab; transition: opacity .25s } .live .full .hero { background-image: none !important; filter: none }
 .panel .full h2, .panel .full h3 { margin: 0; padding: 0; border: 0; background: none; font-family: 'Noto Serif KR', serif; font-weight: 900; color: #fff0cc; text-shadow: 0 2px 0 #1c0c06, 0 0 22px #ff8a3a55; overflow: visible; white-space: nowrap } .panel .full h3::before, .panel .full h2::before { display: none }

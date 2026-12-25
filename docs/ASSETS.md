@@ -40,7 +40,8 @@
 | 갑옷·투구 | 갑옷 25벌 + 맨몸(기사·군주) | **코드 완료(v84)**: `armor3d.ts` 표 ARMORS, 가방 그림(`tools/art/ai/<id>.webp`)과 같은 색·가슴 문장·어깨 장식 + 어울리는 투구·망토·방패 색 | — | 투구 칸이 없어 투구도 갑옷을 따라감. 가방 그림을 바꾸면 표도 같이 고칠 것. 마법사 로브·엘프 경갑(`robe_*`·`lite_*`)은 아직 색만 바뀜 |
 | 보스 지팡이·활 21종씩 | 코드 제작(`src/render3d/stick3d.ts`). 가방 그림은 이 모양을 게임 렌더러로 찍음(`tools/art/icons_stick.ts` → `packicons_wep.py <폴더> boss`) | 자체 제작 |  |  |
 | 스킬 34개·메뉴 7개·공격 단추 4개 | 코드로 그림(`tools/art/icons_skill.ts`) v86 | 자체 제작 |  |  |
-| 첫 화면·직업 선택 그림(배경, 영웅 4, 대표 그림) | 코드로 그림·게임 3D 모델 촬영(`tools/art/title_bg.ts`, `title_heroes.ts`·`.py`) v88 | 자체 제작 |  |  |
+| 직업 선택 그림(영웅 4: 3D 가 오기 전과 2D 화면) | 게임 3D 모델 촬영(`tools/art/title_heroes.ts`·`.py`) v88 | 자체 제작 |  |  |
+| 첫 화면 그림 켜 여섯(하늘·일식·성·안개·제목·네 직업 뒷모습) | 계산으로 그림(`tools/art/title_layers.py`), 뒷모습은 게임 3D 모델 촬영(`Screenshots` set=title mode=art), 제목 글꼴 Noto Serif KR(OFL) 203 | 자체 제작 |  |  |
 | 갑옷 단계 20(arm_<직업>1·2·4·5·6) | 직업 갑옷 6단계(`defs.ts` arm, 기본 모델 = 3단계) | HF(기본 컨셉을 kontext 로 고침) + 사람형 뼈대 | 변환 준비 → 변환 실행 → 렌더 핵심 | 모든 단계 같은 갑옷 |
 | NPC 8(merchant·smith·keeper·scholar·dwarf·villager·woman·guard) | 상인·주민 | HF + 사람형 뼈대(v33부터 움직임) | 변환 실행 → 렌더 핵심 | 기사 대역(v33·v34) |
 | house | 집(HS 타일) | HF | 변환 실행 → 렌더 핵심 | 코드(대체물) |

@@ -47,11 +47,18 @@ try {
     }
     log.ms = Object.fromEntries(['처음그림ms', '첫화면그림다받음ms', '들어감ms', '받은KB'].map((k, i) => [k, Math.round(R.map(r => r[i]).sort((a, b) => a - b)[1])]));
   });
-  // 불러오기 그림(title_layers.py party)에 쓸 네 직업의 뒷모습: 검은·흰 배경으로 두 번 찍어 투명도를 구함
-  if (on('art')) for (const [cls, w, a, turn] of [['knight', 'starb', 'starp', 2.75], ['archer', 'sunb', 'sunp', 3.5], ['mage', 'rimeb', 'rimep', 2.8], ['lord', 'kairb', 'kaira', 3.55]] as const) await one(`art_${cls}`, async () => {
-    const { ctx, page } = await start(`art_${cls}`, { width: 1240, height: 960 }, [saveOf({ lv: 200, cls, wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 } })], { dsf: 1 }); await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me?.wk && !s.dressing(); }, null, { timeout: 120000 });
-    const r = await page.evaluate(([turn, far]) => { const { S, scene: s } = (window as any).__game, P = S.P, G = s.r, sc = G.setClearColor.bind(G); P.auto = false; s.app.ticker.draw = () => {}; P.mv = false; P.tgt = null; S.mons.length = 0; P.hitT = 0; for (let i = 0; i < 12; i++) s.update(1 / 30); s.shot(64, 64, true); return [0x000000, 0xffffff].map(c => { G.setClearColor = (k: any, al: number) => sc(al === 1 ? c : k, al); const u = s.shot(1200, 940, false, turn, far); G.setClearColor = sc; return u; }); }, [turn, cls === 'mage' ? 1.42 : 1.2]);
-    r.forEach((u: string, i: number) => writeFileSync(`${out}/back_${cls}_${i}.webp`, Buffer.from(u.split(',')[1], 'base64'))); return ctx;
+  // 불러오기 그림(title_layers.py party)에 쓸 네 직업의 뒷모습: 무대에 돌려 세우고 해를 등진 빛으로, 검은·흰 배경 두 장을 찍어 투명도를 구함
+  if (on('art')) await one('art', async () => {
+    const { ctx, page } = await start('art', { width: 820, height: 820 }, [saveOf({ lv: 200 })], { dsf: 1 });
+    for (const [cls, w, a, turn] of [['knight', 'starb', 'starp', .35], ['lord', 'kairb', 'kaira', -.4], ['archer', 'sunb', 'sunp', -.45], ['mage', 'rimeb', 'rimep', .25]] as const) {
+      await page.evaluate(([cls, w, a]) => { const s = (window as any).__game.scene; s.app.ticker.draw = () => {}; s.showStage({ cls, wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key: 'art:' + cls }); }, [cls, w, a] as const);
+      await page.waitForFunction(m => { const s = (window as any).__game.scene; return s.stgL?.cls === m && s.stage?.ready && s.me.o.visible && s.me.cur; }, cls, { timeout: 120000 }); await page.waitForTimeout(600);
+      const r = await page.evaluate(turn => { const s = (window as any).__game.scene, T = s.stg, R = s.r, me = s.me, C = T.cam, hid: any[] = []; s.play(me, 'idle', 0, true); me.mx.update(.5); if (me.bow) me.bow.pull(me.o, false); if (me.staff) me.staff.pose(me.o, 'idle', .1, .45, 0);
+        for (const c of T.sc.children) if (c !== me.o && !c.isLight && c.visible) { c.visible = false; hid.push(c); } const bg = T.sc.background, fog = T.sc.fog, L = [T.key, T.hemi, T.rim].map((l: any) => [l, l.intensity]), rc = T.rim.color.getHex(); T.sc.background = null; T.sc.fog = null; T.key.intensity = .5; T.hemi.intensity = .4; T.rim.intensity = 9; T.rim.color.setHex(0xffa860); T.rim.position.set(0, 4.2, -5);
+        me.o.rotation.y = Math.PI + turn; me.o.updateMatrixWorld(true); C.clearViewOffset(); C.aspect = 1; C.fov = 22; C.position.set(0, 1.2, 9); C.lookAt(0, 1.32, 0); C.updateProjectionMatrix(); C.updateMatrixWorld(true);
+        const o = [0x000000, 0xffffff].map(c => { R.setClearColor(c, 1); R.render(T.sc, C); return R.domElement.toDataURL('image/webp', .95); }); for (const c of hid) c.visible = true; T.sc.background = bg; T.sc.fog = fog; for (const [l, i] of L as any) l.intensity = i; T.rim.color.setHex(rc); C.fov = 24; return o; }, turn);
+      r.forEach((u: string, i: number) => writeFileSync(`${out}/back_${cls}_${i}.webp`, Buffer.from(u.split(',')[1], 'base64')));
+    } return ctx;
   });
 } finally { await b.close(); stopServer(); }
 writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
