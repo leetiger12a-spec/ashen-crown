@@ -12,9 +12,9 @@ export const CLS: Record<ClsId, ClsDef> = {
   lord: { n: '군주', desc: '진홍 망토의 지휘관. 함성으로 힘을 끌어올리고 칼바람으로 무리를 벤다', range: 0, cd: .8, hp: .95, mp: 1.15, atk: 1, def: 1, wep: ['녹슨 단검', '군주의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '군주의 판금', '잿불 판갑'] },
 };
 /** 보스 무기 이름을 직업에 맞게: 마법사는 검 → 지팡이, 엘프는 검 → 활(사용자 12-23) */
-export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/블레이드$/, '스태프').replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/블레이드$/, '보우').replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
+export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/블레이드$/, '지팡이').replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/블레이드$/, '활').replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
 /** 보스 갑옷 이름: 마법사는 판금 → 로브, 엘프는 판금 → 경갑(사용자 12-23) */
-export const bossArmName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/플레이트$/, '로브').replace(/판금$/, '로브') : c === 'archer' ? n.replace(/플레이트$/, '레더').replace(/판금$/, '경갑') : n;
+export const bossArmName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/판금$/, '로브') : c === 'archer' ? n.replace(/판금$/, '경갑') : n;
 export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
@@ -420,8 +420,8 @@ export const QUESTS: QuestDef[] = [
   { n: '밤을 미루는 기도', k: 'kill', t: 'lantp', c: 15, d: '랜턴 프리스트 처치', r: { xp: 18550000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 노을', k: 'kill', t: 'hesrin', c: 1, d: '첫 노을의 회랑의 선셋 랜턴 헤스린 처치', r: { xp: 26840000, gear: { id: 'hesb', g: 2 } } },
   // ---- 205 고레벨 사냥터 셋(24~26장). 몬스터·보스·전리품이 내 레벨을 따라 세짐
-  { n: '가려진 해', k: 'kill', t: 'eclman', c: 20, d: '이클립스 웨이스트의 이클립스 맨티스 처치 (헤스린 자리 동쪽 포털)', r: { xp: 30000000, items: { bsw: 2, bsa: 2 } } },
-  { n: '검은 태양의 폭군', k: 'kill', t: 'zarveth', c: 1, d: '이클립스 타이런트 자르베스 처치', r: { xp: 42000000, gear: { id: 'crmr', g: 1 } } },
+  { n: '가려진 해', k: 'kill', t: 'eclman', c: 20, d: '이클립스 웨이스트의 이클립스 맨티스 처치', r: { xp: 30000000, items: { bsw: 2, bsa: 2 } } },
+  { n: '검은 태양의 폭군', k: 'kill', t: 'zarveth', c: 1, d: '둠 타이런트 자르베스 처치', r: { xp: 42000000, gear: { id: 'crmr', g: 1 } } },
   { n: '일곱 빛깔 거미줄', k: 'kill', t: 'prispi', c: 20, d: '프리즘 캐니언의 프리즘 스파이더 처치', r: { xp: 33000000, items: { bsw: 2, bsa: 2 } } },
   { n: '세 갈래 빛', k: 'kill', t: 'bazelas', c: 1, d: '프리즘 하이드라 바젤라스 처치', r: { xp: 46000000, gear: { id: 'crma', g: 1 } } },
   { n: '별의 기병대', k: 'kill', t: 'stecen', c: 20, d: '스텔라 시타델의 스텔라 센타우르 처치', r: { xp: 36000000, items: { bsw: 3, bsa: 3 } } },

@@ -46,6 +46,14 @@ export const ARMORS: Record<string, ArmorLook> = {
   urvp: { c: 0x5a5e64, sh: 0x6c7076, dk: 0x44474c, t: 0x8a8e94, cape: 0x1c2c4c, helm: 'barbute', top: 'bolt', topc: 0x40b0ff, mark: 'rain', mc: 0x8c9096, gem: 0x2a9cff, sho: 'gems' },
   arvp: { c: 0xd89a24, sh: 0xe0a834, lm: 0xd09a30, dk: 0xa87418, t: 0xf4d070, cape: 0x1c4488, helm: 'visor', top: 'sky', topc: 0xf0d488, mark: 'wheel', mc: 0xfff0a0, lit: true, crack: 0xfff0a0, bolt: true },
   hesa: { c: 0xa4502c, sh: 0xb8683c, lm: 0x9c5030, dk: 0x5c2c34, t: 0xe8b468, cape: 0x4c1c44, tab: 0x4c1c44, helm: 'great', top: 'lamp', topc: 0xffa840, mark: 'lamp', mc: 0xffc878, lit: true, gem: 0xffa840, sho: 'gems' },
+  // 205 Lv 300~600
+  crma: { c: 0x8c1422, sh: 0x3a1016, lm: 0x64121c, dk: 0x240a10, t: 0xc09058, cape: 0x4a0410, tab: 0x4a0410, helm: 'great', top: 'back', topc: 0xb01828, mark: 'filigree', mc: 0xff5060, lit: true, gem: 0xff2038, sho: 'thorn', r: .26 },
+  glaa: { c: 0xc8e8fa, sh: 0x88c0e8, lm: 0xa8d8f4, dk: 0x4c84b8, t: 0xf4fcff, cape: 0xdcf0fc, tab: 0x3c78b0, me: .35, r: .18, helm: 'barbute', top: 'wings', topc: 0xe4f8ff, mark: 'ice', mc: 0x90ecff, lit: true, gem: 0x70e8ff, sho: 'ice' },
+  phta: { c: 0x1c3a34, sh: 0x28544a, lm: 0x20443c, dk: 0x0e1e1c, t: 0x5cb89c, cape: 0x0a1614, tab: 0x0a1614, helm: 'hood', crack: 0x40ffb0, mark: 'wind', mc: 0x60ffc0, lit: true, gem: 0x40ffb0, r: .4 },
+  drda: { c: 0x2c2440, sh: 0x40345c, lm: 0x342a4c, dk: 0x181224, t: 0x7c60b0, cape: 0x1c0a34, tab: 0x4a1880, helm: 'great', top: 'horns', topc: 0x8c50e0, crack: 0xa040ff, mark: 'storm', mc: 0xb870ff, lit: true, r: .28 },
+  drca: { c: 0xc88018, sh: 0xe0a030, lm: 0xb87018, dk: 0x6a3410, t: 0xffe090, cape: 0x8a1410, tab: 0x8a1410, helm: 'visor', top: 'crown', topc: 0xffc840, mark: 'wheel', mc: 0xffd860, lit: true, gem: 0xff3818, sho: 'thorn', r: .22 },
+  phxa: { c: 0xe04810, sh: 0xf88020, lm: 0xd03c10, dk: 0x801808, t: 0xffd860, cape: 0xff7018, tab: 0xa01808, helm: 'barbute', top: 'flame', topc: 0xffb030, crack: 0xffd040, mark: 'flame', mc: 0xffe060, lit: true, gem: 0xffe060, sho: 'gems', r: .22 },
+  csma: { c: 0x1c1850, sh: 0xf0e8d0, lm: 0x2c2878, dk: 0x100c34, t: 0xffe8a0, cape: 0x2a1c80, tab: 0xf0e8d0, me: .4, r: .16, helm: 'visor', top: 'halo', topc: 0xfff0b0, crack: 0x9080ff, mark: 'stars', mc: 0xffffff, lit: true, gem: 0xc0b0ff, sho: 'gems' },
 };
 export const armorOf = (id?: string | null): ArmorLook => ARMORS[id ?? 'none'] ?? ARMORS.plate;
 /** 군주가 입은 모습(192): 몸이 기사와 같아 구분이 안 되던 것 → 갑옷 빛깔·무늬는 그대로, 망토·앞천·방패 천은 진홍, 투구에 금관. 뒤통수·옆에 붙는 투구 장식은 남기고 이마에 서는 것은 금관으로 */

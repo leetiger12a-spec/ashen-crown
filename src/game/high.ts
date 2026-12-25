@@ -3,7 +3,7 @@
 import { solidAt } from '../world/map.ts';
 import { P, fx, hazard, hooks, later, type Mon } from './state.ts';
 
-export const HI_SAY: Record<string, string> = { zarveth: '이클립스 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.' };
+export const HI_SAY: Record<string, string> = { zarveth: '둠 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.' };
 /** 바닥 공격 피해 배율 */
 const K = 1.35;
 const TAU = Math.PI * 2, put = (m: Mon, x: number, y: number, r: number, t: number, k: number) => { if (!solidAt(x, y) || r > 1.5) hazard(m, x, y, r, t, k * K); };

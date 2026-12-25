@@ -51,6 +51,14 @@ export const M = {
   wheel: () => [ln(cir(.84), .034), ln(cir(.7, 0, 0, 44), .012), ln(cir(.26, 0, 0, 24), .026), ...rep(8, [ln([[0, .26], [0, .84]], .018), fl([[0, .4], [.05, .5], [0, .62], [-.05, .5]]), fl([[-.07, .9], [.07, .9], [0, 1.08]])])],
   lamp: () => [...rep(5, [fl([[-.2, .8], [0, .97], [.2, .8]]), ln([[-.13, .8], [-.19, .6], [-.12, .4], [.12, .4], [.19, .6], [.13, .8]], .03), ln([[-.17, .36], [.17, .36]], .022), fl(lens(.45, .76, .075)), dot(0, 1.02, .04)]), ...rep(5, [ln(sm([[-.4, .9], [-.2, .74], [0, .7], [.2, .74], [.4, .9]], 5), .018), dot(0, .62, .035), dot(0, .84, .03)], PI / 5)],
   horn: () => [...rep(3, mir([ln(sm([[.07, .36], [.3, .46], [.42, .68], [.3, .98]], 6), .085, .003)])), ...rep(3, [fl([[-.09, .6], [.09, .6], [0, .84]]), ln([[0, .22], [.04, .34], [-.03, .42], [0, .56]], .02, .01)])],
+  // 205 Lv 300~600 세트
+  rose: () => [...rep(6, [fl(lens(.3, .62, .15))]), ...rep(6, [ln(lens(.5, 1, .2), .026)], PI / 6), ...rep(3, [ln(sm([[.02, .24], [.1, .14], [-.08, .06]], 5), .03, .01)])],
+  shardring: () => [...rep(9, [fl([[-.03, .62], [.09, .5], [.05, 1.02], [-.05, .86]])]), ln(cir(.42, 0, 0, 9), .024), ...rep(9, [ln([[0, .42], [0, .16]], .012, .004)], PI / 9)],
+  skullveil: () => [...rep(4, [ln(cir(.24, 0, .66, 26, -PI * .75, PI * 1.5), .034), fl(cir(.055, -.09, .66, 10)), fl(cir(.055, .09, .66, 10)), ln([[-.17, .49], [-.11, .36], [-.05, .47], [0, .34], [.05, .47], [.11, .36], [.17, .49]], .02)]), ...rep(4, [ln(sm([[0, .98], [.08, .84], [-.05, .72], [.02, .58]], 5), .03, .004)], PI / 4)],
+  talon: () => rep(3, [...[-.3, 0, .3].map(x => ln(sm([[x * .5, .2], [x * 1.1, .5], [x * 1.25 + .06, .78], [x + .2, 1.02]], 6), .075, .003)), dot(0, .14, .06)]),
+  scales: () => [...rep(12, [fl([[-.1, .84], [0, 1], [.1, .84], [0, .74]])]), ...rep(12, [ln([[-.12, .62], [0, .5], [.12, .62]], .026)], PI / 12), ...rep(6, [kite(.1, .44, .06, .5)])],
+  plumes: () => [...rep(4, [...[-.62, -.32, 0, .32, .62].map(a => ln(sm([[0, .22], [Math.sin(a) * .34, .22 + Math.cos(a) * .34], [Math.sin(a * 1.25) * .74, .2 + Math.cos(a * 1.25) * .76]], 6), .012, .05)), dot(0, .22, .06)])],
+  galaxy: () => [...rep(2, [arm(.16, 1.02, .5, .1, .012), ...[.34, .52, .7, .86].map((r2, i) => dot(Math.sin(1.1 + i * .55) * r2, Math.cos(1.1 + i * .55) * r2, .036 - .004 * i))]), dot(0, 0, .13), ln(cir(.24), .014)],
 } satisfies Record<string, () => Stroke[]>;
 export type Mark = keyof typeof M;
 
@@ -59,6 +67,7 @@ const LOOK: Record<string, [Mark, number]> = {
   guard: ['shield', 0xb9c4d4], silver: ['oath', 0xd4dcec], ashen: ['ember', 0xff8a4a], tide: ['wave', 0x4fd0b8], ignis: ['horn', 0xf0483a], rime: ['frost', 0xa8dcff], storm: ['gale', 0xf2dc6a], void: ['eclipse', 0xa878ff], star: ['star', 0xdce8ff],
   origin: ['rune', 0x3fe0d0], silent: ['hush', 0xa9b6cc], flame: ['blaze', 0xff8438], dawn: ['dawn', 0xffcf8a], sun: ['sun', 0xffcf50], halo: ['halo', 0xfff0c0], noera: ['cloud', 0xc4e2ff], iser: ['gate', 0x3cc8b4], kair: ['crown', 0xf0b848],
   veyr: ['roots', 0x74dc68], orw: ['leaf', 0xb4e86c], eil: ['wind', 0x8cecc8], tes: ['vortex', 0x6aa8ff], urv: ['bolt', 0x58c4ff], arv: ['wheel', 0xffe690], hes: ['lamp', 0xff9668],
+  crm: ['rose', 0xff4458], gla: ['shardring', 0x9ceaff], pht: ['skullveil', 0x58ffb8], drd: ['talon', 0xb868ff], drc: ['scales', 0xffc040], phx: ['plumes', 0xff8c38], csm: ['galaxy', 0xd8d0ff],
 };
 /** 갑옷 문장(armor3d) → 비슷한 문양. 표에 없는 세트가 씀 */
 const FROM: Record<string, Mark> = { lace: 'oath', wave: 'wave', stars: 'star', rune: 'rune', flame: 'blaze', sun: 'sun', filigree: 'halo', cloud: 'cloud', gate: 'gate', crown: 'crown', roots: 'roots', wind: 'wind', vine: 'leaf', storm: 'vortex', rain: 'bolt', wheel: 'wheel', ice: 'frost', lamp: 'lamp' };
