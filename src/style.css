@@ -250,7 +250,6 @@ li.got { opacity: .55 }
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
   html:not(.rot) .panel { left: auto; right: calc(8px + var(--sr)); transform: none; width: min(560px, 56vw); top: calc(max(54px, var(--u) * 64px) + var(--st)); max-height: calc(100% - max(54px, var(--u) * 64px) - var(--st) - 8px) }   /* 위 메뉴는 보이게 */
 }
-.panel.ench { left: auto; right: calc(8px + var(--sr)); transform: none; width: min(560px, 56%) }   /* 194 강화 주문서를 고른 동안: 가운데를 다 가리는 화면에서만 오른쪽에 붙여 주인공이 보이게 */
 /* 57 창이 열리면 퀘스트 카드·메시지 줄 숨김(창에 가려 잘리던 것, 46 검토 6) */
 #game.pop .qcard, #game.pop .log { visibility: hidden }
 /* 57 세로 화면 안내(46 검토 4): 게임은 돌아간 채 그대로, 안내만 바로 서서 6초 뒤 사라짐 */

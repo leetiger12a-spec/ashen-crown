@@ -7,7 +7,7 @@ import { VMK } from '../data/vargos.ts';
 import { mercFx } from './mercfx3d.ts';
 import { SOUL } from '../data/soul.ts';
 import * as THREE from 'three'; import { Spikes } from './spikes3d.ts';
-import { Shapes } from './fxshape3d.ts'; import { enchOut, type WepAt } from './enchfx3d.ts';
+import { Shapes } from './fxshape3d.ts';
 import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { ailOut, chainTo, fieldOut, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
 import type { Fx, Proj } from '../game/state';
 
@@ -82,7 +82,6 @@ export class Fx3D {
     for (let i = 0; i < 6; i++) this.after(i * .12, () => this.emit(x, y, .1, { n: 16, c: i % 2 ? 0xfff2c4 : 0xffd060, spd: 20, up: 200, life: 1.1, size: .28, spread: 18, g: -30 }));
   }
 
-  /** 쥔 무기의 자리(194 강화 연출). 없으면 몸 둘레에서 */ weapon: () => WepAt | null = () => null; /** 연출 줄이기 */ low = false;
   /** 주인공 자리(칼자국 방향을 정함) */
   hero: () => { x: number; y: number } | null = () => null;
   private toward(x: number, y: number): [number, number] { const h = this.hero(); if (!h) return [Math.PI / 4, 1]; const dx = x - h.x, dy = y - h.y, d = Math.hypot(dx, dy); return d < .05 ? [Math.PI / 4, 1] : [Math.atan2(dy, dx), d]; }
@@ -109,7 +108,7 @@ export class Fx3D {
       case 'lvl': if (f.c) {   // 75 강화 스킬(방패 막기·함성·수호): 발밑 마법진 + 스킬 빛깔 기둥
           const c = hex(f.c); S.disk('rune', x, y, c, 0, 1.7, 1.1, 1); S.pillar(x, y, c, .75, 3, 1); S.disk('shock', x, y, c, .2, 2.2, .5, .8); S.spray('spark', x, .3, y, 14, c, { v: .9, up: 3.4, g: 1.5, life: .9, size: .02, sp: .7 }); break;
         } S.disk('rune', x, y, 0x5fffc8, 0, 2.2, 1.6, 1); S.pillar(x, y, 0x5fffc8, .9, 4.6, 1.5); S.pillar(x, y, 0xfff2c4, .5, 5.4, 1.3, .8, .1); S.disk('shock', x, y, 0xbfffe8, .2, 3, .7, 1); S.spray('spark', x, .2, y, 40, 0xbfffe8, { v: 1.4, up: 5, g: 2, life: 1.3, size: .024, sp: .9, wait: .35 }); break;
-      case 'enchant': { if (f.r) { this.shake = Math.max(this.shake, enchOut(S, f, f.slot === 'arm' ? null : this.weapon(), this.low, (c, s0, s1, t, a) => this.ring(x, y, c, s0, s1, t, a))); break; } const c = f.ok ? 0x7fd0ff : 0xff5a4a; if (f.ok) { S.pillar(x, y, c, .6, 3, 1); S.disk('rune', x, y, c, 0, 1.5, 1.1, .9); S.spray('spark', x, .8, y, 30, c, { v: 1.6, up: 3.2, g: 1, life: 1, size: .022, sp: .4 }); } else { S.spray('flash', x, 1.1, y, 1, c, { life: .3, size: 1.2 }); S.spray('spark', x, 1.1, y, 34, c, { v: 5, up: 2.5, g: 9, life: .6, size: .026 }); S.spray('smoke', x, 1, y, 6, 0x5a4a48, { v: .9, up: 1.1, life: 1, size: .5 }); } break; }
+      case 'enchant': { const c = f.ok ? 0x7fd0ff : 0xff5a4a; if (f.ok) { S.pillar(x, y, c, .6, 3, 1); S.disk('rune', x, y, c, 0, 1.5, 1.1, .9); S.spray('spark', x, .8, y, 30, c, { v: 1.6, up: 3.2, g: 1, life: 1, size: .022, sp: .4 }); } else { S.spray('flash', x, 1.1, y, 1, c, { life: .3, size: 1.2 }); S.spray('spark', x, 1.1, y, 34, c, { v: 5, up: 2.5, g: 9, life: .6, size: .026 }); S.spray('smoke', x, 1, y, 6, 0x5a4a48, { v: .9, up: 1.1, life: 1, size: .5 }); } break; }
       case 'slash': {   // 휘두른 칼날 궤적(스킬 일격은 스킬 빛깔로 크게 두 번)
         const c = f.c ? hex(f.c) : 0xffe6a0, k = f.c ? 1.35 : 1, [yaw, d] = this.toward(x, y), b = Math.min(d, 1.05), cx = x - Math.cos(yaw) * b, cy = y - Math.sin(yaw) * b, sg = f.dir % 2 ? -1 : 1;
         S.arc(cx, 1.05, cy, 1.45 * k, yaw, .62 * sg, 3 * sg, .36, c, 1, .5); S.arc(cx, 1.05, cy, 1.3 * k, yaw, .62 * sg, 2.7 * sg, .3, 0xffffff, .35, .22); S.spray('flash', x, 1.05, y, 1, c, { life: .22, size: 1.1 * k }); S.spray('spark', x, 1.05, y, 16, c, { v: 5.5, up: 2.4, g: 9, life: .42, size: .024 });

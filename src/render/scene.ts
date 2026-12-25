@@ -21,7 +21,7 @@ const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
 import { bakeHero, releaseHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
 import { atkProg } from './dir';
-import { glowOf, ringOf, pulseK, type Glow } from './glow'; import { burstOf } from '../render3d/enchtier';
+import { glowOf, ringOf, pulseK, type Glow } from './glow';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
 // 고전 도트 화면(2026-12-10부터 기본 끔: 3D 고해상 그림이 계단식 확대로 뭉개짐): 화면 1px = 그림 1px 해상도로 그리고 계단식 확대 → 옛 PC 게임 질감 + 고해상도 폰에서 가벼움. ?px=0.75 등으로 시험
@@ -311,7 +311,7 @@ export class Scene {
       case 'lvl': for (let i = 0; i < 4; i++) setTimeout(() => this.emit(p.x, p.y, 0, { n: 26, c: 0x5fffc8, spd: 70, up: 160, life: 1.1, size: .3, spread: 30 }), i * 120); this.emit(p.x, p.y, 0, { n: 40, c: 0xffffff, spd: 200, up: 10, life: .6, size: .2, spark: true }); break;
       case 'merc': this.emit(f.v === 'dorgan' || f.v === 'brant' ? p.x : iso(f.tx, f.ty).x, f.v === 'dorgan' || f.v === 'brant' ? p.y : iso(f.tx, f.ty).y, 30, { n: f.how === 'sk' ? 26 : 5, c: parseInt(mercOf(f.v).c.slice(1), 16), spd: f.how === 'sk' ? 120 : 60, up: 70, life: .6, g: 60, size: .2, spark: true, spread: 12 }); break;
       case 'soul': this.emit(p.x, p.y, 30, { n: f.how === 'hit' ? 8 : 36, c: f.how === 'fail' ? 0x807880 : SOUL[f.v].c, spd: f.how === 'hit' ? 110 : 60, up: 90, life: .8, g: 20, size: .22, spark: true, spread: 14 }); break;
-      case 'enchant': this.emit(p.x, p.y, 30, { n: f.r === 'ok' ? 24 + 10 * burstOf(f.e ?? 0, f.slot).k : 50, c: f.r === 'ok' ? burstOf(f.e ?? 0, f.slot, f.id).a : f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
+      case 'enchant': this.emit(p.x, p.y, 30, { n: 50, c: f.ok ? 0x7fd0ff : 0xff5a4a, spd: f.ok ? 60 : 200, up: f.ok ? 100 : 40, life: 1, g: f.ok ? -20 : 100, size: .26, spark: true, spread: 20 }); break;
       case 'slash': {
         // 대각선 칼날 궤적 + 섬광
         for (let i = 0; i < 18; i++) { const t = i / 17 - .5; this.emit(p.x + t * 46, p.y - 24 + t * 30 * (f.dir % 2 ? -1 : 1), 0, { c: i % 3 ? 0xffe6a0 : 0xffffff, spd: 20, up: 6, life: .3, size: .22, spark: true }); }
