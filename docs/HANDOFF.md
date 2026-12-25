@@ -1,6 +1,11 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v171)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v172)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 세트 문양 (201, 3D v172, 2026-12-25)
+- 사용자 12-25 "3 4 7 8 도해"의 3번. 세트 4개를 맞추면 발밑에 세트마다 다른 문양. 모양 `src/render3d/setmark.ts`(25개 `M`, 표 `LOOK`), 그리기 `setmark3d.ts`(단계 `TIER`, 옅어지는 정도 `MARK`), 설계 `docs/design/201-set-mark.md`.
+- 새 세트는 적을 것이 없음(갑옷 문장 또는 이름에서 저절로). 꼭 맞는 그림을 주려면 `M` 에 그림, `LOOK` 에 한 칸. 다른 세트와 비슷하면 단위 시험 201 이 막음.
+- 발밑에 새 마법진을 더하면 `Shapes.disk('rune'|'warn')` 로: 그동안 문양이 저절로 옅어짐. 다듬을 때: `Screenshots` 를 `set=setmark`, `mode=all|cls:knight|more|phone|ms` 로.
 
 ## 잿불 첨탑 180층 (200, 3D v171, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 7번. 수치 `balance.ts` `TOWER`(`hi`·`hiLv`·`hiHp`·`hiAtk`·`again`)·`TOWER_TOP2`, 로직 `arena.ts`, 설계·측정 `docs/design/200-tower180.md`. 150층 날짜·기록은 `P.tower.top`·`rec`, 180층은 `top2`·`rec2`.
