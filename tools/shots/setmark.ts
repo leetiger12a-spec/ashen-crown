@@ -7,7 +7,7 @@ import { SETS } from '../../src/data/content.ts';
 const [out = 'shots', only = process.env.MODE || 'all,cls,more,phone,ms'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
 const save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
-const step = async (k: string, f: () => Promise<unknown>) => { if (!only.split(',').includes(k.split(':')[0])) return; const t = Date.now(); try { log[k] = { ...(await f() as object ?? {}), ms: Date.now() - t }; } catch (e) { log[k] = { ok: false, err: String((e as Error).message || e).slice(0, 400) }; } flush(); };
+const step = async (k: string, f: () => Promise<unknown>) => { if (![k, k.split(':')[0]].some(q => only.split(',').includes(q))) return; const t = Date.now(); try { log[k] = { ...(await f() as object ?? {}), ms: Date.now() - t }; } catch (e) { log[k] = { ok: false, err: String((e as Error).message || e).slice(0, 400) }; } flush(); };
 const L = SETS.map(s => [s.id, s.n, s.pieces] as const), ALL = [...L].sort((a, b) => (SETS.find(s => s.id === a[0])!.b4.atk ?? 0) - (SETS.find(s => s.id === b[0])!.b4.atk ?? 0));
 
 await startServer(); const b = await launch();
