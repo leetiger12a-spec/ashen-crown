@@ -1029,6 +1029,10 @@ export function setSlot(i: number) { slot = i; bakT = -1; try { localStorage.set
 export function slotInfo(i: number): { cls: ClsId; lv: number; ts: number; q: number } | null {
   try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
 }
+/** 205 캐릭터 선택에서 보여 줄 그 자리의 무기·갑옷 */
+export function slotGear(i: number): { wep: Gear | null; arm: Gear | null } | null {
+  try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'), g = (x: Gear | null | undefined) => x && IT[x.id] ? x : null; return o?.lv ? { wep: g(o.wep), arm: g(o.arm) } : null; } catch { return null; }
+}
 export function deleteSlot(i: number) { try { localStorage.removeItem(slotKey(i)); localStorage.removeItem(slotKey(i) + BAK); } catch { /* 무시 */ } }
 const keyNow = () => slotKey(slot);
 /** 103 자동 백업 1칸(같은 브라우저): 저장할 때 백업이 BAK_MIN분보다 오래됐으면 덮어쓰기 전 저장본을 백업으로. 초기화·코드 붙여넣기 직전에도 백업 */
