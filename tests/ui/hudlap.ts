@@ -16,7 +16,7 @@ export const LOGS = ['퀘스트 완료: 들판을 막는 거인 — 경험치 22
 export async function freeze(page: Page) {
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
   await page.evaluate(() => { const w = window as any, s = w.__game.scene; w.draw0 = s.app.ticker.draw; s.app.ticker.draw = () => { }; const P = w.__game.S.P; Object.assign(P, { auto: false, qAuto: false, tgt: null });
-    const i = document.createElement('i'); i.id = 'again'; i.hidden = true; document.body.append(i); });   // #again 이 있으면 게임 고리가 쉼(main.ts)
+    const i = document.createElement('i'); i.id = 'again'; i.style.cssText = 'display:none!important'; document.body.append(i); });   // #again 이 있으면 게임 고리가 쉼(main.ts)
 }
 export async function resize(page: Page, z: Size) { await page.setViewportSize({ width: z.w, height: z.h }); await page.evaluate(z => { const s = document.documentElement.style; s.setProperty('--sl', `${z.sl ?? 0}px`); s.setProperty('--sr', `${z.sr ?? 0}px`); dispatchEvent(new Event('resize')); }, z); }
 /** 상태를 만들고 바로(같은 순간에) 잼 → 겹친 쌍과 화면 밖으로 나간 것 */
@@ -40,11 +40,12 @@ export const look = (page: Page, h: Hud) => page.evaluate(h => {
   const box = (sel: string, pad = 0, round = false) => game.querySelectorAll(sel).forEach(e => { if (!seen(e)) return; const q = R(e.getBoundingClientRect()); if (q.r - q.l < 1 || q.b - q.t < .5) return; it.push({ e, n: name(e), l: q.l - pad, t: q.t - pad, r: q.r + pad, b: q.b + pad, c: round ? (q.r - q.l) / 2 + pad : undefined }); });
   box('.sbox'); box('.crest', 4.5, true); box('.crest b'); box('.qcard'); box('.mmwrap'); box('.menu button'); box('.zoom button', 1); box('.qs:not(.auto)', 2.5); box('.qs.auto', 2.5, true); box('.sk', 2.5, true); box('.atk', 6, true); box('.jbase', 0, true); box('.tgt'); box('.arbar button'); box('.bandhud i', 2, true); box('.zone i'); box('.streak em');
   const tw = document.createTreeWalker(game, NodeFilter.SHOW_TEXT), rg = document.createRange();   // 글자: 줄마다 실제 자리(위아래 빈틈은 뺌)
-  while (tw.nextNode()) { const x = tw.currentNode, e = x.parentElement!; if (!x.textContent!.trim() || e.closest('.panel,.rotate,#loading,kbd,script') || !seen(e)) continue; rg.selectNodeContents(x); const ls: ReturnType<typeof R>[] = []; for (const c of rg.getClientRects()) { const q = R(c); if (q.r - q.l > 1) ls.push(q); } for (const q of ls) { const p = (q.b - q.t) * .16; it.push({ e, n: `「${x.textContent!.trim().slice(0, 16)}」`, l: q.l, t: q.t + p, r: q.r, b: q.b - p }); } }
+  while (tw.nextNode()) { const x = tw.currentNode, e = x.parentElement!; if (!x.textContent!.trim() || !e.closest('.hud,.perf') || e.closest('kbd') || !seen(e)) continue;   // 땅 위 이름표(문·사람)는 화면 틀 뒤로 지나가는 것이라 뺌
+    rg.selectNodeContents(x); const ls: ReturnType<typeof R>[] = []; for (const c of rg.getClientRects()) { const q = R(c); if (q.r - q.l > 1) ls.push(q); } for (const q of ls) { const p = (q.b - q.t) * .16; it.push({ e, n: `「${x.textContent!.trim().slice(0, 16)}」`, l: q.l, t: q.t + p, r: q.r, b: q.b - p }); } }
   const lap: string[] = [], out: string[] = [], own = (e: Element) => e.closest('button,.mmwrap') ?? e;
   for (const a of it) if (a.l < -.5 || a.t < -.5 || a.r > W + .5 || a.b > H + .5) out.push(`${a.n} ${[a.l, a.t, a.r, a.b].map(Math.round)}`);
   it.forEach((a, i) => it.slice(i + 1).forEach(b => {
-    if (a.e !== b.e && (a.e.contains(b.e) || b.e.contains(a.e)) || a.e === b.e && a.n === b.n || own(a.e) === own(b.e) && own(a.e).tagName === 'BUTTON' && !own(a.e).matches('.qcard')) return;   // 제 칸 안의 글자
+    if (a.e.contains(b.e) || b.e.contains(a.e) || own(a.e) === own(b.e) && own(a.e).tagName === 'BUTTON' && !own(a.e).matches('.qcard')) return;   // 제 칸 안의 글자
     if (a.e.closest('.stat') && b.e.closest('.stat') && (a.e.closest('.crest') || b.e.closest('.crest')) && [a.e, b.e].some(e => e.matches('.sbox'))) return;   // 초상은 상태창 왼쪽 끝에 일부러 걸침
     const x = Math.min(a.r, b.r) - Math.max(a.l, b.l), y = Math.min(a.b, b.b) - Math.max(a.t, b.t); if (x <= .5 || y <= .5) return;
     const cd = (c: It, o: It) => { const cx = (c.l + c.r) / 2, cy = (c.t + c.b) / 2; return o.c ? c.c! + o.c - Math.hypot((o.l + o.r) / 2 - cx, (o.t + o.b) / 2 - cy) : c.c! - Math.hypot(Math.max(o.l - cx, 0, cx - o.r), Math.max(o.t - cy, 0, cy - o.b)); };
