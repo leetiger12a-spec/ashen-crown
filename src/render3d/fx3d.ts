@@ -7,7 +7,7 @@ import { VMK } from '../data/vargos.ts';
 import { mercFx } from './mercfx3d.ts';
 import { SOUL } from '../data/soul.ts';
 import * as THREE from 'three'; import { Spikes } from './spikes3d.ts';
-import { Shapes } from './fxshape3d.ts'; import { enchOut, type WepAt } from './enchfx3d.ts';
+import { Shapes } from './fxshape3d.ts'; import { morphOut, type Beat, type How, type MorphLook } from './morph3d.ts'; import { enchOut, type WepAt } from './enchfx3d.ts';
 import { AURA } from './bossfx3d.ts'; import { MD } from '../data/defs.ts'; import { matOf } from '../audio/kind.ts'; import { mobOut } from './mobdie3d.ts'; import { CRIT } from './critstop.ts'; import { streakOut } from './streakfx3d.ts'; import { ST, flameOf } from '../game/streak.ts'; import { ailOut, chainTo, fieldOut, skillOut } from './skillfx3d.ts'; import { warnIn, warnOut } from './bosswarn3d.ts';
 import type { Fx, Proj } from '../game/state';
 
@@ -19,7 +19,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege'] as const;
+export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -156,9 +156,13 @@ export class Fx3D {
       case 'kindle': S.spray('fire', x, 1.2, y, 14, 0xff8a3a, { v: .9, up: 2.4, g: -.5, life: .7, size: .34, sp: .3 }); S.spray('spark', x, 1.3, y, 26, 0xffc060, { v: 1.7, up: 3.6, g: 3, life: 1.2, size: .022, sp: .3 }); S.disk('ring', x, y, 0xff9a4a, .3, 3.2, .8, .8); break;
       case 'gate': for (let i = 0; i < 3; i++) this.after(i * .3, () => S.spray('smoke', x, .15, y, 6, 0x9a8c78, { v: 1.3, up: .5, g: 0, life: 1.3, size: .5, sp: 1.3, a: .55 })); S.disk('rune', x, y, 0x70c8ff, .2, 1.7, 1.2, .8); S.spray('spark', x, 2.2, y, 18, 0x9ad8ff, { v: 1.4, up: .8, g: 4, life: .9, size: .02, sp: .3 }); this.shake = Math.max(this.shake, 5); break;
       case 'chest': S.pillar(x, y, 0xffd070, .5, 2.2, 1.1, .8); S.spray('spark', x, .6, y, 30, 0xffe090, { v: 1.2, up: 3.4, g: 4, life: 1.1, size: .022, sp: .35 }); break;
+      case 'form': { const d = (MD as Record<string, { col: string } | undefined>)[f.mon], c = hex(d?.col ?? '#e0a0ff'); this.morph(f.how === 'out' ? 'shed' : 'burst', f.how, x, y, { glow: c, hide: c, sub: c, mat: matOf(f.mon ?? ''), h: 1.8, r: .45 }); break; }   // 3D 화면은 scene3d 가 몸을 보고 박자마다 morph 를 부름
       case 'warp': S.pillar(x, y, 0x9fd0ff, .7, 3.6, 1); S.disk('rune', x, y, 0xbfe4ff, 0, 1.5, 1.1, 1); for (let i = 0; i < 3; i++) S.arc(x, .4 + i * .6, y, .85 - i * .12, i * 2, .1, 5.6, .6, 0xbfe4ff, .7, .3, i * .08); S.spray('spark', x, .2, y, 22, 0xdff0ff, { v: .8, up: 4.2, g: 1, life: .9, size: .02, sp: .6 }); break;
     }
   }
+
+  /** 199 변신 연출 한 박자 */
+  morph(beat: Beat, how: How, x: number, y: number, L: MorphLook) { if (beat) this.shake = Math.max(this.shake, morphOut(this.sh, beat, how, x, y, L, this.low, (c, s0, s1, t, a) => this.ring(x, y, c, s0, s1, t, a))); }
 
   /** 살아 있는 알갱이·고리·남은 예약 수(시험용) */
   active() { let n = 0; for (let i = 0; i < N; i++) if (this.al[i] > 0) n++; return { parts: n, rings: this.rings.filter(r => r.m.visible).length, later: this.later.length, proj: this.pm.filter(m => m.visible).length, shapes: this.sh.live() }; }
