@@ -8,7 +8,7 @@ export type ThemeKind = 'ice' | 'void' | 'glass' | 'star' | 'straw' | 'char';
 /** 지역 → [소품, 칸마다 나올 확률]… */
 export const THEME: Record<number, [ThemeKind, number][]> = {
   9: [['char', .014], ['straw', .05]], 11: [['ice', .02], ['char', .006]], 12: [['ice', .016]], 13: [['straw', .05]], 15: [['void', .02]], 16: [['void', .012]], 17: [['glass', .02], ['straw', .03]],
-  18: [['star', .012]], 19: [['char', .01], ['straw', .05]], 21: [['straw', .07]], 23: [['straw', .06]], 27: [['straw', .04]], 31: [['straw', .04]], 35: [['straw', .05]], 44: [['star', .006]], 48: [['star', .006]],
+  18: [['star', .012]], 19: [['char', .01], ['straw', .05]], 21: [['straw', .07]], 23: [['straw', .06]], 27: [['straw', .04]], 31: [['straw', .04]], 35: [['straw', .05]], 60: [['void', .022]], 61: [['glass', .03], ['ice', .016]], 62: [['star', .008]], 44: [['star', .006]], 48: [['star', .006]],
 };
 export function themeDecos(): { kind: ThemeKind; x: number; y: number; v: number }[] {
   const o: { kind: ThemeKind; x: number; y: number; v: number }[] = [], ok = new Set<number>([Tl.AS, Tl.ST, Tl.DF, Tl.G]);

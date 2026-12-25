@@ -1,6 +1,12 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v180)
+# 인수인계 — 잿빛 왕관 (2026-12-26, 3D v181)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 고레벨 구간 Lv 250~600+ (208, 3D v181, 2026-12-26)
+- 사용자 12-25 "나 지금 레벨이 496이야" → "600까지 시작". 배포 ① 사냥터 셋·보스 셋·장비 일곱 단계, ② 변신 일곱(몸은 `src/render3d/hiform3d.ts` 에 있고 등록 전). 설계·측정 `docs/design/208-high-level.md`.
+- 내 레벨을 따라 세짐: `src/data/high.ts`(`HI` 지수, `TIERS`, 드롭) → `state.ts` `hiSync`. `MonDef.hi` 가 있는 몬스터만. 보스 공격 `src/game/high.ts`. 땅 `src/render3d/hiland3d.ts`, 몸 `himob3d.ts`·`hiboss3d.ts`.
+- 몸을 고치면 `node tools/art/k3d/hiforms.ts` 로 다시 굽기(`src/assets/hi/`). 난이도 `node tests/sim/high.ts`(WHAT=field,boss,depth,hard · LV · GEAR=old,fit · NOBOSS=1 · SD=씨앗), 사진 `Screenshots` `set=high`, `mode=land,mobs,boss,gear,phone`.
+- 새 단계를 더할 때(Lv 650~): `TIERS`·`IDS`, `defs.ts` 장비 4개, `content.ts` 컬렉션 2칸(뒤에만)·세트 1개, 모양 `sword3d`·`armor3d`·`outfit3d`·`stick3d`.
 
 ## 첫 화면들 (205, 3D v179, 2026-12-25)
 - 사용자 12-25 "잿빛왕관 초기화면들 좀 멋있게 만들어봐". 불러오기(그림 켜 여섯이 깊이마다 움직임) · 캐릭터 선택(내 장비를 입은 3D 캐릭터 무대) · 직업 선택(직업마다 다른 무대) · 휴식 보상 창을 한 벌로. 설계 `docs/design/205-title-screens.md`.

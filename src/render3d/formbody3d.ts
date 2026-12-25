@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mobModel } from './models3d.ts';
 import { addTracks, fmSkin, type Body, type FmU } from './formkit3d.ts';
-import { flesh, type FormFlesh } from './flesh3d.ts';
+import { flesh, type FormFlesh, type OwnFlesh } from './flesh3d.ts';
 import { rigOf } from './knight3d.ts';
 import { LUPIN } from './lupin3d.ts';
 import { DRAKON } from './drakon3d.ts';
@@ -18,12 +18,15 @@ import { TIDAL } from './tidal3d.ts';
 import { RAIJIN } from './raijin3d.ts';
 import { SERAPH } from './seraph3d.ts';
 import { KYUBI } from './kyubi3d.ts';
+import { CENTAUR, MANTID, MONOLITH, OBSERVER, PRISMEDUSA, PRISPIDER } from './himob3d.ts';
+import { BAZELAS, ORDION, ZARVETH } from './hiboss3d.ts';
 
 /** 변신(FORMS 의 mon) → 전용 몸 */
 export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi' };
-export const BODIES: Record<FormFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI };
-export const bodyGeo = (id: FormFlesh, lite = false) => flesh(id, lite), bodyBase = (id: FormFlesh) => rigOf(bodyGeo(id, true), id, BODIES[id].B);
-export const isBody = (mid?: string): mid is FormFlesh => !!mid && mid in BODIES;
+/** 몸 이름 → 뼈대·빛깔·동작. 뒤 아홉은 208 고레벨 사냥터의 몬스터(models3d BODY 가 이름을 이어 줌) */
+export const BODIES: Record<OwnFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI, mantid: MANTID, monolith: MONOLITH, prispider: PRISPIDER, prismedusa: PRISMEDUSA, centaur: CENTAUR, observer: OBSERVER, tyrant: ZARVETH, hydra: BAZELAS, emperor: ORDION };
+export const bodyGeo = (id: OwnFlesh, lite = false) => flesh(id, lite), bodyBase = (id: OwnFlesh) => rigOf(bodyGeo(id, true), id, BODIES[id].B);
+export const isBody = (mid?: string): mid is OwnFlesh => !!mid && mid in BODIES;
 export const formModel = (key: string, d: { sh?: string } | undefined, fallback: string): string => FORM_BODY[key] ?? mobModel(key, d, fallback);
 /** 동작의 처음 to 비율만 sec 초에 걸쳐 갔다 돌아오는 숨쉬기 */
 export function breathe(c: THREE.AnimationClip, to: number, sec: number, n = 28): THREE.AnimationClip {
@@ -34,14 +37,14 @@ export function breathe(c: THREE.AnimationClip, to: number, sec: number, n = 28)
   const o = new THREE.AnimationClip(c.name + '_calm', sec, tr); o.userData = { ...c.userData }; return o;
 }
 /** 옮긴 동작 다듬기: 웅크림을 펴고(up) 꼬리·날개·턱의 움직임을 더함 */
-export function finishClip(id: FormFlesh, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
+export function finishClip(id: OwnFlesh, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
   if (k === 'idle' && BODIES[id].calm) c = breathe(c, ...BODIES[id].calm!);
   const b = BODIES[id], ex = b.B.slice(16).map(x => x[0]), q = new THREE.Quaternion(), r = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
   if (k !== 'die') for (const [n, a] of Object.entries(b.up?.(k) ?? {})) { const t = c.tracks.find(t => t.name === n + '.quaternion'); if (!t) continue; r.setFromAxisAngle(X, a); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).multiply(r).toArray(t.values, i); }
   return b.move && ex.length ? addTracks(c, ex, b.move(k)) : c;
 }
 export type FormU = FmU;
-export function formDress(mid: FormFlesh, m: THREE.MeshStandardMaterial, o: THREE.Object3D, lite: boolean, time: { value: number }, was?: FmU): FmU {
+export function formDress(mid: OwnFlesh, m: THREE.MeshStandardMaterial, o: THREE.Object3D, lite: boolean, time: { value: number }, was?: FmU): FmU {
   const u = was ?? fmSkin(m), b = BODIES[mid]; u.uPt = time; u.uSf.value = b.look.self; u.uGl.value.setHex(b.look.glow); u.uPl.value.setHex(b.look.plate); u.uTr.value.setHex(b.look.trim);
   o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = bodyGeo(mid, lite); }); return u;
 }

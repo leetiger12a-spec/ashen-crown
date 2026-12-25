@@ -1,6 +1,6 @@
 // 04 반복 콘텐츠: 도전 전장(지도 180~199행) 하나를 잿불 첨탑(층 오르기)과 잿불 균열(일일)이 함께 쓴다
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
-import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
+import { BOSS, TOWER, TOWER_TOP, TOWER_TOP2, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
@@ -97,7 +97,9 @@ export const hardList = () => Object.keys(MD).filter(k => MD[k].boss && (P.bossK
 export const hardDone = (k: string) => { hardReset(); return !!P.hard.done[k]; };
 export const hardReady = () => hardList().filter(k => !hardDone(k)).length;
 /** 강화판 보스 능력치 */
-export const hardDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + HARD.lv, hp: Math.round(d.hp * HARD.hp), atk: Math.round(d.atk * HARD.atk), def: Math.round(d.def * HARD.def), xp: Math.round(d.xp * HARD.hp), n: '강화 ' + d.n }; };
+/** 208 고레벨 보스는 사냥터에서도 체력 배율(BOSS.hpMul)로 오래 버티므로, 도전판도 같은 배율 */
+const hm = (k: string) => MD[k].hi !== undefined ? BOSS.hpMul[k] || 1 : 1;
+export const hardDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + HARD.lv, hp: Math.round(d.hp * hm(k) * HARD.hp), atk: Math.round(d.atk * HARD.atk), def: Math.round(d.def * HARD.def), xp: Math.round(d.xp * HARD.hp), n: '강화 ' + d.n }; };
 export const hardReward = (k: string) => bountyReward(MD[k].lv + HARD.lv, HARD.rewMin);
 const hardScroll = (k: string) => Object.keys(MD).filter(x => MD[x].boss).indexOf(k) % 2 ? 'bsa' : 'bsw';
 export function enterHard(k: string): boolean {
@@ -127,7 +129,7 @@ export const raidBoss = () => { const L = hardList(); return P.raid.pick && L.in
 export function raidPick(k: string): boolean { if (inArena() || !hardList().includes(k)) return false; P.raid.pick = k; save(); hooks.dirty(); return true; }
 export const raidDone = () => { raidReset(); return P.raid.done; };
 export const raidReady = () => raidBoss() && !raidDone() ? 1 : 0;
-export const raidDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + RAID.lv, hp: Math.round(d.hp * RAID.hp), atk: Math.round(d.atk * RAID.atk), def: Math.round(d.def * RAID.def), xp: Math.round(d.xp * RAID.hp), n: '레이드 ' + d.n }; };
+export const raidDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + RAID.lv, hp: Math.round(d.hp * hm(k) * RAID.hp), atk: Math.round(d.atk * RAID.atk), def: Math.round(d.def * RAID.def), xp: Math.round(d.xp * RAID.hp), n: '레이드 ' + d.n }; };
 export const raidReward = (k: string) => bountyReward(MD[k].lv + RAID.lv, RAID.rewMin);
 export function enterRaid(): boolean {
   const k = raidBoss(); if (inArena() || P.dead || !k) return false;
@@ -173,7 +175,7 @@ function duskFill() { let i = 0; while (alive() < DUSK.alive) { const k = AR.key
 /* ---------- 68 봉화 보스 ---------- */
 /** 봉화 보스: 잡아 본 보스 중 내 레벨에 가장 가까운 보스 */
 export const beaconBoss = () => [...hardList()].filter(k => MD[k].lv >= BEACON.minLv).sort((a, b) => Math.abs(MD[a].lv - P.lv) - Math.abs(MD[b].lv - P.lv) || MD[b].lv - MD[a].lv)[0] || '';
-export const beaconDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + BEACON.lv, hp: Math.round(d.hp * BEACON.hp), atk: Math.round(d.atk * BEACON.atk), def: Math.round(d.def * BEACON.def), xp: Math.round(d.xp * BEACON.hp), sz: Math.round(d.sz * BEACON.sz), n: '봉화 ' + d.n }; };
+export const beaconDef = (k: string): MonDef => { const d = MD[k]; return { ...d, lv: d.lv + BEACON.lv, hp: Math.round(d.hp * hm(k) * BEACON.hp), atk: Math.round(d.atk * BEACON.atk), def: Math.round(d.def * BEACON.def), xp: Math.round(d.xp * BEACON.hp), sz: Math.round(d.sz * BEACON.sz), n: '봉화 ' + d.n }; };
 export const beaconReward = (k: string) => bountyReward(MD[k].lv + BEACON.lv, BEACON.rewMin);
 /** 지금 열린 봉화의 보상을 이미 받았는지 */
 export const beaconDone = () => { const b = beaconAt(); return b.open && P.beacon.key === b.key; };

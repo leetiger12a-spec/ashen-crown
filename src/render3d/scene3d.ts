@@ -111,7 +111,7 @@ import { HALL } from './halls';
 import { VIEW } from './view3d';
 import type { Stage3D } from './stage3d';
 import type { ClsId } from '../data/content';
-import { Land3D } from './land3d';
+import { Land3D } from './land3d'; import { HiLand3D } from './hiland3d';
 import { LAND, isBlock, rockHue } from './lands';
 import { grassHue } from './zonelook';
 import { SNOW, hueOf, snowOf, snowy, wallOf } from './zonelook';
@@ -129,7 +129,7 @@ const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
 /** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
-const FLESH_URL = import.meta.glob(['../assets/flesh/*.bin', '../assets/forms/*.bin'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FLESH_URL = import.meta.glob(['../assets/flesh/*.bin', '../assets/forms/*.bin', '../assets/hi/*.bin'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 fleshFrom(FLESH_URL, (url, lite) => canWork() ? ask({ k: 'flesh', lite, url }) : undefined);
 /** 새·나무 거인·정령 몸: 별도 스레드에서 지어 채움(geowork) */
 const SPIRIT = (l: boolean) => FLESH_URL[`../assets/flesh/spirit_${l ? 'l' : 'h'}.bin`];
@@ -139,7 +139,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 180, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 181, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -319,7 +319,7 @@ export class Scene3D {
     // 나무: HF 모델(oak·pine·doak) 자리. 모델 전에는 없음: 모두 코드 나무
     // 참나무·소나무: 코드로 빚은 나무 + 먼 곳은 사진판(tree3d.ts). 마른 참나무(어두운 땅)는 모델
     this.trees = new Trees3D(this.sc, treeOf, k => bakeCards(this.r, k), (x, z) => zoneAt(Math.floor(x), Math.floor(z)));
-    this.land = new Land3D(this.sc, treeOf.doak);   // 마른 나무도 코드로(land3d)
+    this.land = new Land3D(this.sc, treeOf.doak); this.hiland = new HiLand3D(this.sc, this.land.near); this.hiland.setLow(this.q >= 2);   // 마른 나무도 코드로(land3d)
     // 풀포기: 가는 잎 다발(그림자 없음, 바람에 흔들림: deco3d)
     inst(tuftGeo(), decoSkin(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 })), tufts, false, 0, this.sc, (x, z) => grassHue(zoneAt(Math.floor(x), Math.floor(z))));
     const zhue = (x: number, z: number, k: number) => hueOf(zoneAt(Math.floor(x), Math.floor(z)), k), WHITE1 = () => hueOf(0, 0);
@@ -681,7 +681,7 @@ export class Scene3D {
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
     this.vign.style.opacity = String(.55 + this.light.nightK * .12); this.glow.update(this.time, this.light.nightK); this.uTime.value = this.time;
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
-    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
+    VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hiland.update(this.time); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt || real * CSTOP.fx, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
@@ -709,7 +709,7 @@ export class Scene3D {
       this.outside.update(b, x, z, e.col, e.w, dk ? this.tmpC.setHex(0x050408) : this.tmpC.copy(f.color).multiplyScalar(.6), jump ? 1 : e.w[3] > 0 ? 0 : Math.min(1, dt * 1.5)); }
     this.updHud(real, t);
   }
-  private band = -1; private bandT = 0; private outside!: Outside; private tmpC = new THREE.Color();
+  private hiland!: HiLand3D; private band = -1; private bandT = 0; private outside!: Outside; private tmpC = new THREE.Color();
 
   /** 체력바·대상 이름·상인과 마을 사람 이름·피해 숫자·말풍선 */
   private petU?: Unit; private petKey = ''; private petM?: Mon; private petXY = { x: 0, y: 0 };
@@ -924,7 +924,7 @@ export class Scene3D {
   setQuality(q: number, save = true) {
     if (save) this.autoQ = false;
     if ((this.q > 0) !== (q > 0)) { this.q = q; for (const [m, u] of this.mu) if (u.mid) void fleshReady(u.mid, this.lite).then(() => { if (this.mu.get(m) === u) this.dressLod(u, m, false); }); }   // 화질이 바뀌면 몸의 촘촘함도
-    this.q = q; this.loot?.setLow(q >= 2); this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.tomb?.setFar(q >= 2 ? 15 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); this.light?.setLow(q >= 3); this.terr?.low(q >= 3); this.outside?.low(q >= 3); this.water?.low(q >= 3); setLight(q >= 3); if (q >= 3) this.slim.on = true; else if (this.slim.on) this.slim.off(this.sc); const Qs = qualityOf(q, devicePixelRatio || 1);
+    this.q = q; this.loot?.setLow(q >= 2); this.hiland?.setLow(q >= 2); this.deco?.near.setFar(q >= 2 ? 14 : DECO_R); this.hall?.near.setFar(q >= 2 ? 14 : DECO_R); this.depth?.setFar(q >= 2 ? 14 : DECO_R); this.castle?.setFar(q >= 2 ? 15 : 24); this.tomb?.setFar(q >= 2 ? 15 : DECO_R); this.land?.near.setFar(q >= 2 ? 20 : 34); this.wallNear.setFar(q >= 2 ? 14 : WALL_R); this.trees?.setLow(q >= 2); this.light?.setLow(q >= 3); this.terr?.low(q >= 3); this.outside?.low(q >= 3); this.water?.low(q >= 3); setLight(q >= 3); if (q >= 3) this.slim.on = true; else if (this.slim.on) this.slim.off(this.sc); const Qs = qualityOf(q, devicePixelRatio || 1);
     this.r.setPixelRatio(Qs.ratio); if (this.sun.castShadow !== Qs.shadow) this.warm?.reset(); this.sun.castShadow = Qs.shadow; this.app.ticker.cap = Qs.fpsCap;
     if (save) { try { localStorage.setItem(Q3D_KEY, String(q)); } catch { /* 사생활 모드 */ } this.resize(); }
   }
@@ -1081,6 +1081,7 @@ export class Scene3D {
     if (u.rk === m.key && u.ac.roar) return;
     const c = this.roarC.get(rid);
     if (c === undefined && (u.mid === 'wyrm' || u.mid === 'wyrmf')) { this.roarC.set(rid, wyrmRoar(u.mid === 'wyrmf')); return; }
+    if (c === undefined && isBody(u.mid) && BODIES[u.mid].roar) { this.roarC.set(rid, BODIES[u.mid].roar!()); return; }
     if (c === undefined) { this.roarC.set(rid, 'loading'); loadMx('lab/3d/motion/clips/', [n]).then(r => this.roarC.set(rid, retarget(r[n], this.KN.base, B)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(rid, null); }); return; }
     if (c === 'loading' || c === null) return;
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);

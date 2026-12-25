@@ -68,7 +68,7 @@ export class Land3D {
   near = new Near3D(34);
   constructor(sc: THREE.Scene, dead: THREE.Matrix4[]) {
     const G = landGeos(), skin = seeThru(hallSkin(), .55, true), rockSkin = seeThru(hallSkin(true), .55, true), by = new Map<string, [number, number, number][]>(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), c = new THREE.Color();
-    for (const i of blocks) { const x = i % W, y = Math.floor(i / W), z = zoneAt(x, y), k = monAt(x, y) + '|' + bandOf(y), l = by.get(k) ?? []; by.set(k, l); l.push([x, y, z]); }
+    for (const i of blocks) { const x = i % W, y = Math.floor(i / W), z = zoneAt(x, y); if (z >= 60) continue; /* hiland3d */ const k = monAt(x, y) + '|' + bandOf(y), l = by.get(k) ?? []; by.set(k, l); l.push([x, y, z]); }
     for (const [key, L] of by) { const [kind, band] = key.split('|'), stone = kind.startsWith('heap') || kind === 'spire', im = new THREE.InstancedMesh(G[kind], stone ? rockSkin : skin, L.length); L.forEach(([x, y, z], i) => { const s = .88 + .3 * hash(x, y, 171); im.setMatrixAt(i, m4.compose(V(x + .5, 0, y + .5), q.setFromAxisAngle(up, (hash(x, y, 172) - .3) * (kind === 'streamer' ? .9 : 1.6)), V(s, s * (.9 + .25 * hash(x, y, 173)), s))); im.setColorAt(i, stone ? c.setHex(LAND[z].rock).multiplyScalar(2.1) : c.setHex(LAND[z].c)); });
       im.castShadow = im.receiveShadow = true; im.userData.band = +band; im.name = 'land'; this.near.add(kind, im, L.length); im.count = 0; sc.add(im); }
     const oaks = [deadOak(1), deadOak(4)], ob = new Map<string, THREE.Matrix4[]>(); dead.forEach((m, i) => { const k = (i % 2) + '|' + bandOf(m.elements[14]), l = ob.get(k) ?? []; ob.set(k, l); l.push(m); });

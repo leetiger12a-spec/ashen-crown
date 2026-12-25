@@ -530,5 +530,117 @@
   "ocoin": [
     "use",
     "#c8d0dc"
+  ],
+  "crmb": [
+    "wep",
+    "#ff4058"
+  ],
+  "crma": [
+    "arm",
+    "#ff4058"
+  ],
+  "crmr": [
+    "ring",
+    "#ff4058"
+  ],
+  "crmn": [
+    "neck",
+    "#ff4058"
+  ],
+  "glab": [
+    "wep",
+    "#8fdcff"
+  ],
+  "glaa": [
+    "arm",
+    "#8fdcff"
+  ],
+  "glar": [
+    "ring",
+    "#8fdcff"
+  ],
+  "glan": [
+    "neck",
+    "#8fdcff"
+  ],
+  "phtb": [
+    "wep",
+    "#8affc8"
+  ],
+  "phta": [
+    "arm",
+    "#8affc8"
+  ],
+  "phtr": [
+    "ring",
+    "#8affc8"
+  ],
+  "phtn": [
+    "neck",
+    "#8affc8"
+  ],
+  "drdb": [
+    "wep",
+    "#b05cff"
+  ],
+  "drda": [
+    "arm",
+    "#b05cff"
+  ],
+  "drdr": [
+    "ring",
+    "#b05cff"
+  ],
+  "drdn": [
+    "neck",
+    "#b05cff"
+  ],
+  "drcb": [
+    "wep",
+    "#ffb030"
+  ],
+  "drca": [
+    "arm",
+    "#ffb030"
+  ],
+  "drcr": [
+    "ring",
+    "#ffb030"
+  ],
+  "drcn": [
+    "neck",
+    "#ffb030"
+  ],
+  "phxb": [
+    "wep",
+    "#ff7a28"
+  ],
+  "phxa": [
+    "arm",
+    "#ff7a28"
+  ],
+  "phxr": [
+    "ring",
+    "#ff7a28"
+  ],
+  "phxn": [
+    "neck",
+    "#ff7a28"
+  ],
+  "csmb": [
+    "wep",
+    "#f0e4ff"
+  ],
+  "csma": [
+    "arm",
+    "#f0e4ff"
+  ],
+  "csmr": [
+    "ring",
+    "#f0e4ff"
+  ],
+  "csmn": [
+    "neck",
+    "#f0e4ff"
   ]
 }

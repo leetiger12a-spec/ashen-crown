@@ -9,6 +9,8 @@ import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
+import { HI, hiSet, isHi } from '../data/high';
+import { HI_SAY, hiSpecial } from './high';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
 import { DEPTHS, peril } from '../world/depths';
 import { petTick, petJoin, petOn } from './pet';
@@ -22,7 +24,7 @@ import { SIEGE_ZONE } from '../world/siege';
 import { TOMB_ZONE } from '../world/tomb';
 import { newTomb, fixTomb } from '../data/tomb';
 import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal } from './tomb';
-import { TC, W, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, type Portal } from '../world/map';
+import { TC, W, findPath, solidAt, zoneOf, spawnPos, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, HI_SPOT, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -169,10 +171,17 @@ export const soulLv = (k: 'r' | 'b' | 'g') => P.wep && P.soul.on === k ? P.soul.
 const proll = (a: number, d: number) => { const l = soulLv('r'); return roll(a, d, .1 + l * SOUL.r.cr, 1.6 + l * SOUL.r.dmg); };
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
+/** 208 고레벨 사냥터: 열두 자리 가운데 다른 몬스터와 가장 먼 곳(한자리에 일곱씩 몰려 둘러싸이던 문제) */
+function apart(m: Mon) {
+  const L = mons.filter(o => o !== m && o.d.z === m.d.z && !o.inst && !o.tmp && !o.d.boss); let best = spawnPos(m.d.z), bq = -1;
+  for (let i = 0; i < 12; i++) { const p = i ? spawnPos(m.d.z) : best, q = Math.min(9, ...L.map(o => Math.hypot(o.sx - p.x, o.sy - p.y))); if (q > bq) { bq = q; best = p; } } return best;
+}
 function place(m: Mon) {
-  const p = m.d.boss ? (m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : m.d.hi !== undefined ? apart(m) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
+/** 208 고레벨 몬스터를 내 레벨에 맞춤. 살아 있는 것은 남은 체력 비율을 지킴 */
+export function hiSync() { if (hiSet(P.lv)) for (const m of mons) if (m.d.hi !== undefined && !m.inst && !m.tmp && !m.dead) { const q = m.hp / m.mhp; m.mhp = m.d.hp * (BOSS.hpMul[m.key] || 1); m.hp = m.mhp * q; } }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
 /** 도전 전장 몬스터: 죽은 inst 를 다시 쓰고, 없으면 새로 만든다 */
 export function addInst(key: string, d: MonDef, x: number, y: number, elite = false) {
@@ -292,7 +301,7 @@ function kill(m: Mon) {
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
   if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 영혼석 조각
-  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '애쉬 킹 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '타이드 퀸 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '엠버 로드 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '프로스트 킹 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '크라운 로드 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '보이드 드래곤 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '스타 엠프레스 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '오리진 킹 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '선라이즈 로드 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '헤일로 가디언 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '링 메이커 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '게이트 키퍼 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '퍼스트 킹 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'hesrin' ? '선셋 랜턴 헤스린이 마지막 등불을 내려놓았다! 갈대밭 너머로 첫 별이 돋는다. (7부 1막 끝)' : m.key === 'arven' ? '헤븐 브레스 아르벤이 마지막 바람과 함께 하늘로 흩어졌다! 왕좌 위로 끝없이 맑은 하늘이 열린다.' : m.key === 'urva' ? '썬더 보이스 우르바가 마지막 천둥과 함께 잠잠해졌다! 고개 너머로 비 갠 하늘이 펼쳐진다. (6부 3막 끝)' : m.key === 'tesra' ? '사이클론 아이 테스라가 먹구름과 함께 걷혔다! 협곡 너머로 맑은 하늘이 열린다. (6부 2막 끝)' : m.key === 'eil' ? '윈드 윙 에일이 바람 속으로 흩어졌다! 탑 꼭대기 너머로 새 바람이 분다. (6부 1막 끝)' : m.key === 'orwin' ? '시드 킹 오르윈이 씨앗 속으로 잠들었다! 제단 위로 첫 잎이 하늘을 향해 펼쳐진다.' : m.key === 'veyra' ? '루트 마더 베이라가 땅속 깊이 잠들었다! 골짜기의 풀이 바람에 고개를 든다.' : m.key === 'riel' ? '오로라 세인트 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '퍼스트 플레임 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '사일런트 로드 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '엠버 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
+  if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(HI_SAY[m.key] ? HI_SAY[m.key] : m.key === 'lich' ? '애쉬 킹 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '타이드 퀸 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '엠버 로드 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '프로스트 킹 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '크라운 로드 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '보이드 드래곤 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '스타 엠프레스 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '오리진 킹 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '선라이즈 로드 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '헤일로 가디언 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '링 메이커 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '게이트 키퍼 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '퍼스트 킹 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'hesrin' ? '선셋 랜턴 헤스린이 마지막 등불을 내려놓았다! 갈대밭 너머로 첫 별이 돋는다. (7부 1막 끝)' : m.key === 'arven' ? '헤븐 브레스 아르벤이 마지막 바람과 함께 하늘로 흩어졌다! 왕좌 위로 끝없이 맑은 하늘이 열린다.' : m.key === 'urva' ? '썬더 보이스 우르바가 마지막 천둥과 함께 잠잠해졌다! 고개 너머로 비 갠 하늘이 펼쳐진다. (6부 3막 끝)' : m.key === 'tesra' ? '사이클론 아이 테스라가 먹구름과 함께 걷혔다! 협곡 너머로 맑은 하늘이 열린다. (6부 2막 끝)' : m.key === 'eil' ? '윈드 윙 에일이 바람 속으로 흩어졌다! 탑 꼭대기 너머로 새 바람이 분다. (6부 1막 끝)' : m.key === 'orwin' ? '시드 킹 오르윈이 씨앗 속으로 잠들었다! 제단 위로 첫 잎이 하늘을 향해 펼쳐진다.' : m.key === 'veyra' ? '루트 마더 베이라가 땅속 깊이 잠들었다! 골짜기의 풀이 바람에 고개를 든다.' : m.key === 'riel' ? '오로라 세인트 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '퍼스트 플레임 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '사일런트 로드 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '엠버 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩
   if (m.key === 'ashara' && !P.end3) { P.end3 = 1; P.gold += END3.gold; P.inv.bsw = (P.inv.bsw || 0) + END3.bsw; P.inv.bsa = (P.inv.bsa || 0) + END3.bsa; hooks.msg('3부 1막 「침묵의 바다」를 마쳤다!', '#ffb070'); }   // 36 3부 1차 엔딩 보상(한 번)
   if (m.key === 'solen' && !P.end4) { P.end4 = 1; P.gold += END4.gold; P.inv.bsw = (P.inv.bsw || 0) + END4.bsw; P.inv.bsa = (P.inv.bsa || 0) + END4.bsa; hooks.msg('3부 2막 「선라이즈 쓰론」을 마쳤다!', '#ffd060'); }   // 48 3부 2막 엔딩 보상(한 번)
@@ -589,8 +598,10 @@ let anchor: { x: number; y: number } | null = null;
 // (2026-12-18: Lv 1 자동 사냥이 죽고 살아나서 같은 늑대를 또 쫓다 죽기를 10번 되풀이하던 문제. 퀘스트 대상은 빼지 않음)
 const fearK = new Map<string, { lv: number; t: number }>();
 function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
-const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t; };
-const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
+const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
+/** 208 고레벨 몬스터는 내 레벨에 맞춰지므로 레벨 차를 보지 않음(도전판은 늘 +7~+10 이라 자동으로 안 치던 문제) */
+const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4;
+const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
@@ -700,7 +711,7 @@ function autoHunt(dt: number) {
   }
   const want = plan?.k === 'kill' ? plan.key : null;
   // 퀘스트 대상이 멀리 있으면 그쪽으로 이동
-  const wantF = (m: Mon) => m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock);
+  const wantF = (m: Mon) => m.key === want && !tooHigh(m) && !((skipMon.get(m.id) || 0) > clock);
   if (want && !monsIn(11, wantF).length) {
     if (!P.path.length) {
       const far = reachMon(monsIn(200, wantF));   // 길이 이어진 것 중 가장 가까운 것(닿을 수 없는 대상 옆에서 멈춰 있던 문제)
@@ -752,7 +763,7 @@ function hzPlan(): { k: 'zone'; z: number } | { k: 'kill'; key: string } | null 
 }
 /* 184 바로 이동: 뒤쪽 사냥터까지 3분 넘게 걷기만 하던 문제 */
 /** 가 본 사냥터인지(예전 저장본은 도감의 처치 기록으로 앎) */
-export const hzKnown = (z: number) => P.zs.includes(z) || Object.entries(MD).some(([k, d]) => d.z === z && P.dex[k] > 0);
+export const hzKnown = (z: number) => P.zs.includes(z) || z >= 60 && P.lv >= HI.open || Object.entries(MD).some(([k, d]) => d.z === z && P.dex[k] > 0);
 export const hzCost = (z: number) => { const h = huntZones().find(x => x.z === z); return h ? HZGO.base + HZGO.lv * h.lo : 0; };
 /** 내릴 자리: 사냥감이 가까이 있되 바로 붙지 않는 칸 */
 function hzSpot(z: number): { x: number; y: number } | null {
@@ -896,7 +907,7 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
 function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); hooks.msg(`${josa(m.d.n, '이')} 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
-  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; }
+  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; } if (isHi(m.key)) { hiSpecial(m); return; }
   const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'kairen' ? '#e8dcc0' : m.key === 'hesrin' ? '#ffb060' : m.key === 'arven' ? '#a8d8f0' : m.key === 'urva' ? '#e0d890' : m.key === 'tesra' ? '#b8c8e0' : m.key === 'eil' ? '#e0f4fc' : m.key === 'orwin' ? '#d8f0c8' : m.key === 'veyra' ? '#c8e8b0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
   const sm = SUMMON[m.key];
   if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
@@ -983,6 +994,7 @@ export function pickLoot(i: number) {
 }
 function shove(k: { x: number; y: number; d: number }) { const dx = P.x - k.x, dy = P.y - k.y, l = Math.hypot(dx, dy) || 1; for (let i = 0; i < 8; i++) { const x = P.x + dx / l * k.d / 8, y = P.y + dy / l * k.d / 8; if (blocked(Math.floor(x), Math.floor(y))) break; P.x = x; P.y = y; } P.path = []; }
 export function update(dt: number) {
+  hiSync();
   if (feel.stop > 0) { feel.stop -= dt; return; }
   clock += dt; HL.t += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }

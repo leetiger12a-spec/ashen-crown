@@ -46,8 +46,11 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
 export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'], bat: ['bat'], sprite: ['spirit'], vargos: ['vargos'] } as const;
 /** 변신 전용 몸(201, src/assets/forms, 굽기 tools/art/k3d/forms.ts): 변신할 때만 받음 */
 export const FORM_FLESH = { lupin: ['lupin'], drakon: ['drakon'], jotun: ['jotun'], astral: ['astral'], infern: ['infern'], ophan: ['ophan'], terra: ['terra'], cervus: ['cervus'], flora: ['flora'], falcon: ['falcon'], tidal: ['tidal'], raijin: ['raijin'], angel: ['angel'], kyubi: ['kyubi'] } as const;
-export type FormFlesh = keyof typeof FORM_FLESH;
-export type FleshId = typeof FLESH[keyof typeof FLESH][number] | FormFlesh;
+/** 208 고레벨 사냥터 몬스터·보스의 몸(src/assets/hi, 굽기 tools/art/k3d/hiforms.ts): 이름 = 몸 */
+export const HI_FLESH = { mantid: ['mantid'], monolith: ['monolith'], prispider: ['prispider'], prismedusa: ['prismedusa'], centaur: ['centaur'], observer: ['observer'], tyrant: ['tyrant'], hydra: ['hydra'], emperor: ['emperor'] } as const;
+export type HiFlesh = keyof typeof HI_FLESH;
+export type FormFlesh = keyof typeof FORM_FLESH; export type OwnFlesh = FormFlesh | HiFlesh;
+export type FleshId = typeof FLESH[keyof typeof FLESH][number] | OwnFlesh;
 let urls: Record<string, string> = {}; const C = new Map<string, { g: Geo; p: Promise<void> }>();
 /** 파일 주소표(scene3d 가 넣음; 시험에서는 비어 있어 껍데기만) */
 export const fleshFrom = (u: Record<string, string>, v?: typeof via) => { urls = u; via = v; };
@@ -65,4 +68,4 @@ export const flesh = (id: FleshId, lite = false) => get(id, lite).g;
 /** 파일 내용을 바로 넣음(시험·미리 보기용) */
 export const fleshPut = (id: FleshId, lite: boolean, b: Uint8Array) => { const g = get(id, lite).g; if (g.userData.full) return; g.deleteAttribute('aW'); grow(unpack(b, g), lite ? LAY[1] : LAY[0]); g.userData.full = true; };
 /** 이 몬스터가 쓸 몸을 모두 받으면 풀림(늑대는 늘 따라다니는 펫도 써서 첫 몸만 기다리고 나머지는 뒤에서 받음). 바탕(가벼운 몸)은 발 높이를 재는 데도 쓰여 꼭 받음 */
-export const fleshReady = (mid: string, lite: boolean): Promise<unknown> => { const L = ({ ...FLESH, ...FORM_FLESH } as Record<string, readonly FleshId[]>)[mid] ?? []; const now = mid === 'wolf' ? 1 : 9; L.slice(now).forEach(i => void get(i, lite)); return Promise.all([...L.slice(0, 1).map(i => get(i, true).p), ...L.slice(0, now).map(i => get(i, lite).p)]); };
+export const fleshReady = (mid: string, lite: boolean): Promise<unknown> => { const L = ({ ...FLESH, ...FORM_FLESH, ...HI_FLESH } as Record<string, readonly FleshId[]>)[mid] ?? []; const now = mid === 'wolf' ? 1 : 9; L.slice(now).forEach(i => void get(i, lite)); return Promise.all([...L.slice(0, 1).map(i => get(i, true).p), ...L.slice(0, now).map(i => get(i, lite).p)]); };

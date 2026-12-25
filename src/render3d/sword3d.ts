@@ -40,6 +40,14 @@ export const SWORDS: Record<string, SwordLook> = {
   urvb: { b: 'std', s: 0xffe078, p: 0xe8a010, glow: true, motif: GOLD, m: GOLD, c: 0xc0e040, grip: BROWN, x: 'bolt' },
   arvb: { b: 'std', teeth: true, s: 0xe2ecf4, p: 0xb0c6d8, motif: GOLD, m: 0xd8b058, c: 0x20c0a0, grip: DARK },
   hesb: { b: 'swell', s: 0xf4dcc4, p: 0xf06428, glow: true, motif: 0xe8a848, m: 0xc88438, c: 0xffc058, grip: 0x4a1e34, ball: true },
+  // 208 Lv 300~600: 단계가 오를수록 날이 넓고 화려함
+  crmb: { b: 'saw', s: 0xe8a0a8, p: 0xc81028, glow: true, motif: 0x8a1420, m: 0x6a1a22, c: 0xff3048, grip: 0x240a10 },
+  glab: { b: 'swell', teeth: true, s: 0xeefaff, p: 0x68c8ff, glow: true, motif: 0xd8f4ff, m: 0x9cc8e4, c: 0x90f0ff, grip: 0x24405c, r: .1, x: 'halo' },
+  phtb: { b: 'thin', s: 0xb8ffe0, p: 0x18c890, glow: true, vein: 0x40ffb0, m: 0x24443c, c: 0x60ffc0, grip: 0x101c1a, ball: true, motif: 0x60ffc0 },
+  drdb: { b: 'flare', teeth: true, s: 0x54486c, p: 0x7c20f0, glow: true, vein: 0xb060ff, m: 0x342a48, c: 0xc070ff, grip: 0x140e1e, x: 'bolt' },
+  drcb: { b: 'saw', s: 0xf8d890, p: 0xd87808, glow: true, vein: 0xffd040, m: 0xe0a030, c: 0xff4020, grip: 0x5a1a10 },
+  phxb: { b: 'flare', s: 0xfff0b0, p: 0xff5008, glow: true, motif: 0xffc040, m: 0xf0a828, c: 0xffe060, grip: 0x7a1c08, ball: true, x: 'fire' },
+  csmb: { b: 'swell', s: 0xfafaff, p: 0x5a48ff, glow: true, vein: 0xffe8a0, motif: 0xffe8a0, m: 0xf0dca0, c: 0xb0a0ff, grip: 0x181040, x: 'sun' },
 };
 export const swordOf = (id?: string): SwordLook => SWORDS[id ?? ''] ?? SWORDS.sword;
 
