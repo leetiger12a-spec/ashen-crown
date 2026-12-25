@@ -186,6 +186,14 @@ export const FORMS = [
   { id: 'thunder', n: '썬더 워로드', mon: 'thunk', lv: 225, mv: 1.31, as: 1.2, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
   { id: 'sky', n: '아크엔젤', mon: 'skyk', lv: 235, mv: 1.32, as: 1.21, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
   { id: 'dusk', n: '블레이즈 나인테일', mon: 'duskf', lv: 245, mv: 1.34, as: 1.23, atk: 1.21, def: 1.19, hp: 1.17 },   // 198 23장
+  // 208 Lv 300~600: 장비 단계와 같은 이름, 50 레벨마다
+  { id: 'count', n: '크림슨 카운트', mon: 'reedg', lv: 300, mv: 1.36, as: 1.25, atk: 1.22, def: 1.2, hp: 1.18 },
+  { id: 'valk', n: '글레이셜 발키리', mon: 'clrsh', lv: 350, mv: 1.38, as: 1.27, atk: 1.23, def: 1.21, hp: 1.19 },
+  { id: 'reap', n: '팬텀 리퍼', mon: 'lantp', lv: 400, mv: 1.4, as: 1.29, atk: 1.24, def: 1.22, hp: 1.2 },
+  { id: 'shog', n: '드레드 쇼군', mon: 'lantk', lv: 450, mv: 1.43, as: 1.32, atk: 1.26, def: 1.24, hp: 1.22 },
+  { id: 'sovr', n: '드라코닉 소버린', mon: 'meadg', lv: 500, mv: 1.45, as: 1.34, atk: 1.27, def: 1.25, hp: 1.23 },
+  { id: 'phnx', n: '피닉스 모나크', mon: 'skypr', lv: 550, mv: 1.48, as: 1.37, atk: 1.28, def: 1.26, hp: 1.24 },
+  { id: 'cosm', n: '코스믹 오버로드', mon: 'thunsh', lv: 600, mv: 1.5, as: 1.4, atk: 1.3, def: 1.28, hp: 1.26 },
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
