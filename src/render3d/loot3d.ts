@@ -34,7 +34,8 @@ const glowMat = (vs: string, fs: string, u: Record<string, THREE.IUniform>) => n
 /** 바닥: 물건 밑의 그늘 + 등급 빛 고리. aI = 빛 세기, 그늘, 씨앗, 등급 */
 const DISC_V = 'void main() { vT = aT; vI = aI; vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }';
 const DISC_F = `
-void main() { float r = length(vU); if (r >= 1.) discard; float an = atan(vU.y, vU.x), g = vI.w, soft = pow(1. - r, 1.7), rg = smoothstep(.1, .0, abs(r - .78)) * smoothstep(1.5, 2., g);
+void main() { float r = length(vU); if (r >= 1.) discard; if (vI.x <= 0.) { gl_FragColor = vec4(0., 0., 0., vI.y * (1. - smoothstep(.1, 1., r)) * .6); return; }   // 일반 등급·소모품은 그늘만
+  float an = atan(vU.y, vU.x), g = vI.w, soft = pow(1. - r, 1.7), rg = smoothstep(.1, .0, abs(r - .78)) * smoothstep(1.5, 2., g);
   float ray = pow(.5 + .5 * cos(an * 7. + uT * .7 + vI.z), 5.) * smoothstep(1., .35, r) * smoothstep(3.5, 4., g), a = vI.x * (soft * 1.05 + rg * .2 + ray * .14) * (.88 + .12 * sin(uT * 2.2 + vI.z));
   float sh = vI.y * (1. - smoothstep(.0, .5, r)) * .6; gl_FragColor = vec4(mix(vT, vec3(1.), soft * soft * .25), 1.);
   #include <colorspace_fragment>
@@ -116,7 +117,7 @@ export class Loot3D {
       im.setMatrixAt(b.n, this.m.compose(this.p, this.q, this.s.setScalar(k))); if (im.instanceColor) im.setColorAt(b.n, r.tint); b.n++;
       if (!r.hit && age >= FALL.t) { r.hit = true; if (g >= PILLAR_G) { fx.ring(l.x, l.y, r.c, .15, g > 3 ? 1.7 : 1.25, .55, .9); fx.emit(l.x, l.y, .15, { n: g > 3 ? 22 : 14, c: r.c, spd: 34, up: 60, life: .8, size: .14, spark: true }); } else fx.emit(l.x, l.y, .05, { n: 4, c: 0xb8a888, spd: 16, up: 10, life: .35, size: .14 }); }
       // 바닥 그늘과 등급 빛
-      const land = Math.min(1, Math.max(0, age / FALL.t)), wide = spin ? .3 : Math.max(.24, b.pose === 'lie' ? .5 : Math.max(b.size.x, b.size.z) * .95), R = Math.max(wide * 1.3, S.glow ? .44 + .05 * g : 0);
+      const land = Math.min(1, Math.max(0, age / FALL.t)), wide = spin ? .3 : Math.max(.24, b.pose === 'lie' ? .5 : Math.max(b.size.x, b.size.z) * .95), R = S.glow ? Math.max(wide * 1.3, .44 + .05 * g) : wide * .8;
       this.disc.put(this.m.compose(this.p.set(l.x, .035, l.y), this.q.identity(), this.s.set(R, 1, R)), r.glow, 1, S.glow * land, (.35 + .65 * land) * (b.pose === 'lie' && !fl ? .7 : 1) * (1 - .35 * fl), l.uid % 7, g);
       if (g >= PILLAR_G && age > FALL.t) this.pil.put(this.m, r.glow, S.a * dim, S.w, S.h, Math.min(1, (age - FALL.t) / .5), l.uid % 13);
       // 알갱이(예전과 같은 빛깔·빈도)

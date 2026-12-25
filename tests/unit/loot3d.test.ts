@@ -7,7 +7,7 @@ import { DROP, IT } from '../../src/data/defs.ts'; import { GRADE } from '../../
 test('떨어질 수 있는 모든 물건에 입체 모양이 있고, 면 수·크기·숫자가 정상', () => {
   const K = allKeys(); assert.ok(K.length > 120, `${K.length}`); let most = ['', 0] as [string, number];
   for (const k of K) {
-    const g = lootGeo(k), n = g.index!.count / 3, P = g.attributes.position.array as Float32Array; assert.ok(n > 60 && (n < 16000 || poseOf(k) === 'spin'), `${k} 면 ${n}`); if (n > most[1] && poseOf(k) !== 'spin') most = [k, n];
+    const g = lootGeo(k), n = g.index!.count / 3, P = g.attributes.position.array as Float32Array; assert.ok(n > 60 && (n < 9000 || poseOf(k) === 'spin'), `${k} 면 ${n}`); if (n > most[1] && poseOf(k) !== 'spin') most = [k, n];
     for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite), k + ' 숫자'); const m = g.attributes.position.count; for (let i = 0; i < g.index!.count; i++) assert.ok(g.index!.getX(i) < m, k + ' 색인');
     if (skinOf(k) === 'knight') for (const a of ['aC', 'aM', 'aQ']) assert.equal(g.attributes[a]?.count, m, `${k} ${a}`); else assert.equal(g.attributes.aK?.count, m, k + ' aK');
     if (poseOf(k) === 'spin') continue; g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), L = Math.max(s.x, s.y, s.z); assert.ok(L > .25 && L < 1.2, `${k} 크기 ${L}`); assert.ok(Math.min(s.x, s.y, s.z) > .015, `${k} 납작함 ${s.toArray()}`); assert.ok(P.length > 0);
