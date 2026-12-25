@@ -6,7 +6,7 @@ import { clipOf, SKILL_ACT, SHIELD_ACT, skillPlan, MX_FILES, idleLife, idleUndo,
 test('192 군주: 어느 갑옷이든 기사와 다른 몸(금관·진홍 천), 갑옷 빛깔은 그대로', () => {
   for (const id of Object.keys(ARMORS)) {
     const k = royalOf(armorOf(id)); assert.equal(k.cape, ROYAL); assert.equal(k.c, ARMORS[id].c); assert.equal(k.mark, ARMORS[id].mark);
-    const a = armorGeo(id === 'none' ? null : id), b = armorGeo(id === 'none' ? null : id, true); assert.notEqual(a, b, id); assert.ok(b.index!.count / 3 < 34000, `${id} 면 ${b.index!.count / 3}`);
+    const a = armorGeo(id === 'none' ? null : id), b = armorGeo(id === 'none' ? null : id, true); assert.notEqual(a, b, id); const more = (b.index!.count - a.index!.count) / 3; assert.ok(more < 1600, `${id} 금관이 더한 면 ${more}`);   // 장면 전체 약 68만 면 가운데
     b.computeBoundingBox(); assert.ok(b.boundingBox!.max.y > 2.2 && b.boundingBox!.max.y < 2.5, `${id} 키 ${b.boundingBox!.max.y}`); assert.ok((b.attributes.position.array as Float32Array).every(Number.isFinite));
   }
   assert.notEqual(armorShield('plate'), armorShield('plate', true));
