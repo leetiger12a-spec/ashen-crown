@@ -52,12 +52,12 @@ try {
               for (let i = 0; i < 300; i++) { P.hp = S.maxHp(); S.update(D); s.update(D); if (i > 30 && P.swing > 0 && P.tgt && P.swing < P.swT * .55) { info.at = i; break; } }
               const u = view(); still(); return { u, info };
             }
-            stage(); step(30); const tall = headY();
+            stage(); step(30); const tall = headY();   // 웅크리거나 구르면 그만큼 물러나 찍음(low)
             if (a.act === 'walk') { P.mv = true; step(Math.round(a.t! / D), () => { P.x += 3.5 * D * .7; P.y += 3.5 * D * .7; }); }
             if (a.act === 'atk') { P.swT = P.swing = .5; P.cd = 1; const n = Math.max(1, Math.round(a.t! * .5 / D * .75)); step(n, () => { P.swing = Math.max(.01, P.swing - D); }); info.cur = s.me.cur; info.time = s.me.ac.atk?.time; }
             if (a.k === 'skill') { step(2); const hit = S.mySkills().find((k: any) => k.id === a.id).mul > 0; if (hit) { P.swT = P.swing = .8; P.cd = 1; }   // 공격 스킬은 휘두르는 중에 나감: 닿는 순간을 찍음
               P.castId = a.id; P.skN++; step(1); if (!s.sk) info.none = true; else { info.lead = s.sk.lead; let n = 0; while (s.sk && s.sk.lead > 0 && n++ < 60) step(1, () => { P.swing = Math.max(.01, P.swing - D); }); if (!info.lead) step(9); info.n = n; } info.cur = s.me.cur; }
-            const low = tall / Math.max(.15, headY()); info.low = +low.toFixed(2); const u = s.shot(720, 750, !!a.bust, a.turn ?? 0, a.bust ? 1 : 1.35 * Math.max(1, low * (low > 1.6 ? 1.3 : 1)));   // 웅크리거나 구르면 그만큼 물러나 찍음 still(); step(30); return { u, info };
+            const low = tall / Math.max(.15, headY()); info.low = +low.toFixed(2); const u = s.shot(720, 750, !!a.bust, a.turn ?? 0, a.bust ? 1 : 1.35 * Math.max(1, low * (low > 1.6 ? 1.3 : 1))); still(); step(30); return { u, info };
           }, a);
           if (r.u) save(`${cls}_${name}`, r.u); log[`${cls}_${name}`] = { ok: !!r.u, ms: Date.now() - t1, ...(typeof r.info === 'object' ? r.info : { info: r.info }) };
         } catch (e) { log[`${cls}_${name}`] = { ok: false, ms: Date.now() - t1, err: String((e as Error).message || e).slice(0, 300) }; }
