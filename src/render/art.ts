@@ -177,7 +177,7 @@ export const lamp = () => bake(30, 90, 15, 84, g => {
 /* ---------------- 장식 ---------------- */
 export const deco = (kind: string, v: number) => {
   const r = rng(Math.floor(v * 1000) + kind.length * 31);
-  if (kind === 'grass' || kind === 'fern' || kind === 'weed') return bake(40, 34, 20, 30, g => {   // weed: 2장 물가 해초(렌더 실패 시)
+  if (kind === 'grass' || kind === 'fern' || kind === 'weed' || kind === 'reed') return bake(40, 34, 20, 30, g => {   // weed: 2장 물가 해초(렌더 실패 시)
     const n = kind === 'fern' ? 7 : 9;
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (i / (n - 1) - .5) * 1.8, l = (kind === 'fern' ? 16 : 11) + r() * 8, x2 = Math.cos(a) * l, y2 = Math.sin(a) * l;

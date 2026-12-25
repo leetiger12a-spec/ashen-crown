@@ -471,6 +471,22 @@
     "neck",
     "#a8d8f0"
   ],
+  "hesb": [
+    "wep",
+    "#f0b070"
+  ],
+  "hesa": [
+    "arm",
+    "#e0a878"
+  ],
+  "ring25": [
+    "ring",
+    "#f0b070"
+  ],
+  "neck25": [
+    "neck",
+    "#f0b070"
+  ],
   "sshard": [
     "use",
     "#b89aff"

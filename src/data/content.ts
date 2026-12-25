@@ -171,6 +171,9 @@ export const COLS: ColDef[] = [
   // ---- 122 22장에서 추가
   { n: '하늘 깃 고리', req: [['ring24', 0], ['neck24', 0]], b: { atk: 25, hp: 450 } },
   { n: '하늘의 맹세', req: [['arvb', 0], ['arvp', 0]], b: { atk: 46, def: 23, hp: 460 } },
+  // ---- 198 23장에서 추가
+  { n: '노을 등불 고리', req: [['ring25', 0], ['neck25', 0]], b: { atk: 26, hp: 470 } },
+  { n: '노을의 맹세', req: [['hesb', 0], ['hesa', 0]], b: { atk: 48, def: 24, hp: 480 } },
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -204,6 +207,7 @@ export const SETS: SetDef[] = [
   { id: 'tes', n: '첫 폭풍', pieces: ['tesb', 'tesa', 'ring22', 'neck22'], b2: { atk: 44, def: 21, hp: 420 }, b4: { atk: 88, def: 43, hp: 860 } },
   { id: 'urv', n: '첫 천둥', pieces: ['urvb', 'urvp', 'ring23', 'neck23'], b2: { atk: 46, def: 22, hp: 440 }, b4: { atk: 92, def: 45, hp: 900 } },
   { id: 'arv', n: '첫 하늘', pieces: ['arvb', 'arvp', 'ring24', 'neck24'], b2: { atk: 48, def: 23, hp: 460 }, b4: { atk: 96, def: 47, hp: 940 } },
+  { id: 'hes', n: '첫 노을', pieces: ['hesb', 'hesa', 'ring25', 'neck25'], b2: { atk: 50, def: 24, hp: 480 }, b4: { atk: 100, def: 49, hp: 980 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -392,6 +396,14 @@ export const QUESTS: QuestDef[] = [
   { n: '왕좌를 지키는 기사', k: 'kill', t: 'skyk', c: 15, d: '첫 하늘의 왕좌의 하늘 수호 기사 처치', r: { xp: 15290000, gear: { id: 'arvp', g: 1 } } },
   { n: '하늘을 여는 노래', k: 'kill', t: 'skypr', c: 15, d: '하늘을 여는 사제 처치', r: { xp: 16860000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 하늘', k: 'kill', t: 'arven', c: 1, d: '첫 하늘의 왕좌의 첫 하늘의 숨 아르벤 처치', r: { xp: 24400000, gear: { id: 'arvb', g: 2 } } },
+  // ---- 198 23장 노을 갈대 벌판 (7부 「밤」 1막)
+  { n: '처음 기우는 해', k: 'level', c: 240, d: '아르벤이 떠난 하늘에서 해가 처음으로 기운다. 왕좌 동쪽 갈대밭에 누군가 등불을 켜 두었다. 7부 「밤」 1막. 레벨 240 달성 (아르벤 왕좌 동쪽 포털 "노을 갈대 벌판으로")', r: { items: { red: 240, blue: 230 } } },
+  { n: '갈대 사이 붉은 꼬리', k: 'kill', t: 'duskf', c: 20, d: '노을 갈대 벌판의 놀빛 여우 처치', r: { xp: 12890000, gear: { id: 'ring25', g: 0 } } },
+  { n: '등불을 삼킨 나방', k: 'kill', t: 'lanmo', c: 15, d: '갈대 등나방 처치', r: { xp: 13940000, items: { sa: 3 } } },
+  { n: '걸어다니는 언덕', k: 'kill', t: 'reedg', c: 15, d: '갈대 언덕 거인 처치', r: { xp: 15200000, items: { sw: 3 } } },
+  { n: '꺼지지 않는 파수', k: 'kill', t: 'lantk', c: 15, d: '첫 노을의 회랑의 등불 수호 기사 처치', r: { xp: 16820000, gear: { id: 'hesa', g: 1 } } },
+  { n: '밤을 미루는 기도', k: 'kill', t: 'lantp', c: 15, d: '등불을 켜는 사제 처치', r: { xp: 18550000, items: { bsw: 2, bsa: 2 } } },
+  { n: '첫 노을', k: 'kill', t: 'hesrin', c: 1, d: '첫 노을의 회랑의 첫 노을의 등불 헤스린 처치', r: { xp: 26840000, gear: { id: 'hesb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)
@@ -487,6 +499,7 @@ export const ACH: AchDef[] = [
   { id: 'l220', n: '첫 폭풍을 만난 자 · Lv 220', k: 'lv', c: 220, r: { gold: 1500000, items: { bsw: 16, bsa: 16 } } },
   { id: 'l230', n: '첫 천둥을 들은 자 · Lv 230', k: 'lv', c: 230, r: { gold: 1650000, items: { bsw: 18, bsa: 18 } } },
   { id: 'l240', n: '첫 하늘에 닿은 자 · Lv 240', k: 'lv', c: 240, r: { gold: 1800000, items: { bsw: 20, bsa: 20 } } },
+  { id: 'l250', n: '첫 노을을 본 자 · Lv 250', k: 'lv', c: 250, r: { gold: 1950000, items: { bsw: 22, bsa: 22 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },

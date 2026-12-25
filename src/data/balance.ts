@@ -66,16 +66,16 @@ export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
   hpMul: { lich: 1.2, wyrm: 1 } as Record<string, number>,   // 188 잿빛 왕: 엘프·마법사가 Lv 34·+6 으로도 못 이겨 체력 1.6 → 1.2, 공격 1.6 → 1.05
-  atkMul: { lich: 1.05, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1, eil: 1, tesra: 1, urva: 1, arven: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  atkMul: { lich: 1.05, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1, eil: 1, tesra: 1, urva: 1, arven: 1, hesrin: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
-  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen', 'veyra', 'orwin', 'eil', 'tesra', 'urva', 'arven'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
+  slam: { r: 3, t: 2.2, mul: 2.4, every: 3, keys: ['velas', 'ashara', 'riel', 'solen', 'seraph', 'noera', 'iseren', 'kairen', 'veyra', 'orwin', 'eil', 'tesra', 'urva', 'arven', 'hesrin'] },   // 50 9장 이후 보스: 패턴 3번에 1번 보스 둘레 넓은 경고(반지름 3) → 2.2초 뒤 강타(공격력 ×2.4, 방어 절반)
   melee: [1.6, 1.1],    // 기본 공격 간격(평상시, 격노)
   minionMax: 3,
   minionHp: .5,         // 소환 구울: 일반 구울 대비 체력
   minionAtk: .7,        // 소환 구울: 공격력
-  minionAtkBy: { eil: .6, tesra: .55, urva: .5, arven: .45 } as Record<string, number>,   // 114: 19·20장 소환 기사는 일반 몬스터 공격이 커서 따로 낮춤(레이드판 군주 죽음)
+  minionAtkBy: { eil: .6, tesra: .55, urva: .5, arven: .45, hesrin: .4 } as Record<string, number>,   // 114: 19·20장 소환 기사는 일반 몬스터 공격이 커서 따로 낮춤(레이드판 군주 죽음)
   minionXp: .2,
 };
 
@@ -161,6 +161,7 @@ export const DOLLS = [
   { id: 'storm', n: '폭풍 깃 인형', lv: 215, col: '#c8d8f0', atk: .042, def: .016, hp: .021 },     // 108 (다음 10개-11 2번)
   { id: 'thunder', n: '천둥 깃 인형', lv: 225, col: '#e8e0a0', atk: .044, def: .017, hp: .022 },     // 116 (다음 10개-12 3번)
   { id: 'sky', n: '하늘 깃 인형', lv: 235, col: '#c8e4f4', atk: .046, def: .018, hp: .023 },     // 124 (다음 10개-13 2번)
+  { id: 'dusk', n: '노을 등불 인형', lv: 245, col: '#ffc888', atk: .048, def: .019, hp: .024 },     // 198 23장
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -181,6 +182,7 @@ export const FORMS = [
   { id: 'storm', n: '폭풍 수호 기사 모습', mon: 'gustk', lv: 215, mv: 1.07, as: 1.16, atk: 1.2, def: 1.16, hp: 1.14 },   // 108 (다음 10개-11 2번)
   { id: 'thunder', n: '천둥 수호 기사 모습', mon: 'thunk', lv: 225, mv: 1.08, as: 1.17, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
   { id: 'sky', n: '하늘 수호 기사 모습', mon: 'skyk', lv: 235, mv: 1.09, as: 1.18, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
+  { id: 'dusk', n: '놀빛 여우 모습', mon: 'duskf', lv: 245, mv: 1.12, as: 1.19, atk: 1.2, def: 1.18, hp: 1.16 },   // 198 23장: 늑대 뒤로 230레벨 만에 나온 네발 짐승. 걸음이 빠른 대신 방어·체력은 앞 변신과 같음
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);

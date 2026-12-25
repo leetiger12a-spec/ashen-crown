@@ -16,7 +16,7 @@ test('새 칼: 길이만큼 길고 대검은 더 넓음', () => {
   const box = (L: number, w: number) => { const g = swordArt(L, w); g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
   assert.ok(Math.abs(box(1, 1).y - 1.25) < .1, String(box(1, 1).y)); assert.ok(box(1.4, 1.35).x > box(1, 1).x);
 });
-test('무기마다 다른 검(v83): 검 25자루가 모두 가방 그림대로 제 모양·색을 갖고, 길이와 쥐는 자리는 같음', () => {
+test('무기마다 다른 검(v83): 검 26자루가 모두 가방 그림대로 제 모양·색을 갖고, 길이와 쥐는 자리는 같음', () => {
   const ids = Object.keys(IT).filter(k => IT[k].k === 'wep'); assert.deepEqual(Object.keys(SWORDS).sort(), [...ids].sort());
   assert.equal(new Set(ids.map(k => JSON.stringify(swordOf(k)))).size, ids.length); assert.equal(new Set(ids.map(k => SWORDS[k].b)).size, 7, '칼날 7가지 모두 씀');
   // 가방 그림의 특징: 불(잿불검·불꽃 두 자루)·날개·해·빛고리·덩굴·새싹·번개, 휜 외날은 공허검뿐
@@ -26,9 +26,9 @@ test('무기마다 다른 검(v83): 검 25자루가 모두 가방 그림대로 �
     for (const a of ['position', 'normal', 'aC']) assert.ok((g.attributes[a].array as Float32Array).every(Number.isFinite), `${k} ${a}`); }
   assert.equal(swordGeoOf(1, 1, 'sword'), swordGeoOf(1, 1, 'sword'), '다시 씀');
 });
-test('갑옷마다 다른 모습(v84): 갑옷 25벌과 맨몸이 저마다 다르고, 몸 크기·뼈 묶음은 같음', () => {
+test('갑옷마다 다른 모습(v84): 갑옷 26벌과 맨몸이 저마다 다르고, 몸 크기·뼈 묶음은 같음', () => {
   const ids = Object.keys(IT).filter(k => IT[k].k === 'arm'); assert.deepEqual(Object.keys(ARMORS).sort(), [...ids, 'none'].sort());
-  assert.equal(new Set(Object.values(ARMORS).map(k => JSON.stringify(k))).size, 26); assert.ok(new Set(ids.map(k => ARMORS[k].helm + (ARMORS[k].top ?? ''))).size >= 20, '투구 모양'); assert.equal(armorOf('없는 것'), ARMORS.plate);
+  assert.equal(new Set(Object.values(ARMORS).map(k => JSON.stringify(k))).size, 27); assert.ok(new Set(ids.map(k => ARMORS[k].helm + (ARMORS[k].top ?? ''))).size >= 20, '투구 모양'); assert.equal(armorOf('없는 것'), ARMORS.plate);
   for (const k of ['none', ...ids]) { const g = armorGeo(k), w = g.attributes.skinWeight; g.computeBoundingBox(); const b = g.boundingBox!; assert.ok(g.index!.count / 3 < 34000, `${k} 면 ${g.index!.count / 3}`); assert.ok(b.min.y > -.01 && b.min.y < .02 && b.max.y > 2.15 && b.max.y < 2.5, `${k} 키 ${b.max.y}`);
     for (const a of ['position', 'normal', 'aC', 'aM']) assert.ok((g.attributes[a].array as Float32Array).every(Number.isFinite), `${k} ${a}`); for (let i = 0; i < w.count; i += 3) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < .01, `${k} 정점 ${i} 묶음 합`); }
 });

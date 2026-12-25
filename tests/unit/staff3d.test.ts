@@ -42,7 +42,7 @@ test('지팡이 4종: 모양이 서로 다르고, 보스 무기는 제 색', asy
   assert.equal(new Set(sig).size, 4, sig.join(' '));
   assert.equal(staffGem('tide', '#6fd6e8'), '#6fd6e8'); assert.notEqual(staffGem('sword', '#cfdbe6'), '#cfdbe6'); assert.equal(staffKind(undefined), 'novice');
 });
-test('보스 지팡이·활 21종: 모두 모양이 있고 서로 다르며, 깨진 정점이 없고, 재질을 적을 수 있음', () => {
+test('보스 지팡이·활 22종: 모두 모양이 있고 서로 다르며, 깨진 정점이 없고, 재질을 적을 수 있음', () => {
   const BOSS = (JSON.parse(readFileSync('tools/art/wep/wep.json', 'utf8')) as [string, string][]).slice(4).map(x => x[0]);   // 가방 그림이 있는 보스 무기 전부
   assert.deepEqual(Object.keys(BOSS_STICK).sort(), [...BOSS].sort());
   const seen = { s: new Set<string>(), b: new Set<string>() };
@@ -54,6 +54,6 @@ test('보스 지팡이·활 21종: 모두 모양이 있고 서로 다르며, 깨
     }
     assert.ok(s.gemY > 1 && s.gemY < 1.3, `${id}: 수정 자리`); assert.ok(b.top.y > .5 && b.bot.y < -.5, `${id}: 활 길이`);
   }
-  assert.equal(seen.s.size, 21); assert.equal(seen.b.size, 21);
+  assert.equal(seen.s.size, 22); assert.equal(seen.b.size, 22);
   const c = gemTone(new THREE.Color('#c890ff')); assert.ok(c.b > c.g * 3, '보석 색이 진함');
 });

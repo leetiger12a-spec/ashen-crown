@@ -1,7 +1,7 @@
 // 후반 야외 지역마다 다른 풀·나무·햇빛·기념물(3D v122). 색은 곱하는 값(빨강, 초록, 파랑). 지도 데이터는 그대로.
 import { map, W, H, Tl, zoneAt } from '../world/map.ts';
 
-export type Mon = 'menhir' | 'drum' | 'swords' | 'stump' | 'streamer' | 'spire' | 'strike';
+export type Mon = 'menhir' | 'drum' | 'swords' | 'stump' | 'streamer' | 'spire' | 'strike' | 'lamp';
 export type RGB = [number, number, number];
 export interface Land {
   /** 풀밭 바탕색(선형) */ grass: RGB;
@@ -24,6 +24,7 @@ export const LAND: Record<number, Land> = {
   43: { grass: [.4, .5, .6], tree: [.6, .84, 1.25], pine: .95, sun: 0xc8d6f0, k: .9, mon: 'spire', c: 0xa0c0e0, rock: 0x7c8896 },
   45: { grass: [.46, .42, .38], tree: [1.3, .92, .7], pine: .4, dead: .55, sun: 0xa6aac4, k: .72, mon: 'strike', c: 0xffe070, rock: 0x746a66 },
   47: { grass: [.5, .68, .44], tree: [2.9, 1.3, 2.5], pine: .12, sun: 0xffffff, k: 1.05, mon: 'drum', c: 0xe0f0ff, rock: 0xb4b8bc },
+  58: { grass: [1.3, .68, .22], tree: [2.3, .74, .3], pine: .04, dead: .12, sun: 0xffc890, k: .94, mon: 'lamp', c: 0xffa848, rock: 0x9c7a5c },
   56: { grass: [.9, .56, .34], tree: [1.3, .9, .5], pine: .3, dead: .35, sun: 0xffe8cc, mon: 'swords', c: 0x34507c, rock: 0xa89c84 },   // 로웬 성 들판: 짓밟힌 마른 풀
 };
 /** 벽 테두리와 떨어진 작은 막힌 덩어리(칸 번호) */
