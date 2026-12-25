@@ -42,7 +42,7 @@ if 'sun' in want:   # 왕관 쓴 일식: 검은 해 둘레의 코로나가 위�
         px, py = np.sin(th) * (1 + ln * .9) * r0, -np.cos(th) * (1 + ln * .9) * r0; dd = np.hypot(x - px, y - py); crown += np.exp(-(dd / .016) ** 2) * .9 + np.exp(-dd / .035) * .35   # 뾰족 끝의 구슬 빛
     I = I + crown * ss(1, 1.03, r); I *= ss(.985, 1.0, r); I += np.exp(-((r - 1.008) / .012) ** 2) * 1.5; edge = 1 - ss(.86, 1., np.maximum(np.abs(x), np.abs((Y - n / 2) / (n / 2)))); I *= edge
     col = np.stack([np.full_like(I, 255), 120 + 125 * ss(.25, 1.25, I), 52 + 172 * ss(.6, 1.7, I)], -1); al = np.clip(I, 0, 1) ** .9
-    disc = 1 - ss(.985, 1.0, r); sh = np.exp(-((r - 1) / .16) ** 2) * disc; dc = np.array([7, 5, 11], 'float32') + np.array([60, 20, 14], 'float32') * sh[..., None] * .7; A = np.maximum(al, disc); C = dc * disc[..., None] + col * (1 - disc[..., None]); save(np.dstack([C, A * 255]), 'sun', (600, 600), 76, 88)
+    disc = 1 - ss(.985, 1.0, r); sh = np.exp(-((r - 1) / .16) ** 2) * disc; dc = np.array([7, 5, 11], 'float32') + np.array([60, 20, 14], 'float32') * sh[..., None] * .7; A = np.maximum(al, disc); C = dc * disc[..., None] + col * (1 - disc[..., None]); save(np.dstack([C, A * 255]), 'sun', (540, 540), 72, 80)
 
 if 'castle' in want:   # 성과 산: 큰 바위 벼랑 위의 뾰족탑 성. 탑마다 뒤에서 앞으로 겹쳐 그려(먼 탑은 안개빛, 앞 탑은 어둡게) 깊이가 보이고, 해 쪽 가장자리가 물듦. 아래는 안개로 사라짐
     S = 2; W0, H0 = 1600, 620; w, h = W0 * S, H0 * S; rg = np.random.default_rng(21); Y, X = np.mgrid[0:H0, 0:W0].astype('float32'); SX, SY = 800, 205
@@ -111,7 +111,7 @@ if 'logo' in want:   # 제목: 글자를 정으로 새긴 듯 가운데 등줄�
     ol = np.clip(H / 1.6, 0, 1); c = c * ol[..., None] + np.array([255, 214, 150], 'float32') * ((1 - ol) * .8)[..., None]
     mi = Image.fromarray((np.clip(M2, 0, 1) * 255).astype('uint8')); dk = np.asarray(mi.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(3))).astype('float32') / 255; sh = np.roll(np.asarray(mi.filter(ImageFilter.GaussianBlur(10))).astype('float32') / 255, 9, 0); glow = np.asarray(mi.filter(ImageFilter.GaussianBlur(26))).astype('float32') / 255
     ba = np.clip(dk * .95 + sh * .55, 0, 1); bc = np.array([14, 6, 8], 'float32') * np.ones((h, w, 1)); ga = np.clip(glow * .75, 0, 1) * (1 - ba); A = ba + ga; bc = (bc * ba[..., None] + np.array([255, 104, 36], 'float32') * ga[..., None]) / np.maximum(A, 1e-3)[..., None]
-    M2 = np.clip(M2, 0, 1); C = c * M2[..., None] + bc * (1 - M2[..., None]); A = np.maximum(A * .92, M2); save(np.dstack([C, A * 255]), 'logo', (round(w * 250 / h), 250), 78, 88)
+    M2 = np.clip(M2, 0, 1); C = c * M2[..., None] + bc * (1 - M2[..., None]); A = np.maximum(A * .92, M2); save(np.dstack([C, A * 255]), 'logo', (round(w * 230 / h), 230), 72, 80)
 
 if 'party' in want:   # 앞: 벼랑 끝에 서서 성을 바라보는 네 직업. 해를 등져 어둡고, 해 쪽 가장자리만 물듦. 얼굴이 안 보여 얼굴을 새로 만들어도 다시 찍을 일이 없음
     D = sys.argv[4]; W0, H0 = 1500, 560; o = np.zeros((H0, W0, 4), 'float32'); rg = np.random.default_rng(12); Y, X = np.mgrid[0:H0, 0:W0].astype('float32'); SUN = np.array([W0 / 2, -140.])
