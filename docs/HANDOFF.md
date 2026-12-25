@@ -1,6 +1,10 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v164)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v167)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 치명타 멈춤·연속 처치 (196, 3D v167, 2026-12-25)
+- 사용자 12-25 "1 2 진동은 빼고". 치명타 때 게임이 이미 서 있던 시간(`feel.stop`)에 그림도 세움(`src/render3d/critstop.ts`). 연속 처치는 보여 주기만(`src/game/streak.ts` 값, `streakfx3d.ts` 불길, `main.ts` `streakHud` 숫자). 설계 `docs/design/196-crit-streak.md`.
+- 진동은 넣지 않음(사용자). 끄는 곳은 「연출 줄이기」. 다듬을 때: `Screenshots` 를 `set=streak`, `mode=crit`(tier·hud·auto·ms)로.
 
 ## 강화 성공·증발 연출 (194, 3D v164, 2026-12-25)
 - 사용자 12-25 "강화 성공 연출 해". 그리기 `src/render3d/enchfx3d.ts`, 색·크기는 `enchtier.ts` 의 `burstOf`(무기 빛 단계표에서 읽음 → 빛 색을 바꾸면 성공 연출·숫자·메시지 이름까지 같이 바뀜). 설계 `docs/design/194-enchant-burst.md`.
