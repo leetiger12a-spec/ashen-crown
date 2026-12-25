@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { ringSlabs, THEME } from '../../src/render3d/stage3d.ts';
+import { ringSlabs, THEME } from '../../src/render3d/stagelook.ts';
 import { CLS } from '../../src/data/content.ts';
 
 test('205 무대 돌판: 윗면은 위를, 옆면은 바깥을 봄', () => {

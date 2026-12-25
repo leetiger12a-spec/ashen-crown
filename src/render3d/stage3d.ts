@@ -6,28 +6,10 @@ import { ashlar, pillarGeo } from './wall3d.ts';
 import { oakGeo, pineGeo } from './treegeo3d.ts';
 import { decoSkin } from './deco3d.ts';
 import { leafSkin } from './tree3d.ts';
+import { ringSlabs, THEME, type StageCls, type Theme } from './stagelook.ts';
 
-export type StageCls = 'knight' | 'archer' | 'mage' | 'lord';
-export interface Theme { /** 배경을 물들일 빛깔과 정도 */ tint: number; mix: number; /** 뒤에서 비추는 빛 */ rim: number; /** 바닥 문양·빛 */ glow: number; /** 알갱이: 0 잉걸·불티 위로, 1 잎·반딧불, 2 얼음 가루, 3 금가루 */ mote: 0 | 1 | 2 | 3; mc: [number, number]; /** 문양: [겹별 꼭짓점 수, 건너뛰는 수] */ star: [number, number]; /** 몸을 튼 정도 */ yaw: number; /** 카메라 높이·거리 배율 */ cam: [number, number] }
-export const THEME: Record<StageCls, Theme> = {
-  knight: { tint: 0x6f9cff, mix: .78, rim: 0x86b4ff, glow: 0x7fb2ff, mote: 3, mc: [0xbcd6ff, 0xffffff], star: [4, 1], yaw: -.42, cam: [.8, 1.02] },
-  archer: { tint: 0x6fd08a, mix: .8, rim: 0xb6ffb0, glow: 0x8cf0a0, mote: 1, mc: [0xa8e070, 0xf2ffb0], star: [6, 1], yaw: -1, cam: [1.05, 1] },
-  mage: { tint: 0xa07cff, mix: .8, rim: 0x90dcff, glow: 0x9fd8ff, mote: 2, mc: [0xbfe8ff, 0xd8c0ff], star: [7, 3], yaw: -.22, cam: [.95, 1.06] },
-  lord: { tint: 0xff7038, mix: .3, rim: 0xffa860, glow: 0xffb45a, mote: 0, mc: [0xff8a3a, 0xffd890], star: [5, 2], yaw: .34, cam: [.7, 1.04] },
-};
 const art = (n: 'sky' | 'sun' | 'castle' | 'fog') => ({ sky: new URL('../assets/title/sky.webp', import.meta.url), sun: new URL('../assets/title/sun.webp', import.meta.url), castle: new URL('../assets/title/castle.webp', import.meta.url), fog: new URL('../assets/title/fog.webp', import.meta.url) })[n].href;
 
-/** 둥글게 놓인 돌판 한 바퀴: 판마다 조금씩 다른 높이·밝기, 모서리를 깎음. r0 0 이면 가운데 둥근 판 */
-export function ringSlabs(r0: number, r1: number, n: number, y: number, h: number, seed: number, P: number[], C: number[]) {
-  const rnd = (i: number) => { const x = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); }, gap = .009, bv = .02;
-  for (let i = 0; i < n; i++) {
-    const a0 = (i + .5 * (seed % 2)) / n * Math.PI * 2, a1 = a0 + Math.PI * 2 / n, k = .72 + .5 * rnd(i), yy = y - .012 * rnd(i + 50), S = Math.max(3, Math.ceil(46 / n)), at = (r: number, a: number, q: number): [number, number, number] => [Math.sin(a) * r, q, Math.cos(a) * r];
-    const edge = (inr: number, out: number, q: number) => { const L: [number, number, number][] = [], g = n === 1 ? 0 : 1; for (let j = 0; j <= S; j++) { const t = j / S, w = g * out / r1; L.push(at(r1 - out, a0 + w + (a1 - a0 - 2 * w) * t, q)); } if (r0 > 0) for (let j = S; j >= 0; j--) { const t = j / S, w = g * inr / r0; L.push(at(r0 + inr, a0 + w + (a1 - a0 - 2 * w) * t, q)); } return L; };
-    const T = edge(gap + bv, gap + bv, yy), M = edge(gap, gap, yy - bv), B = edge(gap, gap, yy - h), put = (...v: [number, number, number][]) => { for (const p of v) { P.push(...p); C.push(k, k, k); } };
-    if (r0 > 0) for (let j = 0; j < S; j++) { const m = T.length - 1; put(T[j], T[j + 1], T[m - j], T[j + 1], T[m - j - 1], T[m - j]); } else for (let j = 0; j < S; j++) put([0, yy, 0], T[j], T[j + 1]);
-    const E = T.length; for (let j = 0; j < E - (n === 1 ? 1 : 0); j++) { const b = (j + 1) % E; put(M[j], M[b], T[j], M[b], T[b], T[j]); put(B[j], B[b], M[j], B[b], M[b], M[j]); }
-  }
-}
 function daisGeo() {
   const P: number[] = [], C: number[] = []; ringSlabs(0, .66, 1, 0, .1, 1, P, C); ringSlabs(.66, 1.2, 8, 0, .1, 2, P, C); ringSlabs(1.2, 1.78, 14, 0, .16, 3, P, C); ringSlabs(1.8, 2.3, 18, -.15, .16, 4, P, C); ringSlabs(2.32, 2.9, 20, -.3, .16, 5, P, C); ringSlabs(2.9, 3.8, 22, -.44, .2, 6, P, C); ringSlabs(3.8, 5.0, 26, -.46, .2, 7, P, C); ringSlabs(5.0, 6.6, 30, -.48, .2, 8, P, C);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;

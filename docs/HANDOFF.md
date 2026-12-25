@@ -5,7 +5,7 @@
 ## 첫 화면들 (205, 3D v178, 2026-12-25)
 - 사용자 12-25 "잿빛왕관 초기화면들 좀 멋있게 만들어봐". 불러오기(그림 켜 여섯이 깊이마다 움직임) · 캐릭터 선택(내 장비를 입은 3D 캐릭터 무대) · 직업 선택(직업마다 다른 무대) · 휴식 보상 창을 한 벌로. 설계 `docs/design/205-title-screens.md`.
 - 그림 `tools/art/title_layers.py`, 무대 `src/render3d/stage3d.ts`, 입히기·동작 `scene3d.ts` `showStage`·`stageTick`, 모양 `style.css` 맨 끝 205. 누르고 시작하는 단계는 일부러 없음.
-- 얼굴 모델이 바뀌면 캐릭터·직업 선택은 저절로 바뀜. 불러오기의 네 직업은 뒷모습이라 다시 찍지 않아도 됨. 새 직업을 더하면 `THEME`(stage3d)·`SHOW`(main)에 한 칸.
+- 얼굴 모델이 바뀌면 캐릭터·직업 선택은 저절로 바뀜. 불러오기의 네 직업은 뒷모습이라 다시 찍지 않아도 됨. 새 직업을 더하면 `THEME`(stagelook)·`SHOW`(main)에 한 칸.
 - 다듬을 때: `Screenshots` 를 `set=title`, `mode=load,slot,cls,off,small,lite,ms` 로.
 
 ## 몬스터·마을 사람 이름 외국식 (204, 3D v177, 2026-12-25)
