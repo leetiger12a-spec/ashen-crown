@@ -1,14 +1,14 @@
 // 변신 「하늘 수호 기사 모습」의 몸(201): 땅을 밟지 않는 여섯 날개의 수호천사. 가늘고 긴 몸, 백자 가면, 등 뒤의 빛 바퀴, 물결처럼 흐르는 겹치마, 제 키보다 긴 빛창.
 // 날개는 깃을 한 장씩 심음(첫째·둘째 날개깃과 덮깃 세 줄). 동작도 여기서 코드로 만듦: 떠 있기, 미끄러지듯 날기, 날개를 접었다 내지르는 찌르기.
 import * as THREE from 'three';
-import { Forge, rigOf, type Mt, type W } from './knight3d.ts';
+import { Forge, type Mt, type W } from './knight3d.ts';
 import { clip, type Pose } from './beast3d.ts';
 import type { MobAct } from './mob3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';
-import { flesh } from './flesh3d.ts';
 import { hash, pleats } from './cloth3d.ts';
 import { her } from './queen3d.ts';
-import { LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, type Bn, type P3 } from './formkit3d.ts';
+import { LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
+import { feather } from './formlimb3d.ts';
 
 const WN = ['a', 'b', 'c'] as const;
 /** 날개 뿌리·손목·끝(왼쪽): 위 한 쌍은 치솟고, 가운데는 옆으로 활짝, 아래는 자락처럼 늘어짐 */
@@ -23,11 +23,6 @@ const WHITE: Mt = [0xf4f2ec, .16, .3, 0], WHITE2: Mt = [0xc8d2de, .25, .34, 0], 
 const H: W = [['head', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
 const bodyW: W = p => { const a = sm(1.7, 1.86, p.y), h = 1 - sm(1.52, 1.68, p.y); return ([['chest', a], ['hips', h], ['spine', Math.max(0, 1 - a - h)]] as [string, number][]).filter(e => e[1] > .001); };
 
-/** 깃 한 장: 뿌리 c 에서 d 로 길이 l, 너비 w. n 바깥, bend 끝이 휘는 정도 */
-function feather(F: Forge, lite: boolean, c: P3, d: P3, n: P3, l: number, w: number, m: Mt, b: W, bend: number, long: boolean) {
-  const D = d.clone().normalize(), N = n.clone().addScaledVector(D, -n.dot(D)).normalize(), S = D.clone().cross(N), nv = long ? lite ? 4 : 8 : lite ? 2 : 4;
-  F.grid((u, v) => { const x = u * 2 - 1, q = w * Math.min(1, .35 + v * 3.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .62) / .38) ** 2.4)), sl = v + .035 * Math.abs(x) * (v > .5 ? -1 : 0); return c.clone().addScaledVector(D, sl * l).addScaledVector(S, x * q + bend * v * v * l * .35).addScaledVector(N, .16 * w * (1 - x * x) - bend * v * v * l * .22); }, lite ? 2 : 4, nv, false, m, b, { q: (u, v) => [u * 2 - 1, v], out: N, shade: (_u, v) => .72 + .28 * sm(0, .3, v), sway: long ? (_u, v) => v * v * .22 : undefined });
-}
 function wing(F: Forge, lite: boolean, w: 'a' | 'b' | 'c', s: 'L' | 'R') {
   const k = sg(s), [A, B, T] = WP[w].map(p => V(p.x * k, p.y, p.z)), rA = 'sw' + w + s, rB = 'sx' + w + s, big = w === 'a' ? 1.06 : w === 'b' ? 1.04 : .92;
   const ab = B.clone().sub(A), bt = T.clone().sub(B).normalize(), el = A.clone().lerp(B, .5).add(V(0, w === 'c' ? .06 : -.1, -.06)), arm = new THREE.CatmullRomCurve3([A, el, B]), hand = new THREE.CatmullRomCurve3([B, B.clone().addScaledVector(bt, .2 * big).add(V(k * (w === 'a' ? .05 : .02), 0, 0)), B.clone().addScaledVector(bt, .4 * big)]);
@@ -102,14 +97,13 @@ export function carveSeraph(lite: boolean) {
   for (const w of WN) for (const s of LR) wing(F, lite, w, s);
   void LIGHT; return F.done();
 }
-export const seraphGeo = (lite = false) => flesh('seraph', lite), seraphBase = () => rigOf(seraphGeo(true), 'seraph', SBN);
 
 const S = Math.sin, C2 = Math.cos;
 /** 날개 셋: up 들기, back 뒤로 젖히기, lag 손목 늦음 */
 const wings = (P: Pose, a: number, amp: number, up: number, back: number) => { WN.forEach((w, i) => { const g = [1, 1.15, .6][i], ph = a - i * .55; for (const s of LR) { const k = sg(s); P['sw' + w + s] = { e: [0, k * (back * [.7, 1, .6][i] + .05 * S(ph)), k * g * (amp * C2(ph) + up * [.55, 1, .7][i])] }; P['sx' + w + s] = { e: [0, k * back * .55, k * g * (amp * .75 * C2(ph - .9) + up * .4)] }; } }); };
 /** 오른팔은 창, 왼팔은 별. 각도는 [앞으로, 비틀기, 옆으로] */
 const armsOf = (P: Pose, r: number[], l: number[]) => { P.uarmR = { e: [r[0], r[1], r[2]] }; P.farmR = { e: [r[3], 0, r[4] ?? 0] }; P.handR = { e: [-r[0] - r[3] + (r[5] ?? 0), -r[1], -r[2] - (r[4] ?? 0) + (r[6] ?? 0)] }; P.uarmL = { e: [l[0], l[1], l[2]] }; P.farmL = { e: [l[3], 0, l[4] ?? 0] }; P.handL = { e: [l[5] ?? 0, 0, 0] }; };
-export function seraphClips(): Record<MobAct, THREE.AnimationClip> {
+function seraphClips(): Record<MobAct, THREE.AnimationClip> {
   const fly = (n: number, lean: number, amp: number, back: number) => (t: number): Pose => { const a = t * n * T2, b = t * T2, P: Pose = { hips: { p: [.012 * S(b), .05 * S(a + .5), 0], e: [lean + .02 * S(a), .03 * S(b), .015 * S(b + 1)] }, spine: { e: [-lean * .15 + .02 * S(a - .5), 0, 0] }, chest: { e: [-lean * .2 + .025 * S(a - .9), -.03 * S(b), 0] }, head: { e: [-lean * .6 + .03 * S(a - 1.4), .07 * S(b + .6), 0] }, shalo: { e: [-lean * .2, 0, b / 4] }, sr1: { e: [lean * .5 + .06 * S(a - .8), .04 * S(b), 0] }, sr2: { e: [lean * .6 + .1 * S(a - 1.6), .06 * S(b - .7), 0] } };
     P.thighL = { e: [.06 + lean * .2 + .02 * S(a - .6), 0, 0] }; P.shinL = { e: [.12 + lean * .3 + .03 * S(a - 1.1), 0, 0] }; P.thighR = { e: [-.22 + lean * .3 + .02 * S(a - .8), 0, 0] }; P.shinR = { e: [.5 + lean * .2 + .03 * S(a - 1.3), 0, 0] };
     wings(P, a, amp, .06, back); armsOf(P, [-.42 + lean * .4 + .03 * S(a - 1), 0, -.5, -.75, .1, .12 + lean * .5, -.1], [-.55 + .04 * S(a - .8), 0, .28, -1.05, -.1, -.9]); return P; };
@@ -121,4 +115,4 @@ export function seraphClips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('s_die', 1.5, SBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -.55 * k, -.1 * k], e: [.7 * k, .2 * k, 0] }, chest: { e: [.3 * k, 0, 0] }, head: { e: [.5 * k, .2 * k, 0] }, shinL: { e: [1.0 * k, 0, 0] }, shinR: { e: [.5 + .5 * k, 0, 0] } }; wings(P, 0, 0, -.6 * k, .3 * k); armsOf(P, [-.42 * (1 - k), 0, -.5 + .3 * k, -.75 * (1 - k), 0, 0, 0], [-.55 * (1 - k), 0, .28, -1.05 * (1 - k), 0, 0]); return P; }, { raise: .05, contact: .7 }, 36),
   };
 }
-export const SERAPH = { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff, self: .26 };
+export const SERAPH: Body = { B: SBN, look: { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff, self: .26 }, k: .92, own: seraphClips, foot: [.6, .6] };

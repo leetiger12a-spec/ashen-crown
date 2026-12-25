@@ -1,11 +1,10 @@
 // 변신 「불꽃 기사 모습」의 몸(201): 뿔 달린 거대한 화염 군주. 산 같은 어깨와 작은 허리, 갈라져 속이 타는 살, 찢어진 불꽃 날개, 염소처럼 꺾인 다리와 발굽, 제 키만 한 불칼.
 // 동작은 장검 묶음(1h)에 날개(뿌리·손목·끝)를 더함.
 import * as THREE from 'three';
-import { Forge, GRIP, rigOf, type Mt, type W } from './knight3d.ts';
+import { Forge, GRIP, type Mt, type W } from './knight3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';
-import { flesh } from './flesh3d.ts';
 import { hash, pleats } from './cloth3d.ts';
-import { DARK, LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, warp, type Bn, type P3 } from './formkit3d.ts';
+import { DARK, LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, warp, type Bn, type Body, type P3 } from './formkit3d.ts';
 
 export const NBONES: Bn = reg([
   ['hips', 'rig', 0, 1.3, -.06], ['spine', 'hips', 0, 1.5, -.04], ['chest', 'spine', 0, 1.84, .02], ['head', 'chest', 0, 2.16, .16],
@@ -101,12 +100,11 @@ export function carveInfern(lite: boolean) {
     const n = lite ? 5 : 8; for (let i = 0; i < n; i++) { const v = .08 + .8 * i / (n - 1), c = at(back(v) + .05, .16 + v * L, 0), up = x.clone().multiplyScalar(-1).addScaledVector(ax, .55).normalize(); for (const q of [0, 1]) F.grid((u, w) => { const X = u * 2 - 1; return c.clone().addScaledVector(up, w * (.24 - .06 * v)).addScaledVector(q ? z : ax, X * .1 * (1 - .4 * w)); }, 3, lite ? 4 : 6, false, FIRE, W0, { q: (u, w) => [u * 2 - 1, .15 + w * .85], sway: (_u, w) => w * w * .4 }); } }
   void DARK; return warp(F.done(), ['head', 'ijaw'], V(0, 2.14, .1), -.1, 1.2);
 }
-export const infernGeo = (lite = false) => flesh('infern', lite), infernBase = () => rigOf(infernGeo(true), 'infern', NBONES);
 /** 날개·턱: 서 있을 때 느리게 숨 쉬고, 달리면 뒤로 젖히고, 칼을 들 때 활짝 폈다 내려칠 때 몰아침 */
-export function infernMove(k: string) {
+function infernMove(k: string) {
   const S = Math.sin; return (t: number): Record<string, [number, number, number]> => { const a = t * T2, o: Record<string, [number, number, number]> = {};
     const b = k === 'atk' ? sm(0, .3, t) * (1 - sm(.36, .52, t)) : 0, f = k === 'atk' ? sm(.36, .52, t) * (1 - sm(.7, 1, t)) : 0, sw = k === 'run' ? .5 : k === 'walk' ? .22 : .0, up = .07 * S(a) + .32 * b - .5 * f - .1 * sw, back = sw + .35 * f - .25 * b, lag = .08 * S(a - .9);
     for (const s of LR) { const q = sg(s); o['iw' + s] = [0, q * back, q * up]; o['ix' + s] = [0, q * (back * .6 + .12), q * (lag + up * .4)]; o['iy' + s] = [0, q * (back * .4 + .06), q * (lag * 1.3 + up * .5)]; }
     o.ijaw = [.06 + .04 * S(a) + .4 * f + .2 * b, 0, 0]; return o; };
 }
-export const INFERN = { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18, self: .1 };
+export const INFERN: Body = { B: NBONES, look: { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18, self: .1 }, k: .96, move: infernMove, foot: [.8, .75] };

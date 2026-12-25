@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { chain, NOISE, BUMP, VOR } from './see3d.ts';
 import { BI, KBONES, sm, bell, type Forge, type Mt, type W } from './knight3d.ts';
 import { weld } from './cloth3d.ts';
+import type { MobAct } from './mob3d.ts';
 
 export type P3 = THREE.Vector3; export type Bn = typeof KBONES;
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, T2 = PI * 2, LR = ['L', 'R'] as const, sg = (s: string) => (s === 'L' ? 1 : -1);
@@ -65,4 +66,6 @@ export function addTracks(c: THREE.AnimationClip, bones: string[], f: (t: number
   for (const b of bones) { const v: number[] = []; for (const p of P) { const a = p[b] ?? [0, 0, 0]; q.setFromEuler(e.set(a[0], a[1], a[2])); v.push(q.x, q.y, q.z, q.w); } c.tracks.push(new THREE.QuaternionKeyframeTrack(b + '.quaternion', ts, v)); }
   return c;
 }
+/** 변신 몸 하나. k 크기, calm 서 있기를 옮긴 동작의 앞쪽 [비율]만 [초] 동안 오감, own 코드 동작, ground 코드 동작의 발을 땅에 붙임, lift 땅에서 띄움 */
+export interface Body { B: Bn; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; ground?: boolean; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number]; foot: [number, number] }
 export { sm, bell, KBONES };

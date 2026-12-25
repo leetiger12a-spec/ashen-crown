@@ -3,12 +3,19 @@ import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import type * as THREE from 'three';
+import { carveLupin } from '../../../src/render3d/lupin3d.ts';
 import { carveDrakon } from '../../../src/render3d/drakon3d.ts';
+import { carveJotun } from '../../../src/render3d/jotun3d.ts';
+import { carveAstral } from '../../../src/render3d/astral3d.ts';
 import { carveInfern } from '../../../src/render3d/infern3d.ts';
+import { carveOphan } from '../../../src/render3d/ophan3d.ts';
+import { carveTerra } from '../../../src/render3d/terra3d.ts';
+import { carveCervus } from '../../../src/render3d/cervus3d.ts';
+import { carveFlora } from '../../../src/render3d/flora3d.ts';
 import { carveSeraph } from '../../../src/render3d/seraph3d.ts';
 import { pack, type FormFlesh } from '../../../src/render3d/flesh3d.ts';
-export const FORM_CARVE: Record<FormFlesh, (lite: boolean) => THREE.BufferGeometry> = { drakon: carveDrakon, infern: carveInfern, seraph: carveSeraph };
-export const formStamp = () => { const h = createHash('sha1'); for (const f of ['sculpt3d', 'knight3d', 'cloth3d', 'queen3d', 'formkit3d', 'drakon3d', 'infern3d', 'seraph3d']) h.update(readFileSync(`src/render3d/${f}.ts`)); return h.digest('hex').slice(0, 12); };
+export const FORM_CARVE: Record<FormFlesh, (lite: boolean) => THREE.BufferGeometry> = { lupin: carveLupin, drakon: carveDrakon, jotun: carveJotun, astral: carveAstral, infern: carveInfern, ophan: carveOphan, terra: carveTerra, cervus: carveCervus, flora: carveFlora, seraph: carveSeraph };
+export const formStamp = () => { const h = createHash('sha1'); for (const f of ['sculpt3d', 'knight3d', 'cloth3d', 'queen3d', 'formkit3d', 'formlimb3d', 'lupin3d', 'drakon3d', 'jotun3d', 'astral3d', 'infern3d', 'ophan3d', 'terra3d', 'cervus3d', 'flora3d', 'seraph3d']) h.update(readFileSync(`src/render3d/${f}.ts`)); return h.digest('hex').slice(0, 12); };
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [dir = 'src/assets/forms', ...only] = process.argv.slice(2); mkdirSync(dir, { recursive: true });
   for (const [id, f] of Object.entries(FORM_CARVE)) if (!only.length || only.includes(id)) for (const l of [true, false]) { const g = f(l), b = pack(g); writeFileSync(`${dir}/${id}_${l ? 'l' : 'h'}.bin`, b); console.log(id, l ? '가벼움' : '촘촘', '면', g.index!.count / 3, Math.round(b.length / 1024) + 'KB'); }

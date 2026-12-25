@@ -1,11 +1,10 @@
 // 변신 「근위병 모습」의 몸(201): 용의 피가 흐르는 근위병. 긴 주둥이의 용 머리, 앞으로 숙인 목, 거꾸로 꺾인 다리, 땅에 끌리는 꼬리, 무기 대신 발톱.
 // 근위대였던 흔적은 한쪽 어깨 갑옷·목가리개·팔뚝 보호대와 붉은 앞천에만 남김. 동작은 괴물 묶음(mut)에 꼬리·턱을 더함.
 import * as THREE from 'three';
-import { Forge, rigOf, type Mt, type W } from './knight3d.ts';
+import { Forge, type Mt, type W } from './knight3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';
-import { flesh } from './flesh3d.ts';
 import { hash, pleats } from './cloth3d.ts';
-import { DARK, LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, warp, type Bn, type P3 } from './formkit3d.ts';
+import { DARK, LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm, warp, type Bn, type Body, type P3 } from './formkit3d.ts';
 
 export const DBONES: Bn = reg([
   ['hips', 'rig', 0, 1.08, -.1], ['spine', 'hips', 0, 1.24, -.05], ['chest', 'spine', 0, 1.5, .06], ['head', 'chest', 0, 1.86, .33],
@@ -103,15 +102,14 @@ export function carveDrakon(lite: boolean) {
     if (f > 0) { G(at, 44, 30, RED, legs, { q: (u, v) => [u * 2 - 1, v], sway: (_u, v) => v * v * .5, out: V(0, 0, f), shade: (u, v) => .62 + .38 * PL((u * 2 - 1) * PI, v) }); for (const u of [0, 1]) F.tube(Array.from({ length: 10 }, (_, i) => at(u, i / 9 * .98)), () => .0055, GOLD, legs, 26, 6); const cr = (x: number, y: number) => at(.5 + x / .3, (1.118 - y) / .62 / .86).add(V(0, 0, .007)); F.tube([cr(-.05, .84), cr(-.055, .91), cr(-.028, .875), cr(0, .93), cr(.028, .875), cr(.055, .91), cr(.05, .84), cr(0, .835)], () => .0055, GOLD, legs, 60, 6, true); } }
   return warp(F.done(), ['head', 'fjaw'], J.head, -.1, 1.14);   // 괴물 동작이 윗몸을 숙이므로 머리를 미리 들어 둠
 }
-export const drakonGeo = (lite = false) => flesh('drakon', lite), drakonBase = () => rigOf(drakonGeo(true), 'drakon', DBONES);
 /** 꼬리·턱: k 는 동작 이름. 몸이 흔들리는 반대로 꼬리가 늦게 따라감 */
-export function drakonMove(k: string) {
+function drakonMove(k: string) {
   const S = Math.sin, tail = (a: number, amp: number, up: number, lag = .8): Record<string, [number, number, number]> => Object.fromEntries([1, 2, 3, 4, 5].map(i => ['ft' + i, [up * (i < 3 ? .5 : 1), amp * (.5 + .22 * i) * S(a - i * lag), 0] as [number, number, number]]));
   return (t: number): Record<string, [number, number, number]> => { const a = t * T2;
     if (k === 'walk') return { ...tail(a, .16, .02), fjaw: [.05, 0, 0] }; if (k === 'run') return { ...tail(a, .2, .1), fjaw: [.16 + .06 * S(a * 2), 0, 0] };
     if (k === 'atk') { const b = sm(.1, .5, t) * (1 - sm(.6, .75, t)), f = sm(.62, .8, t) * (1 - sm(.86, 1, t)); return { ...Object.fromEntries([1, 2, 3, 4, 5].map(i => ['ft' + i, [.08 * b, (-.28 * b + .4 * f) * (.6 + .16 * i), 0] as [number, number, number]])), fjaw: [.12 + .5 * sm(.3, .6, t) * (1 - sm(.8, .95, t)), 0, 0] }; }
     return { ...tail(a, .13, .0), fjaw: [.06 + .04 * S(a), 0, 0] }; };
 }
-export const DRAKON = { plate: 0x4a4e58, trim: 0xc08c34, glow: 0xffb030, self: .1 };
 /** 괴물 동작의 너무 웅크린 윗몸을 조금 세움(뼈마다 앞뒤 기울기, 라디안) */
-export const DRAKON_UP = (k: string): Record<string, number> => k === 'idle' ? { spine: -.3, chest: -.28, head: -.18 } : { spine: -.13, chest: -.13, head: -.12 };
+const DRAKON_UP = (k: string): Record<string, number> => k === 'idle' ? { spine: -.3, chest: -.28, head: -.18 } : { spine: -.13, chest: -.13, head: -.12 };
+export const DRAKON: Body = { B: DBONES, look: { plate: 0x4a4e58, trim: 0xc08c34, glow: 0xffb030, self: .1 }, k: 1.08, move: drakonMove, up: DRAKON_UP, calm: [.11, 3.4], foot: [.62, 1.1] };
