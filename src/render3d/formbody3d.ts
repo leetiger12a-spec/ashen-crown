@@ -1,4 +1,4 @@
-// 변신 모습이 쓸 몸(200). 여기 적힌 변신은 전용 몸, 없는 변신은 예전처럼 사냥터 몬스터의 몸(models3d mobModel). 몬스터 쪽은 바뀌지 않음.
+// 변신 모습이 쓸 몸(201). 여기 적힌 변신은 전용 몸, 없는 변신은 예전처럼 사냥터 몬스터의 몸(models3d mobModel). 몬스터 쪽은 바뀌지 않음.
 import * as THREE from 'three';
 import { mobModel } from './models3d.ts';
 import type { MobAct } from './mob3d.ts';

@@ -44,7 +44,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
 }
 /** 몬스터 몸(뼈대 묶음 이름) → 그 몸을 쓰는 조각들 */
 export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'], bat: ['bat'], sprite: ['spirit'], vargos: ['vargos'] } as const;
-/** 변신 전용 몸(200, src/assets/forms, 굽기 tools/art/k3d/forms.ts): 변신할 때만 받음 */
+/** 변신 전용 몸(201, src/assets/forms, 굽기 tools/art/k3d/forms.ts): 변신할 때만 받음 */
 export const FORM_FLESH = { drakon: ['drakon'], infern: ['infern'], seraph: ['seraph'] } as const;
 export type FormFlesh = keyof typeof FORM_FLESH;
 export type FleshId = typeof FLESH[keyof typeof FLESH][number] | FormFlesh;

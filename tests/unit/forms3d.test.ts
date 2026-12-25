@@ -1,4 +1,4 @@
-// 변신 전용 몸(200): 구운 파일이 코드와 같은 판, 면 수·용량 한도, 몬스터 몸은 그대로, 서로 다른 윤곽, 동작에 빈 값 없음
+// 변신 전용 몸(201): 구운 파일이 코드와 같은 판, 면 수·용량 한도, 몬스터 몸은 그대로, 서로 다른 윤곽, 동작에 빈 값 없음
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import '../../src/render3d/wing3d.ts'; import '../../src/render3d/sprite3d.ts'; import '../../src/render3d/scorp3d.ts'; import '../../src/render3d/wyrm3d.ts'; import '../../src/render3d/vargos3d.ts';   // 뼈 이름이 겹치면 여기서 멈춤

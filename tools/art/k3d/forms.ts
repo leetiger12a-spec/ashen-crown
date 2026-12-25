@@ -1,4 +1,4 @@
-// 변신 전용 몸 굽기(200): node tools/art/k3d/forms.ts [출력 폴더] [이름…] → src/assets/forms/<이름>_{h,l}.bin. 몸 코드를 고치면 다시 돌림. 사냥터 몬스터 것(flesh.ts)과 따로 둠
+// 변신 전용 몸 굽기(201): node tools/art/k3d/forms.ts [출력 폴더] [이름…] → src/assets/forms/<이름>_{h,l}.bin. 몸 코드를 고치면 다시 돌림. 사냥터 몬스터 것(flesh.ts)과 따로 둠
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';

@@ -1,4 +1,4 @@
-// 변신 모습 촬영(200): 모습마다 보통 거리 · 가까이 앞·뒤 · 동작(걷기·공격) · 휴대폰, 그리고 그리는 양과 시간. 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
+// 변신 모습 촬영(201): 모습마다 보통 거리 · 가까이 앞·뒤 · 동작(걷기·공격) · 휴대폰, 그리고 그리는 양과 시간. 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
 // 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·act·sil(까만 윤곽)·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
