@@ -39,6 +39,14 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
   assert.deepEqual(errs, []);
   await page.context().close();
 });
+test('205 캐릭터·직업 무대: 보는 캐릭터가 제 차림으로 서고, 내 캐릭터는 그대로이며, 닫으면 들판으로 돌아옴', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'lord', wep: { id: 'kairb', e: 12, g: 4 }, arm: { id: 'kaira', e: 9, g: 4 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; const on = () => page.waitForFunction(() => { const s = (window as any).__game.scene; return s.stage?.ready && s.me.o.visible; }, null, { timeout: 120000 });
+  await page.evaluate(o => { localStorage.setItem('ashen-crown-iso-v1-s1', JSON.stringify(o)); (document.querySelector('.menu [data-v=slot]') as HTMLElement).click(); }, saveOf({ lv: 9, cls: 'knight', wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } })); await on();
+  const at = () => page.evaluate(() => { const g = (window as any).__game, s = g.scene, P = g.S.P; return { arm: s.me.armId, held: s.me.heldId, world: s.me.o.parent === s.sc, cls: P.cls, wep: P.wep.id, x: s.me.o.position.x - P.x, live: document.getElementById('panel')!.classList.contains('live') }; });
+  const a = await at(); assert.equal(a.arm, 'kaira@'); assert.equal(a.held, 'kairb'); assert.equal(a.world, false); await page.evaluate(() => (document.querySelector('[data-a=ssel][data-v="1"]') as HTMLElement).click()); await page.waitForFunction(() => (window as any).__game.scene.me.armId === 'plate', null, { timeout: 60000 }); await on();
+  const c = await at(); assert.deepEqual([c.arm, c.held, c.cls, c.wep], ['plate', 'sword', 'lord', 'kairb'], '보여 주는 것만 바뀌고 저장될 내 캐릭터는 그대로');
+  await page.evaluate(() => { (document.querySelector('[data-a=ssel][data-v="0"]') as HTMLElement).click(); (document.querySelector('#panel .go') as HTMLElement).click(); }); await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me.o.parent === s.sc && s.me.armId === 'kaira@' && s.me.wk; }, null, { timeout: 60000 }); const d = await at(); assert.ok(Math.abs(d.x) < .5, `들판의 제자리 ${d.x}`); assert.equal(d.held, 'kairb'); assert.deepEqual(errs, []); await page.context().close();
+});
 test('189 그래픽 장치가 끊기면 저장하고 가벼운 화질로 스스로 다시 엶', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 3, gold: 100 }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return;
   await page.evaluate(() => { (window as any).old = 1; const g = (window as any).__game; g.S.P.gold = 4321; g.scene.r.getContext().getExtension('WEBGL_lose_context').loseContext(); });
