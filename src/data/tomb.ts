@@ -7,8 +7,8 @@ export const TB = {
 } as const;
 /** 봉인 일곱: 이름·빛깔·켰을 때 열리는 방 */
 export const SEALS = [
-  { n: '재', c: 0xff8a4a, room: '잿불 납골당' }, { n: '피', c: 0xe04848, room: '순교자의 방' }, { n: '서리', c: 0x86c8ff, room: '찬 숨의 방' }, { n: '뿌리', c: 0x86d06a, room: '뿌리내린 무덤' },
-  { n: '속삭임', c: 0xb48aff, room: '속삭이는 서고' }, { n: '별', c: 0xfff0b0, room: '별을 묻은 방' }, { n: '왕관', c: 0xffc24a, room: '오르벤의 방' },
+  { n: '재', c: 0xff8a4a, room: '엠버 크립트' }, { n: '피', c: 0xe04848, room: '블러드 챔버' }, { n: '서리', c: 0x86c8ff, room: '프로스트 챔버' }, { n: '뿌리', c: 0x86d06a, room: '루트 그레이브' },
+  { n: '속삭임', c: 0xb48aff, room: '위스퍼 라이브러리' }, { n: '별', c: 0xfff0b0, room: '스타 챔버' }, { n: '왕관', c: 0xffc24a, room: '오르벤 챔버' },
 ] as const;
 /** 떠돌이 상인 네브의 물건: 옛 은화 값과 한 바퀴에 살 수 있는 수 */
 export const TSHOP = [

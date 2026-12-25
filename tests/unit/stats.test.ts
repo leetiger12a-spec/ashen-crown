@@ -62,7 +62,7 @@ test('컬렉션 인덱스는 추가만 한다 (0~13 이름·요구 장비 고정
 });
 
 // 2026-12-06 시점 컬렉션 0~13 (이름|요구 장비:등급). 바꾸면 기존 저장본의 등록 기록이 다른 컬렉션으로 옮겨진다
-const COLS_FIXED: string[] = ["견습 기사의 첫걸음|dagger:0,leather:0","손때 묻은 무장|dagger:1,leather:1","기사단의 표식|sword:0,chain:0","푸른 광채|sword:2","강철 성벽|chain:2,plate:1","은빛 맹세|great:1","영웅의 증표|sword:3,chain:3","잿불의 계승자|ember:0","전설의 시작|great:4","기사단의 인장|ring1:0,neck1:0","은빛의 맹세|ring2:1,neck2:1","잿불의 갑주|ashen:0","불씨를 품은 손|ring3:0,neck3:0","전설의 장신구|ring2:4"];
+const COLS_FIXED: string[] = ["비기너 나이트|dagger:0,leather:0","올드 솔저|dagger:1,leather:1","나이트 엠블럼|sword:0,chain:0","블루 샤인|sword:2","아이언 월|chain:2,plate:1","실버 글로리|great:1","히어로 엠블럼|sword:3,chain:3","엠버 레거시|ember:0","레전드 비긴즈|great:4","나이트 주얼|ring1:0,neck1:0","실버 주얼|ring2:1,neck2:1","엠버 가드|ashen:0","엠버 주얼|ring3:0,neck3:0","레전드 주얼|ring2:4"];
 
 test('37 직업 스킬 id 는 직업 안에서 겹치지 않는다(겹치면 useSkill 이 앞의 것을 씀 — 군주 banner 사고)', () => {
   const seen = new Set<string>();

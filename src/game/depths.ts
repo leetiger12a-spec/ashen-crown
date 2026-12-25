@@ -60,7 +60,7 @@ function fill(f: number) {
 /** 던전으로: 마지막 횃대에서 이어감 */
 export function enterDepth(): boolean {
   if (P.dead || AR.mode) return false; if (P.lv < DEPTH.lv) { hooks.msg(`지하던전은 Lv ${DEPTH.lv}부터 들어갈 수 있다.`, '#ff8a7a'); return false; }
-  depthSync(); fx.push({ k: 'warp', x: P.x, y: P.y }); Object.assign(P, depthHome()); P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg('가라앉은 왕들의 길로 내려간다.', '#c8a8ff'); hooks.dirty(); return true;
+  depthSync(); fx.push({ k: 'warp', x: P.x, y: P.y }); Object.assign(P, depthHome()); P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg('선큰 킹스 로드로 내려간다.', '#c8a8ff'); hooks.dirty(); return true;
 }
 /** 던전에서 쓰러졌을 때 일어날 곳(던전 밖이면 null) */
 export const depthRise = () => inDepth() && P.depth.at >= 0 ? depthHome() : null;

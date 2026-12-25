@@ -12,7 +12,7 @@ const near = (L: string[]) => [...L].sort((a, b) => Math.abs(MD[a].lv - P.lv) - 
 const base = (L: string[]) => { const d = MD[near(L)], r = P.lv / d.lv; return { hp: d.hp * r, atk: d.atk * r, def: Math.round(d.def * r) }; };
 const NIL = { xp: 0, gd: [0, 0] as [number, number], agg: true, lv: 0, rng: undefined, fly: false, gb: 0 };
 export function siegeDef(k: ManK | 'gate' | 'ward' | 'lord'): MonDef {
-  if (k === 'gate' || k === 'ward' || k === 'lord') { const b = base(BOSSES); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: 0, boss: k === 'lord', hp: Math.round(b.hp * SG[k]), atk: Math.round(b.atk * (k === 'lord' ? SG.lordAtk : 1)), sz: k === 'gate' ? 40 : k === 'ward' ? 44 : SG.lordSz, n: k === 'gate' ? '로웬 성문' : k === 'ward' ? '수호탑' : '아이언 로드 하르켄', col: k === 'ward' ? '#8fd0ff' : '#e0b060' }; }
+  if (k === 'gate' || k === 'ward' || k === 'lord') { const b = base(BOSSES); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: 0, boss: k === 'lord', hp: Math.round(b.hp * SG[k]), atk: Math.round(b.atk * (k === 'lord' ? SG.lordAtk : 1)), sz: k === 'gate' ? 40 : k === 'ward' ? 44 : SG.lordSz, n: k === 'gate' ? '로웬 게이트' : k === 'ward' ? '가디언 타워' : '아이언 로드 하르켄', col: k === 'ward' ? '#8fd0ff' : '#e0b060' }; }
   const m = SG.man[k], b = base(NOBOSS); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: m.spd, hp: Math.round(b.hp * m.hp), atk: Math.round(b.atk * m.atk), rng: m.rng || undefined, sz: m.sz, n: m.n, col: '#c8a878' };
 }
 const fire = (v: SFx, x: number, y: number, o: { tx?: number; ty?: number; r?: number } = {}) => fx.push({ k: 'siege', v, x, y, ...o });
@@ -39,10 +39,10 @@ function put(p: { x: number; y: number }, r: number, t: number, a: number, mk: s
 /** 쓰러짐(state.kill): 몸만 빌리므로 도감·현상금에 세지 않음 */
 export function siegeKill(m: Mon) {
   const k = m.look!.slice(3), c = C();
-  if (m === SS.gate) { SS.gate = null; SS.open.gate = true; doors(); SS.ph = 1; fire('gate', c.gate.x, c.gate.y); hooks.sfx('crumble', 0, 'dknight', m); hooks.msg('성문이 부서졌다! 안뜰의 수호탑 셋을 무너뜨려라', '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '성문 돌파', c: '#ffd27a', big: true }); hooks.dirty(); }
+  if (m === SS.gate) { SS.gate = null; SS.open.gate = true; doors(); SS.ph = 1; fire('gate', c.gate.x, c.gate.y); hooks.sfx('crumble', 0, 'dknight', m); hooks.msg('성문이 부서졌다! 안뜰의 가디언 타워 셋을 무너뜨려라', '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '성문 돌파', c: '#ffd27a', big: true }); hooks.dirty(); }
   else if (k === 'ward') {
     fire('tower', m.x, m.y); hooks.sfx('crumble', 0, 'dknight', m); const wi = SS.ward.indexOf(m); if (wi >= 0) SS.ward[wi] = null; const n = SS.ward.filter(w => w).length;
-    if (n) hooks.msg(`수호탑이 무너졌다. 남은 탑 ${n}`, '#9fd8ff');
+    if (n) hooks.msg(`가디언 타워가 무너졌다. 남은 탑 ${n}`, '#9fd8ff');
     else { SS.open.inner = true; SS.ph = 2; doors(); fire('door', c.inner.x, c.inner.y); hooks.sfx('gate'); hooks.msg('왕좌의 방이 열렸다! 아이언 로드 하르켄이 기다린다', '#ffb050'); const L = addInst('dknight', siegeDef('lord'), c.throne.x, c.throne.y + 2); L.look = 'sg:lord'; L.st = 'idle'; SS.lord = L; man('capt', c.throne.x - 3.4, c.throne.y + 5, true); man('capt', c.throne.x + 3.4, c.throne.y + 5, true); hooks.dirty(); }
   } else if (m === SS.lord) { SS.lord = null; SS.ph = 3; SS.act = ''; clear(); hooks.msg(`하르켄이 쓰러졌다! 왕좌 앞에 ${SG.claim}초 동안 서서 깃발을 꽂아라`, '#ffd27a'); for (const s of [-1.4, 0, 1.4]) man('halb', c.inner.x + s, c.inner.y + 2.4); man('xbow', c.inner.x, c.inner.y + 3.4); hooks.dirty(); }
 }
@@ -120,7 +120,7 @@ export function siegeTick(dt: number): '' | 'win' | 'lose' {
   return '';
 }
 /** 화면 위 안내 한 줄 */
-export const siegeLine = () => SS.def ? `방어전 ${Math.max(1, SS.wave)}/${SG.def.waves} · 깃대 ${Math.max(0, Math.round(SS.flag / SG.def.flag * 100))}%` : SS.ph === 0 ? `성문 ${Math.ceil(SS.gate ? SS.gate.hp / SS.gate.mhp * 100 : 0)}%` : SS.ph === 1 ? `수호탑 ${SS.ward.filter(w => !w).length}/3` : SS.ph === 2 ? '아이언 로드 하르켄' : `왕좌에 깃발 ${Math.floor(SS.claim)}/${SG.claim}초`;
+export const siegeLine = () => SS.def ? `방어전 ${Math.max(1, SS.wave)}/${SG.def.waves} · 깃대 ${Math.max(0, Math.round(SS.flag / SG.def.flag * 100))}%` : SS.ph === 0 ? `성문 ${Math.ceil(SS.gate ? SS.gate.hp / SS.gate.mhp * 100 : 0)}%` : SS.ph === 1 ? `가디언 타워 ${SS.ward.filter(w => !w).length}/3` : SS.ph === 2 ? '아이언 로드 하르켄' : `왕좌에 깃발 ${Math.floor(SS.claim)}/${SG.claim}초`;
 /** 성주전 자동: 문 밖이면 싸우기 전에 먼저 들어감 */
 export const siegeIn = () => SS.on && SS.ph === 2 && !!SS.lord && P.y > C().inner.y - 2;
 /** 방어전 자동: 깃대에 가장 가까운 적부터 */

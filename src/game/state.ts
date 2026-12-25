@@ -295,7 +295,7 @@ function kill(m: Mon) {
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(m.key === 'lich' ? '애쉬 킹 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '타이드 퀸 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '엠버 로드 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '프로스트 킹 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '크라운 로드 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '보이드 드래곤 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '스타 엠프레스 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '오리진 킹 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '선라이즈 로드 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '헤일로 가디언 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '링 메이커 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '게이트 키퍼 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '퍼스트 킹 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'hesrin' ? '선셋 랜턴 헤스린이 마지막 등불을 내려놓았다! 갈대밭 너머로 첫 별이 돋는다. (7부 1막 끝)' : m.key === 'arven' ? '헤븐 브레스 아르벤이 마지막 바람과 함께 하늘로 흩어졌다! 왕좌 위로 끝없이 맑은 하늘이 열린다.' : m.key === 'urva' ? '썬더 보이스 우르바가 마지막 천둥과 함께 잠잠해졌다! 고개 너머로 비 갠 하늘이 펼쳐진다. (6부 3막 끝)' : m.key === 'tesra' ? '사이클론 아이 테스라가 먹구름과 함께 걷혔다! 협곡 너머로 맑은 하늘이 열린다. (6부 2막 끝)' : m.key === 'eil' ? '윈드 윙 에일이 바람 속으로 흩어졌다! 탑 꼭대기 너머로 새 바람이 분다. (6부 1막 끝)' : m.key === 'orwin' ? '시드 킹 오르윈이 씨앗 속으로 잠들었다! 제단 위로 첫 잎이 하늘을 향해 펼쳐진다.' : m.key === 'veyra' ? '루트 마더 베이라가 땅속 깊이 잠들었다! 골짜기의 풀이 바람에 고개를 든다.' : m.key === 'riel' ? '오로라 세인트 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '퍼스트 플레임 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '사일런트 로드 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '엠버 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩
   if (m.key === 'ashara' && !P.end3) { P.end3 = 1; P.gold += END3.gold; P.inv.bsw = (P.inv.bsw || 0) + END3.bsw; P.inv.bsa = (P.inv.bsa || 0) + END3.bsa; hooks.msg('3부 1막 「침묵의 바다」를 마쳤다!', '#ffb070'); }   // 36 3부 1차 엔딩 보상(한 번)
-  if (m.key === 'solen' && !P.end4) { P.end4 = 1; P.gold += END4.gold; P.inv.bsw = (P.inv.bsw || 0) + END4.bsw; P.inv.bsa = (P.inv.bsa || 0) + END4.bsa; hooks.msg('3부 2막 「여명의 왕좌」를 마쳤다!', '#ffd060'); }   // 48 3부 2막 엔딩 보상(한 번)
+  if (m.key === 'solen' && !P.end4) { P.end4 = 1; P.gold += END4.gold; P.inv.bsw = (P.inv.bsw || 0) + END4.bsw; P.inv.bsa = (P.inv.bsa || 0) + END4.bsa; hooks.msg('3부 2막 「선라이즈 쓰론」을 마쳤다!', '#ffd060'); }   // 48 3부 2막 엔딩 보상(한 번)
   if (m.key === 'noera' && !P.end5) { P.end5 = 1; P.gold += END5.gold; P.inv.bsw = (P.inv.bsw || 0) + END5.bsw; P.inv.bsa = (P.inv.bsa || 0) + END5.bsa; hooks.msg('4부 1막 「빛고리」를 마쳤다!', '#e0f0ff'); }
   if (m.key === 'kairen' && !P.end6) { P.end6 = 1; P.gold += END6.gold; P.inv.bsw = (P.inv.bsw || 0) + END6.bsw; P.inv.bsa = (P.inv.bsa || 0) + END6.bsa; hooks.msg('4부 「먼 땅」을 마쳤다!', '#e8dcc0'); }   // 76 4부 2막 엔딩 보상(한 번)   // 60 4부 1막 엔딩 보상(한 번)
   if (m.key === 'orwin' && !P.end7) { P.end7 = 1; P.gold += END7.gold; P.inv.bsw = (P.inv.bsw || 0) + END7.bsw; P.inv.bsa = (P.inv.bsa || 0) + END7.bsa; hooks.msg('5부 「뿌리」를 마쳤다!', '#d8f0c8'); }   // 90 5부 엔딩 보상(한 번)
@@ -345,7 +345,7 @@ export function useItem(id: string) {
   else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
   else if (id === 'sshard') { hooks.msg('가방 창의 영혼석 탭에서 영혼석을 빚거나 키운다.', '#b890ff'); return; }
   else if (id === 'dkey' || id === 'ocoin' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
-  else if (id === 'tpt') { hooks.msg('도전 탭의 잿불 첨탑에서 층을 고른다.', '#a99fae'); return; }
+  else if (id === 'tpt') { hooks.msg('도전 탭의 엠버 타워에서 층을 고른다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
     const bl = id[0] === 'b' || id[0] === 'g', star = id[0] === 'g', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
@@ -789,7 +789,7 @@ function usePortal(po: Portal) {
   if (P.lv < po.lv) { hooks.msg(`${po.n}: Lv ${po.lv} 이상만 들어갈 수 있다.`, '#ff8a7a'); P.path = []; return; }
   hooks.sfx('portal'); fx.push({ k: 'warp', x: P.x, y: P.y });
   P.x = po.to.x; P.y = po.to.y; P.path = []; P.tgt = null; P.npc = false; if (po.y < 80 && !po.say) P.dun = true;
-  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.say ? po.say : po.y < 80 ? '차가운 바람과 함께 지하 성채로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
+  fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.msg(po.say ? po.say : po.y < 80 ? '차가운 바람과 함께 애쉬 던전으로 내려왔다.' : '지상으로 올라왔다.', '#c8a8ff');
 }
 function upPlayer(dt: number) {
   const sp = spd(); if ((P.bufs.ral || 0) > 0 && !P.dead) { P.hp = Math.min(maxHp(), P.hp + maxHp() * .04 * dt); for (const u of band) if (!u.down) u.hp = Math.min(u.mhp, u.hp + u.mhp * .04 * dt); }

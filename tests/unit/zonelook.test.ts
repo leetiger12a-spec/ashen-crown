@@ -10,5 +10,5 @@ test('지역 돌색: 밝기는 그대로, 1~2장은 예전 색, 지역끼리는 
 });
 test('벽: 하늘 아래 지역은 지하보다 밝고, 눈은 설원에만', () => {
   for (let z = 9; z < ZN.length; z++) if (!STYLE.dark[z]) assert.ok(lum(wallOf(z)) > 2.5 * lum(wallOf(5)), ZN[z]);
-  assert.deepEqual(ZN.map((_, z) => z).filter(z => snowOf(z) > 0), [ZN.indexOf('잿눈 설원')]); assert.ok(Object.keys(EARTH).every(z => +z < ZN.length && !STYLE.dark[+z]));
+  assert.deepEqual(ZN.map((_, z) => z).filter(z => snowOf(z) > 0), [ZN.indexOf('스노우 필드')]); assert.ok(Object.keys(EARTH).every(z => +z < ZN.length && !STYLE.dark[+z]));
 });

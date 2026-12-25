@@ -5,7 +5,7 @@ import { P, loots, fx, hooks, atk, spd, armMv, save, pickLoot, hitPet, type Mon 
 
 export const PT = { x: 0, y: 0, cd: 0, atkA: 0, anim: 0, mv: false, dir: 0, hit: 0, dead: false, die: 0, loot: -1, shown: false };
 /** 86 2단계(11~)면 잿불 늑대 */
-export const petName = (lv = P.pet.lv) => lv > PET.max ? '잿불 늑대' : '잿불 새끼늑대';
+export const petName = (lv = P.pet.lv) => lv > PET.max ? '엠버 울프' : '리틀 엠버 울프';
 export const petOn = () => P.pet.lv > 0 && P.pet.on && !P.dead;
 const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -13,14 +13,14 @@ const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 export function petJoin(quiet = false) {
   if (P.pet.lv > 0 || P.lv < PET.joinLv) return;
   P.pet.lv = 1; P.pet.on = true; place();
-  if (!quiet) { hooks.msg('잿불 새끼늑대가 동료로 합류했다! (스킬 창)', '#ffb070'); fx.push({ k: 'warp', x: PT.x, y: PT.y }); }
+  if (!quiet) { hooks.msg('리틀 엠버 울프가 동료로 합류했다! (스킬 창)', '#ffb070'); fx.push({ k: 'warp', x: PT.x, y: PT.y }); }
 }
 function place() { PT.x = P.x - .8; PT.y = P.y + .8; PT.loot = -1; PT.shown = true; }
 
 export function petUp(): boolean {
   const lv = P.pet.lv; if (lv < 1 || lv >= petTop(P.lv)) return false;
   const c = petCost(lv); if (P.gold < c) { hooks.msg(`골드가 부족하다 (${c.toLocaleString()} 필요)`, '#ff8a6a'); return false; }
-  P.gold -= c; P.pet.lv++; hooks.msg(P.pet.lv === PET.max + 1 ? `새끼늑대가 잿불 늑대로 자랐다! (2단계 ${P.pet.lv}) 피해 ${Math.round(petMul(P.pet.lv) * 100)}%` : `${petName()} ${P.pet.lv}단계! 피해 ${Math.round(petMul(P.pet.lv) * 100)}%`, '#ffb070');
+  P.gold -= c; P.pet.lv++; hooks.msg(P.pet.lv === PET.max + 1 ? `리틀 엠버 울프가 엠버 울프로 자랐다! (2단계 ${P.pet.lv}) 피해 ${Math.round(petMul(P.pet.lv) * 100)}%` : `${petName()} ${P.pet.lv}단계! 피해 ${Math.round(petMul(P.pet.lv) * 100)}%`, '#ffb070');
   fx.push({ k: 'lvl', x: PT.x, y: PT.y }); hooks.event('pet'); save(); hooks.dirty(); return true;
 }
 export function petToggle() { if (P.pet.lv < 1) return; P.pet.on = !P.pet.on; if (P.pet.on) place(); save(); hooks.dirty(); }
