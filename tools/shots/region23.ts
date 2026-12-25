@@ -45,7 +45,7 @@ if (['land', 'mobs', 'boss', 'form', 'gear', 'ms'].some(on)) {
           return cv.toDataURL('image/webp', .92);
         }));
         if (on('boss')) { await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game; s.zoom = 1; w.B = S.mons.find((m: any) => m.key === 'hesrin'); w.go(w.B.x - 1.5, w.B.y + 4); w.step(40); }); await page.waitForTimeout(8000);
-          save('boss', await page.evaluate(() => { const w = window as any, { scene: s } = w.__game, [cv, g] = w.sheet(1280 + 520, 720), m = w.B; w.still(); w.step(30); w.grab(g, 0, 0, 1280, 720); s.zoom = 1.9; w.step(30); const u = s.mu.get(m), a = Math.atan2(s.cam.position.x - u.o.position.x, s.cam.position.z - u.o.position.z); u.o.rotation.y = a + .3; u.o.updateMatrixWorld(true); w.grab(g, 1280, 0, 520, 720, u.o, 1.9); return cv.toDataURL('image/webp', .92); })); }
+          save('boss', await page.evaluate(() => { const w = window as any, { scene: s } = w.__game, [cv, g] = w.sheet(1280 + 520, 720), m = w.B; w.still(); w.step(30); w.grab(g, 0, 0, 1280, 720); s.zoom = 1.45; w.go(m.x + 1.2, m.y + 1.2); w.step(60); const u = s.mu.get(m), a = Math.atan2(s.cam.position.x - u.o.position.x, s.cam.position.z - u.o.position.z); u.o.rotation.y = a + .3; u.o.updateMatrixWorld(true); w.grab(g, 1280, 0, 520, 720, u.o, 1.7); return cv.toDataURL('image/webp', .92); })); }
       }
       if (on('form')) { await page.evaluate(() => { const w = window as any, { S, scene: s, DL } = w.__game, P = S.P; S.transform('dusk'); for (let i = 0; i < 2; i++) DL.dollUp('dusk'); P.doll.cur = 'dusk'; s.zoom = 2.2; w.go(44.5, 1960); w.only([]); w.step(30); }); await page.waitForTimeout(8000);
         save('form', await page.evaluate(() => {
@@ -53,14 +53,17 @@ if (['land', 'mobs', 'boss', 'form', 'gear', 'ms'].some(on)) {
           const u = s.formU ?? s.me; f(0, '변신(게임 자세)', u.o ?? s.me.o); if (u?.o) { face(u, .5); f(1, '변신 앞', u.o); face(u, 2.3); f(2, '변신 뒤', u.o); }
           S.untransform(); s.zoom = 2.6; w.step(150); f(3, '인형', s.doll ?? s.me.o, .35); void P; return cv.toDataURL('image/webp', .92);
         })); }
-      if (on('ms')) log.ms = await page.evaluate(() => {   // 여러 지역의 그리기 양(면·묶음)을 최고 화질(0)과 휴대폰용 가벼운 화질(3)로 견줌. 몬스터·소품을 숨겨 몫을 나눔(소프트웨어 GPU 라 시간 대신)
-        const w = window as any, { S, scene: s, M } = w.__game, out: Record<string, unknown> = {}; S.untransform(); s.zoom = 1;
-        const cnt = () => { s.r.info.autoReset = false; s.r.info.reset(); s.r.render(s.sc, s.cam); const q = [s.r.info.render.triangles, s.r.info.render.calls]; s.r.info.autoReset = true; return q; };
-        for (const Q of [0, 3]) { s.setQuality(Q, true); for (const [k, y0, y1] of [['4장 설원(늑대)', 262, 292], ['20장 협곡', 1222, 1252], ['22장 들판', 1342, 1374], ['23장 벌판', 1942, 1974], ['22장 왕좌', 1379, 1397], ['23장 회랑', 1979, 1997]] as const) {
-          const A = [0, 0], B = [0, 0], C = [0, 0], n = 8; let top = 0; for (let i = 0; i < n; i++) { let x = 10 + i * 8, y = y0 + ((i * 7) % (y1 - y0)); for (let q = 0; q < 80 && [2, 3, 5, 9, 11, 13].includes(M.map[y * M.W + x]); q++) x = 8 + (x * 7 + 3) % 64; w.go(x + .5, y + .5); w.step(3); const add = (T: number[], q: number[]) => { T[0] += q[0] / n; T[1] += q[1] / n; }, a = cnt(); add(A, a); top = Math.max(top, a[0]); const L = [...s.mu.values()].filter((u: any) => u.o.visible); for (const u of L) u.o.visible = false; add(B, cnt()); const N = s.deco.near.sets.map((q: any) => q.im).filter((q: any) => q.visible); for (const q of N) q.visible = false; add(C, cnt()); for (const q of N) q.visible = true; for (const u of L) u.o.visible = true; }
-          out[`${k} 화질${Q}`] = { 만면: +(A[0] / 1e4).toFixed(1), 최고: +(top / 1e4).toFixed(1), 몬스터: +((A[0] - B[0]) / 1e4).toFixed(1), 소품: +((B[0] - C[0]) / 1e4).toFixed(1), 나머지: +(C[0] / 1e4).toFixed(1), 묶음: Math.round(A[1]) }; } }
-        return out;
-      });
+      if (on('ms')) {   // 22장과 23장의 그리기 양(만 면, 묶음)을 최고 화질(0)과 휴대폰용 가벼운 화질(3)로 견줌. 몬스터·소품을 숨겨 몫을 나눔(소프트웨어 GPU 라 시간 대신). 그 자리에서 실제 화면을 기다려 다 불러온 뒤 셈
+        await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game; S.untransform(); s.zoom = 1; });
+        const ms: Record<string, number[]> = {};
+        for (const [k, sp] of [['22장 들판', [[20, 1348], [34, 1356], [48, 1350], [60, 1364], [40, 1368]]], ['23장 벌판', [[20, 1946], [33, 1957], [45, 1951], [60, 1962], [40, 1970]]], ['22장 왕좌', [[24, 1384], [40, 1388], [54, 1392]]], ['23장 회랑', [[24, 1982], [40, 1986], [54, 1992]]]] as [string, number[][]][]) for (const [x, y] of sp) {
+          await page.evaluate(([x, y]) => { const w = window as any; w.go(x + .5, y + .5); w.step(30); }, [x, y]); await page.waitForTimeout(2500);
+          const r = await page.evaluate(() => { const w = window as any, { scene: s } = w.__game, o: number[] = []; const cnt = () => { s.r.info.autoReset = false; s.r.info.reset(); s.r.render(s.sc, s.cam); const q = [s.r.info.render.triangles / 1e4, s.r.info.render.calls]; s.r.info.autoReset = true; return q; };
+            for (const Q of [0, 3]) { s.setQuality(Q, true); w.still(); w.step(12); const a = cnt(), L = [...s.mu.values()].map((u: any) => u.o).filter((q: any) => q.visible); for (const q of L) q.visible = false; const b = cnt(), N = s.deco.near.sets.map((q: any) => q.im).filter((q: any) => q.visible); for (const q of N) q.visible = false; const c = cnt(); for (const q of [...N, ...L]) q.visible = true; o.push(a[0], a[1], a[0] - b[0], b[0] - c[0], c[0], L.length); } s.setQuality(0, true); return o; });
+          const A = ms[k] ??= r.map(() => 0); r.forEach((v, i) => { A[i] += v / sp.length; }); ((log as any).msRaw ??= []).push([k, x, y, ...r.map(v => +v.toFixed(1))]);
+        }
+        log.ms = Object.fromEntries(Object.entries(ms).flatMap(([k, r]) => [0, 6].map(i => [`${k} 화질${i ? 3 : 0}`, Object.fromEntries(['만면', '묶음', '몬스터', '소품', '나머지', '마리'].map((t, j) => [t, +r[i + j].toFixed(1)]))])));
+      }
       await page.context().close(); return errs;
     });
     if (on('gear')) for (const cls of ['knight', 'archer', 'mage', 'lord']) await run('gear_' + cls, async () => {
