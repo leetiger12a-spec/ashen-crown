@@ -120,7 +120,7 @@ if 'party' in want:   # 앞: 벼랑 끝에 서서 성을 바라보는 네 직업
         n = fbm(W0, 8, 22, 2, 6, np.random.default_rng(seed))[3]; d = np.abs(np.arange(W0) - W0 / 2) / (W0 / 2); e = base - 46 * ss(.12, .34, d) + 26 * ss(.72, 1., d) - (n - .5) * 34; g = fbm(W0, H0, 40, 22, 6, np.random.default_rng(seed + 1)); m = np.clip(Y - e[None, :], 0, 1); l = np.clip(np.roll(g, 5, 0) - g + .5, 0, 1); t = ss(0, 90, Y - e[None, :])[..., None]
         c = (np.array(top, 'float32') * (1 - t) + np.array(bot, 'float32') * t) * (.35 + 1.3 * ss(.38, .66, l))[..., None]; r = np.exp(-(Y - e[None, :]) / 3.2) * np.exp(-(d[None, :] / .62) ** 2) * m; c = c + np.array([255, 140, 74], 'float32') * (r * .85)[..., None]; over(c, m); return e
     e = ledge(5, 470, (66, 30, 32), (12, 7, 12))
-    for k, x, hh, fl in (('mage', 318, 318, 0), ('knight', 470, 352, 0), ('lord', 1012, 372, 0), ('archer', 1176, 334, 0)):
+    for k, x, hh, fl in (('mage', 226, 252, 0), ('knight', 372, 278, 0), ('lord', 1124, 294, 0), ('archer', 1272, 264, 0)):
         import os
         if not os.path.exists(f'{D}/back_{k}_0.webp'): continue
         B, Wt = (np.asarray(Image.open(f'{D}/back_{k}_{i}.webp').convert('RGB')).astype('float32') for i in (0, 1)); a = np.clip(1 - (Wt - B).mean(2) / 255, 0, 1); a[a < .04] = 0; c = np.clip(B / np.maximum(a, .02)[..., None], 0, 255); im = Image.fromarray(np.dstack([c, a * 255]).astype('uint8'), 'RGBA'); im = im.crop(im.getbbox()); im = im.resize((round(im.width * hh / im.height), hh), Image.LANCZOS); im = im.transpose(Image.FLIP_LEFT_RIGHT) if fl else im
