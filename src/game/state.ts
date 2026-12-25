@@ -54,7 +54,7 @@ export const P = {
   col: [] as string[],                                     // 컬렉션 등록 "컬렉션번호:요구번호"
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
-  att: { day: 0, date: '' }, ts: 0, kills: 0,
+  att: { day: 0, date: '' }, ts: 0, rest: 0, kills: 0,   // rest: 아직 받지 않은 휴식 시간(분, 191)
   opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0, top: '', rec: 0 },   // 104 top: 정상 첫 도달 날짜, rec: 정상 층 최고 기록(초)
@@ -87,7 +87,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);

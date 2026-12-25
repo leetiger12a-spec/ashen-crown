@@ -5,13 +5,19 @@ name: Screenshots
 # deploy.yml 의 deploy 다음 단계로 불림(workflow_call). 자동 병합 뒤 배포는 GITHUB_TOKEN 이 시작해 workflow_run 이 안 생겨서 이렇게 함. 손으로도 돌릴 수 있음(workflow_dispatch)
 on:
   workflow_call:
+    inputs:
+      set: { type: string, default: 'shots' }
+      mode: { type: string, default: '' }
   workflow_dispatch:
+    inputs:
+      set: { description: '찍을 묶음(tools/shots/<이름>.ts): shots 또는 classes(직업 4종, 192)', default: 'shots' }
+      mode: { description: 'classes 에서 face 면 얼굴 장면만', default: '' }
 permissions:
   contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: ${{ inputs.set == 'classes' && 60 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +29,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: node tools/shots/shots.ts /tmp/shots
+      - run: node "tools/shots/$SET.ts" /tmp/shots
+        env:
+          SET: ${{ inputs.set || 'shots' }}
+          MODE: ${{ inputs.mode || '' }}
         continue-on-error: true
       - name: shots 브랜치에 올리기
         env:
