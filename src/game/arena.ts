@@ -62,8 +62,8 @@ function clearFloor() {
     hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 첨탑 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
   } else { const g = Math.round(towerGold(f) * TOWER.recl); P.gold += g; hooks.msg(`${f}층 다시 돌파 +${g.toLocaleString()} 골드`, '#e8d6a8'); }   // 70 다시 오르기 보상
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
-  if (f === TOWER.hi || f === TOWER.floors) {   // 104 150층 · 200 정상(180층): 첫 도달 보상(한 번) + 날짜·최고 기록(초)
-    const top = f === TOWER.floors, R = top ? TOWER_TOP2 : TOWER_TOP, T = P.tower, name = top ? '정상' : `${f}층`, used = Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t), prev = (top ? T.rec2 : T.rec) || 0, best = !prev || used < prev;
+  if (f === TOWER.hi || f === TOWER.floors) {   // 104 150층 · 200 정상(180층): 첫 도달 보상(한 번) + 날짜·최고 기록(초, 1초 아래도 1초: 0 은 기록 없음)
+    const top = f === TOWER.floors, R = top ? TOWER_TOP2 : TOWER_TOP, T = P.tower, name = top ? '정상' : `${f}층`, used = Math.max(1, Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t)), prev = (top ? T.rec2 : T.rec) || 0, best = !prev || used < prev;
     if (best) { if (top) T.rec2 = used; else T.rec = used; }
     if (!(top ? T.top2 : T.top)) { if (top) T.top2 = today(); else T.top = today(); P.gold += R.gold; P.inv.bsw = (P.inv.bsw || 0) + R.bsw; P.inv.bsa = (P.inv.bsa || 0) + R.bsa; hooks.msg(`잿불 첨탑 ${name}에 섰다! ${name} 보상 +${R.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${R.bsw}장 · ${IT.bsa.n} ${R.bsa}장 · 기록 ${used}초`, '#ffb070'); }
     else hooks.msg(`잿불 첨탑 ${name} ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${prev}초`}`, '#ffb070');
