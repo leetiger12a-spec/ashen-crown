@@ -1,4 +1,4 @@
-// 변신 「늑대 모습」의 몸(201): 두 발로 선 늑대인간. 굽은 등, 무릎까지 오는 긴 팔과 갈퀴, 달빛이 스민 은빛 갈기, 끊어진 족쇄. 동작은 괴물 묶음(mut)에 꼬리·턱을 더함.
+// 변신 「달그림자 낭왕」의 몸(201): 두 발로 선 늑대인간. 굽은 등, 무릎까지 오는 긴 팔과 갈퀴, 달빛이 스민 은빛 갈기, 끊어진 족쇄. 동작은 괴물 묶음(mut)에 꼬리·턱을 더함.
 import * as THREE from 'three';
 import { Forge, type Mt, type W } from './knight3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';

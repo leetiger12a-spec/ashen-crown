@@ -170,21 +170,22 @@ export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => 
 
 /** 73 변신: 변신 주문서 1장으로 time초 동안 몬스터 모습. mv 이동·as 공격(시전) 속도, atk·def·hp 배율 */
 /** 201 레벨이 높은 변신일수록 이동·공속·공격·방어·체력이 같거나 큼(사용자 12-25). 낮추지 않고 높은 쪽을 올림 */
+/** 이름은 새 몸에 맞춰 지음(2026-12-25 사용자 "이름 좀 멋있게 지어라"). id·mon 은 저장과 몸이 쓰는 열쇠라 그대로 */
 export const FORMS = [
-  { id: 'wolf', n: '늑대 모습', mon: 'wolf', lv: 15, mv: 1.2, as: 1.04, atk: .95, def: 1, hp: 1 },
-  { id: 'guard', n: '근위병 모습', mon: 'dknight', lv: 30, mv: 1.21, as: 1.1, atk: 1, def: 1.05, hp: 1 },
-  { id: 'giant', n: '거인 모습', mon: 'yeti', lv: 55, mv: 1.22, as: 1.11, atk: 1.02, def: 1.08, hp: 1.1 },
-  { id: 'star', n: '별빛 기사 모습', mon: 'starkn', lv: 85, mv: 1.23, as: 1.12, atk: 1.06, def: 1.08, hp: 1.1 },
-  { id: 'flame', n: '불꽃 기사 모습', mon: 'flamek', lv: 117, mv: 1.24, as: 1.13, atk: 1.08, def: 1.08, hp: 1.1 },
-  { id: 'halo', n: '빛고리 정령 모습', mon: 'halow', lv: 140, mv: 1.25, as: 1.14, atk: 1.1, def: 1.09, hp: 1.11 },   // 77 (다음 10개-7 2번)
-  { id: 'isle', n: '섬뿌리 거인 모습', mon: 'islgol', lv: 165, mv: 1.26, as: 1.15, atk: 1.12, def: 1.1, hp: 1.12 },
-  { id: 'root', n: '뿌리 기사 모습', mon: 'rootk', lv: 180, mv: 1.27, as: 1.16, atk: 1.14, def: 1.12, hp: 1.12 },   // 83 (다음 10개-8 2번)
-  { id: 'seed', n: '씨앗 수호 기사 모습', mon: 'seedk', lv: 195, mv: 1.28, as: 1.17, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
-  { id: 'wind', n: '바람 수호 기사 모습', mon: 'windk', lv: 205, mv: 1.29, as: 1.18, atk: 1.18, def: 1.15, hp: 1.13 },   // 99 (다음 10개-10 2번)
-  { id: 'storm', n: '폭풍 수호 기사 모습', mon: 'gustk', lv: 215, mv: 1.3, as: 1.19, atk: 1.2, def: 1.16, hp: 1.14 },   // 108 (다음 10개-11 2번)
-  { id: 'thunder', n: '천둥 수호 기사 모습', mon: 'thunk', lv: 225, mv: 1.31, as: 1.2, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
-  { id: 'sky', n: '하늘 수호 기사 모습', mon: 'skyk', lv: 235, mv: 1.32, as: 1.21, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
-  { id: 'dusk', n: '놀빛 여우 모습', mon: 'duskf', lv: 245, mv: 1.34, as: 1.23, atk: 1.21, def: 1.19, hp: 1.17 },   // 198 23장: 늑대 뒤로 230레벨 만에 나온 네발 짐승
+  { id: 'wolf', n: '달그림자 낭왕', mon: 'wolf', lv: 15, mv: 1.2, as: 1.04, atk: .95, def: 1, hp: 1 },
+  { id: 'guard', n: '흑각의 용인', mon: 'dknight', lv: 30, mv: 1.21, as: 1.1, atk: 1, def: 1.05, hp: 1 },
+  { id: 'giant', n: '만년서리 거인왕', mon: 'yeti', lv: 55, mv: 1.22, as: 1.11, atk: 1.02, def: 1.08, hp: 1.1 },
+  { id: 'star', n: '성좌의 사수', mon: 'starkn', lv: 85, mv: 1.23, as: 1.12, atk: 1.06, def: 1.08, hp: 1.1 },
+  { id: 'flame', n: '업화의 마왕', mon: 'flamek', lv: 117, mv: 1.24, as: 1.13, atk: 1.08, def: 1.08, hp: 1.1 },
+  { id: 'halo', n: '광륜의 심판자', mon: 'halow', lv: 140, mv: 1.25, as: 1.14, atk: 1.1, def: 1.09, hp: 1.11 },   // 77 (다음 10개-7 2번)
+  { id: 'isle', n: '천공섬의 거신', mon: 'islgol', lv: 165, mv: 1.26, as: 1.15, atk: 1.12, def: 1.1, hp: 1.12 },
+  { id: 'root', n: '태고숲의 수호신', mon: 'rootk', lv: 180, mv: 1.27, as: 1.16, atk: 1.14, def: 1.12, hp: 1.12 },   // 83 (다음 10개-8 2번)
+  { id: 'seed', n: '백화의 여제', mon: 'seedk', lv: 195, mv: 1.28, as: 1.17, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
+  { id: 'wind', n: '창공의 지배자', mon: 'windk', lv: 205, mv: 1.29, as: 1.18, atk: 1.18, def: 1.15, hp: 1.13 },   // 99 (다음 10개-10 2번)
+  { id: 'storm', n: '심연의 해룡왕', mon: 'gustk', lv: 215, mv: 1.3, as: 1.19, atk: 1.2, def: 1.16, hp: 1.14 },   // 108 (다음 10개-11 2번)
+  { id: 'thunder', n: '천뢰의 투신', mon: 'thunk', lv: 225, mv: 1.31, as: 1.2, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
+  { id: 'sky', n: '육익의 대천사', mon: 'skyk', lv: 235, mv: 1.32, as: 1.21, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
+  { id: 'dusk', n: '홍염의 구미신', mon: 'duskf', lv: 245, mv: 1.34, as: 1.23, atk: 1.21, def: 1.19, hp: 1.17 },   // 198 23장
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
