@@ -150,13 +150,16 @@ export function claimAttend() {
 
 /* ---------- 오프라인 보상 ---------- */
 // 마지막 저장 이후 지난 시간(최대 8시간)만큼 경험치·골드. 1분 미만은 없음
+// 191 받기 전에 저장되면 ts 가 지금으로 바뀌어 보상이 사라졌음 → 받지 않은 시간(분)을 rest 에 옮겨 두고 받을 때 비움
 export function offline(): { min: number; xp: number; gold: number } | null {
   if (!P.ts) return null;
-  const min = Math.min(OFFLINE.maxMin, Math.floor((Date.now() - P.ts) / 60000));
+  const now = Date.now(), min = Math.min(OFFLINE.maxMin, Math.max(0, Math.floor(Number(P.rest) || 0)) + Math.max(0, Math.floor((now - P.ts) / 60000)));
+  P.rest = min; P.ts = now;
   if (min < 1) return null;
   return { min, xp: Math.round(min * huntXpMin(P.lv) * OFFLINE.ratio), gold: Math.round(min * huntGoldMin(P.lv) * OFFLINE.ratio) };
 }
-export function claimOffline(o: { xp: number; gold: number }, mul: number) { P.gold += o.gold * mul; gainXp(o.xp * mul); save(); hooks.dirty(); }
+/** 받을 시간이 없으면 아무것도 주지 않음. rest 를 먼저 비움: gainXp 가 레벨을 올리며 저장하므로 */
+export function claimOffline(o: { xp: number; gold: number }, mul: number) { if (!P.rest) return; P.rest = 0; P.gold += o.gold * mul; gainXp(o.xp * mul); save(); hooks.dirty(); }
 
 /* ---------- 컬렉션 ---------- */
 // 보관 장비 중 조건에 맞는 것을 찾는다(장착 중인 장비는 쓰지 않음)
