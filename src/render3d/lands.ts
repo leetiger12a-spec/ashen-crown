@@ -10,7 +10,7 @@ export interface Land {
   /** 한낮 햇빛 색과 세기 */ sun: number; k?: number;
   /** 벽 안쪽에 떨어져 있는 막힌 칸을 대신하는 기념물과 빛·천 색 */ mon: Mon; c: number;
   /** 바위·맨땅 색 */ rock: number;
-  /** 205 낮밤 없이 늘 같은 하늘: 안개색, 하늘빛, 밤 정도 */ air?: { fog: number; sky: number; nk: number };
+  /** 208 낮밤 없이 늘 같은 하늘: 안개색, 하늘빛, 밤 정도 */ air?: { fog: number; sky: number; nk: number };
 }
 export const LAND: Record<number, Land> = {
   25: { grass: [.86, .46, .2], tree: [2.1, .62, .34], pine: .1, sun: 0xffe2bc, mon: 'stump', c: 0xffa040, rock: 0xa87850 },
@@ -27,7 +27,7 @@ export const LAND: Record<number, Land> = {
   47: { grass: [.5, .68, .44], tree: [2.9, 1.3, 2.5], pine: .12, sun: 0xffffff, k: 1.05, mon: 'drum', c: 0xe0f0ff, rock: 0xb4b8bc },
   58: { grass: [1.3, .68, .22], tree: [2.3, .74, .3], pine: .04, dead: .12, sun: 0xffc890, k: .94, mon: 'lamp', c: 0xffa848, rock: 0x9c7a5c },
   56: { grass: [.9, .56, .34], tree: [1.3, .9, .5], pine: .3, dead: .35, sun: 0xffe8cc, mon: 'swords', c: 0x34507c, rock: 0xa89c84 },   // 로웬 성 들판: 짓밟힌 마른 풀
-  // 205 고레벨 사냥터: 바닥과 기념물은 hiland3d 가 그림(여기서는 햇빛과 하늘만)
+  // 208 고레벨 사냥터: 바닥과 기념물은 hiland3d 가 그림(여기서는 햇빛과 하늘만)
   60: { grass: [.3, .2, .5], tree: [.7, .5, 1.6], pine: 0, sun: 0xd8c4ff, k: .72, mon: 'spire', c: 0xa060ff, rock: 0x4a4260, air: { fog: 0x1a0f30, sky: 0x9a86d8, nk: .5 } },
   61: { grass: [.4, .6, .8], tree: [1.2, 1.7, 2.2], pine: 0, sun: 0xf2f6ff, k: .95, mon: 'spire', c: 0x8cf0ff, rock: 0x8cb4d0, air: { fog: 0x6c9cc8, sky: 0xc8e4ff, nk: .05 } },
   62: { grass: [.4, .4, .7], tree: [.9, .9, 2.4], pine: 0, sun: 0xf4ecff, k: .85, mon: 'drum', c: 0xa0c4ff, rock: 0x8c90b0, air: { fog: 0x0a1030, sky: 0x9cb0ff, nk: .42 } },

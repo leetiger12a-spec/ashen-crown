@@ -1,4 +1,4 @@
-// 205 Lv 300~600 장비 가방 그림: 게임 속 3D 모양(검·지팡이·활·갑옷)을 그대로 그리고, 반지·목걸이는 여기서 지음. 투명 그림을 out/<이름>.png 로 저장 → tools/art/k3d/hiicons.py 가 배경을 깔아 icons·loot 로 넣음
+// 208 Lv 300~600 장비 가방 그림: 게임 속 3D 모양(검·지팡이·활·갑옷)을 그대로 그리고, 반지·목걸이는 여기서 지음. 투명 그림을 out/<이름>.png 로 저장 → tools/art/k3d/hiicons.py 가 배경을 깔아 icons·loot 로 넣음
 import * as THREE from 'three';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { peek, png, type Shot } from './peek.ts';

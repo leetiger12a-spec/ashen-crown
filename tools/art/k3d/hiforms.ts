@@ -1,4 +1,4 @@
-// 고레벨 사냥터 몬스터·보스의 몸 굽기(205): node tools/art/k3d/hiforms.ts [이름…] → src/assets/hi/<이름>_{h,l}.bin. 몸 코드를 고치면 다시 돌림
+// 고레벨 사냥터 몬스터·보스의 몸 굽기(208): node tools/art/k3d/hiforms.ts [이름…] → src/assets/hi/<이름>_{h,l}.bin. 몸 코드를 고치면 다시 돌림
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';

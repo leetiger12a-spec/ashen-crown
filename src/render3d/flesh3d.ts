@@ -46,7 +46,7 @@ export function unpack(z: Uint8Array, g: Geo = new THREE.BufferGeometry()): Geo 
 export const FLESH = { ghoul: ['ghoul'], leech: ['leech', 'scale', 'crystal'], imp: ['imp'], gob: ['gob', 'stgob'], wolf: ['wolf', 'frwolf', 'vhound', 'ashhd'], rat: ['rat'], wyrm: ['wyrm'], wyrmf: ['ignar', 'nyx', 'eil'], priest: ['priest'], wraith: ['wraith'], queen: ['queen'], lich: ['lich', 'lichm'], dknight2: ['dknight'], golem: ['golem'], skel2: ['skel', 'glskel'], drown: ['drown'], jelly: ['jelly'], scorp: ['scorp'], bat: ['bat'], sprite: ['spirit'], vargos: ['vargos'] } as const;
 /** 변신 전용 몸(201, src/assets/forms, 굽기 tools/art/k3d/forms.ts): 변신할 때만 받음 */
 export const FORM_FLESH = { lupin: ['lupin'], drakon: ['drakon'], jotun: ['jotun'], astral: ['astral'], infern: ['infern'], ophan: ['ophan'], terra: ['terra'], cervus: ['cervus'], flora: ['flora'], falcon: ['falcon'], tidal: ['tidal'], raijin: ['raijin'], angel: ['angel'], kyubi: ['kyubi'] } as const;
-/** 205 고레벨 사냥터 몬스터·보스의 몸(src/assets/hi, 굽기 tools/art/k3d/hiforms.ts): 이름 = 몸 */
+/** 208 고레벨 사냥터 몬스터·보스의 몸(src/assets/hi, 굽기 tools/art/k3d/hiforms.ts): 이름 = 몸 */
 export const HI_FLESH = { mantid: ['mantid'], monolith: ['monolith'], prispider: ['prispider'], prismedusa: ['prismedusa'], centaur: ['centaur'], observer: ['observer'], tyrant: ['tyrant'], hydra: ['hydra'], emperor: ['emperor'] } as const;
 export type HiFlesh = keyof typeof HI_FLESH;
 export type FormFlesh = keyof typeof FORM_FLESH; export type OwnFlesh = FormFlesh | HiFlesh;

@@ -9,7 +9,7 @@ const set = (s: string) => new Set(s.split(' '));
 export const WOOD = set('ashtr barkg islgol'), BIRD = set('skyhk isleh ashcr'), BAT = set('ashwg lightb'), GHOST = set('pilgr mirage'), CRYSTAL = set('glskel crystal spark crgol'), SPIRIT = set('spark halow cloudw sprtw leafw windw stormw sparkw skyw lanmo');
 const SHM: Record<string, Mat> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', leech: 'j', wraith: 'e' };
 const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'ghoul', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
-/** 205 고레벨 사냥터: 몸이 새 것이라 [재질, 목소리]를 따로 적음 */
+/** 208 고레벨 사냥터: 몸이 새 것이라 [재질, 목소리]를 따로 적음 */
 const HI_SND: Record<string, [Mat, Fam]> = { eclman: ['s', 'hiss'], eclmon: ['s', 'stone'], zarveth: ['s', 'whisper'], prispi: ['g', 'hiss'], prijel: ['g', 'spirit'], bazelas: ['g', 'dragon'], stecen: ['m', 'knight'], steobs: ['m', 'spirit'], ordion: ['m', 'chant'] };
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
 export const matOf = (k: string): Mat => HI_SND[k]?.[0] ?? (CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f');

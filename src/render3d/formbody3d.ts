@@ -23,7 +23,7 @@ import { BAZELAS, ORDION, ZARVETH } from './hiboss3d.ts';
 
 /** 변신(FORMS 의 mon) → 전용 몸 */
 export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi' };
-/** 몸 이름 → 뼈대·빛깔·동작. 뒤 아홉은 205 고레벨 사냥터의 몬스터(models3d BODY 가 이름을 이어 줌) */
+/** 몸 이름 → 뼈대·빛깔·동작. 뒤 아홉은 208 고레벨 사냥터의 몬스터(models3d BODY 가 이름을 이어 줌) */
 export const BODIES: Record<OwnFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI, mantid: MANTID, monolith: MONOLITH, prispider: PRISPIDER, prismedusa: PRISMEDUSA, centaur: CENTAUR, observer: OBSERVER, tyrant: ZARVETH, hydra: BAZELAS, emperor: ORDION };
 export const bodyGeo = (id: OwnFlesh, lite = false) => flesh(id, lite), bodyBase = (id: OwnFlesh) => rigOf(bodyGeo(id, true), id, BODIES[id].B);
 export const isBody = (mid?: string): mid is OwnFlesh => !!mid && mid in BODIES;

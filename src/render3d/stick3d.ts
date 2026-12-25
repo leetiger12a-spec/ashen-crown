@@ -44,7 +44,7 @@ export const BOSS_STICK: Record<string, { shaft: M; trim: M; wood?: boolean }> =
   noerab: { shaft: [0x5898c8, .4, .4], trim: [0xa8b4c0, 0, .95, 3] }, iserb: { shaft: [0x4e3a1c, .5, .5], trim: [0xb08a44, .8, .35] }, kairb: { shaft: [0x6a1626, .2, .5], trim: [0xe0a838, .88, .26] }, veyb: { shaft: [0x4a3322, 0, .9], trim: [0x6a4a30, 0, .85], wood: true },
   orwb: { shaft: [0x6a5232, 0, .85], trim: [0x47752a, 0, .7, 3], wood: true }, eilb: { shaft: [0x3c6c60, .4, .45], trim: [0xb4d4ca, .7, .3] }, tesb: { shaft: [0x2c303a, .6, .45], trim: [0x484d58, 0, .95, 3] }, urvb: { shaft: [0x4a3c20, .4, .5], trim: [0xd8a834, .85, .3] }, arvb: { shaft: [0xd0d8e4, .7, .3], trim: [0xe8c868, .85, .26] }, hesb: { shaft: [0x5c2a28, .25, .5], trim: [0xd8984c, .85, .3] },
   crmb: { shaft: [0x2a0c12, .3, .45], trim: [0x9a2030, .75, .3] }, glab: { shaft: [0xb4d8f0, .5, .25], trim: [0xe4f6ff, .6, .2] }, phtb: { shaft: [0x142420, .3, .6], trim: [0x3c7c6c, .6, .4] }, drdb: { shaft: [0x1a1228, .5, .4], trim: [0x54407c, .7, .32] },
-  drcb: { shaft: [0x6a2010, .3, .45], trim: [0xf0b038, .88, .24] }, phxb: { shaft: [0x8a2408, .3, .45], trim: [0xffb830, .8, .28] }, csmb: { shaft: [0x1c1654, .5, .25], trim: [0xfce8a8, .88, .2] },   // 205 Lv 300~600
+  drcb: { shaft: [0x6a2010, .3, .45], trim: [0xf0b038, .88, .24] }, phxb: { shaft: [0x8a2408, .3, .45], trim: [0xffb830, .8, .28] }, csmb: { shaft: [0x1c1654, .5, .25], trim: [0xfce8a8, .88, .2] },   // 208 Lv 300~600
 };
 
 /** 지팡이 머리. y 0 이 자루 위 끝, 앞이 +z */

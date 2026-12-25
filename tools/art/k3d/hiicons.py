@@ -1,4 +1,4 @@
-# 205 가방 그림 마무리: hiicons.ts 의 투명 그림에 단계 색 배경을 깔아 icons, 투명한 채로 loot. 로브·경갑은 비슷한 기존 그림의 빛깔을 바꿔 대신함(대역)
+# 208 가방 그림 마무리: hiicons.ts 의 투명 그림에 단계 색 배경을 깔아 icons, 투명한 채로 loot. 로브·경갑은 비슷한 기존 그림의 빛깔을 바꿔 대신함(대역)
 # 사용: python3 tools/art/k3d/hiicons.py <hiicons.ts 결과 폴더>
 import sys, colorsys, numpy as np
 from PIL import Image, ImageFilter

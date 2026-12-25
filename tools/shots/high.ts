@@ -1,4 +1,4 @@
-// 고레벨 사냥터(205) 촬영: 세 땅과 보스 광장, 몬스터 여섯, 보스 셋(서기·포효·공격), Lv 300~600 장비 일곱 단계를 입은 네 직업, 휴대폰 가로 화면. 게임 고리를 세우고 한 장씩 그려 찍음.
+// 고레벨 사냥터(208) 촬영: 세 땅과 보스 광장, 몬스터 여섯, 보스 셋(서기·포효·공격), Lv 300~600 장비 일곱 단계를 입은 네 직업, 휴대폰 가로 화면. 게임 고리를 세우고 한 장씩 그려 찍음.
 // 실행: npm run build && node tools/shots/high.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=high, mode=land,mobs,boss,gear,phone (비우면 모두)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';

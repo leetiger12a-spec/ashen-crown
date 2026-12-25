@@ -175,7 +175,7 @@ function place(m: Mon) {
   const p = m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
-/** 205 고레벨 몬스터를 내 레벨에 맞춤. 살아 있는 것은 남은 체력 비율을 지킴 */
+/** 208 고레벨 몬스터를 내 레벨에 맞춤. 살아 있는 것은 남은 체력 비율을 지킴 */
 export function hiSync() { if (hiSet(P.lv)) for (const m of mons) if (m.d.hi !== undefined && !m.inst && !m.tmp && !m.dead) { const q = m.hp / m.mhp; m.mhp = m.d.hp * (BOSS.hpMul[m.key] || 1); m.hp = m.mhp * q; } }
 for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k, d: MD[k], id: uid++ } as Mon; place(m); mons.push(m); }
 /** 도전 전장 몬스터: 죽은 inst 를 다시 쓰고, 없으면 새로 만든다 */
@@ -1033,6 +1033,10 @@ try { slot = Math.max(0, Math.min(2, +(localStorage.getItem(SLOT_KEY) || 0))); }
 export function setSlot(i: number) { slot = i; bakT = -1; try { localStorage.setItem(SLOT_KEY, String(i)); } catch { /* 무시 */ } }
 export function slotInfo(i: number): { cls: ClsId; lv: number; ts: number; q: number } | null {
   try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
+}
+/** 205 캐릭터 선택에서 보여 줄 그 자리의 무기·갑옷 */
+export function slotGear(i: number): { wep: Gear | null; arm: Gear | null } | null {
+  try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'), g = (x: Gear | null | undefined) => x && IT[x.id] ? x : null; return o?.lv ? { wep: g(o.wep), arm: g(o.arm) } : null; } catch { return null; }
 }
 export function deleteSlot(i: number) { try { localStorage.removeItem(slotKey(i)); localStorage.removeItem(slotKey(i) + BAK); } catch { /* 무시 */ } }
 const keyNow = () => slotKey(slot);

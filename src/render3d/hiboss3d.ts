@@ -1,4 +1,4 @@
-// 205 고레벨 사냥터의 보스 셋: 네 팔의 가려진 해 폭군(자르베스), 머리 셋의 수정 히드라(바젤라스), 여섯 칼을 거느린 별의 황제(오르디온).
+// 208 고레벨 사냥터의 보스 셋: 네 팔의 가려진 해 폭군(자르베스), 머리 셋의 수정 히드라(바젤라스), 여섯 칼을 거느린 별의 황제(오르디온).
 // 셋 다 이 보스만의 몸과 동작. 굽기: tools/art/k3d/hiforms.ts → src/assets/forms
 import * as THREE from 'three';
 import { Forge, type Mt, type W } from './knight3d.ts';

@@ -29,7 +29,7 @@ export const OUTFITS: Record<string, Outfit> = {
   hesa: { sh: 'pad', em: 'flame', bk: 'halo', m: [0xc88c48, .78, .34], g: 0xffa040 },
   crma: { sh: 'spike', em: 'gem', bk: 'wisp', m: [0x7a1c28, .7, .32], g: 0xff2840 }, glaa: { sh: 'crystal', em: 'star', bk: 'wings', m: [0xd0e8f8, .7, .2], g: 0x80e8ff }, phta: { sh: 'layer', em: 'eye', bk: 'wisp', m: [0x24443c, .5, .45], g: 0x40ffb0 },
   drda: { sh: 'spike', em: 'eye', bk: 'bolts', m: [0x34284c, .7, .32], g: 0xb050ff }, drca: { sh: 'antler', em: 'crown', bk: 'rays', m: [0xe0a030, .85, .26], g: 0xff5020 }, phxa: { sh: 'flame', em: 'sun', bk: 'wings', m: [0xf0a030, .7, .3], g: 0xffb020 },
-  csma: { sh: 'star', em: 'star', bk: 'halo', m: [0xf4e4b0, .85, .2], g: 0xb0a0ff },   // 205 Lv 300~600
+  csma: { sh: 'star', em: 'star', bk: 'halo', m: [0xf4e4b0, .85, .2], g: 0xb0a0ff },   // 208 Lv 300~600
 };
 /** 몸에서 잰 자리(바로 선 기본 자세, 앞 +z): 어깨 위 l·r, 가슴 앞 c, 등 b. k 는 몸 크기 배율 */
 export interface Anchors { l: THREE.Vector3; r: THREE.Vector3; c: THREE.Vector3; b: THREE.Vector3; k: number }

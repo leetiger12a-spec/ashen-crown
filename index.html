@@ -15,8 +15,9 @@
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
+  <script>try { if (+(localStorage.getItem('ac3d.q') || localStorage.getItem('ac3d.auto') || 0) >= 2) document.documentElement.classList.add('lite') } catch (e) { }</script>
   <div id="game">
-    <div id="loading"><div class="embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ttl"><small>ASHEN CROWN</small><h1>잿빛 왕관</h1><div class="ld"><i id="ldBar"></i></div><p id="ldMsg">불러오는 중</p><p id="ldTip"></p></div></div>
+    <div id="loading"><i class="tl sky"></i><i class="tl sun"></i><i class="tl castle"></i><i class="tl fog f1"></i><i class="tl party"></i><i class="tl fog f2"></i><div class="embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ttl"><h1>잿빛 왕관</h1><i class="sweep"></i></div><div class="ldw"><div class="ld"><i id="ldBar"></i></div><p id="ldMsg"></p></div><i class="tl flare"></i></div>
 
     <!-- 왼쪽 위: 캐릭터 상태 -->
     <div class="hud stat">

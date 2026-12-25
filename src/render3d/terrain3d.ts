@@ -40,7 +40,7 @@ export async function buildTerrain(sc: THREE.Scene) {
   const idx: number[] = [], rm = rowMarks();
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!x) rm.mark(y, idx.length);
-    if (map[y * W + x] === Tl.VD || hole[y * W + x] || y >= G28) continue;   // 205 고레벨 사냥터의 바닥은 hiland3d
+    if (map[y * W + x] === Tl.VD || hole[y * W + x] || y >= G28) continue;   // 208 고레벨 사냥터의 바닥은 hiland3d
     const a = y * (W + 1) + x, b = a + 1, c = a + W + 1, d = c + 1;
     idx.push(a, c, b, b, c, d);
   }

@@ -716,6 +716,21 @@ test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지
   await page.context().close();
 });
 
+test('205 캐릭터 선택: 자리를 눌러 살펴보고, 고르기 전에는 안 닫히고, 삭제는 두 번 눌러야 하며, 이어서 하면 닫힘', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 12 }), true);
+  const r = await page.evaluate((other) => {
+    localStorage.setItem('ashen-crown-iso-v1-s1', JSON.stringify(other)); const { S } = (window as any).__game, pn = document.getElementById('panel')!, q = (s: string) => pn.querySelector<HTMLElement>(s), click = (s: string) => q(s)!.click(), out: Record<string, unknown> = {};
+    (document.querySelector('.menu [data-v=slot]') as HTMLElement).click(); out.mine = [q('.sinfo h3')!.textContent!.trim(), q('.go')!.dataset.v, !!q('.del')];
+    click('[data-a=ssel][data-v="1"]'); out.other = [q('.sinfo h3')!.textContent!.trim(), q('.sgear')!.textContent, q('.go')!.dataset.v, S.slot];
+    out.fit = [...pn.querySelectorAll('button')].every(e => { const c = e.getBoundingClientRect(); return c.height >= 43.5 && c.top >= 0 && c.bottom <= innerHeight + .5 && c.left >= 0 && c.right <= innerWidth + .5; });
+    click('.del'); out.once = !!S.slotInfo(1); click('.del'); out.twice = S.slotInfo(1); out.empty = q('.go')!.textContent;
+    click('[data-a=ssel][data-v="0"]'); click('.go'); out.closed = pn.hidden; out.full = document.getElementById('game')!.classList.contains('fullp'); return out;
+  }, saveOf({ lv: 92, cls: 'archer', wep: { id: 'stormb', e: 9, g: 3 } }));
+  assert.deepEqual(r.mine, ['Lv 12 기사', '0', false]); assert.deepEqual((r.other as unknown[])[0], 'Lv 92 궁수'.replace('궁수', String((r.other as string[])[0]).split(' ').pop()!)); assert.match((r.other as string[])[1], /\+9 /); assert.deepEqual((r.other as unknown[]).slice(2), ['1', 0], '살펴보기만 해서는 자리가 안 바뀜');
+  assert.equal(r.fit, true, '단추가 화면 안에, 44px 이상'); assert.equal(r.once, true, '한 번 눌러서는 안 지움'); assert.equal(r.twice, null); assert.equal(r.empty, '새 캐릭터'); assert.equal(r.closed, true); assert.equal(r.full, false);
+  assert.deepEqual(errs, []); await page.context().close();
+});
+
 test('자동 사냥: 마을 안에서 켜도 멈추지 않고 사냥터로 나가 사냥한다 (07에서 발견한 멈춤 버그)', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 10, wep: { id: 'sword', e: 2, g: 0 }, arm: { id: 'leather', e: 3, g: 0 } }));
   const r = await page.evaluate(() => {
@@ -2509,7 +2524,7 @@ test('176·177 지하던전 4~7층: 층 보스가 예고 뒤 공격하고 부하
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
   const r = await page.evaluate(() => {
     const { S, DP } = (window as any).__game, P = S.P, L = S.loots; P.auto = false; const run = (p: any, n: number, f?: () => void) => { for (let i = 0; i < n; i++) { P.x = p.x; P.y = p.y; P.path = []; P.hp = 1e7; P.dead = 0; S.update(.05); f?.(); } };
-    const boss = (fi: number, mk: string) => { const F = DP.DEPTHS[fi], at = { x: F.boss.x + 1.5, y: F.boss.y }; run(at, 20); const m = S.mons.find((q: any) => q.inst && q.d.boss && !q.dead), o: any = { n: m?.d.n, look: m?.look, haz: false, mini: 0 }; const k0 = P.bossK[m.key] || 0; P.tgt = null; let g = 0; while (g++ < 700 && !(o.haz && o.mini)) run(at, 1, () => { m.hp = m.mhp; o.haz ||= S.hazards.some((h: any) => h.mk === mk); o.mini = Math.max(o.mini, S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('불려 나온')).length); });
+    const boss = (fi: number, mk: string) => { const F = DP.DEPTHS[fi], at = { x: F.boss.x + 1.5, y: F.boss.y }; run(at, 20); const m = S.mons.find((q: any) => q.inst && q.d.boss && !q.dead), o: any = { n: m?.d.n, look: m?.look, haz: false, mini: 0 }; const k0 = P.bossK[m.key] || 0; P.tgt = null; let g = 0; while (g++ < 700 && !(o.haz && o.mini)) run(at, 1, () => { m.hp = m.mhp; o.haz ||= S.hazards.some((h: any) => h.mk === mk); o.mini = Math.max(o.mini, S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('서번트')).length); });
       L.length = 0; P.gold = 0; m.hp = 1; S.clickMon(m); let k = 0; while (k++ < 200 && !m.dead) { P.tgt = m; m.hp = 1; run({ x: m.x + .8, y: m.y }, 1); } o.dead = m.dead; o.minis = S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('서번트')).length; o.gold = P.gold > 0; o.k = (P.bossK[m.key] || 0) - k0; const have = (id: string) => L.filter((l: any) => l.id === id).length + (P.inv[id] || 0); o.shard = have('sshard') >= 6; o.relic = have(['', '', 'rcuff', '', 'rsigil', '', 'rcrown'][fi]) >= 5; o.bk = P.depth.bk >> fi & 1; return o; };
     const trig = (fi: number) => { const F = DP.DEPTHS[fi], p = F.trig[0], hp: number[] = []; P.x = F.start.x; P.y = F.start.y; DP.depthTick(.05); P.x = p.x; P.y = p.y; P.slowT = 0; DP.depthTick(.05); const on = DP.DP.trig.has(0); P.hp = 1e5; const h0 = P.hp; for (let i = 0; i < 24; i++) DP.depthTick(.05); hp.push(h0 - P.hp); const slow = P.slowT > 0; P.x = F.start.x; P.y = F.start.y; for (let i = 0; i < 400; i++) { P.hp = 1e5; DP.depthTick(.05); } return { on, hurt: hp[0] > 0, slow, back: !DP.DP.trig.has(0) }; };
     P.inv.sshard = 0; const a = boss(2, 'd3'); P.inv.sshard = 0; const c = boss(4, 'd5'); P.inv.sshard = 0; const e = boss(6, 'd7'); return { a, c, e, t4: trig(3), t5: trig(4), t6: trig(5), t7: trig(6) }; });

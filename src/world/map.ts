@@ -24,7 +24,7 @@ const BLK = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1];
 
 export const map = new Uint8Array(W * H);
 export const zoneAt = (x: number, y: number) => {
-  if (y >= G28) return y >= G30 ? 62 : y >= G29 ? 61 : 60;   // 205 고레벨 사냥터 셋: 이클립스 웨이스트 · 프리즘 캐니언 · 스텔라 시타델(칸 하나가 통째로 한 구역)
+  if (y >= G28) return y >= G30 ? 62 : y >= G29 ? 61 : 60;   // 208 고레벨 사냥터 셋: 이클립스 웨이스트 · 프리즘 캐니언 · 스텔라 시타델(칸 하나가 통째로 한 구역)
   if (y >= G27) return y < 1975 ? 58 : 59;   // 23장(198): 노을 갈대 벌판 · 첫 노을의 회랑. 앞 구역 번호·자리를 안 옮기려고 지도 맨 뒤에 붙임
   if (y >= G24) return DEPTH_ZONE + Math.floor((y - G24) / DEPTH_ROWS);   // 175 지하던전 「가라앉은 왕들의 길」: 층마다 한 구역
   if (y >= G23) return y < 1375 ? 47 : 48;   // 22장: 맑은 하늘 들판 · 첫 하늘의 왕좌
@@ -107,7 +107,7 @@ export const URVA_BOSS = { x: 40.5, y: 1330.5 };   // 21장 보스 첫 천둥의
 export const ARVEN_BOSS = { x: 40.5, y: 1390.5 };   // 22장 보스 첫 하늘의 숨 아르벤(122)
 /** 스텔라 시타델의 뜬 광장 [가운데 x, y, 반지름](보스 광장은 따로) */
 export const HI_DISC = [[40.5, 2125.5, 7.5], [19.5, 2132.5, 10], [61.5, 2132.5, 10], [40.5, 2141.5, 10.5], [16.5, 2152.5, 8.5], [64.5, 2152.5, 8.5]];
-export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 } };   // 205 고레벨 보스 자리
+export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 } };   // 208 고레벨 보스 자리
 export const HESRIN_BOSS = { x: 40.5, y: 1990.5 };   // 23장 보스 첫 노을의 등불 헤스린(198)
 /** 도전 전장(04): 첨탑·균열 공용 방. 입장 지점은 남쪽 끝, 몬스터는 방 안 무작위 */
 export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
@@ -784,7 +784,7 @@ function region23() {
   portals.push({ x: s23.x, y: s23.y, to: { x: arv.x - 1.6, y: arv.y - 1.6 }, n: '첫 하늘의 왕좌로', lv: 0 });
   for (const p of [arv, s23]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G24 ? Tl.DF : Tl.ST;
 }
-/** 205 고레벨 사냥터 셋. 칸 종류는 흙(AS)·길(ST)·벽(DW, 14칸 이하 덩어리 → 기념물)·빈칸(VD)뿐이고, 겉모습(검은 유리·수정 협곡·별빛 성채)은 render3d/hiland3d.ts 가 바닥째 새로 그림 */
+/** 208 고레벨 사냥터 셋. 칸 종류는 흙(AS)·길(ST)·벽(DW, 14칸 이하 덩어리 → 기념물)·빈칸(VD)뿐이고, 겉모습(검은 유리·수정 협곡·별빛 성채)은 render3d/hiland3d.ts 가 바닥째 새로 그림 */
 function regionHi() {
   map.fill(Tl.VD, G28 * W, H * W);
   const walk = (y0: number, y1: number, f: (x: number, y: number) => number) => { for (let y = y0 + 1; y < y1 - 2; y++) for (let x = 2; x < W - 2; x++) map[y * W + x] = f(x, y); };

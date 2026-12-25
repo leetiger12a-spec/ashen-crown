@@ -157,7 +157,7 @@ export const IT: Record<string, ItemDef> = {
   hesa: { n: '첫 노을 판금', k: 'arm', def: 150, col: '#e0a878', price: 252000 },
   ring25: { n: '노을 등불 반지', k: 'ring', atk: 98, col: '#f0b070', price: 312000 },
   neck25: { n: '노을 등불 목걸이', k: 'neck', def: 48, hp: 980, col: '#f0b070', price: 284000 },
-  // ---- 205 Lv 300~600 장비 일곱 단계(50 레벨마다). 능력치 근거는 docs/design/205-high-level.md
+  // ---- 208 Lv 300~600 장비 일곱 단계(50 레벨마다). 능력치 근거는 docs/design/208-high-level.md
   crmb: { n: '크림슨 블레이드', k: 'wep', atk: 270, col: '#ff4058', price: 340000 }, crma: { n: '크림슨 판금', k: 'arm', def: 200, col: '#ff4058', price: 306000 }, crmr: { n: '크림슨 링', k: 'ring', atk: 125, col: '#ff4058', price: 374000 }, crmn: { n: '크림슨 펜던트', k: 'neck', def: 62, hp: 1500, col: '#ff4058', price: 340000 },
   glab: { n: '글레이셜 블레이드', k: 'wep', atk: 340, col: '#8fdcff', price: 400000 }, glaa: { n: '글레이셜 판금', k: 'arm', def: 250, col: '#8fdcff', price: 360000 }, glar: { n: '글레이셜 링', k: 'ring', atk: 155, col: '#8fdcff', price: 440000 }, glan: { n: '글레이셜 펜던트', k: 'neck', def: 77, hp: 2000, col: '#8fdcff', price: 400000 },
   phtb: { n: '팬텀 블레이드', k: 'wep', atk: 410, col: '#8affc8', price: 460000 }, phta: { n: '팬텀 판금', k: 'arm', def: 300, col: '#8affc8', price: 414000 }, phtr: { n: '팬텀 링', k: 'ring', atk: 185, col: '#8affc8', price: 506000 }, phtn: { n: '팬텀 펜던트', k: 'neck', def: 92, hp: 2500, col: '#8affc8', price: 460000 },
@@ -173,7 +173,7 @@ export const CPOT: Record<string, string> = { knight: 'fury', archer: 'dew', lor
 export interface MonDef {
   n: string; lv: number; hp: number; atk: number; def: number; xp: number; gd: [number, number];
   spd: number; sz: number; col: string; agg?: boolean; z: number; fly?: boolean; boss?: boolean; gb?: number; rng?: number;   // gb: 장비 등급 보너스
-  sh?: string; tint?: number; sc?: number; fast?: boolean; /** 205 고레벨 몬스터: 내 레벨 + 이만큼으로 맞춰 세짐(data/high.ts). 표의 수치는 Lv 260 기준 */ hi?: number;   // 12 임시 그림: 다른 몬스터 시트(sh)를 색조(tint)·크기(sc)만 바꿔 씀. fast: 14d 빠른 몬스터(추격 ≤ 기본 이동 95%)
+  sh?: string; tint?: number; sc?: number; fast?: boolean; /** 208 고레벨 몬스터: 내 레벨 + 이만큼으로 맞춰 세짐(data/high.ts). 표의 수치는 Lv 260 기준 */ hi?: number;   // 12 임시 그림: 다른 몬스터 시트(sh)를 색조(tint)·크기(sc)만 바꿔 씀. fast: 14d 빠른 몬스터(추격 ≤ 기본 이동 95%)
 }
 // spd: 타일/초, sz: 화면상 크기(px, 1배율)
 export const MD: Record<string, MonDef> = {
@@ -335,7 +335,7 @@ export const MD: Record<string, MonDef> = {
   lantk: { n: '랜턴 나이트', lv: 247, hp: 14470, atk: 1463, def: 185, xp: 17620, gd: [1210, 1995], spd: 1.6, sz: 18, col: '#d89058', agg: true, z: 59, gb: 3, sh: 'dknight', tint: 0xd89058 },
   lantp: { n: '랜턴 프리스트', lv: 249, hp: 15890, atk: 1487, def: 165, xp: 18680, gd: [1265, 2090], spd: 1.4, sz: 17, col: '#ffd8a8', agg: true, z: 59, gb: 3, rng: 6, sh: 'priest', tint: 0xffd8a8 },
   hesrin: { n: '선셋 랜턴 헤스린', lv: 250, hp: 66380, atk: 581, def: 171, xp: 1973000, gd: [94000, 122000], spd: 1.4, sz: 34, col: '#ffb060', agg: true, z: 59, fly: true, boss: true, gb: 3, sh: 'lich', tint: 0xffb060, sc: 1.5 },   // 23장 보스(7부 「밤」 1막), fly: 제자리
-  // ---- 205 고레벨 사냥터 셋: 수치는 Lv 260 기준이고 data/high.ts 가 내 레벨에 맞춰 바꿈
+  // ---- 208 고레벨 사냥터 셋: 수치는 Lv 260 기준이고 data/high.ts 가 내 레벨에 맞춰 바꿈
   eclman: { n: '이클립스 맨티스', lv: 260, hp: 14900, atk: 1560, def: 172, xp: 18900, gd: [1290, 2130], spd: 2.4, sz: 20, col: '#9a6cff', agg: true, z: 60, gb: 3, sh: 'wolf', tint: 0x9a6cff, fast: true, hi: 0 },
   eclmon: { n: '이클립스 모노리스', lv: 261, hp: 16800, atk: 1590, def: 205, xp: 20400, gd: [1330, 2200], spd: 1.2, sz: 24, col: '#c48cff', agg: true, z: 60, gb: 3, rng: 5, sh: 'golem', tint: 0xc48cff, sc: 1.15, hi: 1 },
   zarveth: { n: '둠 타이런트 자르베스', lv: 262, hp: 72000, atk: 640, def: 190, xp: 900000, gd: [101000, 131000], spd: 1.3, sz: 38, col: '#a060ff', agg: true, z: 60, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xa060ff, sc: 1.6, hi: 2 },
@@ -482,7 +482,7 @@ export const DROP: Record<string, [string, number][]> = {
   lantk: [['red', .6], ['blue', .45], ['arvb', .02], ['hesa', .006], ['sw', .13], ['sa', .13], ['ring25', .0024], ['neck25', .0024], ['haste2', .004], ['cpot', .006]],
   lantp: [['red', .6], ['blue', .5], ['hesb', .004], ['hesa', .006], ['sw', .13], ['sa', .13], ['ring25', .0026], ['neck25', .0026], ['haste2', .004], ['cpot', .006]],
   hesrin: [['hesb', .6], ['hesa', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring25', .5], ['neck25', .5], ['bsw', .6], ['bsa', .6]],
-  eclman: [], eclmon: [], zarveth: [], prispi: [], prijel: [], bazelas: [], stecen: [], steobs: [], ordion: [],   // 205: 내 레벨의 장비 단계로 data/high.ts 가 채움
+  eclman: [], eclmon: [], zarveth: [], prispi: [], prijel: [], bazelas: [], stecen: [], steobs: [], ordion: [],   // 208: 내 레벨의 장비 단계로 data/high.ts 가 채움
   seraph: [['halob', .6], ['haloa', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring15', .5], ['neck15', .5], ['bsw', .35], ['bsa', .35]],
   nyx: [['voidb', .6], ['voidp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring8', .5], ['neck8', .5], ['stormb', .5]],
   aurel: [['stormb', .6], ['stormp', 1], ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['ring7', .5], ['neck7', .5], ['rimeb', .5]],

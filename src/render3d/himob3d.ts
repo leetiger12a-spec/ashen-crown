@@ -1,4 +1,4 @@
-// 205 고레벨 사냥터의 몬스터 여섯: 이클립스 맨티스·모노리스, 프리즘 스파이더·메두사, 스텔라 센타우르·옵저버. 기존 몬스터의 몸을 빌리지 않은 새 몸
+// 208 고레벨 사냥터의 몬스터 여섯: 이클립스 맨티스·모노리스, 프리즘 스파이더·메두사, 스텔라 센타우르·옵저버. 기존 몬스터의 몸을 빌리지 않은 새 몸
 // 재질·깎는 도구는 변신 몸과 같음(formkit3d). 굽기: tools/art/k3d/hiforms.ts → src/assets/forms. 동작도 여기서 코드로
 import * as THREE from 'three';
 import { Forge, type Mt, type W } from './knight3d.ts';

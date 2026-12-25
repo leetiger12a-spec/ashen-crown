@@ -7,7 +7,7 @@ import { HI_FLESH, fleshPut, unpack, type HiFlesh } from '../../src/render3d/fle
 import { BODIES, bodyBase, bodyGeo } from '../../src/render3d/formbody3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { hiStamp } from '../../tools/art/k3d/hiforms.ts';
-// 205 고레벨 사냥터 몬스터 여섯·보스 셋의 몸
+// 208 고레벨 사냥터 몬스터 여섯·보스 셋의 몸
 const ids = Object.keys(HI_FLESH) as HiFlesh[], file = (id: string, l: boolean) => `src/assets/hi/${id}_${l ? 'l' : 'h'}.bin`;
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/hiforms.ts)', () => assert.equal(readFileSync('src/assets/hi/stamp.txt', 'utf8').trim(), hiStamp()));
