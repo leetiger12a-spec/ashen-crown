@@ -1,0 +1,31 @@
+// 202 창 목록과 재는 법(tools/shots/words.ts 와 e2e 시험이 같이 씀)
+import type { Page } from 'playwright';
+/** k 이름표, n 표시 이름, v 메뉴, t 탭, sel 먼저 누를 것 */
+export interface Pane { k: string; n: string; v: string; t?: string; sel?: string; cap: number }
+export const PANES: Pane[] = [
+  { k: 'mis', n: '미션·출석', v: 'mission', t: 'mis', cap: 0 }, { k: 'chal', n: '도전', v: 'mission', t: 'chal', cap: 0 }, { k: 'band', n: '용병단', v: 'mission', t: 'band', cap: 0 },
+  { k: 'ach', n: '업적', v: 'mission', t: 'ach', cap: 0 }, { k: 'hunt', n: '사냥터', v: 'mission', t: 'hunt', cap: 0 }, { k: 'col', n: '컬렉션', v: 'col', cap: 0 }, { k: 'dex', n: '도감', v: 'col', t: 'dex', cap: 0 },
+  { k: 'skill', n: '스킬·변신·인형', v: 'skill', cap: 0 }, { k: 'inv', n: '가방', v: 'inv', cap: 0 }, { k: 'inv2', n: '가방(강화 고름)', v: 'inv', sel: '.cells [data-v="i:sw"]', cap: 0 }, { k: 'soul', n: '영혼석', v: 'inv', t: 'soul', cap: 0 },
+  { k: 'shop', n: '상점', v: 'shop', cap: 0 }, { k: 'sell', n: '상점 판매', v: 'shop', t: 'sell', cap: 0 }, { k: 'sound', n: '설정', v: 'sound', cap: 0 }, { k: 'help', n: '도움말', v: 'help', cap: 0 },
+];
+type G = Record<string, unknown>;
+export const richSave = (saveOf: (o: object) => object): G => saveOf({ lv: 246, cls: 'knight', gold: 98765432, dust: 4321, wep: { id: 'hesb', e: 8, g: 3, c: 1 }, arm: { id: 'hesa', e: 7, g: 3 }, inv: { red: 50, blue: 50, sw: 12, sa: 9, bsw: 4, bsa: 3, ret: 5, poly: 6, tpt: 9, sshard: 24, haste: 8 },
+  gear: [{ id: 'sword', e: 0, g: 1 }, { id: 'leather', e: 0, g: 0 }, { id: 'hesa', e: 0, g: 2 }], tower: { best: 162, top: '2026-12-18', rec: 85 } }) as G;
+export async function openPane(page: Page, p: Pane) {
+  await page.evaluate(({ v, t, sel }) => {
+    const q = (s: string) => document.querySelector<HTMLElement>(s), pn = q('#panel')!;
+    for (let i = 0; i < 5 && !pn.hidden; i++) (q('#panel [data-a=close]') || q('#panel [data-a=offx]'))?.click();
+    if (v === 'shop') (window as any).__game.S.hooks.shop(); else q(`.menu button[data-v="${v}"]`)!.click();
+    if (t) q(`#panel .tabs button[data-a=tab][data-v="${t}"]`)?.click(); if (sel) q('#panel ' + sel)?.click(); pn.scrollTop = 0;
+  }, { v: p.v, t: p.t, sel: p.sel }); await page.waitForTimeout(350);
+}
+/** 창 안에서 실행: 글자 수(공백 빼고)와 넘침. 설명 = p·small·.help li 안 글자(단추·제목·이름 빼고) */
+export const measure = () => {
+  const p = document.getElementById('panel')!, n = (s: string) => s.replace(/\s/g, '').length, vis = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  let all = 0, exp = 0; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const e = w.currentNode.parentElement!; if (!vis(e)) continue; const c = n(w.currentNode.textContent!); all += c; if (!e.closest('button,h2,h3,h4') && e.closest('p,small,.help li')) exp += c; }
+  const q = p.getBoundingClientRect(), rot = document.getElementById('game')!.getBoundingClientRect().height > document.getElementById('game')!.clientHeight + 1 || q.width !== p.offsetWidth, over: string[] = [];
+  if (p.scrollWidth > p.clientWidth + 1) over.push(`창 가로 ${p.scrollWidth}>${p.clientWidth}`);
+  p.querySelectorAll<HTMLElement>('*').forEach(e => { if (!vis(e) || !n(e.textContent || '')) return; const cs = getComputedStyle(e); if (cs.overflowX !== 'visible' && e.tagName !== 'TEXTAREA' && !e.matches('.tabs') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) over.push(`${e.tagName}.${e.className} ${e.scrollWidth}>${e.clientWidth} 「${e.textContent!.trim().slice(0, 14)}」`); });
+  return { all, exp, pages: +(p.scrollHeight / p.clientHeight).toFixed(1), h: p.scrollHeight, w: p.clientWidth, rot, over };
+};
