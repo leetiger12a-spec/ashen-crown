@@ -1,4 +1,5 @@
 // 브라우저 테스트 공통: 빌드 결과(dist)를 vite preview 로 띄우고 Playwright 로 연다.
+import { FORMS } from '../../src/data/balance.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
 import { chromium, devices, type Browser, type Page } from 'playwright';
@@ -49,4 +50,6 @@ export async function open(b: Browser, save: object | null, phone: boolean | 'po
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 /** 테스트용 저장본 */
+/** 시뮬용(201): 그 레벨에서 쓸 수 있는 가장 높은 변신을 계속 켠 저장 조각 */
+export const formSave = (on: boolean, lv: number) => { const f = on ? [...FORMS].reverse().find(f => lv >= f.lv) : undefined; return f ? { form: f.id, bufs: { form: 1e5 } } : {}; };
 export const saveOf = (o: object) => ({ cls: 'knight', lv: 10, xp: 0, hp: 9999, mp: 9999, gold: 0, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'leather', e: 0, g: 0 }, inv: { red: 50, blue: 50 }, gear: [], q: { i: 99, c: 0 }, daily: { date: today(), prog: {}, got: {} }, att: { day: 2, date: today() }, ts: Date.now(), kills: 0, x: 50.5, y: 20.5, ...o });

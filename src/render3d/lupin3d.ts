@@ -47,4 +47,4 @@ export function carveLupin(lite: boolean) {
 }
 /** 꼬리·턱 */
 function move(k: string) { const S = Math.sin; return (t: number): Record<string, [number, number, number]> => { const a = t * T2, amp = k === 'run' ? .28 : k === 'walk' ? .22 : .16, up = k === 'run' ? .5 : k === 'atk' ? .3 : 0, f = k === 'atk' ? sm(.3, .6, t) * (1 - sm(.8, .97, t)) : 0; return { wt1: [up, amp * .6 * S(a), 0], wt2: [up * .4, amp * S(a - .8), 0], wt3: [-up * .2, amp * 1.2 * S(a - 1.6), 0], wjaw: [.1 + .05 * S(a) + .5 * f, 0, 0] }; }; }
-export const LUPIN: Body = { B: LBONES, look: { plate: 0x46506a, trim: 0xc2cede, glow: 0x9cc4ff, self: .06 }, k: 1.02, move, up: k => k === 'idle' ? { spine: -.26, chest: -.24, head: -.16 } : { spine: -.14, chest: -.14, head: -.3 }, calm: [.11, 3.2], foot: [.55, .7] };
+export const LUPIN: Body = { B: LBONES, look: { plate: 0x46506a, trim: 0xc2cede, glow: 0x9cc4ff, self: .06 }, k: 1.02, move, up: (k): Record<string, number> => k === 'idle' ? { spine: -.26, chest: -.24, head: -.16 } : { spine: -.14, chest: -.14, head: -.3 }, calm: [.11, 3.2], foot: [.55, .7] };

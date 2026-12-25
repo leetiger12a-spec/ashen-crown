@@ -3,17 +3,17 @@
 import { CLS } from '../../src/data/content.ts';
 import { towerLv, RIFT } from '../../src/data/balance.ts';
 import { HI } from './towergear.ts';
-import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
+import { startServer, stopServer, launch, open, saveOf, formSave } from '../e2e/helpers.ts';
 
 type G = [string, number, number];
 const GEAR = (lv: number): [G, G] => { const h = HI.filter(x => lv >= x[0]).at(-1); return h ? [[h[1], 8, 2], [h[2], 6, 2]] : lv < 20 ? [['sword', 4, 0], ['chain', 3, 0]] : lv < 34 ? [['great', 7, 2], ['plate', 4, 2]] : [['ember', 8, 2], ['tidep', 5, 2]]; };
-const FLOORS = process.env.FLOORS ? process.env.FLOORS.split(',').map(Number) : [9, 10, 19, 20, 29, 30], RLV = [16, 28, 40], N = +(process.env.N || 3), ONLY = process.env.ONLY;
+const FLOORS = process.env.FLOORS ? process.env.FLOORS.split(',').filter(x => x !== 'form').map(Number) : [9, 10, 19, 20, 29, 30], RLV = [16, 28, 40], N = +(process.env.N || 3), ONLY = process.env.ONLY, FM = !!process.env.FLOORS?.startsWith('form');   // FLOORS=form,50,80: 레벨에 맞는 변신을 켠 채로(201)
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();
 const b = await launch(), out: string[] = [];
 const run = async (cls: string, lv: number, fn: string, arg: number) => {
   const [w, a] = GEAR(lv);
-  const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, tower: { best: Math.max(0, arg - 1) } }));
+  const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, ...formSave(FM, lv), tower: { best: Math.max(0, arg - 1) } }));
   const r = await page.evaluate(async ([fn, arg]) => {
     const { S, AR } = (window as any).__game, P = S.P;
     if (fn === 'tower') AR.enterTower(); else AR.enterRift();

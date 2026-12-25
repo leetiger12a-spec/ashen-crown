@@ -5,7 +5,7 @@ import { Forge, type Mt, type W } from './knight3d.ts';
 import { clip, type Pose } from './beast3d.ts';
 import type { MobAct } from './mob3d.ts';
 import { hash } from './cloth3d.ts';
-import { DARK, LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
+import { DARK, LIGHT, LR, PI, T2, V, bell, horn, plate, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
 import { S1, band, crystal, feather, on, ring, rot, strike } from './formlimb3d.ts';
 
 const Y0 = 1.6;

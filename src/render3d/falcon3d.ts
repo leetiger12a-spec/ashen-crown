@@ -6,7 +6,7 @@ import { clip, type Pose } from './beast3d.ts';
 import type { MobAct } from './mob3d.ts';
 import { Sculpt, bx } from './sculpt3d.ts';
 import { hash } from './cloth3d.ts';
-import { DARK, LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, warp, type Bn, type Body, type P3 } from './formkit3d.ts';
+import { DARK, LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, warp, type Bn, type Body } from './formkit3d.ts';
 import { C1, S1, beltOf, feather, leg, legWt, near, neckWt, on, plant, ring, rot, spineWt, strike, trunk, wt } from './formlimb3d.ts';
 
 const NT = 7;
@@ -31,7 +31,7 @@ function wing(F: Forge, lite: boolean, s: 'L' | 'R') {
 }
 
 export function carveFalcon(lite: boolean) {
-  const F = new Forge(lite ? .42 : 1), S = new Sculpt(), H = on('head'), C = on('chest'), HP = on('hips'), nw = neckWt(J), sw = spineWt(J), JW = on('falj');
+  const F = new Forge(lite ? .42 : 1), S = new Sculpt(), H = on('head'), C = on('chest'), nw = neckWt(J), sw = spineWt(J), JW = on('falj');
   trunk(S, J, .8, { w: .8, chest: 1.1 }); S.rod([V(0, 1.9, -.02), V(0, 2.02, .03), V(0, 2.13, .08)], u => .105 - .02 * u, .05, nw, 5);
   // ── 매 머리: 납작한 정수리, 내리깔린 눈썹뼈, 갈고리 부리
   S.add([0, 2.19, .1], [.092, .085, .11], .03, H); S.add([0, 2.17, .19], [.062, .058, .06], .03, H); for (const k of [1, -1]) { S.rod([V(k * .02, 2.225, .235), V(k * .062, 2.228, .19), V(k * .092, 2.205, .11)], () => .02, .012, H, 6); S.cut([k * .066, 2.192, .2], [.026, .02, .03], .008, [0, k * .7, 0]); S.add([k * .058, 2.13, .15], [.04, .035, .055], .025, H); }

@@ -14,7 +14,7 @@ const J = jOf(JBN), GX = V(-.68, -.37, -.63).normalize();
 const SKIN: Mt = [0x4f6c82, 0, .62, 3], ICE: Mt = [0xa9dcf2, .55, .12, 6], ICE2: Mt = [0x6fb4d8, .2, .14, 0], FUR: Mt = [0xd9dcdc, 0, .9, 11], FUR2: Mt = [0x8c8a86, 0, .9, 11], IRON: Mt = [0x525a66, .6, .42, 0], IRON2: Mt = [0x39404a, .6, .46, 0], BRZ: Mt = [0xa07c48, .7, .36, 1], HIDE: Mt = [0x3c2b20, 0, .82, 3], BEARD: Mt = [0xe4eaee, 0, .7, 11], WOOD: Mt = [0x4a3424, 0, .75, 4], CLOTH: Mt = [0x2c4a68, 0, .88, 2], NAIL: Mt = [0x3a4652, 0, .5, 4];
 
 export function carveJotun(lite: boolean) {
-  const F = new Forge(lite ? .42 : 1), S = new Sculpt(), H = on('head'), C = on('chest'), HP = on('hips'), nw = neckWt(J), sw = spineWt(J), q = 1.18;
+  const F = new Forge(lite ? .42 : 1), S = new Sculpt(), H = on('head'), nw = neckWt(J), sw = spineWt(J), q = 1.18;
   trunk(S, J, 1.16, { w: 1.25, belly: 1.25, chest: 1.05 }); S.rod([V(0, 1.86, .02), V(0, 1.98, .08), V(0, 2.08, .14)], u => .17 - .035 * u, .06, nw, 5); S.groove([V(-.02, 1.52, .4), V(0, 1.44, .42)], () => .012, .03, 4);
   // ── 머리: 넓은 광대, 두꺼운 눈두덩, 뭉툭한 코
   S.add([0, 2.15, .18], [.112, .12, .125], .03, H); S.add([0, 2.09, .235], [.09, .075, .07], .03, H); S.rod([V(-.09, 2.165, .27), V(-.035, 2.155, .3), V(.035, 2.155, .3), V(.09, 2.165, .27)], () => .025, .016, H, 9); S.rod([V(0, 2.15, .3), V(0, 2.105, .322)], u => .017 + .013 * u, .014, H, 4);
@@ -53,4 +53,4 @@ export function carveJotun(lite: boolean) {
   if (!lite) plant(JBN, body, .16, (p, n, i) => (Math.abs(p.x) > .4 && p.y < 1.75 && p.y > 1.2 && n.z < .2 && hash(i * 3.1) > .5 ? b => crystal(F, p.addScaledVector(n, -.01), n.add(V(0, .7, 0)), .07 + .05 * hash(i), .017, ICE, b, 5, i) : null));
   void NAIL; void legWt; return warp(F.done(), ['head'], V(0, 2.02, .1), -.04, 1.12);
 }
-export const JOTUN: Body = { B: JBN, look: { plate: 0x5d7c94, trim: 0xa07c48, glow: 0x7fd4ff, self: .06 }, k: 1.0, up: k => k === 'idle' ? { head: -.1 } : { spine: -.05, chest: -.05, head: -.1 }, foot: [.85, .8] };
+export const JOTUN: Body = { B: JBN, look: { plate: 0x5d7c94, trim: 0xa07c48, glow: 0x7fd4ff, self: .06 }, k: 1.0, up: (k): Record<string, number> => k === 'idle' ? { head: -.1 } : { spine: -.05, chest: -.05, head: -.1 }, foot: [.85, .8] };
