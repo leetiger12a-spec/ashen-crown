@@ -644,7 +644,7 @@ export class Scene3D {
       }
       else this.play(u, 'idle');
       u.atkA = m.atkA; this.slowTail(u);
-      this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
+      this.flash(u, !dt && m.hit > .08 ? 0x907c58 : m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
       u.mx.update(dt);
     }
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
@@ -742,7 +742,7 @@ export class Scene3D {
     if (!a) { a = u.mx.clipAction(C[name]); if (name !== 'idle') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } A.ac.set(name, a); }
     if (A.cur !== name) { const f = name === 'idle' ? .35 : .16; A.ac.get(A.cur)?.fadeOut(f); a.reset().setEffectiveWeight(1).fadeIn(A.cur ? f : 0).play(); A.cur = name; if (name === 'die') { this.bo = { m, t: 0 }; this.fx.after(2.1, () => { const S = this.fx.sh, f = VS.dir; this.fx.shake = 22; for (const [d, r] of [[0, 3.4], [2.6, 2.2]]) { const x = m.x + Math.cos(f) * d, y = m.y + Math.sin(f) * d; S.disk('shock', x, y, 0xd8b890, .4, r, .8, .7); S.spray('smoke', x, .2, y, 16, 0x6a5a4a, { v: 2.6, up: .8, life: 1.5, size: .9, g: -.05 }); S.spray('rock', x, .3, y, 14, 0x5a4a38, { v: 3, up: 3, life: 1, size: .09, g: 9 }); } }); } if (name === 'roar') this.fx.after(.5, () => { this.fx.shake = 12; }); }
     if (VS.act && name === VS.act) { a.timeScale = 0; a.time = Math.min(VS.t, C[name].duration - .001); } else a.timeScale = name === 'die' ? .85 : 1;
-    const w = Math.PI / 2 - VS.dir; u.o.rotation.y = w; if (u.wy) u.wy.uLa.value += ((m.dead ? .12 : [.5, .85, 1.1, 1.9][VS.ph]) - u.wy.uLa.value) * Math.min(1, dt * 2); this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x2c2820 : 0); u.mx.update(dt);
+    const w = Math.PI / 2 - VS.dir; u.o.rotation.y = w; if (u.wy) u.wy.uLa.value += ((m.dead ? .12 : [.5, .85, 1.1, 1.9][VS.ph]) - u.wy.uLa.value) * Math.min(1, dt * 2); this.flash(u, !dt && m.hit > .08 ? 0x907c58 : m.dead ? 0 : m.hit > .08 ? 0x2c2820 : 0); u.mx.update(dt);
     const B = VG.act.breath; if (VS.act === 'breath' && VS.t > B.hit - .05 && VS.t < B.end) { u.o.updateMatrixWorld(true); const p = u.o.getObjectByName('v_jaw')!.getWorldPosition(this.vP), q = VS.dir - B.sweep * (1 - 2 * Math.min(1, Math.max(0, (VS.t - B.hit) / (B.end - B.hit)))); breathStream(this.fx.sh, [p.x + Math.cos(q) * 1.1, p.y - .1, p.z + Math.sin(q) * 1.1], q, dt); }
   }
   /* ---------- 181 공성전 사람들 ---------- */
@@ -785,7 +785,7 @@ export class Scene3D {
     else if (u.cur === 'atk' && u.ac.atk!.time < this.clipLen(u, 'atk') * .82) { lean = .8 * Math.sin(Math.PI * u.ac.atk!.time / this.clipLen(u, 'atk')); }
     else if (Math.hypot(dx, dy) > .15 * dt) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .18, false, Math.max(.55, Math.min(1.7, u.vs / (k === 'tguard' ? 3.4 : 1.7) / (orv ? 1.2 : 1)))); this.face(u, dx, dy, dt); }
     else { this.play(u, 'idle', .2); if (m.st === 'chase') this.face(u, P.x - m.x, P.y - m.y, dt); else if (u.yaw === 0) this.face(u, TOMB.hub.x - m.x, TOMB.hub.y + TOMB.y0 - m.y, 1); }
-    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt); this.propU(u, dt, lean);
+    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0x907c58 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt); this.propU(u, dt, lean);
   }
   /** 떠돌이 상인 네브: 수레 곁에 서서 둘러보고, 다가가면 말을 건넴 */
   private updNeb(dt: number) {
@@ -805,7 +805,7 @@ export class Scene3D {
     else if (u.cur === 'atk' && u.ac.atk!.time < this.clipLen(u, 'atk') * .82) { /* 휘두르기 마저 */ }
     else if (Math.hypot(dx, dy) > .15 * dt) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .18, false, Math.max(.55, Math.min(1.5, u.vs / 3.4 / (lord ? 1.2 : 1)))); this.face(u, dx, dy, dt); }
     else { this.play(u, 'idle', .2); if (m.st === 'chase') this.face(u, P.x - m.x, P.y - m.y, dt); else if (u.yaw === 0) this.face(u, 0, 1, 1); }
-    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt);
+    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0x907c58 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt);
   }
   /* ---------- 179 용병단 ---------- */
   private bandU = new Map<string, Unit & { hc?: number[]; was?: number }>(); private flagM?: THREE.Mesh; private flagK = ''; private bandC?: Record<string, THREE.AnimationClip>; private bandL = false;
