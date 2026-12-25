@@ -12,13 +12,13 @@ const near = (L: string[]) => [...L].sort((a, b) => Math.abs(MD[a].lv - P.lv) - 
 const base = (L: string[]) => { const d = MD[near(L)], r = P.lv / d.lv; return { hp: d.hp * r, atk: d.atk * r, def: Math.round(d.def * r) }; };
 const NIL = { xp: 0, gd: [0, 0] as [number, number], agg: true, lv: 0, rng: undefined, fly: false, gb: 0 };
 export function siegeDef(k: ManK | 'gate' | 'ward' | 'lord'): MonDef {
-  if (k === 'gate' || k === 'ward' || k === 'lord') { const b = base(BOSSES); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: 0, boss: k === 'lord', hp: Math.round(b.hp * SG[k]), atk: Math.round(b.atk * (k === 'lord' ? SG.lordAtk : 1)), sz: k === 'gate' ? 40 : k === 'ward' ? 44 : SG.lordSz, n: k === 'gate' ? '로웬 성문' : k === 'ward' ? '수호탑' : '철벽의 성주 하르켄', col: k === 'ward' ? '#8fd0ff' : '#e0b060' }; }
+  if (k === 'gate' || k === 'ward' || k === 'lord') { const b = base(BOSSES); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: 0, boss: k === 'lord', hp: Math.round(b.hp * SG[k]), atk: Math.round(b.atk * (k === 'lord' ? SG.lordAtk : 1)), sz: k === 'gate' ? 40 : k === 'ward' ? 44 : SG.lordSz, n: k === 'gate' ? '로웬 성문' : k === 'ward' ? '수호탑' : '아이언 로드 하르켄', col: k === 'ward' ? '#8fd0ff' : '#e0b060' }; }
   const m = SG.man[k], b = base(NOBOSS); return { ...MD.dknight, ...NIL, lv: P.lv, def: b.def, spd: m.spd, hp: Math.round(b.hp * m.hp), atk: Math.round(b.atk * m.atk), rng: m.rng || undefined, sz: m.sz, n: m.n, col: '#c8a878' };
 }
 const fire = (v: SFx, x: number, y: number, o: { tx?: number; ty?: number; r?: number } = {}) => fx.push({ k: 'siege', v, x, y, ...o });
 function man(k: ManK, x: number, y: number, idle = false) {
   for (let i = 0; i < 12 && blocked(Math.floor(x), Math.floor(y)); i++) { x += (Math.random() - .5) * 1.6; y += (Math.random() - .5) * 1.2; }
-  const d = siegeDef(k), m = addInst('dknight', SS.def ? { ...d, n: k === 'capt' ? '포위군 대장' : k === 'xbow' ? '포위군 쇠뇌병' : '포위군 미늘창병' } : d, x, y); m.look = `sg:${SS.def ? 'r' : ''}${k}`; if (idle) m.st = 'idle'; return m;
+  const d = siegeDef(k), m = addInst('dknight', SS.def ? { ...d, n: k === 'capt' ? '시즈 캡틴' : k === 'xbow' ? '시즈 아처' : '시즈 랜서' } : d, x, y); m.look = `sg:${SS.def ? 'r' : ''}${k}`; if (idle) m.st = 'idle'; return m;
 }
 const build = (k: 'gate' | 'ward', x: number, y: number) => { const m = addInst('dknight', siegeDef(k), x, y); m.look = 'sg:' + k; m.st = 'idle'; return m; };
 /** 탑(무너진 밑동 포함) 자리: 길찾기가 돌아가는 칸 */
@@ -43,8 +43,8 @@ export function siegeKill(m: Mon) {
   else if (k === 'ward') {
     fire('tower', m.x, m.y); hooks.sfx('crumble', 0, 'dknight', m); const wi = SS.ward.indexOf(m); if (wi >= 0) SS.ward[wi] = null; const n = SS.ward.filter(w => w).length;
     if (n) hooks.msg(`수호탑이 무너졌다. 남은 탑 ${n}`, '#9fd8ff');
-    else { SS.open.inner = true; SS.ph = 2; doors(); fire('door', c.inner.x, c.inner.y); hooks.sfx('gate'); hooks.msg('왕좌의 방이 열렸다! 철벽의 성주 하르켄이 기다린다', '#ffb050'); const L = addInst('dknight', siegeDef('lord'), c.throne.x, c.throne.y + 2); L.look = 'sg:lord'; L.st = 'idle'; SS.lord = L; man('capt', c.throne.x - 3.4, c.throne.y + 5, true); man('capt', c.throne.x + 3.4, c.throne.y + 5, true); hooks.dirty(); }
-  } else if (m === SS.lord) { SS.lord = null; SS.ph = 3; SS.act = ''; clear(); hooks.msg(`성주가 쓰러졌다! 왕좌 앞에 ${SG.claim}초 동안 서서 깃발을 꽂아라`, '#ffd27a'); for (const s of [-1.4, 0, 1.4]) man('halb', c.inner.x + s, c.inner.y + 2.4); man('xbow', c.inner.x, c.inner.y + 3.4); hooks.dirty(); }
+    else { SS.open.inner = true; SS.ph = 2; doors(); fire('door', c.inner.x, c.inner.y); hooks.sfx('gate'); hooks.msg('왕좌의 방이 열렸다! 아이언 로드 하르켄이 기다린다', '#ffb050'); const L = addInst('dknight', siegeDef('lord'), c.throne.x, c.throne.y + 2); L.look = 'sg:lord'; L.st = 'idle'; SS.lord = L; man('capt', c.throne.x - 3.4, c.throne.y + 5, true); man('capt', c.throne.x + 3.4, c.throne.y + 5, true); hooks.dirty(); }
+  } else if (m === SS.lord) { SS.lord = null; SS.ph = 3; SS.act = ''; clear(); hooks.msg(`하르켄이 쓰러졌다! 왕좌 앞에 ${SG.claim}초 동안 서서 깃발을 꽂아라`, '#ffd27a'); for (const s of [-1.4, 0, 1.4]) man('halb', c.inner.x + s, c.inner.y + 2.4); man('xbow', c.inner.x, c.inner.y + 3.4); hooks.dirty(); }
 }
 /* ---------- 성주 ---------- */
 /** 성주는 왕좌의 방을 떠나지 않음 */
@@ -69,7 +69,7 @@ function lordTick(m: Mon, dt: number) {
   if ((m.roar ?? 0) > 0) { m.roar = m.roar! - dt; return; }
   if (P.y > C().inner.y + 1.2 && !SS.act) { m.hp = Math.min(m.mhp, m.hp + m.mhp * .02 * dt); SS.dir = Math.PI / 2; return; }   // 문 밖에서 쏘아 잡지 못하게: 방을 나가면 숨을 고름
   const n = SG.phase.filter(p => m.hp <= m.mhp * p).length;
-  if (n > SS.lp) { SS.lp = n; SS.act = ''; clear(); m.roar = 1.4; hooks.sfx('roar', 0, 'dknight', m); fire('roar', m.x, m.y); if (n === 1) { hooks.msg('하르켄이 근위병을 부른다!', '#ffb050'); const c = C(); man('halb', c.throne.x - 5, c.throne.y + 3); man('halb', c.throne.x + 5, c.throne.y + 3); } else { SS.sp = SG.fast; hooks.msg('하르켄이 방패를 버리고 두 손으로 망치를 쥔다!', '#ff7a4a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '광폭', c: '#ff6a5a', big: true }); } return; }
+  if (n > SS.lp) { SS.lp = n; SS.act = ''; clear(); m.roar = 1.4; hooks.sfx('roar', 0, 'dknight', m); fire('roar', m.x, m.y); if (n === 1) { hooks.msg('하르켄이 캐슬 랜서를 부른다!', '#ffb050'); const c = C(); man('halb', c.throne.x - 5, c.throne.y + 3); man('halb', c.throne.x + 5, c.throne.y + 3); } else { SS.sp = SG.fast; hooks.msg('하르켄이 방패를 버리고 두 손으로 망치를 쥔다!', '#ff7a4a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '광폭', c: '#ff6a5a', big: true }); } return; }
   if (SS.act) {
     const A = SG.act[SS.act], t0 = SS.at; SS.at += dt * SS.sp; m.atkA = 0;
     if ((SS.act === 'slam' || SS.act === 'charge') && SS.at > A.hit * .45) { const u = Math.min(1, (SS.at - A.hit * .45) / (A.hit * .55 + (SS.act === 'charge' ? .35 : 0))), e = u * u * (3 - 2 * u); m.x = SS.hx + (SS.cx - SS.hx) * e; m.y = SS.hy + (SS.cy - SS.hy) * e; }
@@ -120,7 +120,7 @@ export function siegeTick(dt: number): '' | 'win' | 'lose' {
   return '';
 }
 /** 화면 위 안내 한 줄 */
-export const siegeLine = () => SS.def ? `방어전 ${Math.max(1, SS.wave)}/${SG.def.waves} · 깃대 ${Math.max(0, Math.round(SS.flag / SG.def.flag * 100))}%` : SS.ph === 0 ? `성문 ${Math.ceil(SS.gate ? SS.gate.hp / SS.gate.mhp * 100 : 0)}%` : SS.ph === 1 ? `수호탑 ${SS.ward.filter(w => !w).length}/3` : SS.ph === 2 ? '성주 하르켄' : `왕좌에 깃발 ${Math.floor(SS.claim)}/${SG.claim}초`;
+export const siegeLine = () => SS.def ? `방어전 ${Math.max(1, SS.wave)}/${SG.def.waves} · 깃대 ${Math.max(0, Math.round(SS.flag / SG.def.flag * 100))}%` : SS.ph === 0 ? `성문 ${Math.ceil(SS.gate ? SS.gate.hp / SS.gate.mhp * 100 : 0)}%` : SS.ph === 1 ? `수호탑 ${SS.ward.filter(w => !w).length}/3` : SS.ph === 2 ? '아이언 로드 하르켄' : `왕좌에 깃발 ${Math.floor(SS.claim)}/${SG.claim}초`;
 /** 성주전 자동: 문 밖이면 싸우기 전에 먼저 들어감 */
 export const siegeIn = () => SS.on && SS.ph === 2 && !!SS.lord && P.y > C().inner.y - 2;
 /** 방어전 자동: 깃대에 가장 가까운 적부터 */
