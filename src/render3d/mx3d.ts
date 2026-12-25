@@ -261,7 +261,7 @@ export const staffKind = (id?: string): StaffKind => (id ? STAFF_OF[id] ?? (BOSS
 /** 수정 색: 기본 4종은 정해진 색, 보스 무기는 그 무기 색 */
 export const staffGem = (id?: string, col?: string): number | string => (id && !STAFF_OF[id] && col ? col : GEM[staffKind(id)] ?? GEM.silver);
 /** 지팡이 모양(자루·장식·수정). y 는 손 기준, dn 끝 ~ top 자루 위 */
-function staffArt(kind: Base4, dn: number, top: number) {
+export function staffArt(kind: Base4, dn: number, top: number) {
   const L = top - dn, V = (x: number, y: number, z = 0) => new THREE.Vector3(x, top + y, z), trim: THREE.BufferGeometry[] = [];
   const horn = (P: THREE.Vector3[], r0: number, r1: number, mid = Math.max(r0, r1), n = 18) => taper(P, u => (1 - u) * (1 - u) * r0 + 2 * u * (1 - u) * mid + u * u * r1, n);
   const ring = (y: number, r: number, t: number) => { const k = new THREE.TorusGeometry(r, t, 6, 14); k.rotateX(Math.PI / 2); k.translate(0, y, 0); trim.push(k); };
@@ -331,7 +331,7 @@ export function drawPose(base: THREE.Object3D, clip: THREE.AnimationClip, t: num
 }
 /** 활 4종(사용자 12-23, 단계는 지팡이와 같음): 낡은 단궁(짧고 옹이진 나무), 요정의 장궁(되말린 끝·금 장식·잎), 은빛 활(초승달 날·구슬), 잿불활(탄 나무·불꽃 가시·불씨 금). 보스 무기 21종은 stick3d.
  *  활 좌표: y 줄기(위 +), x 시위 쪽 +, 손잡이가 원점. H 는 몸 키 */
-function bowArt(kind: Base4, H: number) {
+export function bowArt(kind: Base4, H: number) {
   const len = { novice: .68, mana: .9, silver: .84, ember: .86 }[kind] * H, end = (u: number, k: number) => Math.max(0, (Math.abs(u) - k) / (1 - k)) ** 1.6;
   const X = (u: number) => { const a = Math.abs(u); return len * (kind === 'novice' ? .11 * u * u + Math.sin(u * 9) * .006 : kind === 'mana' ? .17 * a ** 2 - .05 * end(u, .74) : kind === 'silver' ? .15 * a ** 1.7 + .035 * Math.exp(-((u / .17) ** 2)) - .03 * end(u, .8) : .16 * a ** 1.3 - .03 * end(u, .85)) - .03; };
   const at = (u: number, x = 0, z = 0) => new THREE.Vector3(X(u) + x, u * len / 2, z), pts: THREE.Vector3[] = []; for (let i = 0; i <= 32; i++) pts.push(at(i / 16 - 1));
