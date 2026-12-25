@@ -13,7 +13,7 @@ export interface Drop { x: number; y: number; id?: string; g?: number; gold?: nu
 /** 빛기둥이 서는 가장 낮은 등급(3 영웅). 사냥터 몬스터는 장비를 처치마다 1% 안팎으로만 떨구므로 한 화면에 여러 개가 서는 것은 보스를 잡았을 때뿐(195 설계서 표) */
 export const PILLAR_G = 3;
 /** 등급마다: 바닥 빛 세기, 빛기둥 높이·너비(m)·세기 */
-export const SHINE: { glow: number; h: number; w: number; a: number }[] = [{ glow: 0, h: 0, w: 0, a: 0 }, { glow: .38, h: 0, w: 0, a: 0 }, { glow: .72, h: 0, w: 0, a: 0 }, { glow: .9, h: 2.5, w: .62, a: .85 }, { glow: 1.1, h: 3.5, w: .86, a: 1.1 }];
+export const SHINE: { glow: number; h: number; w: number; a: number }[] = [{ glow: 0, h: 0, w: 0, a: 0 }, { glow: .42, h: 0, w: 0, a: 0 }, { glow: .7, h: 0, w: 0, a: 0 }, { glow: .8, h: 2.7, w: .56, a: 1.75 }, { glow: 1, h: 3.8, w: .8, a: 2.2 }];
 /** 떨어지는 시간(초), 튀는 시간, 떠오르는 시간 */
 export const FALL = { t: .42, hop: .18, rise: .55 };
 const sm = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, PI = Math.PI;
@@ -31,8 +31,8 @@ const glowMat = (vs: string, fs: string, u: Record<string, THREE.IUniform>) => n
 /** 바닥: 물건 밑의 그늘 + 등급 빛 고리. aI = 빛 세기, 그늘, 씨앗, 등급 */
 const DISC_V = 'void main() { vT = aT; vI = aI; vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }';
 const DISC_F = `
-void main() { float r = length(vU); if (r >= 1.) discard; float an = atan(vU.y, vU.x), g = vI.w, soft = pow(1. - r, 1.7), rg = smoothstep(.09, .0, abs(r - .74)) * smoothstep(1.5, 2.2, g) + smoothstep(.05, .0, abs(r - .9)) * smoothstep(3.5, 4., g) * .7;
-  float ray = pow(.5 + .5 * cos(an * 7. + uT * .7 + vI.z), 5.) * smoothstep(1., .35, r) * smoothstep(2.5, 3., g), a = vI.x * (soft * .95 + rg * .5 + ray * .38) * (.88 + .12 * sin(uT * 2.2 + vI.z));
+void main() { float r = length(vU); if (r >= 1.) discard; float an = atan(vU.y, vU.x), g = vI.w, soft = pow(1. - r, 1.7), rg = smoothstep(.1, .0, abs(r - .78)) * smoothstep(1.5, 2., g);
+  float ray = pow(.5 + .5 * cos(an * 7. + uT * .7 + vI.z), 5.) * smoothstep(1., .35, r) * smoothstep(3.5, 4., g), a = vI.x * (soft * 1.05 + rg * .2 + ray * .14) * (.88 + .12 * sin(uT * 2.2 + vI.z));
   float sh = vI.y * (1. - smoothstep(.0, .5, r)) * .6; gl_FragColor = vec4(mix(vT, vec3(1.), soft * soft * .25), 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, min(1., sh * (1. - min(1., a)) + a * uO)); }`;
@@ -40,8 +40,8 @@ void main() { float r = length(vU); if (r >= 1.) discard; float an = atan(vU.y, 
 const PIL_V = 'uniform float uN; void main() { vT = aT; vI = aI; vU = vec2(position.x * 2., position.y); vec3 b = (modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, d = cameraPosition - b, R = normalize(vec3(d.z, 0., -d.x)); gl_Position = projectionMatrix * viewMatrix * vec4(b + R * position.x * aI.x + vec3(0., position.y * aI.y, 0.), 1.); }';
 const PIL_F = `
 void main() { float y = vU.y, x = vU.x / mix(1., .62, y), s = vI.w, ed = 1. - smoothstep(.72, 1., abs(x)); if (ed <= 0.) discard; float st = n2(vec2(x * 4.5 + s, y * vI.y * 1.1 - uT * 1.25)) * .6 + n2(vec2(x * 11. + s * 3., y * vI.y * 2.6 - uT * 2.3)) * .4;
-  float core = exp(-x * x * 26.), body = exp(-x * x * 4.2) * ed, fall = pow(1. - y, 1.35) * smoothstep(0., .02, y), up = smoothstep(y - .06, y + .1, vI.z * 1.1), a = (body * (.2 + .75 * st * st) + core * .62) * fall * up;
-  a += smoothstep(.10, .0, abs(vI.z - y)) * body * (1. - vI.z) * 1.2; float br = max(vT.r, max(vT.g, vT.b)); a *= br; gl_FragColor = vec4(mix(vT / br, vec3(1.), core * fall * .7), 1.);
+  float core = exp(-x * x * 26.), body = exp(-x * x * 4.2) * ed, fall = pow(1. - y, 1.35) * smoothstep(0., .02, y), up = smoothstep(y - .06, y + .1, vI.z * 1.1), a = (body * (.26 + .6 * st * st) + core * .5) * fall * up;
+  a += smoothstep(.10, .0, abs(vI.z - y)) * body * (1. - vI.z) * 1.2; float br = max(vT.r, max(vT.g, vT.b)); a *= br; gl_FragColor = vec4(mix(vT / br, vec3(1.), core * fall * .45), 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, min(1., a) * uO); }`;
 
@@ -55,7 +55,7 @@ class Sheets {
   put(m: THREE.Matrix4, c: THREE.Color, k: number, a: number, b: number, d: number, e: number) { if (this.n >= this.cap) return; this.im.setMatrixAt(this.n, m); this.t.setXYZ(this.n, c.r * k, c.g * k, c.b * k); this.i.setXYZW(this.n, a, b, d, e); this.n++; }
   end() { this.im.count = this.n; this.im.visible = this.n > 0; if (this.n) { this.im.instanceMatrix.needsUpdate = this.t.needsUpdate = this.i.needsUpdate = true; } this.n = 0; }
 }
-interface Batch { g: THREE.BufferGeometry; im: THREE.InstancedMesh | null; ok: boolean; n: number; idle: number; pose: Pose; size: THREE.Vector3 }
+interface Batch { g: THREE.BufferGeometry; im: THREE.InstancedMesh | null; ok: boolean; n: number; idle: number; pose: Pose; /** 기대는 각 */ lean: number; size: THREE.Vector3 }
 interface Rec { b: Batch; key: string; /** 떨어지기 시작한 때(모양이 다 지어질 때까지 null) */ at: number | null; q: THREE.Quaternion; ax: THREE.Vector3; y0: number; hit: boolean; c: number; tint: THREE.Color; glow: THREE.Color }
 const HOLD = 60;   // 안 쓰는 모양을 버리기까지(초)
 const BASE = ['gold:0', 'swd:sword'];   // 늘 쥐고 있는 둘(재질 미리 준비, warm3d 가 봄)
@@ -71,7 +71,7 @@ export class Loot3D {
     this.pil = new Sheets(sc, new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, .5, 0), glowMat(PIL_V, PIL_F, u), 32, 8); this.pil.im.name = 'lootpillar'; for (const k of BASE) this.batch(k);
   }
   private batch(key: string): Batch {
-    let b = this.B.get(key); if (b) return b; b = { g: new THREE.BufferGeometry(), im: null, ok: false, n: 0, idle: 0, pose: poseOf(key), size: new THREE.Vector3() }; this.B.set(key, b); const o = b, t0 = performance.now();
+    let b = this.B.get(key); if (b) return b; b = { g: new THREE.BufferGeometry(), im: null, ok: false, n: 0, idle: 0, pose: poseOf(key), lean: key.startsWith('ring') ? .35 : .9, size: new THREE.Vector3() }; this.B.set(key, b); const o = b, t0 = performance.now();
     const done = () => { if (this.B.get(key) !== o) { o.g.dispose(); return; } o.g.computeBoundingBox(); o.g.boundingBox!.getSize(o.size); o.ok = true; this.took[key] = +(performance.now() - t0).toFixed(1); this.grow(o, key, 4); };
     const now = () => { o.g.dispose(); o.g = lootGeo(key); done(); };
     if (canWork()) { this.busy++; ask({ k: 'loot', key }).then(p => { fill(o.g, p); done(); }).catch(e => { console.warn('전리품 모양을 바로 지음', key, e); now(); }).finally(() => { this.busy--; }); } else now(); return b;
@@ -86,7 +86,7 @@ export class Loot3D {
     const r = h01(uid, 1) - .5, s = b.size; switch (b.pose) {
       case 'lie': q.setFromAxisAngle(Y, -PI / 4 + r * 1.2).multiply(this.q2.setFromAxisAngle(X, -PI / 2 + .13)); return s.z * .5 + s.y * .055;
       case 'stand': q.setFromAxisAngle(Y, PI / 4 + r * .9).multiply(this.q2.setFromAxisAngle(X, -.1)); return .01;
-      case 'lean': { const a = s.y > .45 ? .95 : .5; q.setFromAxisAngle(Y, PI / 4 + r * .8).multiply(this.q2.setFromAxisAngle(X, -a)); return s.y * .5 * Math.cos(a) + s.z * .5 * Math.sin(a) + .005; }
+      case 'lean': { const a = b.lean; q.setFromAxisAngle(Y, PI / 4 + r * .8).multiply(this.q2.setFromAxisAngle(X, -a)); return s.y * .5 * Math.cos(a) + s.z * .5 * Math.sin(a) + .005; }
       default: q.setFromAxisAngle(Y, r * 6); return 0;
     }
   }
@@ -113,12 +113,12 @@ export class Loot3D {
       im.setMatrixAt(b.n, this.m.compose(this.p, this.q, this.s.setScalar(k))); if (im.instanceColor) im.setColorAt(b.n, r.tint); b.n++;
       if (!r.hit && age >= FALL.t) { r.hit = true; if (g >= PILLAR_G) { fx.ring(l.x, l.y, r.c, .15, g > 3 ? 1.7 : 1.25, .55, .9); fx.emit(l.x, l.y, .15, { n: g > 3 ? 22 : 14, c: r.c, spd: 34, up: 60, life: .8, size: .14, spark: true }); } else fx.emit(l.x, l.y, .05, { n: 4, c: 0xb8a888, spd: 16, up: 10, life: .35, size: .14 }); }
       // 바닥 그늘과 등급 빛
-      const land = Math.min(1, Math.max(0, age / FALL.t)), wide = spin ? .3 : Math.max(.24, b.pose === 'lie' ? .5 : Math.max(b.size.x, b.size.z) * .95), R = Math.max(wide * 1.55, S.glow ? .5 + .07 * g : 0);
+      const land = Math.min(1, Math.max(0, age / FALL.t)), wide = spin ? .3 : Math.max(.24, b.pose === 'lie' ? .5 : Math.max(b.size.x, b.size.z) * .95), R = Math.max(wide * 1.3, S.glow ? .44 + .05 * g : 0);
       this.disc.put(this.m.compose(this.p.set(l.x, .035, l.y), this.q.identity(), this.s.set(R, 1, R)), r.glow, 1, S.glow * land, (.35 + .65 * land) * (b.pose === 'lie' && !fl ? .7 : 1) * (1 - .35 * fl), l.uid % 7, g);
       if (g >= PILLAR_G && age > FALL.t) this.pil.put(this.m, r.glow, S.a * dim, S.w, S.h, Math.min(1, (age - FALL.t) / .5), l.uid % 13);
       // 알갱이(예전과 같은 빛깔·빈도)
       if (spin && Math.random() < dt * 5) fx.emit(l.x + (Math.random() - .5) * .4, l.y + (Math.random() - .5) * .4, .25, { c: r.c, spd: 5, up: 26, life: .9, size: .07, spark: true });
-      if (gear && Math.random() < dt * (2 + g * 3)) fx.emit(l.x + (Math.random() - .5) * .35, l.y + (Math.random() - .5) * .35, .2, { c: r.c, spd: 6, up: 20 + g * 12, life: .8, size: g ? .09 + g * .02 : .08, spark: g > 0 });
+      if (gear && Math.random() < dt * (1 + g * 3)) fx.emit(l.x + (Math.random() - .5) * .35, l.y + (Math.random() - .5) * .35, .2, { c: r.c, spd: 6, up: 20 + g * 12, life: .8, size: g ? .09 + g * .02 : .05, spark: true });
     }
     for (const id of this.at.keys()) if (!seen.has(id)) this.at.delete(id);
     for (const [key, b] of this.B) { const im = b.im; if (im) { im.count = b.n; im.visible = b.n > 0; if (b.n) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } } if (!b.n && b.ok && !BASE.includes(key) && (b.idle += dt) > HOLD) { im?.removeFromParent(); im?.dispose(); b.g.dispose(); this.B.delete(key); } }

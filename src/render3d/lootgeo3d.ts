@@ -39,8 +39,10 @@ export type Pose = 'lie' | 'stand' | 'lean' | 'flat' | 'spin';
 export const poseOf = (key: string): Pose => { const k = key.slice(0, key.indexOf(':')); return k === 'swd' || k === 'bow' || k === 'stf' ? 'lie' : k === 'gold' ? 'flat' : k === 'soul' || k === 'item' ? 'spin' : k === 'ring' || k === 'neck' || k === 'scr' ? 'lean' : 'stand'; };
 /** 재질: 세간 재질(hall, 색은 자리마다) 또는 장비 재질(knight, 색은 꼭짓점에) */
 export const skinOf = (key: string): 'hall' | 'knight' => /^(swd|bow|stf|plt|lite|robe):/.test(key) ? 'knight' : 'hall';
+/** 물약 속과 끈의 색: 가방 그림에 맞춤(IT.col 은 글자색이라 옅음) */
+const TINT: Record<string, string> = { red: '#e01c1c', blue: '#1c60f0', haste: '#3a9c8c', haste2: '#14645c', fury: '#ff5a14', dew: '#28c84c', blood: '#b00c24', calm: '#8c5cf0', ret: '#c01c1c', poly: '#8c28e0', sw: '#d02020', sa: '#2060d0', bsw: '#ff9010', bsa: '#ff9010', gsw: '#80b0ff', gsa: '#80b0ff' };
 /** 자리 색: 물약 속·보석·끈 */
-export function tintOf(l: { id?: string }, key: string): number { if (!l.id) return 0xffffff; if (key.startsWith('soul')) return SOUL[key[5] as 'r'].c; const c = new THREE.Color(IT[l.id]?.col ?? '#ffffff'); return (key.startsWith('ring') || key.startsWith('neck') ? gemTone(c) : c).getHex(); }
+export function tintOf(l: { id?: string }, key: string): number { if (!l.id) return 0xffffff; if (key.startsWith('soul')) return SOUL[key[5] as 'r'].c; const c = new THREE.Color(TINT[l.id] ?? IT[l.id]?.col ?? '#ffffff'); return (key.startsWith('ring') || key.startsWith('neck') ? gemTone(c) : c).getHex(); }
 
 // ── 세간 재질로 짓는 것
 /** 물약: 빛나는 물 + 유리 목 + 마개. 병 모양 다섯 가지 */
@@ -52,8 +54,8 @@ const BOTTLE: Record<string, { b: [number, number][]; fill: number; neck: number
   royal: { b: [[0, .03], [.07, .03], [.12, .06], [.15, .13], [.15, .2], [.12, .25], [.08, .28], [.055, .3], [.05, .33], [.055, .37]], fill: 4, neck: .05 },
 };
 function potion(k: string) {
-  const m = new Kit(), { b, fill, neck } = BOTTLE[k] ?? BOTTLE.round, y1 = b[b.length - 1][1], n = 16, gold = C(0xe0a83c, 1.35), G1 = C(0xffffff);
-  m.lathe(GLOW, V(0, 0, 0), b.slice(0, fill + 1), n, i => C(0xffffff, .34 + .5 * i / fill));
+  const m = new Kit(), { b, fill, neck } = BOTTLE[k] ?? BOTTLE.round, y1 = b[b.length - 1][1], n = 16, gold = C(0xe0a83c, 1.35), G1 = C(0x7c98a4, .8);
+  m.lathe(GLOW, V(0, 0, 0), b.slice(0, fill + 1), n, i => C(0xffffff, .16 + .6 * (i / fill) ** 1.5));
   m.lathe(GLOW, V(0, 0, 0), [[b[fill][0], b[fill][1]], [b[fill][0] * .96, b[fill][1] + .012], [0, b[fill][1] + .012]], n, i => C(0xffffff, i ? 1.15 : 1));   // 물 겉면
   m.lathe(GLASS, V(0, 0, 0), [...b.slice(fill), [neck + .02, y1 + .008], [neck + .02, y1 + .03], [neck - .006, y1 + .036]], n, () => G1);
   m.lathe(WOOD, V(0, y1 + .01, 0), [[neck - .008, 0], [neck - .002, .05], [neck - .012, .072], [0, .074]], 10, () => C(0xb88858));
@@ -88,22 +90,22 @@ function scroll(k: string) {
 }
 /** 금화 더미: 적음·보통·많음 */
 function pile(n: number) { const m = new Kit(), N = [6, 12, 24][n] ?? 6, R = [.13, .19, .25][n] ?? .13, r = .078, g = [0xf0b83c, 0xe0a02c, 0xf8cc58]; for (let i = 0; i < N; i++) { const a = i * 2.399 + n, q = Math.sqrt(i / N), h = (1 - q) * [1.6, 3.2, 5][n], y = .012 + Math.floor(h) * .021 + (h % 1) * .008, t = i % 4 === 3 ? .5 : .12; coin(m, V(Math.cos(a) * q * R, y + (t > .3 ? .02 : 0), Math.sin(a) * q * R), r, t * Math.sin(i * 5.1), t * Math.cos(i * 3.7), g[i % 3]); } const k = m.P.length; for (let i = 0; i < m.C.length && i < k; i++) m.C[i] *= 1.35; return m.done(); }
-const MC: Record<string, THREE.Color> = { g: C(0xe0a438, 1.45), s: C(0xc4ccd8, 1.35), d: C(0x5c5a68, 1.3) };
+const MC: Record<string, THREE.Color> = { g: C(0xe0a438, 1.45), s: C(0xc4ccd8, 1.35), d: C(0x8a86a0, 1.3) };
 /** 보석 깎기 셋: 달걀꼴·네모·눈꼴 */
 const CUT: [[number, number][], number, number][] = [[[[.001, -.05], [.05, -.02], [.056, .01], [.036, .045], [.001, .055]], 9, 1], [[[.001, -.05], [.058, -.02], [.06, .012], [.042, .042], [.001, .046]], 4, 1], [[[.001, -.05], [.044, -.02], [.05, .008], [.03, .044], [.001, .06]], 6, .7]];
 function stone(m: Kit, at: THREE.Vector3, cut: number, k: number, rx = 0) { const s = m.P.length / 3, [p, n, f] = CUT[cut]; gem(m, p, n, n === 4 ? .0 : .2, f); m.moveFrom(s, new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, n === 4 ? PI / 4 : 0, 0)), V(k, k, k))); }
 function ringGeo(k: string) {
-  const m = new Kit(), M = MC[k[0]], cut = +k[1], R = .1; m.pipe(METAL, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * PI * 2; return V(Math.sin(a) * R, .12 - Math.cos(a) * R, 0); }), u => .017 + .015 * sm(.25, .5, .5 - Math.abs(u - .5)), M, 32, 9);
+  const m = new Kit(), M = MC[k[0]], cut = +k[1], R = .1; m.pipe(METAL, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * PI * 2; return V(Math.sin(a) * R, .12 - Math.cos(a) * R, 0); }), u => .024 + .018 * sm(.25, .5, .5 - Math.abs(u - .5)), M, 32, 9);
   for (const s of [1, -1]) { m.blob(METAL, V(s * .055, .21, 0), V(.036, .024, .034), M, 10, 7); m.blob(GLOW, V(s * .075, .2, .024), V(.012, .012, .01), C(0xffffff, .8), 8, 5); }
-  m.lathe(METAL, V(0, .215, 0), [[0, 0], [.045, .004], [.062, .024], [.066, .034], [.055, .036]], cut === 1 ? 4 : 14, () => M); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + (cut === 1 ? 0 : PI / 4), d = (r: number, y: number) => V(Math.cos(a) * r, y, Math.sin(a) * r); m.pipe(METAL, [d(.058, .235), d(.068, .27), d(.05, .298)], u => .0105 * (1 - .4 * u), M, 5, 5); }
-  stone(m, V(0, .262, 0), cut, 1.12); return m.done();
+  m.lathe(METAL, V(0, .215, 0), [[0, 0], [.045, .004], [.062, .024], [.066, .034], [.055, .036]], cut === 1 ? 4 : 14, () => M); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + (cut === 1 ? 0 : PI / 4), d = (r: number, y: number) => V(Math.cos(a) * r, y, Math.sin(a) * r); m.pipe(METAL, [d(.085, .245), d(.105, .29), d(.072, .345)], u => .014 * (1 - .4 * u), M, 5, 5); }
+  m.lathe(METAL, V(0, .225, 0), [[.03, 0], [.085, .02], [.094, .036], [.08, .04]], cut === 1 ? 4 : 14, () => M); stone(m, V(0, .285, 0), cut, 1.75); return m.done();
 }
 function neckGeo(k: string) {
-  const m = new Kit(), M = MC[k[0]], cut = +k[1], n = 26, P = (i: number) => { const a = PI + .24 + (i / n) * (PI * 2 - .48); return V(Math.sin(a) * .15 * (1 + .12 * Math.cos(a)), .3 + Math.cos(a) * .17, .006 * Math.sin(i * 2.6)); };
-  for (let i = 0; i <= n; i++) { const p = P(i); m.blob(METAL, p, V(.0125, .0125, .0085), M, 6, 4); if (i < n) m.pipe(METAL, [p, P(i + 1)], .0055, M, 1, 4); } for (const i of [6, 13, 20]) m.blob(GLOW, P(i), V(.015, .015, .012), C(0xffffff, .7), 8, 5);
+  const m = new Kit(), M = MC[k[0]], cut = +k[1], n = 26, P = (i: number) => { const a = PI + .24 + (i / n) * (PI * 2 - .48); return V(Math.sin(a) * .13 * (1 + .12 * Math.cos(a)), .235 + Math.cos(a) * .12, .006 * Math.sin(i * 2.6)); };
+  for (let i = 0; i <= n; i++) { const p = P(i); m.blob(METAL, p, V(.014, .014, .01), M, 6, 4); if (i < n) m.pipe(METAL, [p, P(i + 1)], .0075, M, 1, 4); } for (const i of [6, 13, 20]) m.blob(GLOW, P(i), V(.015, .015, .012), C(0xffffff, .7), 8, 5);
   for (const s of [0, n]) m.pipe(METAL, [P(s), V(0, .105, 0)], .006, M, 2, 5); hoop(m, METAL, V(0, .1, 0), .017, .006, M, 'z', 12);
-  const F = cut === 1 ? [[0, .085], [.07, .03], [.06, -.045], [0, -.09], [-.06, -.045], [-.07, .03]] : cut === 2 ? [[0, .085], [.042, .02], [.036, -.045], [0, -.12], [-.036, -.045], [-.042, .02]] : Array.from({ length: 14 }, (_, i) => [Math.sin(i / 14 * PI * 2) * .062, .012 + Math.cos(i / 14 * PI * 2) * .07]);
-  m.pipe(METAL, [...F, F[0]].map(p => V(p[0], p[1], 0)), .013, M, 40, 6); stone(m, V(0, 0, 0), cut, 1.15, PI / 2); for (const [x, y] of [F[0], F[Math.floor(F.length / 2)]]) m.blob(METAL, V(x, y, 0), V(.017, .017, .014), M, 9, 6); return m.done();
+  const F = cut === 1 ? [[0, .085], [.07, .03], [.06, -.045], [0, -.09], [-.06, -.045], [-.07, .03]] : cut === 2 ? [[0, .095], [.056, .02], [.05, -.045], [0, -.12], [-.05, -.045], [-.056, .02]] : Array.from({ length: 14 }, (_, i) => [Math.sin(i / 14 * PI * 2) * .078, .008 + Math.cos(i / 14 * PI * 2) * .085]);
+  m.pipe(METAL, [...F, F[0]].map(p => V(p[0], p[1], 0)), .013, M, 40, 6); stone(m, V(0, 0, 0), cut, 1.5, PI / 2); for (const [x, y] of [F[0], F[Math.floor(F.length / 2)]]) m.blob(METAL, V(x, y, 0), V(.017, .017, .014), M, 9, 6); return m.done();
 }
 
 // ── 장비 재질로 짓는 것
@@ -118,9 +120,11 @@ function join(L: G[]): G {
 export function torso(g: G): G {
   const P = g.attributes.position, S = g.attributes.skinIndex, Q = g.attributes.skinWeight, M = g.attributes.aM, B = (n: string) => BI.get(n)!, ch = B('chest'), hi = B('hips'), sp = B('spine'), uL = B('uarmL'), uR = B('uarmR'), tL = B('thighL'), tR = B('thighR'), n = P.count, ok = new Uint8Array(n);
   for (let i = 0; i < n; i++) { const w: Record<number, number> = {}; for (let k = 0; k < 4; k++) { const q = Q.getComponent(i, k); if (q > 0) { const b = S.getComponent(i, k); w[b] = (w[b] ?? 0) + q; } } const y = P.getY(i), leg = (w[tL] ?? 0) + (w[tR] ?? 0), up = (w[ch] ?? 0) + (w[hi] ?? 0) + (w[sp] ?? 0) + (w[uL] ?? 0) + (w[uR] ?? 0);
-    ok[i] = +(y > 1.18 && M.getW(i) === 0 && up + leg > .98 && leg <= .5 && !((w[ch] ?? 0) > 0 && (w[hi] ?? 0) > 0) && !(y > 1.83 && Math.hypot(P.getX(i), P.getZ(i)) < .09)); }
+    ok[i] = +(y > 1.18 && M.getW(i) === 0 && up + leg > .98 && leg <= .5 && !((w[ch] ?? 0) > 0 && (w[hi] ?? 0) > 0) && !(y > 1.83 && Math.hypot(P.getX(i), P.getZ(i)) < .09) && y < 1.885); }
   const X = g.index!, map = new Int32Array(n).fill(-1), I: number[] = [], keep: number[] = []; for (let i = 0; i < X.count; i += 3) { const t = [X.getX(i), X.getX(i + 1), X.getX(i + 2)]; if (!t.every(q => ok[q])) continue; for (const q of t) { if (map[q] < 0) { map[q] = keep.length; keep.push(q); } I.push(map[q]); } }
-  const o = new THREE.BufferGeometry(); for (const [k, s] of KEEP) { const a = g.attributes[k], A = new Float32Array(keep.length * s); keep.forEach((q, j) => { for (let c = 0; c < s; c++) A[j * s + c] = a.getComponent(q, c); }); o.setAttribute(k, new THREE.BufferAttribute(A, s)); } o.setIndex(I); return o;
+  const o = new THREE.BufferGeometry(); for (const [k, s] of KEEP) { const a = g.attributes[k], A = new Float32Array(keep.length * s); keep.forEach((q, j) => { for (let c = 0; c < s; c++) A[j * s + c] = a.getComponent(q, c); });
+    if (k === 'position') keep.forEach((q, j) => { let arm = 0; for (let c = 0; c < 4; c++) { const b = S.getComponent(q, c); if (b === uL || b === uR) arm += Q.getComponent(q, c); } const y = A[j * 3 + 1], x = A[j * 3];   // 속이 빈 채 놓인 모습: 어깨가 몸에 붙고 가슴은 넓게, 허리 아래는 벌어짐
+      if (arm > .5) { const sg = Math.sign(x), dn = Math.max(0, 1.72 - y); A[j * 3] = x - sg * (.035 + dn * .1); A[j * 3 + 1] = y - .03 - dn * .18; } else { const f = 1.2 + .5 * Math.max(0, 1.42 - y) / .2; A[j * 3] = x * f; A[j * 3 + 2] *= 1 + (f - 1.2) * .7; } }); o.setAttribute(k, new THREE.BufferAttribute(A, s)); } o.setIndex(I); return o;
 }
 const dress = (g: G | null | undefined, m: SM) => g ? [dressStick(g, m)] : [], GEMM = (c: number): SM => [c, .1, .12, 9];
 const trims = (id: string, A: Anchors): G[] => { const R = outfitGeo(id, A); if (!R) return []; R.t.computeVertexNormals(); return [R.t, ...dress(R.g, GEMM(gemTone(new THREE.Color(R.o.g)).getHex()))]; };
@@ -148,7 +152,7 @@ function staff(k: string, col?: string) { const boss = !!BOSS_STICK[k], dn = -.5
 function bow(k: string, col?: string) { const boss = !!BOSS_STICK[k], H = 1.2, A: ReturnType<typeof bowArt> = boss ? bossBow(k, H) : bowArt(k as 'mana', H), c = new THREE.Color(staffGem(boss ? k : { novice: 'dagger', mana: 'sword', silver: 'great', ember: 'ember' }[k], col)); return join([...dress(A.limb, A.limbM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7]), ...dress(taper([A.top, A.top.clone().lerp(A.bot, .5), A.bot], () => .0045, 4, 4), [0xe8e2d4, 0, .8, 3])]); }
 
 /** 화면에서 알아볼 크기(m): 가장 긴 쪽. 물약·반지는 실제보다 크게 */
-const SIZE: Record<string, number> = { gold0: .3, gold1: .42, gold2: .56, pot: .4, scr: .5, ring: .3, neck: .5, swd: 1, bow: 1.02, stf: 1.12, plt: .66, lite: .66, robe: .84 };
+const SIZE: Record<string, number> = { gold0: .4, gold1: .52, gold2: .66, pot: .44, scr: .52, ring: .4, neck: .52, swd: 1, bow: 1.04, stf: 1.14, plt: .72, lite: .72, robe: .9 };
 /** 열쇠 → 모양. 눕거나 기대는 것은 가운데가, 서는 것은 밑면 가운데가 원점 */
 export function lootGeo(key: string): G {
   const at = key.indexOf(':'), k = key.slice(0, at), v = key.slice(at + 1), col = IT[v]?.col;

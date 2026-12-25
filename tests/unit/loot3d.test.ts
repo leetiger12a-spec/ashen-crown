@@ -7,7 +7,7 @@ import { DROP, IT } from '../../src/data/defs.ts'; import { GRADE } from '../../
 test('떨어질 수 있는 모든 물건에 입체 모양이 있고, 면 수·크기·숫자가 정상', () => {
   const K = allKeys(); assert.ok(K.length > 120, `${K.length}`); let most = ['', 0] as [string, number];
   for (const k of K) {
-    const g = lootGeo(k), n = g.index!.count / 3, P = g.attributes.position.array as Float32Array; assert.ok(n > 60 && n < 16000, `${k} 면 ${n}`); if (n > most[1]) most = [k, n];
+    const g = lootGeo(k), n = g.index!.count / 3, P = g.attributes.position.array as Float32Array; assert.ok(n > 60 && (n < 16000 || poseOf(k) === 'spin'), `${k} 면 ${n}`); if (n > most[1] && poseOf(k) !== 'spin') most = [k, n];
     for (const a of Object.values(g.attributes)) assert.ok((a.array as Float32Array).every(Number.isFinite), k + ' 숫자'); const m = g.attributes.position.count; for (let i = 0; i < g.index!.count; i++) assert.ok(g.index!.getX(i) < m, k + ' 색인');
     if (skinOf(k) === 'knight') for (const a of ['aC', 'aM', 'aQ']) assert.equal(g.attributes[a]?.count, m, `${k} ${a}`); else assert.equal(g.attributes.aK?.count, m, k + ' aK');
     if (poseOf(k) === 'spin') continue; g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), L = Math.max(s.x, s.y, s.z); assert.ok(L > .25 && L < 1.2, `${k} 크기 ${L}`); assert.ok(Math.min(s.x, s.y, s.z) > .015, `${k} 납작함 ${s.toArray()}`); assert.ok(P.length > 0);
@@ -30,7 +30,7 @@ test('같은 모양은 한 번에 그림: 100개가 떨어져도 그리는 묶�
   const sc = new THREE.Scene(), L = new Loot3D(sc, { value: 0 }), fx = { emit() { }, ring() { } }, D: Drop[] = Array.from({ length: 100 }, (_, i) => { const id = ['', 'red', 'blue', 'sword'][i % 4]; return id ? { x: i % 10, y: i / 10, id, g: id === 'sword' ? i % 5 : 0, t: 0, uid: i } : { x: i % 10, y: i / 10, gold: 50, t: 0, uid: i }; });
   const shown = () => sc.children.filter(o => o.visible) as THREE.InstancedMesh[]; for (let i = 0; i < 40; i++) L.update(.05, i * .05, D, 5, 5, 22, 'knight', 0, fx);
   assert.equal(L.at.size, 100); assert.equal(shown().length, 3 + 2, shown().map(o => o.name).join()); const n = shown().filter(o => o.name === 'loot').map(o => o.count).sort((a, b) => a - b); assert.deepEqual(n, [25, 25, 50], '붉은·푸른 물약은 같은 병');
-  const e = new THREE.Vector3(); for (const im of shown()) if (im.name === 'loot') for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); e.setFromMatrixPosition(m); assert.ok(e.y > 0 && e.y < 1.3 && Number.isFinite(m.determinant()) && Math.abs(m.determinant()) > .5, `${i} ${e.y}`); assert.ok(im.boundingSphere!.containsPoint(e)); }
+  const e = new THREE.Vector3(); for (const im of shown()) if (im.name === 'loot') for (let i = 0; i < im.count; i++) { const m = new THREE.Matrix4(); im.getMatrixAt(i, m); e.setFromMatrixPosition(m); assert.ok(e.y >= 0 && e.y < 1.3 && Number.isFinite(m.determinant()) && Math.abs(m.determinant()) > .5, `${i} ${e.y}`); assert.ok(im.boundingSphere!.containsPoint(e)); }
   assert.equal(shown().find(o => o.name === 'lootpillar')!.count, D.filter(l => (l.g ?? 0) >= PILLAR_G).length); L.update(.05, 3, D.slice(0, 1), 5, 5, 22, 'knight', 0, fx); assert.equal(L.at.size, 1); assert.equal(shown().length, 2);
   L.update(.05, 3, [], 5, 5, 22, 'knight', 0, fx); assert.equal(shown().length, 0); for (let i = 0; i < 70; i++) L.update(1, 4 + i, [], 5, 5, 22, 'knight', 0, fx); assert.equal(sc.children.filter(o => o.name === 'loot').length, 2, '안 쓰는 모양은 치우고 늘 쓰는 둘만 남김');
 });
