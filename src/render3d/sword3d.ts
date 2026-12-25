@@ -103,3 +103,5 @@ export function swordArt(L: number, w: number, k: SwordLook = SWORDS.sword) {
 const SG = new Map<string, THREE.BufferGeometry>();
 /** 한 번 만든 검은 다시 씀 */
 export const swordGeoOf = (L: number, w: number, id?: string) => { const key = `${id && SWORDS[id] ? id : 'sword'}:${L.toFixed(3)}:${w}`; let g = SG.get(key); if (!g) { g = swordArt(L, w, swordOf(id)); SG.set(key, g); } return g; };
+/** 칼날 가운데가 옆으로 밀린 거리(m): 휜 칼만 0 이 아님. 강화 빛이 날을 따라가게 */
+export const swordMid = (id: string | undefined, v: number, w: number) => edge(swordOf(id), v)[1] * .064 * w;
