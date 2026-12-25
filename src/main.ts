@@ -420,22 +420,22 @@ function renderPanel() {
         const li = (k: string) => { const got = P.bounty.boss[k], ok = G.bossBountyOk(k); return `<li class="${got ? 'got' : ''}"><div><b>${MD[k].n}</b> <small style="display:inline">Lv ${MD[k].lv}</small><small>${got ? '오늘 받음' : ok ? xg(bountyReward(MD[k].lv, BOUNTY.boss)) : '현상금 없음'}</small></div></li>`; };
         return `${hd('bossb', '보스 현상금 · 하루 1번')}<ul>${live.map(li).join('') || '<li><div><small>지금 레벨에 맞는 보스 없음</small></div></li>'}</ul>${old ? `<p>${fold('oldb', `레벨이 낮은 보스 ${old}`)}</p>${tipK === 'oldb' ? `<ul>${bosses.filter(k => !live.includes(k)).map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
       const hl = AR.hardList();
-      h += `<div class="mcol"><div style="flex:1">
+      h += `<div class="mcol"><div>
       ${hd('hard', `보스 하드 모드 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}`)}
       ${(() => { const li = (k: string) => { const d = AR.hardDef(k), dn = AR.hardDone(k);
         return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파' : ''}</small><small>${dn ? '오늘 받음' : `${xg(AR.hardReward(k))}축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${dn ? '연습' : '도전'}</button></li>`; }, hi = hl.slice(-4).reverse(), lo = hl.slice(0, -4).reverse();
-        return `<ul class="two">${hi.map(li).join('') || '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>${lo.length ? `<p>${fold('hards', `다른 보스 ${lo.length}`)}</p>${tipK === 'hards' ? `<ul class="two">${lo.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
+        return `<ul>${hi.map(li).join('') || '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>${lo.length ? `<p>${fold('hards', `다른 보스 ${lo.length}`)}</p>${tipK === 'hards' ? `<ul>${lo.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div><div>`;
       const bk = AR.beaconBoss(), bd = bk ? AR.beaconDef(bk) : null, br = bk ? AR.beaconReward(bk) : null, bt = beaconAt(), bdn = AR.beaconDone();
-      h += `<div class="mcol"><div style="flex:1">
+      h += `
       ${hd('beacon', `봉화 보스 · ${bt.open ? `${bt.left}분 남음` : `다음 ${bt.next}:00`}`)}
-      <ul>${bd && br ? `<li class="${bdn ? 'got' : ''}"><div><b>${bd.n}</b> <small style="display:inline">Lv ${bd.lv}</small><small>${bdn ? '이번 봉화 받음' : bt.open ? xg(br) + both(BEACON.bs) : '지금은 보상 없음'}</small></div><button data-a="beacon" class="${bt.open && !bdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${bt.open && !bdn ? '도전' : '연습'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul></div></div>`;
+      <ul>${bd && br ? `<li class="${bdn ? 'got' : ''}"><div><b>${bd.n}</b> <small style="display:inline">Lv ${bd.lv}</small><small>${bdn ? '이번 봉화 받음' : bt.open ? xg(br) + both(BEACON.bs) : '지금은 보상 없음'}</small></div><button data-a="beacon" class="${bt.open && !bdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${bt.open && !bdn ? '도전' : '연습'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>`;
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
-      h += `<div class="mcol"><div style="flex:1">
+      h += `
       ${hd('raid', `주간 레이드 · 누적 ${P.raid.n || 0}회`)}
       <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음' : `주 1번 ${xg(wr)}${both(RAID.bs)}증표 ${RAID.tok}`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${rdn ? '연습' : '도전'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>
       ${AR.hardList().length > 1 ? `<p>${fold('rpick', '보스 바꾸기')}</p>${tipK === 'rpick' ? `<p class="rpick">${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}` : ''}
       ${hd('rshop', `레이드 상점 · 증표 ${P.raid.tok || 0}`)}
-      <ul class="two">${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
+      <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
         return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}${it ? '' : ' · 다른 보스에서'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
     }
     else if (t === 'ach') h += `${achLine()}<div class="tabs sub">${ACH_CATS.map(([v, n]) => { const r = ACH.filter(a => (v === 'all' || achCat(a) === v) && !P.ach.includes(a.id) && G.achVal(a) >= a.c).length; return `<button data-a="acat" data-v="${v}" class="${acat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>${(() => { const L = ACH.filter(a => acat === 'all' || achCat(a) === acat).sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)), old = L.filter(a => P.ach.includes(a.id)), li = (a: typeof L[number]) => {
@@ -472,9 +472,9 @@ function renderPanel() {
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean) => `<li><div><b>${n}</b>${qm(k)}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
-      <li><div><b>저장 옮기기</b>${qm('xfer')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('xfer')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
+      <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
-      <li><div><b>기록 보내기</b>${qm('plog')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('plog')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
+      <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리')}</ul><p class="st">녹음 출처 ${qm('credit')}</p>${tip('credit')}
       <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
       ${opt('oret', '물약 떨어지면 귀환', 'oret', !!P.opt.ret)}
@@ -483,7 +483,7 @@ function renderPanel() {
       ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `
       <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
-      <li><div><b>끊김 기록</b>${qm('stall')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('stall')}` : ''}</ul>
+      <li><div><b>끊김 기록</b>${qm('lag')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('lag')}` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd">${opt('ocls', '고전 도트 화면', 'ocls', classicNow())}</ul>`}`;
   }

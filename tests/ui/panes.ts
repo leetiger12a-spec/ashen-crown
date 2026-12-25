@@ -28,6 +28,6 @@ export const measure = () => {
   while (w.nextNode()) { const e = w.currentNode.parentElement!; if (!vis(e)) continue; const c = n(w.currentNode.textContent!); all += c; if (!e.closest('button,h2,h3,h4') && e.closest('p,small,.help li')) exp += c; }
   const q = p.getBoundingClientRect(), rot = document.getElementById('game')!.getBoundingClientRect().height > document.getElementById('game')!.clientHeight + 1 || q.width !== p.offsetWidth, over: string[] = [];
   if (p.scrollWidth > p.clientWidth + 1) over.push(`창 가로 ${p.scrollWidth}>${p.clientWidth}`);
-  p.querySelectorAll<HTMLElement>('*').forEach(e => { if (!vis(e) || !n(e.textContent || '')) return; const cs = getComputedStyle(e); if (cs.overflowX !== 'visible' && e.tagName !== 'TEXTAREA' && !e.matches('.tabs') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) over.push(`${e.tagName}.${e.className} ${e.scrollWidth}>${e.clientWidth} 「${e.textContent!.trim().slice(0, 14)}」`); });
+  p.querySelectorAll<HTMLElement>('*').forEach(e => { if (!vis(e) || !n(e.textContent || '')) return; if (e.tagName !== 'TEXTAREA' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth) over.push(`${e.tagName}.${e.className} ${e.scrollWidth}>${e.clientWidth} 「${e.textContent!.trim().slice(0, 14)}」`); });
   return { all, exp, pages: +(p.scrollHeight / p.clientHeight).toFixed(1), h: p.scrollHeight, w: p.clientWidth, rot, over };
 };
