@@ -8,6 +8,7 @@ import { a3d } from './assets3d.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { WEP } from '../data/heft.ts';
+import { enchGroup } from './enchant3d.ts';
 
 export type BladeKind = 'dagger' | 'sword' | 'great';
 /** 손에서 칼끝까지 길이(키에 대한 비율). 비교 화면(lab.js BLADE)과 같은 값 */
@@ -204,15 +205,13 @@ export function emptyHandGeo(m: THREE.SkinnedMesh): THREE.BufferGeometry {
   P.needsUpdate = true; g.computeBoundingSphere(); g.userData = {}; return g;
 }
 const bigSkin = (o: THREE.Object3D) => { let s: THREE.SkinnedMesh | null = null; o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.isSkinnedMesh && !m.userData.xr && (!s || m.geometry.attributes.position.count > s.geometry.attributes.position.count)) s = m; }); return s as THREE.SkinnedMesh | null; };
-/** 강화 빛 재질(가산 혼합, 색·밝기는 매 칸 scene3d 가 glowOf 로 정함) */
-export const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 /** 쥔 칼날 기본 색. 무기 색(defs.ts col)을 이만큼 섞음(2D 무기 색 단계) */
 export const BLADE_STEEL = 0xd0d4dc, WEP_MIX = { blade: .6 };
 /** 쉴 때 손→칼끝 방향(변환 기사 knight_lo 에서 잰 값). src 가 몸 없는 뼈대(rig.glb)일 때 씀 */
 export const REST_TIP: [number, number, number] = [-.426027, -.584489, -.69056];
 /** 기사 아닌 모델 손에 쥐여 줄 칼(따로 만든 칼날+코등이). 기사 칼과 같은 방향(기사 쉴 때 손→칼끝)을 대상 손뼈 좌표로 옮김.
  *  동작은 retarget 으로 손 회전이 기사와 같으니 칼도 기사처럼 움직임. o 는 대상 손뼈에 붙이고, tip 은 o 안의 칼끝 */
-export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind, art?: { mesh: (L: number, w: number) => THREE.Mesh; palm: number }) {
+export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeKind, art?: { mesh: (L: number, w: number) => THREE.Mesh; palm: number; /** 휜 칼날의 가운데가 옆으로 밀린 거리(m) */ mid?: (v: number, w: number) => number }) {
   src.updateMatrixWorld(true); dst.updateMatrixWorld(true);
   const k = bigSkin(src), d = k ? k.getVertexPosition(tipIndex(k), new THREE.Vector3()).applyMatrix4(k.matrixWorld).sub(src.getObjectByName(SAN('hand.R'))!.getWorldPosition(new THREE.Vector3())).normalize() : new THREE.Vector3(...REST_TIP);
   const hb = dst.getObjectByName(SAN('hand.R'))!, s = hb.getWorldScale(new THREE.Vector3()).x || 1;
@@ -226,7 +225,8 @@ export function heldBlade(src: THREE.Object3D, dst: THREE.Object3D, kind: BladeK
   if (!art) o.add(new THREE.Mesh(guard, new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: .6, roughness: .5 })));
   if (!art) o.add(new THREE.Mesh(grip, new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 })));
   const bm = (o.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
-  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.012 * w, .06 * w, L, 8, 1, true), glowMat()); gl.position.y = .08 + L / 2; gl.visible = false; gl.renderOrder = 2; o.add(gl);   // 강화 빛(기사 칼 빛과 같은 가산 원통)
+  const sk = (o.children[0] as THREE.Mesh).geometry, mid = (v: number) => art?.mid?.(v, w) ?? 0, at = (v: number) => new THREE.Vector3(mid(v), .085 + v * L, 0);   // 강화 빛(enchant3d): 날을 따라 휜 줄
+  const gl = enchGroup(() => ({ line: Array.from({ length: 13 }, (_, i) => at(i / 12)), prof: u => w * (1 - .35 * u), skin: [sk], y: [.085, .085 + L], mode: 0, hw: mid(1) ? 0 : (art ? .064 : .03) * w, cut: [at(.3), at(1)] })); o.add(gl);
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l); o.scale.setScalar(1 / s);
   if (art) o.position.copy(dst.getObjectByName(SAN('hand.R'))!.position).normalize().multiplyScalar(art.palm);   // 손목이 아니라 손바닥에 쥠
   return { o, tip: new THREE.Vector3(0, .08 + L, 0), gl, bm };
@@ -295,7 +295,7 @@ export function staffRig(base: THREE.Object3D, clip: THREE.AnimationClip, kind: 
   const A: ReturnType<typeof staffArt> = BOSS_STICK[kind] ? { glow: undefined, ...bossStaff(kind, dn, top) } : staffArt(kind as Base4, dn, top), cm = std(A.gemC, 0, .2); cm.emissive.setHex(A.gemC); cm.emissiveIntensity = .9;
   g.add(body(A.shaft, A.shaftM), body(A.trim, A.trimM), new THREE.Mesh(A.gem, cm));
   if (A.glow) { const m = std(0x1a0a04, 0, .8); m.emissive.setHex(0xff5a14); m.emissiveIntensity = 1.6; g.add(new THREE.Mesh(A.glow, m)); }   // 잿불 자루의 불씨 금
-  const gl = new THREE.Mesh(new THREE.CylinderGeometry(.09, .03, .42, 10, 1, true), glowMat()); gl.position.y = A.gemY - .08; gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 수정 둘레 가산 원통
+  const gl = enchGroup(() => ({ line: Array.from({ length: 13 }, (_, i) => new THREE.Vector3(0, A.gemY - .55 + i / 12 * .67, 0)), prof: u => .3 + .95 * Math.exp(-(((u - .82) / .17) ** 2)), skin: [A.shaft, A.trim!, A.gem], y: [dn, A.gemY + .15], mode: 1, hw: 0, cut: [new THREE.Vector3(0, A.gemY - .2, 0), new THREE.Vector3(0, A.gemY + .1, 0)] })); g.add(gl);   // 강화 빛: 수정을 감싸 자루로 스러짐
   palm.divideScalar(s); g.position.copy(palm); g.scale.setScalar(1 / s);
   const Y = new THREE.Vector3(0, 1, 0), cur = new THREE.Vector3(...staffDir('idle', 0, .5)).normalize(), v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
   return {
@@ -361,7 +361,7 @@ export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: numbe
   g.add(new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0xe8e2d4 })));
   g.add(stickMesh(A.trim, A.trimM), new THREE.Mesh(A.gem, cm));
   if (A.glow) { const m = std([0x1a0a04, 0, .8]); m.emissive.setHex(0xff5a14); m.emissiveIntensity = 1.6; g.add(new THREE.Mesh(A.glow, m)); }
-  const gl = new THREE.Mesh(new THREE.TubeGeometry(A.curve, 32, .045, 6), glowMat()); gl.visible = false; gl.renderOrder = 2; g.add(gl);   // 강화 빛: 활 줄기를 감싼 가산 관
+  const gl = enchGroup(() => { const line = A.curve.getPoints(28); return { line, prof: u => .72 - .34 * Math.abs(u * 2 - 1), skin: [A.limb, A.trim!, A.gem], y: [0, Math.max(...line.map(p => Math.abs(p.y)))], mode: 2, hw: 0 }; }); g.add(gl);   // 강화 빛: 활 줄기를 따라감
   const w = new THREE.Vector3();
   return {
     g, gl, cm, kind, face: Math.atan2(d.arrow.x, d.arrow.z), mid,
