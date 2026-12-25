@@ -105,7 +105,7 @@ import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
-import { Morph, MORPH, type MorphLook } from './morph3d'; import { matOf } from '../audio/kind';
+import { Morph, MORPH, type MorphLook } from './morph3d'; import { formSnd } from '../audio/kind';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
 import { VIEW } from './view3d';
@@ -137,7 +137,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 172, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 173, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -716,7 +716,7 @@ export class Scene3D {
     const d = MD[key], k = formK(key), was = this.formL.get(key); if (was) return was;
     const u = { o: new THREE.Object3D(), mats: [new THREE.MeshStandardMaterial()], mid: formModel(key, d, STAND), key: '' } as unknown as Unit; this.dressAs(u, { key, d } as unknown as Mon);
     const q = Object.assign({}, u.fm, u.wr, u.qu, u.dk, u.hi, u.wi, u.im, u.gl, u.tn, u.sp, u.wy, u.pr, u.je) as Record<string, { value: unknown } | undefined>, hue = (...n: string[]) => { for (const i of n) { const c = q[i]?.value as THREE.Color | undefined; if (c?.isColor) return c.getHex(); } return new THREE.Color(d.col).getHex(); };
-    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: matOf(key), h: 1.85 * k, r: .45 * k }; this.formL.set(key, L); return L;
+    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: formSnd(key)[0], h: 1.85 * k, r: .45 * k }; this.formL.set(key, L); return L;
   }
   /** 받은 몸의 진짜 키·몸집으로 고침 */
   private formSize(u: Unit) { const L = this.formLook(u.key), k = formK(u.key); let h = 0, r = 0; u.o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; h = Math.max(h, b.max.y); r = Math.max(r, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2); }); if (h > .3 && h < 6) { L.h = Math.min(3.2, h * k); L.r = Math.max(.35, Math.min(1.1, r * k)); } }

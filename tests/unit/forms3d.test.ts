@@ -1,12 +1,12 @@
 // 변신 전용 몸(201): 구운 파일이 코드와 같은 판, 면 수·용량 한도, 몬스터 몸은 그대로, 서로 다른 윤곽, 동작에 빈 값 없음
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, statSync } from 'node:fs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import '../../src/render3d/wing3d.ts'; import '../../src/render3d/sprite3d.ts'; import '../../src/render3d/scorp3d.ts'; import '../../src/render3d/wyrm3d.ts'; import '../../src/render3d/vargos3d.ts';   // 뼈 이름이 겹치면 여기서 멈춤
 import { formStamp } from '../../tools/art/k3d/forms.ts';
 import { FORM_FLESH, fleshPut, unpack, type FormFlesh } from '../../src/render3d/flesh3d.ts';
 import { BODIES, FORM_BODY, bodyGeo, breathe, formModel } from '../../src/render3d/formbody3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
-import { FORMS } from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts';
+import { FORMS } from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts'; import { FORM_SND } from '../../src/audio/kind.ts';
 const ids = Object.keys(FORM_FLESH) as FormFlesh[], file = (id: string, l: boolean) => `src/assets/forms/${id}_${l ? 'l' : 'h'}.bin`;
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/forms.ts)', () => assert.equal(readFileSync('src/assets/forms/stamp.txt', 'utf8').trim(), formStamp()));
@@ -18,3 +18,4 @@ test('윤곽이 서로 다름: 앞이나 옆에서 본 그림자가 겹치는 �
 });
 test('코드로 만든 동작: 값이 온전하고 시작과 끝이 이어짐', () => { for (const id of ids) { const R = BODIES[id].own?.(); if (R) for (const [k, c] of Object.entries(R)) for (const t of c.tracks) { assert.ok(Array.from(t.values).every(Number.isFinite), `${k} ${t.name}`); if (k !== 'die' && !/^(shalo|osun|ksun)/.test(t.name)) { const n = t.values.length, z = n / t.times.length; const d = (g: number) => Math.max(...Array.from({ length: z }, (_, i) => Math.abs(t.values[i] - g * t.values[n - z + i]))); assert.ok(Math.min(d(1), z === 4 ? d(-1) : 9) < .02, `${id} ${k} ${t.name}`); } } const m = BODIES[id].move; if (m) for (const k of ['idle', 'walk', 'run', 'atk']) { const a = m(k)(0), b = m(k)(1); for (const n of BODIES[id].B.slice(16).map(b => b[0])) for (let i = 0; i < 3; i++) assert.ok(Math.abs((a[n]?.[i] ?? 0) - (b[n]?.[i] ?? 0)) < .03, `${id} ${k} ${n}`); } } void THREE; });
 test('숨쉬기: 처음 자리로 돌아오고 작게만 움직임', () => { const t = new THREE.QuaternionKeyframeTrack('chest.quaternion', [0, 1, 2], [0, 0, 0, 1, 0, .7071, 0, .7071, 0, 1, 0, 0]), c = breathe(new THREE.AnimationClip('x', 2, [t]), .1, 3), v = c.tracks[0].values, n = v.length / 4; assert.equal(c.duration, 3); assert.ok(Math.abs(v[(n - 1) * 4 + 1]) < 1e-6); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(v[i * 4 + 1])); assert.ok(m > .05 && m < .2, `${m}`); });
+test('변신 소리: 14종 모두 새 몸에 맞는 재질·목소리가 적혀 있고 그 녹음이 있음', () => { const dir = readdirSync('src/assets/sfx'); for (const f of FORMS) { const s = FORM_SND[f.mon]; assert.ok(s, f.id); assert.ok(dir.some(x => x.startsWith('hit_' + s[0])) && dir.some(x => x.startsWith('v_' + s[1])), `${f.id} ${s}`); } });
