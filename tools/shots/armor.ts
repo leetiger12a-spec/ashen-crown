@@ -1,4 +1,4 @@
-// 갑옷 강화 빛 단계별 촬영(195): 직업마다 강화 단계(열) × 낮·밤·무기도 같은 단계·달리기(행)를 한 장에, 뒷모습·쓰러짐·변신·기본 거리를 또 한 장에 모아 찍고, 강화 0 과 견줘 한 장 그리는 시간을 잼.
+// 갑옷 강화 빛 단계별 촬영(196): 직업마다 강화 단계(열) × 낮·밤·무기도 같은 단계·달리기(행)를 한 장에, 뒷모습·쓰러짐·변신·기본 거리를 또 한 장에 모아 찍고, 강화 0 과 견줘 한 장 그리는 시간을 잼.
 // 실행: npm run build && node tools/shots/armor.ts [출력 폴더] [직업,…]   ·  GitHub: Screenshots → Run workflow, set=armor, mode 에 직업(knight, 빨리는 knight:fast = 단계 한 장만)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';

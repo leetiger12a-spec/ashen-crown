@@ -259,7 +259,7 @@ export class Scene3D {
     this.pet.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color: STYLE.petLight[0], transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })));
     this.pet.visible = false; sc.add(this.pet);
     { const m = new THREE.MeshStandardMaterial({ side: THREE.FrontSide }); this.dollH = hideSkin(m); this.dollH.uDr.value = 1; this.dollH.uPt = this.uTime; this.doll = new THREE.Mesh(new THREE.BufferGeometry(), m); this.doll.scale.setScalar(.52); this.doll.castShadow = true; this.doll.visible = false; Scene3D.mine(this.doll); sc.add(this.doll); }   // 72 마법인형(doll3d, v79)
-    // 갑옷 강화 고리(2D pRing). 갑옷 빛(195)이 생겨 변신 중에만 보임
+    // 갑옷 강화 고리(2D pRing). 갑옷 빛(196)이 생겨 변신 중에만 보임
     this.arm = new THREE.Mesh(new THREE.RingGeometry(.3, .62, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     this.setQuality(this.q, false);   // 위에서 만든 배경·불빛에도 시작 화질을
@@ -379,13 +379,13 @@ export class Scene3D {
   /** 코드로 만든 기사(시험판 knight3d): 재질 붙이기. 방패도 같은 값 */
   private skin2(u: Unit): HeroTint {
     const ht: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 }, main: { value: new THREE.Color(1, 1, 1) }, mainK: { value: 0 } };
-    for (const m of new Set(u.mats)) knightSkin(m, this.uTime); const s = u.o.getObjectByName('shield') as THREE.Mesh; if (s) Scene3D.mine(s); return ht;
+    for (const m of new Set(u.mats)) knightSkin(m, this.uTime); this.armLight(u.o, true); const s = u.o.getObjectByName('shield') as THREE.Mesh; if (s) Scene3D.mine(s); return ht;
   }
   /** 주인공이 든 것(방패·칼)도 몸으로 침: 뒤에 가린 몸에 가림 실루엣이 안 비치게(xray 와 같은 스텐실) */
   private static mine(m: THREE.Mesh) {
     m.renderOrder = 1; Object.assign(m.material as THREE.Material, { stencilWrite: true, stencilRef: 1, stencilFuncMask: 127, stencilWriteMask: 127, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
   }
-  /** 갑옷 강화 빛(195)을 몸과 방패의 재질에 붙임. 변환 모델은 모양의 키를 재서 높이를 맞춤 */
+  /** 갑옷 강화 빛(196)을 몸과 방패의 재질에 붙임. 변환 모델은 모양의 키를 재서 높이를 맞춤 */
   private armLight(o: THREE.Object3D, coded: boolean) {
     o.traverse(n => { const m = n as THREE.Mesh, mt = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || m.userData.xr || !mt?.isMeshStandardMaterial) return; if (coded) { this.armFx.light(mt, 'knight', m.name === 'shield' ? 1.473 : 0); return; }
       m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!, h = b.max.y - b.min.y; this.armFx.light(mt, 'glb', -b.min.y, h > 1e-3 ? 2.1 / h : 1); });
@@ -393,7 +393,7 @@ export class Scene3D {
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, HERO); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
-    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = want === 'knight2' ? this.skin2(this.me) : heroTint(this.me.o); this.armLight(this.me.o, want === 'knight2'); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    const old = this.me; this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = want === 'knight2' ? this.skin2(this.me) : heroTint(this.me.o); if (want !== 'knight2') this.armLight(this.me.o, false); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     this.sc.remove(old.o); this.heroId = want;
   }
 
@@ -916,7 +916,7 @@ export class Scene3D {
       this.ench.update(dt, this.time, me?.bl, me?.o, P.dead ? null : enchOf(P.wep?.e || 0, P.wep?.id), hit, this.light.nightK, low, k, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: hot ? 9 : 5, up: hot ? 26 : 13, life: hot ? .75 : 1, size: hot ? .085 : .07, spark: true })); }
     if (P.soul.on && !this.soul) { this.soul = new SoulStone((x, y, h, c, k) => this.fx.emit(x, y, h, { c, spd: k === 'g' ? 16 : 5, up: k === 'b' ? -8 : 12, life: 1, size: .075, spark: true })); this.sc.add(this.soul.g); }   // 178 영혼석
     this.soul?.update(dt, this.time, this.me?.o, P.soul.on, P.soul.on ? P.soul.lv[P.soul.on] : 0, !!P.wep && !P.dead && !!this.me?.o.visible, low);
-    this.armFx.update(dt, this.time, this.me?.o, P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, this.light.nightK, low, k, this.heroId === 'mage' ? 1 : 0, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(195)
+    this.armFx.update(dt, this.time, this.me?.o, P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, this.light.nightK, low, k, this.heroId === 'mage' ? 1 : 0, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(196)
     const rc = P.arm && this.formU?.o.visible ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }

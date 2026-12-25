@@ -34,7 +34,7 @@ export function enchOf(e: number, id = ''): Ench | null {
 /** 궤적: 칼끝이 몸에 견주어 움직인 빠르기(m/s) → 짙기. 걷거나 숨쉴 때의 흔들림에는 안 남음 */
 export const trailK = (speed: number) => { const k = Math.min(1, Math.max(0, (speed - 3) / 5)); return k * k * (3 - 2 * k); };
 
-/** 강화 연출(194)의 색·크기. k 0(+4 까지) ~ 6(+15). 무기는 새 무기 빛, 갑옷은 갑옷 빛(195)의 색을 따름 */
+/** 강화 연출(194)의 색·크기. k 0(+4 까지) ~ 6(+15). 무기는 새 무기 빛, 갑옷은 갑옷 빛(196)의 색을 따름 */
 export interface Burst { k: number; a: number; b: number; two?: [number, number]; n: string }
 export function burstOf(e: number, slot: 'wep' | 'arm' = 'wep', id = ''): Burst {
   const t = enchOf(e, slot === 'arm' ? '' : id), k = Math.floor(t?.k ?? 0);
@@ -43,7 +43,7 @@ export function burstOf(e: number, slot: 'wep' | 'arm' = 'wep', id = ''): Burst 
 }
 const PLAIN: Burst = { k: 0, a: 0xdfe8f4, b: 0x8fa6c8, n: '옅은 빛' };
 
-/** 갑옷 빛(195): 색·흐르는 빠르기·숨쉬기는 무기와 같은 단계표(t), 세기만 갑옷 몫. 몸을 덮지 않게 무기보다 약함 */
+/** 갑옷 빛(196): 색·흐르는 빠르기·숨쉬기는 무기와 같은 단계표(t), 세기만 갑옷 몫. 몸을 덮지 않게 무기보다 약함 */
 export interface ArmGlow { t: Ench; rim: number; vein: number; sweep: number; aura: number; w: number; mote: number }
 /** 단계 1~6 의 [가장자리 빛, 판을 흐르는 빛줄기, 아래에서 위로 훑는 빛, 몸 밖으로 번지는 빛, 번지는 폭(m), 초당 알갱이] */
 const A: [number, number, number, number, number, number][] = [[.5, .05, .3, .16, .1, 0], [.62, .2, .34, .32, .13, 1.5], [.7, .32, .36, .42, .16, 3], [.78, .4, .42, .5, .19, 5], [.86, .48, .48, .58, .22, 6.5], [.95, .56, .54, .68, .27, 9]];
