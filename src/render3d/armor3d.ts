@@ -200,11 +200,11 @@ function crest(F: Forge, k: ArmorLook, M: Pal) {
 /** 군주의 금관: 투구 테 위에 두른 띠와 여덟 뿔(앞이 가장 높음), 뿔 사이 붉은 보석 */
 function royalCrown(F: Forge) {
   const m: Mt = [0xe2a434, .68, .32, 1], R = .141, at = (a: number, y: number, r = R) => V(Math.sin(a) * r, y, hc + Math.cos(a) * r * 1.13);
-  F.turn(...up(0, hc), [[2.058, R - .008], [2.062, R + .003], [2.07, R + .004], [2.074, R], [2.094, R], [2.098, R + .004], [2.106, R + .003], [2.11, R - .012]], m, H, { k: 1.13, seg: 36 });
+  F.turn(...up(0, hc), [[2.058, R - .008], [2.062, R + .003], [2.07, R + .004], [2.074, R], [2.094, R], [2.098, R + .004], [2.106, R + .003], [2.11, R - .012]], m, H, { k: 1.13, seg: 30 });
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * PI * 2, h = i === 0 ? .15 : i % 2 ? .07 : .112, p = at(a, 2.1), q = at(a, 2.1 + h, R + .024);
-    F.tube([p, p.clone().lerp(q, .5).add(V(Math.sin(a) * -.004, 0, Math.cos(a) * -.004)), q], u => .03 * (1 - u) ** .8 + .002, m, H, 6, 6, false, .5); F.ball(q.toArray() as V3, [.013, .013, .013], m, H, { seg: 8 });
-    F.ball(at(a, 2.084, R + .004).toArray() as V3, i % 2 ? [.008, .008, .008] : [.012, .014, .012], i % 2 ? [0xf0e8d8, .1, .2, 0] : [0xd01c30, .1, .12, 9], H, { seg: 8 });
+    F.tube([p, p.clone().lerp(q, .5).add(V(Math.sin(a) * -.004, 0, Math.cos(a) * -.004)), q], u => .03 * (1 - u) ** .8 + .002, m, H, 4, 6, false, .5); F.ball(q.toArray() as V3, [.013, .013, .013], m, H, { seg: 6 });
+    if (!(i % 2)) F.ball(at(a, 2.084, R + .004).toArray() as V3, [.012, .014, .012], [0xd01c30, .1, .12, 9], H, { seg: 6 });
   }
 }
 function build(k: ArmorLook) {
