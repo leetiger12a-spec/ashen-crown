@@ -6,6 +6,8 @@ import type { Shapes } from './fxshape3d.ts';
 
 /** 초: 모이는 때(변신·바꾸기·풀림), 바뀐 몸이 튀어 오르는 때, 달아오른 빛이 식는 때. wait: 진짜 몸을 이만큼 못 받으면 대역으로 */
 export const MORPH = { in: .2, swap: .13, out: .09, pop: .3, cool: .36, coolOut: .22, wait: 4, pulse: .17 } as const;
+/** 가장 달아올랐을 때도 몸의 굴곡이 보이게(1 이면 종이처럼 납작해 보임) */
+const HOT = .62;
 export type How = 'in' | 'swap' | 'out';
 export type Beat = '' | 'gather' | 'wait' | 'burst' | 'shed';
 /** who: 보일 몸(old 바뀌기 전 몸), heat: 몸이 빛깔로 달아오른 정도(0~1), xz·y: 몸 크기 배율 */
@@ -31,11 +33,11 @@ export class Morph {
       else {
         const e = Math.min(1, this.t / T); if (!this.told) { this.told = true; if (!out) beat = 'gather'; }
         const late = this.t - T; if (late > 0 && (this.pt -= dt) <= 0) { this.pt = MORPH.pulse; beat = 'wait'; }   // 몸이 아직 안 왔으면 원래 몸 둘레로 빛이 잔잔히 돎
-        const h = late > 0 ? Math.max(.22 + .1 * Math.sin(late * 9), 1 - late * 4) : e * e; return { who: out ? 'form' : 'old', heat: h, xz: 1 - .1 * h, y: 1 + .05 * h, beat };
+        const h = late > 0 ? Math.max(.2 + .08 * Math.sin(late * 9), HOT - late * 3) : e * e * HOT; return { who: out ? 'form' : 'old', heat: h, xz: 1 - .1 * h, y: 1 + .05 * h, beat };
       }
     }
     const c = out ? MORPH.coolOut : MORPH.cool, q = Math.min(1, this.t / MORPH.pop), w = out ? 0 : Math.exp(-5 * q) * Math.cos(q * 7) * (1 - q); if (this.t >= Math.max(c, out ? 0 : MORPH.pop)) { const p: Pose = { who: out ? 'hero' : 'form', heat: 0, xz: 1, y: 1, beat }; this.reset(); return p; }
-    return { who: out ? 'hero' : 'form', heat: (1 - Math.min(1, this.t / c)) ** 1.6, xz: 1 - .16 * w, y: 1 - .3 * w, beat };   // 낮게 웅크렸다 살짝 넘치게 일어섬
+    return { who: out ? 'hero' : 'form', heat: HOT * (1 - Math.min(1, this.t / c)) ** 1.6, xz: 1 - .16 * w, y: 1 - .3 * w, beat };   // 낮게 웅크렸다 살짝 넘치게 일어섬
   }
 }
 
@@ -72,7 +74,7 @@ export function morphOut(S: Shapes, beat: Beat, how: How, x: number, y: number, 
     return 0;
   }
   // 터짐: 새 몸의 키와 몸집에 맞춰
-  const k = how === 'swap' ? .75 : 1, RR = (1.1 + r * 1.9) * k; S.shoot('flash', [x, h * .5, y], [0, 0, 0], .26, c, h * .62 * k); S.disk('shock', x, y, c, .15, RR, .45, .95);
+  const k = how === 'swap' ? .75 : 1, RR = (1.1 + r * 1.9) * k; S.shoot('flash', [x, h * .5, y], [0, 0, 0], .2, c, h * .5 * k, 0, 0, .8); S.disk('shock', x, y, c, .15, RR, .45, .95);
   S.arc(x, h * .3, y, r + .5, R() * TAU, .16, 5.4, .42, c, .9 * k, .34); S.arc(x, h * .66, y, r + .32, R() * TAU, -.2, -5.2, .4, sub, .7 * k, .3, .04);
   for (let i = 0, N = n(20 * k); i < N; i++) { const A = (i + R()) / N * TAU, v = 2.4 + 2 * R(); S.shoot('spark', [x + Math.cos(A) * r * .7, h * (.2 + .7 * R()), y + Math.sin(A) * r * .7], [Math.cos(A) * v, 1 + R() * 1.8, Math.sin(A) * v], .4 + .2 * R(), C(i), .026, 5); }
   const dust = (col: number, m: number, sz: number, v: number) => { for (let i = 0, N = n(m); i < N; i++) { const A = (i + R() * .6) / N * TAU; S.shoot('smoke', [x + Math.cos(A) * r * .7, .12, y + Math.sin(A) * r * .7], [Math.cos(A) * v, .35, Math.sin(A) * v], .6 + .2 * R(), col, sz, 0, 0, .55); } };
@@ -81,7 +83,7 @@ export function morphOut(S: Shapes, beat: Beat, how: How, x: number, y: number, 
   else if (mat === 'f') { const a = R() * TAU; for (let i = -1; i < 2; i++) S.arc(x, h * .55 + i * .16, y, r + .75, a, .75, 2.1, .3, i ? c : sub, .85 * k, .16, .03 + (i + 1) * .03); dust(0x8a7c68, 7, .4, 1.9); }   // 짐승: 발톱 세 줄과 흙먼지
   else if (bit) S.spray(bit, x, h * .5, y, 9, hide, { v: 2.6, up: 2.4, g: 9.8, life: .7, size: .07, sp: r * .5 });
   else for (let i = 0, N = n(12); i < N; i++) { const A = i / N * TAU * 2; S.shoot('spark', [x + Math.cos(A) * r, .1 + i / N * h * .8, y + Math.sin(A) * r], [Math.cos(A + 1.5) * .9, 1.5, Math.sin(A + 1.5) * .9], .7, C(i), .03, -.5, i / N * .16); }   // 정령: 감겨 오르는 빛
-  if (air === 'fire') for (let i = 0, N = n(9 * k); i < N; i++) { const A = i / N * TAU; S.shoot('fire', [x + Math.cos(A) * r * .8, .15 + R() * h * .5, y + Math.sin(A) * r * .8], [Math.cos(A) * .6, 1.6 + R(), Math.sin(A) * .6], .5, c, .3, -.5, R() * .08); }
+  if (air === 'fire') for (let i = 0, N = n(9 * k); i < N; i++) { const A = i / N * TAU; S.shoot('fire', [x + Math.cos(A) * (r + .25), .1 + R() * h * .25, y + Math.sin(A) * (r + .25)], [Math.cos(A) * .5, 1.9 + R(), Math.sin(A) * .5], .5, c, .22, -.5, R() * .08); }
   else if (air === 'bolt') for (let i = 0; i < (low ? 2 : 4); i++) { const A = i / 4 * TAU + j(.4); let p = [x + Math.cos(A) * (r + .1), h * 1.05, y + Math.sin(A) * (r + .1)]; for (let s = 1; s <= 4; s++) { const z = [x + Math.cos(A) * (r + .1 + s * .14) + j(.13), h * 1.05 * (1 - s / 4) + .03, y + Math.sin(A) * (r + .1 + s * .14) + j(.13)]; S.bolt(p, z, .24, c, .075, i * .04); p = z; } }
   else if (air === 'leaf') S.spray('rock', x, h * .7, y, 12 * k, c, { v: 1.7, up: 1.3, g: 1.8, life: 1, size: .04, sp: r });
   else if (air === 'wind') for (let i = 0; i < 2; i++) S.arc(x, h * (.18 + i * .7), y, RR * (.75 - i * .2), i * 2.6, .06, 5.6, .5, c, .55 * k, .16, .06 + i * .06);

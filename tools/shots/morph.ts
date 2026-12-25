@@ -12,7 +12,7 @@ const flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1
 const ids = FORMS.map(f => f.id), LV = Math.max(...FORMS.map(f => f.lv));
 
 await startServer(); const b = await launch();
-async function ready(cls: string, phone: boolean, want: string[], size?: { width: number; height: number }) {
+async function ready(cls: string, phone: boolean, want: string[], size?: { width: number; height: number }, q?: number) {
   const { page, errs } = await open(b, saveOf({ lv: LV, cls, inv: { poly: 999 }, wep: { id: 'sword', e: 9, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } }), phone, '?3d'); if (size) await page.setViewportSize(size);
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
@@ -26,6 +26,7 @@ async function ready(cls: string, phone: boolean, want: string[], size?: { width
     w.when = (night: boolean) => { s.time = Math.floor(s.time / 240) * 240 + (night ? 180 : 60); };
     w.crop = (g: CanvasRenderingContext2D, i: number, j: number, W: number, H: number, up = 1.25) => { s.r.render(s.sc, s.cam); const c = s.r.domElement, pr = c.width / innerWidth, v = s.me.o.position.clone(); v.y += up; v.project(s.cam); const cx = (v.x * .5 + .5) * c.width, cy = (.5 - v.y * .5) * c.height; g.drawImage(c, cx - W / 2 * pr, cy - H / 2 * pr, W * pr, H * pr, i * W, j * H, W, H); };
   });
+  if (q !== undefined) { await page.evaluate(q => (window as any).__game.scene.setQuality(q, true), q); await page.waitForTimeout(3000); }
   for (const id of want) {   // 몸 모델을 미리 받아 둠
     await page.evaluate(i => { const w = window as any; w.still(); w.__game.S.transform(i); }, id);
     await page.waitForFunction(i => { const w = window as any, s = w.__game.scene; w.step(4); return s.formU?.o.visible && s.formU.mid !== undefined && !s.me.o.visible && s.formU.key === w.__game.S.curForm()?.mon; }, id, { timeout: 120000 }).catch(e => { log['wait_' + id] = String(e).slice(0, 120); });
@@ -40,18 +41,18 @@ const sheet = (page: any, L: string[], how: string, night: boolean, T: number[])
   L.forEach((id, i) => {
     S.untransform(); w.step(130); w.when(night); if (how !== 'in') { S.transform(how === 'swap' ? L[(i + L.length - 1) % L.length] : id); w.step(130); w.when(night); }
     if (how === 'out') S.untransform(); else S.transform(id); let at = 0;
-    T.forEach((t, j) => { w.step(Math.round((t - at) * 60)); at = t; w.crop(g, i, j, W, H); st.push([id, t, +s.me.o.visible, +!!s.formU?.o.visible, s.fx.active().shapes]); if (!i) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(t + '초', 8, H * (j + 1) - 8); } }); g.fillStyle = '#fff'; g.font = '700 18px sans-serif'; g.fillText(id, i * W + 8, 22);
+    T.forEach((t, j) => { w.step(Math.round((t - at) * 60)); at = t; w.crop(g, i, j, W, H); st.push([id, t, +s.me.o.visible, +!!s.formU?.o.visible, s.fx.active().shapes, how === 'in' && s.formU ? [s.formU.cur, ...['idle', 'atk', 'walk'].map(k => { const a = s.formU.ac[k]; return a ? [+a.time.toFixed(2), +a.getEffectiveWeight().toFixed(2), +a.enabled, +a.getClip().duration.toFixed(2)] : 0; })] : 0]); if (!i) { g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.fillText(t + '초', 8, H * (j + 1) - 8); } }); g.fillStyle = '#fff'; g.font = '700 18px sans-serif'; g.fillText(id, i * W + 8, 22);
   }); return { u: cv.toDataURL('image/webp', .9), st };
 }, { L, how, night, T });
 try {
-  const S1: [string, string, boolean, number[]][] = [['in', 'in', false, [.08, .18, .28, .45, .8]], ['night', 'in', true, [.18, .28, .45]], ['swap', 'swap', false, [.08, .18, .3, .6]], ['out', 'out', false, [.06, .14, .25, .45]]];
+  const S1: [string, string, boolean, number[]][] = [['hold', 'in', false, [.6, 1.2, 1.8, 2.3, 3]], ['in', 'in', false, [.08, .18, .28, .45, .8]], ['night', 'in', true, [.18, .28, .45]], ['swap', 'swap', false, [.08, .18, .3, .6]], ['out', 'out', false, [.06, .14, .25, .45]]];
   if (S1.some(q => on(q[0]))) try {
-    const { page, errs } = await ready('knight', false, ids, { width: 500, height: 540 }); await page.evaluate(() => { (window as any).__game.scene.setQuality(0, true); }); await page.waitForTimeout(3000);
+    const { page, errs } = await ready('knight', false, ids, { width: 500, height: 540 }, 0);
     for (const [name, how, night, T] of S1) if (on(name)) for (let k = 0; k < ids.length; k += 7) { const t0 = Date.now(), r = await sheet(page, ids.slice(k, k + 7), how, night, T); save(`${name}_${k / 7 + 1}`, r.u); log[`${name}_${k / 7 + 1}`] = { ms: Date.now() - t0, st: r.st }; flush(); }
     log.errs = errs; await page.context().close();
   } catch (e) { log.sheet = String((e as Error).message || e).slice(0, 300); }
   if (on('cls')) for (const cls of ['archer', 'mage', 'lord']) try {
-    const L = ['wolf', 'star', 'thunder'], { page, errs } = await ready(cls, false, L, { width: 500, height: 540 }); await page.evaluate(() => { (window as any).__game.scene.setQuality(0, true); }); await page.waitForTimeout(3000);
+    const L = ['wolf', 'star', 'thunder'], { page, errs } = await ready(cls, false, L, { width: 500, height: 540 }, 0);
     const r = await sheet(page, L, 'in', false, [.08, .16, .28, .45]), r2 = await sheet(page, L, 'out', false, [.06, .14, .3]); save(`cls_${cls}_in`, r.u); save(`cls_${cls}_out`, r2.u); log['cls_' + cls] = { st: r.st, errs }; flush(); await page.context().close();
   } catch (e) { log['cls_' + cls] = String((e as Error).message || e).slice(0, 300); }
   // 속도: 가만히(변신한 채) ↔ 변신하는 순간 ↔ 풀리는 순간. 한 장 그리는 시간(장치가 다 그릴 때까지)과 계산 시간의 가운데 값(ms)
