@@ -11,11 +11,12 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, curForm, auraKey, type Mon, type Fx } from '../game/state';
+import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
 import { Fx3D } from './fx3d';
+import { CRIT, CSTOP, CritStop } from './critstop';
 import { Hud3D, type Label } from './hud3d';
 import { Light3D } from './light3d';
 import { Props3D } from './props3d';
@@ -136,7 +137,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 164, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 167, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -205,7 +206,7 @@ export class Scene3D {
   private vign!: HTMLDivElement; private glow!: Glow3D; private uTime = { value: 0 };
   private camT = new THREE.Vector3(); private ray = new THREE.Raycaster(); private v = new THREE.Vector3(); private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private terr!: Awaited<ReturnType<typeof buildTerrain>>; private fx!: Fx3D; private hud!: Hud3D; private light!: Light3D; private hall!: Hall3D; private depth!: Depth3D; private itemG: Record<string, THREE.BufferGeometry> | null = null; private land!: Land3D; private props!: Props3D;
-  private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bo: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
+  private cs = new CritStop(); private rise = 0; private clk = 0; private bk = 1; private bi = new WeakMap<Mon, { ch: boolean; done: boolean }>(); private bc: { m: Mon; t: number } | null = null; private bo: { m: Mon; t: number } | null = null; private bcLast = -1e9; private banner!: HTMLDivElement;   // 부활 일어서기·보스 등장 연출(cine3d)
   private pDead = 0; private pSwing = 0; private pHit = 0; private pCast = 0; private q = 0; private fade!: HTMLDivElement; private arm!: THREE.Mesh; private envAcc = 0; private sky!: Sky3D; private water!: Water3D;
 
   constructor() { const c = document.createElement('canvas'); this.app = { canvas: c, ticker: new Ticker() }; }
@@ -569,8 +570,9 @@ export class Scene3D {
 
   update(dt: number) {
     if (!this.me) { fx.length = 0; return; }   // 불러오는 중 쌓인 효과는 버림(한꺼번에 터지지 않게)
-    this.time += dt; this.warmDt += dt;
+    this.warmDt += dt; const real = dt, crit = fx.some(f => f.k === 'hit' && f.c === CRIT);
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
+    dt = this.cs.step(dt, crit, feel.stop, !!P.opt.lowFx); this.time += dt;   // 196 치명타 짧은 멈춤: 게임이 서 있는 동안 그림도 섬(dt 0). 불티·섬광은 천천히, 숫자는 그대로 흐름
     // 주인공
     this.heroModel(); this.dressHero(); for (const h of [this.me.held?.o, this.me.staff?.g, this.me.bow?.g]) if (h) h.visible = !!P.wep;   // 194 증발하면 손에서도 사라짐(예전엔 무기가 없어도 기본 칼이 그대로 보였음)
     const me = this.me, x = P.x * TS, z = P.y * TS;
@@ -642,7 +644,7 @@ export class Scene3D {
       }
       else this.play(u, 'idle');
       u.atkA = m.atkA; this.slowTail(u);
-      this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
+      this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x707070 : m.hit > 0 ? 0x601010 : m.slow > 0 ? 0x102a40 : 0);
       u.mx.update(dt);
     }
     { const us = [...this.mu], pick = xrayPick(us.map(([m]) => m.dead ? Infinity : Math.hypot(m.x - P.x, m.y - P.y)), STYLE.fade.mobRange, this.q >= 2 ? XRAY.nLow : XRAY.n);   // 가림 실루엣: 가까운 몬스터 몇 마리만
@@ -667,7 +669,7 @@ export class Scene3D {
     VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
     this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
-    this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
+    this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt || real * CSTOP.fx, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
     if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else this.vK = 0;   // 180 큰 용: 둘을 함께 비춤
@@ -677,7 +679,7 @@ export class Scene3D {
     if (isJump(tx - this.camT.x, tz - this.camT.z)) { this.camT.set(tx, 1, tz); this.fade.style.transition = 'none'; this.fade.style.opacity = '1'; requestAnimationFrame(() => { this.fade.style.transition = 'opacity .35s'; this.fade.style.opacity = '0'; }); }
     else this.camT.lerp(this.v.set(tx, 1, tz), Math.min(1, dt * 8));
     this.updAmb(dt);
-    const dist = 17 / this.zoom * this.bk; this.shake = Math.max(0, this.shake - dt * 30); const s = this.shake * .015;
+    const dist = 17 / this.zoom * this.bk; this.shake = Math.max(0, this.shake - dt * 30); const s = dt ? this.shake * .015 : 0;   // 선 동안은 떨지 않고, 풀리면 떨림
     // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
@@ -690,7 +692,7 @@ export class Scene3D {
     { const b = bandOf(P.y), jump = b !== this.band; this.bandT -= dt; if (b !== this.band || this.bandT <= 0) { this.band = b; this.bandT = 1; showBand(this.sc, b); }   // 1초마다 한 번 더: 늦게 온 소품 모델
       const e = vertexMix(Math.round(Math.max(1, Math.min(W - 1, P.x))), Math.round(P.y)), f = this.sc.fog as THREE.Fog, dk = !outdoor; if (dk) { e.col.setHex(0x17141d); e.w = [0, 0, 0, 0, 1]; } else if (jump && e.w[3] > 0) { e.col.setHex(0x8e897f); e.w = [0, 0, 0, 1, 0]; }   // 물 위에서 들어오면 돌바닥 색으로
       this.outside.update(b, x, z, e.col, e.w, dk ? this.tmpC.setHex(0x050408) : this.tmpC.copy(f.color).multiplyScalar(.6), jump ? 1 : e.w[3] > 0 ? 0 : Math.min(1, dt * 1.5)); }
-    this.updHud(dt, t);
+    this.updHud(real, t);
   }
   private band = -1; private bandT = 0; private outside!: Outside; private tmpC = new THREE.Color();
 
@@ -740,7 +742,7 @@ export class Scene3D {
     if (!a) { a = u.mx.clipAction(C[name]); if (name !== 'idle') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } A.ac.set(name, a); }
     if (A.cur !== name) { const f = name === 'idle' ? .35 : .16; A.ac.get(A.cur)?.fadeOut(f); a.reset().setEffectiveWeight(1).fadeIn(A.cur ? f : 0).play(); A.cur = name; if (name === 'die') { this.bo = { m, t: 0 }; this.fx.after(2.1, () => { const S = this.fx.sh, f = VS.dir; this.fx.shake = 22; for (const [d, r] of [[0, 3.4], [2.6, 2.2]]) { const x = m.x + Math.cos(f) * d, y = m.y + Math.sin(f) * d; S.disk('shock', x, y, 0xd8b890, .4, r, .8, .7); S.spray('smoke', x, .2, y, 16, 0x6a5a4a, { v: 2.6, up: .8, life: 1.5, size: .9, g: -.05 }); S.spray('rock', x, .3, y, 14, 0x5a4a38, { v: 3, up: 3, life: 1, size: .09, g: 9 }); } }); } if (name === 'roar') this.fx.after(.5, () => { this.fx.shake = 12; }); }
     if (VS.act && name === VS.act) { a.timeScale = 0; a.time = Math.min(VS.t, C[name].duration - .001); } else a.timeScale = name === 'die' ? .85 : 1;
-    const w = Math.PI / 2 - VS.dir; u.o.rotation.y = w; if (u.wy) u.wy.uLa.value += ((m.dead ? .12 : [.5, .85, 1.1, 1.9][VS.ph]) - u.wy.uLa.value) * Math.min(1, dt * 2); this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x2c2820 : 0); u.mx.update(dt);
+    const w = Math.PI / 2 - VS.dir; u.o.rotation.y = w; if (u.wy) u.wy.uLa.value += ((m.dead ? .12 : [.5, .85, 1.1, 1.9][VS.ph]) - u.wy.uLa.value) * Math.min(1, dt * 2); this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x2c2820 : 0); u.mx.update(dt);
     const B = VG.act.breath; if (VS.act === 'breath' && VS.t > B.hit - .05 && VS.t < B.end) { u.o.updateMatrixWorld(true); const p = u.o.getObjectByName('v_jaw')!.getWorldPosition(this.vP), q = VS.dir - B.sweep * (1 - 2 * Math.min(1, Math.max(0, (VS.t - B.hit) / (B.end - B.hit)))); breathStream(this.fx.sh, [p.x + Math.cos(q) * 1.1, p.y - .1, p.z + Math.sin(q) * 1.1], q, dt); }
   }
   /* ---------- 181 공성전 사람들 ---------- */
@@ -783,7 +785,7 @@ export class Scene3D {
     else if (u.cur === 'atk' && u.ac.atk!.time < this.clipLen(u, 'atk') * .82) { lean = .8 * Math.sin(Math.PI * u.ac.atk!.time / this.clipLen(u, 'atk')); }
     else if (Math.hypot(dx, dy) > .15 * dt) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .18, false, Math.max(.55, Math.min(1.7, u.vs / (k === 'tguard' ? 3.4 : 1.7) / (orv ? 1.2 : 1)))); this.face(u, dx, dy, dt); }
     else { this.play(u, 'idle', .2); if (m.st === 'chase') this.face(u, P.x - m.x, P.y - m.y, dt); else if (u.yaw === 0) this.face(u, TOMB.hub.x - m.x, TOMB.hub.y + TOMB.y0 - m.y, 1); }
-    u.was = m.dead ? 0 : m.atkA; this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt); this.propU(u, dt, lean);
+    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt); this.propU(u, dt, lean);
   }
   /** 떠돌이 상인 네브: 수레 곁에 서서 둘러보고, 다가가면 말을 건넴 */
   private updNeb(dt: number) {
@@ -803,7 +805,7 @@ export class Scene3D {
     else if (u.cur === 'atk' && u.ac.atk!.time < this.clipLen(u, 'atk') * .82) { /* 휘두르기 마저 */ }
     else if (Math.hypot(dx, dy) > .15 * dt) { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); u.vs = u.vs === undefined ? v : u.vs + (v - u.vs) * Math.min(1, dt * 6); this.play(u, 'walk', .18, false, Math.max(.55, Math.min(1.5, u.vs / 3.4 / (lord ? 1.2 : 1)))); this.face(u, dx, dy, dt); }
     else { this.play(u, 'idle', .2); if (m.st === 'chase') this.face(u, P.x - m.x, P.y - m.y, dt); else if (u.yaw === 0) this.face(u, 0, 1, 1); }
-    u.was = m.dead ? 0 : m.atkA; this.flash(u, m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt);
+    u.was = m.dead ? 0 : m.atkA; this.flash(u, !dt && m.hit > .08 ? 0xa89878 : m.dead ? 0 : m.hit > .08 ? 0x4a4640 : m.slow > 0 ? 0x102a40 : 0); u.mx.update(dt);
   }
   /* ---------- 179 용병단 ---------- */
   private bandU = new Map<string, Unit & { hc?: number[]; was?: number }>(); private flagM?: THREE.Mesh; private flagK = ''; private bandC?: Record<string, THREE.AnimationClip>; private bandL = false;

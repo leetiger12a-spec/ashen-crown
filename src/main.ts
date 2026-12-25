@@ -9,6 +9,7 @@ import { TOWER, TOWER_TOP, RIFT, towerLv, towerGold, towerScroll, riftReward, ri
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
+import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
 import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
@@ -227,6 +228,15 @@ function show(dt: number) {
     else if (e.k === 'end') A.setBoss(false);
     else if (e.k === 'elite') banner('정예 출현', e.m.d.n, 'elite', 1.5);
   }
+}
+/** 196 연속 처치 숫자: 가운데 아래. 바뀔 때만 글자를 고치고, 잡을 때 한 번 톡 커짐(연출 줄이기면 숫자만) */
+let stN = 0, stBar = 0;
+function streakHud(dt: number) {
+  streakTick(dt, !!P.tgt && !P.tgt.dead && !!P.tgt.d.boss, P.dead > 0); if (!ST.n && !stN) return;
+  const el = $('streak'), on = ST.n >= STREAK.show; if (on && ((stBar -= dt) <= 0 || ST.n !== stN)) { stBar = .1; $('stT').style.transform = `scaleX(${Math.max(0, ST.t / STREAK.win).toFixed(3)})`; }
+  if (ST.n === stN) return; stN = ST.n; el.classList.toggle('on', on); if (!on) return;   // 끝나면 마지막 숫자 그대로 흐려짐
+  const k = flameOf(ST.n), F = FLAMES[k - 1]; $('stN').textContent = String(ST.n); $('stL').textContent = F ? `연속 처치 · ${F.n}` : '연속 처치'; el.style.setProperty('--k', F?.c ?? '#e8dcc0'); el.dataset.k = String(k);
+  if (!P.opt.lowFx) $('stN').animate([{ transform: `scale(${ST.up ? 1.7 : 1.12 + .04 * k})` }, { transform: 'none' }], { duration: ST.up ? 420 : 200, easing: 'ease-out' });
 }
 function renderPanel() {
   let h = '';
@@ -477,7 +487,7 @@ function renderPanel() {
       <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
-      <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
+      <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동·치명타 멈춤·연속 처치 불길 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
       <li><div><b style="flex:none">3D 화질</b><small>자동: 기기에 맞춤 · 절약: 30 FPS·그림자 끔 · 가볍게: 태블릿·약한 폰 · 가장 빠르게: 3D 해상도 절반(흐리지만 부드러움)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>
       <li><div><b>끊김 기록</b><small>화면이 멈칫한 횟수와 길이 · ${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>` : ''}</ul>
@@ -873,7 +883,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     const go = () => { if (document.hidden) { addEventListener('visibilitychange', go, { once: true }); return; } if (L.length > 3) location.search = '?2d'; else location.reload(); }; setTimeout(go, 600);
   };
   if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
-  { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); fxSound(f); hf(f); }; }
+  { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); if (f.k === 'die') streakKill(); fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
@@ -892,10 +902,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt); show(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    S.update(dt); scene.update(dt); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

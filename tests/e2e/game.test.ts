@@ -2489,3 +2489,18 @@ test('191 휴식 보상 창을 띄운 채 저장되고 닫혀도 다시 열면 �
   assert.equal(await txt(), t, '보상이 그대로'); const g0 = await gold(); assert.equal(g0, 100); await page.click('#panel [data-a=offx]'); const g1 = await gold(); assert.ok(g1 > 1000, `골드 ${g1}`);
   await again(); assert.equal(await page.locator('#panel .off').count(), 0, '두 번 주지 않음'); assert.equal(await gold(), g1); assert.deepEqual(errs, []);
 });
+test('196 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이름이 바뀌고, 10초 쉬거나 창을 열면 안 보임. 휴대폰 가로·세로와 PC 에서 단추·창과 안 겹침', async () => {
+  for (const [phone, size] of [[true, null], ['portrait', null], [false, { width: 1280, height: 720 }], [false, { width: 1000, height: 640 }]] as const) {
+    const { page, errs } = await open(b, saveOf({ lv: 60, sk: {} } as any), phone); if (size) await page.setViewportSize(size); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const g = (window as any).__game, { S, scene, ST } = g, P = S.P, el = document.getElementById('streak')!; P.auto = P.qAuto = false; P.tgt = null; g.streakHud(99); ST.n = 0;
+      const kill = (n: number) => { for (let i = 0; i < n; i++) { S.fx.push({ k: 'die', x: P.x + 1, y: P.y, c: '#88aa66', mk: 'gob' }); scene.update(.016); g.streakHud(.016); } }, look = () => ({ on: el.classList.contains('on'), n: document.getElementById('stN')!.textContent, l: document.getElementById('stL')!.textContent });
+      const xp = P.xp, gold = P.gold; kill(2); const two = look(); kill(1); const three = look(); kill(17); const twenty = look(); kill(108); const top = look();
+      const q = el.getBoundingClientRect(), lap = [...document.querySelectorAll('.stat,.qcard,.tgt,.jbase,.sk,.qs,.atk,.menu button,.mmwrap,.zoom button,#tXp')].filter(e => { const t = e.getBoundingClientRect(); return t.width > 0 && getComputedStyle(e).display !== 'none' && +getComputedStyle(e.closest('.hud')!).opacity > 0 && t.left < q.right && t.right > q.left && t.top < q.bottom && t.bottom > q.top; }).map(e => e.id || e.className);
+      const inside = q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight, same = P.xp === xp && P.gold === gold; g.streakHud(9); const wait = look().on; g.streakHud(1.2); return { two, three, twenty, top, lap, inside, same, wait, gone: look().on, n: ST.n };
+    });
+    const at = `${phone} ${size?.width ?? ''}`; assert.equal(r.two.on, false, at); assert.deepEqual(r.three, { on: true, n: '3', l: '연속 처치' }, at); assert.deepEqual(r.twenty, { on: true, n: '20', l: '연속 처치 · 불길' }, at); assert.deepEqual(r.top, { on: true, n: '128', l: '연속 처치 · 푸른 불길' }, at);
+    assert.deepEqual(r.lap, [], `${at} 겹침`); assert.ok(r.inside, `${at} 화면 안`); assert.ok(r.same, '경험치·골드 그대로'); assert.ok(r.wait, '9초까지는 이어짐'); assert.equal(r.gone, false, '10초 넘으면 사라짐'); assert.equal(r.n, 0);
+    await page.evaluate(() => document.querySelector<HTMLElement>('button[data-v=inv]')!.click()); assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('streak')!).visibility), 'hidden', '창을 열면 숨김'); assert.deepEqual(errs, []); await page.context().close();
+  }
+});

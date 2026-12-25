@@ -82,3 +82,21 @@ test('194 강화 연출: 주문서를 고르면 주인공이 창 옆에 보이�
   await tap('[data-a="close"]'); await page.waitForFunction(() => (window as any).__game.scene.side === 0, null, { timeout: 60000 }); const a2 = await at(); assert.ok(Math.abs(a2.x - a2.w / 2) < 30, '닫으면 가운데');
   assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('196 치명타 짧은 멈춤: 치명타에만 그림이 0.1초쯤 서고, 연출 줄이기면 안 서며, 피해와 게임 진행은 장마다 똑같음', async t => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'sword', e: 7, g: 2 } }), false, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
+  const r = await page.evaluate(() => {
+    const g = (window as any).__game, { S, scene: s } = g, P = S.P, X = P.x, Y = P.y; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => { };
+    const tick = (v: number) => { const R = Math.random; Math.random = () => v; try { S.update(1 / 60); } finally { Math.random = R; } s.update(1 / 60); };
+    const bones = () => { const a: number[] = []; s.me.o.traverse((n: any) => { if (n.isBone) a.push(n.quaternion.x, n.quaternion.y, n.quaternion.z, n.quaternion.w); }); return a; };
+    const run = (v: number, low: boolean) => {
+      P.opt.lowFx = low; S.feel.stop = 0; Object.assign(P, { x: X, y: Y, auto: false, qAuto: false, tgt: null, path: [], swing: 0, cd: 0, castT: 0, hitT: 0 }); for (const m of S.mons) if (Math.hypot(m.x - X, m.y - Y) < 14) { m.x = m.sx = 2; m.y = m.sy = 2; } for (let i = 0; i < 90; i++) tick(.999);
+      const m = S.mons.find((q: any) => q.key === 'ghoul'); Object.assign(m, { x: X + 1.1, y: Y + .4, sx: X + 1.1, sy: Y + .4, dead: false, die: 0, hp: 1e7, mhp: 1e7, st: 'chase', stun: 1e9 }); P.tgt = m;
+      const hp: number[] = [], still: number[] = []; let prev = bones(), k = -1, n = 0; for (let i = 0; i < 200; i++) { P.hp = S.maxHp(); tick(v); hp.push(m.hp); const now = bones(), d = Math.max(...now.map((q, j) => Math.abs(q - prev[j]))); prev = now; if (k < 0 && m.hp < 1e7) k = i; if (k >= 0 && i - k <= 20 && d < 1e-7) n++; } still.push(n); return { hp, still: n, hit: k };
+    };
+    const crit = run(0, false), low = run(0, true), hit = run(.999, false); P.opt.lowFx = false; return { crit: crit.still, low: low.still, hit: hit.still, at: crit.hit, same: JSON.stringify(crit.hp) === JSON.stringify(low.hp), hits: new Set(crit.hp).size - 1 };
+  });
+  assert.ok(r.at >= 0 && r.hits >= 1, `때림 ${JSON.stringify(r)}`); assert.ok(r.crit >= 4 && r.crit <= 8, `치명타에 선 장 ${r.crit}`); assert.equal(r.low, 0, '연출 줄이기'); assert.equal(r.hit, 0, '보통 타격'); assert.ok(r.same, '피해와 때리는 때가 똑같음'); assert.deepEqual(errs, []); await page.context().close();
+});

@@ -20,7 +20,7 @@ async function ready(cls: string, phone: boolean | 'portrait', size?: { width: n
     // 게임 고리를 손으로 돌림: 그리기는 필요할 때만
     w.draw0 = s.app.ticker.draw; s.app.ticker.draw = () => { }; s.app.ticker.fns.length = 0;
     /** v 를 주면 게임 계산 동안만 주사위를 그 값으로(그림의 흩어짐은 그대로) */
-    w.tick = (n: number, d = 1 / 60, v?: number) => { const r = Math.random; for (let i = 0; i < n; i++) { if (v !== undefined) Math.random = () => v; try { S.update(d); } finally { Math.random = r; } s.update(d); w.__game.show(d); } };
+    w.tick = (n: number, d = 1 / 60, v?: number) => { const r = Math.random; for (let i = 0; i < n; i++) { if (v !== undefined) Math.random = () => v; try { S.update(d); } finally { Math.random = r; } s.update(d); w.__game.show(d); w.__game.streakHud?.(d); } };
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;
     for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
     w.at = at;
