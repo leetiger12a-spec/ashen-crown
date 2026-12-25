@@ -517,7 +517,7 @@ ${Q3D ? '' : `
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
     h = `<div class="off"><i class="moon"></i><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
-      <strong class="offr"><span><i class="xp">EXP</i><b>${off.xp.toLocaleString()}</b></span><span><i style="background-image:url(${iconUrl('gold')})"></i><b>${off.gold.toLocaleString()}</b></span></strong>
+      <strong class="offr"><span><i class="xp">EXP</i><b>${off.xp.toLocaleString()}</b></span><span><i style="background-image:url(${iconUrl('gold')})"></i><b>${off.gold.toLocaleString()}<small>골드</small></b></span></strong>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
   if (h === lastPanel) return;   // 63 같은 내용이면 다시 그리지 않음(누르는 중인 단추가 사라지지 않게)
