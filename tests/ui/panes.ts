@@ -11,6 +11,8 @@ export const PANES: Pane[] = [
 type G = Record<string, unknown>;
 export const richSave = (saveOf: (o: object) => object): G => saveOf({ lv: 246, cls: 'knight', gold: 98765432, dust: 4321, wep: { id: 'hesb', e: 8, g: 3, c: 1 }, arm: { id: 'hesa', e: 7, g: 3 }, inv: { red: 50, blue: 50, sw: 12, sa: 9, bsw: 4, bsa: 3, ret: 5, poly: 6, tpt: 9, sshard: 24, haste: 8 },
   gear: [{ id: 'sword', e: 0, g: 1 }, { id: 'leather', e: 0, g: 0 }, { id: 'hesa', e: 0, g: 2 }], tower: { best: 162, top: '2026-12-18', rec: 85 } }) as G;
+/** 콘텐츠를 두루 한 저장본(긴 창 끝까지 볼 때) */
+export const longSave = (saveOf: (o: object) => object): G => { const s = richSave(saveOf); return { ...s, inv: { ...(s.inv as object), rcoin: 14, rmedal: 3, vscale: 1, ocoin: 40 }, ring: { id: 'ring25', e: 2, g: 3 }, neck: { id: 'neck25', e: 1, g: 3 }, pet: { lv: 12, on: true }, depth: { best: 3 }, bossK: { lich: 3, queen: 2, tesra: 2, urva: 2, arven: 1, hesrin: 1 }, band: { g: { dorgan: 2 }, p: ['dorgan', 'ien', 'aris'], seal: 9, win: 4, day: '', em: 1, dye: 2 }, soul: { on: 'r', lv: { r: 3, b: 1, g: 0 }, f: { r: 0, b: 0, g: 0 }, day: '', bs: [] }, doll: { lv: { ember: 2 }, cur: 'ember' } }; };
 export async function openPane(page: Page, p: Pane) {
   await page.evaluate(({ v, t, sel }) => {
     const q = (s: string) => document.querySelector<HTMLElement>(s), pn = q('#panel')!;

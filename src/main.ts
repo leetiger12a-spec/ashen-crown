@@ -171,7 +171,7 @@ function bandTab() {   // 179 용병단
   ${siegeCard(busy)}
   <div class="mercs">${MERCS.map(m => { const j = BD.joined(m.id), on = B.p.includes(m.id), gr = BD.gradeOf(m.id), c = BD.upCost(m.id);
     return `<div class="merc ${on ? 'on' : ''} ${j ? '' : 'raw'}" style="--sc:${m.c}"><i data-a="bsel" data-v="${m.id}" style="background-image:url(${mercUrl(m.id)})"></i><b>${m.n} <small>${m.job}</small></b><u>${[1, 2, 3, 4, 5].map(i => `<s class="${j && i <= gr ? 'f' : ''}"></s>`).join('')}</u>
-    <p>${j ? `<b>${m.sk}</b>${qm('merc:' + m.id)}${c ? `<small>승급 ${sealc(c.seal)}${rc('gold', c.gold)}</small>` : ''}` : `임무 ${B.win}/${m.win}번 뒤 합류`}</p>${tip('merc:' + m.id)}<div>${j ? `<button data-a="bpick" data-v="${m.id}" ${busy ? 'disabled' : ''}>${on ? '쉬게 하기' : '데려가기'}</button><button data-a="bup" data-v="${m.id}" class="${BD.canUp(m.id) ? 'hl' : ''}" ${BD.canUp(m.id) ? '' : 'disabled'}>${c ? '승급' : '최고 등급'}</button>` : ''}</div></div>`; }).join('')}</div>
+    <p>${j ? `<b>${m.sk}</b>${qm('merc:' + m.id)}${c ? `<small>승급 ${sealc(c.seal)}${rc('gold', Math.ceil(c.gold))}</small>` : ''}` : `임무 ${B.win}/${m.win}번 뒤 합류`}</p>${tip('merc:' + m.id)}<div>${j ? `<button data-a="bpick" data-v="${m.id}" ${busy ? 'disabled' : ''}>${on ? '쉬게 하기' : '데려가기'}</button><button data-a="bup" data-v="${m.id}" class="${BD.canUp(m.id) ? 'hl' : ''}" ${BD.canUp(m.id) ? '' : 'disabled'}>${c ? '승급' : '최고 등급'}</button>` : ''}</div></div>`; }).join('')}</div>
   <h3>깃발</h3><div class="bandtop"><svg viewBox="0 0 48 64" class="bflag"><path d="M4 2h40v52l-10-6-10 12-10-12-10 6z" fill="#${DYES[B.dye][1].toString(16).padStart(6, '0')}" stroke="#${DYES[B.dye][2].toString(16).padStart(6, '0')}" stroke-width="2"/><path d="${EM_SVG[B.em]}" transform="translate(9 11) scale(1.25)" fill="#${DYES[B.dye][2].toString(16).padStart(6, '0')}"/></svg>
   <div><span>${EMBLEMS.map((n, i) => `<button data-a="bem" data-v="${i}" class="${B.em === i ? 'on' : ''}" ${i === 4 && !P.vargos.n ? 'disabled title="바르고스를 이기면 열림"' : ''}>${n}</button>`).join('')}</span><span>${DYES.map((d, i) => `<button data-a="bdye" data-v="${i}" class="${B.dye === i ? 'on' : ''}">${d[0]}</button>`).join('')}</span></div></div>
   <p class="st">${fold('story', '단원 이야기')}</p>${tipK !== 'story' ? '' : `<div class="tabs">${MERCS.map(m => `<button data-a="bsel" data-v="${m.id}" class="${m.id === bandSel ? 'on' : ''}">${m.n}</button>`).join('')}</div><ol class="mstory">${S.story.map((t, i) => BD.joined(bandSel) && i < g ? `<li>${t}</li>` : `<li class="lock">${BD.joined(bandSel) ? `${i + 1}등급에 열림` : '아직 만나지 못했다'}</li>`).join('')}</ol>`}`;
@@ -351,11 +351,11 @@ function renderPanel() {
     <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
     <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
     ${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
-      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small>${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
+      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
-      return row(seen ? d.col : '#555', seen ? `<b>${d.n}</b> <small>Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small>Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '');
+      return row(seen ? d.col : '#555', seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '');
     }).join('')}</ul>`;
   }
   else if (pmode === 'col') {
@@ -392,11 +392,12 @@ function renderPanel() {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       { const D = P.depth, sh = P.inv.sshard || 0, dn = DP.DP.f; h += `<div class="mcol"><div>
       ${hd('depth', `지하던전 · 최고 지하 ${D.best}층`)}
-      <div class="flr">${DP.DEPTHS.map((f, i) => { const seen = D.best >= f.n, op = D.open >> i & 1; return `<div class="${seen ? '' : 'no'}${op ? ' op' : ''}"><b>${f.n}층</b><small>Lv ${DP.depthLv(i)}</small>${seen ? `<small>${op ? '문 열림' : '문 잠김'}</small><small>횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length}</small><small>상자 ${D.box >> i & 1 ? '✓' : '?'}</small>` : ''}</div>`; }).join('')}</div>
       <ul><li><div><b>${P.lv < DEPTH.lv ? `Lv ${DEPTH.lv}부터` : D.at >= 0 ? `지하 ${Math.floor(D.at / 10) + 1}층 횃대부터` : '지하 1층부터'}</b></div>
-      <button data-a="depth" class="${P.lv >= DEPTH.lv && !busy && dn < 0 ? 'hl' : ''}" ${P.lv < DEPTH.lv || busy || dn >= 0 ? 'disabled' : ''}>${dn >= 0 ? '탐험 중' : '입장'}</button></li></ul></div><div>
+      <button data-a="depth" class="${P.lv >= DEPTH.lv && !busy && dn < 0 ? 'hl' : ''}" ${P.lv < DEPTH.lv || busy || dn >= 0 ? 'disabled' : ''}>${dn >= 0 ? '탐험 중' : '입장'}</button></li></ul>
+      <div class="flr">${DP.DEPTHS.slice(0, D.best + 1).map((f, i) => { const seen = D.best >= f.n, op = D.open >> i & 1; return `<div class="${seen ? '' : 'no'}${op ? ' op' : ''}"><b>${f.n}층</b><small>Lv ${DP.depthLv(i)}</small>${seen ? `<small>${op ? '문 열림' : '문 잠김'}</small><small>횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length}</small><small>상자 ${D.box >> i & 1 ? '✓' : '?'}</small>` : ''}</div>`; }).join('')}</div></div><div>
       ${hd('relic', `유물 바꾸기 ${rc('sshard', sh)}`)}
-      <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ×${s.n}</b><small>${s.c.map(([id, n]) => rc(id, `${P.inv[id] || 0}/${n}`)).join('')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
+      ${(() => { const li = (i: number) => { const s = DEPTH.swap[i]; return `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ×${s.n}</b><small>${s.c.map(([id, n]) => rc(id, `${P.inv[id] || 0}/${n}`)).join('')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`; }, ix = DEPTH.swap.map((_, i) => i), ok = ix.filter(i => DP.swapOk(i)), no = ix.filter(i => !ok.includes(i));
+        return `${ok.length ? `<ul>${ok.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('swaps', `${ok.length ? '다른 물건' : '바꿀 물건'} ${no.length}`)}</p>${tipK === 'swaps' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`; }
       h += tombCard(busy);
       h += `<div class="mcol"><div>
       ${hd('tower', `잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층`)}

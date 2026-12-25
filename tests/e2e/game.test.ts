@@ -2565,3 +2565,15 @@ test('197 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이�
     await page.evaluate(() => document.querySelector<HTMLElement>('button[data-v=inv]')!.click()); assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('streak')!).visibility), 'hidden', '창을 열면 숨김'); assert.deepEqual(errs, []); await page.context().close();
   }
 });
+
+for (const ph of [true, 'portrait'] as const) test(`202 창 글자 수: 휴대폰 ${ph === true ? '가로' : '세로'}에서 창마다 설명 글이 상한 안, 넘침 0, ? 를 누르면 설명이 펼쳐지고 다시 누르면 접힘`, async () => {
+  const { PANES, richSave, measure, openPane } = await import('../ui/panes.ts');
+  const { page, errs } = await open(b, richSave(saveOf), ph); await page.keyboard.press('Escape');
+  for (const p of PANES) {
+    await openPane(page, p); const r = await page.evaluate(measure);
+    assert.deepEqual(r.over, [], `${p.n} 넘침`); assert.ok(r.exp <= p.cap, `${p.n} 설명 글 ${r.exp}자 > 상한 ${p.cap}자`);
+    const t = await page.evaluate(() => { const q = () => document.querySelector<HTMLElement>('#panel [data-a=tip]:not(.fd)'), n = () => document.querySelectorAll('#panel .tip').length; if (!q()) return null; const a = n(); q()!.click(); const b1 = n(), pn = document.getElementById('panel')!, o = pn.scrollWidth - pn.clientWidth; q()!.click(); return [a, b1, n(), o]; });
+    if (t) assert.deepEqual(t, [0, 1, 0, 0], `${p.n} 설명 펼치기`);
+  }
+  assert.deepEqual(errs, []); await page.context().close();
+});

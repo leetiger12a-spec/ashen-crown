@@ -10,10 +10,8 @@ export interface Tip { n: string; lv?: number; at?: string; d: string }
 const pc = (v: number) => Math.round(v * 100);
 export const TIPS: Record<string, Tip> = {
   // 기본
-  move: { n: '이동', d: '왼쪽 조이스틱이나 땅 터치. PC는 WASD·방향키·클릭.' },
-  atk: { n: '공격', d: '오른쪽 아래 큰 칼 단추는 가장 가까운 적을 친다. 몬스터를 직접 눌러도 된다.' },
+  move: { n: '조작', d: '왼쪽 조이스틱이나 땅 터치로 움직인다. 오른쪽 아래 큰 칼 단추는 가장 가까운 적을 치고, 몬스터를 직접 눌러도 된다. 왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료한다. PC는 WASD·방향키·클릭.' },
   skill: { n: '스킬', d: '공격 단추 둘레의 여섯 칸. 레벨이 오르면 하나씩 열리고, AUTO 중에는 알아서 쓴다.' },
-  quest: { n: '퀘스트', d: '왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료한다.' },
   grade: { n: '장비 등급', d: '일반 → 고급 → 희귀 → 영웅 → 전설. 높을수록 능력치 배율이 크다.' },
   ench: { n: '강화', at: '가방', d: '무기 +6, 갑옷 +4까지는 안전하다. 그 뒤로는 성공률 34%이고, 실패하면 장비가 증발한다. 축복·별빛 주문서는 실패해도 증발하지 않고 한 단계 내려간다.' },
   offline: { n: '휴식 보상', d: '접속하지 않은 시간에도 최대 8시간까지 사냥 보상이 쌓인다.' },
@@ -77,5 +75,5 @@ export const TIPS: Record<string, Tip> = {
   credit: { n: '녹음 출처', at: '설정', d: '효과음·지역 소리: "Oculus Audio Pack 01" by Oculus VR, LLC (CC BY 4.0, 편집함) · Kenney · 그 밖의 CC0 녹음. 배경음 악기: VSCO 2 Community Edition · Versilian Community Sample Library (CC0).' },
 };
 /** 도움말 탭에 보일 차례 */
-export const HELP_BASIC = ['move', 'atk', 'skill', 'quest', 'grade', 'ench', 'offline', 'save', 'keys'];
+export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
 export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'dusk', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'ach', 'set', 'engr', 'craft', 'acc'];
