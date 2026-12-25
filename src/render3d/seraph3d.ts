@@ -115,4 +115,4 @@ function seraphClips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('s_die', 1.5, SBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -.55 * k, -.1 * k], e: [.7 * k, .2 * k, 0] }, chest: { e: [.3 * k, 0, 0] }, head: { e: [.5 * k, .2 * k, 0] }, shinL: { e: [1.0 * k, 0, 0] }, shinR: { e: [.5 + .5 * k, 0, 0] } }; wings(P, 0, 0, -.6 * k, .3 * k); armsOf(P, [-.42 * (1 - k), 0, -.5 + .3 * k, -.75 * (1 - k), 0, 0, 0], [-.55 * (1 - k), 0, .28, -1.05 * (1 - k), 0, 0]); return P; }, { raise: .05, contact: .7 }, 36),
   };
 }
-export const SERAPH: Body = { B: SBN, look: { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff, self: .26 }, k: .92, own: seraphClips, foot: [.6, .6] };
+export const SERAPH: Body = { B: SBN, look: { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff, self: .26 }, k: 1.02, own: seraphClips, foot: [.6, .6] };

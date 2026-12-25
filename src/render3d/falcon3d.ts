@@ -68,4 +68,4 @@ function clips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('fa_die', 1.5, VBN, t => { const k = sm(.05, .7, t), P: Pose = { hips: { p: [0, -1.0 * k, 0], e: [1.35 * k, 0, .2 * k] } }; rot(P, 'chest', .1 * k); rot(P, 'head', -.5 * k, .4 * k); rot(P, 'vt', -.3 * k); wings(P, -.28 - .1 * k, .3 * k, .06 + .3 * k, 0); legs(P, 0, -.1 + .3 * k, .25 + .3 * k, .25 + .4 * k); P.vr1 = { s: [Math.max(.001, 1 - k), 1, Math.max(.001, 1 - k)] }; P.vr2 = P.vr1; return P; }, { raise: .05, contact: .7 }, 32),
   };
 }
-export const FALCON: Body = { B: VBN, look: { plate: 0xe8ece4, trim: 0xf0b848, glow: 0x7cf6dc, self: .06 }, k: .95, own: clips, foot: [.8, .7] };
+export const FALCON: Body = { B: VBN, look: { plate: 0xe8ece4, trim: 0xf0b848, glow: 0x7cf6dc, self: .06 }, k: 1.0, own: clips, foot: [.8, .7] };

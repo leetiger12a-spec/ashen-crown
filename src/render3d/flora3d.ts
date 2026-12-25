@@ -69,4 +69,4 @@ function clips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('fl_die', 1.6, FBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -.3 * k, 0], e: [.35 * k, 0, .1 * k] } }; P.fb = { e: [-.3 * k, 0, 0] }; rot(P, 'spine', .4 * k); rot(P, 'chest', .4 * k); rot(P, 'head', .5 * k, .2 * k); flower(P, .3 * k, 0, 0); vines(P, 0, 0, .9 * k); arms(P, [-.4, 1.66 - .2 * k, .3], eul(1.0 * k, 0, .1), [.46, 1.64 - .2 * k, .24], eul(-.9, 0, .7)); return P; }, { raise: .05, contact: .7 }, 32),
   };
 }
-export const FLORA: Body = { B: FBN, look: { plate: 0xc81e58, trim: 0xf0bc50, glow: 0xff9ad4, self: .14 }, k: .98, own: clips, foot: [1.05, 1.05] };
+export const FLORA: Body = { B: FBN, look: { plate: 0xc81e58, trim: 0xf0bc50, glow: 0xff9ad4, self: .14 }, k: .88, own: clips, foot: [1.05, 1.05] };

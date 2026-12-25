@@ -55,4 +55,4 @@ function clips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('op_die', 1.6, OBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -1.25 * k, 0], e: [.4 * k, 0, .3 * k] } }; lids(P, -.42 * k); for (let i = 0; i < 4; i++) P['or' + (i + 1)] = { q: new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(AX[i], V(0, 1, 0)), k), p: [0, .1 * i * k * .3, 0] }; P.osun = { e: [-1.2 * k, 0, 0] }; P.ocr = { p: [0, -.3 * k, 0], e: [.8 * k, 0, .5 * k] }; rot(P, 'op1', 1.3 * k); P.obm = { s: [zero, zero, zero] }; return P; }, { raise: .05, contact: .7 }, 32),
   };
 }
-export const OPHAN: Body = { B: OBN, look: { plate: 0xf0e8d4, trim: 0xf0b848, glow: 0xffdc96, self: .16 }, k: 1.0, own: clips, foot: [.8, .8] };
+export const OPHAN: Body = { B: OBN, look: { plate: 0xf0e8d4, trim: 0xf0b848, glow: 0xffdc96, self: .16 }, k: 1.2, own: clips, foot: [.8, .8] };

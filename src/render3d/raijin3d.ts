@@ -52,4 +52,4 @@ function move(k: string) {
     for (const s of LR) { const q = sg(s), w = .1 * S1(a + (q > 0 ? 0 : PI)); o['zu' + s] = [-.15 + .2 * run - .5 * b + .7 * f, q * (.1 - .3 * b + .5 * f), q * (.95 + w + .3 * b - .55 * f - 1.2 * dead)]; o['zf' + s] = [-.2 * run - .3 * b, q * (-.25 - .4 * f), q * (1.0 - w * .6 + .25 * b - .8 * f - 1.1 * dead)]; o['zh' + s] = [.25 * w - .4 * b + .5 * f, 0, q * (-.35 - .3 * b)]; }
     o.zr = [.05 * S1(a) - .12 * run + .25 * dead, 0, .16 * S1(a) + .7 * b - .5 * f]; o.zs1 = [.06 * S1(a) + .4 * run, .05 * S1(a), 0]; o.zs2 = [.1 * S1(a - .9) + .5 * run, .08 * S1(a - .9), 0]; if (k === 'die') { o.zs1 = [0, 0, 0]; o.zs2 = [0, 0, 0]; } return o; };
 }
-export const RAIJIN: Body = { B: ZBN, look: { plate: 0x4c4478, trim: 0xf0b440, glow: 0xb98cff, self: .1 }, k: 1.0, move, foot: [.85, .8] };
+export const RAIJIN: Body = { B: ZBN, look: { plate: 0x4c4478, trim: 0xf0b440, glow: 0xb98cff, self: .1 }, k: 1.08, move, foot: [.85, .8] };

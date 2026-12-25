@@ -64,4 +64,4 @@ function clips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('ti_die', 1.6, YBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -.92 * k, -.2 * k], e: [-.2 * k, .3 * k, .9 * k] } }; rot(P, 'spine', 0, 0, .3 * k); rot(P, 'chest', .2 * k, 0, .3 * k); rot(P, 'head', .3 * k, 0, .3 * k); tail(P, 0, 0); P.ty0 = { e: [.2 * k, 0, -.6 * k] }; P.ty1 = { e: [.4 * k, 0, -.3 * k] }; sails(P, 0, 0, -.5 * k, .4 * k); P.tw1 = { s: [Math.max(.001, 1 - k), 1, Math.max(.001, 1 - k)] }; P.tw2 = P.tw1; arms(P, [-.54, 1.6 - .2 * k, .32], eul(0, 0, 1.2 * k), [.52, 1.4, .3], eul(-.6, 0, .35)); return P; }, { raise: .05, contact: .7 }, 32),
   };
 }
-export const TIDAL: Body = { B: YBN, look: { plate: 0x21386e, trim: 0xecb648, glow: 0x58d0ff, self: .1 }, k: .97, own: clips, foot: [.95, 1.0] };
+export const TIDAL: Body = { B: YBN, look: { plate: 0x21386e, trim: 0xecb648, glow: 0x58d0ff, self: .1 }, k: 1.1, own: clips, foot: [.95, 1.0] };

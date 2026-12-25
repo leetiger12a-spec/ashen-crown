@@ -107,4 +107,4 @@ function infernMove(k: string) {
     for (const s of LR) { const q = sg(s); o['iw' + s] = [0, q * back, q * up]; o['ix' + s] = [0, q * (back * .6 + .12), q * (lag + up * .4)]; o['iy' + s] = [0, q * (back * .4 + .06), q * (lag * 1.3 + up * .5)]; }
     o.ijaw = [.06 + .04 * S(a) + .4 * f + .2 * b, 0, 0]; return o; };
 }
-export const INFERN: Body = { B: NBONES, look: { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18, self: .1 }, k: .96, move: infernMove, foot: [.8, .75] };
+export const INFERN: Body = { B: NBONES, look: { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18, self: .1 }, k: .92, move: infernMove, foot: [.8, .75] };
