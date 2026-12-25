@@ -400,7 +400,7 @@ function renderPanel() {
         return `${ok.length ? `<ul>${ok.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('swaps', `${ok.length ? '다른 물건' : '바꿀 물건'} ${no.length}`)}</p>${tipK === 'swaps' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`; }
       h += tombCard(busy);
       h += `<div class="mcol"><div>
-      ${hd('tower', `잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층`)}
+      ${hd('tower', `잿불 첨탑 · ${P.tower.best} / ${TOWER.floors}층`)}
       <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? (P.tower.rec2 ? `${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : '') : `첫 돌파 ${rc('gold', towerGold(f))}${sc ? rc(sc, 1) : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
       <li class="twr"><div><b>다시 오르기 ${rc('tpt', P.inv.tpt || 0)}</b>${qm('again')}</div>
@@ -421,7 +421,7 @@ function renderPanel() {
         return `${hd('bossb', '보스 현상금 · 하루 1번')}<ul>${live.map(li).join('') || '<li><div><small>지금 레벨에 맞는 보스 없음</small></div></li>'}</ul>${old ? `<p>${fold('oldb', `레벨이 낮은 보스 ${old}`)}</p>${tipK === 'oldb' ? `<ul>${bosses.filter(k => !live.includes(k)).map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
       const hl = AR.hardList();
       h += `<div class="mcol"><div>
-      ${hd('hard', `보스 하드 모드 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}`)}
+      ${hd('hard', `하드 보스 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}`)}
       ${(() => { const li = (k: string) => { const d = AR.hardDef(k), dn = AR.hardDone(k);
         return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파' : ''}</small><small>${dn ? '오늘 받음' : `${xg(AR.hardReward(k))}축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${dn ? '연습' : '도전'}</button></li>`; }, hi = hl.slice(-4).reverse(), lo = hl.slice(0, -4).reverse();
         return `<ul>${hi.map(li).join('') || '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>${lo.length ? `<p>${fold('hards', `다른 보스 ${lo.length}`)}</p>${tipK === 'hards' ? `<ul>${lo.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div><div>`;
@@ -435,8 +435,9 @@ function renderPanel() {
       <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음' : `주 1번 ${xg(wr)}${both(RAID.bs)}증표 ${RAID.tok}`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${rdn ? '연습' : '도전'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>
       ${AR.hardList().length > 1 ? `<p>${fold('rpick', '보스 바꾸기')}</p>${tipK === 'rpick' ? `<p class="rpick">${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}` : ''}
       ${hd('rshop', `레이드 상점 · 증표 ${P.raid.tok || 0}`)}
-      <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
-        return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}${it ? '' : ' · 다른 보스에서'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
+      ${(() => { const buy = (i: number) => (P.raid.tok || 0) >= RSHOP[i].c && !!AR.rshopId(RSHOP[i].id), li = (i: number) => { const r = RSHOP[i]; const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
+        return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}${it ? '' : ' · 다른 보스에서'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }, ix = RSHOP.map((_, i) => i), yes = ix.filter(buy), no = ix.filter(i => !buy(i));
+        return `${yes.length ? `<ul>${yes.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('rshops', `${yes.length ? '다른 물건' : '파는 물건'} ${no.length}`)}</p>${tipK === 'rshops' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
     }
     else if (t === 'ach') h += `${achLine()}<div class="tabs sub">${ACH_CATS.map(([v, n]) => { const r = ACH.filter(a => (v === 'all' || achCat(a) === v) && !P.ach.includes(a.id) && G.achVal(a) >= a.c).length; return `<button data-a="acat" data-v="${v}" class="${acat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>${(() => { const L = ACH.filter(a => acat === 'all' || achCat(a) === acat).sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)), old = L.filter(a => P.ach.includes(a.id)), li = (a: typeof L[number]) => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;

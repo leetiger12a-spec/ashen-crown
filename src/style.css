@@ -419,7 +419,7 @@ body { font-weight: 500 }
 /* 200 첨탑 다시 오르기 줄: 층 단추 네 개가 글을 한 글자 폭으로 밀던 것 → 단추를 글 아래 줄로 */
 
 /* 202 글 줄이기: ? 단추(보이는 동그라미 20px, 누르는 자리 40px), 펼친 설명, 보상·비용 칸, 접는 목록 */
-.panel button.q, .panel li button.q, .panel .mcol li button.q { flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: -11px 0 -11px -6px; padding: 0; border: 0; background: none; box-shadow: none; vertical-align: middle }
+.panel button.q { flex: none; width: 40px; min-width: 40px; height: 34px; min-height: 34px; margin: -8px 0 -8px -6px; padding: 0; border: 0; background: none; box-shadow: none; vertical-align: middle }
 .q i { display: grid; place-items: center; width: 20px; height: 20px; margin: auto; border-radius: 50%; border: 1px solid #c9a35a; color: #e6c47c; font: 700 12px/1 'Noto Sans KR', sans-serif } .panel .q.on i { background: #e6c47c; color: #241505 }
 .panel .tip { margin: 5px 0 8px; padding: 7px 10px; border-left: 2px solid #c9a35a; background: #000a; color: #e2d8c4; font: 400 13px/1.5 'Noto Sans KR', sans-serif; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-height: 0 } .panel li.tl { display: block; padding: 0; background: none; box-shadow: none } .tl .tip { margin: 0 0 5px }
 .panel h3.hq { display: flex; align-items: center; gap: 2px; overflow: visible; white-space: normal } .hq > span { min-width: 0 } .hq button:not(.q) { margin-left: auto }
@@ -435,3 +435,5 @@ body { font-weight: 500 }
 .tabs button { white-space: nowrap } .panel li em { font-style: normal }
 .merc p { clear: both } .merc b small { display: block } .merc p small { display: block; margin-top: 3px } .hzb > small { word-break: keep-all } .panel .soul span button { min-width: 0; padding: 0 4px; font-size: 13px; white-space: nowrap }
 html.rot .ph:has(+ .tabs) { float: right; margin: 2px 0 0 8px } html.rot .ph:has(+ .tabs) h2 { display: none }   /* 세로로 든 휴대폰(화면을 돌림)도 탭이 있으면 제목 줄을 없앰 */
+.panel .mcol li button.q { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: -11px 0 -11px -6px } .panel .skTop p button.q { height: 26px; min-height: 26px; margin: 0 0 0 -4px; padding: 0 } .panel li.twr > span button { min-width: 0; padding: 0 4px; white-space: nowrap }
+.panel .tabs button { flex: 1 1 auto; min-width: 0; padding: 0 3px } .panel .att .rc { flex-direction: column; gap: 2px; margin: 0 } .eq > div.slot > span { min-width: 0; overflow-wrap: anywhere }
