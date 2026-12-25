@@ -137,7 +137,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 178, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 177, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -963,7 +963,7 @@ export class Scene3D {
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'vargos' ? 2.45 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
-    const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '상인 오르덴', color: '#e8c15a' }];
+    const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
     for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
     this.hud.update(dt, ms, tg, P.lv, L);

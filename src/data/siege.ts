@@ -7,7 +7,7 @@ export const SG = {
   wardEvery: 3.1, wardR: 9.5, wardWarn: 1.15, wardHit: 1.25, wardMul: 1.1,
   volley: { every: 8, n: 5, r: .95, warn: 1.35, mul: .8 },
   /** 성병: 가까운 레벨 사냥터 몬스터의 배수 */
-  man: { halb: { hp: 1.5, atk: .54, spd: 1.75, rng: 0, sz: 24, n: '성벽 미늘창병' }, xbow: { hp: .9, atk: .56, spd: 1.6, rng: 6.5, sz: 23, n: '성벽 쇠뇌병' }, capt: { hp: 4, atk: .74, spd: 1.8, rng: 0, sz: 25.5, n: '성벽 수비대장' } },
+  man: { halb: { hp: 1.5, atk: .54, spd: 1.75, rng: 0, sz: 24, n: '캐슬 랜서' }, xbow: { hp: .9, atk: .56, spd: 1.6, rng: 6.5, sz: 23, n: '캐슬 아처' }, capt: { hp: 4, atk: .74, spd: 1.8, rng: 0, sz: 25.5, n: '캐슬 캡틴' } },
   cap: 6, sally: 11, claim: 8, claimR: 2.6,
   act: { sweep: { dur: 1.7, hit: .85, mul: 1.25 }, slam: { dur: 2.1, hit: 1.15, mul: 1.5 }, charge: { dur: 1.7, hit: .8, mul: 1.2 }, quake: { dur: 2.6, hit: 1.3, mul: 1.1 } },
   phase: [.65, .3], gap: [1.5, 1.2, .8], fast: 1.2, lordSpd: 2.1,
