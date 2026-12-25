@@ -1045,7 +1045,7 @@ test('87 안내 창: 도움말에 기본·콘텐츠·지역 탭, 콘텐츠는 �
   const { page, errs } = await open(b, saveOf({ lv: 120 }));
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
   await page.click('button[data-a=p][data-v=help]'); await page.click('#panel button[data-a=tab][data-v=cont]');
-  const c = await page.textContent('#panel');
+  await page.click('#panel button[data-a=tip][data-v=pet]'); const c = await page.textContent('#panel');   // 202 이름을 누르면 설명이 펼쳐짐
   await page.click('#panel button[data-a=tab][data-v=zone]');
   const z = await page.textContent('#panel');
   assert.match(c!, /황혼 사냥터/); assert.match(c!, /봉화 보스/); assert.match(c!, /Lv 100부터 2단계/);
@@ -2264,6 +2264,7 @@ test('104 첨탑 150층: 첫 돌파 보상(한 번)·날짜·최고 기록, 다�
   assert.equal(r.best, 150); assert.ok(r.g1 >= 2000000, `정상 골드 ${r.g1}`); assert.ok(r.bsw1 >= 5, `축복 무기 ${r.bsw1}`);
   assert.ok(r.top && r.rec1 > 0, JSON.stringify(r)); assert.ok(r.again, '두 번째는 주문서 없음'); assert.ok(r.rec2 <= r.rec1, '기록은 줄거나 그대로');
   await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
+  await page.click('#panel button[data-a=tip][data-v=tower]');   // 202 날짜·기록은 ? 를 누르면
   const txt = await page.locator('#panel').innerText();
   assert.ok(txt.includes('150층 도달') && txt.includes('최고 기록') && txt.includes('다음 151층'), '첨탑 창 기록 표시');
   assert.deepEqual(errs, []);
@@ -2273,9 +2274,9 @@ test('104 첨탑 150층: 첫 돌파 보상(한 번)·날짜·최고 기록, 다�
 test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 180층에서 정상 보상(한 번)·날짜·기록, 휴대폰 창에 넘침 없이 표시', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 250, gold: 0, tower: { best: 150, top: '2026-12-18', rec: 85 }, inv: { red: 50, tpt: 3 } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
-  const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, tw: pn.querySelector('li.twr > div')!.getBoundingClientRect().width / pn.querySelector('li.twr')!.getBoundingClientRect().width, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
+  const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); await page.click('#panel button[data-a=tip][data-v=tower]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, tw: pn.querySelector('li.twr > div')!.getBoundingClientRect().width / pn.querySelector('li.twr')!.getBoundingClientRect().width, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
   const p0 = await panel();
-  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('최고 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('정상(180층) 첫 돌파'), p0.txt.slice(0, 600));
+  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('잿불 첨탑 · 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('180층 첫 돌파'), p0.txt.slice(0, 600));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
     const run = (f?: number) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode; t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === 180) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } return boss; };
@@ -2381,7 +2382,7 @@ test('v88 직업 선택 화면: 휴대폰에서 네 직업·설명·시작 단�
 test('175 지하던전: 입장 → 횃대 → 열쇠지기 → 문 → 숨은 방 상자 → 추락, 쓰러지면 횃대에서 일어나고 유물을 바꿈', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30 }));
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
-  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); assert.match((await page.textContent('#panel'))!, /가라앉은 왕들의 길/); await page.click('button[data-a=depth]');
+  await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); assert.match((await page.textContent('#panel'))!, /지하던전/); await page.click('button[data-a=depth]');
   await page.waitForFunction(() => document.getElementById('arBar')!.classList.contains('on')); assert.equal(await page.evaluate(() => { const q = document.querySelector('#arBar button')!.getBoundingClientRect(); return document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2)?.textContent; }), '나가기', '작은 화면에서도 나가기가 눌림');
   const r = await page.evaluate(() => {
     const { S, DP } = (window as any).__game, P = S.P, F = DP.DEPTHS[0], out: any = {}, go = (p: any, n = 1, dt = .05) => { P.x = Number.isInteger(p.x) ? p.x + .5 : p.x; P.y = Number.isInteger(p.y) ? p.y + .5 : p.y; P.path = []; for (let i = 0; i < n; i++) { P.hp = 1e6; DP.depthTick(dt); } };
@@ -2431,7 +2432,7 @@ test('186 새 스킬 16개: 기절·출혈·독·화상·약화·표식·장판�
   const l = await run('lord', `const o = {}; o.awe = use('awe') && L.every(m => m.weak > 0); const hit = lo => { let s = 0; for (let i = 0; i < 12; i++) { set(); if (lo) a.hp = a.mhp * .2; const h = a.hp; S.useSkill('execute'); st(20); s += h - a.hp; } return s; }; const q = hit(true) / hit(false); o.exec = q > 1.5 && q < 2.6; set(); P.hp = S.maxHp() * .4; S.useSkill('rally'); st(310); o.rally = P.hp > S.maxHp() * .75; o.dom = use('domain', 220) && lost() === 4; return o;`); assert.deepEqual(l, { awe: true, exec: true, rally: true, dom: true });
 });
 test('184 사냥터 바로 이동: 가 본 곳만 골드를 내고 즉시 가서 싸움, 추천이 맨 위, 던전·묘지 안에서 걸어가기를 눌러도 나감, 골드가 모자라거나 도전 중이면 안 됨', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 }, zs: [12] } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=hunt]');
+  const { page, errs } = await open(b, saveOf({ lv: 60, gold: 1000, inv: { red: 50 }, zs: [12] } as any)); await page.click('button[data-v=mission]'); await page.click('#panel button[data-a=tab][data-v=hunt]'); await page.click('#panel [data-a=tip][data-v=zones]');
   assert.equal(await page.locator('[data-a=hzgo]').count() >= 1, true); assert.equal(await page.locator('#panel ul li').first().locator('em').first().textContent(), '추천');
   await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=hzgo][data-v="12"]')!.click());
   const r = await page.evaluate(() => { const { S, DP, TO, AR } = (window as any).__game, P = S.P, o: any = {}, step = (n = 1) => { for (let i = 0; i < n; i++) { P.hp = S.maxHp(); S.update(1 / 30); } };
@@ -2563,4 +2564,16 @@ test('197 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이�
     assert.deepEqual(r.lap, [], `${at} 겹침`); assert.ok(r.inside, `${at} 화면 안`); assert.ok(r.same, '경험치·골드 그대로'); assert.ok(r.wait, '9초까지는 이어짐'); assert.equal(r.gone, false, '10초 넘으면 사라짐'); assert.equal(r.n, 0);
     await page.evaluate(() => document.querySelector<HTMLElement>('button[data-v=inv]')!.click()); assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('streak')!).visibility), 'hidden', '창을 열면 숨김'); assert.deepEqual(errs, []); await page.context().close();
   }
+});
+
+for (const ph of [true, 'portrait'] as const) test(`202 창 글자 수: 휴대폰 ${ph === true ? '가로' : '세로'}에서 창마다 설명 글이 상한 안, 넘침 0, ? 를 누르면 설명이 펼쳐지고 다시 누르면 접힘`, async () => {
+  const { PANES, richSave, measure, openPane } = await import('../ui/panes.ts');
+  const { page, errs } = await open(b, richSave(saveOf), ph); await page.keyboard.press('Escape');
+  for (const p of PANES) {
+    await openPane(page, p); const r = await page.evaluate(measure);
+    assert.deepEqual(r.over, [], `${p.n} 넘침`); assert.deepEqual(r.lap, [], `${p.n} 단추 겹침`); assert.ok(r.exp <= p.cap, `${p.n} 설명 글 ${r.exp}자 > 상한 ${p.cap}자`);
+    const t = await page.evaluate(() => { const q = () => document.querySelector<HTMLElement>('#panel [data-a=tip]:not(.fd)'), n = () => document.querySelectorAll('#panel .tip').length; if (!q()) return null; const a = n(); q()!.click(); const b1 = n(), pn = document.getElementById('panel')!, o = pn.scrollWidth - pn.clientWidth; q()!.click(); return [a, b1, n(), o]; });
+    if (t) assert.deepEqual(t, [0, 1, 0, 0], `${p.n} 설명 펼치기`);
+  }
+  assert.deepEqual(errs, []); await page.context().close();
 });

@@ -71,7 +71,7 @@ export function depthKill(m: Mon) {
   if (m.d.boss) {
     for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; const b = DEPTH.boss[f]; hooks.msg(b.out, b.c); if (R) for (let i = 0; i < DEPTH.bossRelic; i++) dropAt(m, R);
     elDay(); if (!(P.depth.bs & bit(f))) { P.depth.bs |= bit(f); for (let i = 0; i < DEPTH.bossShard; i++) dropAt(m, 'sshard'); }
-    if (f === VG.depth && P.lv >= VG.lv && !(P.inv[VG.token] > 0)) { dropAt(m, VG.token); hooks.msg('산의 비늘이 떨어졌다. 용병단 탭에서 「잠든 산 바르고스」에게 갈 수 있다', '#ffb050'); }
+    if (f === VG.depth && P.lv >= VG.lv && !(P.inv[VG.token] > 0)) { dropAt(m, VG.token); hooks.msg('산의 비늘을 얻었다. 용병단 탭에서 바르고스에게 도전', '#ffb050'); }
     if (!(P.depth.bk & bit(f))) { P.depth.bk |= bit(f); dropAt(m, 'bsw'); dropAt(m, 'bsa'); reward(DEPTH.bossMin, DEPTH.floorShard, `지하 ${f + 1}층의 주인을 처음으로 쓰러뜨렸다`); } save(); return;
   }
   if (R && Math.random() < DEPTH.relicP) dropAt(m, R);
@@ -105,7 +105,7 @@ export function depthTick(dt: number) {
   // 잠긴 문
   if (!(S.open & bit(f)) && F.gate.some(p => near(p, 1.7))) {
     if (P.inv.dkey > 0) { P.inv.dkey--; S.open |= bit(f); depthSync(); const c = F.gate[F.gate.length >> 1]; fx.push({ k: 'gate', x: c.x + .5, y: c.y + .5 }); hooks.sfx('gate'); reward(DEPTH.floorMin, DEPTH.floorShard, `지하 ${F.n}층의 문을 열었다`); }
-    else if ((DP.say -= dt) <= 0) { DP.say = 6; hooks.msg('굳게 잠긴 문이다. 이 층의 열쇠지기가 열쇠를 지니고 있다.', '#c8a8ff'); }
+    else if ((DP.say -= dt) <= 0) { DP.say = 6; hooks.msg('잠긴 문이다. 열쇠지기를 쓰러뜨려야 한다.', '#c8a8ff'); }
   }
   // 금 간 벽 → 숨은 방
   if (!(S.sec & bit(f))) { const by = F.secret.some(p => near(p, 1.5)); if (F.secret.some(p => near(p, 4)) && DP.hinted !== f + 1) { DP.hinted = f + 1; hooks.msg('어디선가 찬바람이 샌다… 벽에 금이 가 있다.', '#9fb8d8'); }

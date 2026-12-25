@@ -45,18 +45,18 @@ function fill() {
 export function enterTomb(): boolean {
   tombSync(); if (P.dead || AR.mode) return false; if (P.lv < TB.lv) { hooks.msg(`지하묘지는 Lv ${TB.lv}부터 들어갈 수 있다.`, '#ff8a7a'); return false; }
   if (!tombOpen()) { hooks.msg(`묘지는 아직 봉인되어 있다. ${tombDays()}일 뒤에 열린다.`, '#ffb070'); return false; }
-  fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = TOMB.start.x; P.y = TOMB.start.y + TOMB.y0; P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; P.hz = 0; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg(`봉인의 지하묘지로 내려간다. 켜진 봉인 ${litN(P.tomb)}/7 — 그 방들만 열려 있다.`, '#ffd890'); hooks.dirty(); return true;
+  fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = TOMB.start.x; P.y = TOMB.start.y + TOMB.y0; P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; P.hz = 0; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg(`지하묘지 · 켜진 봉인 ${litN(P.tomb)}/7`, '#ffd890'); hooks.dirty(); return true;
 }
 /** 봉인석: 묘지 밖 사냥터·지하던전의 몬스터가 지님(state.kill 에서) */
 export function stoneKill(m: Mon) {
   if (P.lv < TB.lv || AR.mode || m.tmp || m.look?.startsWith('tb:') || m.d.lv < P.lv - TB.under) return; tombSync(); if (Math.random() >= TB.p[tombOpen() ? 1 : 0] * (m.d.boss ? 6 : 1)) return; const r = putStone(P.tomb); if (r === -2) return;
-  fx.push({ k: 'num', x: m.x, y: m.y, s: '봉인석', c: '#ffd890' }); hooks.sfx('coin'); if (r >= 0) { const s = SEALS[r]; hooks.msg(`「${s.n}」의 봉인이 켜졌다! ${tombOpen() ? `${s.room}이(가) 열렸다` : `묘지가 열리는 주에 ${s.room}에 들어갈 수 있다`} (${litN(P.tomb)}/7)`, '#ffd890'); hooks.sfx('quest'); if (litN(P.tomb) === 7) { P.tomb.all++; hooks.msg('일곱 봉인이 모두 켜졌다! 깊은 방에서 대사제 오르벤이 눈을 뜬다.', '#ffb050'); } save(); } hooks.dirty();
+  fx.push({ k: 'num', x: m.x, y: m.y, s: '봉인석', c: '#ffd890' }); hooks.sfx('coin'); if (r >= 0) { const s = SEALS[r]; hooks.msg(`「${s.n}」의 봉인이 켜졌다! ${tombOpen() ? `${s.room}이(가) 열렸다` : `묘지가 열리는 주에 ${s.room}에 들어갈 수 있다`} (${litN(P.tomb)}/7)`, '#ffd890'); hooks.sfx('quest'); if (litN(P.tomb) === 7) { P.tomb.all++; hooks.msg('봉인 일곱이 켜졌다! 대사제 오르벤이 눈을 뜬다.', '#ffb050'); } save(); } hooks.dirty();
 }
 /** 묘지 몬스터 처치 */
 export function tombKill(m: Mon) {
   if (minis.includes(m)) return; if (m === TM.orven) {
     TM.orven = null; for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; for (let i = 0; i < TB.boss.coin; i++) P.inv.ocoin = (P.inv.ocoin || 0) + 1; hooks.msg(`대사제 오르벤이 다시 잠들었다. 옛 은화 ${TB.boss.coin}개`, '#ffd890'); P.tomb.n++;
-    if (!P.tomb.boss) { P.tomb.boss = true; const r = bountyReward(P.lv, TB.boss.min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + TB.boss.shard; hooks.msg(`이번 바퀴 첫 승리 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 영혼석 조각 ${TB.boss.shard}개`, '#ffd27a'); hooks.sfx('quest'); } save(); return;
+    if (!P.tomb.boss) { P.tomb.boss = true; const r = bountyReward(P.lv, TB.boss.min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + TB.boss.shard; hooks.msg(`첫 승리! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 영혼석 조각 ${TB.boss.shard}개`, '#ffd27a'); hooks.sfx('quest'); } save(); return;
   }
   if (Math.random() < TB.coin + TB.coinUp * litN(P.tomb)) dropAt(m, 'ocoin');
 }
@@ -75,8 +75,8 @@ export function tombTick(dt: number) {
   if (lit.split('').some((c, i) => c === '1' && !slots.some(s => s.room === i))) fill();   // 안에 있는 동안 새 봉인이 켜짐
   slots.forEach((s, i) => { if (s.m && !s.m.dead && s.m.id === s.id) return; s.m = null; if (guard(s) && TM.orven) { s.t = 0; return; } s.t += dt; const far = Math.hypot(s.x - P.x, s.y - P.y) > 9; if (s.t > (s.k === 'torven' ? TB.boss.resp : TB.resp) * (far ? 1 : 2.2)) { s.t = 0; put(s, i); } });
   if (P.dead) return;
-  TOMB.rooms.forEach((r, i) => { if (lit[i] !== '1' && r.gate.some(p => Math.hypot(p.x + .5 - P.x, p.y + .5 - P.y) < 1.7) && (TM.say -= dt) <= 0) { TM.say = 6; hooks.msg(`「${SEALS[i].n}」의 봉인이 켜지지 않아 문이 열리지 않는다. (봉인석 ${P.tomb.st[i]}/${TB.need})`, '#c8a8ff'); } });
-  const nb = Math.hypot(P.x - TOMB.shop.x, P.y - TOMB.shop.y - TOMB.y0) < 2.6; if (nb !== TM.near) { TM.near = nb; if (nb) hooks.msg('네브: 옛 은화가 있나? 미션 창의 도전 탭에 물건을 펼쳐 두었네.', '#e8d6a8'); hooks.dirty(); }
+  TOMB.rooms.forEach((r, i) => { if (lit[i] !== '1' && r.gate.some(p => Math.hypot(p.x + .5 - P.x, p.y + .5 - P.y) < 1.7) && (TM.say -= dt) <= 0) { TM.say = 6; hooks.msg(`「${SEALS[i].n}」 봉인이 꺼져 있다. (봉인석 ${P.tomb.st[i]}/${TB.need})`, '#c8a8ff'); } });
+  const nb = Math.hypot(P.x - TOMB.shop.x, P.y - TOMB.shop.y - TOMB.y0) < 2.6; if (nb !== TM.near) { TM.near = nb; if (nb) hooks.msg('네브: 물건은 미션 창 도전 탭에 펼쳐 두었네.', '#e8d6a8'); hooks.dirty(); }
   const tx = Math.floor(P.x), ty = Math.floor(P.y); if (peril[ty * W + tx] === 1) { const s = TOMB.spikes.find(q => q.x === tx && q.y === ty); if (s) { const cyc = Math.floor((TM.t + s.o) / 3.4) + s.o * 100; if (spikeAt(s.o, TM.t) > .5 && TM.spikeHit !== cyc) { TM.spikeHit = cyc; trapHurt(Math.round(maxHp() * TB.spikeDmg)); hooks.sfx('spike'); fx.push({ k: 'hit', x: P.x, y: P.y, c: '#c04038' }); } } }
 }
 /** 자동 이동이 가시 앞에서 기다림 */

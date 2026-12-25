@@ -13,7 +13,7 @@ const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 export function petJoin(quiet = false) {
   if (P.pet.lv > 0 || P.lv < PET.joinLv) return;
   P.pet.lv = 1; P.pet.on = true; place();
-  if (!quiet) { hooks.msg('잿불 새끼늑대가 동료로 합류했다! (캐릭터 창 → 동료)', '#ffb070'); fx.push({ k: 'warp', x: PT.x, y: PT.y }); }
+  if (!quiet) { hooks.msg('잿불 새끼늑대가 동료로 합류했다! (스킬 창)', '#ffb070'); fx.push({ k: 'warp', x: PT.x, y: PT.y }); }
 }
 function place() { PT.x = P.x - .8; PT.y = P.y + .8; PT.loot = -1; PT.shown = true; }
 
