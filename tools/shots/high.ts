@@ -13,7 +13,7 @@ async function ready(cls: string, size: { width: number; height: number } | null
   const { page, errs } = await open(b, saveOf({ lv: 496, cls, inv: { red: 999, blue: 999, poly: 9 }, gold: 1234567890, wep: { id: 'drdb', e: 7, g: 3 }, arm: { id: 'drda', e: 7, g: 3 } }), phone, '?3d'); if (size) await page.setViewportSize(size); page.on('console', m => { const t = m.text(); if (/shader|WebGL|GLSL|ERROR: 0/i.test(t)) ((log as any).gl ??= []).push(t.slice(0, 900)); });
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 }); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(() => {
-      const w = window as any, { S, scene: s } = w.__game, P = S.P; s.app.ticker.draw = () => { }; s.setQuality(0, true); setInterval(() => { P.hp = S.maxHp(); P.dead = 0; }, 30);
+      const w = window as any, { S, scene: s } = w.__game, P = S.P; w.draw0 = s.app.ticker.draw; s.app.ticker.draw = () => { }; s.setQuality(0, true); setInterval(() => { P.hp = S.maxHp(); P.dead = 0; }, 30);
       w.still = () => { Object.assign(P, { auto: false, qAuto: false, mv: false, tgt: null, path: [], swing: 0, castT: 0, hitT: 0, dead: 0, mp: S.maxMp(), hp: S.maxHp() }); if (S.input) S.input.hold = null; };
       w.go = (x: number, y: number) => { P.x = x; P.y = y; for (let i = 0; i < 6; i++) S.update(1 / 60); w.still(); P.x = x; P.y = y; };
       /** 찍을 것만 남기고 다른 몬스터는 벌판 구석으로 */ w.only = (keep: any[]) => { for (const m of S.mons) if (Math.hypot(m.x - P.x, m.y - P.y) < 26) { const k = keep.includes(m); m.dead = !k; m.die = k ? 0 : 9; m.resp = k ? 1 : 1e9; } };
@@ -51,7 +51,7 @@ try {
   });
   if (on('phone')) await run('phone', async () => {
     const { page, errs } = await ready('knight', null, true); await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, m = S.mons.find((m: any) => m.key === 'ordion'); m.dead = false; m.die = 0; m.resp = 1; m.x = m.sx; m.y = m.sy; m.hp = m.mhp; m.rd = true; m.roar = 0; s.zoom = 1; w.go(m.x - 1.2, m.y + 3.4); w.step(20); w.m = m; }); await page.waitForTimeout(9000);
-    for (const i of [1, 2]) { await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; for (let f = 0; f < 150; f++) { P.hp = S.maxHp(); P.tgt = w.m; S.update(1 / 60); s.update(1 / 60); } }); await page.waitForTimeout(1500); await page.screenshot({ path: `${out}/phone_boss_${i}.png` }); }
+    await page.evaluate(() => { const w = window as any; w.__game.scene.app.ticker.draw = w.draw0; }); for (const i of [1, 2]) { await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; for (let f = 0; f < 150; f++) { P.hp = S.maxHp(); P.tgt = w.m; S.update(1 / 60); s.update(1 / 60); } }); await page.waitForTimeout(1500); await page.screenshot({ path: `${out}/phone_boss_${i}.png` }); }
     for (const p of ['inv', 'mission', 'skill']) { await page.evaluate(p => document.querySelector<HTMLElement>(`[data-a="p"][data-v="${p}"]`)?.click(), p); await page.waitForTimeout(900); await page.screenshot({ path: `${out}/phone_${p}.png` }); await page.keyboard.press('Escape'); }
     await page.context().close(); return errs;
   });

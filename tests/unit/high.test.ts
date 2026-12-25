@@ -1,7 +1,7 @@
 import '../sim/tshook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), H = await import('../../src/data/high.ts'), D = await import('../../src/data/defs.ts'), C = await import('../../src/data/content.ts'), { map, W, Tl, zoneAt, HI_SPOT } = await import('../../src/world/map.ts');
+const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), H = await import('../../src/data/high.ts'), D = await import('../../src/data/defs.ts'), C = await import('../../src/data/content.ts'), { map, W, Tl, zoneAt, spawnPos, HI_SPOT } = await import('../../src/world/map.ts');
 // 208 고레벨 구간: 내 레벨을 따라 세지는 사냥터와 Lv 300~600 장비
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, at = (lv: number) => { P.lv = lv; S.hiSync(); };
 test('몬스터가 내 레벨을 따라 세지고, 600 을 넘어도 멈추지 않으며, 들어가기 전 레벨에서는 바탕 수치 아래로 내려가지 않음', () => {
@@ -20,4 +20,7 @@ test('장비 일곱 단계: 네 부위 모두 앞 단계보다 뚜렷이 세고,
 });
 test('사냥터 셋에 몬스터가 딛는 칸에 놓이고 보스는 제 광장에 있음', () => {
   for (const k of H.HI_KEYS) { const L = S.mons.filter((m: any) => m.key === k && !m.inst); assert.equal(L.length, D.COUNTS[k]); for (const m of L) { const t = map[Math.floor(m.sy) * W + Math.floor(m.sx)]; assert.ok(t !== Tl.VD && t !== Tl.DW, k); assert.equal(zoneAt(Math.floor(m.sx), Math.floor(m.sy)), D.MD[k].z, k); } if (D.MD[k].boss) assert.ok(Math.hypot(L[0].sx - HI_SPOT[k].x, L[0].sy - HI_SPOT[k].y) < 2, k); }
+});
+test('고레벨 사냥터: 몬스터가 한자리에 몰리지 않고, 다시 나타날 때도 늘 제 지역 안', () => {
+  for (const z of [60, 61, 62]) { const L = S.mons.filter((m: any) => m.d.z === z && !m.d.boss && !m.inst); let near = 0; for (const m of L) near = Math.max(near, L.filter((o: any) => o !== m && Math.hypot(o.sx - m.sx, o.sy - m.sy) < 4).length); assert.ok(near <= 3, `지역 ${z}: 4칸 안에 ${near}`); for (let i = 0; i < 2000; i++) { const p = spawnPos(z); assert.equal(zoneAt(Math.floor(p.x), Math.floor(p.y)), z); } }
 });

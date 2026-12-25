@@ -342,8 +342,8 @@ export const MD: Record<string, MonDef> = {
   prispi: { n: '프리즘 스파이더', lv: 261, hp: 15500, atk: 1600, def: 184, xp: 19700, gd: [1330, 2200], spd: 2, sz: 21, col: '#70e8ff', agg: true, z: 61, gb: 3, sh: 'scorp', tint: 0x70e8ff, hi: 1 },
   prijel: { n: '프리즘 메두사', lv: 262, hp: 14600, atk: 1620, def: 168, xp: 20600, gd: [1360, 2250], spd: 1.5, sz: 20, col: '#ff9ce8', agg: true, z: 61, gb: 3, rng: 6, sh: 'jelly', tint: 0xff9ce8, hi: 2 },
   bazelas: { n: '프리즘 하이드라 바젤라스', lv: 263, hp: 77000, atk: 660, def: 188, xp: 960000, gd: [105000, 136000], spd: 1.3, sz: 40, col: '#5cd8ff', agg: true, z: 61, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0x5cd8ff, sc: 1.5, hi: 3 },
-  stecen: { n: '스텔라 센타우르', lv: 262, hp: 16300, atk: 1640, def: 190, xp: 20900, gd: [1370, 2260], spd: 2.2, sz: 23, col: '#ffe08a', agg: true, z: 62, gb: 3, sh: 'dknight', tint: 0xffe08a, hi: 2 },
-  steobs: { n: '스텔라 옵저버', lv: 263, hp: 15500, atk: 1660, def: 172, xp: 21900, gd: [1410, 2330], spd: 1.5, sz: 20, col: '#a8c8ff', agg: true, z: 62, gb: 3, fly: true, rng: 6, sh: 'imp', tint: 0xa8c8ff, hi: 3 },
+  stecen: { n: '스텔라 센타우르', lv: 262, hp: 16300, atk: 1580, def: 190, xp: 20900, gd: [1370, 2260], spd: 2.2, sz: 23, col: '#ffe08a', agg: true, z: 62, gb: 3, sh: 'dknight', tint: 0xffe08a, hi: 2 },
+  steobs: { n: '스텔라 옵저버', lv: 263, hp: 15500, atk: 1600, def: 172, xp: 21900, gd: [1410, 2330], spd: 1.5, sz: 20, col: '#a8c8ff', agg: false, z: 62, gb: 3, fly: true, rng: 6, sh: 'imp', tint: 0xa8c8ff, hi: 3 },
   ordion: { n: '스텔라 엠퍼러 오르디온', lv: 264, hp: 82000, atk: 690, def: 192, xp: 1030000, gd: [110000, 142000], spd: 1.5, sz: 38, col: '#ffe9a0', agg: true, z: 62, fly: true, boss: true, gb: 3, sh: 'wyrm', tint: 0xffe9a0, sc: 1.6, hi: 4 },
   queen: { n: '타이드 퀸 세르벨', lv: 40, hp: 14000, atk: 130, def: 46, xp: 30000, gd: [4000, 6000], spd: 1.4, sz: 30, col: '#6fd6e8', agg: true, z: 7, fly: true, boss: true, gb: 2 },
 };

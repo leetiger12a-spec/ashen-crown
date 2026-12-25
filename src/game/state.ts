@@ -171,8 +171,13 @@ export const soulLv = (k: 'r' | 'b' | 'g') => P.wep && P.soul.on === k ? P.soul.
 const proll = (a: number, d: number) => { const l = soulLv('r'); return roll(a, d, .1 + l * SOUL.r.cr, 1.6 + l * SOUL.r.dmg); };
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
+/** 208 고레벨 사냥터: 열두 자리 가운데 다른 몬스터와 가장 먼 곳(한자리에 일곱씩 몰려 둘러싸이던 문제) */
+function apart(m: Mon) {
+  const L = mons.filter(o => o !== m && o.d.z === m.d.z && !o.inst && !o.tmp && !o.d.boss); let best = spawnPos(m.d.z), bq = -1;
+  for (let i = 0; i < 12; i++) { const p = i ? spawnPos(m.d.z) : best, q = Math.min(9, ...L.map(o => Math.hypot(o.sx - p.x, o.sy - p.y))); if (q > bq) { bq = q; best = p; } } return best;
+}
 function place(m: Mon) {
-  const p = m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : spawnPos(m.d.z);
+  const p = m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : m.d.hi !== undefined ? apart(m) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 /** 208 고레벨 몬스터를 내 레벨에 맞춤. 살아 있는 것은 남은 체력 비율을 지킴 */
@@ -593,8 +598,10 @@ let anchor: { x: number; y: number } | null = null;
 // (2026-12-18: Lv 1 자동 사냥이 죽고 살아나서 같은 늑대를 또 쫓다 죽기를 10번 되풀이하던 문제. 퀘스트 대상은 빼지 않음)
 const fearK = new Map<string, { lv: number; t: number }>();
 function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
-const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t; };
-const huntable = (m: Mon) => !(m.d.boss && P.lv < m.d.lv - 4) && m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
+const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
+/** 208 고레벨 몬스터는 내 레벨에 맞춰지므로 레벨 차를 보지 않음(도전판은 늘 +7~+10 이라 자동으로 안 치던 문제) */
+const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4;
+const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
@@ -704,7 +711,7 @@ function autoHunt(dt: number) {
   }
   const want = plan?.k === 'kill' ? plan.key : null;
   // 퀘스트 대상이 멀리 있으면 그쪽으로 이동
-  const wantF = (m: Mon) => m.key === want && !(m.d.boss && P.lv < m.d.lv - 4) && !((skipMon.get(m.id) || 0) > clock);
+  const wantF = (m: Mon) => m.key === want && !tooHigh(m) && !((skipMon.get(m.id) || 0) > clock);
   if (want && !monsIn(11, wantF).length) {
     if (!P.path.length) {
       const far = reachMon(monsIn(200, wantF));   // 길이 이어진 것 중 가장 가까운 것(닿을 수 없는 대상 옆에서 멈춰 있던 문제)
