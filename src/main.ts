@@ -3,9 +3,10 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId } from './data/content';
+import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME } from './data/stats';
-import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, HARD, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
@@ -66,13 +67,42 @@ S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent
 
 /* ---------- 패널 ---------- */
 /** 42 업적 탭 맨 위: 칭호·보너스·다음 칭호 */
-const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st">칭호 <b style="color:#ffd27a">${at.t || '없음'}</b> · 업적 보너스 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}%${at.next ? ` · 다음 칭호 「${at.next.t}」 업적 ${at.next.c}개` : ''}</p>`; };
+const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st"><b style="color:#ffd27a">${at.t || '칭호 없음'}</b> · ${P.ach.length}/${ACH.length} · 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}% ${qm('ach')}</p>${tip('ach')}`; };
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
 const skRow = (id: string, name: string, desc: string, btn: string) => `<li><i class="ic" style="background:url(${skillUrl(id)}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
 const gstat = gearText;
+/* ---- 202 글 줄이기: 설명은 data/tips.ts 에 모으고, 작은 ? 를 누르면 바로 아래에 펼침(다시 누르거나 창을 바꾸면 접힘) ---- */
+let tipK = '';
+/** 그때그때 다른 설명: 이름표가 '갈래:값' */
+const DYN: Record<string, (v: string) => string> = {
+  sk: v => { const s = S.mySkills().find(x => x.id === v); return s ? `${s.desc}. 마나 ${s.mp}, 재사용 ${s.cd}초.` : ''; },
+  hz: v => S.huntZones().find(x => x.z === +v)?.keys.map(k => MD[k].n).join(' · ') ?? '',
+  merc: v => mercOf(v as MercId).skd,
+  engr: () => `${P.wep?.c === 1 ? `2단계: ${ENGRAVE2_N[P.cls]}. Lv ${ENGRAVE2.lv}, 무기 +${ENGRAVE2.minE}부터 새길 수 있다.` : `${ENGRAVE_N[P.cls][1]}.`} ${TIPS.engr.d}`,
+  ach: () => { const n = achTier(P.ach.length).next; return `${n ? `다음 칭호는 「${n.t}」, 업적 ${n.c}개.` : ''} ${TIPS.ach.d}`; },
+  hlog: () => { const h = S.HL; return `${Math.floor(h.t / 60)}분 동안 처치 ${h.kills.toLocaleString()} · 경험치 ${h.xp.toLocaleString()} · 골드 ${h.gold.toLocaleString()}`; },
+  tower: () => { const T = P.tower; return `${TIPS.tower.d}${T.top ? `<br>${TOWER.hi}층 도달 · ${T.top}${T.rec ? ` · 최고 기록 ${T.rec}초` : ''}` : ''}${T.top2 ? `<br>${TOWER.floors}층 도달 · ${T.top2}${T.rec2 ? ` · 최고 기록 ${T.rec2}초` : ''}` : ''}`; },
+};
+const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
+const qm = (k: string) => `<button class="q${tipK === k ? ' on' : ''}" data-a="tip" data-v="${k}" aria-label="${TIPS[k]?.n ?? ''} 설명"><i>?</i></button>`;
+const tip = (k: string) => tipK === k ? `<p class="tip">${tipText(k)}</p>` : '';
+const tl = (k: string) => tipK === k ? `<li class="tl">${tip(k)}</li>` : '';
+const hd = (k: string, t: string) => `<h3 class="hq"><span>${t}</span>${qm(k)}</h3>${tip(k)}`;
+/** 긴 목록 접기: 누르면 아래에 펼침 */
+const fold = (k: string, t: string) => `<button class="fd" data-a="tip" data-v="${k}">${t} ${tipK === k ? '▴' : '▾'}</button>`;
+/** 보상·비용 칸: 그림 + 수 */
+const rc = (id: string, n: number | string) => { const u = iconUrl(id, P.cls), nm = id === 'gold' ? '골드' : IT[id]?.n ?? ''; return `<span class="rc" title="${nm}">${u ? `<i style="background-image:url(${u})"></i>` : `${nm} `}${n.toLocaleString()}</span>`; };
+const xpc = (n: number) => `<span class="rc" title="경험치"><i class="xp">EXP</i>${n.toLocaleString()}</span>`;
+const sealc = (n: number | string) => `<span class="rc" title="깃발 인장"><i class="bseal"></i>${n}</span>`;
+const xg = (r: { xp: number; gold: number }) => xpc(r.xp) + rc('gold', r.gold);
+const both = (n: number) => rc('bsw', n) + rc('bsa', n);
+const rwt = (r: Reward) => `${r.xp ? xpc(G.qxp(r.xp)) : ''}${r.gold ? rc('gold', r.gold) : ''}${Object.entries(r.items || {}).map(([k, n]) => rc(k, n)).join('')}${r.gear ? `<span class="rc">${gtag(r.gear.g)} ${IT[r.gear.id].n}</span>` : ''}`;
+/** 스킬 효과를 숫자로(전체 설명은 ?) */
+const skShort = (s: ReturnType<typeof S.mySkills>[number]) => { const m = `${Math.round(s.mul * 100)}%`, x = `${s.dot ? ` +${Math.round(s.dot[0] * 100)}%` : ''}${s.stun ? ` · 기절 ${s.stun}초` : ''}${s.slow ? ` · 둔화 ${s.slow}초` : ''}`;
+  return s.weak || s.exec || s.drain ? s.desc.replace(/공격력 (?=\d)/, '') : s.kind === 'aoe' || s.kind === 'area' ? `범위 ${m}${x}` : s.kind === 'multi' ? `적 ${s.cnt} · ${m}` : s.kind === 'melee' || s.kind === 'dash' || s.kind === 'proj' ? `피해 ${m}${x}` : s.kind === 'heal' ? `체력 ${m} 회복` : s.desc; };
 const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
 /** 가방 칸(v86): 누르면 아래에 설명과 단추(bagInfo). sel 은 'i:소모품' 또는 'g:보관 장비 번호' */
 let bagSel = '';
@@ -81,7 +111,7 @@ const bagInfo = () => {
   const [t, v] = [bagSel[0], bagSel.slice(2)];
   if (t === 'i' && P.inv[v] > 0) return `<ul class="pick">${row(IT[v].col, `<b>${IT[v].n}</b> ×${P.inv[v]}`, encTxt(v) || IT[v].desc!, `<button class="hl" data-a="use" data-v="${v}">사용</button>`, v)}</ul>`;
   const x = t === 'g' ? P.gear[+v] : undefined; if (!x) return '';
-  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>`, `${gstat(x)} · 분해 시 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
+  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>`, `${gstat(x)} · 분해 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
 };
 /** 장비 칸 그림 */
 const slotIco = (x: S.Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
@@ -98,23 +128,22 @@ function encTxt(k: string) {   // 27 강화 창: 쓰면 어떻게 되는지
 function encLog() {   // 27 강화 기록
   if (!P.elog?.length) return '';
   const R = { ok: ['성공', '#7fd0ff'], down: ['−1', '#ffcf7a'], gone: ['증발', '#ff8080'] } as const;
-  return `<p class="st"><small>강화 기록 (최고 +${P.maxE}): ${P.elog.slice(0, 5).map(l => `${l.b ? '보호 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</small></p>`;
+  return `<p class="st">${fold('elog', `강화 기록 · 최고 +${P.maxE}`)}</p>${tipK === 'elog' ? `<p class="tip">${P.elog.slice(0, 5).map(l => `${l.b ? '보호 ' : ''}${l.n} +${l.f} <b style="color:${R[l.r][1]}">${R[l.r][0]}</b>`).join(' · ')}</p>` : ''}`;
 }
 function craftLine() {   // 30 제작, 71 별빛 주문서
-  const cost = (k: string) => `${SALV.craft[k].dust.toLocaleString()}+${(SALV.craft[k].gold / 1e4).toLocaleString()}만`;
-  return `<p class="st">잿가루 ${P.dust.toLocaleString()} <small>제작(잿가루+골드): 축복 ${cost('bsw')} · 별빛 ${cost('gsw')}</small> ${(['bsw', 'bsa', 'gsw', 'gsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${IT[k].n}</button>`).join('')}</p>`;
+  return `${hd('craft', `주문서 제작 · 잿가루 ${P.dust.toLocaleString()}`)}<div class="crow">${(['bsw', 'bsa', 'gsw', 'gsa'] as const).map(k => `<button data-a="craft" data-v="${k}" ${P.dust < SALV.craft[k].dust || P.gold < SALV.craft[k].gold ? 'disabled' : ''}>${ico(IT[k].col, k)}<span><b>${{ bsw: '축복 무기', bsa: '축복 갑옷', gsw: '별빛 무기', gsa: '별빛 갑옷' }[k]}</b><small>잿가루 ${SALV.craft[k].dust.toLocaleString()}</small><small>${rc('gold', SALV.craft[k].gold)}</small></span></button>`).join('')}</div>`;
 }
 function accLine() {   // 52 장신구 강화
-  const row = (k: 'ring' | 'neck') => { const x = P[k]; if (!x) return ''; const e = x.e || 0;
-    return e >= ACC.max ? `<span>${S.gn(x)} <small>최대</small></span>` : `<span>${S.gn(x)} <small>→ +${e + 1} · ${Math.round(ACC.p[e] * 100)}% · 잿가루 ${ACC.dust[e].toLocaleString()} + ${ACC.gold[e].toLocaleString()} 골드</small> <button data-a="acc" data-v="${k}" ${P.dust < ACC.dust[e] || P.gold < ACC.gold[e] ? 'disabled' : ''}>강화</button></span>`; };
-  const r = row('ring') + row('neck'); return r ? `<p class="st">장신구 강화 <small>(단계당 +${ACC.per * 100}%, 실패해도 그대로)</small> ${r}</p>` : '';
+  const one = (k: 'ring' | 'neck') => { const x = P[k]; if (!x) return ''; const e = x.e || 0, top = e >= ACC.max;
+    return row(GRADE[x.g].c, `<b>${S.gn(x)}</b>`, top ? '최대 강화' : `→ +${e + 1} · 성공 ${Math.round(ACC.p[e] * 100)}% · 잿가루 ${ACC.dust[e].toLocaleString()} ${rc('gold', ACC.gold[e])}`, top ? '' : `<button data-a="acc" data-v="${k}" ${P.dust < ACC.dust[e] || P.gold < ACC.gold[e] ? 'disabled' : ''}>강화</button>`, x.id, GRADE[x.g].c); };
+  const r = one('ring') + one('neck'); return r ? `${hd('acc', '장신구 강화')}<ul>${r}</ul>` : '';
 }
 function engLine() {   // 24 직업 각인
-  const [n, d] = ENGRAVE_N[P.cls];
+  const [n, d] = ENGRAVE_N[P.cls], c = P.wep?.c || 0;
   if (!P.wep) return '';
-  if ((P.wep.c || 0) >= 2) return `<p class="st" style="color:#ffd27a">${n} II: ${ENGRAVE2_N[P.cls]}</p>`;   // 38 각인 2단계
-  if (P.wep.c) return `<p class="st" style="color:#ffd27a">${n}: ${d}</p><p class="st">${n} II <small>${ENGRAVE2_N[P.cls]} · Lv ${ENGRAVE2.lv}·+${ENGRAVE2.minE} 이상 · ${ENGRAVE2.gold.toLocaleString()} 골드 + 축복 무기 주문서 ${ENGRAVE2.bsw}장</small> <button data-a="engr2">2단계</button></p>`;
-  return P.wep.c ? '' : `<p class="st">${n} <small>${d} · ${ENGRAVE.gold.toLocaleString()} 골드 + 무기 강화 주문서 ${ENGRAVE.sw}장</small> <button data-a="engr">각인</button></p>`;
+  if (c >= 2) return `${hd('engr', `${n} II`)}<p class="st">${ENGRAVE2_N[P.cls]}</p>`;   // 38 각인 2단계
+  const E = c ? { g: ENGRAVE2.gold, id: 'bsw', n: ENGRAVE2.bsw, a: 'engr2', b: '2단계', t: `${n} · ${d}` } : { g: ENGRAVE.gold, id: 'sw', n: ENGRAVE.sw, a: 'engr', b: '각인', t: d };
+  return `${hd('engr', '무기 각인')}<ul><li><div><b>${E.t}</b><small>${c ? `II · Lv ${ENGRAVE2.lv} · 무기 +${ENGRAVE2.minE}부터 ` : ''}${rc('gold', E.g)}${rc(E.id, E.n)}</small></div><button data-a="${E.a}">${E.b}</button></li></ul>`;
 }
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' ? '' : 'on'}">가방</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">영혼석 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
@@ -122,87 +151,70 @@ const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2
 /** 182 일곱 봉인의 지하묘지: 봉인 일곱과 상인 */
 function tombCard(busy: boolean) {
   TO.tombSync(); const T = P.tomb, open = TO.tombOpen(), n = litN(T), d = TO.tombDays(), c = P.inv.ocoin || 0, low = P.lv < TB.lv, inn = TO.TM.on, hex = (v: number) => '#' + v.toString(16).padStart(6, '0');
-  return `<div class="tomb"><div class="tbh"><div><h3>일곱 봉인의 지하묘지 <em class="${open ? 'op' : ''}">${open ? `열린 주 · ${d}일 남음` : `봉인석 모으는 주 · ${d}일 뒤 열림`}</em></h3>
-  <p>${low ? `Lv ${TB.lv}부터 봉인석이 보인다.` : open ? `켜진 봉인의 방이 열려 있다. 몬스터에게서 옛 은화를 얻어 떠돌이 상인 네브에게 쓴다. ${n === 7 ? (T.boss ? '대사제 첫 승리 보상은 받음.' : '북쪽 깊은 방에 대사제 오르벤이 있다. 자동 사냥은 그 방에 스스로 들어가지 않는다.') : ''}` : '사냥터 어디서든 몬스터가 봉인석을 지니고 있다. 봉인을 누르면 그 봉인부터 채운다.'}</p></div>
-  <button data-a="tgo" class="${open && !busy && !inn && !low ? 'hl' : ''}" ${!open || busy || inn || low ? 'disabled' : ''}>${inn ? '묘지 안' : '입장'}</button></div>
+  return `<div class="tomb"><div class="tbh"><div><h3 class="hq"><span>일곱 봉인의 지하묘지</span>${qm('tomb')}</h3><em class="tbs${open ? ' op' : ''}">${low ? `Lv ${TB.lv}부터` : open ? `열림 · ${d}일 남음${n === 7 && !T.boss ? ' · 대사제 등장' : ''}` : `${d}일 뒤 열림`}</em></div>
+  <button data-a="tgo" class="${open && !busy && !inn && !low ? 'hl' : ''}" ${!open || busy || inn || low ? 'disabled' : ''}>${inn ? '묘지 안' : '입장'}</button></div>${tip('tomb')}
   <div class="seals">${SEALS.map((s, i) => { const k = Math.min(1, T.st[i] / TB.need), lit = sealLit(T, i); return `<button data-a="tpick" data-v="${i}" class="seal${lit ? ' lit' : ''}${T.pick === i && !lit ? ' pk' : ''}" style="--c:${hex(s.c)};--k:${k * 360}deg"><i><b>${s.n}</b></i><small>${lit ? s.room : `${T.st[i]}/${TB.need}`}</small></button>`; }).join('')}</div>
-  <h4>떠돌이 상인 네브 · 옛 은화 <b>${c}</b>개${inn ? '' : ' <small>(묘지 안에서만 살 수 있음)</small>'}</h4>
-  <div class="tshop">${TSHOP.map((s, i) => { const id = s.id === 'seal' ? 'dkey' : s.id, nm = s.id === 'seal' ? '깃발 인장' : IT[id].n; return `<button data-a="tbuy" data-v="${i}" class="${TO.shopOk(i) ? 'hl' : ''}" ${TO.shopOk(i) ? '' : 'disabled'}>${s.id === 'seal' ? '<i class="bseal"></i>' : ico(IT[id].col, id)}<span><b>${nm} ${s.n}</b><small>은화 ${s.c} · ${T.buy[i]}/${s.max}</small></span></button>`; }).join('')}</div></div>`;
+  <h4>상인 네브 ${rc('ocoin', c)}${inn ? '' : '<small>묘지 안에서만</small>'}</h4>
+  <div class="tshop">${TSHOP.map((s, i) => { const id = s.id === 'seal' ? 'dkey' : s.id, nm = s.id === 'seal' ? '깃발 인장' : IT[id].n; return `<button data-a="tbuy" data-v="${i}" class="${TO.shopOk(i) ? 'hl' : ''}" ${TO.shopOk(i) ? '' : 'disabled'}>${s.id === 'seal' ? '<i class="bseal"></i>' : ico(IT[id].col, id)}<span><b>${nm} ${s.n}</b><small>${rc('ocoin', s.c)}${T.buy[i]}/${s.max}</small></span></button>`; }).join('')}</div></div>`;
 }
 function siegeCard(busy: boolean) {   // 181 공성전
   const k = AR.siegeNow(), mine = AR.siegeMine(), r = bountyReward(P.lv, SG.min), low = P.lv < SG.lv;
-  return `<div class="bmis smis"><div><b>공성전 · 로웬 성 <small>Lv ${P.lv} · ${(k === 'def' ? SG.defTime : SG.time) / 60}분</small></b><small>${low ? `Lv ${SG.lv}부터 성문 앞에 설 수 있다.` : k === 'def' ? '이번 주는 지키는 싸움: 안뜰의 깃대를 다섯 물결에서 지켜라.' : '성문을 부수고, 수호탑 셋을 무너뜨리고, 성주를 꺾어 왕좌에 깃발을 꽂아라.'} ${k === 'done' ? '이번 주 보상은 받음(연습 가능)' : `주 1번: 인장 ${SG.seal} · 영혼석 조각 ${SG.shard} · 축복 주문서 ${SG.bs}장씩 · 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드`}${P.siege.best ? ` · 최고 ${Math.floor(P.siege.best / 60)}분 ${P.siege.best % 60}초` : ''}</small></div><span>${mine ? `<button data-a="stax" class="${AR.taxReady() ? 'hl' : ''}" ${AR.taxReady() ? '' : 'disabled'}>${AR.taxReady() ? `세금 상자 ${AR.taxGold().toLocaleString()}` : '세금 받음'}</button>` : ''}<button data-a="sgo" class="${!busy && k !== 'done' && !low ? 'hl' : ''}" ${busy || low ? 'disabled' : ''}>${k === 'def' ? '방어전' : k === 'done' ? '연습' : '공성'}</button></span></div>`;
+  return `<div class="bmis smis"><div><b>공성전 · 로웬 성</b>${qm('siege')}<small>${low ? `Lv ${SG.lv}부터` : `Lv ${P.lv} · ${(k === 'def' ? SG.defTime : SG.time) / 60}분${P.siege.best ? ` · 최고 ${Math.floor(P.siege.best / 60)}분 ${P.siege.best % 60}초` : ''}`}</small><small>${k === 'done' ? '이번 주 보상 받음' : `주 1번 ${sealc(SG.seal)}${rc('sshard', SG.shard)}${both(SG.bs)}${xg(r)}`}</small>${tip('siege')}</div><span>${mine ? `<button data-a="stax" class="${AR.taxReady() ? 'hl' : ''}" ${AR.taxReady() ? '' : 'disabled'}>${AR.taxReady() ? `세금 상자 ${AR.taxGold().toLocaleString()}` : '세금 받음'}</button>` : ''}<button data-a="sgo" class="${!busy && k !== 'done' && !low ? 'hl' : ''}" ${busy || low ? 'disabled' : ''}>${k === 'def' ? '방어전' : k === 'done' ? '연습' : '공성'}</button></span></div>`;
 }
 function bandTab() {   // 179 용병단
   const B = P.band, busy = AR.AR.mode !== '', done = AR.bandDone(), rw = bountyReward(P.lv, BAND.min);
-  if (P.lv < BAND.lv) return `<h3>용병단 「잿불 깃발」</h3><p>Lv ${BAND.lv}부터 깃발을 들 수 있다. 단원 여섯 가운데 셋을 데리고 싸운다.</p>`;
+  if (P.lv < BAND.lv) return `${hd('band', `용병단 · Lv ${BAND.lv}부터`)}`;
   const S = mercOf(bandSel), g = BD.gradeOf(bandSel);
-  return `<p class="st">단원 셋과 <b>깃발 임무</b>에 나선다(평소 사냥은 혼자). · 승급용 인장 <b style="color:#ffd27a">${B.seal}</b>개 · 임무 성공 ${B.win}번</p>
-  <div class="bmis"><div><b>깃발 임무 · 적 Lv ${P.lv}</b><small>물결 ${BAND.waves}번 뒤 약탈대장 · ${BAND.time / 60}분 안에 · ${done ? '오늘 보상은 받음(다시 나서도 합류 횟수는 쌓임)' : `인장 ${BAND.reward} · 경험치 ${rw.xp.toLocaleString()} · ${rw.gold.toLocaleString()} 골드`}</small></div><button data-a="bgo" class="${!busy && B.p.length ? 'hl' : ''}" ${busy || !B.p.length ? 'disabled' : ''}>출정 (${B.p.length}명)</button></div>
-  ${(() => { const has = P.inv[VG.token] || 0, vd = AR.vargosDone(), op = AR.vargosOpen(), vr = bountyReward(P.lv, VG.min); return `<div class="bmis vmis"><div><b>대형 용 · 잠든 산 바르고스 <small>Lv ${P.lv} · ${VG.time / 60}분</small></b><small>바닥에 뜨는 자리를 피하라. 체력 70%·40%·15%에서 싸움이 바뀐다. ${vd ? '이번 주 보상은 받음(연습 가능)' : `주 1번: 인장 ${VG.seal} · 영혼석 조각 ${VG.shard} · 축복 주문서 ${VG.bs}장씩 · 경험치 ${vr.xp.toLocaleString()} · ${vr.gold.toLocaleString()} 골드`}</small><small>증표 <b style="color:${has ? '#ffb050' : '#a08070'}">산의 비늘 ${has}</b>${has || vd ? '' : ' · 지하 왕릉 7층의 주인이 떨어뜨림'}${P.vargos.n ? ` · 격파 ${P.vargos.n}번 · 최고 ${Math.floor(P.vargos.best / 60)}:${String(P.vargos.best % 60).padStart(2, '0')}` : ''}</small></div><button data-a="vgo" class="${!busy && op && !vd ? 'hl' : ''}" ${busy || !op ? 'disabled' : ''}>${vd ? '연습' : '도전'}</button></div>`; })()}
+  return `<p class="st">인장 ${sealc(B.seal)}임무 성공 ${B.win}번 ${qm('band')}</p>${tip('band')}
+  <div class="bmis"><div><b>깃발 임무</b>${qm('bandm')}<small>Lv ${P.lv} · ${BAND.time / 60}분</small><small>${done ? '오늘 보상 받음' : `하루 1번 ${sealc(BAND.reward)}${xg(rw)}`}</small>${tip('bandm')}</div><button data-a="bgo" class="${!busy && B.p.length ? 'hl' : ''}" ${busy || !B.p.length ? 'disabled' : ''}>출정 (${B.p.length}명)</button></div>
+  ${(() => { const has = P.inv[VG.token] || 0, vd = AR.vargosDone(), op = AR.vargosOpen(), vr = bountyReward(P.lv, VG.min); return `<div class="bmis vmis"><div><b>대형 용 바르고스</b>${qm('vargos')}<small>Lv ${P.lv} · ${VG.time / 60}분 · 증표 ${rc(VG.token, has)}${P.vargos.n ? `격파 ${P.vargos.n}번 · 최고 ${Math.floor(P.vargos.best / 60)}:${String(P.vargos.best % 60).padStart(2, '0')}` : ''}</small><small>${vd ? '이번 주 보상 받음' : `주 1번 ${sealc(VG.seal)}${rc('sshard', VG.shard)}${both(VG.bs)}${xg(vr)}`}</small>${tip('vargos')}</div><button data-a="vgo" class="${!busy && op && !vd ? 'hl' : ''}" ${busy || !op ? 'disabled' : ''}>${vd ? '연습' : has ? '도전' : '증표 필요'}</button></div>`; })()}
   ${siegeCard(busy)}
   <div class="mercs">${MERCS.map(m => { const j = BD.joined(m.id), on = B.p.includes(m.id), gr = BD.gradeOf(m.id), c = BD.upCost(m.id);
     return `<div class="merc ${on ? 'on' : ''} ${j ? '' : 'raw'}" style="--sc:${m.c}"><i data-a="bsel" data-v="${m.id}" style="background-image:url(${mercUrl(m.id)})"></i><b>${m.n} <small>${m.job}</small></b><u>${[1, 2, 3, 4, 5].map(i => `<s class="${j && i <= gr ? 'f' : ''}"></s>`).join('')}</u>
-    <p>${j ? `<b>${m.sk}</b> ${m.skd}` : `임무 ${m.win}번 성공하면 합류 (${B.win}/${m.win})`}</p><div>${j ? `<button data-a="bpick" data-v="${m.id}" ${busy ? 'disabled' : ''}>${on ? '쉬게 하기' : '데려가기'}</button><button data-a="bup" data-v="${m.id}" title="${c ? `${c.gold.toLocaleString()} 골드` : ''}" class="${BD.canUp(m.id) ? 'hl' : ''}" ${BD.canUp(m.id) ? '' : 'disabled'}>${c ? `승급 (${c.seal})` : '최고 등급'}</button>` : ''}</div></div>`; }).join('')}</div>
+    <p>${j ? `<b>${m.sk}</b>${qm('merc:' + m.id)}${c ? `<small>승급 ${sealc(c.seal)}${rc('gold', c.gold)}</small>` : ''}` : `임무 ${B.win}/${m.win}번 뒤 합류`}</p>${tip('merc:' + m.id)}<div>${j ? `<button data-a="bpick" data-v="${m.id}" ${busy ? 'disabled' : ''}>${on ? '쉬게 하기' : '데려가기'}</button><button data-a="bup" data-v="${m.id}" class="${BD.canUp(m.id) ? 'hl' : ''}" ${BD.canUp(m.id) ? '' : 'disabled'}>${c ? '승급' : '최고 등급'}</button>` : ''}</div></div>`; }).join('')}</div>
   <h3>깃발</h3><div class="bandtop"><svg viewBox="0 0 48 64" class="bflag"><path d="M4 2h40v52l-10-6-10 12-10-12-10 6z" fill="#${DYES[B.dye][1].toString(16).padStart(6, '0')}" stroke="#${DYES[B.dye][2].toString(16).padStart(6, '0')}" stroke-width="2"/><path d="${EM_SVG[B.em]}" transform="translate(9 11) scale(1.25)" fill="#${DYES[B.dye][2].toString(16).padStart(6, '0')}"/></svg>
   <div><span>${EMBLEMS.map((n, i) => `<button data-a="bem" data-v="${i}" class="${B.em === i ? 'on' : ''}" ${i === 4 && !P.vargos.n ? 'disabled title="바르고스를 이기면 열림"' : ''}>${n}</button>`).join('')}</span><span>${DYES.map((d, i) => `<button data-a="bdye" data-v="${i}" class="${B.dye === i ? 'on' : ''}">${d[0]}</button>`).join('')}</span></div></div>
-  <h3>단원 이야기 · ${S.n}</h3><div class="tabs">${MERCS.map(m => `<button data-a="bsel" data-v="${m.id}" class="${m.id === bandSel ? 'on' : ''}">${m.n}</button>`).join('')}</div><ol class="mstory">${S.story.map((t, i) => BD.joined(bandSel) && i < g ? `<li>${t}</li>` : `<li class="lock">${BD.joined(bandSel) ? `${i + 1}등급에 열림` : '아직 만나지 못했다'}</li>`).join('')}</ol>`;
+  <p class="st">${fold('story', '단원 이야기')}</p>${tipK !== 'story' ? '' : `<div class="tabs">${MERCS.map(m => `<button data-a="bsel" data-v="${m.id}" class="${m.id === bandSel ? 'on' : ''}">${m.n}</button>`).join('')}</div><ol class="mstory">${S.story.map((t, i) => BD.joined(bandSel) && i < g ? `<li>${t}</li>` : `<li class="lock">${BD.joined(bandSel) ? `${i + 1}등급에 열림` : '아직 만나지 못했다'}</li>`).join('')}</ol>`}`;
 }
 function soulPanel() {   // 178 영혼석
   const s = P.soul, sh = P.inv.sshard || 0;
-  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<p class="st">셋 가운데 하나만 무기에 깃들고, 무기를 바꿔도 따라간다. 실패해도 단계는 그대로.<br>영혼석 조각 <b style="color:#c8a8ff">${sh}</b>개 · ${P.gold.toLocaleString()} 골드</p>
+  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<p class="st">${rc('sshard', sh)}${rc('gold', P.gold)}${qm('soul')}</p>${tip('soul')}
     <div class="souls">${SOUL_KS.map(k => { const l = s.lv[k], K = SOUL[k], on = s.on === k, max = l >= SOUL.max, need = !max && (sh < SOUL.cost[l] || P.gold < SOUL.gold[l] || P.lv < SOUL.lv);
-      return `<div class="soul${on ? ' on' : ''}${l ? '' : ' raw'}" style="--sc:${K.css}"><i style="background-image:url(${iconUrl(`soul${k}${soulStage(l)}`)})"></i><div><b>${K.n}</b> <small>${l ? `${l}단계` : '빚기 전'}${on ? ' · 무기에 깃듦' : ''}</small><u>${Array.from({ length: SOUL.max }, (_, i) => `<s class="${i < l ? 'on' : ''}"></s>`).join('')}</u>
-      <p>${l ? soulText(k, l) : K.what}${max ? '' : `<br><small>${l ? '다음' : '1단계'}: ${soulText(k, l + 1)}</small>`}</p>${max ? '<p><small>다 자란 영혼석</small></p>' : `<p><small>조각 ${sh}/${SOUL.cost[l]} · ${SOUL.gold[l].toLocaleString()} 골드 · 성공 ${Math.round(soulP(l, s.f[k]) * 100)}%${P.lv < SOUL.lv ? ` · Lv ${SOUL.lv}부터` : ''}</small></p>`}
-      <span>${max ? '' : `<button data-a="soulg" data-v="${k}" ${need ? 'disabled' : 'class="hl"'}>${l ? '키우기' : '빚기'}</button>`}<button data-a="souls" data-v="${k}" ${l ? '' : 'disabled'}>${on ? '거두기' : '깃들이기'}</button></span></div></div>`; }).join('')}</div>
-    <p class="st"><small>조각 얻는 곳: 지하던전 열쇠지기·층 보스·숨은 상자, 유물 바꾸기, 지역 보스(보스마다 하루 한 번)</small></p>`;
+      return `<div class="soul${on ? ' on' : ''}${l ? '' : ' raw'}" style="--sc:${K.css}"><i style="background-image:url(${iconUrl(`soul${k}${soulStage(l)}`)})"></i><div><b>${K.n}</b> <small>${l ? `${l}단계` : K.what}${on ? ' · 깃듦' : ''}</small><u>${Array.from({ length: SOUL.max }, (_, i) => `<s class="${i < l ? 'on' : ''}"></s>`).join('')}</u>
+      <p>${l ? soulText(k, l) : ''}${max ? '' : `${l ? '<br>' : ''}<small>→ ${soulText(k, l + 1)}</small>`}</p>${max ? '<p><small>최고 단계</small></p>' : `<p>${rc('sshard', `${sh}/${SOUL.cost[l]}`)}${rc('gold', SOUL.gold[l])}<small>성공 ${Math.round(soulP(l, s.f[k]) * 100)}%${P.lv < SOUL.lv ? ` · Lv ${SOUL.lv}부터` : ''}</small></p>`}
+      <span>${max ? '' : `<button data-a="soulg" data-v="${k}" ${need ? 'disabled' : 'class="hl"'}>${l ? '키우기' : '빚기'}</button>`}<button data-a="souls" data-v="${k}" ${l ? '' : 'disabled'}>${on ? '거두기' : '깃들이기'}</button></span></div></div>`; }).join('')}</div>`;
 }
 function setLine() {
   const n = S.setCount(), fx = (b: { atk?: number; def?: number; hp?: number }) => [b.atk && `공격 +${b.atk}`, b.def && `방어 +${b.def}`, b.hp && `체력 +${b.hp}`].filter(Boolean).join(' ');
-  const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개: ${fx(s.b2)} · 4개: ${fx(s.b4)}`}</span>`; });
-  return `<p class="setl">${rows.join('') || '<span>같은 단계 장비를 2개 · 4개 맞추면 세트 효과 (기사단 · 은빛 맹세 · 잿불)</span>'}</p>`;
+  const rows = SETS.filter(s => n[s.id] > 0).map(s => { const c = n[s.id], on = c >= 4 ? s.b4 : c >= 2 ? s.b2 : null; return `<span class="${on ? 'on' : ''}"><b>${s.n} ${c}/4</b> ${on ? fx(on) : `2개면 ${fx(s.b2)}`}</span>`; });
+  return `<p class="setl">${rows.join('') || '<span>세트 없음</span>'}${qm('set')}</p>${tip('set')}`;
 }
 /** 87 안내 창 탭: 기본 · 콘텐츠(어디서·몇 레벨부터) · 지역(장별 레벨·보스, 지금 위치 표시) */
 const helpTabs = () => `<div class="tabs">${[['', '기본'], ['cont', '콘텐츠'], ['zone', '지역']].map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-const HELP_CONT: [number, string, string][] = [
-  [5, '동료', '스킬 창 → 동료. 골드로 강화, Lv 100부터 2단계 성장'],
-  [40, '용 레이드', '미션 창 → 용병단 탭. 지하 왕릉 7층의 증표로 「잠든 산 바르고스」에 도전(주 1번)'],
-  [40, '용병단', '미션 창 → 용병단 탭. 단원 셋을 데리고 깃발 임무에 나섬'],
-  [20, '영혼석', '가방 창 → 영혼석 탭. 지하던전과 보스의 조각으로 키워 무기에 깃들임'],
-  [15, '변신', '상점의 변신 주문서 → 스킬 창에서 모습 고르기(30분)'],
-  [15, '잿불 첨탑 · 잿불 균열', '미션 메뉴 → 도전 탭'],
-  [20, '마법인형', '스킬 창 → 동료 아래. 하나만 데리고 다님'],
-  [20, '토벌 의뢰', '미션 메뉴. 하루 3개, 지역 몬스터·보스 사냥'],
-  [27, '하드 모드 보스', '미션 메뉴 → 도전 탭. 잡아 본 보스를 강하게'],
-  [30, '주간 레이드 · 레이드 상점', '도전 탭. 보스를 골라 도전, 보상은 주 1번, 증표로 상점 구입'],
-  [40, '봉화 보스', '12·20·22시에 봉화가 오르면 60분 동안 도전 탭에서'],
-  [40, '황혼 사냥터', '도전 탭. 하루 30분, 경험치·골드 2배'],
-  [1, '몬스터 도감 · 업적 · 컬렉션', '메뉴에서 단계마다 보상과 영구 능력치'],
-  [1, '일일 미션 · 출석', '미션 메뉴. 매일 자정 초기화'],
-];
-const helpCont = () => `<ul class="help">${HELP_CONT.map(([lv, n, d]) => `<li${P.lv < lv ? ' style="opacity:.55"' : ''}><b>${n}</b> ${lv > 1 ? `Lv ${lv}부터 · ` : ''}${d}</li>`).join('')}</ul>`;
+/** 202 이름만 늘어놓고, 누른 것만 바로 아래에 펼침 */
+const helpList = (ks: string[]) => `<div class="hlp">${ks.map(k => { const t = TIPS[k]; return `<button class="${tipK === k ? 'on' : ''}${P.lv < (t.lv || 0) ? ' low' : ''}" data-a="tip" data-v="${k}">${t.n}${t.lv ? `<small>Lv ${t.lv}</small>` : ''}</button>${tipK === k ? `<p class="tip">${t.at ? `<b>${t.at}</b><br>` : ''}${tipText(k)}</p>` : ''}`; }).join('')}</div>`;
 const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) => {
   const zs = [...new Set(keys.map(k => MD[k].z!))], here = zs.includes(P.zone), lo = Math.min(...keys.map(k => MD[k].lv));
   return `<li${here ? ' style="color:var(--gold)"' : ''}><b>${zs.map(z => ZN[z]).join(' · ')}</b> Lv ${lo}~${MD[b].lv} · 보스 ${MD[b].n}${here ? ' · 지금 여기' : ''}</li>`; }).join('')}</ul>`;
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
   const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '잿불 늑대' : '잿불 새끼늑대', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
-  if (lv < 1) return `<h3>동료</h3><ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}에 합류합니다. 따라다니며 같은 적을 물고 주변 전리품을 대신 줍습니다.`, '')}</ul>`;
-  return `<h3>동료</h3><ul>${row('#ffb070', `<b>${nm}</b> ${lv}단계`, `주인 공격력의 ${Math.round(petMul(lv) * 100)}% 피해 · 줍기 반경 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ` · 다음 단계 ${Math.round(petMul(lv + 1) * 100)}%`}`,
+  if (lv < 1) return `${hd('pet', '동료')}<ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}부터`, '')}</ul>`;
+  return `${hd('pet', '동료')}<ul>${row('#ffb070', `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
 }
 /** 72 마법인형 칸(스킬 창, 동료 아래) */
 function dollCard() {
-  const pc = (v: number) => `${+(v * 100).toFixed(1)}%`, eff = (d: typeof DOLLS[number], l: number) => [d.atk && `공격 +${pc(d.atk * l)}`, d.def && `방어 +${pc(d.def * l)}`, d.hp && `체력 +${pc(d.hp * l)}`].filter(Boolean).join(' · ');
-  return `<h3>마법인형</h3><ul>${DOLLS.map((d, i) => { const l = P.doll.lv[d.id] || 0, top = l >= DOLL.max, c = dollCost(i, l), lock = P.lv < d.lv, cur = P.doll.cur === d.id;
-    return row(d.col, `<b>${d.n}</b> ${l ? `${l}단계${cur ? ' · 함께' : ''}` : ''}`, lock ? `Lv ${d.lv}부터` : `${l ? eff(d, l) : eff(d, 1)}${top ? ' · 최고 단계' : ` · 다음 ${eff(d, l + 1)}`}`,
+  const pc = (v: number) => `${+(v * 100).toFixed(1)}%`, eff = (d: typeof DOLLS[number], l: number, up: boolean) => [['공격', d.atk], ['방어', d.def], ['체력', d.hp]].filter(([, v]) => v).map(([n, v]) => `${n} +${pc(+v! * l)}${up ? ` → ${pc(+v! * (l + 1))}` : ''}`).join(' · ');
+  return `${hd('doll', '마법인형')}<ul>${DOLLS.map((d, i) => { const l = P.doll.lv[d.id] || 0, top = l >= DOLL.max, c = dollCost(i, l), lock = P.lv < d.lv, cur = P.doll.cur === d.id;
+    return row(d.col, `<b>${d.n}</b> ${l ? `${l}단계${cur ? ' · 함께' : ''}` : ''}`, lock ? `Lv ${d.lv}부터` : l ? `${eff(d, l, !top)}${top ? ' · 최고 단계' : ''}` : eff(d, 1, false),
       lock ? '' : `${top ? '' : `<button data-a="dollUp" data-v="${d.id}" ${P.gold < c ? 'disabled' : ''}>${l ? '강화' : '얻기'} ${c.toLocaleString()}G</button>`}${l ? `<button data-a="dollSet" data-v="${d.id}">${cur ? '넣어 두기' : '데리고 다니기'}</button>` : ''}`); }).join('')}</ul>`;
 }
 /** 73 변신 칸(스킬 창, 마법인형 아래) */
 function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
   const eff = (f: typeof FORMS[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `${n} ${pc(v as number)}`).join(' · ');
-  return `<h3>변신 · 변신 주문서 ${P.inv.poly || 0}장${on ? ` · 남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}</h3><ul>${FORMS.map(f => { const lock = P.lv < f.lv, cur = on && P.form === f.id;
+  return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${FORMS.map(f => { const lock = P.lv < f.lv, cur = on && P.form === f.id;
     return row('#e0a0ff', `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
@@ -311,23 +323,11 @@ function renderPanel() {
       <p><small>3부 2막: 아샤라 공터 동쪽 포털 "불씨의 정원으로"(Lv 120)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
-  if (pmode === 'help' && tab) h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}${tab === 'cont' ? helpCont() : helpZones()}`;   // 87 안내 창: 콘텐츠·지역 탭
-  else if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}<ul class="help">
-    <li><b>이동</b> 왼쪽 조이스틱 · 땅 터치 · PC는 WASD/방향키 또는 클릭</li>
-    <li><b>공격</b> 오른쪽 아래 큰 칼 버튼(가장 가까운 적) · 몬스터를 직접 터치</li>
-    <li><b>스킬</b> 공격 버튼 주위 6개. 레벨이 오르면 하나씩 열림. <b>AUTO</b> 중에는 알아서 사용</li>
-    <li><b>퀘스트</b> 왼쪽 퀘스트 카드를 누르면 목표까지 자동으로 이동·사냥·완료</li>
-    <li><b>장비 등급</b> 일반 → 고급 → 희귀 → 영웅 → 전설. 등급이 높을수록 능력치 배율이 큼</li>
-    <li><b>컬렉션</b> 조건에 맞는 장비를 등록하면 영구 능력치. 등록한 장비는 사라짐</li>
-    <li><b>동료</b> Lv 5에 잿불 새끼늑대가 합류. 같은 적을 공격하고 전리품을 대신 줍는다. 스킬 창에서 골드로 강화(10단계), Lv 100부터 잿불 늑대로 성장(20단계)</li>
-    <li><b>변신</b> Lv 15부터 변신 주문서(상점)로 30분 동안 몬스터 모습이 된다. 레벨이 높은 모습일수록 더 빠르고 강하다. 스킬 창에서 고르기·풀기</li>
-    <li><b>마법인형</b> Lv 20부터 스킬 창(동료 아래)에서 골드로 얻는다. 싸우지 않고 데리고 다니면 공격·방어·체력이 % 로 오른다. 하나만 데리고 다닌다</li>
-    <li><b>도전</b> 미션 메뉴의 도전 탭: 잿불 첨탑(${TOWER.floors}층, 층마다 ${TOWER.time}초)과 잿불 균열(하루 2회, 120초), 황혼 사냥터(하루 30분, 경험치·골드 2배), 봉화 보스(12·20·22시)</li>
-    <li><b>미션·출석</b> 매일 자정에 초기화. 접속하지 않은 시간에도 최대 8시간 보상이 쌓임</li>
-    <li><b>지하 성채</b> 무너진 성채 북쪽의 보랏빛 포털(Lv 18 이상). 구울·타락한 근위병, 가장 깊은 곳에 잿빛 왕 모르반. 장비 등급이 한 단계 높게 나옴</li>
-    <li><b>강화</b> 무기 +6, 갑옷 +4까지 안전. 이후 성공률 34%, 실패하면 증발</li>
-    <li><b>설정</b> 오른쪽 위 톱니 메뉴: 음량 · 자동 물약 기준 · 물약 소진 시 귀환 · 캐릭터 선택(슬롯 3개)</li>
-    <li><b>PC 단축키</b> 1·2 물약 · 3~6 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션</li></ul>
+  if (pmode === 'help' && tab) h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}${tab === 'cont' ? helpList(HELP_CONT) : helpZones()}`;   // 87 안내 창: 콘텐츠·지역 탭
+  else if (pmode === 'help') h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}<ul class="help h4k">
+    <li><b>이동</b> 왼쪽 조이스틱</li><li><b>공격</b> 오른쪽 큰 칼</li><li><b>퀘스트</b> 왼쪽 카드를 누르면 자동 진행</li><li><b>AUTO</b> 자동 사냥</li></ul>
+    ${helpList(HELP_BASIC)}
+    <div class="lgd">${['bsw', 'bsa', 'sw', 'sa', 'sshard', 'poly', 'tpt', 'ret'].map(k => `<span>${rc(k, '')}${IT[k].n}</span>`).join('')}<span>${sealc('')}깃발 인장</span></div>
     <button class="go" data-a="close">모험 시작</button>`;
   if (pmode === 'inv' && tab === 'soul') h = soulPanel();
   else if (pmode === 'inv') {
@@ -335,23 +335,23 @@ function renderPanel() {
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}
       <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button></div>
-      ${setLine()}<h3>보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length} — 칸을 누르면 설명과 단추가 나옵니다</small></h3>
+      ${setLine()}${hd('bag', `보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length}</small>`)}
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
       ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
       <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
-      <h3>강화 · 각인 · 제작</h3><div class="craft">${engLine()}${encLog()}${craftLine()}${accLine()}</div>`;
+      <div class="craft">${encLog()}${engLine()}${craftLine()}${accLine()}</div>`;
   }
-  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 선택 — 바꿀 칸이나 아래 스킬의 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> — 넣을 칸을 누르세요`) : '칸을 누르고 다른 칸이나 스킬을 누르면 바뀝니다'}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p><div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
-    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${s.desc} · 마나 ${s.mp} · 재사용 ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`); }).join('')}</ul><p class="st">자동 사냥 중에는 체력이 절반 아래면 회복, 적이 2마리 이상이면 범위 기술, 그 밖에는 공격 기술을 알아서 사용합니다. 쓰지 않을 스킬은 「자동 끔」으로 바꾸세요.</p><p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>(Lv ${PASSIVE.lv}에 열림)</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
+  if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
+    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat)!, inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
-    <p class="st">종마다 처치 수 단계(일반 50·300·1500, 보스 1·5·20)를 채우면 보상. 소환수·도전 전장은 세지 않음 · 발견 ${all.filter(k => P.dex[k]).length}/${all.length}</p>
+    <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
     <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
-    <h3>구간 완성 (보스까지 모든 종 ★1 → ★3)</h3><ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
-      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small>${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `${g ? '2단계(전부 ★3)' : '1단계(전부 ★1)'}: ${G.rewardText(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
+    ${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
+      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small>${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
@@ -361,7 +361,7 @@ function renderPanel() {
   else if (pmode === 'col') {
     const b = S.colBonus(), dr = G.dexReady() + G.dexChReady();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
-    <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">완성 효과 합계: 공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} — 강화하지 않은 보관 장비만 등록할 수 있습니다</p>
+    <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} · <span class="wr">등록한 장비는 사라짐</span> ${qm('col')}</p>${tip('col')}
     <div class="tabs sub">${COL_TABS.map(([v, n, lo, hi]) => { const r = COLS.filter((c, ci) => colCh(ci) >= lo && colCh(ci) <= hi && c.req.some(([id, g], j) => !P.col.includes(`${ci}:${j}`) && G.findFor(id, g) >= 0)).length; return `<button data-a="ccat" data-v="${v}" class="${ccat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
     ${COLS.map((c, ci) => {
       const ct = COL_TABS.find(x => x[0] === ccat)!; if (colCh(ci) < ct[2] || colCh(ci) > ct[3]) return '';
@@ -377,93 +377,85 @@ function renderPanel() {
   if (pmode === 'mission') {
     const ar = G.attendReady(), day = P.att.day % 7, t = tab || 'mis', an = G.achReady();
     h = `<div class="ph"><h2>${t === 'ach' ? '업적' : t === 'chal' ? '도전' : t === 'band' ? '용병단 「잿불 깃발」' : t === 'hunt' ? '사냥터 안내' : '일일 미션 · 출석'}</h2>${X}</div>
-    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션 · 출석</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady()}</em>` : ''}</button><button data-a="tab" data-v="band" class="${t === 'band' ? 'on' : ''}">용병단 ${AR.bandReady() || AR.vargosReady() || MERCS.some(m => BD.canUp(m.id)) ? '<em>!</em>' : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''} <small>${P.ach.length}/${ACH.length}</small></button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
+    <div class="tabs"><button data-a="tab" data-v="mis" class="${t === 'mis' ? 'on' : ''}">미션</button><button data-a="tab" data-v="chal" class="${t === 'chal' ? 'on' : ''}">도전 ${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady() ? `<em>${AR.riftLeft() + G.bountyReady() + AR.hardReady() + AR.raidReady() + AR.beaconReady() + AR.duskReady()}</em>` : ''}</button><button data-a="tab" data-v="band" class="${t === 'band' ? 'on' : ''}">용병단 ${AR.bandReady() || AR.vargosReady() || MERCS.some(m => BD.canUp(m.id)) ? '<em>!</em>' : ''}</button><button data-a="tab" data-v="ach" class="${t === 'ach' ? 'on' : ''}">업적 ${an ? `<em>${an}</em>` : ''}</button><button data-a="tab" data-v="hunt" class="${t === 'hunt' ? 'on' : ''}">사냥터</button></div>`;
     if (t === 'band') h += bandTab();
     if (t === 'hunt') {   // 26 사냥터 안내
       const hs = S.huntZones().sort((a, b) => +S.hzFit(b) - +S.hzFit(a)), hl = S.HL, hr = Math.max(hl.t, 60) / 3600, ph = (v: number) => Math.round(v / hr).toLocaleString();
-      h += `<h3>사냥 기록 · ${Math.floor(hl.t / 60)}분 <button data-a="hlr">초기화</button></h3><p class="st">처치 ${hl.kills.toLocaleString()} · 경험치 ${hl.xp.toLocaleString()} (시간당 ${ph(hl.xp)}) · 골드 ${hl.gold.toLocaleString()} (시간당 ${ph(hl.gold)}) · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
-      <p class="st">추천: 몬스터 레벨 −2 ~ +4. <b>바로 이동</b>은 가 본 곳만 골드를 내고 즉시, <b>걸어가기</b>는 무료지만 먼 곳은 몇 분 걸린다. 도착하면 자동 사냥</p><ul>${hs.map(x => {
+      h += `<h3 class="hq"><span>사냥 기록 · ${Math.floor(hl.t / 60)}분</span>${qm('hlog')}<button data-a="hlr">초기화</button></h3>${tip('hlog')}<p class="st">시간당 ${xpc(+ph(hl.xp).replace(/,/g, ''))}${rc('gold', ph(hl.gold))}· 처치 ${hl.kills.toLocaleString()} · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
+      ${hd('hunt', '사냥터')}${(() => { const li = (x: typeof hs[number]) => {
         const fit = S.hzFit(x), on = P.hz === x.z;
-        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small>Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}`, x.keys.map(k => MD[k].n).join(' · '), `<span class="hzb">${S.hzKnown(x.z) ? `<button data-a="hzgo" data-v="${x.z}" class="${fit && !on && P.gold >= S.hzCost(x.z) ? 'hl' : ''}" ${P.lv < x.lo - 6 || P.gold < S.hzCost(x.z) || AR.AR.mode ? 'disabled' : ''}>바로 이동<small>${S.hzCost(x.z).toLocaleString()} G</small></button>` : '<small>처음 한 번은 걸어서</small>'}${on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 || AR.AR.mode ? 'disabled' : ''}>걸어가기</button>`}</span>`);
-      }).join('')}</ul>`;
+        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small style="display:inline">Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}${qm('hz:' + x.z)}`, '', `<span class="hzb">${S.hzKnown(x.z) ? `<button data-a="hzgo" data-v="${x.z}" class="${fit && !on && P.gold >= S.hzCost(x.z) ? 'hl' : ''}" ${P.lv < x.lo - 6 || P.gold < S.hzCost(x.z) || AR.AR.mode ? 'disabled' : ''}>바로 이동<small>${S.hzCost(x.z).toLocaleString()} G</small></button>` : '<small>가 본 곳만 이동</small>'}${on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 || AR.AR.mode ? 'disabled' : ''}>걸어가기</button>`}</span>`) + tl('hz:' + x.z);
+      }, near = hs.filter(x => S.hzFit(x) || P.hz === x.z), far = hs.filter(x => !near.includes(x)).reverse(), all = tipK === 'zones' || far.some(x => tipK === 'hz:' + x.z);
+        return `<ul>${near.map(li).join('')}</ul><p>${fold('zones', `다른 사냥터 ${far.length}`)}</p>${all ? `<ul>${far.map(li).join('')}</ul>` : ''}`; })()}`;
     }
     if (t === 'chal') {
       const f = AR.towerNext(), top = P.tower.best >= TOWER.floors, sc = towerScroll(f), rl = AR.riftLeft(), rr = riftReward(P.lv, riftPar(P.lv)), busy = AR.AR.mode !== '';
       { const D = P.depth, sh = P.inv.sshard || 0, dn = DP.DP.f; h += `<div class="mcol"><div>
-      <h3>지하던전 「가라앉은 왕들의 길」 · 최고 지하 ${D.best}층</h3>
-      <p>시간 제한 없이 걸어 내려가는 무덤. 층마다 <b>열쇠지기</b>를 쓰러뜨려 문을 열고, 횃대에 불을 붙이면 쓰러져도 거기서 일어난다. 가시·독 안개·금 간 바닥과 숨은 방을 조심히 살필 것.</p>
-      <ul>${DP.DEPTHS.map((f, i) => `<li><div><b>지하 ${f.n}층 ${f.name} · 적 Lv ${DP.depthLv(i)}</b><small>${D.best < f.n ? '아직 내려가지 못했다' : `문 ${D.open >> i & 1 ? '열림' : '잠김'} · 횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length} · 숨은 상자 ${D.box >> i & 1 ? '찾음' : '?'}`}</small></div></li>`).join('')}
-      <li><div><b>${P.lv < DEPTH.lv ? `Lv ${DEPTH.lv}부터` : D.at >= 0 ? `지하 ${Math.floor(D.at / 10) + 1}층 횃대에서 이어 가기` : '1층 입구부터'}</b><small>강 남쪽 돌바닥의 지하 계단으로 걸어 들어갈 수도 있다</small></div>
+      ${hd('depth', `지하던전 · 최고 지하 ${D.best}층`)}
+      <div class="flr">${DP.DEPTHS.map((f, i) => { const seen = D.best >= f.n, op = D.open >> i & 1; return `<div class="${seen ? '' : 'no'}${op ? ' op' : ''}"><b>${f.n}층</b><small>Lv ${DP.depthLv(i)}</small>${seen ? `<small>${op ? '문 열림' : '문 잠김'}</small><small>횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length}</small><small>상자 ${D.box >> i & 1 ? '✓' : '?'}</small>` : ''}</div>`; }).join('')}</div>
+      <ul><li><div><b>${P.lv < DEPTH.lv ? `Lv ${DEPTH.lv}부터` : D.at >= 0 ? `지하 ${Math.floor(D.at / 10) + 1}층 횃대부터` : '지하 1층부터'}</b></div>
       <button data-a="depth" class="${P.lv >= DEPTH.lv && !busy && dn < 0 ? 'hl' : ''}" ${P.lv < DEPTH.lv || busy || dn >= 0 ? 'disabled' : ''}>${dn >= 0 ? '탐험 중' : '입장'}</button></li></ul></div><div>
-      <h3>유물 바꾸기 · 영혼석 조각 ${sh}개</h3>
-      <p>층마다 몬스터가 흘리는 유물을 모아 바꾼다. 영혼석 조각은 가방 창의 영혼석 탭에서 쓴다.</p>
-      <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ${s.n}개</b><small>${s.c.map(([id, n]) => `${IT[id].n} ${P.inv[id] || 0}/${n}`).join(' · ')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
+      ${hd('relic', `유물 바꾸기 ${rc('sshard', sh)}`)}
+      <ul>${DEPTH.swap.map((s, i) => `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ×${s.n}</b><small>${s.c.map(([id, n]) => rc(id, `${P.inv[id] || 0}/${n}`)).join('')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`).join('')}</ul></div></div>`; }
       h += tombCard(busy);
       h += `<div class="mcol"><div>
-      <h3>잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층</h3>
-      <p>층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층으로. 5층마다 정예, ${TOWER.bossEvery}층마다 수호자(${TOWER.bossTime}초). 수호자 첫 돌파 때 이동 부적 ${TOWER.tpt}장.</p>
-      <ul><li><div><b>${top ? `정상 도달${P.tower.top2 ? ` · ${P.tower.top2}` : ''}` : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? `모든 층을 돌파했다${P.tower.rec2 ? ` · ${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : ''} · 이동 부적으로 정상에 다시 올라 기록을 줄일 수 있다` : `첫 돌파 ${towerGold(f).toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장` : ''}`}</small></div>
+      ${hd('tower', `잿불 첨탑 · 최고 ${P.tower.best} / ${TOWER.floors}층`)}
+      <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? (P.tower.rec2 ? `${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : '') : `첫 돌파 ${rc('gold', towerGold(f))}${sc ? rc(sc, 1) : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
-      <li class="twr"><div><b>다시 오르기 · 이동 부적 ${P.inv.tpt || 0}장</b><small>오른 수호자 층부터 다시. 이미 받은 층은 골드 ${Math.round(TOWER.recl * 100)}%${P.tower.best > TOWER.hi ? `, ${TOWER.hi}층 위 수호자는 경험치·골드 ${Math.round(TOWER.again * 100)}%` : ''}</small></div>
-      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>` : ''}</ul>${P.tower.top ? `<p><small>${TOWER.hi}층 도달 · ${P.tower.top}${P.tower.rec ? ` · 최고 기록 ${P.tower.rec}초` : ''}</small></p>` : ''}${!top ? `<p><small>${[[TOWER.hi, P.tower.top, TOWER_TOP], [TOWER.floors, P.tower.top2, TOWER_TOP2]].filter(x => !x[1]).map(x => { const R = x[2] as typeof TOWER_TOP; return `${x[0] === TOWER.floors ? `정상(${x[0]}층)` : `${x[0]}층`} 첫 돌파 ${R.gold.toLocaleString()} 골드 · 축복 주문서 무기·갑옷 ${R.bsw}장씩`; }).join('<br>')}</small></p>` : ''}</div><div>
-      <h3>잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회</h3>
-      <p>${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. ${riftPar(P.lv)}마리 이상 쓰러뜨리면 최대 보상.</p>
-      <ul><li><div><b>최대 보상</b><small>경험치 ${rr.xp.toLocaleString()} · ${rr.gold.toLocaleString()} 골드 (+ 처치 경험치)</small></div>
+      <li class="twr"><div><b>다시 오르기 ${rc('tpt', P.inv.tpt || 0)}</b>${qm('again')}</div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>${tl('again')}` : ''}</ul>${!top ? `<p><small>${[[TOWER.hi, P.tower.top, TOWER_TOP], [TOWER.floors, P.tower.top2, TOWER_TOP2]].filter(x => !x[1]).map(x => { const R = x[2] as typeof TOWER_TOP; return `${x[0]}층 첫 돌파 ${rc('gold', R.gold)}${both(R.bsw)}`; }).join('<br>')}</small></p>` : ''}</div><div>
+      ${hd('rift', `잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회`)}
+      <ul><li><div><b>${riftPar(P.lv)}마리면 최대 보상</b><small>${xg(rr)}</small></div>
       <button data-a="rift" class="${rl && !busy ? 'hl' : ''}" ${!rl || busy ? 'disabled' : ''}>입장</button></li></ul>
-      <h3>황혼 사냥터 · 오늘 ${Math.floor(AR.duskLeft() / 60)} / ${DUSK.min}분</h3>
-      <p>하루 ${DUSK.min}분(나눠 써도 됨) 동안 내 레벨의 적이 ${DUSK.alive}마리씩 계속 채워진다. 처치 경험치·골드 ×${DUSK.xp}, 아이템은 떨어지지 않는다.</p>
-      <ul><li><div><b>${AR.duskLeft() >= 60 ? `남은 ${Math.floor(AR.duskLeft() / 60)}분` : '오늘 시간 다 씀'}</b><small>나가기를 누르면 남은 시간은 그대로 남는다</small></div>
+      ${hd('dusk', `황혼 사냥터 · 경험치·골드 ×${DUSK.xp}`)}
+      <ul><li><div><b>${AR.duskLeft() >= 60 ? `오늘 ${Math.floor(AR.duskLeft() / 60)} / ${DUSK.min}분` : '오늘 시간 다 씀'}</b></div>
       <button data-a="dusk" class="${AR.duskReady() && !busy ? 'hl' : ''}" ${!AR.duskReady() || busy ? 'disabled' : ''}>입장</button></li></ul></div></div>`;
       G.bountyReset(); const bosses = Object.keys(MD).filter(k => MD[k].boss && MD[k].lv <= P.lv + 5).sort((a, b) => MD[a].lv - MD[b].lv);
       h += `<div class="mcol"><div>
-      <h3>토벌 의뢰 · 오늘 ${P.bounty.list.filter(b => b.got).length} / ${P.bounty.list.length}</h3>
-      <p>매일 내 레벨 근처 몬스터 ${BOUNTY.c}마리 의뢰 ${BOUNTY.n}개. 보상은 사냥 ${BOUNTY.min}분어치.</p>
+      ${hd('bounty', `토벌 의뢰 · 오늘 ${P.bounty.list.filter(b => b.got).length} / ${P.bounty.list.length}`)}
       <ul>${P.bounty.list.map((b, i) => { const v = Math.min(b.c, b.p), r = G.bountyRewardOf(i), ok = v >= b.c && !b.got;
-        return `<li><div><b>${MD[b.k].n} 토벌</b> <small style="display:inline">${v}/${b.c}</small><div class="pbar"><i style="width:${v / b.c * 100}%"></i></div><small>경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · ${IT[r.item].n}</small></div><button data-a="bty" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${b.got ? '완료' : '받기'}</button></li>`; }).join('')}</ul></div><div>
-      <h3>보스 현상금 (보스마다 하루 1번)</h3>
-      <p>오늘 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치 + 강화 주문서 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없음.</p>
-      <ul>${bosses.map(k => { const got = P.bounty.boss[k], ok = G.bossBountyOk(k), r = bountyReward(MD[k].lv, BOUNTY.boss);
-        return `<li class="${got ? 'got' : ''}"><div><b>${MD[k].n}</b> <small style="display:inline">Lv ${MD[k].lv}</small><small>${got ? '오늘 받음' : ok ? `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드` : '레벨 차이로 현상금 없음'}</small></div></li>`; }).join('')}</ul></div></div>`;
+        return `<li><div><b>${MD[b.k].n} 토벌</b> <small style="display:inline">${v}/${b.c}</small><div class="pbar"><i style="width:${v / b.c * 100}%"></i></div><small>${xg(r)}${rc(r.item, 1)}</small></div><button data-a="bty" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${b.got ? '완료' : '받기'}</button></li>`; }).join('')}</ul></div><div>
+      ${(() => { const live = bosses.filter(k => P.bounty.boss[k] || G.bossBountyOk(k)), old = bosses.length - live.length;
+        const li = (k: string) => { const got = P.bounty.boss[k], ok = G.bossBountyOk(k); return `<li class="${got ? 'got' : ''}"><div><b>${MD[k].n}</b> <small style="display:inline">Lv ${MD[k].lv}</small><small>${got ? '오늘 받음' : ok ? xg(bountyReward(MD[k].lv, BOUNTY.boss)) : '현상금 없음'}</small></div></li>`; };
+        return `${hd('bossb', '보스 현상금 · 하루 1번')}<ul>${live.map(li).join('') || '<li><div><small>지금 레벨에 맞는 보스 없음</small></div></li>'}</ul>${old ? `<p>${fold('oldb', `레벨이 낮은 보스 ${old}`)}</p>${tipK === 'oldb' ? `<ul>${bosses.filter(k => !live.includes(k)).map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
       const hl = AR.hardList();
       h += `<div class="mcol"><div style="flex:1">
-      <h3>보스 하드 모드 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}</h3>
-      <p>한 번 잡은 보스의 강화판(레벨 +${HARD.lv}, 체력 ×${HARD.hp}, 공격 ×${HARD.atk})과 ${HARD.time}초 안에 싸운다. 보스마다 하루 1번 사냥 ${HARD.rewMin}분어치 + 축복받은 주문서(실패해도 증발 안 함), 첫 돌파는 1장 더.</p>
-      <ul>${hl.length ? hl.map(k => { const d = AR.hardDef(k), r = AR.hardReward(k), dn = AR.hardDone(k);
-        return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파함' : ''}</small><small>${dn ? '오늘 받음 (보상 없이 연습 가능)' : `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>`; }).join('') : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
+      ${hd('hard', `보스 하드 모드 · 오늘 ${hl.filter(k => AR.hardDone(k)).length} / ${hl.length}`)}
+      ${(() => { const li = (k: string) => { const d = AR.hardDef(k), dn = AR.hardDone(k);
+        return `<li class="${dn ? 'got' : ''}"><div><b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${P.hard.clr[k] ? ' · 돌파' : ''}</small><small>${dn ? '오늘 받음' : `${xg(AR.hardReward(k))}축복 주문서`}</small></div><button data-a="hard" data-v="${k}" class="${!dn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${dn ? '연습' : '도전'}</button></li>`; }, hi = hl.slice(-4).reverse(), lo = hl.slice(0, -4).reverse();
+        return `<ul class="two">${hi.map(li).join('') || '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>${lo.length ? `<p>${fold('hards', `다른 보스 ${lo.length}`)}</p>${tipK === 'hards' ? `<ul class="two">${lo.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`;
       const bk = AR.beaconBoss(), bd = bk ? AR.beaconDef(bk) : null, br = bk ? AR.beaconReward(bk) : null, bt = beaconAt(), bdn = AR.beaconDone();
       h += `<div class="mcol"><div style="flex:1">
-      <h3>봉화 보스 · ${bt.open ? `봉화 오름 (${bt.left}분 남음)` : `다음 봉화 ${bt.next}:00`}</h3>
-      <p>누적 ${P.beacon.n || 0}회. 매일 ${BEACON.hours.map(x => x + ':00').join(' · ')}에 봉화가 오르면 ${BEACON.open}분 동안, 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판(레벨 +${BEACON.lv}, 체력 ×${BEACON.hp}, 공격 ×${BEACON.atk})이 나온다. ${BEACON.time / 60}분 안에 잡으면 봉화마다 1번 사냥 ${BEACON.rewMin}분어치 + 축복 주문서 무기·갑옷 ${BEACON.bs}장씩. 봉화가 꺼져 있을 때는 보상 없이 연습.</p>
-      <ul>${bd && br ? `<li class="${bdn ? 'got' : ''}"><div><b>${bd.n}</b> <small style="display:inline">Lv ${bd.lv}</small><small>${bdn ? '이번 봉화 받음 (보상 없이 연습 가능)' : bt.open ? `경험치 ${br.xp.toLocaleString()} · ${br.gold.toLocaleString()} 골드 · 축복 주문서 ${BEACON.bs * 2}장` : '봉화가 꺼져 있음 (연습만)'}</small></div><button data-a="beacon" class="${bt.open && !bdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul></div></div>`;
+      ${hd('beacon', `봉화 보스 · ${bt.open ? `${bt.left}분 남음` : `다음 ${bt.next}:00`}`)}
+      <ul>${bd && br ? `<li class="${bdn ? 'got' : ''}"><div><b>${bd.n}</b> <small style="display:inline">Lv ${bd.lv}</small><small>${bdn ? '이번 봉화 받음' : bt.open ? xg(br) + both(BEACON.bs) : '지금은 보상 없음'}</small></div><button data-a="beacon" class="${bt.open && !bdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${bt.open && !bdn ? '도전' : '연습'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul></div></div>`;
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
       h += `<div class="mcol"><div style="flex:1">
-      <h3>주간 보스 레이드 · 누적 ${P.raid.n || 0}회</h3>
-      <p>잡아 본 보스 중 고른 보스(처음엔 가장 높은 보스)의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치 + 축복 주문서 무기·갑옷 ${RAID.bs}장씩 + 레이드 증표 ${RAID.tok}개(${RAID.time * (1 - RAID.fast) / 60}분 안에 잡으면 +${RAID.tokFast}).</p>
-      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음 (보상 없이 연습 가능)' : `경험치 ${wr.xp.toLocaleString()} · ${wr.gold.toLocaleString()} 골드 · 축복 주문서 ${RAID.bs * 2}장`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>도전</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열린다</small></div></li>'}</ul>
-      ${AR.hardList().length > 1 ? `<p class="rpick">보스 고르기: ${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}
-      <h3>레이드 상점 · 증표 ${P.raid.tok || 0}개</h3>
-      <ul>${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
-        return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}개${it ? '' : ' · 이 장비를 떨구는 보스부터'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
+      ${hd('raid', `주간 레이드 · 누적 ${P.raid.n || 0}회`)}
+      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음' : `주 1번 ${xg(wr)}${both(RAID.bs)}증표 ${RAID.tok}`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${rdn ? '연습' : '도전'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>
+      ${AR.hardList().length > 1 ? `<p>${fold('rpick', '보스 바꾸기')}</p>${tipK === 'rpick' ? `<p class="rpick">${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}` : ''}
+      ${hd('rshop', `레이드 상점 · 증표 ${P.raid.tok || 0}`)}
+      <ul class="two">${RSHOP.map((r, i) => { const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
+        return `<li><div><b>${it ? it.n : ({ ring: '레이드 보스 반지', neck: '레이드 보스 목걸이', wep: '레이드 보스 무기', arm: '레이드 보스 갑옷' } as Record<string, string>)[r.id] || r.id}</b>${r.g ? ` <small style="display:inline;color:${GRADE[r.g].c}">${GRADE[r.g].n}</small>` : ''}<small>증표 ${r.c}${it ? '' : ' · 다른 보스에서'}</small></div><button data-a="rbuy" data-v="${i}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>구입</button></li>`; }).join('')}</ul></div></div>`;
     }
-    else if (t === 'ach') h += `${achLine()}<div class="tabs sub">${ACH_CATS.map(([v, n]) => { const r = ACH.filter(a => (v === 'all' || achCat(a) === v) && !P.ach.includes(a.id) && G.achVal(a) >= a.c).length; return `<button data-a="acat" data-v="${v}" class="${acat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div><ul>${ACH.filter(a => acat === 'all' || achCat(a) === acat).sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)).map(a => {
+    else if (t === 'ach') h += `${achLine()}<div class="tabs sub">${ACH_CATS.map(([v, n]) => { const r = ACH.filter(a => (v === 'all' || achCat(a) === v) && !P.ach.includes(a.id) && G.achVal(a) >= a.c).length; return `<button data-a="acat" data-v="${v}" class="${acat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>${(() => { const L = ACH.filter(a => acat === 'all' || achCat(a) === acat).sort((a, b) => +P.ach.includes(a.id) - +P.ach.includes(b.id) || +(G.achVal(b) >= b.c) - +(G.achVal(a) >= a.c)), old = L.filter(a => P.ach.includes(a.id)), li = (a: typeof L[number]) => {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
-      return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${G.rewardText(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
-    }).join('')}</ul>`;
+      return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${rwt(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
+    }; return `<ul>${L.filter(a => !old.includes(a)).map(li).join('')}</ul>${old.length ? `<p>${fold('oldach', `받은 업적 ${old.length}`)}</p>${tipK === 'oldach' ? `<ul>${old.map(li).join('')}</ul>` : ''}` : ''}`; })()}`;
     else if (t !== 'hunt') h += `<div class="mcol"><div>
-    <h3>출석 보상 (7일 주기 · 누적 ${P.att.day}일)</h3>
-    <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${G.rewardText(r)}</div>`).join('')}</div>
-    <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 출석 보상 받기` : '오늘 출석 완료 · 내일 다시'}</button></div><div>
+    ${hd('mis', `출석 · 누적 ${P.att.day}일`)}
+    <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${rwt(r)}</div>`).join('')}</div>
+    <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 받기` : '오늘 출석 완료'}</button></div><div>
     <h3>오늘의 미션</h3><ul>${G.missionOpen().map(m => {
       const v = Math.min(m.c, P.daily.prog[m.id] || 0), got = P.daily.got[m.id];
-      return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${G.rewardText(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
+      return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${rwt(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul></div></div>`;
   }
   if (pmode === 'shop') {
     const t = tab || 'buy';
-    h = `<div class="ph"><h2>상인 오르덴</h2>${X}</div><p class="st">보유 ${P.gold.toLocaleString()} 골드</p>
+    h = `<div class="ph"><h2>상인 오르덴</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
-    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${it.price.toLocaleString()} 골드 · ${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def) + ' (일반 등급)'}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
-    else h += `<div class="bulk"><span>일괄 판매 (강화·컬렉션 필요 장비 제외)</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div><ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${S.sellVal(x).toLocaleString()} 골드${S.colNeed(x) ? ' · <b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 보관 장비가 없습니다</small></li>'}</ul>`;
+    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
+    else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
   }
   if (pmode === 'cls') {
     const c = CLS[clsSel], st = (n: string, v: number) => `<li><span>${n}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
@@ -476,23 +468,23 @@ function renderPanel() {
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
-    const hp = Math.round(P.opt.hp * 100);
+    const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean) => `<li><div><b>${n}</b>${qm(k)}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b><small>캐릭터는 3개까지 따로 저장됩니다</small></div><button data-a="p" data-v="slot">캐릭터 선택</button></li>
-      <li><div><b>저장 옮기기</b><small>다른 브라우저·기기로 이 캐릭터를 옮길 때 (코드 복사 → 붙여넣기)</small></div><button data-a="p" data-v="xfer">열기</button></li>${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업 되돌리기</b><small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 저장본 (30분마다 · 초기화·코드 붙여넣기 전에 자동, 지금 진행과 맞바꿈)` : '아직 백업 없음 (30분마다 자동)'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>`; })()}</ul>
-      <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b><small>재미있었는지 1~5 (이 브라우저에만 기록)</small></div></li><li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
-      <li><div><b>기록 보내기</b><small>머문 곳·쓴 기능·끈 시점·별점 요약 코드 (게임 고칠 때 참고)</small></div><button data-a="p" data-v="plog">열기</button></li></ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
-      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리 (바람·물·불)')}</ul><p class="sub">효과음·지역 소리 녹음: "Oculus Audio Pack 01" by Oculus VR, LLC (CC BY 4.0, 편집함) · Kenney · 그 밖의 CC0 녹음<br>배경음 악기 녹음: VSCO 2 Community Edition · Versilian Community Sample Library (CC0)</p>
-      <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 사용 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
-      <li><div><b>물약이 떨어지면 마을로 귀환</b><small>체력 30% 아래 · 귀환 주문서가 있을 때</small></div><button data-a="oret" class="${P.opt.ret ? 'hl' : ''}">${P.opt.ret ? '켜짐' : '꺼짐'}</button></li>
-      <li><div><b>귀환하면 물약 보충 후 사냥터로 복귀</b><small>사냥터 지정·퀘스트 자동 중 · 골드 절반까지 빨간 물약 최대 100개 + 귀환 주문서</small></div><button data-a="orefill" class="${P.opt.refill !== false ? 'hl' : ''}">${P.opt.refill !== false ? '켜짐' : '꺼짐'}</button></li>
-      <li><div><b>가속 물약 자동 사용</b><small>사냥터에서 가속이 끝나면 잿바람·직업 물약을 바로 마심</small></div><button data-a="ohaste" class="${P.opt.haste ? 'hl' : ''}">${P.opt.haste ? '켜짐' : '꺼짐'}</button></li>
-      <li><div><b>연출 줄이기</b><small>보스 등장 흔들림·검은 막·빛 맥동·치명타 멈춤·연속 처치 불길 끄기</small></div><button data-a="olow" class="${P.opt.lowFx ? 'hl' : ''}">${P.opt.lowFx ? '켜짐' : '꺼짐'}</button></li>${Q3D ? `
-      <li><div><b style="flex:none">3D 화질</b><small>자동: 기기에 맞춤 · 절약: 30 FPS·그림자 끔 · 가볍게: 태블릿·약한 폰 · 가장 빠르게: 3D 해상도 절반(흐리지만 부드러움)</small></div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
-      <li><div><b>성능 표시</b><small>왼쪽 아래에 FPS·몬스터 수·그리기 수·메모리 (끄면 판 번호만)</small></div><button data-a="operf" class="${localStorage.getItem(PERF_KEY) === '1' ? 'hl' : ''}">${localStorage.getItem(PERF_KEY) === '1' ? '켜짐' : '꺼짐'}</button></li>
-      <li><div><b>끊김 기록</b><small>화면이 멈칫한 횟수와 길이 · ${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>` : ''}</ul>
+      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
+      <li><div><b>저장 옮기기</b>${qm('xfer')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('xfer')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
+      <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
+      <li><div><b>기록 보내기</b>${qm('plog')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('plog')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
+      <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리')}</ul><p class="st">녹음 출처 ${qm('credit')}</p>${tip('credit')}
+      <h3>자동 사냥</h3><ul class="snd"><li><div><b>체력 물약 기준</b><input type="range" min="10" max="80" step="5" value="${hp}" data-opt="hp"></div><span class="vv">${hp}%</span></li>
+      ${opt('oret', '물약 떨어지면 귀환', 'oret', !!P.opt.ret)}
+      ${opt('orefill', '물약 채우고 사냥터 복귀', 'orefill', P.opt.refill !== false)}
+      ${opt('ohaste', '가속 물약 자동', 'ohaste', !!P.opt.haste)}
+      ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `
+      <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
+      ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
+      <li><div><b>끊김 기록</b>${qm('stall')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('stall')}` : ''}</ul>
 ${Q3D ? '' : `
-      <h3>화면</h3><ul class="snd"><li><div><b>고전 도트 화면</b><small>옛 PC 게임처럼 도트가 보이는 질감 · 배터리 절약 (바꾸면 다시 불러옴)</small></div><button data-a="ocls" class="${classicNow() ? 'hl' : ''}">${classicNow() ? '켜짐' : '꺼짐'}</button></li></ul>`}`;
+      <h3>화면</h3><ul class="snd">${opt('ocls', '고전 도트 화면', 'ocls', classicNow())}</ul>`}`;
   }
   if (pmode === 'stall') {
     const R = plog().stall, s = stallSum(R), av = stallAvg(), rows = Object.entries(R.z).filter(([, q]) => q[0] > 0).sort((a, b) => b[1][0] / Math.max(1, b[1][4]) - a[1][0] / Math.max(1, a[1][4])).slice(0, 6);
@@ -500,17 +492,17 @@ ${Q3D ? '' : `
       <h3>${stallWord(R)}</h3><ul><li><div><b>지금 ${av ? Math.round(1000 / av) : '-'} FPS</b><small>잰 시간 ${s.min < 1 ? '1분 안 됨' : `${Math.round(s.min)}분`} · 1분에 ${s.per.toFixed(1)}번</small></div></li></ul>
       <table class="stl"><tr><th>길이</th><th>0.05초 넘음</th><th>0.1초 넘음</th><th>0.25초 넘음</th><th>가장 긴 것</th></tr><tr><td>모두</td><td>${s.n}</td><td>${s.mid}</td><td>${s.long}</td><td>${(s.max / 1000).toFixed(2)}초</td></tr>${rows.map(([z, q]) => `<tr><td>${ZN[+z] ?? z}</td><td>${q[0]}</td><td>${q[1]}</td><td>${q[2]}</td><td>${(q[3] / 1000).toFixed(2)}초</td></tr>`).join('')}</table>
       <h3>최근</h3>${R.last.length ? `<table class="stl"><tr><th>때</th><th>곳</th><th>길이</th><th>무엇을 하던 중</th></tr>${R.last.map(e => `<tr><td>${new Date(e.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</td><td>${ZN[e.z] ?? e.z}</td><td>${(e.ms / 1000).toFixed(2)}초</td><td>${e.why}</td></tr>`).join('')}</table>` : '<p class="sub">끊긴 적이 없습니다.</p>'}
-      <ul><li><div><b>기록 보내기</b><small>이 표도 함께 들어갑니다</small></div><button data-a="p" data-v="plog">열기</button></li><li><div><b>지우고 다시 재기</b><small>화질을 바꾼 뒤 견줘 볼 때</small></div><button data-a="stclr">지우기</button></li></ul>`;
+      <ul><li><div><b>기록 보내기</b></div><button data-a="p" data-v="plog">열기</button></li><li><div><b>지우고 다시 재기</b></div><button data-a="stclr">지우기</button></li></ul>`;
   }
   if (pmode === 'plog') {
     h = `<div class="ph"><h2>기록 보내기</h2>${X}</div>
-      <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣어 주세요. 저장본은 들어 있지 않아요</small></div><button data-a="pcopy">복사</button></li></ul>`;
+      <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣기</small></div><button data-a="pcopy">복사</button></li></ul>`;
   }
   if (pmode === 'xfer') {
     const code = S.exportSave();
     h = `<div class="ph"><h2>저장 옮기기</h2>${X}</div>
-      <h3>내보내기 · 이 브라우저의 슬롯 ${S.slot + 1} (${CLS[P.cls].n} Lv ${P.lv})</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${code}</textarea></li><li><div><small>코드를 복사해 다른 브라우저의 같은 메뉴 ‘불러오기’에 붙여 넣으세요</small></div><button data-a="xcopy">복사</button><button data-a="xfile">파일로 저장</button></li></ul>
-      <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '불러오면 지금 슬롯의 진행이 코드의 캐릭터로 바뀝니다'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
+      <h3>내보내기 · 이 브라우저의 슬롯 ${S.slot + 1} (${CLS[P.cls].n} Lv ${P.lv})</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${code}</textarea></li><li><div><small>다른 기기의 「불러오기」에 붙여 넣기</small></div><button data-a="xcopy">복사</button><button data-a="xfile">파일로 저장</button></li></ul>
+      <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '지금 슬롯의 진행이 사라지고 코드의 캐릭터로 바뀜'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
   }
   if (pmode === 'slot') {
     h = `<div class="full sl"><div class="fhd"><small>잿빛 왕관</small><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}<div class="clsrow">${[0, 1, 2].map(i => {
@@ -523,7 +515,7 @@ ${Q3D ? '' : `
   }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
-    h = `<div class="off"><h2>휴식 보상</h2><p>기사가 자리를 비운 ${hh ? hh + '시간 ' : ''}${mm}분 동안 홀로 사냥을 이어갔습니다 (최대 8시간)</p>
+    h = `<div class="off"><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
       <strong>경험치 ${off.xp.toLocaleString()} · ${off.gold.toLocaleString()} 골드</strong>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
@@ -540,8 +532,11 @@ let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스�
 let clsSel: ClsId = 'knight'; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
 /** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
 const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); };
-function openPanel(m: string) { if (m === 'cls') for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게
-  if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; fullPane(); moreHint(); game.classList.add('pop'); }
+/** 202 컬렉션·도감은 처음 열 때 지금 레벨의 장부터 보임 */
+let catSet = false;
+function myCat() { if (catSet) return; catSet = true; const k = Object.keys(MD).filter(k => MD[k].lv <= P.lv).sort((a, b) => MD[b].lv - MD[a].lv)[0], c = k ? G.mobCh(k) : 1; ccat = dcat = (COL_TABS.slice(1).find(t => c >= t[2] && c <= t[3]) ?? COL_TABS[0])[0]; }
+function openPanel(m: string) { if (m === 'col') myCat(); if (m === 'cls') for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게
+  if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; tipK = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; fullPane(); moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
 /** 194 강화 주문서를 고르면 주인공이 창 옆에 보이게: 3D 화면을 옆으로 밀고, 창이 가운데를 다 가리는 화면에서는 창을 오른쪽에 붙임. 마지막 장을 쓴 뒤에도 연출이 끝날 때까지 */
 let encKey = '', encAt = -1e9;
@@ -566,7 +561,8 @@ function act(a: string, v?: string) {
   else if (a === 'auto') S.toggleAuto();
   else if (a === 'qauto') { if (P.qAuto) { P.qAuto = false; msg('퀘스트 자동 진행 중지', '#a99fae'); } else if (G.quest() || G.bountyNext() >= 0 || G.bossNext()) S.startQuestAuto(); dirty = true; }
   else if (a === 'p') { if (pmode === v) closePanel(); else openPanel(v!); return; }
-  else if (a === 'tab') tab = v!;
+  else if (a === 'tab') { tab = v!; tipK = ''; }
+  else if (a === 'tip') tipK = tipK === v ? '' : v!;   // 202 설명 펼치기·접기
   else if (a === 'acat') acat = v as AchCat;
   else if (a === 'ccat') ccat = v as ColTab;   // 106 컬렉션 장별 탭
   else if (a === 'dcat') dcat = v as ColTab;   // 120 도감 장별 탭
@@ -601,7 +597,7 @@ function act(a: string, v?: string) {
   else if (a === 'dswap') DP.relicSwap(+(v || 0));
   else if (a === 'twf') { if (AR.enterTower(+(v || 0))) { closePanel(); return; } }
   else if (a === 'tower' || a === 'rift') { if (a === 'tower' ? AR.enterTower() : AR.enterRift()) { closePanel(); return; } }
-  else if (a === 'leave') { if (AR.AR.mode) AR.leave(); else { S.toTown(); msg('무덤을 벗어나 마을로 돌아왔다. 불붙인 횃대에서 다시 이어 갈 수 있다.', '#c8a8ff'); } return; }
+  else if (a === 'leave') { if (AR.AR.mode) AR.leave(); else { S.toTown(); msg('마을로 돌아왔다. 횃대에서 이어 갈 수 있다.', '#c8a8ff'); } return; }
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
   else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
@@ -740,9 +736,9 @@ function hud() {
   const bi = q ? -1 : G.bountyNext(), bl = P.bounty.list, bb = bl[bi]; let bk: string | null = null;
   const qc = q ? G.questCh() : null;   // 111 장별 진행
   const qs = (qc ? ` · ${qc.ch}장 ${qc.n + 1}/${qc.of}` : '') + '|' + (q ? `${q.n}|${q.d}|${q.k === 'level' ? `Lv ${P.lv} / ${q.c}` : `${P.q.c} / ${q.c}`}`
-    : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length} — 눌러서 자동 진행|${bb.p} / ${bb.c}`
-    : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝 — 현상금 보스 (눌러서 자동 진행)|`
-    : '모든 퀘스트 완료|오늘의 토벌 의뢰·보스 현상금 끝 — 내일 새 의뢰|');
+    : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length}|${bb.p} / ${bb.c}`
+    : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝|`
+    : '모든 퀘스트 완료|내일 새 의뢰|');
   if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
@@ -889,8 +885,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
-  if (Q3D) { const s3 = scene as unknown as { autoQ: boolean; q: number; onAutoQ: (q: number) => void }, say = (q: number) => msg(`이 기기에 맞춰 화질을 「${Q3D_NAMES[q]}」로 맞췄다. 설정에서 바꿀 수 있다.`, '#a99fae'); s3.onAutoQ = say; if (s3.autoQ && s3.q > 0) say(s3.q); }
-  const q = G.quest(); if (q) msg(`퀘스트: ${q.n} — ${q.d}`, '#e8d6a8');
+  if (Q3D) { const s3 = scene as unknown as { autoQ: boolean; q: number; onAutoQ: (q: number) => void }, say = (q: number) => msg(`화질을 「${Q3D_NAMES[q]}」로 맞췄다. (설정)`, '#a99fae'); s3.onAutoQ = say; if (s3.autoQ && s3.q > 0) say(s3.q); }
+  const q = G.quest(); if (q) msg(`퀘스트: ${q.n}`, '#e8d6a8');
   clsPicked = had; if ([0, 1, 2].some(i => i !== S.slot && S.slotInfo(i))) queue.push('slot'); else slotPicked = true;
   if (!had) queue.push('cls', 'help');
   if (off) queue.push('offline');

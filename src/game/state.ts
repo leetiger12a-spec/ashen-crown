@@ -344,7 +344,7 @@ export function useItem(id: string) {
   else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
   else if (id === 'sshard') { hooks.msg('가방 창의 영혼석 탭에서 영혼석을 빚거나 키운다.', '#b890ff'); return; }
   else if (id === 'dkey' || id === 'ocoin' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
-  else if (id === 'tpt') { hooks.msg('첨탑 이동 부적은 도전 탭의 잿불 첨탑에서 층을 골라 쓴다.', '#a99fae'); return; }
+  else if (id === 'tpt') { hooks.msg('도전 탭의 잿불 첨탑에서 층을 고른다.', '#a99fae'); return; }
   else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
     const bl = id[0] === 'b' || id[0] === 'g', star = id[0] === 'g', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
@@ -354,7 +354,7 @@ export function useItem(id: string) {
     const out = (r: 'ok' | 'down' | 'gone') => { fx.push({ k: 'enchant', x: P.x, y: P.y, ok: r === 'ok', r, slot, id: it.id, e: it.e, from }); };   // 194 단계마다 다른 연출
     const from = it.e, log = (r: 'ok' | 'down' | 'gone') => { P.elog.unshift({ n: IT[it.id].n, f: from, r, b: bl }); P.elog.length = Math.min(P.elog.length, ENCH.log); };   // 27 강화 기록
     if (it.e < safe || Math.random() < ENCH.p) { it.e = Math.min(MAX_E, it.e + (star ? starRoll() : 1)); log('ok'); P.maxE = Math.max(P.maxE, it.e); const b = burstOf(it.e, slot, it.id), c = '#' + b.a.toString(16).padStart(6, '0'); hooks.msg(`${nm}이(가) ${b.n}을 낸다 → +${it.e}`, c); out('ok'); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c, big: true }); }
-    else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); out('down'); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
+    else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm} 강화 실패 → +${it.e} (증발은 막음)`, '#ffcf7a'); out('down'); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
     else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); out('gone'); P[slot] = null; fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
   P.inv[id]--; hooks.dirty(); save();
@@ -657,7 +657,7 @@ export function refill(): boolean {
   if ((P.inv.ret || 0) < REFILL.ret && budget >= rp) { rt = REFILL.ret - (P.inv.ret || 0); budget -= rp * rt; }
   const n = Math.min(REFILL.n, Math.floor(budget / pr)); if (n < REFILL.min) return false;
   const hz = P.hz; P.gold -= n * pr + rt * rp; P.inv.red = (P.inv.red || 0) + n; P.inv.ret = (P.inv.ret || 0) + rt;
-  hooks.msg(`마을에서 빨간 물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); if (hz && !P.qAuto && hzKnown(hz) && P.gold >= hzCost(hz) * 3) hzGo(hz); return true;
+  hooks.msg(`물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); if (hz && !P.qAuto && hzKnown(hz) && P.gold >= hzCost(hz) * 3) hzGo(hz); return true;
 }
 // 14b 가속 물약 자동 사용(옵션, 기본 끔): 1단은 진한 것부터, 2단은 자기 직업 물약. 다 떨어지면 알림 1회
 let hasteWarn = false;
@@ -672,7 +672,7 @@ function autoHaste() {
 }
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
-  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 마을로 귀환했다. 상인에게서 물약을 사자.', '#ffb070'); hooks.dirty(); return; }
+  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 귀환했다. 상인에게 들르자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
   if (P.opt.haste && zoneOf(P.x, P.y) > 0) autoHaste();
   unstick();

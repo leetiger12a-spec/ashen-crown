@@ -11,7 +11,7 @@ export function soulGrow(k: SoulK): boolean {
   if ((P.inv.sshard || 0) < SOUL.cost[l]) return no(`영혼석 조각 ${SOUL.cost[l]}개가 필요하다.`); if (P.gold < SOUL.gold[l]) return no(`골드가 부족하다 (${SOUL.gold[l].toLocaleString()}).`);
   P.inv.sshard -= SOUL.cost[l]; P.gold -= SOUL.gold[l]; const ok = Math.random() < soulP(l, s.f[k]);
   if (ok) { s.lv[k]++; s.f[k] = 0; if (!s.on) s.on = k; hooks.msg(l ? `${K.n}이 ${l + 1}단계로 자랐다!` : `${K.n}을 빚었다!`, K.css); }
-  else { s.f[k]++; hooks.msg(`넋이 흩어졌다. 단계는 그대로이고 다음 성공률이 ${Math.round(SOUL.pity * 100)}% 오른다.`, '#c8a8a0'); }
+  else { s.f[k]++; hooks.msg(`실패. 단계는 그대로, 다음 성공률 ${Math.round(SOUL.pity * 100)}% 오름.`, '#c8a8a0'); }
   fx.push({ k: 'soul', x: P.x, y: P.y, v: k, how: ok ? 'grow' : 'fail' }); hooks.sfx(ok ? 'soulup' : 'soulfail'); save(); hooks.dirty(); return ok;
 }
 /** 무기에 깃들이기. 이미 깃든 돌이면 거둠 */

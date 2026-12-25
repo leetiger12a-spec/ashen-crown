@@ -40,7 +40,7 @@ function claimQuest() {
   give(q.r); hooks.msg(`퀘스트 완료: ${q.n} — ${rewardText(q.r)}`, '#ffd27a');
   fx.push({ k: 'quest', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '퀘스트 완료', c: '#ffd27a', big: true });
   P.q.i++; P.q.c = 0; mission('quest');
-  const n = quest(); if (n) hooks.msg(`새 퀘스트: ${n.n} — ${n.d}`, '#e8d6a8'); else { hooks.msg('모든 메인 퀘스트를 마쳤다. 잿빛 왕관의 주인이 되었다!', '#ffb070'); P.qAuto = false; }
+  const n = quest(); if (n) hooks.msg(`새 퀘스트: ${n.n}`, '#e8d6a8'); else { hooks.msg('모든 메인 퀘스트를 마쳤다. 잿빛 왕관의 주인이 되었다!', '#ffb070'); P.qAuto = false; }
   save(); hooks.dirty();
   if (questDone()) later(.9, claimQuest);
 }
@@ -49,12 +49,12 @@ export const train = { i: -1, lv: 0 };
 export function fell() {
   const q = quest(); if (!q || q.k !== 'kill' || !MD[q.t!].boss || !trainKey()) return;
   if (train.i === P.q.i && P.lv < train.lv) return;   // 수련하다 쓰러진 것은 세지 않음
-  train.i = P.q.i; train.lv = P.lv + 2; hooks.msg(`${MD[q.t!].n}은(는) 아직 버겁다. 퀘스트 자동 진행은 Lv ${train.lv}까지 사냥한 뒤 다시 도전한다.`, '#ffd27a');
+  train.i = P.q.i; train.lv = P.lv + 2; hooks.msg(`${MD[q.t!].n}은(는) 아직 버겁다. Lv ${train.lv}까지 사냥한다.`, '#ffd27a');
 }
 /** 다음 지역 포털이나 보스에 레벨이 모자랄 때: 그 레벨까지 수련 */
 export function short(lv: number) {
   if (lv <= P.lv || !trainKey() || (train.i === P.q.i && train.lv >= lv)) return;
-  train.i = P.q.i; train.lv = lv; hooks.msg(`「${quest()?.n}」은(는) Lv ${lv}부터 갈 수 있다. 그때까지 사냥하며 레벨을 올린다.`, '#ffd27a');
+  train.i = P.q.i; train.lv = lv; hooks.msg(`「${quest()?.n}」은(는) Lv ${lv}부터. 그때까지 사냥한다.`, '#ffd27a');
 }
 /** 수련 상대: 지나온 퀘스트의 몬스터 중 내 레벨 이하에서 가장 센 것 */
 function trainKey(): string | null {
@@ -85,7 +85,7 @@ function mission(ev: string) {
   for (const m of MISSIONS) {   // 121: 같은 사건을 세는 미션이 여럿일 수 있음(첨탑 1층·10층)
     if ((m.ev ?? m.id) !== ev) continue;
     const was = P.daily.prog[m.id] || 0; P.daily.prog[m.id] = was + 1;
-    if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} — 메뉴에서 보상을 받자`, '#9fe8ff');
+    if (was < m.c && was + 1 >= m.c) hooks.msg(`일일 미션 달성: ${m.n} · 미션에서 받기`, '#9fe8ff');
   }
 }
 /* ---------- 29 몬스터 도감 ---------- */
@@ -206,7 +206,7 @@ function bountyKill(k: string) {
     if (b.k !== k || b.got || b.p >= b.c) return;
     b.p++; if (b.p < b.c) return;
     if (P.qAuto) later(.9, () => claimBounty(i));   // 자동 진행 중이면 퀘스트처럼 바로 받음
-    else hooks.msg(`토벌 의뢰 달성: ${MD[k].n} ${b.c}마리 — 도전 창에서 보상을 받으세요`, '#9fe8ff');
+    else hooks.msg(`토벌 의뢰 달성: ${MD[k].n} ${b.c}마리 · 도전 탭에서 받기`, '#9fe8ff');
   });
   if (MD[k]?.boss && bossBountyOk(k)) {
     const r = bountyReward(MD[k].lv, BOUNTY.boss); P.bounty.boss[k] = true;
