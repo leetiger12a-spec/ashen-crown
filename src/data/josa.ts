@@ -1,3 +1,3 @@
-// 204 조사 고르기: 이름의 끝 글자에 받침이 있으면 앞쪽(이·을·은·과), 없으면 뒤쪽(가·를·는·와). 한글이 아닌 글자로 끝나면 받침이 없는 것으로 봄
-const PAIR = { 이: '가', 을: '를', 은: '는', 과: '와' } as const;
-export const josa = (name: string, j: keyof typeof PAIR) => { const c = name.charCodeAt(name.length - 1) - 0xac00; return name + (c >= 0 && c < 11172 && c % 28 ? j : PAIR[j]); };
+/** 이름 뒤에 받침에 맞는 조사를 붙임: josa('섀도우 팽', '으로') → 섀도우 팽으로. 한글로 끝나지 않으면 받침 없는 쪽 */
+const PAIR = { 은: '는', 이: '가', 을: '를', 과: '와', 으로: '로' } as const;
+export const josa = (w: string, j: keyof typeof PAIR): string => { const c = w.charCodeAt(w.length - 1) - 0xac00, b = c >= 0 && c < 11172 ? c % 28 : 0; return w + (b && !(j === '으로' && b === 8) ? j : PAIR[j]); };

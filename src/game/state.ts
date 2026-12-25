@@ -520,11 +520,11 @@ export const bestForm = () => [...FORMS].reverse().find(f => P.lv >= f.lv)?.id |
 /** 73 변신: 주문서 1장, FORM.time초. 변신 중 다른 모습을 고르면 남은 시간 그대로 모습만 바꿈 */
 export function transform(id: string): boolean {
   const f = formOf(id); if (!f) { hooks.msg('Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
-  if (P.lv < f.lv) { hooks.msg(`${f.n}은(는) Lv ${f.lv}부터.`, '#a99fae'); return false; }
-  if ((P.bufs.form || 0) > 0) { if (P.form !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${f.n}(으)로 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
+  if (P.lv < f.lv) { hooks.msg(`${josa(f.n, '은')} Lv ${f.lv}부터.`, '#a99fae'); return false; }
+  if ((P.bufs.form || 0) > 0) { if (P.form !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
   if (!((P.inv.poly || 0) > 0)) { hooks.msg('변신 주문서가 없다.', '#a99fae'); return false; }
   P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
-  hooks.msg(`${f.n}(으)로 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
+  hooks.msg(`${josa(f.n, '으로')} 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
 }
 /** 199 풀릴 때의 그림(직접 풀기·시간이 다 됨) */
 const formEnd = () => { fx.push({ k: 'form', x: P.x, y: P.y, how: 'out', mon: formOf(P.form)?.mon ?? '' }); };

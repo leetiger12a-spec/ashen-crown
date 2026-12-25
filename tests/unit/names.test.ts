@@ -13,14 +13,13 @@ const ALL: string[] = [...mobs, ...look, ...lord, ...keys, ...men, ...town];
 test('204 화면 글에 옛 이름이 없음', () => {
   assert.ok(OLD_NAMES.length > 190 && SRC.length > 60); const left: string[] = [];
   for (const [f, s] of SRC) for (const o of OLD_NAMES) for (let i = s.indexOf(o); i >= 0; i = s.indexOf(o, i + 1)) {
-    if (f === 'src/data/balance.ts' && s.slice(i + o.length).startsWith(' 모습')) continue;   // 변신 이름은 따로 정함(FORMS)
     left.push(`${f}: ${s.slice(Math.max(0, i - 12), i + o.length + 8).replace(/\n/g, ' ')}`);
   }
   assert.deepEqual(left, []);
 });
 test('204 이름이 서로 다르고, 변신 이름과도 겹치지 않고, 이름표에 들어갈 길이', () => {
   assert.deepEqual(ALL.filter((n, i) => ALL.indexOf(n) !== i), []);
-  const F = new Set(FORMS.map((f: any) => f.n.replace(/ 모습$/, ''))); assert.deepEqual(ALL.filter(n => F.has(n)), []);
+  const F = new Set(FORMS.map((f: any) => f.n)); assert.deepEqual(ALL.filter(n => F.has(n)), []);
   for (const n of ALL) assert.ok(n.length <= 13 && n.split(' ').length <= 4, `${n} ${n.length}자`);
 });
 test('204 처치 퀘스트 글은 몬스터 이름을 그대로 부름', () => {
