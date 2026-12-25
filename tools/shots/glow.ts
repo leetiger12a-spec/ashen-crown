@@ -1,9 +1,9 @@
 // 무기 강화 빛 단계별 촬영(193): 직업마다 강화 단계(열) × 낮·밤·휘두르는 순간(행)을 한 장에 모아 찍고, 화질 높음·절약에서 한 장 그리는 시간을 강화 0 과 견줌.
-// 실행: npm run build && node tools/shots/glow.ts [출력 폴더] [직업,…]   ·  GitHub: Screenshots → Run workflow, set=glow (shots 브랜치에 올라옴)
+// 실행: npm run build && node tools/shots/glow.ts [출력 폴더] [직업,…]   ·  GitHub: Screenshots → Run workflow, set=glow (shots 브랜치에 올라옴). mode 에 직업 이름을 넣으면 그 직업만(넷을 따로 돌리면 빨리 끝남)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 
-const [out = 'shots', only = process.env.CLS || 'knight,archer,mage,lord'] = process.argv.slice(2);
+const [out = 'shots', only = process.env.CLS || process.env.MODE || 'knight,archer,mage,lord'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const LV = [0, 5, 7, 9, 10, 12, 15], WEPS: [string, string][] = [['sword', '기본'], ['voidb', '보스 무기'], ['great', '큰 무기']];
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
