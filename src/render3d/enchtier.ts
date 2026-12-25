@@ -12,12 +12,12 @@ export interface Ench {
   trail: number;              // 휘두를 때 남는 궤적의 짙기
 }
 const T: [number, Ench][] = [
-  [15, { k: 6, core: 0xffefb8, rim: 0xff8a08, w: .3, halo: 1.1, skin: .62, vein: 1, sweep: 1, wisp: .8, flow: 1.7, pulse: 1.1, mote: 26, mc: 0xffe9a8, trail: 1.15 }],
-  [12, { k: 5, core: 0xe0a0ff, rim: 0x7a22f0, w: .23, halo: .86, skin: .55, vein: .95, sweep: .85, wisp: .75, flow: 1.4, pulse: 1.3, mote: 18, mc: 0xffc860, trail: 1 }],
-  [10, { k: 4, core: 0xffc65a, rim: 0xff7a10, w: .2, halo: .78, skin: .5, vein: .85, sweep: .7, wisp: .65, flow: 1.25, pulse: 1.5, mote: 14, mc: 0xffc060, trail: .9 }],
-  [9, { k: 3, core: 0xff7a3d, rim: 0xe02408, w: .17, halo: .7, skin: .45, vein: .8, sweep: .4, wisp: .7, flow: 1.5, pulse: 1.8, mote: 9, mc: 0xff8a3d, trail: .8 }],
-  [7, { k: 2, core: 0x78d0ff, rim: 0x1f60ff, w: .15, halo: .68, skin: .42, vein: .6, sweep: .5, wisp: .3, flow: .7, pulse: 2.6, mote: 4, mc: 0x9fe0ff, trail: .65 }],
-  [5, { k: 1, core: 0xf4ecd8, rim: 0xa9b8d8, w: .115, halo: .52, skin: .34, vein: .2, sweep: .8, wisp: 0, flow: .5, pulse: 0, mote: 0, mc: 0xf4ecd8, trail: .45 }],
+  [15, { k: 6, core: 0xffefb8, rim: 0xff8a08, w: .3, halo: 1.1, skin: .7, vein: 1, sweep: 1, wisp: .8, flow: 1.7, pulse: 1.1, mote: 26, mc: 0xffe9a8, trail: 1.15 }],
+  [12, { k: 5, core: 0xe0a0ff, rim: 0x7a22f0, w: .23, halo: .96, skin: .68, vein: .95, sweep: .85, wisp: .75, flow: 1.4, pulse: 1.3, mote: 18, mc: 0xffc860, trail: 1 }],
+  [10, { k: 4, core: 0xffc65a, rim: 0xff7a10, w: .2, halo: .88, skin: .65, vein: .85, sweep: .7, wisp: .65, flow: 1.25, pulse: 1.5, mote: 14, mc: 0xffc060, trail: .9 }],
+  [9, { k: 3, core: 0xff7a3d, rim: 0xe02408, w: .17, halo: .84, skin: .64, vein: .8, sweep: .4, wisp: .7, flow: 1.5, pulse: 1.8, mote: 9, mc: 0xff8a3d, trail: .8 }],
+  [7, { k: 2, core: 0x78d0ff, rim: 0x1f60ff, w: .15, halo: .76, skin: .62, vein: .6, sweep: .5, wisp: .3, flow: .7, pulse: 2.6, mote: 4, mc: 0x9fe0ff, trail: .65 }],
+  [5, { k: 1, core: 0xf4ecd8, rim: 0xa9b8d8, w: .115, halo: .7, skin: .62, vein: .2, sweep: .8, wisp: 0, flow: .5, pulse: 0, mote: 0, mc: 0xf4ecd8, trail: .45 }],
 ];
 /** 잿불검은 강화하지 않아도 옅은 불씨 */
 const EMBER: Ench = { k: .5, core: 0xff9a50, rim: 0xe03a10, w: .1, halo: .3, skin: .16, vein: .3, sweep: 0, wisp: .5, flow: .9, pulse: 2.6, mote: 1.5, mc: 0xff8a3d, trail: .25 };
