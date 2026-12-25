@@ -10,11 +10,11 @@ import type { FormFlesh } from './flesh3d.ts';
 
 /** 변신(FORMS 의 mon) → 전용 몸 */
 export const FORM_BODY: Record<string, FormFlesh> = { dknight: 'drakon', flamek: 'infern', skyk: 'seraph' };
-interface Body { base: () => THREE.Group; geo: (lite: boolean) => THREE.BufferGeometry; look: { plate: number; trim: number; glow: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; bones?: string[]; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: Record<string, number> }
+interface Body { base: () => THREE.Group; geo: (lite: boolean) => THREE.BufferGeometry; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; bones?: string[]; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: Record<string, number> }
 const extra = (B: typeof DBONES) => B.slice(16).map(b => b[0]);
 /** k: 크기(1 = 만든 그대로) */
 export const BODIES: Record<FormFlesh, Body> = {
-  drakon: { base: drakonBase, geo: drakonGeo, look: DRAKON, k: 1, bones: extra(DBONES), move: drakonMove, up: DRAKON_UP },
+  drakon: { base: drakonBase, geo: drakonGeo, look: DRAKON, k: 1.08, bones: extra(DBONES), move: drakonMove, up: DRAKON_UP },
   infern: { base: infernBase, geo: infernGeo, look: INFERN, k: .96, bones: extra(NBONES), move: infernMove },
   seraph: { base: seraphBase, geo: seraphGeo, look: SERAPH, k: .92, own: seraphClips },
 };
@@ -28,6 +28,6 @@ export function finishClip(id: FormFlesh, k: string, c: THREE.AnimationClip): TH
 }
 export type FormU = FmU;
 export function formDress(mid: FormFlesh, m: THREE.MeshStandardMaterial, o: THREE.Object3D, lite: boolean, time: { value: number }, was?: FmU): FmU {
-  const u = was ?? fmSkin(m), b = BODIES[mid]; u.uPt = time; u.uGl.value.setHex(b.look.glow); u.uPl.value.setHex(b.look.plate); u.uTr.value.setHex(b.look.trim);
+  const u = was ?? fmSkin(m), b = BODIES[mid]; u.uPt = time; u.uSf.value = b.look.self; u.uGl.value.setHex(b.look.glow); u.uPl.value.setHex(b.look.plate); u.uTr.value.setHex(b.look.trim);
   o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = b.geo(lite); }); return u;
 }

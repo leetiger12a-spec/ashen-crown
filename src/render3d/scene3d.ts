@@ -1003,7 +1003,7 @@ export class Scene3D {
   private warmDt = 0;
   private warm = new Warm(() => {
     const out: THREE.Object3D[] = [], seen = new Set<string>(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => i % 4 ? 0 : 1), 4));
-    for (const [key, d] of Object.entries(MD)) { const mid = mobModel(key, d, STAND), id = mid + (d.boss ? '*' : ''); if (seen.has(id) || !(mid in CODED)) continue; seen.add(id);
+    for (const [key, d, mid] of [...Object.entries(MD).map(([key, d]) => [key, d, mobModel(key, d, STAND)] as const), ...Object.keys(FORM_BODY).slice(0, 1).map(key => [key, MD[key], FORM_BODY[key]] as const) /* 변신 전용 몸은 재질이 하나 */]) { const id = mid + (d.boss ? '*' : ''); if (seen.has(id) || !(mid in CODED)) continue; seen.add(id);
       const mt = new THREE.MeshStandardMaterial({ side: mid === 'golem' ? THREE.FrontSide : THREE.DoubleSide }) /* rigOf·golemBase 와 같게 */, o = new THREE.SkinnedMesh(g, mt); o.castShadow = true; o.bind(new THREE.Skeleton([new THREE.Bone()])); this.dress({ o: new THREE.Object3D(), mats: [mt], mid, key: '' } as unknown as Unit, { key, d } as unknown as Mon); out.push(o); }
     return out;
   });

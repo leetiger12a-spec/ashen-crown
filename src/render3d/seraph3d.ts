@@ -19,21 +19,21 @@ export const SBN: Bn = reg([
   ...WN.flatMap(w => LR.flatMap(s => { const k = sg(s), [a, b] = WP[w]; return [['sw' + w + s, 'chest', k * a.x, a.y, a.z], ['sx' + w + s, 'sw' + w + s, k * b.x, b.y, b.z]] as Bn; })), ['sr1', 'hips', 0, 1.2, -.12], ['sr2', 'sr1', 0, .82, -.24], ['shalo', 'chest', 0, 2.3, -.2],
 ] as Bn);
 const J = jOf(SBN);
-const WHITE: Mt = [0xe4e8ee, .3, .3, 0], WHITE2: Mt = [0xaebccc, .4, .34, 0], GOLD: Mt = [0xeab54a, .72, .28, 1], MASK: Mt = [0xf2ece2, .02, .26, 0], ROBE: Mt = [0xdfe6f0, 0, .78, 2], ROBE2: Mt = [0x4f86bb, 0, .74, 2], HAIR: Mt = [0xe6d6a8, .15, .4, 11], SUIT: Mt = [0x33507c, .2, .5, 3], GEM: Mt = [0xffffff, 0, .3, 8], SHAFT: Mt = [0xe8e2d2, .7, .3, 1];
+const WHITE: Mt = [0xf4f2ec, .16, .3, 0], WHITE2: Mt = [0xc8d2de, .25, .34, 0], GOLD: Mt = [0xeab54a, .72, .28, 1], MASK: Mt = [0xf2ece2, .02, .26, 0], ROBE: Mt = [0xdfe6f0, 0, .78, 2], ROBE2: Mt = [0x4f86bb, 0, .74, 2], HAIR: Mt = [0xe6d6a8, .15, .4, 11], SUIT: Mt = [0x33507c, .2, .5, 3], GEM: Mt = [0xffffff, 0, .3, 8], SHAFT: Mt = [0xe8e2d2, .7, .3, 1];
 const H: W = [['head', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
 const bodyW: W = p => { const a = sm(1.7, 1.86, p.y), h = 1 - sm(1.52, 1.68, p.y); return ([['chest', a], ['hips', h], ['spine', Math.max(0, 1 - a - h)]] as [string, number][]).filter(e => e[1] > .001); };
 
 /** 깃 한 장: 뿌리 c 에서 d 로 길이 l, 너비 w. n 바깥, bend 끝이 휘는 정도 */
 function feather(F: Forge, lite: boolean, c: P3, d: P3, n: P3, l: number, w: number, m: Mt, b: W, bend: number, long: boolean) {
   const D = d.clone().normalize(), N = n.clone().addScaledVector(D, -n.dot(D)).normalize(), S = D.clone().cross(N), nv = long ? lite ? 4 : 8 : lite ? 2 : 4;
-  F.grid((u, v) => { const x = u * 2 - 1, q = w * Math.min(1, .35 + v * 3.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .62) / .38) ** 2.4)), sl = v + .035 * Math.abs(x) * (v > .5 ? -1 : 0); return c.clone().addScaledVector(D, sl * l).addScaledVector(S, x * q + bend * v * v * l * .35).addScaledVector(N, .16 * w * (1 - x * x) - bend * v * v * l * .22); }, lite ? 2 : 4, nv, false, m, b, { q: (u, v) => [u * 2 - 1, v], out: N, shade: (_u, v) => .62 + .38 * sm(0, .3, v), sway: long ? (_u, v) => v * v * .22 : undefined });
+  F.grid((u, v) => { const x = u * 2 - 1, q = w * Math.min(1, .35 + v * 3.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .62) / .38) ** 2.4)), sl = v + .035 * Math.abs(x) * (v > .5 ? -1 : 0); return c.clone().addScaledVector(D, sl * l).addScaledVector(S, x * q + bend * v * v * l * .35).addScaledVector(N, .16 * w * (1 - x * x) - bend * v * v * l * .22); }, lite ? 2 : 4, nv, false, m, b, { q: (u, v) => [u * 2 - 1, v], out: N, shade: (_u, v) => .72 + .28 * sm(0, .3, v), sway: long ? (_u, v) => v * v * .22 : undefined });
 }
 function wing(F: Forge, lite: boolean, w: 'a' | 'b' | 'c', s: 'L' | 'R') {
   const k = sg(s), [A, B, T] = WP[w].map(p => V(p.x * k, p.y, p.z)), rA = 'sw' + w + s, rB = 'sx' + w + s, big = w === 'a' ? 1.06 : w === 'b' ? 1.04 : .92;
   const ab = B.clone().sub(A), bt = T.clone().sub(B).normalize(), el = A.clone().lerp(B, .5).add(V(0, w === 'c' ? .06 : -.1, -.06)), arm = new THREE.CatmullRomCurve3([A, el, B]), hand = new THREE.CatmullRomCurve3([B, B.clone().addScaledVector(bt, .2 * big).add(V(k * (w === 'a' ? .05 : .02), 0, 0)), B.clone().addScaledVector(bt, .4 * big)]);
   const Wt = (t: number): W => t < 1 ? (() => { const q = sm(.72, 1, t), r = 1 - sm(0, .12, t); return ([['chest', r * .6], [rA, (1 - q) * (1 - r * .6)], [rB, q * (1 - r * .6)]] as [string, number][]).filter(e => e[1] > .001); })() : [[rB, 1]];
   // 넓은 면이 보는 쪽(앞) 과 깃이 늘어지는 쪽
-  const n = V(0, 0, 1).addScaledVector(bt, -bt.z).normalize(), down = w === 'c' ? V(k * -.35, -1, -.1) : V(k * .12, -1, -.12), WH: Mt = [0xf4f6fa, 1, .52, 6], WH2: Mt = [0xc4d8ee, 1, .5, 6], CV: Mt = [0xffffff, .4, .5, 6];
+  const n = V(0, 0, 1).addScaledVector(bt, -bt.z).normalize(), down = w === 'c' ? V(k * -.35, -1, -.1) : V(k * .12, -1, -.12), WH: Mt = [0xfffcf4, 1, .6, 6], WH2: Mt = [0xe2ebf4, 1, .58, 6], CV: Mt = [0xffffff, .35, .6, 6];
   F.tube(Array.from({ length: 9 }, (_, i) => arm.getPointAt(i / 8)), u => .036 - .012 * u, WH, Wt(.5), lite ? 8 : 18, lite ? 6 : 9); F.tube(Array.from({ length: 5 }, (_, i) => hand.getPointAt(i / 4)), u => .024 * (1 - .8 * u), WH, [[rB, 1]], 8, 7);
   // 첫째 날개깃: 손끝에서 부채처럼
   const NP = lite ? 8 : 11, NS = lite ? 8 : 12; for (let i = 0; i < NP; i++) { const t = i / (NP - 1), c = hand.getPointAt(1 - t * .95), d = bt.clone().multiplyScalar(1 - .82 * t ** 1.15).addScaledVector(down, .95 * t ** 1.05).normalize(), l = (1.02 - .36 * t ** 1.4 - .1 * (1 - t) ** 3) * big; feather(F, lite, c.addScaledVector(n, -.012 * t - .004 * (i % 2)), d, n, l, .058 + .012 * t, i % 2 ? WH : WH2, [[rB, 1]], k * .16 * (1 - t), true); }
@@ -121,4 +121,4 @@ export function seraphClips(): Record<MobAct, THREE.AnimationClip> {
     die: clip('s_die', 1.5, SBN, t => { const k = sm(.05, .75, t), P: Pose = { hips: { p: [0, -.55 * k, -.1 * k], e: [.7 * k, .2 * k, 0] }, chest: { e: [.3 * k, 0, 0] }, head: { e: [.5 * k, .2 * k, 0] }, shinL: { e: [1.0 * k, 0, 0] }, shinR: { e: [.5 + .5 * k, 0, 0] } }; wings(P, 0, 0, -.6 * k, .3 * k); armsOf(P, [-.42 * (1 - k), 0, -.5 + .3 * k, -.75 * (1 - k), 0, 0, 0], [-.55 * (1 - k), 0, .28, -1.05 * (1 - k), 0, 0]); return P; }, { raise: .05, contact: .7 }, 36),
   };
 }
-export const SERAPH = { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff };
+export const SERAPH = { plate: 0xe4e8ee, trim: 0xd9a63e, glow: 0x78c8ff, self: .26 };

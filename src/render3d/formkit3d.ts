@@ -23,15 +23,15 @@ export function plate(F: Forge, c: P3, n: P3, d: P3, l: number, w: number, m: Mt
 /** 휜 뿔·발톱: 마디 rib */
 export const horn = (F: Forge, P: P3[], r: number, m: Mt, w: W, n = 40, rs = 12, rib = 0, pw = 1.15) => F.tube(P, u => r * (1 - .97 * u ** pw) * (1 + rib * (1 - u) * Math.abs(Math.sin(u * 40)) ** .6), m, w, n, rs);
 
-export type FmU = { uGl: { value: THREE.Color }; uPl: { value: THREE.Color }; uTr: { value: THREE.Color }; uPt: { value: number } };
-/** 재질. uPl·uTr 은 그리지 않고 변신 연출(morph3d)이 겉·장식 빛깔로 읽음 */
+export type FmU = { uGl: { value: THREE.Color }; uPl: { value: THREE.Color }; uTr: { value: THREE.Color }; uPt: { value: number }; uSf: { value: number } };
+/** 재질. uSf: 제 빛깔로 은은히 밝은 정도(어두운 몸이 그늘에 묻히지 않게). uPl·uTr 은 그리지 않고 변신 연출(morph3d)이 겉·장식 빛깔로 읽음 */
 export function fmSkin(m: THREE.MeshStandardMaterial): FmU {
-  const u: FmU = { uGl: { value: new THREE.Color() }, uPl: { value: new THREE.Color() }, uTr: { value: new THREE.Color() }, uPt: { value: 0 } };
+  const u: FmU = { uGl: { value: new THREE.Color() }, uPl: { value: new THREE.Color() }, uTr: { value: new THREE.Color() }, uPt: { value: 0 }, uSf: { value: 0 } };
   chain(m, 'form1', s => {
-    s.uniforms.uGl = u.uGl; s.uniforms.uPt = u.uPt;
+    s.uniforms.uGl = u.uGl; s.uniforms.uPt = u.uPt; s.uniforms.uSf = u.uSf;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 1.9 + position.y * 4. + position.x * 5.) * .024, 0., sin(uPt * 2.3 + position.y * 5. + position.x * 7.) * .036);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform vec3 uGl; uniform float uPt; vec3 kE = vec3(0.); float gH, kMe, kRo;' + NOISE + VOR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform vec3 uGl; uniform float uPt, uSf; vec3 kE = vec3(0.); float gH, kMe, kRo;' + NOISE + VOR)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo, c = vC; float px = length(fwidth(p)), fm = 1. - smoothstep(.005, .018, px), k = floor(vM.z + .5); kMe = vM.x; kRo = vM.y; gH = 0.; vec3 g2 = uGl * sqrt(uGl);
     float a = n3(p * 9.), g = fm > .05 ? mix(.5, n3(p * 34.), fm) : .5;
@@ -44,10 +44,10 @@ export function fmSkin(m: THREE.MeshStandardMaterial): FmU {
     else if (k < 7.5) { float e = min(vQ.x, 1. - vQ.x), v = vQ.y, n = n3(vec3(vQ.x * 7., v * 9., 2.)), w = abs(n3(vec3(vQ.x * 9. + n * 1.5, v * 6., 7.)) - .5), vn = 1. - smoothstep(.0, .05, w), hot = smoothstep(.1, 1., v) * (.55 + .45 * n3(vec3(vQ.x * 4., v * 5. - uPt * .5, uPt * .2))); c *= .55 + .6 * n; c = mix(c, c * .4, vn * .6); kE = g2 * (hot * .34 * smoothstep(0., .22, e) + vn * .3 * hot + .22 * smoothstep(.93, 1., v)); }
     else if (k < 8.5) { c = vec3(0.); kE = g2 * vC * (1.2 + .3 * sin(uPt * 2.2 + p.y * 5.)); }
     else if (k < 9.5) { vec3 q = p + (n3(p * 7.) - .5) * .09; vec2 f = vor(q * 10.5), f2 = vor(p * 31. + 9.); float e = f.y - f.x, h = clamp(vQ.x + (a - .5) * .7 * step(.02, vQ.x), 0., 1.), w = .015 + .085 * h, cr = (1. - smoothstep(w * .15, w, e)) * smoothstep(.16, .5, h), t = .72 + .28 * sin(uPt * 1.6 + a * 9.); c *= .62 + .55 * f2.x + (g - .5) * .35; c *= 1. - .45 * (1. - smoothstep(0., .13, e)); kE = mix(g2, vec3(1.5, .95, .35) * (uGl.r + .1), cr * .4 * h) * cr * 1.45 * t + g2 * (1. - smoothstep(0., .3, e)) * h * h * .3; gH = min(e, .3) * .02 * fm + (f2.y - f2.x) * .0025 * fm; }
-    else if (k < 10.5) { float s = 1. / max(.012, vQ.y); vec2 f = vor(p * vec3(s, s * .8, s)); float e = f.y - f.x, b = vQ.x; c *= .5 + .62 * smoothstep(0., .5, e) + (a - .5) * .4; c += vC * .35 * smoothstep(.45, .1, f.x) * (1. - b); kRo = clamp(vM.y + .25 * smoothstep(.2, 0., e) - .1, .2, 1.); gH = min(e, .45) * .02 * fm * max(.012, vQ.y) * 40.; }
+    else if (k < 10.5) { float s = 1. / max(.012, vQ.y); vec2 f = vor(p * vec3(s, s * .8, s)); float e = f.y - f.x, b = vQ.x; c *= .5 + .62 * smoothstep(0., .5, e) + (a - .5) * .4; c += vC * .4 * smoothstep(.45, .1, f.x) * (1. - b); kRo = clamp(vM.y + .25 * smoothstep(.2, 0., e) - .06, .3, 1.); kRo = mix(.62, kRo, fm); gH = min(e, .45) * .02 * fm * max(.012, vQ.y) * 40.; }
     else if (k < 11.5) { float l = n3(vec3(vQ.x * 9., vQ.y * 1.5, 4.)); c *= .5 + l * .8 + .3 * vQ.y; gH = (l - .5) * .004 * fm; }
     else { float y = vQ.y, x = abs(vQ.x), n = n3(vec3(vQ.x * 3.5 + sin(y * 7. - uPt * 3.) * .3 + p.x * 3., y * 3.6 - uPt * 2.4, uPt * .5 + p.z * 4.)) * .64 + n3(vec3(vQ.x * 9., y * 9. - uPt * 4.4, 5. + p.x * 5.)) * .36, h = 1.02 - x * 1.05 + (n - .5) * 2.1 - .85 * y * y; if (h < .4) discard; float hot = smoothstep(.4, 1.15, h); c = vec3(0.); kE = mix(g2 * .8, mix(uGl, vec3(1., .9, .6), .45), hot) * (.7 + hot * .9); }
-    diffuseColor.rgb *= c; }`)
+    kE += c * uSf; diffuseColor.rgb *= c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRo, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', BUMP)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + (uGl * .12 + vec3(.06, .07, .09)) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');
   });

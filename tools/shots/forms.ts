@@ -45,9 +45,9 @@ const sheet = (page: any, L: string[], zoom: number, W: number, H: number, rows:
 }, { L, zoom, W, H, rows, night });
 try {
   if (['far', 'near', 'act', 'night', 'sil'].some(on)) await run('pc', async () => {
-    const { page, errs } = await ready(false, { width: 560, height: 640 });
+    const { page, errs } = await ready(false, { width: 620, height: 680 });
     if (on('far')) for (const [i, L] of chunk(ids, 7).entries()) save(`far_${i + 1}`, await sheet(page, L, 1, 220, 240, [[.35, '', 0, .9], [2.6, '', 0, .9]]));
-    if (on('near')) for (const [i, L] of chunk(ids, 5).entries()) save(`near_${i + 1}`, await sheet(page, L, 2.6, 400, 520, [[.45, '', 0, 1.15], [2.75, '', 0, 1.15]]));
+    if (on('near')) for (const [i, L] of chunk(ids, 5).entries()) save(`near_${i + 1}`, await sheet(page, L, 2.4, 460, 560, [[.45, '', 0, 1.15], [2.75, '', 0, 1.15]]));
     if (on('night')) for (const [i, L] of chunk(ids, 5).entries()) save(`night_${i + 1}`, await sheet(page, L, 1.6, 300, 360, [[.45, '', 0, 1.1], [2.75, '', 0, 1.1]], true));
     if (on('act')) for (const [i, L] of chunk(ids, 4).entries()) save(`act_${i + 1}`, await sheet(page, L, 1.9, 380, 380, [[.5, 'walk', .1, 1.1], [2.6, 'walk', .6, 1.1], [.5, 'atk', .25, 1.1], [.5, 'atk', .45, 1.1], [2.6, 'atk', .6, 1.1]]));
     if (on('sil')) for (const [i, L] of chunk(ids, 7).entries()) save(`sil_${i + 1}`, await page.evaluate(({ L }: { L: string[] }) => {

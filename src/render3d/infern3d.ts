@@ -13,7 +13,7 @@ export const NBONES: Bn = reg([
   ...LR.flatMap(s => { const k = sg(s); return [['iw' + s, 'chest', k * .17, 2.0, -.2], ['ix' + s, 'iw' + s, k * .78, 2.62, -.42], ['iy' + s, 'ix' + s, k * 1.42, 2.36, -.56]] as Bn; }), ['ijaw', 'head', 0, 2.17, .2],
 ] as Bn);
 const J = jOf(NBONES);
-const SK: Mt = [0x3a2a26, .05, .6, 9], HORN: Mt = [0x231a18, .15, .36, 4], HORN2: Mt = [0x57463a, .1, .4, 4], TOOTH: Mt = [0xcdbb98, 0, .4, 4], OBS: Mt = [0x26222a, .55, .26, 0], OBS2: Mt = [0x17151b, .5, .34, 0], BRASS: Mt = [0xa8642a, .85, .34, 1], RAG: Mt = [0x3c0f0c, 0, .9, 2], HIDE: Mt = [0x20140f, 0, .8, 3], FILM: Mt = [0x3a100a, 0, .6, 7], FIRE: Mt = [0xffffff, 0, 1, 12], STEEL: Mt = [0x3a3436, .8, .32, 0], EDGE: Mt = [0x8d8480, .9, .22, 0];
+const SK: Mt = [0x634539, .05, .56, 9], HORN: Mt = [0x3a2c28, .15, .36, 4], HORN2: Mt = [0x7a6350, .1, .4, 4], TOOTH: Mt = [0xcdbb98, 0, .4, 4], OBS: Mt = [0x453f4c, .5, .26, 0], OBS2: Mt = [0x2a2630, .5, .32, 0], BRASS: Mt = [0xcf8038, .7, .32, 1], RAG: Mt = [0x5a1712, 0, .9, 2], HIDE: Mt = [0x20140f, 0, .8, 3], FILM: Mt = [0x3a100a, 0, .6, 7], FIRE: Mt = [0xffffff, 0, 1, 12], STEEL: Mt = [0x57504f, .6, .3, 0], EDGE: Mt = [0x8d8480, .9, .22, 0];
 const H: W = [['head', 1]], JW: W = [['ijaw', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
 const spineW: W = p => { const a = sm(1.56, 1.82, p.y), h = 1 - sm(1.32, 1.54, p.y); return ([['chest', a], ['hips', h], ['spine', Math.max(0, 1 - a - h)]] as [string, number][]).filter(e => e[1] > .001); };
 const neckW: W = p => { const t = sm(2.02, 2.18, p.y + p.z * .3 - .04); return [['head', t], ['chest', 1 - t]]; };
@@ -109,4 +109,4 @@ export function infernMove(k: string) {
     for (const s of LR) { const q = sg(s); o['iw' + s] = [0, q * back, q * up]; o['ix' + s] = [0, q * (back * .6 + .12), q * (lag + up * .4)]; o['iy' + s] = [0, q * (back * .4 + .06), q * (lag * 1.3 + up * .5)]; }
     o.ijaw = [.06 + .04 * S(a) + .4 * f + .2 * b, 0, 0]; return o; };
 }
-export const INFERN = { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18 };
+export const INFERN = { plate: 0x3a2a26, trim: 0xa8642a, glow: 0xff6a18, self: .1 };
