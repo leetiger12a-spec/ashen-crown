@@ -991,7 +991,7 @@ test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · �
   await page.context().close();
 });
 
-test('83 Lv 180 변신·인형(3D 화면): 뿌리 기사 모습 체력 +12% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+test('83 Lv 180 변신·인형(3D 화면): 변신 체력 +12% · 잿풀 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 188, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2113,7 +2113,7 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
   await page.context().close();
 });
 
-test('91 Lv 195 변신·인형(3D 화면): 씨앗 수호 기사 모습 체력 +12% · 첫 잎 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
+test('91 Lv 195 변신·인형(3D 화면): 변신 체력 +12% · 첫 잎 인형 2단계 체력 +4% · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 198, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2129,7 +2129,7 @@ test('91 Lv 195 변신·인형(3D 화면): 씨앗 수호 기사 모습 체력 +1
   await page.context().close();
 });
 
-test('99 Lv 205 변신·인형(3D 화면): 바람 수호 기사 모습 체력 +13% · 바람 잎 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('99 Lv 205 변신·인형(3D 화면): 변신 체력 +13% · 바람 잎 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 208, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2145,7 +2145,7 @@ test('99 Lv 205 변신·인형(3D 화면): 바람 수호 기사 모습 체력 +1
   await page.context().close();
 });
 
-test('108 Lv 215 변신·인형(3D 화면): 폭풍 수호 기사 모습 체력 +14% · 폭풍 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('108 Lv 215 변신·인형(3D 화면): 변신 체력 +14% · 폭풍 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 218, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2161,7 +2161,7 @@ test('108 Lv 215 변신·인형(3D 화면): 폭풍 수호 기사 모습 체력 +
   await page.context().close();
 });
 
-test('116 Lv 225 변신·인형(3D 화면): 천둥 수호 기사 모습 체력 +15% · 천둥 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('116 Lv 225 변신·인형(3D 화면): 변신 체력 +15% · 천둥 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 228, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2177,7 +2177,7 @@ test('116 Lv 225 변신·인형(3D 화면): 천둥 수호 기사 모습 체력 +
   await page.context().close();
 });
 
-test('124 Lv 235 변신·인형(3D 화면): 하늘 수호 기사 모습 체력 +16% · 하늘 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('124 Lv 235 변신·인형(3D 화면): 변신 체력 +16% · 하늘 깃 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 238, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
@@ -2193,7 +2193,7 @@ test('124 Lv 235 변신·인형(3D 화면): 하늘 수호 기사 모습 체력 +
   await page.context().close();
 });
 
-test('198 Lv 245 변신·인형(3D 화면): 놀빛 여우 모습 체력 +17% · 노을 등불 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+test('198 Lv 245 변신·인형(3D 화면): 변신 체력 +17% · 노을 등불 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 248, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
