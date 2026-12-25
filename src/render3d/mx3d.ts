@@ -295,7 +295,7 @@ export function staffRig(base: THREE.Object3D, clip: THREE.AnimationClip, kind: 
   const A: ReturnType<typeof staffArt> = BOSS_STICK[kind] ? { glow: undefined, ...bossStaff(kind, dn, top) } : staffArt(kind as Base4, dn, top), cm = std(A.gemC, 0, .2); cm.emissive.setHex(A.gemC); cm.emissiveIntensity = .9;
   g.add(body(A.shaft, A.shaftM), body(A.trim, A.trimM), new THREE.Mesh(A.gem, cm));
   if (A.glow) { const m = std(0x1a0a04, 0, .8); m.emissive.setHex(0xff5a14); m.emissiveIntensity = 1.6; g.add(new THREE.Mesh(A.glow, m)); }   // 잿불 자루의 불씨 금
-  const gl = enchGroup(() => ({ line: Array.from({ length: 13 }, (_, i) => new THREE.Vector3(0, A.gemY - .55 + i / 12 * .67, 0)), prof: u => .3 + .95 * Math.exp(-(((u - .82) / .17) ** 2)), skin: [A.shaft, A.trim!, A.gem], y: [dn, A.gemY + .15], mode: 1, hw: 0, cut: [new THREE.Vector3(0, A.gemY - .2, 0), new THREE.Vector3(0, A.gemY + .1, 0)] })); g.add(gl);   // 강화 빛: 수정을 감싸 자루로 스러짐
+  const gl = enchGroup(() => ({ line: Array.from({ length: 13 }, (_, i) => new THREE.Vector3(0, A.gemY - .55 + i / 12 * .67, 0)), prof: u => .4 + 1.2 * Math.exp(-(((u - .82) / .17) ** 2)), skin: [A.shaft, A.trim!, A.gem], y: [dn, A.gemY + .15], mode: 1, hw: 0, cut: [new THREE.Vector3(0, A.gemY - .2, 0), new THREE.Vector3(0, A.gemY + .1, 0)] })); g.add(gl);   // 강화 빛: 수정을 감싸 자루로 스러짐
   palm.divideScalar(s); g.position.copy(palm); g.scale.setScalar(1 / s);
   const Y = new THREE.Vector3(0, 1, 0), cur = new THREE.Vector3(...staffDir('idle', 0, .5)).normalize(), v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
   return {
