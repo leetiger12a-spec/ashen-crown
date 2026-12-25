@@ -32,6 +32,7 @@ import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
 import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY, AUTO_KEY } from './render3d/parity3d';
+import { Awake, awakeWord, browserEnv } from './game/awake';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
 import { stallSum, stallWord } from './game/stall';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
@@ -470,7 +471,7 @@ function renderPanel() {
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
-    const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean) => `<li><div><b>${n}</b>${qm(k)}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
+    const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
@@ -481,6 +482,7 @@ function renderPanel() {
       ${opt('oret', '물약 떨어지면 귀환', 'oret', !!P.opt.ret)}
       ${opt('orefill', '물약 채우고 사냥터 복귀', 'orefill', P.opt.refill !== false)}
       ${opt('ohaste', '가속 물약 자동', 'ohaste', !!P.opt.haste)}
+      ${opt('owake', '화면 켜 두기', 'owake', awake.on, `<small id="awk">${awakeWord(awake.state)}</small>`)}
       ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `
       <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
@@ -608,6 +610,7 @@ function act(a: string, v?: string) {
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
   else if (a === 'orefill') { P.opt.refill = P.opt.refill === false; S.save(); }
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
+  else if (a === 'owake') awake.toggle();
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
   else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 가장 빠르게 → 자동
@@ -656,6 +659,9 @@ panel.addEventListener('input', e => {
 // 브라우저 정책: 첫 터치·키 입력 뒤에만 소리를 켤 수 있다
 addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('keydown', () => A.unlock(), { capture: true });
 addEventListener('visibilitychange', () => A.pause(document.hidden));
+// 203 화면 켜 두기: 열 때·돌아올 때·터치할 때, 그리고 5초마다(화면이 꺼지는 가장 짧은 시간 15초보다 짧게) 켜져 있는지 봄
+const awake = new Awake(browserEnv()); awake.onChange = () => { const e = document.getElementById('awk'); if (e) e.textContent = awakeWord(awake.state); };
+void awake.want(); setInterval(() => void awake.want(), 5000); addEventListener('visibilitychange', () => void awake.want()); addEventListener('pointerdown', () => void awake.want(), { capture: true });
 // 장면 이펙트에 맞춰 효과음
 function fxSound(f: S.Fx) {
   if (f.k === 'flash') { const g = $('game'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return; }
@@ -906,5 +912,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, awake, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

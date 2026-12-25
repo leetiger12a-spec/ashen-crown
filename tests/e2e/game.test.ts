@@ -2577,3 +2577,18 @@ for (const ph of [true, 'portrait'] as const) test(`202 창 글자 수: 휴대�
   }
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('203 화면 켜 두기: 처음부터 켜져 있고, 풀리거나 다른 앱에 다녀오면 다시 켜며, 설정에서 끄면 풀고 새로 열어도 꺼져 있음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30 }), true); await page.keyboard.press('Escape');
+  const real = await page.evaluate(() => { const a = (window as any).__game.awake; return [a.on, a.state]; }); assert.equal(real[0], true); assert.notEqual(real[1], 'no', '크롬은 지원');
+  await page.evaluate(() => {
+    const w = window as any, F = w.F = { n: 0, live: 0, bad: false, last: null as any }; w.__game.awake.toggle();   // 진짜 것을 풀고 가짜로 바꿈
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { F.n++; if (F.bad) throw new DOMException('no', 'NotAllowedError'); const l: any = new EventTarget(); l.released = false; l.release = async () => { if (!l.released) { l.released = true; F.live--; l.dispatchEvent(new Event('release')); } }; F.live++; F.last = l; return l; } } });
+    w.hide = (h: boolean) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
+  });
+  const st = () => page.evaluate(() => { const w = window as any; return { n: w.F.n, live: w.F.live, s: w.__game.awake.state }; }), btn = page.locator('#panel button[data-a=owake]');
+  await page.click('button[data-v=sound]'); assert.equal(await btn.innerText(), '꺼짐'); await btn.click(); assert.equal(await btn.innerText(), '켜짐'); assert.deepEqual(await st(), { n: 1, live: 1, s: 'on' });
+  await page.evaluate(() => { const w = window as any; w.hide(true); w.F.last.release(); }); assert.equal((await st()).live, 0); await page.evaluate(() => (window as any).hide(false)); await page.waitForTimeout(50); assert.deepEqual(await st(), { n: 2, live: 1, s: 'on' }, '다녀오면 바로');
+  await page.evaluate(() => { const w = window as any; w.F.bad = true; w.F.last.release(); }); await page.waitForFunction(() => (window as any).__game.awake.state === 'fail', null, { timeout: 30000 }); assert.match(await page.locator('#awk').innerText(), /절전/); await page.evaluate(() => { (window as any).F.bad = false; }); await page.waitForFunction(() => (window as any).__game.awake.state === 'on', null, { timeout: 30000 }); assert.equal(await page.locator('#awk').textContent(), '');
+  await btn.click(); assert.equal((await st()).live, 0, '끄면 풂'); const n = (await st()).n; await page.waitForTimeout(6000); assert.equal((await st()).n, n, '꺼 두면 요청 안 함');
+  await page.reload(); await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); assert.deepEqual(await page.evaluate(() => { const a = (window as any).__game.awake; return [a.on, a.state]; }), [false, 'off']); assert.deepEqual(errs, []); await page.context().close();
+});
