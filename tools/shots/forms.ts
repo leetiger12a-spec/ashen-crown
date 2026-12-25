@@ -20,9 +20,10 @@ async function ready(phone: boolean, size?: { width: number; height: number }, q
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;   // 풀밭 가운데 나무가 카메라를 안 가리는 곳(glow.ts 와 같음)
     for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
     w.yaw = .35;
+    w.clear = () => { for (const m of S.mons) if (Math.hypot(m.x - at[0], m.y - at[1]) < 24) { m.x = m.sx = 4; m.y = m.sy = 4; m.path = []; } };
     w.still = () => { Object.assign(P, { auto: false, qAuto: false, mv: false, tgt: null, path: [], swing: 0, castT: 0, hitT: 0, dead: 0, mp: S.maxMp(), hp: S.maxHp() }); if (S.input) S.input.hold = null; P.x = at[0]; P.y = at[1]; };
     w.pose = () => { for (const u of [s.me, s.formU]) { if (!u) continue; u.yaw = Math.atan2(s.cam.position.x - P.x, s.cam.position.z - P.y) + w.yaw; u.o.rotation.y = u.yaw; u.o.updateMatrixWorld(true); } };
-    w.step = (n: number) => { for (let i = 0; i < n; i++) { w.still(); s.update(D); w.pose(); } };
+    w.step = (n: number) => { w.clear(); for (let i = 0; i < n; i++) { w.still(); s.update(D); w.pose(); } };
     w.when = (night: boolean) => { s.time = Math.floor(s.time / 240) * 240 + (night ? 180 : 60); };
     /** 동작 k 를 t 비율에 세움. 이동 동작이면 빠르기 v(m/초)로 달리는 셈 */
     w.act = (k: string, t: number) => { const u = s.formU, a = u.ac[k]; if (!a) return false; u.mx.stopAllAction(); a.reset(); a.setEffectiveWeight(1); a.play(); a.paused = false; a.time = a.getClip().duration * t; u.mx.update(0); u.cur = k; s.formPose?.(u, k, t); u.o.updateMatrixWorld(true); return true; };

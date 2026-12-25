@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import '../../src/render3d/wing3d.ts'; import '../../src/render3d/sprite3d.ts'; import '../../src/render3d/scorp3d.ts'; import '../../src/render3d/wyrm3d.ts'; import '../../src/render3d/vargos3d.ts';   // 뼈 이름이 겹치면 여기서 멈춤
 import { formStamp } from '../../tools/art/k3d/forms.ts';
 import { FORM_FLESH, fleshPut, unpack, type FormFlesh } from '../../src/render3d/flesh3d.ts';
-import { BODIES, FORM_BODY, formModel } from '../../src/render3d/formbody3d.ts';
+import { BODIES, FORM_BODY, breathe, formModel } from '../../src/render3d/formbody3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { FORMS } from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts';
 const ids = Object.keys(FORM_FLESH) as FormFlesh[], file = (id: string, l: boolean) => `src/assets/forms/${id}_${l ? 'l' : 'h'}.bin`;
@@ -17,3 +17,4 @@ test('윤곽이 서로 다름: 앞에서 본 그림자가 겹치는 정도 65% �
   const S = ids.map(sil); for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) { const both = [...S[i]].filter(x => S[j].has(x)).length, q = both / (S[i].size + S[j].size - both); assert.ok(q < .65, `${ids[i]} ${ids[j]} ${q.toFixed(2)}`); }
 });
 test('코드로 만든 동작: 값이 온전하고 시작과 끝이 이어짐', () => { for (const id of ids) { const R = BODIES[id].own?.(); if (R) for (const [k, c] of Object.entries(R)) for (const t of c.tracks) { assert.ok(Array.from(t.values).every(Number.isFinite), `${k} ${t.name}`); if (k !== 'die' && !t.name.startsWith('shalo')) { const n = t.values.length, z = n / t.times.length; for (let i = 0; i < z; i++) assert.ok(Math.abs(t.values[i] - t.values[n - z + i]) < .02, `${id} ${k} ${t.name}`); } } const m = BODIES[id].move; if (m) for (const k of ['idle', 'walk', 'run', 'atk']) { const a = m(k)(0), b = m(k)(1); for (const n of BODIES[id].bones!) for (let i = 0; i < 3; i++) assert.ok(Math.abs((a[n]?.[i] ?? 0) - (b[n]?.[i] ?? 0)) < .03, `${id} ${k} ${n}`); } } void THREE; });
+test('숨쉬기: 처음 자리로 돌아오고 작게만 움직임', () => { const t = new THREE.QuaternionKeyframeTrack('chest.quaternion', [0, 1, 2], [0, 0, 0, 1, 0, .7071, 0, .7071, 0, 1, 0, 0]), c = breathe(new THREE.AnimationClip('x', 2, [t]), .1, 3), v = c.tracks[0].values, n = v.length / 4; assert.equal(c.duration, 3); assert.ok(Math.abs(v[(n - 1) * 4 + 1]) < 1e-6); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(v[i * 4 + 1])); assert.ok(m > .05 && m < .2, `${m}`); });

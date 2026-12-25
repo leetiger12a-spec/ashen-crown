@@ -13,7 +13,7 @@ export const NBONES: Bn = reg([
   ...LR.flatMap(s => { const k = sg(s); return [['iw' + s, 'chest', k * .17, 2.0, -.2], ['ix' + s, 'iw' + s, k * .78, 2.62, -.42], ['iy' + s, 'ix' + s, k * 1.42, 2.36, -.56]] as Bn; }), ['ijaw', 'head', 0, 2.17, .2],
 ] as Bn);
 const J = jOf(NBONES);
-const SK: Mt = [0x634539, .05, .56, 9], HORN: Mt = [0x3a2c28, .15, .36, 4], HORN2: Mt = [0x7a6350, .1, .4, 4], TOOTH: Mt = [0xcdbb98, 0, .4, 4], OBS: Mt = [0x453f4c, .5, .26, 0], OBS2: Mt = [0x2a2630, .5, .32, 0], BRASS: Mt = [0xcf8038, .7, .32, 1], RAG: Mt = [0x5a1712, 0, .9, 2], HIDE: Mt = [0x20140f, 0, .8, 3], FILM: Mt = [0x3a100a, 0, .6, 7], FIRE: Mt = [0xffffff, 0, 1, 12], STEEL: Mt = [0x57504f, .6, .3, 0], EDGE: Mt = [0x8d8480, .9, .22, 0];
+const SK: Mt = [0x4e3a35, .05, .54, 9], HORN: Mt = [0x3a2c28, .15, .36, 4], HORN2: Mt = [0x7a6350, .1, .4, 4], TOOTH: Mt = [0xcdbb98, 0, .4, 4], OBS: Mt = [0x453f4c, .5, .26, 0], OBS2: Mt = [0x2a2630, .5, .32, 0], BRASS: Mt = [0xcf8038, .7, .32, 1], RAG: Mt = [0x5a1712, 0, .9, 2], HIDE: Mt = [0x20140f, 0, .8, 3], FILM: Mt = [0x3a100a, 0, .6, 7], FIRE: Mt = [0xffffff, 0, 1, 12], STEEL: Mt = [0x57504f, .6, .3, 0], EDGE: Mt = [0x8d8480, .9, .22, 0];
 const H: W = [['head', 1]], JW: W = [['ijaw', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
 const spineW: W = p => { const a = sm(1.56, 1.82, p.y), h = 1 - sm(1.32, 1.54, p.y); return ([['chest', a], ['hips', h], ['spine', Math.max(0, 1 - a - h)]] as [string, number][]).filter(e => e[1] > .001); };
 const neckW: W = p => { const t = sm(2.02, 2.18, p.y + p.z * .3 - .04); return [['head', t], ['chest', 1 - t]]; };
