@@ -16,7 +16,7 @@ const WP: Record<string, [P3, P3, P3]> = { a: [V(.075, 2.0, -.13), V(.62, 2.6, -
 export const SBN: Bn = reg([
   ['hips', 'rig', 0, 1.52, -.01], ['spine', 'hips', 0, 1.66, -.01], ['chest', 'spine', 0, 1.87, 0], ['head', 'chest', 0, 2.13, .015],
   ...LR.flatMap(s => { const k = sg(s); return [['uarm' + s, 'chest', k * .2, 2.0, 0], ['farm' + s, 'uarm' + s, k * .275, 1.72, -.01], ['hand' + s, 'farm' + s, k * .325, 1.45, .05], ['thigh' + s, 'hips', k * .085, 1.49, 0], ['shin' + s, 'thigh' + s, k * .095, 1.02, .05], ['foot' + s, 'shin' + s, k * .085, .55, -.02]] as Bn; }),
-  ...WN.flatMap(w => LR.flatMap(s => { const k = sg(s), [a, b] = WP[w]; return [['s' + w + s, 'chest', k * a.x, a.y, a.z], ['t' + w + s, 's' + w + s, k * b.x, b.y, b.z]] as Bn; })), ['sr1', 'hips', 0, 1.2, -.12], ['sr2', 'sr1', 0, .82, -.24], ['shalo', 'chest', 0, 2.3, -.2],
+  ...WN.flatMap(w => LR.flatMap(s => { const k = sg(s), [a, b] = WP[w]; return [['sw' + w + s, 'chest', k * a.x, a.y, a.z], ['sx' + w + s, 'sw' + w + s, k * b.x, b.y, b.z]] as Bn; })), ['sr1', 'hips', 0, 1.2, -.12], ['sr2', 'sr1', 0, .82, -.24], ['shalo', 'chest', 0, 2.3, -.2],
 ] as Bn);
 const J = jOf(SBN);
 const WHITE: Mt = [0xe4e8ee, .3, .3, 0], WHITE2: Mt = [0xaebccc, .4, .34, 0], GOLD: Mt = [0xeab54a, .72, .28, 1], MASK: Mt = [0xf2ece2, .02, .26, 0], ROBE: Mt = [0xdfe6f0, 0, .78, 2], ROBE2: Mt = [0x4f86bb, 0, .74, 2], HAIR: Mt = [0xe6d6a8, .15, .4, 11], SUIT: Mt = [0x33507c, .2, .5, 3], GEM: Mt = [0xffffff, 0, .3, 8], SHAFT: Mt = [0xe8e2d2, .7, .3, 1];
@@ -29,7 +29,7 @@ function feather(F: Forge, lite: boolean, c: P3, d: P3, n: P3, l: number, w: num
   F.grid((u, v) => { const x = u * 2 - 1, q = w * Math.min(1, .35 + v * 3.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - .62) / .38) ** 2.4)), sl = v + .035 * Math.abs(x) * (v > .5 ? -1 : 0); return c.clone().addScaledVector(D, sl * l).addScaledVector(S, x * q + bend * v * v * l * .35).addScaledVector(N, .16 * w * (1 - x * x) - bend * v * v * l * .22); }, lite ? 2 : 4, nv, false, m, b, { q: (u, v) => [u * 2 - 1, v], out: N, shade: (_u, v) => .62 + .38 * sm(0, .3, v), sway: long ? (_u, v) => v * v * .22 : undefined });
 }
 function wing(F: Forge, lite: boolean, w: 'a' | 'b' | 'c', s: 'L' | 'R') {
-  const k = sg(s), [A, B, T] = WP[w].map(p => V(p.x * k, p.y, p.z)), rA = 's' + w + s, rB = 't' + w + s, big = w === 'a' ? 1.06 : w === 'b' ? 1.04 : .92;
+  const k = sg(s), [A, B, T] = WP[w].map(p => V(p.x * k, p.y, p.z)), rA = 'sw' + w + s, rB = 'sx' + w + s, big = w === 'a' ? 1.06 : w === 'b' ? 1.04 : .92;
   const ab = B.clone().sub(A), bt = T.clone().sub(B).normalize(), el = A.clone().lerp(B, .5).add(V(0, w === 'c' ? .06 : -.1, -.06)), arm = new THREE.CatmullRomCurve3([A, el, B]), hand = new THREE.CatmullRomCurve3([B, B.clone().addScaledVector(bt, .2 * big).add(V(k * (w === 'a' ? .05 : .02), 0, 0)), B.clone().addScaledVector(bt, .4 * big)]);
   const Wt = (t: number): W => t < 1 ? (() => { const q = sm(.72, 1, t), r = 1 - sm(0, .12, t); return ([['chest', r * .6], [rA, (1 - q) * (1 - r * .6)], [rB, q * (1 - r * .6)]] as [string, number][]).filter(e => e[1] > .001); })() : [[rB, 1]];
   // 넓은 면이 보는 쪽(앞) 과 깃이 늘어지는 쪽
@@ -106,7 +106,7 @@ export const seraphGeo = (lite = false) => flesh('seraph', lite), seraphBase = (
 
 const S = Math.sin, C2 = Math.cos;
 /** 날개 셋: up 들기, back 뒤로 젖히기, lag 손목 늦음 */
-const wings = (P: Pose, a: number, amp: number, up: number, back: number) => { WN.forEach((w, i) => { const g = [1, 1.15, .6][i], ph = a - i * .55; for (const s of LR) { const k = sg(s); P['s' + w + s] = { e: [0, k * (back * [.7, 1, .6][i] + .05 * S(ph)), k * g * (amp * C2(ph) + up * [.55, 1, .7][i])] }; P['t' + w + s] = { e: [0, k * back * .55, k * g * (amp * .75 * C2(ph - .9) + up * .4)] }; } }); };
+const wings = (P: Pose, a: number, amp: number, up: number, back: number) => { WN.forEach((w, i) => { const g = [1, 1.15, .6][i], ph = a - i * .55; for (const s of LR) { const k = sg(s); P['sw' + w + s] = { e: [0, k * (back * [.7, 1, .6][i] + .05 * S(ph)), k * g * (amp * C2(ph) + up * [.55, 1, .7][i])] }; P['sx' + w + s] = { e: [0, k * back * .55, k * g * (amp * .75 * C2(ph - .9) + up * .4)] }; } }); };
 /** 오른팔은 창, 왼팔은 별. 각도는 [앞으로, 비틀기, 옆으로] */
 const armsOf = (P: Pose, r: number[], l: number[]) => { P.uarmR = { e: [r[0], r[1], r[2]] }; P.farmR = { e: [r[3], 0, r[4] ?? 0] }; P.handR = { e: [-r[0] - r[3] + (r[5] ?? 0), -r[1], -r[2] - (r[4] ?? 0) + (r[6] ?? 0)] }; P.uarmL = { e: [l[0], l[1], l[2]] }; P.farmL = { e: [l[3], 0, l[4] ?? 0] }; P.handL = { e: [l[5] ?? 0, 0, 0] }; };
 export function seraphClips(): Record<MobAct, THREE.AnimationClip> {

@@ -11,7 +11,7 @@ export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const K = { plate: 0, trim: 1, cloth: 2, hide: 3, horn: 4, dark: 5, vane: 6, film: 7, light: 8, magma: 9, scale: 10, mane: 11, fire: 12 };
 export const LIGHT: Mt = [0xffffff, 0, .4, 8], DARK: Mt = [0x050506, 0, 1, 5];
 /** 뼈 등록: 기사 뼈 16개 뒤에 더한 것은 그 순서가 번호 */
-export const reg = (B: Bn) => { B.forEach((b, i) => { if (!BI.has(b[0])) BI.set(b[0], i); else if (BI.get(b[0]) !== i) throw new Error('뼈 번호가 겹침 ' + b[0]); }); return B; };
+export const reg = (B: Bn) => { B.forEach((b, i) => { if (!BI.has(b[0])) BI.set(b[0], i); else if (BI.get(b[0]) !== i) throw new Error('다른 몸이 쓰는 뼈 이름: ' + b[0]); }); return B; };
 export const jOf = (B: Bn) => Object.fromEntries(B.map(b => [b[0], V(b[2], b[3], b[4])])) as Record<string, P3>;
 /** 이음매 없는 판(촘촘함 D) */
 export const gridOf = (F: Forge, D: number) => (f: (u: number, v: number) => P3, nu: number, nv: number, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) => { F.grid(f, Math.max(2, Math.round(nu * D)), Math.max(2, Math.round(nv * D)), false, m, w, o); weld(F.L.at(-1)!); };

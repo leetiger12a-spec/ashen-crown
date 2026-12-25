@@ -10,15 +10,15 @@ import { DARK, LIGHT, LR, PI, T2, V, bell, gridOf, horn, jOf, plate, reg, sg, sm
 export const DBONES: Bn = reg([
   ['hips', 'rig', 0, 1.08, -.1], ['spine', 'hips', 0, 1.24, -.05], ['chest', 'spine', 0, 1.5, .06], ['head', 'chest', 0, 1.86, .33],
   ...LR.flatMap(s => { const k = sg(s); return [['uarm' + s, 'chest', k * .315, 1.63, .06], ['farm' + s, 'uarm' + s, k * .42, 1.29, .01], ['hand' + s, 'farm' + s, k * .47, .95, .1], ['thigh' + s, 'hips', k * .15, 1.05, -.06], ['shin' + s, 'thigh' + s, k * .245, .64, .17], ['foot' + s, 'shin' + s, k * .262, .27, -.13]] as Bn; }),
-  ['jaw', 'head', 0, 1.88, .397], ['tl1', 'hips', 0, 1.03, -.26], ['tl2', 'tl1', 0, .84, -.55], ['tl3', 'tl2', 0, .62, -.85], ['tl4', 'tl3', 0, .42, -1.16], ['tl5', 'tl4', 0, .3, -1.5],
+  ['fjaw', 'head', 0, 1.88, .397], ['ft1', 'hips', 0, 1.03, -.26], ['ft2', 'ft1', 0, .84, -.55], ['ft3', 'ft2', 0, .62, -.85], ['ft4', 'ft3', 0, .42, -1.16], ['ft5', 'ft4', 0, .3, -1.5],
 ] as Bn);
 const J = jOf(DBONES);
 const SC: Mt = [0x34443f, .12, .42, 10], PL_: Mt = [0x55625a, .12, .38, 4], BELLY = 0xa08a62, HORN: Mt = [0x8c7a60, .05, .42, 4], CLAW: Mt = [0x1a1614, .15, .3, 4], TOOTH: Mt = [0xdccfae, 0, .35, 4], IRON: Mt = [0x4a4e58, .75, .38, 0], IRON2: Mt = [0x2e3138, .7, .45, 0], GOLD: Mt = [0xc08c34, .85, .3, 1], RED: Mt = [0x7c1016, 0, .82, 2], HIDE: Mt = [0x2c1c12, 0, .8, 3], GUM: Mt = [0x3a0f10, 0, .4, 3];
-const H: W = [['head', 1]], JW: W = [['jaw', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
+const H: W = [['head', 1]], JW: W = [['fjaw', 1]], C: W = [['chest', 1]], HP: W = [['hips', 1]];
 const spineW: W = p => { const a = sm(1.3, 1.5, p.y), h = 1 - sm(1.08, 1.28, p.y); return ([['chest', a], ['hips', h], ['spine', Math.max(0, 1 - a - h)]] as [string, number][]).filter(e => e[1] > .001); };
 const neckW: W = p => { const t = sm(1.62, 1.84, p.y + p.z * .25 - .04); return [['head', t], ['chest', 1 - t]]; };
-const TL = ['hips', 'tl1', 'tl2', 'tl3', 'tl4', 'tl5'], TP = [V(0, 1.1, -.08), ...TL.slice(1).map(n => J[n]), V(0, .27, -1.9), V(0, .34, -2.28)], TC = new THREE.CatmullRomCurve3(TP);
-const TZ = TL.map(n => J[n].z), tailW: W = p => { if (p.z > TZ[1]) { const t = sm(-.1, TZ[1], p.z); return [['hips', 1 - t], ['tl1', t]]; } for (let i = 1; i < 5; i++) if (p.z > TZ[i + 1]) { const t = (TZ[i] - p.z) / (TZ[i] - TZ[i + 1]); return [[TL[i], 1 - t], [TL[i + 1], t]]; } return [['tl5', 1]]; };
+const TL = ['hips', 'ft1', 'ft2', 'ft3', 'ft4', 'ft5'], TP = [V(0, 1.1, -.08), ...TL.slice(1).map(n => J[n]), V(0, .27, -1.9), V(0, .34, -2.28)], TC = new THREE.CatmullRomCurve3(TP);
+const TZ = TL.map(n => J[n].z), tailW: W = p => { if (p.z > TZ[1]) { const t = sm(-.1, TZ[1], p.z); return [['hips', 1 - t], ['ft1', t]]; } for (let i = 1; i < 5; i++) if (p.z > TZ[i + 1]) { const t = (TZ[i] - p.z) / (TZ[i] - TZ[i + 1]); return [[TL[i], 1 - t], [TL[i + 1], t]]; } return [['ft5', 1]]; };
 /** 배 쪽(누런 가로 비늘) 정도 */
 const bellyOf = (p: P3, n: P3) => p.z > -.2 ? sm(.35, .75, n.z - Math.abs(n.x) * .55) * sm(.19, .1, Math.abs(p.x)) * sm(.95, 1.08, p.y) : sm(.35, .8, -n.y) * sm(-2.2, -1.7, p.z);
 
@@ -43,7 +43,7 @@ export function carveDrakon(lite: boolean) {
     S.groove([V(k * .05, 1.915, .5), V(k * .044, 1.905, .57), V(k * .034, 1.9, .63)], u => .006, .01, 6); S.rod([V(k * .066, 1.868, .41), V(k * .053, 1.862, .52), V(k * .036, 1.857, .64)], u => .0135 - .003 * u, .01, H, 8);
   }
   // 아래턱
-  const Q = new Sculpt(); Q.rod([V(0, 1.85, .37), V(0, 1.822, .48), V(0, 1.812, .62)], u => .042 - .012 * u, .02, JW, 7); for (const k of [1, -1]) { Q.rod([V(k * .078, 1.88, .34), V(k * .064, 1.836, .43), V(k * .046, 1.826, .54), V(k * .02, 1.824, .645)], u => .025 - .009 * u, .016, JW, 9); Q.mus(V(k * .08, 1.93, .33), V(k * .068, 1.845, .4), .024, .02, [['head', .5], ['jaw', .5]]); } Q.cut([0, 1.87, .55], [.036, .026, .13], .01); Q.add([0, 1.807, .635], [.018, .016, .02], .012, JW);
+  const Q = new Sculpt(); Q.rod([V(0, 1.85, .37), V(0, 1.822, .48), V(0, 1.812, .62)], u => .042 - .012 * u, .02, JW, 7); for (const k of [1, -1]) { Q.rod([V(k * .078, 1.88, .34), V(k * .064, 1.836, .43), V(k * .046, 1.826, .54), V(k * .02, 1.824, .645)], u => .025 - .009 * u, .016, JW, 9); Q.mus(V(k * .08, 1.93, .33), V(k * .068, 1.845, .4), .024, .02, [['head', .5], ['fjaw', .5]]); } Q.cut([0, 1.87, .55], [.036, .026, .13], .01); Q.add([0, 1.807, .635], [.018, .016, .02], .012, JW);
   // ── 꼬리
   S.rod(TP, u => .128 * (1 - u) ** .85 + .012, .05, tailW, 22);
   // ── 팔다리: 힘줄 선 근육, 큰 손, 거꾸로 꺾인 다리
@@ -85,7 +85,7 @@ export function carveDrakon(lite: boolean) {
   for (let i = 0; i < RN; i++) { const t = (i + .3) / RN, c = RC.getPointAt(t), g = RC.getTangentAt(t), n = V(0, -g.z, g.y).normalize(), n2 = n.z > .2 && c.z > 0 ? n : n.y < -.1 ? n.negate() : n, h = .055 + .1 * bell(t, .28, .17) + .05 * bell(t, .6, .3) + .05 * bell(t, .97, .05), w: W = c.y > 1.8 && c.z > .1 ? neckW : c.z > -.24 && c.y > 1.2 ? spineW : tailW, b = c.clone().addScaledVector(n2, -.02);
     F.grid((u, v) => { const a = u * T2, q = (1 - v) ** .8; return b.clone().addScaledVector(n2, v * h).addScaledVector(g, (Math.cos(a) * .042 * q + v * v * .075) * (h / .13 + .35)).add(V(Math.sin(a) * .0125 * q, 0, 0)); }, 10, 6, true, HORN, w); }
   // 꼬리 끝의 칼날 비늘
-  for (const k of [1, -1]) for (let i = 0; i < 3; i++) { const c = TC.getPointAt(.84 + i * .055); plate(F, c, V(k * .25, 1, 0), V(k * .8, .1, -1), .2 - .03 * i, .034, HORN, [['tl5', 1]], { lift: .01, tip: 1.2 }); }
+  for (const k of [1, -1]) for (let i = 0; i < 3; i++) { const c = TC.getPointAt(.84 + i * .055); plate(F, c, V(k * .25, 1, 0), V(k * .8, .1, -1), .2 - .03 * i, .034, HORN, [['ft5', 1]], { lift: .01, tip: 1.2 }); }
   // ── 남은 갑옷: 목가리개, 왼어깨 겹판(왕관 문장), 가죽 끈, 허리띠
   for (let i = 0; i < 3; i++) { const at = (u: number, v: number) => { const a = (u * 2 - 1) * PI, r = .15 + .026 * i + .045 * v, y = 1.79 - i * .042 - v * .055 - .055 * Math.cos(a) - .035 * bell(a, 0, .5); return V(Math.sin(a) * r * 1.08, y, .07 + Math.cos(a) * r * .98); }; G(at, 60, 6, i % 2 ? IRON2 : IRON, C, { shade: (_u, v) => .45 + .55 * sm(0, .6, v) }); F.tube(Array.from({ length: 22 }, (_, j) => at(j / 22, 1)), () => .0062, GOLD, C, lite ? 30 : 70, lite ? 5 : 7, true); }
   { const s = 'L', SH: W = [['uarmL', .6], ['chest', .4]], ua = J['uarm' + s]; for (let i = 4; i >= 0; i--) { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -(.34 + i * .27))), c = ua.clone().add(V(.012 + i * .02, .035 - i * .046, 0)), rx = .15 - i * .007, ry = .125 - i * .007, rz = .172 - i * .009, B = 1.62, at = (a: number, t: number, e = 0) => V(Math.sin(t) * Math.sin(a) * (rx + e), Math.cos(t) * (ry + e) - .02 * bell(Math.sin(a), 1, .5) * t, Math.sin(t) * Math.cos(a) * (rz + e)).applyQuaternion(q).add(c), AR = i ? 1.65 - i * .06 : PI, ag = (u: number) => PI / 2 + (u * 2 - 1) * AR;
@@ -101,16 +101,16 @@ export function carveDrakon(lite: boolean) {
   const legs = (p: P3): [string, number][] => { const t = sm(1.08, .7, p.y) * .75, l = sm(-.16, .16, p.x); return [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; }, rag = (x: number) => .5 + .5 * Math.sin(x * 5 + 2 * Math.sin(x * 2.3)) * hash(Math.floor(x * 2.7));
   for (const f of [1, -1]) { const PL = pleats(9, f > 0 ? 11 : 27, .9), at = (u: number, v: number) => { const x = u * 2 - 1, t = v * (1 - .22 * rag(u * 7 + f)), w = f > 0 ? .115 + .035 * t : .13 + .05 * t; return V(x * w, 1.118 - t * .62, f > 0 ? .1 + .075 * sm(0, .2, t) + .05 * t - .03 * x * x + .022 * PL((x) * PI, t) : -.24 - .12 * t + .05 * x * x - .022 * PL(x * PI, t)); };
     if (f > 0) { G(at, 44, 30, RED, legs, { q: (u, v) => [u * 2 - 1, v], sway: (_u, v) => v * v * .5, out: V(0, 0, f), shade: (u, v) => .62 + .38 * PL((u * 2 - 1) * PI, v) }); for (const u of [0, 1]) F.tube(Array.from({ length: 10 }, (_, i) => at(u, i / 9 * .98)), () => .0055, GOLD, legs, 26, 6); const cr = (x: number, y: number) => at(.5 + x / .3, (1.118 - y) / .62 / .86).add(V(0, 0, .007)); F.tube([cr(-.05, .84), cr(-.055, .91), cr(-.028, .875), cr(0, .93), cr(.028, .875), cr(.055, .91), cr(.05, .84), cr(0, .835)], () => .0055, GOLD, legs, 60, 6, true); } }
-  return warp(F.done(), ['head', 'jaw'], J.head, -.22, 1.08);   // 괴물 동작이 윗몸을 숙이므로 머리를 미리 들어 둠
+  return warp(F.done(), ['head', 'fjaw'], J.head, -.22, 1.08);   // 괴물 동작이 윗몸을 숙이므로 머리를 미리 들어 둠
 }
 export const drakonGeo = (lite = false) => flesh('drakon', lite), drakonBase = () => rigOf(drakonGeo(true), 'drakon', DBONES);
 /** 꼬리·턱: k 는 동작 이름. 몸이 흔들리는 반대로 꼬리가 늦게 따라감 */
 export function drakonMove(k: string) {
-  const S = Math.sin, tail = (a: number, amp: number, up: number, lag = .8): Record<string, [number, number, number]> => Object.fromEntries([1, 2, 3, 4, 5].map(i => ['tl' + i, [up * (i < 3 ? .5 : 1), amp * (.5 + .22 * i) * S(a - i * lag), 0] as [number, number, number]]));
+  const S = Math.sin, tail = (a: number, amp: number, up: number, lag = .8): Record<string, [number, number, number]> => Object.fromEntries([1, 2, 3, 4, 5].map(i => ['ft' + i, [up * (i < 3 ? .5 : 1), amp * (.5 + .22 * i) * S(a - i * lag), 0] as [number, number, number]]));
   return (t: number): Record<string, [number, number, number]> => { const a = t * T2;
-    if (k === 'walk') return { ...tail(a, .16, .02), jaw: [.05, 0, 0] }; if (k === 'run') return { ...tail(a, .2, .1), jaw: [.16 + .06 * S(a * 2), 0, 0] };
-    if (k === 'atk') { const b = sm(.1, .5, t) * (1 - sm(.6, .75, t)), f = sm(.62, .8, t) * (1 - sm(.86, 1, t)); return { ...Object.fromEntries([1, 2, 3, 4, 5].map(i => ['tl' + i, [.08 * b, (-.28 * b + .4 * f) * (.6 + .16 * i), 0] as [number, number, number]])), jaw: [.12 + .5 * sm(.3, .6, t) * (1 - sm(.8, .95, t)), 0, 0] }; }
-    return { ...tail(a, .13, .0), jaw: [.06 + .04 * S(a), 0, 0] }; };
+    if (k === 'walk') return { ...tail(a, .16, .02), fjaw: [.05, 0, 0] }; if (k === 'run') return { ...tail(a, .2, .1), fjaw: [.16 + .06 * S(a * 2), 0, 0] };
+    if (k === 'atk') { const b = sm(.1, .5, t) * (1 - sm(.6, .75, t)), f = sm(.62, .8, t) * (1 - sm(.86, 1, t)); return { ...Object.fromEntries([1, 2, 3, 4, 5].map(i => ['ft' + i, [.08 * b, (-.28 * b + .4 * f) * (.6 + .16 * i), 0] as [number, number, number]])), fjaw: [.12 + .5 * sm(.3, .6, t) * (1 - sm(.8, .95, t)), 0, 0] }; }
+    return { ...tail(a, .13, .0), fjaw: [.06 + .04 * S(a), 0, 0] }; };
 }
 export const DRAKON = { plate: 0x4a4e58, trim: 0xc08c34, glow: 0xffb030 };
 /** 괴물 동작의 너무 웅크린 윗몸을 조금 세움(뼈마다 앞뒤 기울기, 라디안) */

@@ -13,8 +13,8 @@ const ids = FORMS.map(f => f.id).filter(i => !pick || pick.split('+').includes(i
 await startServer(); const b = await launch();
 async function ready(phone: boolean, size?: { width: number; height: number }, q = 0) {
   const { page, errs } = await open(b, saveOf({ lv: LV, cls: 'knight', inv: { poly: 999 }, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } }), phone, '?3d'); if (size) await page.setViewportSize(size);
-  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 90000 }).catch(e => { throw new Error(`${String(e).slice(0, 80)} · ${errs.join(' / ').slice(0, 900)}`); });
+  log.errs = errs; for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(({ q, names }) => {
     const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; w.names = names; s.app.ticker.draw = () => { }; s.setQuality(q, true); if (P.pet) P.pet.on = false; s.petOff = true;
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;   // 풀밭 가운데 나무가 카메라를 안 가리는 곳(glow.ts 와 같음)
