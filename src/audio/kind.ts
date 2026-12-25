@@ -12,6 +12,9 @@ const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', s
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
 export const matOf = (k: string): Mat => CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f';
 export const famOf = (k: string): Fam => WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt';
+/** 201 변신한 몸의 소리 [재질, 목소리]. 변신 몸은 몬스터와 생김새가 달라 따로 적음(열쇠는 FORMS 의 mon). 없으면 몬스터 소리 */
+export const FORM_SND: Record<string, [Mat, Fam]> = { wolf: ['f', 'growl'], dknight: ['f', 'hiss'], yeti: ['g', 'grunt'], starkn: ['m', 'spirit'], flamek: ['s', 'dragon'], halow: ['g', 'spirit'], islgol: ['s', 'stone'], rootk: ['w', 'wood'], seedk: ['w', 'spirit'], windk: ['f', 'bird'], gustk: ['f', 'gurgle'], thunk: ['m', 'grunt'], skyk: ['e', 'spirit'], duskf: ['f', 'growl'] };
+export const formSnd = (mon: string): [Mat, Fam] => FORM_SND[mon] ?? [matOf(mon), famOf(mon)];
 /** 울림: 들판·마을·숲·큰 방 [길이 초, 되울림 크기, 밝기 0~1] */
 export const ROOM: Record<string, [number, number, number]> = { W: [.9, .1, .5], F: [1.1, .13, .35], w: [1.5, .2, .6], t: [.8, .13, .6], f: [1.2, .16, .4], c: [2.8, .34, .45] };
 export const roomOf = (z: number) => ROOM[ambOf(z)];

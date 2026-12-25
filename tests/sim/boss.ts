@@ -2,7 +2,7 @@
 // 장비 가정은 tools/balance.ts 보스 표와 같다. 사용: npm run build && node tests/sim/boss.ts   (환경 변수 N=시행 횟수, 기본 3)
 import { CLS } from '../../src/data/content.ts';
 import { MD, IT, CPOT } from '../../src/data/defs.ts';
-import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
+import { startServer, stopServer, launch, open, saveOf, formSave } from '../e2e/helpers.ts';
 
 type G = [string, number, number];
 const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate', 3, 1]], ['lich', 28, ['great', 7, 2], ['plate', 4, 2]], ['queen', 40, ['ember', 8, 2], ['tidep', 5, 2]], ['ignar', 50, ['tide', 8, 2], ['obsp', 5, 2]], ['halv', 60, ['ignw', 8, 2], ['rimep', 5, 2]], ['aurel', 70, ['rimeb', 8, 2], ['stormp', 5, 2]], ['nyx', 80, ['stormb', 8, 2], ['voidp', 5, 2]], ['elion', 90, ['voidb', 8, 2], ['starp', 5, 2]], ['orden', 100, ['starb', 8, 2], ['originp', 5, 2]], ['velas', 110, ['originb', 8, 2], ['silentp', 5, 2]], ['ashara', 120, ['silentb', 8, 2], ['flamep', 5, 2]], ['riel', 130, ['flameb', 8, 2], ['dawnp', 5, 2]], ['solen', 140, ['dawnb', 8, 2], ['sunp', 5, 2]], ['seraph', 150, ['sunb', 8, 2], ['haloa', 5, 2]], ['noera', 160, ['halob', 8, 2], ['noeraa', 5, 2]], ['iseren', 170, ['noerab', 8, 2], ['isera', 5, 2]], ['kairen', 180, ['iserb', 8, 2], ['kaira', 5, 2]], ['veyra', 190, ['kairb', 8, 2], ['veya', 5, 2]], ['orwin', 200, ['veyb', 8, 2], ['orwa', 5, 2]], ['eil', 210, ['orwb', 8, 2], ['eila', 5, 2]], ['tesra', 220, ['eilb', 8, 2], ['tesa', 5, 2]], ['urva', 230, ['tesb', 8, 2], ['urvp', 5, 2]], ['arven', 240, ['urvb', 8, 2], ['arvp', 5, 2]], ['hesrin', 250, ['arvb', 8, 2], ['hesa', 5, 2]]];
@@ -10,7 +10,8 @@ const BOSSES: [string, number, G, G][] = [['wyrm', 22, ['great', 6, 1], ['plate'
 const HST = +(process.env.HASTE || 0), bufsOf = (cls: string): Record<string, number> => HST ? { h1: 1e5, ...(HST > 1 ? { [IT[CPOT[cls]].buf!]: 1e5 } : {}) } : {};
 const RAIDM = !!process.env.RAID;   // RAID=1: 39 주간 레이드판으로 (제한 600초)
 const BEAM = !!process.env.BEACON, HARDM = !!process.env.HARD;   // HARD=1: 18 보스 하드 모드판으로 (제한 360초, 101)   // BEACON=1: 68 봉화 보스판으로 (제한 300초)
-const N = +(process.env.N || 3), LIMIT = RAIDM ? 600 : HARDM ? 360 : 300, ONLY = process.env.ONLY?.split(',');   // ONLY=lich,queen: 일부 보스만
+const N = +(process.env.N || 3), LIMIT = RAIDM ? 600 : HARDM ? 360 : 300, ONLY = process.env.ONLY?.split(','), FM = !!ONLY?.includes('form');   // ONLY 에 form 을 넣으면 레벨에 맞는 변신을 켠 채로(201)
+   // ONLY=lich,queen: 일부 보스만
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 await startServer();
 const b = await launch(), rows: { cls: string; k: string; t: number; pots: number; deaths: number; kills: number; errs: number; src: string; minHp: string }[] = [];
@@ -18,7 +19,7 @@ try {
   for (const [k, lv, w, a] of BOSSES.filter(x => !ONLY || ONLY.includes(x[0]))) for (const cls of Object.keys(CLS).filter(c => !process.env.CLASS || process.env.CLASS.split(',').includes(c))) {   // CLASS=lord: 일부 직업만
     const T: number[] = [], Pt: number[] = [], SRC: Record<string, number> = {}; let deaths = 0, kills = 0, errsN = 0, rageLow = 0; const MH: number[] = [];
     for (let i = 0; i < N; i++) {
-      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, bufs: bufsOf(cls), ...(RAIDM || BEAM || HARDM ? { bossK: { [k]: 1 } } : {}) }));
+      const { page, errs } = await open(b, saveOf({ cls, lv, wep: { id: w[0], e: w[1], g: w[2] }, arm: { id: a[0], e: a[1], g: a[2] }, inv: { red: 500, blue: 500 }, opt: { hp: .5, ret: false }, bufs: { ...bufsOf(cls), ...formSave(FM, lv).bufs }, form: formSave(FM, lv).form, ...(RAIDM || BEAM || HARDM ? { bossK: { [k]: 1 } } : {}) }));
       const r = await page.evaluate(async ([k, LIMIT, RAIDM, BEAM, HARDM]) => {
         const { S, AR } = (window as any).__game, P = S.P; if (RAIDM) AR.enterRaid(); if (BEAM) AR.enterBeacon(true); if (HARDM) AR.enterHard(k); const boss = S.mons.find((m: any) => m.key === k && (!(RAIDM || BEAM || HARDM) || m.inst));
         P.x = boss.x - 3; P.y = boss.y + 3; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true; P.tgt = boss;

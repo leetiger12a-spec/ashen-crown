@@ -75,7 +75,7 @@ import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
-import { fleshFrom, fleshReady } from './flesh3d';
+import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
@@ -105,7 +105,7 @@ import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
-import { Morph, MORPH, type MorphLook } from './morph3d'; import { matOf } from '../audio/kind';
+import { Morph, MORPH, type MorphLook } from './morph3d'; import { formSnd } from '../audio/kind';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
 import { VIEW } from './view3d';
@@ -120,14 +120,14 @@ const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 /** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
 const ROCK_R = 34;
 /** 변신한 몸의 크기 배율 */
-const formK = (d: { sz: number }) => Math.max(.55, Math.min(1.4, d.sz / 22));
+const formK = (key: string) => { const b = FORM_BODY[key]; return b ? BODIES[b].k : Math.max(.55, Math.min(1.4, MD[key].sz / 22)); };
 /** 몸 모양이 도착했는지(코드로 짓는 몸은 처음에 비어 있음) */
 const bodyIn = (o: THREE.Object3D) => { let n = 0; o.traverse(m => { const g = (m as THREE.SkinnedMesh).isSkinnedMesh ? (m as THREE.SkinnedMesh).geometry : null; if (g) n = Math.max(n, (g.index ?? g.attributes.position)?.count ?? 0); }); return n > 300; };
 const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
 /** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
-const FLESH_URL = import.meta.glob('../assets/flesh/*.bin', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FLESH_URL = import.meta.glob(['../assets/flesh/*.bin', '../assets/forms/*.bin'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 fleshFrom(FLESH_URL, (url, lite) => canWork() ? ask({ k: 'flesh', lite, url }) : undefined);
 /** 새·나무 거인·정령 몸: 별도 스레드에서 지어 채움(geowork) */
 const SPIRIT = (l: boolean) => FLESH_URL[`../assets/flesh/spirit_${l ? 'l' : 'h'}.bin`];
@@ -137,7 +137,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 172, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 173, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -163,6 +163,7 @@ interface Unit {
   dg?: boolean;   // 지하던전 물건을 참(depthlook)
   fz?: boolean;   // 변신한 몸의 크기를 쟀음(199)
   dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
+  fm?: FormU;    // 변신 전용 몸(formbody3d)
   go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
   im?: ImpU;     // 코드 임프(imp3d)
   qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>; wy?: ReturnType<typeof wyrmSkin>; wi?: WildU; tn?: TreantU; sp?: SpriteU;   // 코드 여왕·리치(queen3d·lich3d)
@@ -361,6 +362,7 @@ export class Scene3D {
   /** 코드로 만든 몸 + 기사용 동작 묶음을 그 뼈로 옮긴 것. 동작을 못 받으면 대역 그대로 */
   private codedMx = new Map<string, Record<MobAct, THREE.AnimationClip>>();
   private coded(id: keyof typeof CODED): Promise<void> {
+    if (isBody(id) && BODIES[id].own) return fleshReady(id, this.lite).then(() => { const base = bodyBase(id), R = BODIES[id].own!(); base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); });   // 떠 있거나, 발 자리를 동작 안에서 땅에 맞춤(formlimb3d ik·gait)
     if (id === 'bird' || id === 'sprite') return (id === 'sprite' ? fleshReady(id, this.lite).then(() => spriteOn(5, true)) : Promise.resolve(birdOn(0, true))).then(o => o.p.then(() => o.g)).then(g0 => {   // 새·정령(wing3d·sprite3d): 동작도 코드로
       const base = id === 'bird' ? rigOf(g0, 'bird', BBONES) : rigOf(g0, 'sprite', XBONES), R = id === 'bird' ? birdClips() : spriteClips(); if (id !== 'sprite') plant(base, R.die, true);
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
@@ -373,7 +375,7 @@ export class Scene3D {
     }
     const L = MOB_SETS[CODED[id] as MobSet];
     return Promise.all([loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]), fleshReady(id, this.lite), id === 'treant' ? treantOn(0, true).p : 0]).then(([c]) => {
-      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, gob: gobBase, golem: golemBase, treant: () => rigOf(treantOn(0, true).g, 'treant', TBONES), wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = fly ? r : plant(base, r, k === 'die'); }
+      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = isBody(id) ? bodyBase(id) : { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, gob: gobBase, golem: golemBase, treant: () => rigOf(treantOn(0, true).g, 'treant', TBONES), wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id as 'queen'](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = isBody(id) ? plant(base, finishClip(id, k, r), k === 'die') : fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }
@@ -711,24 +713,24 @@ export class Scene3D {
   private formOff(u?: Unit) { if (!u) return; u.o.removeFromParent(); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).skeleton.dispose(); }); }
   /** 변신할 몸의 빛깔·재질·크기. 빛깔은 몬스터에게 입히는 색(dressAs)을 빈 몸에 입혀 읽으므로 모델을 받기 전에도, 새 변신에도 맞음 */
   private formLook(key: string): MorphLook {
-    const d = MD[key], k = formK(d), was = this.formL.get(key); if (was) return was;
-    const u = { o: new THREE.Object3D(), mats: [new THREE.MeshStandardMaterial()], mid: mobModel(key, d, STAND), key: '' } as unknown as Unit; this.dressAs(u, { key, d } as unknown as Mon);
-    const q = Object.assign({}, u.wr, u.qu, u.dk, u.hi, u.wi, u.im, u.gl, u.tn, u.sp, u.wy, u.pr, u.je) as Record<string, { value: unknown } | undefined>, hue = (...n: string[]) => { for (const i of n) { const c = q[i]?.value as THREE.Color | undefined; if (c?.isColor) return c.getHex(); } return new THREE.Color(d.col).getHex(); };
-    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: matOf(key), h: 1.85 * k, r: .45 * k }; this.formL.set(key, L); return L;
+    const d = MD[key], k = formK(key), was = this.formL.get(key); if (was) return was;
+    const u = { o: new THREE.Object3D(), mats: [new THREE.MeshStandardMaterial()], mid: formModel(key, d, STAND), key: '' } as unknown as Unit; this.dressAs(u, { key, d } as unknown as Mon);
+    const q = Object.assign({}, u.fm, u.wr, u.qu, u.dk, u.hi, u.wi, u.im, u.gl, u.tn, u.sp, u.wy, u.pr, u.je) as Record<string, { value: unknown } | undefined>, hue = (...n: string[]) => { for (const i of n) { const c = q[i]?.value as THREE.Color | undefined; if (c?.isColor) return c.getHex(); } return new THREE.Color(d.col).getHex(); };
+    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: formSnd(key)[0], h: 1.85 * k, r: .45 * k }; this.formL.set(key, L); return L;
   }
   /** 받은 몸의 진짜 키·몸집으로 고침 */
-  private formSize(u: Unit) { const L = this.formLook(u.key), k = formK(MD[u.key]); let h = 0, r = 0; u.o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; h = Math.max(h, b.max.y); r = Math.max(r, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2); }); if (h > .3 && h < 6) { L.h = Math.min(3.2, h * k); L.r = Math.max(.35, Math.min(1.1, r * k)); } }
+  private formSize(u: Unit) { const L = this.formLook(u.key), k = formK(u.key); let h = 0, r = 0; u.o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; h = Math.max(h, b.max.y); r = Math.max(r, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2); }); if (h > .3 && h < 6) { L.h = Math.min(3.2, h * k); L.r = Math.max(.35, Math.min(1.1, r * k)); } }
   private updForm(dt: number) {
     const f = curForm(), key = f && !P.dead ? f.mon : '', d = MD[key], M = this.mph, me = this.me;
     if (P.dead) M.reset();
     if (key) {
-      const want = mobModel(key, d, STAND);
+      const want = formModel(key, d, STAND);
       if (this.formU && (this.formU.key !== key || (this.formU.mid !== want && this.model(want)))) { if (this.formU.o.visible && !this.formP) this.formP = this.formU; else this.formOff(this.formU); this.formU = undefined; }
       if (this.formU?.mid === STAND && !this.formU.dkF && dknightGeo(this.lite).userData.full) { this.formU.dkF = true; this.dress(this.formU, { key, d } as unknown as Mon); }
       if (!this.formU) { const mx = this.model(want), mid = mx ? want : STAND; const u = this.make(mx ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; u.yaw = (this.formP ?? me).yaw; u.o.rotation.y = u.yaw; u.o.visible = false; if (!this.formP) this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); if (mid === want) this.formW = 0; }
       if (this.formU.mid !== want) this.formW += dt;
     }
-    const U = this.formU, ready = !!key && !!U && (U.mid === mobModel(key, d, STAND) || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
+    const U = this.formU, ready = !!key && !!U && (U.mid === formModel(key, d, STAND) || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
     if (ready && !U!.fz) { U!.fz = true; this.formSize(U!); }
     const p = M.step(dt, ready), old = this.formP ?? (U?.o.visible ? U : me), on = p.who === 'form' ? (M.before ? this.formP : undefined) ?? U ?? me : p.who === 'hero' ? me : p.who === 'old' ? old : ready ? U! : key ? old : me;   // old: 지금까지 보이던 몸
     if (p.beat && (key || U)) this.fx.morph(p.beat, M.how || 'in', P.x * TS, P.y * TS, this.formLook(p.beat === 'shed' ? U?.key || key : key || U!.key));
@@ -736,11 +738,11 @@ export class Scene3D {
     if (!key && on !== U) { this.formOff(U); this.formU = undefined; }
     for (const u of [this.formU, this.formP]) if (u) this.formMove(u, dx, dy, dt);
     this.formSw = P.swing; me.o.visible = on === me; if (this.formU) this.formU.o.visible = on === this.formU; if (this.formP) this.formP.o.visible = on === this.formP;
-    const s = on === me ? 1 : formK(MD[on.key]); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1);
+    const s = on === me ? 1 : formK(on.key); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1);
     if (key) this.formC = this.formLook(key).glow; if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formC).multiplyScalar(p.heat).getHex());   // 풀린 뒤에도 방금까지의 빛깔로 식음
   }
   private formMove(u: Unit, dx: number, dy: number, dt: number) {
-    const k = formK(MD[u.key]); u.o.position.set(P.x * TS, 0, P.y * TS);
+    const k = formK(u.key); u.o.position.set(P.x * TS, 0, P.y * TS);
     if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
     else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 마저 */ }
     else if (P.mv) this.stride(u, dx, dy, dt, k);
@@ -1005,13 +1007,14 @@ export class Scene3D {
   private warmDt = 0;
   private warm = new Warm(() => {
     const out: THREE.Object3D[] = [], seen = new Set<string>(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12).map((_, i) => i % 4 ? 0 : 1), 4));
-    for (const [key, d] of Object.entries(MD)) { const mid = mobModel(key, d, STAND), id = mid + (d.boss ? '*' : ''); if (seen.has(id) || !(mid in CODED)) continue; seen.add(id);
+    for (const [key, d, mid] of [...Object.entries(MD).map(([key, d]) => [key, d, mobModel(key, d, STAND)] as const), ...Object.keys(FORM_BODY).slice(0, 1).map(key => [key, MD[key], FORM_BODY[key]] as const) /* 변신 전용 몸은 재질이 하나 */]) { const id = mid + (d.boss ? '*' : ''); if (seen.has(id) || !(mid in CODED)) continue; seen.add(id);
       const mt = new THREE.MeshStandardMaterial({ side: mid === 'golem' ? THREE.FrontSide : THREE.DoubleSide }) /* rigOf·golemBase 와 같게 */, o = new THREE.SkinnedMesh(g, mt); o.castShadow = true; o.bind(new THREE.Skeleton([new THREE.Bone()])); this.dress({ o: new THREE.Object3D(), mats: [mt], mid, key: '' } as unknown as Unit, { key, d } as unknown as Mon); out.push(o); }
     return out;
   });
   private dressAs(u: Unit, m: Mon) {
     const w = new THREE.Color(1, 1, 1);
     u.base = w; u.rg = false; for (const mt of u.mats) mt.color.copy(w);
+    if (isBody(u.mid)) { u.fm = formDress(u.mid, u.mats[0], u.o, this.lite, this.uTime, u.fm); return; }
     if (u.mid === 'wraith') { u.wr ??= wraithSkin(u.mats[0]); const k = wraithOf(m.key, m.d); u.wr.uCl.value.setHex(k.cloth); u.wr.uGl.value.setHex(k.glow); u.wr.uWt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = wraithGeo(this.lite); }); return; }
     if (u.mid === 'jelly') { u.je ??= jellySkin(u.mats[0]); u.je.uPt = this.uTime; u.o.traverse((n: THREE.Object3D) => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = jellyGeo(this.lite); }); return; }   // 코드 젤리(beast3d)
     if (u.mid === 'gob') { if (!u.hi) { u.hi = hideSkin(u.mats[0]); u.mats[0].side = THREE.FrontSide; } const k = gobOf(m.key), q = u.hi; q.uSk.value.setHex(k.skin); q.uBe.value.setHex(k.belly); q.uRa.value.setHex(k.rag); q.uGl.value.setHex(k.glow); q.uSc.value = 0; q.uDr.value = .5; q.uPt = this.uTime; u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).geometry = gobGeoOf(k.geo, this.lite); }); return; }   // 코드 고블린(gob3d)

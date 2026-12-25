@@ -1,6 +1,12 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v172)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v173)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 변신 14종 새 몸 (201-변신, 3D v173, 2026-12-25)
+- 사용자 12-25 "색만 바꾼다고 변신인가" → "이대로 진행하는데 레벨 높은 변신일수록 멋있어야 되고 …". 변신마다 전용 몸 14개(코드 조각, 구운 것은 `src/assets/forms/`). 표 `src/render3d/formbody3d.ts` `FORM_BODY`·`BODIES`, 도구 `formkit3d.ts`·`formlimb3d.ts`, 설계·배율·측정 `docs/design/201-form-bodies.md`.
+- 몸을 고치면 `node tools/art/k3d/forms.ts src/assets/forms <몸>` 으로 다시 굽기(단위 시험이 옛 것이면 알려 줌). 크기는 `BODIES` 의 `k`.
+- 새 변신을 더할 때: `FORMS`(앞 변신보다 낮은 값이 없게, 시험이 지킴) → 몸 → `FORM_BODY` → `FORM_CARVE` → `audio/kind.ts` `FORM_SND`. 몸 이름은 몬스터 열쇠와 겹치지 않게.
+- 난이도 `node tests/sim/form.ts`(브라우저 없이), 사진 `Screenshots` `set=forms`, `mode=line`(레벨 순서)·near·far·act·sil·night·phone·ms.
 
 ## 세트 문양 (201, 3D v172, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 3번. 세트 4개를 맞추면 발밑에 세트마다 다른 문양. 모양 `src/render3d/setmark.ts`(25개 `M`, 표 `LOOK`), 그리기 `setmark3d.ts`(단계 `TIER`, 옅어지는 정도 `MARK`), 설계 `docs/design/201-set-mark.md`.

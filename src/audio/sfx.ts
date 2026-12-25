@@ -1,7 +1,7 @@
 // 효과음 표(95-소리): 모두 실제 녹음(src/assets/sfx, 만드는 법 tools/audio/sfx.py). 전자음은 쓰지 않음
 // 맞는 소리는 몬스터 재질과 무기로, 목소리는 갈래와 몸집으로, 위치가 있으면 방향·거리로 갈림
 import { X, now, place, smp } from './synth';
-import { famOf, groundOf, matOf, type Fam } from './kind';
+import { famOf, formSnd, groundOf, matOf, type Fam } from './kind';
 import { MD } from '../data/defs'; import { AURA, BOSS_BEAT } from '../data/aura';
 /** 듣는 자리(주인공)와 지금 구역·직업 */
 export const ear = { x: 0, y: 0, z: 0, cls: 'knight' };
@@ -38,7 +38,7 @@ function cue(k: string, v: number, mk: string) {
     case 'slash': case 'spin': hero('eff', .7, .5); smp(k); break;
     case 'gear': smp(GRADE[Math.min(3, Math.max(0, v))], 1, 1, 0, .02); break;
     case 'heal': case 'lvl': case 'win': case 'quest': case 'enchantOk': smp(k, 1, 1, 0, 0); break;   // 악기 소리는 음이 흔들리지 않게 제 높이로
-    case 'form': if (v) smp('warp', .5, 1.3); else { smp('warp', .7, .8); if (mk) { smp('hit_' + matOf(mk), .5, 1, .19); smp('v_' + famOf(mk), .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
+    case 'form': if (v) smp('warp', .5, 1.3); else { smp('warp', .7, .8); if (mk) { const [m, f] = formSnd(mk); smp('hit_' + m, .5, 1, .19); smp('v_' + f, .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
     case 'death': hero('fall', 1); smp('death', .9, 1, .5, 0); break;
     case 'hurt': smp('hurt', .9); hero('ouch', .8, .4); break;
     case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .9, m === 's' ? sizeOf(mk) : 1); if (mk) smp('x_' + famOf(mk), 1, sizeOf(mk)); break; }

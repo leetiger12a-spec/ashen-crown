@@ -5,7 +5,7 @@ import { MD, CPOT } from '../../src/data/defs.ts';
 import { CLS, COLS } from '../../src/data/content.ts';
 import { calcStats, type Gear } from '../../src/data/stats.ts';
 import { SIM_FACTOR } from '../../src/data/balance.ts';
-import { startServer, stopServer, launch, open, saveOf } from '../e2e/helpers.ts';
+import { startServer, stopServer, launch, open, saveOf, formSave } from '../e2e/helpers.ts';
 
 type G = [string, number, number] | null;
 const TIER: Record<string, number> = { dagger: 1, leather: 1, sword: 2, chain: 2, ring1: 2, neck1: 2, great: 3, plate: 3, ring2: 3, neck2: 3, ember: 4, ashen: 4, ring3: 4, neck3: 4, tide: 5, tidep: 5, ring4: 5, neck4: 5, ignw: 6, obsp: 6, ring5: 6, neck5: 6, rimeb: 7, rimep: 7, ring6: 7, neck6: 7, stormb: 8, stormp: 8, ring7: 8, neck7: 8, voidb: 9, voidp: 9, ring8: 9, neck8: 9, starb: 10, starp: 10, ring9: 10, neck9: 10, originb: 11, originp: 11, ring11: 12, neck11: 12, silentb: 12, silentp: 12, ring10: 11, neck10: 11, silentb: 12, silentp: 12, ring11: 12, neck11: 12, flameb: 13, flamep: 13, ring12: 13, neck12: 13, dawnb: 14, dawnp: 14, ring13: 14, neck13: 14, sunb: 15, sunp: 15, ring14: 15, neck14: 15, halob: 16, haloa: 16, ring15: 16, neck15: 16, noerab: 17, noeraa: 17, ring16: 17, neck16: 17, iserb: 18, isera: 18, ring17: 18, neck17: 18, kairb: 19, kaira: 19, ring18: 19, neck18: 19, veyb: 20, veya: 20, ring19: 20, neck19: 20, orwb: 21, orwa: 21, ring20: 21, neck20: 21, eilb: 22, eila: 22, ring21: 22, neck21: 22, tesb: 23, tesa: 23, ring22: 23, neck22: 23, urvb: 24, urvp: 24, ring23: 24, neck23: 24, arvb: 25, arvp: 25, ring24: 25, neck24: 25, hesb: 26, hesa: 26, ring25: 26, neck25: 26 };
@@ -57,6 +57,7 @@ const BANDS: [string, number, G, G, G, G][] = [
 const SPDQ = process.env.SPD ? `?spd=${process.env.SPD}` : '';
 // 14b 가속 A/B: HASTE=0(없음) · 1(1단 물약 자동) · 2(1단+직업 2단 자동)
 const HST = +(process.env.HASTE || 0), hasteInv = (cls: string): Record<string, number> => HST ? { haste2: 20, ...(HST > 1 ? { [CPOT[cls]]: 40 } : {}) } : {};
+/** ONLY 에 form 을 넣으면 레벨에 맞는 변신을 켠 채로(201) */
 const ONLY = process.env.ONLY?.split(','), CH2 = ['drown', 'priest', 'scale', 'obsid', 'pilgr', 'pyre', 'yeti', 'stgol', 'vgiant', 'mirage', 'husk', 'reefg', 'skygol', 'ashtr', 'brgol', 'crgol', 'clgol', 'islgol', 'ashgnt', 'mossg', 'barkg', 'cliffg', 'canyg', 'passg', 'meadg', 'reedg'];
 const MIN = +(process.env.MIN || 5), MOVE = 3, CRIT = 1.06;
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -69,7 +70,7 @@ try {
     const s = calcStats(lv, cls, eq, col), m = MD[k], hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT));
     const calc = m.xp * 60 / (hits * CLS[cls].cd + MOVE);
     // 02 측정(sim24)과 같은 저장본: 물약 500, 일일·출석 미완료 상태, 밸런스 버전 1
-    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500, ...hasteInv(cls) }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false, haste: HST > 0 }, pet: PET_SAVE }), false, SPDQ);
+    const { page, errs } = await open(b, saveOf({ bv: 1, cls, lv, ...eq, col, inv: { red: 500, blue: 500, ...hasteInv(cls) }, daily: { date: '', prog: {}, got: {} }, att: { day: 2, date: 'x' }, opt: { hp: .5, ret: false, haste: HST > 0 }, pet: PET_SAVE, ...formSave(!!ONLY?.includes('form'), lv) }), false, SPDQ);
     const res = await page.evaluate(async ([k, MIN]) => {
       const { S } = (window as any).__game, P = S.P, home = () => S.mons.find((m: any) => m.key === k);
       P.x = home().sx; P.y = home().sy; P.hp = S.maxHp(); P.mp = S.maxMp(); P.auto = true;
