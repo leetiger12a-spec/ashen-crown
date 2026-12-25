@@ -34,7 +34,7 @@
 
 ## 3. 그리기 (`src/render3d/loot3d.ts`)
 같은 모양끼리 한 번에 그림. 그리는 횟수는 개수가 아니라 종류 수 + 바닥 빛 1 + 빛기둥 1. 안 쓰는 모양은 60초 뒤 버림.
-다듬을 때: 등급 빛은 `SHINE`·`GLOWC`, 크기는 `SIZE`, 물약·끈 색은 `TINT`. 사진은 `Screenshots` `set=loot`, `mode=kinds,grades,cls,phone,fall,ms`(`tools/shots/loot.ts`).
+다듬을 때: 등급 빛은 `SHINE`·`GLOWC`, 크기는 `SIZE`, 물약·끈 색은 `TINT`. 사진은 `Screenshots` `set=loot`, `mode=kinds,grades,cls,phone,fall,low,ms`(`tools/shots/loot.ts`).
 
 ## 4. 결과
 (측정 뒤 채움)
