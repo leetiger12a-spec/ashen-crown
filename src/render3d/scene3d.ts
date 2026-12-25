@@ -75,7 +75,7 @@ import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
-import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
+import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
@@ -362,7 +362,7 @@ export class Scene3D {
   /** 코드로 만든 몸 + 기사용 동작 묶음을 그 뼈로 옮긴 것. 동작을 못 받으면 대역 그대로 */
   private codedMx = new Map<string, Record<MobAct, THREE.AnimationClip>>();
   private coded(id: keyof typeof CODED): Promise<void> {
-    if (id === 'seraph') return fleshReady(id, this.lite).then(() => { const base = BODIES.seraph.base(), R = BODIES.seraph.own!(); base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); });   // 땅을 밟지 않아 발을 붙이지 않음
+    if (isBody(id) && BODIES[id].own) return fleshReady(id, this.lite).then(() => { const base = bodyBase(id), R = BODIES[id].own!(); base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } }); });   // 떠 있거나, 발 자리를 동작 안에서 땅에 맞춤(formlimb3d ik·gait)
     if (id === 'bird' || id === 'sprite') return (id === 'sprite' ? fleshReady(id, this.lite).then(() => spriteOn(5, true)) : Promise.resolve(birdOn(0, true))).then(o => o.p.then(() => o.g)).then(g0 => {   // 새·정령(wing3d·sprite3d): 동작도 코드로
       const base = id === 'bird' ? rigOf(g0, 'bird', BBONES) : rigOf(g0, 'sprite', XBONES), R = id === 'bird' ? birdClips() : spriteClips(); if (id !== 'sprite') plant(base, R.die, true);
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
@@ -375,7 +375,7 @@ export class Scene3D {
     }
     const L = MOB_SETS[CODED[id] as MobSet];
     return Promise.all([loadMx('lab/3d/motion/clips/', [...new Set(Object.values(L))]), fleshReady(id, this.lite), id === 'treant' ? treantOn(0, true).p : 0]).then(([c]) => {
-      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, gob: gobBase, golem: golemBase, treant: () => rigOf(treantOn(0, true).g, 'treant', TBONES), wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase, drakon: BODIES.drakon.base, infern: BODIES.infern.base }[id](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = isBody(id) ? plant(base, finishClip(id, k, r), k === 'die') : fly ? r : plant(base, r, k === 'die'); }
+      const fly = id === 'wraith' || id === 'queen' || id === 'lich', base = isBody(id) ? bodyBase(id) : { queen: queenBase, lich: lichBase, ghoul: ghoulBase, leech: leechBase, drown: drownBase, skel2: skelBase, gob: gobBase, golem: golemBase, treant: () => rigOf(treantOn(0, true).g, 'treant', TBONES), wraith: wraithBase, priest: priestBase, imp: impBase, dknight2: dknightBase }[id as 'queen'](), R = {} as Record<MobAct, THREE.AnimationClip>; for (const k of Object.keys(L) as MobAct[]) { const r = retarget(c[L[k]], this.KN.base, base); R[k] = isBody(id) ? plant(base, finishClip(id, k, r), k === 'die') : fly ? r : plant(base, r, k === 'die'); }
       base.traverse(o => { o.castShadow = true; }); this.codedMx.set(id, R); this.models.set(id, { base, clips: { ...R } });
     }, e => { console.warn('코드 모델 동작 못 받음(대역으로)', id, e); this.models.set(id, null); });
   }

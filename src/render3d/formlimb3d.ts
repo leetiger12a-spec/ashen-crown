@@ -86,6 +86,8 @@ export function plant(B: Bn, g: THREE.BufferGeometry, r: number, fn: (p: P3, n: 
   }
   return c;
 }
+/** 뼈 이름 바꿔 달기(팔 한 쌍을 더 만들 때) */
+export function rebone(B: Bn, g: THREE.BufferGeometry, m: Record<string, string>) { const id = (n: string) => B.findIndex(b => b[0] === n), M = new Map(Object.entries(m).map(([a, b]) => [id(a), id(b)])), I = g.attributes.skinIndex; for (let i = 0; i < I.count; i++) for (let j = 0; j < 4; j++) { const v = I.getComponent(i, j); if (M.has(v)) I.setComponent(i, j, M.get(v)!); } return g; }
 /** 고리: 가운데 c, 축 ax, 반지름 r, 굵기 t(a 로 바꿀 수 있음) */
 export const ring = (F: Forge, c: P3, ax: P3, r: number, t: number, m: Mt, b: W, n = 80, rs = 8, o: { k?: number; f?: (a: number) => number; flat?: number } = {}) => { const y = ax.clone().normalize(), z = Math.abs(y.z) < .9 ? V(0, 0, 1) : V(0, 1, 0), x = y.clone().cross(z).normalize(), w = x.clone().cross(y), N = 32; F.tube(Array.from({ length: N }, (_, i) => { const a = i / N * T2, q = r * (o.f?.(a) ?? 1); return c.clone().addScaledVector(x, Math.sin(a) * q).addScaledVector(w, Math.cos(a) * q * (o.k ?? 1)); }), () => t, m, b, n, rs, true, o.flat ?? 1); };
 /** 납작한 띠 고리(앞뒤 면과 두 테) */
