@@ -1,11 +1,15 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v165)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v169)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
-## 변신 연출 (199, 3D vXXX, 2026-12-25)
+## 변신 연출 (199, 3D v169, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 4번. 차례와 모양 `src/render3d/morph3d.ts`, 몸 바꿔 끼우기 `scene3d.ts` `updForm`, 설계 `docs/design/199-transform-fx.md`.
 - 빛깔·재질·크기를 변신할 몸에서 읽으므로 `FORMS` 에 변신을 더해도 연출은 손댈 것이 없음(몬스터 색표와 `audio/kind.ts` 의 재질만 맞으면 됨).
 - 다듬을 때: `Screenshots` 를 `set=morph`, `mode=in`(out·swap·night·cls·hold·ms, 따로)으로. 모습 목록도 `FORMS` 에서 읽음. 거인·섬뿌리 거인이 팔을 벌리는 것은 원래 대기 동작.
+
+## 치명타 멈춤·연속 처치 (197, 3D v167, 2026-12-25)
+- 사용자 12-25 "1 2 진동은 빼고". 치명타 때 게임이 이미 서 있던 시간(`feel.stop`)에 그림도 세움(`src/render3d/critstop.ts`). 연속 처치는 보여 주기만(`src/game/streak.ts` 값, `streakfx3d.ts` 불길, `main.ts` `streakHud` 숫자). 설계 `docs/design/197-crit-streak.md`.
+- 진동은 넣지 않음(사용자). 끄는 곳은 「연출 줄이기」. 다듬을 때: `Screenshots` 를 `set=streak`, `mode=crit`(tier·hud·auto·ms)로.
 
 ## 갑옷 강화 빛 (196, 3D v165, 2026-12-25)
 - 사용자 12-25 "1·2번만 먼저"의 1번. 색은 무기 빛과 같은 표(`enchtier.ts`), 갑옷 세기는 같은 파일의 `armGlow`, 그리기 `src/render3d/armglow3d.ts`, 설계 `docs/design/196-armor-glow.md`.
