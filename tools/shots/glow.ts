@@ -20,7 +20,9 @@ try {
       for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
       await page.evaluate(() => {
         const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 30; s.setQuality(0, true); s.app.ticker.draw = () => { };
-        w.still = () => { Object.assign(P, { auto: false, qAuto: false, mv: false, tgt: null, path: [], swing: 0, castT: 0, hitT: 0, dead: 0, mp: S.maxMp(), hp: S.maxHp() }); if (S.input) S.input.hold = null; P.x = 50.5; P.y = 20.5; };   // 숲 앞 풀밭: 밝은 땅에서도 보이는지
+        const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;   // 풀밭 가운데 나무가 카메라를 안 가리는 곳: 밝은 땅에서도 보이는지
+        for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
+        w.still = () => { Object.assign(P, { auto: false, qAuto: false, mv: false, tgt: null, path: [], swing: 0, castT: 0, hitT: 0, dead: 0, mp: S.maxMp(), hp: S.maxHp() }); if (S.input) S.input.hold = null; P.x = at[0]; P.y = at[1]; };
         w.step = (n: number, f?: () => void) => { for (let i = 0; i < n; i++) { f?.(); s.update(D); w.pose(); } };
         // 무기 든 쪽이 보이게 카메라 쪽으로 비스듬히 섬
         w.pose = () => { const u = s.me, a = Math.atan2(s.cam.position.x - P.x, s.cam.position.z - P.y); u.yaw = a + (u.bow ? -.7 : .35); u.o.rotation.y = u.yaw; };
@@ -34,7 +36,7 @@ try {
         const t1 = Date.now(), name = `${cls}_${wi + 1}_${wep}`; try {
           await page.evaluate(id => { const w = window as any; w.still(); w.wear(id, 0); w.step(5); }, wep); await page.waitForTimeout(wi ? 2500 : 5000);
           const r = await page.evaluate(({ LV, wep }) => {
-            const w = window as any, s = w.__game.scene, W = 270, H = 400, cv = document.createElement('canvas'), R = 4; cv.width = W * LV.length; cv.height = H * R; const g = cv.getContext('2d')!; s.zoom = 2.7; const info: any = {};
+            const w = window as any, s = w.__game.scene, W = 300, H = 400, cv = document.createElement('canvas'), R = 4; cv.width = W * LV.length; cv.height = H * R; const g = cv.getContext('2d')!; s.zoom = 2.7; const info: any = {};
             LV.forEach((e, i) => {
               w.still(); w.wear(wep, e); w.when(false); w.step(24); w.crop(g, i, 0, W, H); w.when(true); w.step(16); w.crop(g, i, 1, W, H);
               w.swing(.44); w.crop(g, i, 2, W, H); w.when(false); w.still(); w.step(30); w.swing(.56); w.crop(g, i, 3, W, H); g.fillStyle = '#fff'; g.font = '700 20px sans-serif'; g.fillText('+' + e, i * W + 8, 24);
