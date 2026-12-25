@@ -14,9 +14,12 @@ test('200 수호자: 160 에일 · 170 우르바 · 180 헤스린, 150층까지�
   const v = A.towerBossDef(150), h = A.towerBossDef(180); assert.equal(A.towerBoss(150), 'veyra'); assert.equal(v.hp, Math.round(MD.veyra.hp * 191 / 190 * TOWER.bossHp)); assert.equal(v.atk, Math.round(MD.veyra.atk * 191 / 190));
   assert.equal(h.lv, 251); assert.ok(h.hp > MD.hesrin.hp * 1.7 && h.atk > MD.hesrin.atk * 1.2, `${h.hp} ${h.atk}`);
 });
-test('200 되풀이: 150층 위 수호자를 다시 잡으면 경험치·골드가 10%, 150층까지는 예전과 같음', () => {
-  const a = A.towerBossDef(180), b = A.towerBossDef(180, true); assert.equal(b.hp, a.hp); assert.ok(Math.abs(b.xp / a.xp - .1) < .001 && Math.abs(b.gd[1] / a.gd[1] - .1) < .001);
-  assert.equal(A.towerBossDef(150, true).xp, A.towerBossDef(150).xp);
+// 12-25 사용자 "10%로 줄이기": 150층까지의 수호자도 같은 규칙
+test('200 되풀이: 어느 층이든 수호자를 다시 잡으면 경험치·골드가 10%, 첫 돌파는 그대로', () => {
+  for (let f = 10; f <= 180; f += 10) { const a = A.towerBossDef(f), b = A.towerBossDef(f, true); assert.equal(b.hp, a.hp); assert.equal(b.atk, a.atk); assert.ok(Math.abs(b.xp / a.xp - .1) < .01 && Math.abs(b.gd[1] / a.gd[1] - .1) < .01, `${f}층`); }
+  assert.equal(A.towerBossDef(150).xp, Math.round(MD.veyra.xp * 191 / 190), '첫 돌파는 전부');
+  seed({ best: 150 }); A.enterTower(150); const v = S.mons.find((m: any) => m.inst && !m.dead); assert.equal(v.d.xp, A.towerBossDef(150, true).xp, '부적으로 들어간 층'); A.leave();
+  seed({ best: 149 }); A.enterTower(); assert.equal(S.mons.find((m: any) => m.inst && !m.dead).d.xp, A.towerBossDef(150).xp, '처음 오른 층');
 });
 test('200 예전 저장본(150층, 날짜·기록 있음): 기록이 남고 151층부터 이어서 180층까지, 정상 보상 한 번', () => {
   seed({ best: 150, top: '2026-12-18', rec: 85 }); assert.equal(A.towerNext(), 151);
