@@ -397,7 +397,7 @@ function renderPanel() {
       <div class="flr">${DP.DEPTHS.slice(0, D.best + 1).map((f, i) => { const seen = D.best >= f.n, op = D.open >> i & 1; return `<div class="${seen ? '' : 'no'}${op ? ' op' : ''}"><b>${f.n}층</b><small>Lv ${DP.depthLv(i)}</small>${seen ? `<small>${op ? '문 열림' : '문 잠김'}</small><small>횃대 ${f.braz.filter((_, j) => DP.isLit(i, j)).length}/${f.braz.length}</small><small>상자 ${D.box >> i & 1 ? '✓' : '?'}</small>` : ''}</div>`; }).join('')}</div></div><div>
       ${hd('relic', `유물 바꾸기 ${rc('sshard', sh)}`)}
       ${(() => { const li = (i: number) => { const s = DEPTH.swap[i]; return `<li>${ico(IT[s.id].col, s.id)}<div><b>${IT[s.id].n} ×${s.n}</b><small>${s.c.map(([id, n]) => rc(id, `${P.inv[id] || 0}/${n}`)).join('')}</small></div><button data-a="dswap" data-v="${i}" ${DP.swapOk(i) ? 'class="hl"' : 'disabled'}>바꾸기</button></li>`; }, ix = DEPTH.swap.map((_, i) => i), ok = ix.filter(i => DP.swapOk(i)), no = ix.filter(i => !ok.includes(i));
-        return `${ok.length ? `<ul>${ok.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('swaps', `${ok.length ? '다른 물건' : '바꿀 물건'} ${no.length}`)}</p>${tipK === 'swaps' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`; }
+        return `${ok.length ? `<ul>${ok.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('swaps', `${ok.length ? '다른 물건' : '모든 물건'} ${no.length}`)}</p>${tipK === 'swaps' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`; }
       h += tombCard(busy);
       h += `<div class="mcol"><div>
       ${hd('tower', `잿불 첨탑 · ${P.tower.best} / ${TOWER.floors}층`)}

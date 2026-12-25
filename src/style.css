@@ -437,3 +437,4 @@ body { font-weight: 500 }
 html.rot .ph:has(+ .tabs) { float: right; margin: 2px 0 0 8px } html.rot .ph:has(+ .tabs) h2 { display: none }   /* 세로로 든 휴대폰(화면을 돌림)도 탭이 있으면 제목 줄을 없앰 */
 .panel .mcol li button.q { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: -11px 0 -11px -6px } .panel .skTop p button.q { height: 26px; min-height: 26px; margin: 0 0 0 -4px; padding: 0 } .panel li.twr > span button { min-width: 0; padding: 0 4px; white-space: nowrap }
 .panel .tabs button { flex: 1 1 auto; min-width: 0; padding: 0 3px } .panel .att .rc { flex-direction: column; gap: 2px; margin: 0 } .eq > div.slot > span { min-width: 0; overflow-wrap: anywhere }
+html.rot .eq > div.slot { gap: 5px; padding: 5px } html.rot .eq > div.slot > i { width: 34px; height: 34px }
