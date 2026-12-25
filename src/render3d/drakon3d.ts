@@ -114,4 +114,4 @@ export function drakonMove(k: string) {
 }
 export const DRAKON = { plate: 0x4a4e58, trim: 0xc08c34, glow: 0xffb030, self: .1 };
 /** 괴물 동작의 너무 웅크린 윗몸을 조금 세움(뼈마다 앞뒤 기울기, 라디안) */
-export const DRAKON_UP: Record<string, number> = { spine: -.13, chest: -.13 };
+export const DRAKON_UP = (k: string): Record<string, number> => k === 'idle' ? { spine: -.3, chest: -.28, head: -.18 } : { spine: -.13, chest: -.13, head: -.12 };

@@ -10,7 +10,7 @@ import type { FormFlesh } from './flesh3d.ts';
 
 /** 변신(FORMS 의 mon) → 전용 몸 */
 export const FORM_BODY: Record<string, FormFlesh> = { dknight: 'drakon', flamek: 'infern', skyk: 'seraph' };
-interface Body { base: () => THREE.Group; geo: (lite: boolean) => THREE.BufferGeometry; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; bones?: string[]; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: Record<string, number>; calm?: [number, number] }
+interface Body { base: () => THREE.Group; geo: (lite: boolean) => THREE.BufferGeometry; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; bones?: string[]; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number] }
 const extra = (B: typeof DBONES) => B.slice(16).map(b => b[0]);
 /** k: 크기(1 = 만든 그대로). calm: 서 있기는 옮긴 동작의 앞쪽 [비율]만 [초] 동안 천천히 오감(괴물 묶음의 서 있기는 팔을 계속 휘두름) */
 export const BODIES: Record<FormFlesh, Body> = {
@@ -32,7 +32,7 @@ export function breathe(c: THREE.AnimationClip, to: number, sec: number, n = 28)
 export function finishClip(id: FormFlesh, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
   if (k === 'idle' && BODIES[id].calm) c = breathe(c, ...BODIES[id].calm!);
   const b = BODIES[id], q = new THREE.Quaternion(), r = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
-  if (k !== 'die') for (const [n, a] of Object.entries(b.up ?? {})) { const t = c.tracks.find(t => t.name === n + '.quaternion'); if (!t) continue; r.setFromAxisAngle(X, a); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).multiply(r).toArray(t.values, i); }
+  if (k !== 'die') for (const [n, a] of Object.entries(b.up?.(k) ?? {})) { const t = c.tracks.find(t => t.name === n + '.quaternion'); if (!t) continue; r.setFromAxisAngle(X, a); for (let i = 0; i < t.values.length; i += 4) q.fromArray(t.values, i).multiply(r).toArray(t.values, i); }
   return b.move && b.bones ? addTracks(c, b.bones, b.move(k)) : c;
 }
 export type FormU = FmU;
