@@ -47,13 +47,18 @@ let scene: Scene = Q3D ? (null as unknown as Scene) : new Scene();
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
 function fit() { const g = gsize(), u = Math.max(.72, Math.min(1.3, g.h / 440, g.w / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
-fit(); addEventListener('resize', fit);
+fit(); addEventListener('resize', () => { fit(); trimLog(); });
+/** 209 글자 폭(글자 크기의 배수): 한글 1, 나머지 .6 + 자간. 좁은 칸에서 글자 크기를 정하는 css --n */
+const fitN = (el: HTMLElement, t: string, gap = .08) => el.style.setProperty('--n', [...t].reduce((a, c) => a + (c > '\u2e80' ? 1 : .6) + gap, 0).toFixed(2));
 
 /* ---------- 알림 ---------- */
 function msg(t: string, c = '#e9e3da') {
   const d = document.createElement('div'); d.textContent = t; d.style.color = c; logEl.appendChild(d);
   while (logEl.children.length > 5) logEl.firstChild!.remove();
+  trimLog();
 }
+/** 209 알림이 조이스틱까지 내려가면 옛 줄부터 지움 */
+function trimLog() { while (logEl.children.length > 1 && logEl.scrollHeight > logEl.clientHeight + 1) logEl.firstChild!.remove(); }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
 let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab = 'all', resetArm = false, dirty = true, zoneTimer = 0;
@@ -64,7 +69,7 @@ S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
 const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id);
 S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, P.cls); A.sfx(k, v, mk, at); };
-S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
+S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; fitN(el, ZN[z]); el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
 /** 42 업적 탭 맨 위: 칭호·보너스·다음 칭호 */
@@ -221,7 +226,7 @@ function formCard() {
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
-  const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
+  const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; fitN(el, name, .07); $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
 }
 let end2Q = false, end3Q = false, end4Q = false, end5Q = false, end6Q = false, end7Q = false, end8Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
 function show(dt: number) {
@@ -740,7 +745,7 @@ function hud() {
   $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
-  if (bufTxt !== lastBuf) { lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; }
+  if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
   $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); A.setNight(dayPhase(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
   dollTick();
   const bar = S.bar(), my = S.mySkills();
@@ -761,7 +766,7 @@ function hud() {
     : bb ? `토벌 의뢰: ${MD[bb.k].n}|오늘의 의뢰 ${bl.filter(b => b.p >= b.c).length + 1} / ${bl.length}|${bb.p} / ${bb.c}`
     : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝|`
     : '모든 퀘스트 완료|내일 새 의뢰|');
-  if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; }
+  if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; trimLog(); }
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);
@@ -925,5 +930,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, awake, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

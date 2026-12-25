@@ -2607,3 +2607,10 @@ test('203 화면 켜 두기: 처음부터 켜져 있고, 풀리거나 다른 앱
   await btn.click(); assert.equal((await st()).live, 0, '끄면 풂'); const n = (await st()).n; await page.waitForTimeout(6000); assert.equal((await st()).n, n, '꺼 두면 요청 안 함');
   await page.reload(); await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); assert.deepEqual(await page.evaluate(() => { const a = (window as any).__game.awake; return [a.on, a.state]; }), [false, 'off']); assert.deepEqual(errs, []); await page.context().close();
 });
+for (const [cls, ph] of [['knight', true], ['archer', true], ['mage', true], ['lord', true], ['mage', 'portrait'], ['mage', false]] as const) test(`209 화면 겹침(${cls} ${ph === true ? '휴대폰 가로' : ph ? '휴대폰 세로' : 'PC'}): 버프를 모두 켜고 성능 줄·긴 퀘스트·보스 대상·이름 띠·첨탑·용병단이 떠도 글자와 단추가 서로 안 겹치고 화면 밖으로 안 나감`, async () => {
+  const { SIZES, PORT, PC, freeze, resize, look, states } = await import('../ui/hudlap.ts');
+  const { page, errs } = await open(b, saveOf({ lv: 614, cls, gold: 36588837, inv: { red: 3750, blue: 3421, ret: 17 }, q: { i: 158, c: 0 } }), ph, '?3d'); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as any).__game.scene.setPerf(true)); await freeze(page); await page.waitForTimeout(900); const bad: string[] = [];
+  for (const z of ph === true ? SIZES : ph ? PORT : PC) { await resize(page, z); await page.waitForTimeout(120); for (const [n, h] of states(cls)) { const r = await look(page, h); assert.ok(r.n > 40, `${z.n} ${n} 잰 것 ${r.n}`); for (const x of [...r.lap, ...r.out.map(o => '화면 밖 ' + o)]) bad.push(`${z.n} · ${n}: ${x}`); } }
+  assert.deepEqual(bad, []); assert.deepEqual(errs, []); await page.context().close();
+});

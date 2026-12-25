@@ -52,7 +52,6 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .zone.on { opacity: 1; transform: none }
 .arbar { display: none; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; font: 700 calc(var(--u) * 15px)/1.2 sans-serif; color: #ffd9b0; text-shadow: 0 1px 4px #000; pointer-events: auto }
 .arbar.on { display: flex } .arbar span, .arbar button { white-space: nowrap }
-@media (max-width: 860px) { .arbar.on { margin-top: 48px } }   /* 휴대폰: 오른쪽 위 메뉴에 '나가기'가 가려 눌리지 않던 것 */
 .arbar button { font: inherit; font-size: .85em; padding: 2px 10px; border-radius: 6px; border: 1px solid #ffb07088; background: #2a1a14cc; color: #ffd9b0 }
 .zone i { flex: 1; max-width: 70px; height: 1px; background: linear-gradient(90deg, transparent, currentColor) }
 .zone i:last-child { background: linear-gradient(90deg, currentColor, transparent) }
@@ -91,10 +90,12 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .atk { position: absolute; right: calc(var(--u) * 8px); bottom: calc(var(--u) * 8px); width: calc(var(--u) * 92px); height: calc(var(--u) * 92px); border-radius: 50%; padding: 0; border: 3px solid var(--gold); background: radial-gradient(circle at 50% 35%, #5a2a2a, #200a0c); box-shadow: 0 0 0 2px #000, 0 6px 18px #000c, inset 0 0 18px #000 }
 .atk:active, .sk:active, .qs:active { transform: scale(.93) }
 .sk { position: absolute; width: calc(var(--u) * 56px); height: calc(var(--u) * 56px); border-radius: 50%; padding: 0; border: 2px solid #8a6a2a; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); box-shadow: 0 0 0 2px #000, 0 4px 12px #000a; overflow: hidden }
-.sk.s0 { right: calc(var(--u) * 118px); bottom: calc(var(--u) * 4px) } .sk.s1 { right: calc(var(--u) * 108px); bottom: calc(var(--u) * 68px) }
-.sk.s2 { right: calc(var(--u) * 58px); bottom: calc(var(--u) * 114px) } .sk.s3 { right: calc(var(--u) * -4px); bottom: calc(var(--u) * 124px) }
+/* 209 칸 사이는 금테(양쪽 3.5px)까지 넣어 가운데끼리 66 넘게. 자리는 --su 한 곳(손가락 화면에서 단추가 44px 에서 멈출 때 자리도 같이 멈춤) */
+.act { --su: var(--u) }
+.sk.s0 { right: calc(var(--su) * 120px); bottom: calc(var(--su) * 2px) } .sk.s1 { right: calc(var(--su) * 112px); bottom: calc(var(--su) * 69px) }
+.sk.s2 { right: calc(var(--su) * 56px); bottom: calc(var(--su) * 112px) } .sk.s3 { right: calc(var(--su) * -8px); bottom: calc(var(--su) * 130px) }
 /* 55 단축 5·6칸: 3·4번 위 바깥 고리 */
-.sk.s4 { right: calc(var(--u) * 104px); bottom: calc(var(--u) * 170px) } .sk.s5 { right: calc(var(--u) * 40px); bottom: calc(var(--u) * 186px) }
+.sk.s4 { right: calc(var(--su) * 104px); bottom: calc(var(--su) * 170px) } .sk.s5 { right: calc(var(--su) * 40px); bottom: calc(var(--su) * 186px) }
 .bar6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px } .bar6 button { min-height: 40px; font-size: 13px } .bar6.pick button { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) }
 .sk i { position: absolute; inset: 18%; border-radius: 50% }
 /* 55 그림 없는 스킬(Lv 30 이상 등): 스킬 색 구슬 + 이름 앞 두 글자 */
@@ -105,7 +106,7 @@ button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px }
 .sk.lock { filter: grayscale(1) brightness(.5) } .sk.lock em { font-size: calc(var(--u) * 11px); color: #ddd }
 .sk.nomp { border-color: #2a4cc0 }
 /* 56 방패 막기: 방패 모양 */
-.quick { position: absolute; right: calc(var(--u) * 196px); bottom: calc(var(--u) * 4px); display: flex; flex-direction: column-reverse; gap: calc(var(--u) * 6px) }
+.quick { position: absolute; right: calc(var(--su) * 196px); bottom: calc(var(--u) * 4px); display: flex; flex-direction: column-reverse; gap: calc(var(--u) * 6px) }
 .qs { position: relative; width: calc(var(--u) * 46px); height: calc(var(--u) * 46px); padding: 0; border-radius: 10px; border: 1px solid #6a5530; background: radial-gradient(circle at 50% 35%, #3a3140, #120e15); box-shadow: 0 0 0 1px #000, 0 3px 10px #0009 }
 .qs em { position: absolute; right: 3px; bottom: 1px; font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; font-style: normal; text-shadow: 0 1px 2px #000 }
 .qs.auto b { font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; color: var(--mute) }
@@ -172,7 +173,7 @@ html.rot #game { inset: auto; top: 0; left: 0; width: 100vh; width: 100dvh; heig
 @media (max-height: 430px) { .log div:nth-last-child(n+4) { display: none } .zone { font-size: 20px } }
 
 /* 패널이 열리면 미니맵·대상 표시는 숨김 */
-#game.pop .mmrow, #game.pop .tc { display: none }
+#game.pop .mmrow, #game.pop .tc, #game.pop .mid { display: none }
 .snd li div { display: flex; align-items: center; gap: 14px } .snd input { flex: 1; accent-color: #d9b45a; height: 28px } .snd .vv { width: 34px; text-align: right; color: var(--gold) }
 /* 궁수·마법사 스킬 아이콘 */
 /* 직업 선택 */
@@ -207,7 +208,7 @@ li.got { opacity: .55 }
 }
 
 /* 11 보스 등장 띠·검은 막 */
-.bossB { position: absolute; left: 0; right: 0; top: 22vh; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0; transform: scale(1.08); transition: opacity .5s, transform .6s; pointer-events: none; z-index: 30; text-shadow: 0 2px 8px #000, 0 0 18px #000 }
+.bossB { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0; transform: scale(1.08); transition: opacity .5s, transform .6s; pointer-events: none; z-index: 30; text-shadow: 0 2px 8px #000, 0 0 18px #000 }
 .bossB.on { opacity: 1; transform: none }
 .bossB b { font: 800 calc(var(--u) * 34px)/1.1 'Noto Serif KR', serif; color: #ffd0a0; letter-spacing: .06em }
 .bossB small { font: 600 calc(var(--u) * 15px)/1 sans-serif; color: #e8c15a; letter-spacing: .3em }
@@ -223,11 +224,7 @@ li.got { opacity: .55 }
   .qs { width: max(44px, calc(var(--u) * 46px)); height: max(44px, calc(var(--u) * 46px)) }
   .zoom { flex-direction: row; align-self: flex-start }   /* 세로로 쌓으면 AUTO 를 덮음 → 가로 한 줄 */
   .zoom button { width: 44px; height: 44px; font-size: 18px }
-  .sk { width: max(44px, calc(var(--u) * 56px)); height: max(44px, calc(var(--u) * 56px)); --su: max(var(--u), .786) }
-  /* 63 단추는 44px 에서 멈추는데 자리는 --u 로 줄어 s1·s2 칸이 겹쳤음 → 자리도 44px 기준(--su)까지만 줄이고 s2 를 6 만큼 오른쪽으로 */
-  .sk.s0 { right: calc(var(--su) * 118px); bottom: calc(var(--su) * 4px) } .sk.s1 { right: calc(var(--su) * 108px); bottom: calc(var(--su) * 68px) }
-  .sk.s2 { right: calc(var(--su) * 52px); bottom: calc(var(--su) * 114px) } .sk.s3 { right: calc(var(--su) * -4px); bottom: calc(var(--su) * 124px) }
-  .sk.s4 { right: calc(var(--su) * 104px); bottom: calc(var(--su) * 170px) } .sk.s5 { right: calc(var(--su) * 40px); bottom: calc(var(--su) * 186px) }
+  .sk { width: max(44px, calc(var(--u) * 56px)); height: max(44px, calc(var(--u) * 56px)) } .act { --su: max(var(--u), .786) }   /* 63 단추는 44px 에서 멈추므로 자리도 44px 기준까지만 줄임 */
 }
 /* 57 휴대폰 가로: 창을 오른쪽 절반으로(왼쪽에서 게임이 보임, 46 검토 3) */
 @media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
@@ -449,3 +446,29 @@ html.rot .eq > div.slot { gap: 5px; padding: 5px } html.rot .eq > div.slot > i {
 /* 움직임 줄이기·가벼운 화질: 멈춘 그림으로. 안개·불티·빛 훑기는 뺌 */
 @media (prefers-reduced-motion: reduce) { #loading *, #loading.go, .full *, .off *, .panel .full .go::after { animation: none !important; transition: none !important } .embers, .sweep, .tl.fog, .tl.flare, .go::after { display: none !important } #loading.go { opacity: 0; transition: opacity .5s !important } }
 html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::after { display: none } html.lite .tl { animation-duration: .01s }
+
+/* ==== 209 화면 글자·단추 겹침(사용자 12-26 "글자 UI겹침 체크"). 자리를 숫자로 따로 적지 않고 서로 밀어내게 함. 시험: e2e 209(tests/ui/hudlap.ts) ==== */
+:root { --menuw: calc(var(--u) * 326px); --topL: calc(10px + var(--sl) + var(--u) * 260px + 8px); --topR: calc(10px + var(--sr) + var(--menuw) + 8px) }   /* 상태창 오른쪽 끝 · 메뉴와 미니맵 왼쪽 끝 */
+@media (pointer: coarse) { :root { --menuw: max(308px + var(--u) * 4px, var(--u) * 326px, var(--u) * 194px + 147px) } }
+/* 왼쪽: 상태 → 퀘스트 → 알림을 위에서 아래로. 조이스틱 위에서 끝남 */
+.left { left: calc(10px + var(--sl)); top: calc(8px + var(--st)); bottom: calc(var(--u) * 160px + var(--sb)); display: flex; flex-direction: column; align-items: flex-start }
+.left > .hud { position: relative; left: auto; top: auto }
+.stat { flex: none; align-items: flex-start; min-height: calc(var(--u) * 84px - 8px); padding-bottom: calc(var(--u) * 5px) }
+.qtrack { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column } .qcard { flex: none }
+.log { flex: 0 1 auto; min-height: 0; overflow: hidden }   /* 넘치는 옛 줄은 main.ts trimLog 가 지움 */
+.bufs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 calc(var(--u) * 4px); margin-top: calc(var(--u) * 3px); font-size: calc(var(--u) * 10px); line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums }
+/* 가운데 위: 상태창과 메뉴 사이 빈 칸 안에서만(자리가 되면 화면 한가운데) */
+.tc { --tw: min(380px, 100% - var(--topL) - var(--topR)); width: var(--tw); left: clamp(var(--topL), 50% - var(--tw) / 2, 100% - var(--topR) - var(--tw)); transform: none; container-type: inline-size; word-break: keep-all }
+.zone { gap: 8px; font-size: min(var(--u) * 24px, (100cqw - 18px) / var(--n, 8)); white-space: nowrap }
+.arbar.on { flex-wrap: wrap; gap: 4px 10px } .arbar span { white-space: normal; font-size: min(1em, 8cqw + 3px) }
+.tgt { padding: 4px 6px 6px } .tgt span { display: block; line-height: 1.3 }
+/* 보스 이름 띠: 퀘스트와 미니맵 사이, 확대 단추 아래 */
+.mid { --mx: calc(20px + max(var(--sl), var(--sr)) + var(--u) * 220px); left: var(--mx); right: var(--mx); top: 24%; container-type: inline-size; text-align: center }
+@media (pointer: coarse) { .mid { top: max(24%, 60px + var(--st) + max(44px, var(--u) * 48px) + var(--u) * 6px) } }
+.bossB b, .bossB.elite b { white-space: nowrap; font-size: min(var(--u) * var(--bf, 34) * 1px, 98cqw / var(--n, 12)) } .bossB.elite { --bf: 22 }
+.bname { font: 700 min(26px, 98cqw / var(--n, 12)) serif; white-space: nowrap; letter-spacing: .06em; color: #f3d9a0; text-shadow: 0 0 12px #000, 0 2px 4px #000; opacity: 0 }
+/* 성능 표시 줄: 가운데 레벨 글자 앞에서 줄을 바꿈 */
+.perf { position: absolute; left: calc(6px + var(--sl)); bottom: 8px; max-width: calc(50% - 74px - var(--sl)); font: 12px/1.2 sans-serif; color: #fffc; text-shadow: 0 1px 2px #000; word-break: keep-all }
+@media (pointer: coarse) { .perf { font: 10px/11px sans-serif } }
+/* 낮은 화면: 미니맵을 조금 줄여 위쪽 스킬 칸과 안 닿게 */
+@media (pointer: coarse) and (max-height: 372px), (pointer: coarse) and (orientation: portrait) and (max-width: 372px) { #mm { width: calc(var(--u) * 152px); height: calc(var(--u) * 80px) } }
