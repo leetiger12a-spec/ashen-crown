@@ -1985,9 +1985,9 @@ test('118 21장 3D 화면: 고개 바위 거인과 우르바 곁에서 소환·�
 test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
   await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
-  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(154), f: G.questCh(147), g: G.questCh(161), h: G.questCh(168) }; });
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(154), f: G.questCh(147), g: G.questCh(161), i: G.questCh(168), h: G.questCh(174) }; });
   assert.equal(r.now.ch, 20); assert.equal(r.now.of, 7); assert.equal(r.c20, ` · 20장 ${r.now.n + 1}/7`);   // 퀘스트가 곧바로 넘어갈 수 있어 지금 값과 비교
-  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.deepEqual(r.f, { ch: 21, n: 0, of: 7 }); assert.deepEqual(r.e, { ch: 22, n: 0, of: 7 }); assert.deepEqual(r.g, { ch: 23, n: 0, of: 7 }); assert.equal(r.h, null);   // 115: 21장이 붙어 끝 번호가 154로 · 122: 22장이 붙어 161로 · 198: 23장이 붙어 168로
+  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.deepEqual(r.f, { ch: 21, n: 0, of: 7 }); assert.deepEqual(r.e, { ch: 22, n: 0, of: 7 }); assert.deepEqual(r.g, { ch: 23, n: 0, of: 7 }); assert.deepEqual(r.i, { ch: 24, n: 0, of: 2 }); assert.equal(r.h, null);   // 115: 21장이 붙어 끝 번호가 154로 · 122: 22장이 붙어 161로 · 198: 23장이 붙어 168로 · 208: 24~26장이 붙어 174로
   assert.deepEqual(errs, []);
   await page.context().close();
 });
