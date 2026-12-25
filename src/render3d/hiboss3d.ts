@@ -18,7 +18,7 @@ export const ZVB: Bn = reg([
   ...LR.flatMap(s => { const k = sg(s); return [['uarm' + s, 'chest', k * .5, 2.06, 0], ['farm' + s, 'uarm' + s, k * .86, 1.74, .02], ['hand' + s, 'farm' + s, k * 1.0, 1.36, .22], ['zvu' + s, 'spine', k * .32, 1.7, .08], ['zvf' + s, 'zvu' + s, k * .52, 1.44, .2], ['zvh' + s, 'zvf' + s, k * .3, 1.42, .5]] as Bn; }),
   ['zvd', 'chest', 0, 2.05, -.36], ['zvc', 'zvd', 0, 2.05, -.36], ['zvo', 'spine', 0, 1.5, .62], ['zvk1', 'hips', 0, 1.1, 0], ['zvk2', 'zvk1', 0, .62, -.06],
 ] as Bn);
-const ZJ = jOf(ZVB), JK: Mt = [0x1a1424, .3, .2, 9], JKP: Mt = [0x3c3254, .55, .24, 0], JKQ: Mt = [0x5e4c8c, .55, .24, 0], VT: Mt = [0x9a7ae0, .75, .22, 1], VC: Mt = [0x44246c, 0, .75, 2], BLK: Mt = [0x040308, .1, .08, 0];
+const ZJ = jOf(ZVB), JK: Mt = [0x34294e, .3, .2, 9], JKP: Mt = [0x5c4c86, .55, .24, 0], JKQ: Mt = [0x8068bc, .55, .24, 0], VT: Mt = [0xc4a4ff, .75, .22, 1], VC: Mt = [0x44246c, 0, .75, 2], BLK: Mt = [0x040308, .1, .08, 0];
 export function carveZarveth(lite: boolean) {
   const F = new Forge(lite ? .42 : 1), S = new Sculpt(), C = on('chest'), H = on('head'), HP = on('hips'), Z = V(0, 0, 1);
   trunk(S, ZJ, 1.12, { w: .95, chest: 1.1 }); S.rod([V(0, 2.02, .02), V(0, 2.16, .06), V(0, 2.26, .09)], u => .13 - .03 * u, .05, p => { const t = sm(2.1, 2.24, p.y); return [['head', t], ['chest', 1 - t]]; }, 5); for (const s of LR) { arm(S, ZJ, s, 1.12); clawOf(F, S, ZJ, s, 1.5, VT, 4, 1.3);
@@ -54,7 +54,7 @@ const zvClips = (): Clips => {
   };
 };
 const zvRoar = () => clip('zv_roar', 2.2, ZVB, t => { const o = sm(.06, .3, t) * (1 - sm(.8, 1, t)), j = sm(.2, .32, t) * (1 - sm(.72, .88, t)), q = S1(t * 70) * j, P: Pose = { hips: { p: [0, .28 * o, 0], e: [-.12 * o, 0, 0] } }; rot(P, 'chest', -.22 * o + .02 * q); rot(P, 'head', -.3 * o + .03 * q); for (const s of LR) { const k = sg(s); rot(P, 'uarm' + s, -.35 * o, 0, k * (1.05 * o + .03 * q)); rot(P, 'farm' + s, -.75 * o, 0, k * .3 * o); rot(P, 'hand' + s, -.4 * o); rot(P, 'zvu' + s, -.7 * o, sg(s) * .3 * o); rot(P, 'zvf' + s, -.4 * o); } P.zvo = { p: [0, .45 * o, .1 * o], s: [1 + .8 * j, 1 + .8 * j, 1 + .8 * j] }; P.zvd = { s: [1 + .42 * o + .02 * q, 1 + .42 * o + .02 * q, 1] }; P.zvc = { e: [0, 0, PI * sm(.05, .95, t)] }; rot(P, 'zvk1', .2 * o); rot(P, 'zvk2', .25 * o + .1 * S1(t * 9) * o); return P; }, {}, 60);
-export const ZARVETH: Body = { roar: zvRoar, B: ZVB, look: { plate: 0x2a2338, trim: 0x9a7ae0, glow: 0xa050ff, self: .16 }, k: 1, own: zvClips, foot: [1.0, .8] };
+export const ZARVETH: Body = { roar: zvRoar, B: ZVB, look: { plate: 0x2a2338, trim: 0xc4a4ff, glow: 0xb060ff, self: .3 }, k: 1, own: zvClips, foot: [1.0, .8] };
 
 // ── 프리즘 하이드라 바젤라스: 수정 등지느러미를 두른 네 발 몸통에 목 셋
 const NK: [P3, P3, P3, P3][] = [[V(0, 1.16, .5), V(0, 1.72, .78), V(0, 2.3, .56), V(0, 2.62, .84)], [V(.26, 1.12, .42), V(.7, 1.6, .74), V(.92, 1.98, .56), V(1.0, 2.14, .92)], [V(-.26, 1.12, .42), V(-.66, 1.5, .84), V(-.98, 1.78, .8), V(-1.04, 1.86, 1.18)]];

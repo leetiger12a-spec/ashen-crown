@@ -23,7 +23,7 @@ export const MTB: Bn = reg([
   ...LR.flatMap(s => { const k = sg(s); return [['mtu' + s, 'chest', k * .13, 1.46, .4], ['mtf' + s, 'mtu' + s, k * .26, 1.36, .84], ['mtb' + s, 'mtf' + s, k * .2, 1.92, .92], ['mtw' + s, 'chest', k * .08, 1.36, .12],
     ['mt1' + s, 'hips', k * .12, .9, .08], ['mt2' + s, 'mt1' + s, k * .5, 1.2, .4], ['mt3' + s, 'mt2' + s, k * .82, .02, .62], ['mt4' + s, 'hips', k * .12, .9, -.2], ['mt5' + s, 'mt4' + s, k * .52, 1.22, -.5], ['mt6' + s, 'mt5' + s, k * .86, .02, -.84]] as Bn; }),
 ] as Bn);
-const MJ = jOf(MTB), OBS: Mt = [0x1c1826, .25, .2, 9], OBE: Mt = [0x37304c, .4, .24, 0], VIO: Mt = [0x6c4cc0, .45, .24, 1], BLD: Mt = [0x9c8ad8, .7, .14, 0];
+const MJ = jOf(MTB), OBS: Mt = [0x342a50, .25, .2, 9], OBE: Mt = [0x62548c, .4, .24, 0], VIO: Mt = [0x8c68e8, .45, .24, 1], BLD: Mt = [0xc0b0f4, .7, .14, 0];
 export function carveMantid(lite: boolean) {
   const F = new Forge(lite ? .42 : 1), S = new Sculpt(), C = on('chest'), H = on('head'), HP = on('hips'), hot = (b: number) => (p: P3) => ({ q: [b + .35 * Math.max(0, S1(p.y * 9 + p.z * 7)), 0] as [number, number] });
   // 배: 마디 여섯, 끝이 치켜 올라감
@@ -58,11 +58,11 @@ const mantClips = (): Clips => {
     die: clip('mt_die', 1.2, MTB, t => { const k = sm(.1, .62, t), P: Pose = { hips: { p: [0, -.62 * k + .04 * bell(t, .72, .06), 0], e: [.1 * k, .1 * k, .5 * k] } }; rot(P, 'chest', .4 * k); rot(P, 'head', .5 * k, .4 * k); rot(P, 'mta1', .1 * k); rot(P, 'mta2', -.4 * k); arms(P, -.3 * k, .5 * k); wing(P, .5 * k); for (const s of LR) for (const [a, b] of [['mt1', 'mt2'], ['mt4', 'mt5']]) { rot(P, a + s, 0, 0, sg(s) * .7 * k); rot(P, b + s, 0, 0, -sg(s) * 1.3 * k); } return P; }, { raise: .05, contact: .6 }, 30),
   };
 };
-export const MANTID: Body = { B: MTB, look: { plate: 0x3a3258, trim: 0x6c4cc0, glow: 0xa060ff, self: .16 }, k: 1, own: mantClips, foot: [.95, 1.05] };
+export const MANTID: Body = { B: MTB, look: { plate: 0x3a3258, trim: 0x6c4cc0, glow: 0xb070ff, self: .26 }, k: 1, own: mantClips, foot: [.95, 1.05] };
 
 // ── 이클립스 모노리스: 떠 있는 검은 비석 조각들과 가운데의 가려진 해
 export const MNB: Bn = reg([['hips', 'rig', 0, 1.05, 0], ['spine', 'hips', 0, 1.2, 0], ['chest', 'spine', 0, 1.45, 0], ['head', 'chest', 0, 2.05, 0], ['mnL', 'chest', .62, 1.4, .05], ['mnR', 'chest', -.62, 1.4, .05], ['mnl', 'mnL', .7, .85, .15], ['mnr', 'mnR', -.7, .85, .15], ['mnd', 'hips', 0, .6, 0], ['mne', 'chest', 0, 1.42, .1], ['mno', 'mne', 0, 1.42, .1]] as Bn);
-const GLS: Mt = [0x17131f, .35, .14, 0], EDG: Mt = [0x4a3e70, .6, .2, 1];
+const GLS: Mt = [0x3a2f58, .35, .14, 0], EDG: Mt = [0x8c74d0, .6, .2, 1];
 /** 비스듬히 깎인 비석: 가운데 c, 반치수 r, 위로 갈수록 t 배. 앞면에 빛나는 글자 */
 function slab(F: Forge, lite: boolean, c: P3, r: [number, number, number], t: number, m: Mt, w: W, seed: number, tilt = 0, rune = 4) {
   const q = eul(0, 0, tilt), P = [[-1, 1], [1, 1], [1.12, .3], [1, -1], [-1, -1], [-1.12, .3]], at = (i: number, v: number, e = 1) => { const y = v * 2 - 1, k = (1 + (t - 1) * v) * e, a = P[((i % 6) + 6) % 6]; return V(a[0] * r[0] * k, y * r[1] + .12 * r[1] * (hash(seed + (i % 6)) - .5) * (v > .5 ? 1 : v < .5 ? -1 : 0) * 2 * Math.abs(y), a[1] * r[2] * k).applyQuaternion(q).add(c); };
@@ -89,7 +89,7 @@ const monoClips = (): Clips => {
     die: clip('mn_die', 1.3, MNB, t => { const k = sm(.12, .7, t) ** 2, P: Pose = { hips: { p: [0, -.74 * k, 0], e: [.2 * k, 0, .4 * k] } }; P.head = { p: [.5 * k, -1.35 * k, .3 * k], e: [.3 * k, 0, -1.2 * k] }; P.mnL = { p: [.4 * k, -.6 * k, .2 * k], e: [0, 0, -1.2 * k] }; P.mnR = { p: [-.4 * k, -.6 * k, 0], e: [0, 0, 1.1 * k] }; P.mnl = { p: [0, .1 * k, .3 * k], e: [1.2 * k, 0, 0] }; P.mnr = { p: [0, .1 * k, .2 * k], e: [-1.1 * k, 0, 0] }; P.mnd = { p: [.2 * k, .4 * k, .4 * k], e: [1.2 * k, 0, 0] }; const z = Math.max(.001, 1 - sm(.1, .6, t)); P.mne = { s: [z, z, z] }; return P; }, { raise: .05, contact: .66 }, 30),
   };
 };
-export const MONOLITH: Body = { B: MNB, look: { plate: 0x2a2440, trim: 0x4a3e70, glow: 0xb070ff, self: .2 }, k: 1, own: monoClips, foot: [.6, .5] };
+export const MONOLITH: Body = { B: MNB, look: { plate: 0x2a2440, trim: 0x4a3e70, glow: 0xc084ff, self: .28 }, k: 1, own: monoClips, foot: [.6, .5] };
 
 // ── 프리즘 스파이더: 무지갯빛 수정 정동을 등에 진 여덟 다리
 const SPL = LR.flatMap(s => [0, 1, 2, 3].map(i => { const k = sg(s), a = [.62, 1.2, 1.85, 2.5][i], r = [1.12, 1.15, 1.12, 1.18][i]; return { s, i, k, a: V(k * .15, .52, .2 - .11 * i), b: V(k * (.15 + Math.sin(a) * .5), 1.02 - .05 * Math.abs(i - 1), .1 - .06 * i + Math.cos(a) * .5), c: V(k * (.12 + Math.sin(a) * r), .01, .05 + Math.cos(a) * r) }; }));

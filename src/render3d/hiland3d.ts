@@ -30,7 +30,8 @@ float fb(vec2 p) { return vn(p) * .5 + vn(p * 2.1 + 5.) * .28 + vn(p * 4.3 + 9.)
 #endif
 /** 갈라진 판(보로노이): 가장자리까지의 거리, 판 번호 */
 vec3 cellv(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; vec2 id = vec2(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), r = g + h2(i + g) * .86 + .07 - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = i + g; } else if (d < b) b = d; } return vec3(sqrt(b) - sqrt(a), id); }
-vec3 hue(float t) { return .5 + .5 * cos(6.2832 * (t + vec3(0., .33, .67))); }
+/** 하늘빛 → 보라 → 분홍 → 옅은 금(무지개 전체는 유치해 보여 네 빛깔만) */
+vec3 hue(float t) { float a = fract(t) * 4.; vec3 A = vec3(.30, .82, 1.), B = vec3(.56, .46, 1.), C = vec3(1., .50, .86), D = vec3(1., .84, .62); return a < 1. ? mix(A, B, a) : a < 2. ? mix(B, C, a - 1.) : a < 3. ? mix(C, D, a - 2.) : mix(D, A, a - 3.); }
 vec4 tile(vec2 p) { return texture2D(tM, (p - uB.xy) / uB.zw) * step(uB.x, p.x) * step(p.x, uB.x + uB.z) * step(uB.y, p.y) * step(p.y, uB.y + uB.w); }
 `;
 /** 지역별: sol 딛는 곳(>0), floorC 바닥, wallC 낭떠러지 벽(깊이 t), deepC 바닥 모를 깊은 곳 */
@@ -41,28 +42,28 @@ vec3 floorC(vec2 p, vec4 m, float s) {
   vec3 c = cellv(p * .62 + (vn(p * .5) - .5) * .8), c2 = cellv(p * 2.3); float id = h1(c.yz), hot = smoothstep(.42, .72, fb(p * .11 + 3.)), pul = .72 + .28 * sin(uT * .9 + p.x * .35 + p.y * .22);
   float w = fwidth(p.x) * .7, cr = 1. - smoothstep(.012 + w, .05 + w, c.x), halo = exp(-c.x * 9.), rd = smoothstep(.35, .65, m.g);
   vec3 col = mix(vec3(.030, .026, .046), vec3(.092, .080, .130), id) * (.75 + .5 * fb(p * 1.7)); col = mix(col, col * 1.5 + .01, smoothstep(.10, .03, c2.x) * .5);
-  gN = normalize(vec3((h1(c.yz + 3.) - .5) * .34, 1., (h1(c.yz + 7.) - .5) * .34)); gR = mix(.16, .5, fb(p * 3.)); gM = .25;
+  gN = normalize(vec3((h1(c.yz + 3.) - .5) * .2, 1., (h1(c.yz + 7.) - .5) * .2)); gR = mix(.40, .66, fb(p * 3.)); gM = .1;
   gE = vec3(.50, .16, 1.) * (cr * 1.5 + halo * .16) * hot * pul;
   vec2 q = p * vec2(.95, 1.25); q.x += .5 * mod(floor(q.y), 2.); vec2 f = fract(q), e = min(f, 1. - f); float j = smoothstep(.02, .06, min(e.x, e.y)); vec3 slab = mix(vec3(.020, .017, .03), vec3(.17, .155, .215) * (.72 + .5 * h1(floor(q))) * (.7 + .6 * fb(p * 3.4)), j);
   col = mix(col, slab, rd * .92); gE *= 1. - rd * .85; gE += rd * (1. - j) * vec3(.22, .07, .5) * .5 * pul; gR = mix(gR, .62, rd); gN = normalize(mix(gN, vec3(0., 1., 0.), rd));
   float R = length(p - uA), a = atan(p.x - uA.x, p.y - uA.y), ring = smoothstep(.13, .06, abs(R - 9.6)) + smoothstep(.07, .02, abs(R - 8.9)) + smoothstep(.10, .04, abs(R - 3.6)), ray = smoothstep(.93, .985, cos(a * 12.)) * smoothstep(3.7, 4.2, R) * smoothstep(8.8, 6.2, R), inA = smoothstep(9.8, 9.2, R);
   col = mix(col, vec3(.018, .014, .028), inA * smoothstep(3.7, 3.5, R) * .85); gE = mix(gE, gE * .25, inA); gE += (ring * 1.1 + ray * .7) * vec3(.58, .24, 1.) * (.7 + .3 * sin(uT * 1.3 - R));
   col *= 1. - .55 * smoothstep(.0, .9, m.b); gE += smoothstep(.16, .0, s) * vec3(.34, .10, .8) * .55; return col; }
-vec3 wallC(vec2 q, float t, vec3 n) { float st = vn(vec2(t * 5. + vn(q * 2.) * 1.5, dot(q, n.zx) * .8)), l = .35 + .65 * max(0., dot(n, normalize(vec3(.5, .4, .75)))); return vec3(.085, .07, .125) * l * (.5 + st) * exp(-t * .30) + vec3(.40, .12, .95) * (.05 + .42 * smoothstep(1.4, 4.2, t)) * (.55 + .7 * smoothstep(.62, .9, st)); }
+vec3 wallC(vec2 q, float t, vec3 n) { float st = vn(vec2(t * 5. + vn(q * 1.2) * 1.5, (q.x * .8 + q.y * .6) * .8)), l = .35 + .65 * max(0., dot(n, normalize(vec3(.5, .4, .75)))); return vec3(.085, .07, .125) * l * (.5 + st) * exp(-t * .30) + vec3(.40, .12, .95) * (.05 + .42 * smoothstep(1.4, 4.2, t)) * (.55 + .7 * smoothstep(.62, .9, st)); }
 vec3 deepC(vec2 p, vec3 v) { float f = fb(p * .34 + vec2(uT * .05, -uT * .035)), g = fb(p * .8 - uT * .07 + f * 2.); return mix(vec3(.05, .012, .12), vec3(.46, .15, 1.), pow(f * .55 + g * .5, 3.) * 1.9) + vec3(.9, .65, 1.) * pow(g, 9.) * 1.6; }` },
   61: { depth: 5, gl: `
 float sol(vec2 p) { vec3 c = cellv(p * .7); return tile(p).r - .5 + (h1(c.yz) - .5) * .46 + (vn(p * 3.) - .5) * .1; }
 vec3 floorC(vec2 p, vec4 m, float s) {
   vec3 c = cellv(p * .8 + (vn(p * .4) - .5) * .5), k = cellv(p * 2.6 + 9.); float id = h1(c.yz), id2 = h1(k.yz), w = fwidth(p.x), ed = 1. - smoothstep(.015 + w, .07 + w, c.x), e2 = 1. - smoothstep(.02 + w, .09 + w * 2., k.x);
-  gN = normalize(vec3((h1(c.yz + 3.) - .5) * .8 + (h1(k.yz + 3.) - .5) * .3, 1., (h1(c.yz + 7.) - .5) * .8 + (h1(k.yz + 7.) - .5) * .3));
+  gN = normalize(vec3((h1(c.yz + 3.) - .5) * .5 + (h1(k.yz + 3.) - .5) * .2, 1., (h1(c.yz + 7.) - .5) * .5 + (h1(k.yz + 7.) - .5) * .2));
   float th = id * .5 + p.x * .021 + p.y * .017 + dot(gN.xz, vec2(.35, .25)); vec3 h = hue(th), base = mix(vec3(.13, .24, .40), vec3(.34, .50, .66), id); vec3 col = mix(base, base * (.45 + 1.1 * h), .62) * (.82 + .3 * id2); col += ed * .16 + e2 * .035;
-  gR = .13 + .12 * id2; gM = .12; float ca = pow(max(0., 1. - abs(fb(p * .55 + uT * .05) - fb(p * .55 + 11. - uT * .04)) * 7.), 3.); gE = hue(p.x * .06 + p.y * .05 + uT * .02) * ca * .10 + ed * hue(th + .1) * .10;
+  gR = .30 + .16 * id2; gM = .05; float ca = pow(max(0., 1. - abs(fb(p * .55 + uT * .05) - fb(p * .55 + 11. - uT * .04)) * 7.), 3.); gE = hue(p.x * .06 + p.y * .05 + uT * .02) * ca * .10 + ed * hue(th + .1) * .10;
   float rd = smoothstep(.35, .65, m.g); vec2 q = vec2(p.x + p.y * .5, p.y * .866) * .9; vec3 r = cellv(q * 1.1 + 20.); col = mix(col, vec3(.62, .70, .80) * (.82 + .25 * h1(r.yz)) * (1. - .4 * (1. - smoothstep(.02, .08, r.x))), rd * .85); gE += rd * vec3(.10, .16, .22) * .35; gN = normalize(mix(gN, vec3(0., 1., 0.), rd * .8));
   float R = length(p - uA), a = atan(p.x - uA.x, p.y - uA.y), hx = R * cos(mod(a + .5236, 1.0472) - .5236), inA = smoothstep(9.9, 9.6, hx * 1.06); float hr = 0.; for (int i = 1; i <= 3; i++) hr += smoothstep(.12, .04, abs(hx - 3.05 * float(i))); float sp = smoothstep(.05 / max(R, 1.), .0, abs(sin(a * 3.)) - .012) * step(R, 9.15);
   col = mix(col, col * .5 + .05, inA); gE += inA * (hr * 1. + sp * .7) * hue(a / 6.2832 + uT * .05) * .75;
   col *= 1. - .4 * smoothstep(0., .9, m.b); gE += smoothstep(.14, 0., s) * hue(p.x * .07 + p.y * .05) * .5; return col; }
-vec3 wallC(vec2 q, float t, vec3 n) { float u = dot(q, vec2(n.z, -n.x)), b = vn(vec2(u * 3.1, t * .35)), b2 = h1(floor(vec2(u * 2.2, t * .7 + h1(vec2(floor(u * 2.2), 3.)) * 4.))), l = .4 + .6 * max(0., dot(n, normalize(vec3(.5, .4, .75)))); vec3 h = hue(u * .09 + t * .12 + b2 * .25); return mix(vec3(.10, .20, .36), h * vec3(.5, .62, .75), .55) * l * (.45 + .8 * b) * (.55 + .6 * b2) + h * (.04 + .3 * smoothstep(1.5, 5., t)); }
-vec3 deepC(vec2 p, vec3 v) { float f = fb(p * .3 + vec2(uT * .04, uT * .03)), g = fb(p * .9 - uT * .05 + f * 1.6); return hue(p.x * .035 + p.y * .03 + f * .45) * vec3(.62, .75, .95) * (.22 + .85 * pow(f * .5 + g * .55, 2.)) + vec3(.9, .97, 1.) * pow(g, 8.) * 1.4; }` },
+vec3 wallC(vec2 q, float t, vec3 n) { float u = q.x * .8 - q.y * .6, b = vn(vec2(u * 3.1, t * .35)), b2 = h1(floor(vec2(u * 2.2, t * .7 + h1(vec2(floor(u * 2.2), 3.)) * 4.))), l = .4 + .6 * max(0., dot(n, normalize(vec3(.5, .4, .75)))); vec3 h = hue(u * .09 + t * .12 + b2 * .25); return mix(vec3(.10, .20, .36), h * vec3(.5, .62, .75), .55) * l * (.45 + .8 * b) * (.55 + .6 * b2) + h * (.04 + .3 * smoothstep(1.5, 5., t)); }
+vec3 deepC(vec2 p, vec3 v) { float f = fb(p * .3 + vec2(uT * .04, uT * .03)), g = fb(p * .9 - uT * .05 + f * 1.6); return hue(p.x * .022 + p.y * .018 + f * .5) * vec3(.50, .62, .86) * (.18 + .85 * pow(f * .5 + g * .55, 2.)) + vec3(.9, .97, 1.) * pow(g, 8.) * 1.4; }` },
   62: { depth: 1.15, gl: `
 float disc(vec2 p, out vec3 D) { float s = -9.; D = uD[0]; for (int i = 0; i < 7; i++) { float d = uD[i].z - distance(p, uD[i].xy); if (d > s) { s = d; D = uD[i]; } } return s; }
 float sol(vec2 p) { vec3 D; return max(tile(p).r - .5, clamp(disc(p, D) + .25, -.5, .5)); }
@@ -74,7 +75,7 @@ vec3 floorC(vec2 p, vec4 m, float s) {
   float sun = smoothstep(.0, .02 + w, .30 * D.z * (.62 + .38 * pow(abs(cos(a * 8.)), 3.)) - R) * step(.10 * D.z, R), ray = smoothstep(.09 / max(R, .8), .02 / max(R, .8), sec * .125) * step(.66, r) * step(r, .955), dot_ = smoothstep(.13, .06, length(vec2((fract(a * 24. / 6.2832) - .5) * R * 6.2832 / 24., R - .63 * D.z)));
   float gd = max(max(rg, ray), max(sun * .9, dot_)); gold = mix(gold, gd, on); vec3 band = mix(vec3(.50, .49, .46), vec3(.62, .60, .55), fb(p * 2.)); mar = mix(mar, band * .62, on * step(.30, r) * step(r, .60) * step(.0, sin(a * 8.)) * .55);
   float rd = smoothstep(.35, .65, m.g) * (1. - on); mar = mix(mar, band * (.9 + .16 * alt) * (1. - vein * .25), rd * .85);
-  vec3 col = mix(mar, vec3(.78, .52, .16), gold); gR = mix(.17 + .1 * fb(p * 4.), .26, gold); gM = mix(.05, .85, gold); gN = vec3(0., 1., 0.);
+  vec3 col = mix(mar, vec3(.78, .52, .16), gold); gR = mix(.42 + .14 * fb(p * 4.), .36, gold); gM = mix(.05, .85, gold); gN = vec3(0., 1., 0.);
   gE = vec3(1., .66, .24) * gold * (.10 + .10 * sin(uT * 1.1 + R * 1.2) * on) + vec3(.35, .55, 1.) * sun * .18; vec2 sg = floor(p * 3.1); float tw = h1(sg); gE += (1. - gold) * (1. - rd) * step(.955, tw) * vec3(.6, .75, 1.) * smoothstep(.24, .0, length(fract(p * 3.1) - .5)) * (.35 + .35 * sin(uT * 2. + tw * 90.));
   float lip = smoothstep(.22, .10, s) * step(s, .49); col = mix(col, vec3(.72, .48, .15), lip); gM = mix(gM, .85, lip); gE += lip * vec3(.8, .5, .16) * .16; col *= 1. - .35 * smoothstep(0., .9, m.b); return col; }
 vec3 wallC(vec2 q, float t, vec3 n) { float l = .35 + .65 * max(0., dot(n, normalize(vec3(.5, .4, .75)))), b = step(.16, t) * step(t, .30) + step(.86, t) * step(t, .97); return mix(vec3(.12, .15, .30) * (.7 + .5 * vn(q * 3.)), vec3(.80, .54, .17), b) * l + b * vec3(.2, .12, .03); }
@@ -98,7 +99,7 @@ export function groundSkin(z: number, y0: number, y1: number, boss: string, lite
   { vec2 p = vW.xz; float s = sol(p); vec4 tl = tile(p); vec3 v = normalize(vW - cameraPosition); gE = vec3(0.); gN = vec3(0., 1., 0.); gR = 1.; gM = 0.;
     if (s > 0.) diffuseColor.rgb = floorC(p, tl, s);
     else { vec2 d = v.xz / max(.2, -v.y); float t = 0., hit = -1., st = ${depth.toFixed(2)} / float(STEPS); for (int i = 0; i < STEPS; i++) { t += st; if (sol(p + d * t) > 0.) { hit = t; break; } }
-      if (hit > 0.) { float a = hit - st, b = hit; for (int i = 0; i < 4; i++) { float c = (a + b) * .5; if (sol(p + d * c) > 0.) b = c; else a = c; } vec2 q = p + d * b; float s0 = sol(q); vec3 n = normalize(vec3(s0 - sol(q + vec2(.12, 0.)), .001, s0 - sol(q + vec2(0., .12)))); gE = wallC(q, b, n); }
+      if (hit > 0.) { float a = hit - st, b = hit; for (int i = 0; i < 4; i++) { float c = (a + b) * .5; if (sol(p + d * c) > 0.) b = c; else a = c; } vec2 q = p + d * b; float m0 = tile(q).r; vec3 n = normalize(vec3(m0 - tile(q + vec2(.7, 0.)).r + tile(q - vec2(.7, 0.)).r - m0, .02, m0 - tile(q + vec2(0., .7)).r + tile(q - vec2(0., .7)).r - m0)); gE = wallC(q, b, n); }
       else gE = deepC(p + d * ${depth.toFixed(2)}, v);
       diffuseColor.rgb = vec3(0.); } }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gM;')
