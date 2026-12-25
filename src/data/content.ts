@@ -12,9 +12,9 @@ export const CLS: Record<ClsId, ClsDef> = {
   lord: { n: '군주', desc: '진홍 망토의 지휘관. 함성으로 힘을 끌어올리고 칼바람으로 무리를 벤다', range: 0, cd: .8, hp: .95, mp: 1.15, atk: 1, def: 1, wep: ['녹슨 단검', '군주의 장검', '은빛 대검', '카르각의 잿불검'], arm: ['가죽 갑옷', '사슬 갑옷', '군주의 판금', '잿불 판갑'] },
 };
 /** 보스 무기 이름을 직업에 맞게: 마법사는 검 → 지팡이, 엘프는 검 → 활(사용자 12-23) */
-export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
+export const bossWepName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/블레이드$/, '스태프').replace(/왕검$/, '왕의 지팡이').replace(/검$/, ' 지팡이') : c === 'archer' ? n.replace(/블레이드$/, '보우').replace(/왕검$/, '왕의 활').replace(/검$/, '활') : n;
 /** 보스 갑옷 이름: 마법사는 판금 → 로브, 엘프는 판금 → 경갑(사용자 12-23) */
-export const bossArmName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/판금$/, '로브') : c === 'archer' ? n.replace(/판금$/, '경갑') : n;
+export const bossArmName = (n: string, c: ClsId) => c === 'mage' ? n.replace(/플레이트$/, '로브').replace(/판금$/, '로브') : c === 'archer' ? n.replace(/플레이트$/, '레더').replace(/판금$/, '경갑') : n;
 export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leather', 'chain', 'plate', 'ashen'];
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
@@ -174,6 +174,14 @@ export const COLS: ColDef[] = [
   // ---- 198 23장에서 추가
   { n: '노을 등불 고리', req: [['ring25', 0], ['neck25', 0]], b: { atk: 26, hp: 470 } },
   { n: '노을의 맹세', req: [['hesb', 0], ['hesa', 0]], b: { atk: 48, def: 24, hp: 480 } },
+  // ---- 205 Lv 300~600 장비 일곱 단계
+  { n: '크림슨 서클', req: [['crmr', 0], ['crmn', 0]], b: { atk: 28, hp: 500 } }, { n: '크림슨 오스', req: [['crmb', 0], ['crma', 0]], b: { atk: 52, def: 26, hp: 520 } },
+  { n: '글레이셜 서클', req: [['glar', 0], ['glan', 0]], b: { atk: 32, hp: 560 } }, { n: '글레이셜 오스', req: [['glab', 0], ['glaa', 0]], b: { atk: 58, def: 29, hp: 580 } },
+  { n: '팬텀 서클', req: [['phtr', 0], ['phtn', 0]], b: { atk: 36, hp: 620 } }, { n: '팬텀 오스', req: [['phtb', 0], ['phta', 0]], b: { atk: 64, def: 32, hp: 640 } },
+  { n: '드레드 서클', req: [['drdr', 0], ['drdn', 0]], b: { atk: 40, hp: 680 } }, { n: '드레드 오스', req: [['drdb', 0], ['drda', 0]], b: { atk: 70, def: 35, hp: 700 } },
+  { n: '드라코닉 서클', req: [['drcr', 0], ['drcn', 0]], b: { atk: 44, hp: 740 } }, { n: '드라코닉 오스', req: [['drcb', 0], ['drca', 0]], b: { atk: 76, def: 38, hp: 760 } },
+  { n: '피닉스 서클', req: [['phxr', 0], ['phxn', 0]], b: { atk: 48, hp: 800 } }, { n: '피닉스 오스', req: [['phxb', 0], ['phxa', 0]], b: { atk: 82, def: 41, hp: 820 } },
+  { n: '코스믹 서클', req: [['csmr', 0], ['csmn', 0]], b: { atk: 52, hp: 860 } }, { n: '코스믹 오스', req: [['csmb', 0], ['csma', 0]], b: { atk: 88, def: 44, hp: 880 } },
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -208,6 +216,13 @@ export const SETS: SetDef[] = [
   { id: 'urv', n: '첫 천둥', pieces: ['urvb', 'urvp', 'ring23', 'neck23'], b2: { atk: 46, def: 22, hp: 440 }, b4: { atk: 92, def: 45, hp: 900 } },
   { id: 'arv', n: '첫 하늘', pieces: ['arvb', 'arvp', 'ring24', 'neck24'], b2: { atk: 48, def: 23, hp: 460 }, b4: { atk: 96, def: 47, hp: 940 } },
   { id: 'hes', n: '첫 노을', pieces: ['hesb', 'hesa', 'ring25', 'neck25'], b2: { atk: 50, def: 24, hp: 480 }, b4: { atk: 100, def: 49, hp: 980 } },
+  { id: 'crm', n: '크림슨', pieces: ['crmb', 'crma', 'crmr', 'crmn'], b2: { atk: 70, def: 34, hp: 700 }, b4: { atk: 140, def: 68, hp: 1400 } },
+  { id: 'gla', n: '글레이셜', pieces: ['glab', 'glaa', 'glar', 'glan'], b2: { atk: 90, def: 44, hp: 900 }, b4: { atk: 180, def: 88, hp: 1800 } },
+  { id: 'pht', n: '팬텀', pieces: ['phtb', 'phta', 'phtr', 'phtn'], b2: { atk: 110, def: 54, hp: 1100 }, b4: { atk: 220, def: 108, hp: 2200 } },
+  { id: 'drd', n: '드레드', pieces: ['drdb', 'drda', 'drdr', 'drdn'], b2: { atk: 130, def: 64, hp: 1300 }, b4: { atk: 260, def: 128, hp: 2600 } },
+  { id: 'drc', n: '드라코닉', pieces: ['drcb', 'drca', 'drcr', 'drcn'], b2: { atk: 150, def: 74, hp: 1500 }, b4: { atk: 300, def: 148, hp: 3000 } },
+  { id: 'phx', n: '피닉스', pieces: ['phxb', 'phxa', 'phxr', 'phxn'], b2: { atk: 170, def: 84, hp: 1700 }, b4: { atk: 340, def: 168, hp: 3400 } },
+  { id: 'csm', n: '코스믹', pieces: ['csmb', 'csma', 'csmr', 'csmn'], b2: { atk: 190, def: 94, hp: 1900 }, b4: { atk: 380, def: 188, hp: 3800 } },
   { id: 'ignis', n: '근원', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 
@@ -404,6 +419,13 @@ export const QUESTS: QuestDef[] = [
   { n: '꺼지지 않는 파수', k: 'kill', t: 'lantk', c: 15, d: '첫 노을의 회랑의 랜턴 나이트 처치', r: { xp: 16820000, gear: { id: 'hesa', g: 1 } } },
   { n: '밤을 미루는 기도', k: 'kill', t: 'lantp', c: 15, d: '랜턴 프리스트 처치', r: { xp: 18550000, items: { bsw: 2, bsa: 2 } } },
   { n: '첫 노을', k: 'kill', t: 'hesrin', c: 1, d: '첫 노을의 회랑의 선셋 랜턴 헤스린 처치', r: { xp: 26840000, gear: { id: 'hesb', g: 2 } } },
+  // ---- 205 고레벨 사냥터 셋(24~26장). 몬스터·보스·전리품이 내 레벨을 따라 세짐
+  { n: '가려진 해', k: 'kill', t: 'eclman', c: 20, d: '이클립스 웨이스트의 이클립스 맨티스 처치 (헤스린 자리 동쪽 포털)', r: { xp: 30000000, items: { bsw: 2, bsa: 2 } } },
+  { n: '검은 태양의 폭군', k: 'kill', t: 'zarveth', c: 1, d: '이클립스 타이런트 자르베스 처치', r: { xp: 42000000, gear: { id: 'crmr', g: 1 } } },
+  { n: '일곱 빛깔 거미줄', k: 'kill', t: 'prispi', c: 20, d: '프리즘 캐니언의 프리즘 스파이더 처치', r: { xp: 33000000, items: { bsw: 2, bsa: 2 } } },
+  { n: '세 갈래 빛', k: 'kill', t: 'bazelas', c: 1, d: '프리즘 하이드라 바젤라스 처치', r: { xp: 46000000, gear: { id: 'crma', g: 1 } } },
+  { n: '별의 기병대', k: 'kill', t: 'stecen', c: 20, d: '스텔라 시타델의 스텔라 센타우르 처치', r: { xp: 36000000, items: { bsw: 3, bsa: 3 } } },
+  { n: '별을 거느린 황제', k: 'kill', t: 'ordion', c: 1, d: '스텔라 엠퍼러 오르디온 처치', r: { xp: 50000000, gear: { id: 'crmb', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)
@@ -500,6 +522,13 @@ export const ACH: AchDef[] = [
   { id: 'l230', n: '첫 천둥을 들은 자 · Lv 230', k: 'lv', c: 230, r: { gold: 1650000, items: { bsw: 18, bsa: 18 } } },
   { id: 'l240', n: '첫 하늘에 닿은 자 · Lv 240', k: 'lv', c: 240, r: { gold: 1800000, items: { bsw: 20, bsa: 20 } } },
   { id: 'l250', n: '첫 노을을 본 자 · Lv 250', k: 'lv', c: 250, r: { gold: 1950000, items: { bsw: 22, bsa: 22 } } },
+  { id: 'l300', n: '크림슨 랭크 · Lv 300', k: 'lv', c: 300, r: { gold: 2300000, items: { bsw: 24, bsa: 24 } } },
+  { id: 'l350', n: '글레이셜 랭크 · Lv 350', k: 'lv', c: 350, r: { gold: 2700000, items: { bsw: 26, bsa: 26 } } },
+  { id: 'l400', n: '팬텀 랭크 · Lv 400', k: 'lv', c: 400, r: { gold: 3100000, items: { bsw: 28, bsa: 28 } } },
+  { id: 'l450', n: '드레드 랭크 · Lv 450', k: 'lv', c: 450, r: { gold: 3500000, items: { bsw: 30, bsa: 30 } } },
+  { id: 'l500', n: '드라코닉 랭크 · Lv 500', k: 'lv', c: 500, r: { gold: 3900000, items: { bsw: 32, bsa: 32 } } },
+  { id: 'l550', n: '피닉스 랭크 · Lv 550', k: 'lv', c: 550, r: { gold: 4300000, items: { bsw: 34, bsa: 34 } } },
+  { id: 'l600', n: '코스믹 랭크 · Lv 600', k: 'lv', c: 600, r: { gold: 4700000, items: { bsw: 36, bsa: 36 } } },
   // ---- 93 봉화·황혼·레이드·도감 장·첨탑 150층 (다음 10개-9 4번)
   { id: 'bc5', n: '봉화지기 · 봉화 보스 5번', k: 'beacon', c: 5, r: { gold: 50000, items: { sw: 2, sa: 2 } } },
   { id: 'bc30', n: '봉화의 주인 · 봉화 보스 30번', k: 'beacon', c: 30, r: { gold: 300000, items: { bsw: 2, bsa: 2 } } },

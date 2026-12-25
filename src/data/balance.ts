@@ -65,8 +65,8 @@ export const HUNT = { rangedHunt: .85 };   // 시뮬(15분, 9~12장 4곳): 엘�
 export const BOSS = {
   mageRes: .7,         // 19 보스 마법 저항: 마법사 피해 ×0.7(보스만, 일반 사냥 그대로). 할바른 시뮬 마법사 55초 vs 기사 174초(3.2배) → 2배대로
   roar: 2,             // 처음 알아챌 때 제자리 포효(초, 한 생애 한 번): 움직임·공격·패턴 멈춤(3D v31 연출)
-  hpMul: { lich: 1.2, wyrm: 1 } as Record<string, number>,   // 188 잿빛 왕: 엘프·마법사가 Lv 34·+6 으로도 못 이겨 체력 1.6 → 1.2, 공격 1.6 → 1.05
-  atkMul: { lich: 1.05, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1, eil: 1, tesra: 1, urva: 1, arven: 1, hesrin: 1 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
+  hpMul: { lich: 1.2, wyrm: 1, zarveth: 4, bazelas: 4, ordion: 4 } as Record<string, number>,   // 188 잿빛 왕: 엘프·마법사가 Lv 34·+6 으로도 못 이겨 체력 1.6 → 1.2, 공격 1.6 → 1.05
+  atkMul: { lich: 1.05, wyrm: 1, queen: 1.15, ignar: 1, halv: 1, aurel: 1, nyx: 1.25, elion: 1, orden: 1, velas: 1, ashara: 1, riel: 1, solen: 1, seraph: 1, noera: 1, iseren: 1, kairen: 1, veyra: 1, orwin: 1, eil: 1, tesra: 1, urva: 1, arven: 1, hesrin: 1, zarveth: 1.6, bazelas: 1.6, ordion: 1.6 } as Record<string, number>,   // 보스 평타·원거리·장판 피해 배율
   bolt: [3.2, 2.2],     // 원거리 공격 간격(평상시, 격노)
   enrage: .3,           // 격노 체력 비율
   special: [7.5, 5],    // 패턴 간격(평상시, 격노)
