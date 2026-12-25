@@ -1,5 +1,5 @@
 // 변신 모습 촬영(201): 모습마다 보통 거리 · 가까이 앞·뒤 · 동작(걷기·공격) · 휴대폰, 그리고 그리는 양과 시간. 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
-// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·act·sil(까만 윤곽)·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
+// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·line·act·sil(까만 윤곽)·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 import { FORMS } from '../../src/data/balance.ts';
@@ -45,9 +45,10 @@ const sheet = (page: any, L: string[], zoom: number, W: number, H: number, rows:
   return cv.toDataURL('image/webp', .92);
 }, { L, zoom, W, H, rows, night });
 try {
-  if (['far', 'near', 'act', 'night', 'sil'].some(on)) await run('pc', async () => {
+  if (['far', 'near', 'line', 'act', 'night', 'sil'].some(on)) await run('pc', async () => {
     const { page, errs } = await ready(false, { width: 620, height: 680 });
     if (on('far')) for (const [i, L] of chunk(ids, 7).entries()) save(`far_${i + 1}`, await sheet(page, L, 1, 220, 240, [[.35, '', 0, .9], [2.6, '', 0, .9]]));
+    if (on('line')) for (const [i, L] of chunk(ids, 7).entries()) save(`line_${i + 1}`, await sheet(page, L, 1.75, 400, 470, [[.45, '', 0, 1.25]]));   // 레벨 순서로 나란히(잘리지 않는 크기)
     if (on('near')) for (const [i, L] of chunk(ids, 5).entries()) save(`near_${i + 1}`, await sheet(page, L, 2.4, 460, 560, [[.45, '', 0, 1.15], [2.75, '', 0, 1.15]]));
     if (on('night')) for (const [i, L] of chunk(ids, 5).entries()) save(`night_${i + 1}`, await sheet(page, L, 1.6, 300, 360, [[.45, '', 0, 1.1], [2.75, '', 0, 1.1]], true));
     if (on('act')) for (const [i, L] of chunk(ids, 4).entries()) save(`act_${i + 1}`, await sheet(page, L, 1.9, 380, 380, [[.5, 'walk', .1, 1.1], [2.6, 'walk', .6, 1.1], [.5, 'atk', .25, 1.1], [.5, 'atk', .45, 1.1], [2.6, 'atk', .6, 1.1]]));
