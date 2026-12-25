@@ -572,7 +572,7 @@ export class Scene3D {
     this.time += dt; this.warmDt += dt;
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
     // 주인공
-    this.heroModel(); this.dressHero();
+    this.heroModel(); this.dressHero(); for (const h of [this.me.held?.o, this.me.staff?.g, this.me.bow?.g]) if (h) h.visible = !!P.wep;   // 194 증발하면 손에서도 사라짐(예전엔 무기가 없어도 기본 칼이 그대로 보였음)
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (!me.mk && !me.bow && me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기

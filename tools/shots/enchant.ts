@@ -52,8 +52,10 @@ try {
   if (only.includes('panel')) for (const [name, phone, size, ok] of [['phone', true, undefined, true], ['phone_lost', true, undefined, false], ['portrait', 'portrait', undefined, true], ['pc1280', false, { width: 1280, height: 720 }, true], ['pc1000', false, { width: 1000, height: 640 }, true]] as const) {
     const t0 = Date.now(); try {
       const { page, errs } = await ready('knight', phone, size);
+      await page.evaluate(() => { const w = window as any, P = w.__game.S.P, q = (x: string) => document.querySelector<HTMLElement>(x)!; w.still(); P.wep = { id: 'sword', e: 9, g: 0 }; q('[data-a="p"][data-v="inv"]').click(); q('.cells [data-v="i:sw"]').click(); });
+      await page.waitForFunction(() => (window as any).__game.scene.side > 0, null, { timeout: 20000 }).catch(() => { });   // 창 옆으로 비키기는 게임 고리에서 일어남(예전 판에는 없음)
       const r = await page.evaluate(ok => {
-        const w = window as any, { S, scene: s } = w.__game, P = S.P, q = (x: string) => document.querySelector<HTMLElement>(x)!; w.still(); P.wep = { id: 'sword', e: 9, g: 0 }; q('[data-a="p"][data-v="inv"]').click(); q('.cells [data-v="i:sw"]').click(); w.step(60);
+        const w = window as any, { S, scene: s } = w.__game, P = S.P, q = (x: string) => document.querySelector<HTMLElement>(x)!; w.still(); w.step(60);
         w.luck(ok, () => q('[data-a="use"][data-v="sw"]').click()); w.step(16); s.update = () => { };   // 터지는 순간에 멈춰 둠
         const v = s.me.o.position.clone(); v.y += 1; v.project(s.cam); const p = q('#panel').getBoundingClientRect(); return { e: P.wep?.e ?? null, hero: [+((v.x + 1) / 2).toFixed(3), +((1 - v.y) / 2).toFixed(3)], panel: [p.left, p.top, p.width, p.height].map(Math.round), view: [innerWidth, innerHeight] };
       }, ok);

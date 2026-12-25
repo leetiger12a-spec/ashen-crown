@@ -19,7 +19,7 @@ function rec(k = 1) {
 const run = (f: Partial<EnchEv>, low = false) => { const r = rec(), rings: number[] = [], shake = enchOut(r.S, { x: 5, y: 5, slot: 'wep', id: 'sword', ...f }, null, low, c => rings.push(c)); return { cols: r.cols, n: r.n, big: r.big, rings, shake, all: Object.values(r.n).reduce((a, b) => a + b, 0) }; };
 
 test('194 색: 무기는 무기 빛 단계표 그대로(바꾸면 따라감), 갑옷은 발밑 고리 빛깔', () => {
-  for (const e of [5, 7, 9, 10, 12, 15]) { const t = enchOf(e)!, b = burstOf(e); assert.deepEqual([b.a, b.b, b.two, b.k, b.n], [t.core, t.rim, t.two, t.k, t.n]); const r = run({ r: 'ok', e, from: e - 1 }); const ok = new Set([t.core, t.rim, ...(t.two ?? [])]); assert.ok([...r.cols].every(c => ok.has(c)), `+${e} 단계표에 없는 색`); assert.ok(r.cols.has(t.core)); }
+  for (const e of [5, 7, 9, 10, 12, 15]) { const t = enchOf(e)!, b = burstOf(e); assert.deepEqual([b.a, b.b, b.two, b.k, b.n], [t.core, t.rim, t.two, t.k, t.n]); const r = run({ r: 'ok', e, from: e - 1 }); const ok = new Set([t.core, t.rim, ...(t.two ?? [])]); assert.ok([...r.cols].every(c => ok.has(c)), `+${e} 단계표에 없는 색`); assert.ok(r.cols.has(t.core) && r.cols.has(t.rim)); }
   assert.equal(new Set([0, 5, 7, 9, 10, 12, 15].map(e => burstOf(e).n)).size, 7, '메시지의 빛 이름도 단계마다 다름');
   assert.equal(burstOf(7, 'arm').a, ringOf(7)); assert.equal(burstOf(12, 'arm').a, ringOf(12)); assert.equal(burstOf(12, 'arm').k, 5, '크기는 같은 단계'); assert.equal(burstOf(3, 'arm').a, burstOf(3).a);
   assert.doesNotMatch(readFileSync(new URL('../../src/render3d/enchfx3d.ts', import.meta.url), 'utf8').split('const run = ')[1].split('const pick')[0], /0x[0-9a-f]{6}/, '성공 연출에 색을 따로 적지 않음');
@@ -31,7 +31,7 @@ test('194 크기: 단계가 오를수록 고리가 넓고 조각이 많음. 같�
   const lo = run({ r: 'ok', e: 15, from: 14 }, true); assert.ok(lo.all < L[6].all * .7); assert.equal(lo.shake, 0); assert.ok((L[6].n.pillar ?? 0) <= 12, '빛기둥 칸(12) 안');
 });
 test('194 증발: 기둥 없이 재와 불씨로 풀리고 고리가 안으로. 축복 −1 은 더 조용함', () => {
-  const g = run({ r: 'gone', e: 12, from: 12 }), d = run({ r: 'down', e: 11, from: 12 }); assert.equal(g.n.pillar, undefined); assert.ok(g.n.smoke > 5 && g.n.bolt > 3 && g.rings.length === 2); assert.ok(g.cols.has(enchOf(12)!.core), '잃은 단계의 빛');
+  const g = run({ r: 'gone', e: 12, from: 12 }), d = run({ r: 'down', e: 11, from: 12 }); assert.equal(g.n.pillar, undefined); assert.ok(g.n.smoke > 5 && g.n.bolt > 3 && g.rings.length === 2); assert.ok(g.cols.has(enchOf(12)!.rim), '잃은 단계의 빛');
   assert.ok(d.all < g.all / 2); assert.equal(d.n.bolt, undefined); assert.equal(d.shake, 0); assert.ok(run({ r: 'gone', e: 14, from: 14 }).all > run({ r: 'gone', e: 6, from: 6 }).all);
 });
 test('194 무기 자리: 칼은 끝, 지팡이는 수정, 활은 손잡이에서 터짐. 1.7초 안에 끝나고 각인은 예전 그대로', () => {
