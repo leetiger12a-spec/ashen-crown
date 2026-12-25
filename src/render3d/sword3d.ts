@@ -39,6 +39,7 @@ export const SWORDS: Record<string, SwordLook> = {
   tesb: { b: 'std', s: 0xb8bcc4, p: 0x747a86, motif: 0x8a8e98, m: 0x8a8e98, c: 0xd0d8e8, grip: DARK },
   urvb: { b: 'std', s: 0xffe078, p: 0xe8a010, glow: true, motif: GOLD, m: GOLD, c: 0xc0e040, grip: BROWN, x: 'bolt' },
   arvb: { b: 'std', teeth: true, s: 0xe2ecf4, p: 0xb0c6d8, motif: GOLD, m: 0xd8b058, c: 0x20c0a0, grip: DARK },
+  hesb: { b: 'swell', s: 0xf4dcc4, p: 0xf06428, glow: true, motif: 0xe8a848, m: 0xc88438, c: 0xffc058, grip: 0x4a1e34, ball: true },
 };
 export const swordOf = (id?: string): SwordLook => SWORDS[id ?? ''] ?? SWORDS.sword;
 

@@ -71,6 +71,7 @@ TH = {
  'haloa': ('#e8dcc0', '#ffffff', '#e8c870', '#ffeeb0', 'circle', 'round', 'halo', None), 'noeraa': ('#5aa4dc', '#ffffff', '#d8ecfa', '#d8f0ff', 'cloud', 'cloud', None, 'clouds'), 'isera': ('#6a5830', '#d8ccb0', '#c8a050', '#40e0c0', 'gate', 'stone', None, None),
  'kaira': ('#7c7a80', '#e8e4dc', '#d8b050', '#ffd860', 'crown', 'layer', None, None), 'veya': ('#5a4028', '#a8b080', '#8a6a40', '#50f060', 'gem', 'thorn', 'branch', 'vine'), 'orwa': ('#6aa040', '#f0f4d8', '#c8d880', '#ffc040', 'gem', 'leaf', None, 'vine'),
  'eila': ('#2f8a78', '#d8f4ec', '#90d8c0', '#a0ffe8', 'swirl', 'fin', 'wind', None), 'tesa': ('#3a4050', '#8c94a8', '#7a88a0', '#60c0ff', 'gem', 'cloud', 'storm', None), 'urvp': ('#4a4a50', '#a8a498', '#b0a060', '#50c8ff', 'gem3', 'bolt', None, 'bolt'), 'arvp': ('#e0b030', '#fff8e0', '#ffe080', '#a8e0ff', 'wingm', 'feath', 'wings', None),
+ 'hesa': ('#8c3c34', '#ffe0b8', '#e0a050', '#ffb050', 'flame', 'round', 'halo', None),
 }
 OWN = {('archer', 'chain'): ('#7fa89a', '#e4ece4', '#b8d0b8', '#90ffc0', 'gem', None, None, 'mail'), ('archer', 'plate'): ('#aeb8c8', '#f0f2f6', '#d8dce8', '#e0f0ff', 'star4', 'round', None, None)}   # 직업 이름에 맞춤: 요정 사슬옷·은빛 경갑
 AT = {'mage': dict(sh=((398, 262), (680, 262)), ch=(520, 335), top=(524, 150), cx=524, cy=330, k=1.), 'archer': dict(sh=((290, 240), (624, 240)), ch=(457, 360), top=(457, 225), cx=457, cy=380, k=.92)}
@@ -137,6 +138,7 @@ def pack(i, w):
     c = g.crop(a); f = 60 / max(c.size); c = c.resize((max(1, round(c.width * f)), max(1, round(c.height * f))), Image.LANCZOS).filter(us); l = Image.new('RGBA', (64, 64)); l.paste(c, ((64 - c.width) // 2, (64 - c.height) // 2))
     if len(sys.argv) > 1: big.save(f'{sys.argv[1]}/{pre}_{i}.png'); l.save(f'{sys.argv[1]}/l_{pre}_{i}.png')
     else: big.resize((64, 64), Image.LANCZOS).filter(us).save(f'{A}/icons/{pre}_{i}.webp', quality=88, method=6); l.save(f'{A}/loot/{pre}_{i}.webp', quality=86, method=6, alpha_quality=90)
+ONLY = [v for v in os.environ.get('ONLY', '').split(',') if v]   # ONLY=hesa: 새 갑옷만
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4) as e: [f.result() for f in [e.submit(pack, i, w) for w in BASE for i in TH]]
+    with ProcessPoolExecutor(4) as e: [f.result() for f in [e.submit(pack, i, w) for w in BASE for i in TH if not ONLY or i in ONLY]]

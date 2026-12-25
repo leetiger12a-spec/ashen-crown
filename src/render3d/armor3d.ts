@@ -5,8 +5,8 @@ import { leatherBody } from './leather3d.ts';
 import { ashCrown, Forge, PAL, plateBody, plume, rigOf, shieldGeo, visorHelm, J, bell, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts';
 
 type Helm = 'hood' | 'nasal' | 'visor' | 'great' | 'barbute';
-type Top = 'plume' | 'ash' | 'fin' | 'horns' | 'back' | 'ice' | 'bolt' | 'star' | 'comb' | 'flame' | 'wings' | 'sun' | 'halo' | 'gate' | 'crown' | 'antler' | 'sprout' | 'gust' | 'cloud' | 'sky';
-type Mark = 'lace' | 'wave' | 'stars' | 'rune' | 'flame' | 'sun' | 'filigree' | 'cloud' | 'gate' | 'crown' | 'roots' | 'wind' | 'vine' | 'storm' | 'rain' | 'wheel' | 'ice';
+type Top = 'plume' | 'ash' | 'fin' | 'horns' | 'back' | 'ice' | 'bolt' | 'star' | 'comb' | 'flame' | 'wings' | 'sun' | 'halo' | 'gate' | 'crown' | 'antler' | 'sprout' | 'gust' | 'cloud' | 'sky' | 'lamp';
+type Mark = 'lace' | 'wave' | 'stars' | 'rune' | 'flame' | 'sun' | 'filigree' | 'cloud' | 'gate' | 'crown' | 'roots' | 'wind' | 'vine' | 'storm' | 'rain' | 'wheel' | 'ice' | 'lamp';
 export interface ArmorLook {
   form?: 'mail' | 'leather';
   c: number; sh?: number; lm?: number; dk?: number;    // 가슴·어깨와 투구·팔다리·겹친 판
@@ -45,6 +45,7 @@ export const ARMORS: Record<string, ArmorLook> = {
   tesa: { c: 0x4c505a, sh: 0x5e626c, dk: 0x3a3d46, t: 0x787c88, cape: 0x22283c, helm: 'great', top: 'plume', topc: 0x28406c, mark: 'storm', mc: 0x868c9a, gem: 0x2a8cff },
   urvp: { c: 0x5a5e64, sh: 0x6c7076, dk: 0x44474c, t: 0x8a8e94, cape: 0x1c2c4c, helm: 'barbute', top: 'bolt', topc: 0x40b0ff, mark: 'rain', mc: 0x8c9096, gem: 0x2a9cff, sho: 'gems' },
   arvp: { c: 0xd89a24, sh: 0xe0a834, lm: 0xd09a30, dk: 0xa87418, t: 0xf4d070, cape: 0x1c4488, helm: 'visor', top: 'sky', topc: 0xf0d488, mark: 'wheel', mc: 0xfff0a0, lit: true, crack: 0xfff0a0, bolt: true },
+  hesa: { c: 0xa4502c, sh: 0xb8683c, lm: 0x9c5030, dk: 0x5c2c34, t: 0xe8b468, cape: 0x4c1c44, tab: 0x4c1c44, helm: 'great', top: 'lamp', topc: 0xffa840, mark: 'lamp', mc: 0xffc878, lit: true, gem: 0xffa840, sho: 'gems' },
 };
 export const armorOf = (id?: string | null): ArmorLook => ARMORS[id ?? 'none'] ?? ARMORS.plate;
 /** 군주가 입은 모습(192): 몸이 기사와 같아 구분이 안 되던 것 → 갑옷 빛깔·무늬는 그대로, 망토·앞천·방패 천은 진홍, 투구에 금관. 뒤통수·옆에 붙는 투구 장식은 남기고 이마에 서는 것은 금관으로 */
@@ -101,6 +102,7 @@ function mark(F: Forge, k: ArmorLook) {
     case 'vine': { q(mir([[[.05, -.16], [.075, -.11], [.062, -.055], [.08, -.005], ...arc(.112, .035, .036, -PI * .6, PI * 1.9, 14, .8)], [[.07, -.1], [.105, -.085], ...arc(.13, -.075, .022, -PI * .5, PI * 1.5, 9, .75)]]), .0046); const L: Mt = [k.topc!, 0, .55, 2]; for (const s of [1, -1]) for (const [x, y, a] of [[.064, -.055, -.9], [.078, -.005, 1.1], [.07, -.11, -1.0], [.095, .075, .5], [.15, .03, 1.6]]) F.tube([chestAt(s * x, 1.66 + y), chestAt(s * (x + Math.sin(a) * .018), 1.66 + y + Math.cos(a) * .018, .008), chestAt(s * (x + Math.sin(a) * .036), 1.66 + y + Math.cos(a) * .036, .005)], u => .0105 * Math.sin(PI * Math.min(1, u * .9 + .08)) + .0006, L, CH, 6, 6, false, .5); break; }
     case 'storm': for (const [x, y, s, f] of [[.085, .075, .8, 1], [-.085, .075, .8, -1]]) q(cloud(x, y, s, f), .0055); lines(F, mir([[[.05, -.01], [.042, -.055]], [[.085, .0], [.075, -.075]], [[.12, -.01], [.112, -.06]], [[.063, -.075], [.056, -.12]], [[.1, -.085], [.09, -.14]]]), [k.gem!, .1, .3, 9], .0036, .8); break;
     case 'rain': { const g: Mt = [k.gem!, .1, .25, 9]; for (const s of [1, -1]) segs(F, [[[s * .15, .125], [s * .095, .075], [s * .125, .05], [s * .07, -.02], [s * .1, -.04], [s * .035, -.15]], [[s * .07, -.02], [s * .05, -.05], [s * .06, -.075]], [[s * .125, .05], [s * .155, .01], [s * .145, -.02]]], g, .0072, .75); q(mir([[[.145, -.05], [.138, -.085]], [[.13, -.1], [.122, -.14]], [[.045, .1], [.05, .13]]]), .0034); break; }
+    case 'lamp': q([[[-.05, .1], [0, .135], [.05, .1], [-.05, .1]], [[-.042, .1], [-.055, .03], [-.04, -.04], [.04, -.04], [.055, .03], [.042, .1]], [[-.052, -.04], [.052, -.04]], [[-.03, -.06], [.03, -.06]]], .0046); q([[[0, .075], [.018, .035], [.012, -.005], [0, -.018], [-.012, -.005], [-.018, .035], [0, .075]]], .0052); break;
     case 'wheel': q([arc(0, .05, .05, 0, PI * 2, 20), arc(0, .05, .016, 0, PI * 2, 10)], .0045); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; q([[[Math.sin(a) * .016, .05 + Math.cos(a) * .016], [Math.sin(a) * .05, .05 + Math.cos(a) * .05]]], .0036); } break;
     case 'ice': { const R = rng(5), I: Mt = [k.mc!, .1, .12, 9]; for (let i = 0; i < 20; i++) { const x = (R() - .5) * .3, y = .12 - R() * .2 * (1 - Math.abs(x) * 2.4), p = chestAt(x, 1.66 + y, -.012), n = V(x * 2.2, .25 + R() * .3, 1).normalize(); crystal(F, p, p.clone().addScaledVector(n, .03 + R() * .03), .013 + R() * .008, I, CH); } break; }
   }
@@ -164,6 +166,7 @@ function crest(F: Forge, k: ArmorLook, M: Pal) {
   const c = k.topc ?? 0xffffff, m: Mt = [c, .6, .36, 1], lit: Mt = [c, .1, .3, 9], ring = (y: number, r: number) => (a: number) => V(Math.sin(a) * r, y, hc + Math.cos(a) * r * 1.13), band = (h: number, mt = m) => F.turn(...up(0, hc), [[2.062, .1315], [2.066, .138], [2.066 + h, .137], [2.07 + h, .126]], mt, H, { k: 1.13, seg: 32 });
   switch (k.top) {
     case 'plume': plume(F, M); break;
+    case 'lamp': { band(.016, M.trim); for (const s of [1, -1]) F.tube([V(s * .128, 2.05, hc - .01), V(s * .15, 2.18, hc - .02), V(s * .1, 2.32, hc - .02), V(0, 2.37, hc - .02)], u => .013 - .005 * u, M.trim, H, 18, 7); const y = 2.27, z = hc - .02, tn = (h: number, L: [number, number][]) => F.turn(V(0, y + h, z), V(0, y + h + 1, z), L, M.trim, H, { seg: 16 }); tn(.045, [[.045, .003], [.032, .014], [.006, .046], [-.006, .05], [-.008, .004]]); tn(-.045, [[.01, .004], [.01, .042], [0, .046], [-.012, .036], [-.03, .002]]); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; F.tube([V(Math.sin(a) * .042, y + .042, z + Math.cos(a) * .042), V(Math.sin(a) * .04, y - .042, z + Math.cos(a) * .04)], () => .0035, M.trim, H, 3, 5); } F.ball([0, y, z], [.028, .038, .028], lit, H, { seg: 14 }); break; }
     case 'ash': ashCrown(F, M); break;
     case 'fin': { const pt = (u: number, v: number) => { const a = -.8 + u * 3, h = (.05 + .12 * Math.sin(PI * (u * .75 + .12))) * (1 - .22 * (.5 - .5 * Math.cos(u * 8 * PI * 2))) * v; return V(0, 2.02 + Math.cos(a) * .135 + Math.cos(a - .3 - v * .25) * h, hc - Math.sin(a) * .143 - Math.sin(a - .3 - v * .25) * h); };
       F.grid((u, v) => pt(u, v), 48, 5, false, [c, .3, .3, 0], H, { out: V(1, 0, 0), shade: (u, v) => .5 + .5 * v + .12 * Math.cos(u * 8 * PI * 2) }); for (let i = 0; i <= 8; i++) F.tube([pt(i / 8, 0), pt(i / 8, .5), pt(i / 8, 1.04)], u => .0075 * (1 - u * .8), M.trim, H, 5, 5); }

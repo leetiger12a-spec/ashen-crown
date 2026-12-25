@@ -137,7 +137,7 @@ export function plant(base: THREE.Object3D, c: THREE.AnimationClip, die = false)
 /** 종마다 겉모습: 돌 색, 이끼(눈·산호) 색과 양, 틈새 빛 색 */
 export interface GolemSkin { stone: number; moss: number; mossK: number; glow: number; orn: number }
 const GREEN = 0x4c6a2a, { crystal, ruin, coral, spike, grass } = ORN, SKIN: Record<string, Partial<GolemSkin>> = {
-  golem: { stone: 0x7b776c, moss: GREEN, mossK: .85, glow: 0x7dff6a, orn: grass }, mossg: { mossK: 1, glow: 0xa8ff70, orn: grass }, meadg: { mossK: .7, orn: grass },
+  golem: { stone: 0x7b776c, moss: GREEN, mossK: .85, glow: 0x7dff6a, orn: grass }, mossg: { mossK: 1, glow: 0xa8ff70, orn: grass }, meadg: { mossK: .7, orn: grass }, reedg: { stone: 0x7c6a54, moss: 0xc89a48, mossK: 1.05, glow: 0xffb050, orn: grass },
   yeti: { stone: 0x8a98a8, moss: 0xe8f0fa, mossK: 1.1, glow: 0x7fd0ff, orn: crystal }, stgol: { stone: 0x5c6478, mossK: .1, glow: 0x6fa8ff, orn: crystal }, vgiant: { stone: 0x4a4060, mossK: 0, glow: 0xb070ff, orn: crystal },
   husk: { stone: 0x6e6460, mossK: 0, glow: 0xff6a30, orn: spike }, reefg: { stone: 0x8a7468, moss: 0xc0584e, mossK: .5, glow: 0x5ae0d8, orn: coral }, brgol: { mossK: .15, glow: 0xffc040, orn: ruin }, crgol: { mossK: .1, glow: 0xffd860, orn: ruin }, ashgnt: { moss: 0x9a948a, mossK: .7 },
   skygol: { orn: ruin }, clgol: { orn: crystal },

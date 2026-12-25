@@ -1388,7 +1388,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
     for (const k of ks) P.dexG[k] = 3; G.claimDexCh(b);
     return { b, keys, can0, can1, s1, bsw: P.inv.bsw, st2: P.dexC[b], n: G.dexChapters().length };
   }, ks);
-  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 23, '보스 23구간(22장까지)');
+  assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 24, '보스 24구간(23장까지)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
   assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
@@ -1970,9 +1970,9 @@ test('118 21장 3D 화면: 고개 바위 거인과 우르바 곁에서 소환·�
 test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번째/전체"가 보인다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 } }));
   await page.waitForFunction(() => document.getElementById('qC')!.textContent!.includes('20장'), null, { timeout: 8000 });
-  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(154), f: G.questCh(147), g: G.questCh(161) }; });
+  const r = await page.evaluate(() => { const { G } = (window as any).__game; return { c20: document.getElementById('qC')!.textContent, now: G.questCh(), a: G.questCh(0), b: G.questCh(15), c: G.questCh(16), d: G.questCh(146), e: G.questCh(154), f: G.questCh(147), g: G.questCh(161), h: G.questCh(168) }; });
   assert.equal(r.now.ch, 20); assert.equal(r.now.of, 7); assert.equal(r.c20, ` · 20장 ${r.now.n + 1}/7`);   // 퀘스트가 곧바로 넘어갈 수 있어 지금 값과 비교
-  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.deepEqual(r.f, { ch: 21, n: 0, of: 7 }); assert.deepEqual(r.e, { ch: 22, n: 0, of: 7 }); assert.equal(r.g, null);   // 115: 21장이 붙어 끝 번호가 154로 · 122: 22장이 붙어 161로
+  assert.deepEqual(r.a, { ch: 1, n: 0, of: 16 }); assert.deepEqual(r.b, { ch: 1, n: 15, of: 16 }); assert.equal(r.c.ch, 2); assert.deepEqual(r.d, { ch: 20, n: 6, of: 7 }); assert.deepEqual(r.f, { ch: 21, n: 0, of: 7 }); assert.deepEqual(r.e, { ch: 22, n: 0, of: 7 }); assert.deepEqual(r.g, { ch: 23, n: 0, of: 7 }); assert.equal(r.h, null);   // 115: 21장이 붙어 끝 번호가 154로 · 122: 22장이 붙어 161로 · 198: 23장이 붙어 168로
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2025,6 +2025,30 @@ test('122 우르바까지 끝낸 저장본(Lv 230)은 22장 퀘스트로 이어�
   await page.context().close();
 });
 
+test('198 23장: 아르벤의 왕좌 포털로 노을 갈대 벌판에 들어가고, 헤스린 30초 전투(등불 기사 소환·장판)에 오류가 없다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 248, wep: { id: 'arvb', e: 8, g: 2 }, arm: { id: 'hesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
+  const r = await page.evaluate(() => {
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '노을 갈대 벌판으로');
+    P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
+    const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'hesrin'), all = ['duskf', 'lanmo', 'reedg', 'lantk', 'lantp'].every(k => S.mons.some((m: any) => m.key === k));
+    P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
+    let hz = 0, mn = 0, pr = false; for (let t = 0; t < 30; t += .05) { S.update(.05); P.hp = S.maxHp(); hz = Math.max(hz, S.hazards.length); const tm = S.mons.filter((m: any) => m.tmp && !m.dead); mn = Math.max(mn, tm.length); pr ||= tm.some((m: any) => m.key === 'lantk'); }
+    return { inY, zone, all, hit: q.hp < q.mhp, hz, mn, pr };
+  });
+  assert.ok(r.inY >= 1940, `23장 도착 y=${r.inY}`); assert.equal(r.zone, 58);
+  assert.ok(r.all, '23장 몬스터 5종 배치'); assert.ok(r.hit, '헤스린에게 피해'); assert.ok(r.hz > 0, '장판'); assert.ok(r.pr, '등불 기사 소환'); assert.ok(r.mn <= 3, `소환수 ${r.mn}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('198 아르벤까지 끝낸 저장본(Lv 240)은 23장 퀘스트로 이어진다', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 240, q: { i: 161, c: 0 }, x: 15.5, y: 44.5 }));
+  const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
+  assert.equal(qn, '갈대 사이 붉은 꼬리', `23장 첫 사냥 퀘스트 (${qn})`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
 test('107 에일까지 끝낸 저장본(Lv 210)은 20장 퀘스트로 이어진다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 210, q: { i: 140, c: 0 }, x: 15.5, y: 44.5 }));
   const qn = await page.evaluate(() => { const { S, G } = (window as any).__game; for (let t = 0; t < 2; t += .05) S.update(.05); return G.quest()?.n; });
@@ -2041,7 +2065,7 @@ test('98 오르윈까지 끝낸 저장본(Lv 200)은 19장 퀘스트로 이어�
   await page.context().close();
 });
 
-test('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부 준비 중), 두 번째는 없음', async () => {
+test('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부로 이어짐), 두 번째는 없음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 240, gold: 0, inv: { red: 50 }, wep: { id: 'urvb', e: 8, g: 2 }, arm: { id: 'arvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const kill = () => page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P, q = S.mons.find((m: any) => m.key === 'arven');
@@ -2052,7 +2076,7 @@ test('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부 �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end8 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1500000, true); assert.ok(r1.bsw >= 9, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('바람」 — 끝') && document.getElementById('panel')!.textContent!.includes('7부는 준비 중'), null, { timeout: 15000, polling: 250 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('바람」 — 끝') && document.getElementById('panel')!.textContent!.includes('7부 「밤」이 이어집니다'), null, { timeout: 15000, polling: 250 });
   const end8 = await page.evaluate(() => (window as any).__game.S.P.end8);
   assert.equal(end8, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -2165,6 +2189,22 @@ test('124 Lv 235 변신·인형(3D 화면): 하늘 수호 기사 모습 체력 +
   });
   assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.16) < .01, `체력 ${r.h1}`);
   assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.046) < .01, `인형 체력 ${r.a1}`);
+  assert.deepEqual(errs, []);
+  await page.context().close();
+});
+
+test('198 Lv 245 변신·인형(3D 화면): 놀빛 여우 모습 체력 +16% · 노을 등불 인형 2단계 공격·체력 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 248, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+  const r = await page.evaluate(async () => {
+    const { S, DL } = (window as any).__game, P = S.P;
+    const h0 = S.maxHp(), ok = S.transform('dusk'), h1 = S.maxHp() / h0;
+    await new Promise(res => setTimeout(res, 800)); S.untransform();
+    const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('dusk'); P.doll.cur = 'dusk';
+    await new Promise(res => setTimeout(res, 300));
+    return { ok, h1, up, a1: S.maxHp() / a0, lv: P.doll.lv.dusk, three: !!document.querySelector('canvas') };
+  });
+  assert.ok(r.ok && r.three, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.16) < .01, `체력 ${r.h1}`);
+  assert.equal(r.up, 2); assert.equal(r.lv, 2); assert.ok(Math.abs(r.a1 - 1.048) < .01, `인형 체력 ${r.a1}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });

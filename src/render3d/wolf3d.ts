@@ -99,6 +99,6 @@ export function carveWolf(orn: number, lite: boolean) {
 export const wolfGeoOf = (n: number, lite = false) => flesh((['wolf', 'frwolf', 'vhound', 'ashhd'] as const)[n], lite), wolfBase = () => rigOf(wolfGeoOf(0, true), 'wolf', WBONES);
 export const wolfClips = () => quadClips(WBONES, { n: 'w', wa: .4, wT: .7, ws: 1.6, ra: .72, rT: .46, rs: 4.2, h: 1.5, drop: .66, low: .1 });
 const K = (skin: number, belly: number, fin: number, glow: number, geo: number): HideSkin => ({ skin, belly, fin, rag: 0x40362c, glow, scale: 0, geo });
-const SKIN: Record<string, HideSkin> = { wolf: K(0x747478, 0xb8aea0, 0x808080, 0xffb030, 0), frwolf: K(0xa4b4c4, 0xf0f4f8, 0x90ccf0, 0x70d0ff, 1), vhound: K(0x4c3c70, 0x8470b0, 0x9060ff, 0xc080ff, 2), ashhd: K(0x5c5854, 0x98948c, 0x808080, 0xff6020, 3),
+const SKIN: Record<string, HideSkin> = { wolf: K(0x747478, 0xb8aea0, 0x808080, 0xffb030, 0), frwolf: K(0xa4b4c4, 0xf0f4f8, 0x90ccf0, 0x70d0ff, 1), vhound: K(0x4c3c70, 0x8470b0, 0x9060ff, 0xc080ff, 2), ashhd: K(0x5c5854, 0x98948c, 0x808080, 0xff6020, 3), duskf: { ...K(0xc4541c, 0xf4e0c4, 0xffa04c, 0xffd070, 1), sock: 1 },
   pet: K(0xb86830, 0xf0d0a0, 0xff8030, 0xffa040, 0), pet2: K(0x8c4424, 0xe0a870, 0xff6820, 0xffa030, 1) };
 export const wolfOf = (key: string): HideSkin => SKIN[key] ?? SKIN.wolf;

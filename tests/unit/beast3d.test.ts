@@ -17,6 +17,7 @@ for (const f of readdirSync('src/assets/flesh')) if (f.endsWith('.bin')) fleshPu
 test('젤리·들쥐·늑대·해골: 모델 선택, 값이 모두 유한, 뼈 무게 합 1, 면 수 상한', () => {
   assert.deepEqual(['jelly', 'rat', 'skel', 'glskel'].map(k => mobModel(k, MD[k], 'dknight')), ['jelly', 'rat', 'skel2', 'skel2']);
   assert.deepEqual(['wolf', 'frwolf', 'vhound', 'ashhd'].map(k => [mobModel(k, MD[k], 'dknight'), wolfOf(k).geo]), [['wolf', 0], ['wolf', 1], ['wolf', 2], ['wolf', 3]]);
+  assert.deepEqual([mobModel('duskf', MD.duskf, 'dknight'), wolfOf('duskf').geo, wolfOf('duskf').sock], ['wolf', 1, 1], '놀빛 여우: 늑대 몸에 여우 무늬(198)'); assert.ok(['wolf', 'frwolf', 'vhound', 'ashhd', 'pet', 'pet2'].every(k => !wolfOf(k).sock));
   assert.deepEqual([skelOf('skel').orn, skelOf('glskel').orn], [0, 1]);
   for (const [g, max] of [[jellyGeo(true), 30000], [ratGeo(), 300000], [ratGeo(true), 62000], [skelGeoOf(0, true), 40000], [skelGeoOf(1, true), 40000], ...[0, 1, 2, 3].flatMap(n => [[wolfGeoOf(n), 300000], [wolfGeoOf(n, true), 62000]] as const)] as const) {
     const w = g.attributes.skinWeight; assert.ok(g.index!.count / 3 < max, `면 ${g.index!.count / 3}`);
