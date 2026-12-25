@@ -23,21 +23,21 @@ export const bogGeoOf = (n: number, lite = false) => flesh((['ghoul', 'leech', '
 export const ghoulBase = () => rigOf(bogGeoOf(0, true), 'ghoul', BBONES), leechBase = () => rigOf(bogGeoOf(1, true), 'leech', BBONES);
 
 /** 살갗·배·지느러미(수정)·천·빛 색, 비늘 0/1, 모양 번호 */
-export interface HideSkin { skin: number; belly: number; fin: number; rag: number; glow: number; scale: number; geo: number }
+export interface HideSkin { skin: number; belly: number; fin: number; rag: number; glow: number; scale: number; geo: number; /** 여우 무늬: 검은 발목·귀끝, 흰 꼬리끝(198) */ sock?: number }
 const K = (skin: number, belly: number, fin: number, rag: number, glow: number, scale: number, geo: number): HideSkin => ({ skin, belly, fin, rag, glow, scale, geo });
 const SKIN: Record<string, HideSkin> = { ghoul: K(0x9ca294, 0xb8a898, 0x5c6458, 0x6c5444, 0xf0e070, 0, 0), leech: K(0x4c7464, 0xb4b88c, 0x5c9c88, 0x5c5c3c, 0xd8ff80, 0, 1), scale: K(0x8c4424, 0xc8a070, 0xd87030, 0x64483c, 0xffc040, 1, 2), rat: K(0x8c6c4c, 0xc4b094, 0x5c4a38, 0x40362c, 0xff5030, 0, 0), crystal: K(0x587c94, 0xa8c8d4, 0xa0e8ff, 0x4c6080, 0xc0f8ff, 0, 3) };
 export function hideOf(key: string, d: { sh?: string; col: string; tint?: number }): HideSkin {
   if (SKIN[key]) return SKIN[key]; const h = { h: 0, s: 0, l: 0 }; new THREE.Color(d.tint ?? d.col).getHSL(h); const c = (s: number, l: number) => new THREE.Color().setHSL(h.h, h.s * s, l).getHex();
   return K(c(.4, .32), c(.3, .55), c(.7, .5), 0x40362c, c(1, .75), 0, key === 'ghoul' || d.sh === 'ghoul' ? 0 : 1);
 }
-type C = { value: THREE.Color }; export type HideU = { uSk: C; uBe: C; uFi: C; uRa: C; uGl: C; uSc: { value: number }; uDr: { value: number }; uPt: { value: number } };
+type C = { value: THREE.Color }; export type HideU = { uSk: C; uBe: C; uFi: C; uRa: C; uGl: C; uSc: { value: number }; uDr: { value: number }; uSo: { value: number }; uPt: { value: number } };
 export function hideSkin(m: THREE.MeshStandardMaterial): HideU {
-  const c = () => ({ value: new THREE.Color() }), u: HideU = { uSk: c(), uBe: c(), uFi: c(), uRa: c(), uGl: c(), uSc: { value: 0 }, uDr: { value: 0 }, uPt: { value: 0 } }; m.side = THREE.DoubleSide;
+  const c = () => ({ value: new THREE.Color() }), u: HideU = { uSk: c(), uBe: c(), uFi: c(), uRa: c(), uGl: c(), uSc: { value: 0 }, uDr: { value: 0 }, uSo: { value: 0 }, uPt: { value: 0 } }; m.side = THREE.DoubleSide;
   chain(m, 'hide', s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; attribute vec4 aW; varying vec4 vRo; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position; vRo = vec4(position - aW.xyz, aW.w);\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 2.1 + position.z * 4. + position.y * 3.) * .08, sin(uPt * 1.5 + position.z * 3.) * .02, 0.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; varying vec4 vRo; uniform vec3 uSk, uBe, uFi, uRa, uGl; uniform float uSc, uDr, uPt; vec3 kE = vec3(0.); float gH, kMe, kRo; vec2 gD; float scl(vec2 q) { float r = floor(q.y), e = 9.; for (int i = 0; i < 2; i++) { float w = r + float(i), o = mod(w, 2.) * .5; e = min(e, length((q - vec2(floor(q.x - o + .5) + o, w + .1)) * vec2(1., 1.15))); } return e; }' + NOISE + VOR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; varying vec4 vRo; uniform vec3 uSk, uBe, uFi, uRa, uGl; uniform float uSc, uDr, uSo, uPt; vec3 kE = vec3(0.); float gH, kMe, kRo; vec2 gD; float scl(vec2 q) { float r = floor(q.y), e = 9.; for (int i = 0; i < 2; i++) { float w = r + float(i), o = mod(w, 2.) * .5; e = min(e, length((q - vec2(floor(q.x - o + .5) + o, w + .1)) * vec2(1., 1.15))); } return e; }' + NOISE + VOR)
       .replace('#include <map_fragment>', `
   { vec3 p = vLo; float px = length(fwidth(p)), fm = 1. - smoothstep(.005, .018, px), k = floor(vM.z + .5); vec3 c = vC; kMe = vM.x; kRo = vM.y; gH = 0.; float a = n3(p * 7.), g = k > 6.5 ? .5 : n3(p * 24.);
     if (k < 1.5) { vec3 b = mix(uSk, uBe, vQ.x * .85); c *= b * (.5 + a * .75 + (g - .5) * .35); c = mix(c, c * vec3(.42, .36, .34), smoothstep(.5, .72, n3(p * 10. + 9.)) * (.75 - .35 * vQ.x));
@@ -53,6 +53,7 @@ export function hideSkin(m: THREE.MeshStandardMaterial): HideU {
     else if (k > 5.5 && k < 6.5) { c *= .4 + a * .6 + g * .4; gH = (g - .5) * .004 * fm; }
     else if (k > 8.5) { float f = .5 + .5 * sin(vQ.x * 6.283); c *= uFi * (.45 + a * .5 + .2 * f); kE = uFi * uFi * (.06 + .16 * smoothstep(.2, 1., vQ.y) + .5 * step(.5, uFi.b - uFi.r)); gH = (f - .5) * .002 * fm; if (uFi.b - uFi.r > .5 && vM.w < .002) { float t = vQ.y, v = smoothstep(.62, .7, n3(p * vec3(60., 22., 60.))) * fm; c = vC * uFi * (.1 + .5 * t * t + .22 * v); kE = uFi * uFi * uFi * (.02 + .2 * t * t * t + .1 * v); kRo = .09; gH = 0.; } }
     else if (k > 7.5) { c = vec3(0.); kE = uGl * sqrt(uGl) * (1.2 + .2 * sin(uPt * 2.)); }
+    if (uSo > 0. && (k > 6.5 && k < 7.5 || k > 9.5)) { vec3 r = k > 9.5 ? vRo.xyz : p; float n = (a - .5) * .1, sk = max(smoothstep(.5, .34, r.y + n) * step(-.7, r.z), smoothstep(1.13, 1.18, r.y + n * .4) * step(r.z, .82)), tp = smoothstep(-.9, -.99, r.z + n); c = mix(c, c * vec3(.13, .1, .1), sk * uSo); c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * vec3(3., 2.75, 2.4), tp * uSo); }   // 198 여우 무늬
     diffuseColor.rgb *= c; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(kRo, .12, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kMe;').replace('#include <normal_fragment_maps>', '  gD = vec2(dFdx(gH), dFdy(gH));\n' + CARVE)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += kE + (uGl * .06 + vec3(.05, .06, .07)) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);');

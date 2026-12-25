@@ -2,7 +2,7 @@
 // 복도를 가로지르는 나무 들보, 지하 출구 포털 옆 돌계단. 그리기: 바닥 1 + 천장 1 + 들보 1 + 계단 1.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { map, W, H, Tl, GH, hash, zoneAt, G24 } from '../world/map';
+import { map, W, H, Tl, GH, hash, zoneAt, G24, G27 } from '../world/map';
 import { STYLE } from '../render/style';
 import { hueOf } from './zonelook';
 import { HALL } from './halls';
@@ -52,7 +52,7 @@ export class Dungeon3D {
           col.setRGB(1, 1, 1).multiplyScalar((1 - near * .14) * (.85 + hash(x + dx, y + dy, 88) * .2)); col.multiply(hz); fc.push(col.r, col.g, col.b);
         }
         fi.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-      } else if (t === Tl.VD || t === Tl.DW && y >= G24 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at(x + dx, y + dy) !== Tl.DF)) {   // 지하던전: 바닥에 안 닿는 모서리 벽 칸은 벽돌이 없어 까맣게 뚫려 보이므로 바위로 덮음
+      } else if (t === Tl.VD || t === Tl.DW && y >= G24 && y < G27 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => at(x + dx, y + dy) !== Tl.DF)) {   // 지하던전: 바닥에 안 닿는 모서리 벽 칸은 벽돌이 없어 까맣게 뚫려 보이므로 바위로 덮음
         let near = false; for (let dy = -REACH; dy <= REACH && !near; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (at(x + dx, y + dy) === Tl.DW) { near = true; break; }
         if (!near) continue;
         const b = cp.length / 3, hh = (gx: number, gy: number) => WALL_H + .02 + hash(gx, gy, 89) * .12;

@@ -1,7 +1,7 @@
 // 지도 띠(3D v58): 지도는 빈 줄로 나뉜 띠(지상·지하·장마다)가 남북으로 이어진 한 장이라, 가장자리에 서면 이웃 띠의 땅·던전 천장이 허공에 떠 보였음.
 // 지금 있는 띠만 그리고, 바깥은 바로 아래 깐 땅(안개 속으로 사라짐)으로 채움. 멀리 있는 띠를 안 그려 그리는 면도 줄어듦.
 import * as THREE from 'three';
-import { map, W, H, Tl, G24 } from '../world/map.ts';
+import { map, W, H, Tl, G24, G27 } from '../world/map.ts';
 import { SNOW, SNOWFIELD } from './zonelook.ts';
 
 /** 빈 줄로 나뉜 띠 [첫 줄, 끝 줄 다음] */
@@ -25,7 +25,7 @@ export function showBand(sc: THREE.Object3D, b: number) {
 /** 줄 순서로 채우는 그물의 띠별 시작 번호 모으기: 줄마다 mark(y, 지금 번호 수), 끝에 done(전체 수) */
 export function rowMarks() { const r: number[] = []; return { mark(y: number, n: number, b = bandOf(y)) { for (; r.length <= b;) r.push(n); }, done(n: number) { while (r.length <= BANDS.length) r.push(n); return r; } }; }
 
-const DEEP = bandOf(G24 + 20);
+const DEEP = bandOf(G24 + 20), DEEP1 = bandOf(G27 + 20);
 /** 띠 바깥 땅: 주인공을 따라다니는 넓은 판 한 장. 지도와 같은 바닥 그림으로 가장자리 땅이 이어지다가 멀어질수록 안개 속으로 */
 export class Outside {
   private m: THREE.Mesh; private U = { uBox: { value: new THREE.Vector4() }, uMix: { value: new THREE.Vector4() }, uCol: { value: new THREE.Color() }, uMist: { value: new THREE.Color() } };
@@ -52,7 +52,7 @@ varying vec2 vO; uniform float uSnow; uniform vec4 uBox; uniform vec4 uMix; unif
   low(on: boolean) { const m = this.m.material as THREE.MeshStandardMaterial; this.m.renderOrder = on ? .2 : 0; if (on === !!m.defines?.LOWQ) return; m.defines = { ...m.defines }; if (on) m.defines.LOWQ = 1; else delete m.defines.LOWQ; m.needsUpdate = true; }
   /** col·w: 가까운 가장자리 땅 색과 그림 비율(terrainmix), mist: 안개색. 서서히 바뀜(k) */
   update(b: number, x: number, z: number, col: THREE.Color, w: number[], mist: THREE.Color, k: number) {
-    const [a, e] = BANDS[b], U = this.U; this.m.position.set(x, b >= DEEP ? -4 : -.13, z);   /* 지하던전은 바닥에 구멍(계단·함정)이 있어 깊이 내림 */ U.uBox.value.set(0, a, W, e); U.uMist.value.copy(mist);
+    const [a, e] = BANDS[b], U = this.U; this.m.position.set(x, b >= DEEP && b < DEEP1 ? -4 : -.13, z);   /* 지하던전은 바닥에 구멍(계단·함정)이 있어 깊이 내림 */ U.uBox.value.set(0, a, W, e); U.uMist.value.copy(mist);
     U.uCol.value.lerp(col, k); const g = w[0], v = U.uMix.value; v.set(v.x + (g - v.x) * k, v.y + (w[1] - v.y) * k, v.z + (w[2] - v.z) * k, 0);
   }
 }

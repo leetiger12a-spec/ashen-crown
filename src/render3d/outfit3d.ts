@@ -12,7 +12,7 @@ type Bk = 'flame' | 'rays' | 'halo' | 'wings' | 'bolts' | 'wisp';
 export interface Outfit { sh: Sh; em?: Em; bk?: Bk; m: SM; g: number }
 /** 옷감 색 [겉감, 안감]: 가방 그림(tools/art/icons_robe.py 의 TH·OWN)과 같은 값 */
 export const CLOTH: Record<string, [string, string]> = {
-  leather: ['#7a4a2a', '#c8b496'], chain: ['#2f5fb0', '#dfe6f4'], plate: ['#6a34b0', '#f4f0e6'], ashen: ['#2c2628', '#5a4c48'], tidep: ['#1f8f86', '#d8f4f0'], obsp: ['#241e2a', '#3c3440'], rimep: ['#6fb4e8', '#f0f8ff'], stormp: ['#4a5068', '#d0d4e0'], voidp: ['#4a2088', '#2c2240'], starp: ['#22408f', '#dce8f8'], originp: ['#7a5238', '#cdb090'], silentp: ['#56647a', '#9aa6b8'], flamep: ['#d8481a', '#ffd890'], dawnp: ['#e8c890', '#fffaf0'], sunp: ['#d89a20', '#fff0c0'], haloa: ['#e8dcc0', '#ffffff'], noeraa: ['#5aa4dc', '#ffffff'], isera: ['#6a5830', '#d8ccb0'], kaira: ['#7c7a80', '#e8e4dc'], veya: ['#5a4028', '#a8b080'], orwa: ['#6aa040', '#f0f4d8'], eila: ['#2f8a78', '#d8f4ec'], tesa: ['#3a4050', '#8c94a8'], urvp: ['#4a4a50', '#a8a498'], arvp: ['#e0b030', '#fff8e0'],
+  leather: ['#7a4a2a', '#c8b496'], chain: ['#2f5fb0', '#dfe6f4'], plate: ['#6a34b0', '#f4f0e6'], ashen: ['#2c2628', '#5a4c48'], tidep: ['#1f8f86', '#d8f4f0'], obsp: ['#241e2a', '#3c3440'], rimep: ['#6fb4e8', '#f0f8ff'], stormp: ['#4a5068', '#d0d4e0'], voidp: ['#4a2088', '#2c2240'], starp: ['#22408f', '#dce8f8'], originp: ['#7a5238', '#cdb090'], silentp: ['#56647a', '#9aa6b8'], flamep: ['#d8481a', '#ffd890'], dawnp: ['#e8c890', '#fffaf0'], sunp: ['#d89a20', '#fff0c0'], haloa: ['#e8dcc0', '#ffffff'], noeraa: ['#5aa4dc', '#ffffff'], isera: ['#6a5830', '#d8ccb0'], kaira: ['#7c7a80', '#e8e4dc'], veya: ['#5a4028', '#a8b080'], orwa: ['#6aa040', '#f0f4d8'], eila: ['#2f8a78', '#d8f4ec'], tesa: ['#3a4050', '#8c94a8'], urvp: ['#4a4a50', '#a8a498'], arvp: ['#e0b030', '#fff8e0'], hesa: ['#8c3c34', '#ffe0b8'],
 };
 export const CLOTH_OWN: Record<string, Record<string, [string, string]>> = { archer: { chain: ['#7fa89a', '#e4ece4'], plate: ['#aeb8c8', '#f0f2f6'] } };
 const GOLD: SM = [0xd8a848, .85, .3], STEEL: SM = [0xaab2c0, .8, .35];
@@ -26,6 +26,7 @@ export const OUTFITS: Record<string, Outfit> = {
   kaira: { sh: 'layer', em: 'crown', m: GOLD, g: 0xffd060 }, veya: { sh: 'antler', em: 'gem', m: [0x5a3e28, 0, .85], g: 0x40e060 }, orwa: { sh: 'leaf', em: 'gem', m: [0x4a7a2c, 0, .7, 3], g: 0xffb030 },
   eila: { sh: 'fin', em: 'swirl', bk: 'wisp', m: [0x58a898, .5, .35], g: 0x70f0d0 }, tesa: { sh: 'cloud', em: 'gem', bk: 'bolts', m: [0x4c5260, 0, .95, 3], g: 0x50b0ff }, urvp: { sh: 'bolt', em: 'gems', m: [0x48525e, .7, .4], g: 0x40c0ff },
   arvp: { sh: 'feather', em: 'dia', bk: 'wings', m: [0xe8e4dc, 0, .6, 3], g: 0x60c8ff },
+  hesa: { sh: 'pad', em: 'flame', bk: 'halo', m: [0xc88c48, .78, .34], g: 0xffa040 },
 };
 /** 몸에서 잰 자리(바로 선 기본 자세, 앞 +z): 어깨 위 l·r, 가슴 앞 c, 등 b. k 는 몸 크기 배율 */
 export interface Anchors { l: THREE.Vector3; r: THREE.Vector3; c: THREE.Vector3; b: THREE.Vector3; k: number }
