@@ -1,10 +1,10 @@
 // 오래 켜 두기 측정(203): 화면 없이 게임 시간을 빨리 돌려 자동 사냥·지역 옮기기를 되풀이하고, 한 바퀴마다 메모리·그래픽 자료 수가 계속 느는지 봄.
-// 실행: npm run build && node tools/shots/soak.ts [출력 폴더]  ·  GitHub: Screenshots → set=soak, mode=바퀴당 지역마다 게임 시간(초, 기본 60). 결과는 log.json
+// 실행: npm run build && node tools/shots/soak.ts [출력 폴더]  ·  GitHub: Screenshots → set=soak, mode=바퀴당 지역마다 게임 시간(초, 기본 60). 결과는 log.json 과 실행 기록의 SOAK 줄. 첫 바퀴는 재질을 처음 만드느라 느림(소프트웨어 그리기)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 
-const [out = 'shots', sec = process.env.MODE || '60'] = process.argv.slice(2), WALL = 13 * 60e3; mkdirSync(out, { recursive: true });
-const log: any = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '', sec: +sec, rows: [] }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
+const [out = 'shots', sec = process.env.MODE || '60'] = process.argv.slice(2), WALL = 38 * 60e3; mkdirSync(out, { recursive: true });
+const log: any = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '', sec: +sec, rows: [] }, flush = () => { writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1)); console.log('SOAK', JSON.stringify(log.rows.at(-1) ?? null), log.err ?? ''); };
 await startServer(); const b = await launch(), t0 = Date.now();
 try {
   const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'tide', e: 9, g: 3 }, arm: { id: 'tidep', e: 9, g: 3 }, inv: { red: 9e5, blue: 9e5, haste: 9e3 }, opt: { hp: .5, ret: false, haste: true, lowFx: false } }), true, '?3d');
