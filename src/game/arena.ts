@@ -42,8 +42,8 @@ export function enterTower(f?: number): boolean {
 }
 /** 70 층 수호자: 층 레벨에 가장 가까운 보스를 층 레벨로 맞춤 */
 export const towerBoss = (f: number) => { const lv = towerLv(f); return Object.keys(MD).filter(k => MD[k].boss).sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv) || MD[a].lv - MD[b].lv)[0]; };
-/** again: 이미 넘은 층. 200: 150층 위 수호자는 더 단단하고(hiHp·hiAtk), 다시 잡으면 경험치·골드가 again 배(부적으로 되풀이하는 것이 23장 사냥보다 낫지 않게) */
-export const towerBossDef = (f: number, again = false): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv, hi = f > TOWER.hi, w = again && hi ? TOWER.again : 1; return { ...d, lv, xp: Math.round(d.xp * r * w), gd: [Math.round(d.gd[0] * w), Math.round(d.gd[1] * w)], hp: Math.round(d.hp * r * (hi ? TOWER.hiHp : TOWER.bossHp)), atk: Math.round(d.atk * r * (hi ? TOWER.hiAtk : 1)), def: Math.round(d.def * r), n: '타워 가디언 ' + d.n }; };
+/** again: 이미 넘은 층. 200: 150층 위 수호자는 더 단단하고(hiHp·hiAtk), 어느 층이든 다시 잡으면 경험치·골드가 again 배(부적으로 되풀이하는 것이 사냥보다 낫지 않게. 150층까지는 12-25 사용자 "10%로 줄이기") */
+export const towerBossDef = (f: number, again = false): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv, hi = f > TOWER.hi, w = again ? TOWER.again : 1; return { ...d, lv, xp: Math.round(d.xp * r * w), gd: [Math.round(d.gd[0] * w), Math.round(d.gd[1] * w)], hp: Math.round(d.hp * r * (hi ? TOWER.hiHp : TOWER.bossHp)), atk: Math.round(d.atk * r * (hi ? TOWER.hiAtk : 1)), def: Math.round(d.def * r), n: '타워 가디언 ' + d.n }; };
 function startFloor(f: number) {
   const boss = f % TOWER.bossEvery === 0, time = boss ? TOWER.bossTime : TOWER.time;
   clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
