@@ -4,7 +4,7 @@ import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, QUESTS, SETS, type ClsId, type Reward } from './data/content';
-import { gearText, gearCompare, SLOT_NAME } from './data/stats';
+import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
@@ -103,7 +103,7 @@ const rwt = (r: Reward) => `${r.xp ? xpc(G.qxp(r.xp)) : ''}${r.gold ? rc('gold',
 /** 스킬 효과를 숫자로(전체 설명은 ?) */
 const skShort = (s: ReturnType<typeof S.mySkills>[number]) => { const m = `${Math.round(s.mul * 100)}%`, x = `${s.dot ? ` +${Math.round(s.dot[0] * 100)}%` : ''}${s.stun ? ` · 기절 ${s.stun}초` : ''}${s.slow ? ` · 둔화 ${s.slow}초` : ''}`;
   return s.weak || s.exec || s.drain ? s.desc.replace(/공격력 (?=\d)/, '') : s.kind === 'aoe' || s.kind === 'area' ? `범위 ${m}${x}` : s.kind === 'multi' ? `적 ${s.cnt} · ${m}` : s.kind === 'melee' || s.kind === 'dash' || s.kind === 'proj' ? `피해 ${m}${x}` : s.kind === 'heal' ? `체력 ${m} 회복` : s.desc; };
-const gline = (x: S.Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
+const gline = (x: Gear | null) => x ? `${gtag(x.g)} ${S.gn(x)}` : '<b>없음</b>';
 /** 가방 칸(v86): 누르면 아래에 설명과 단추(bagInfo). sel 은 'i:소모품' 또는 'g:보관 장비 번호' */
 let bagSel = '';
 const cell = (sel: string, id: string, c: string, n: string, name: string) => { const u = iconUrl(id, P.cls); return `<button data-a="bag" data-v="${sel}" title="${name}" class="${bagSel === sel ? 'on' : ''}" style="--gc:${c};${u ? `--ic:url(${u})` : `background-color:${IT[id].col}`}"><em>${n}</em></button>`; };
@@ -114,7 +114,7 @@ const bagInfo = () => {
   return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>`, `${gstat(x)} · 분해 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
 };
 /** 장비 칸 그림 */
-const slotIco = (x: S.Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
+const slotIco = (x: Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
 const X = '<button data-a="close">닫기</button>';
 
 // 세트 효과 한 줄: 착용 중인 세트와 지금 적용되는 보너스
@@ -461,12 +461,11 @@ function renderPanel() {
   }
   if (pmode === 'cls') {
     const c = CLS[clsSel], st = (n: string, v: number) => `<li><span>${n}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
-    h = `<div class="full cs"><div class="fhd"><small>잿빛 왕관</small><h2>직업 선택</h2></div>
-      <div class="cpick">${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><span><b>${CLS[id].n}</b><small>${CLS_TAG[id]}</small></span></button>`).join('')}</div>
-      <div class="hero" style="background-image:url(${heroArt(clsSel)})"></div>
-      <div class="cinfo"><small>${CLS_TAG[clsSel]} · ${c.range ? '원거리' : '근접'}</small><h3>${c.n}</h3><p>${c.desc}</p><ul class="cst">${st('체력', c.hp / 1.25)}${st('공격', c.atk / 1.4)}${st('사거리', c.range ? .95 : .3)}</ul>
-        <div class="csk">${SK.filter(s => s.cls === clsSel).slice(0, 6).map(s => `<i title="${s.n}" style="background-image:url(${skillUrl(s.id)})"><em>${s.n}</em></i>`).join('')}</div>
-        <button class="go" data-a="cls" data-v="${clsSel}">${c.n}로 모험 시작</button><small class="warn">시작한 뒤에는 직업을 바꿀 수 없습니다</small></div></div>`;
+    h = `<div class="full cs"><div class="hero" style="background-image:url(${heroArt(clsSel)})"></div>
+      <div class="cinfo"><small>${CLS_TAG[clsSel]}</small><h2>${c.n}</h2><p>${c.desc}</p><ul class="cst">${st('체력', c.hp / 1.25)}${st('공격', c.atk / 1.4)}${st('사거리', c.range ? .95 : .3)}</ul>
+        <div class="csk">${SK.filter(s => s.cls === clsSel).slice(0, 6).map(s => `<i title="${s.n}" style="background-image:url(${skillUrl(s.id)})"></i>`).join('')}</div></div>
+      <div class="cpick">${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><b>${CLS[id].n}</b></button>`).join('')}</div>
+      <div class="cgo"><button class="go" data-a="cls" data-v="${clsSel}">모험 시작</button><small class="warn">직업은 나중에 바꿀 수 없습니다</small></div></div>`;
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
@@ -507,18 +506,16 @@ ${Q3D ? '' : `
       <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '지금 슬롯의 진행이 사라지고 코드의 캐릭터로 바뀜'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
   }
   if (pmode === 'slot') {
-    h = `<div class="full sl"><div class="fhd"><small>잿빛 왕관</small><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}<div class="clsrow">${[0, 1, 2].map(i => {
-      const o = i === S.slot && clsPicked ? { cls: P.cls, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), cur = i === S.slot;
-      if (!o) return `<div class="clscard empty"><i class="plus">+</i><b>슬롯 ${i + 1}</b><small>비어 있음</small><button class="go" data-a="slot" data-v="${i}">새 캐릭터</button></div>`;
-      const ago = cur ? '접속 중' : `${Math.max(1, Math.round((Date.now() - o.ts) / 60000)).toLocaleString()}분 전`;
-      return `<div class="clscard ${cur ? 'cur' : ''}"><i class="hero" style="background-image:url(${heroArt(o.cls)})"></i><b><em>Lv ${o.lv}</em> ${CLS[o.cls].n}</b><small>슬롯 ${i + 1} · ${ago} · 퀘스트 ${o.q}/${QUESTS.length}</small>
-        <button class="go" data-a="slot" data-v="${i}">${cur ? '이 캐릭터로 계속' : '선택'}</button>${cur ? '' : `<button class="del" data-a="sdel" data-v="${i}">${delArm === i ? '한 번 더 누르면 삭제' : '삭제'}</button>`}</div>`;
-    }).join('')}</div></div>`;
+    const at = (i: number) => i === S.slot && clsPicked ? { cls: P.cls, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), o = at(slotSel), cur = slotSel === S.slot, L = slotLook(slotSel), gear = (x: Gear | null | undefined) => x && IT[x.id] ? `<span style="--gc:${GRADE[x.g]?.c ?? '#ddd'}"><i style="background-image:url(${iconUrl(x.id)})"></i>${S.gn(x)}</span>` : '';
+    h = `<div class="full sl${o ? '' : ' none'}"><div class="hero" style="${o ? `background-image:url(${heroArt(o.cls)})` : ''}"></div><div class="fhd"><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}
+      <div class="spick">${[0, 1, 2].map(i => { const q = at(i); return `<button data-a="ssel" data-v="${i}" class="${i === slotSel ? 'on' : ''}" style="${q ? `--ic:url(${uiUrl('atk_' + q.cls)})` : ''}"><i>${q ? '' : '+'}</i><span><b>${q ? `Lv ${q.lv} ${CLS[q.cls].n}` : '빈 자리'}</b>${q ? `<small>${i === S.slot ? '접속 중' : agoText(q.ts)}</small>` : ''}</span></button>`; }).join('')}</div>
+      <div class="sinfo">${o ? `<small>${CLS_TAG[o.cls]}</small><h3><em>Lv ${o.lv}</em> ${CLS[o.cls].n}</h3><div class="sgear">${gear(L?.wep)}${gear(L?.arm)}</div>` : '<h3>빈 자리</h3>'}
+        <button class="go" data-a="slot" data-v="${slotSel}">${!o ? '새 캐릭터' : cur ? '이어서 하기' : '이 캐릭터로 하기'}</button>${o && !cur ? `<button class="del" data-a="sdel" data-v="${slotSel}">${delArm === slotSel ? '한 번 더 누르면 삭제' : '삭제'}</button>` : ''}</div></div>`;
   }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
-    h = `<div class="off"><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
-      <strong>경험치 ${off.xp.toLocaleString()} · ${off.gold.toLocaleString()} 골드</strong>
+    h = `<div class="off"><i class="moon"></i><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
+      <div class="offr"><span><i class="xp">EXP</i><b>${off.xp.toLocaleString()}</b></span><span><i style="background-image:url(${iconUrl('gold')})"></i><b>${off.gold.toLocaleString()}</b></span></div>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
   if (h === lastPanel) return;   // 63 같은 내용이면 다시 그리지 않음(누르는 중인 단추가 사라지지 않게)
@@ -532,12 +529,28 @@ function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
 /** 직업 선택 화면(v88)에서 보고 있는 직업, 한 줄 성격 */
 let clsSel: ClsId = 'knight'; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
+/** 203 캐릭터 선택에서 보고 있는 자리와 그 자리의 장비 */
+let slotSel = 0; const slotLook = (i: number) => i === S.slot && clsPicked ? { wep: P.wep, arm: P.arm } : S.slotGear(i);
+const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+/** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
+const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
+/** 203 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
+type StageApi = { showStage?: (L: { cls: ClsId; wep: Gear | null; arm: Gear | null; key: string; none?: boolean } | null) => Promise<void>; stageOn: boolean; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+let stgKey = '';
+function stageSync() {
+  const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
+  if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + clsSel; L = { cls: clsSel, wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
+  else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o?.cls}`; L = { cls: o?.cls ?? 'lord', wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
+  if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on); panel.classList.toggle('live', on && s3.stageOn);
+}
+{ let id = -1, x = 0; panel.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.full .hero')) return; id = e.pointerId; x = gp(e.clientX, e.clientY).x; }); addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = gp(e.clientX, e.clientY).x; (scene as unknown as StageApi | null)?.stageTurn?.((n - x) * .011); x = n; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { id = -1; }); }   // 밀어서 돌려 보기
 /** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
-const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); };
+const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
 /** 202 컬렉션·도감은 처음 열 때 지금 레벨의 장부터 보임 */
 let catSet = false;
 function myCat() { if (catSet) return; catSet = true; const k = Object.keys(MD).filter(k => MD[k].lv <= P.lv).sort((a, b) => MD[b].lv - MD[a].lv)[0], c = k ? G.mobCh(k) : 1; ccat = dcat = (COL_TABS.slice(1).find(t => c >= t[2] && c <= t[3]) ?? COL_TABS[0])[0]; }
-function openPanel(m: string) { if (m === 'col') myCat(); if (m === 'cls') for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게
+function openPanel(m: string) { if (m === 'col') myCat(); if (m === 'cls' && !Q3D) for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게(3D 는 무대가 보이므로 미리 안 받음)
+  if (m === 'slot') { slotSel = S.slot; delArm = -1; }
   if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; tipK = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; fullPane(); moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
 /** 194 강화 주문서를 고르면 주인공이 창 옆에 보이게: 3D 화면을 옆으로 밀고, 창이 가운데를 다 가리는 화면에서는 창을 오른쪽에 붙임. 마지막 장을 쓴 뒤에도 연출이 끝날 때까지 */
@@ -551,7 +564,7 @@ function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot'
 function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
   if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel') return;
-  if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel') return;
+  if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel' && a !== 'ssel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
   else if (a === 'bag') bagSel = bagSel === v ? '' : v!;   // 가방 칸 고르기
@@ -614,6 +627,7 @@ function act(a: string, v?: string) {
     const s3 = scene as unknown as { setQuality?: (q: number) => void; setAutoQ?: () => void }, q = isAutoQ(localStorage) ? 0 : readQ(localStorage) + 1;
     if (q >= Q3D_NAMES.length) { if (s3.setAutoQ) s3.setAutoQ(); else localStorage.removeItem(Q3D_KEY); } else if (s3.setQuality) s3.setQuality(q); else localStorage.setItem(Q3D_KEY, String(q)); }
   else if (a === 'ocls') { try { localStorage.setItem(CLASSIC_KEY, classicNow() ? '0' : '1'); } catch { /* 무시 */ } S.save(); location.reload(); return; }
+  else if (a === 'ssel') { if (slotSel !== +v!) A.sfx('open'); slotSel = +v!; delArm = -1; renderPanel(); stageSync(); return; }
   else if (a === 'slot') { const i = +v!; if (i === S.slot) { slotPicked = true; closePanel(); return; } S.save(); S.lockSave(); S.setSlot(i); location.reload(); return; }
   else if (a === 'sdel') { const i = +v!; if (delArm !== i) { delArm = i; renderPanel(); return; } S.deleteSlot(i); delArm = -1; msg(`슬롯 ${i + 1}의 캐릭터를 삭제했다.`, '#ff8a7a'); }
   else if (a === 'xfile') {   // 44 파일로 내보내기
@@ -869,7 +883,6 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   off = had ? G.offline() : null;
   G.initProgress();
   const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
-  { const T = ['왼쪽 퀘스트 카드를 누르면 목표까지 알아서 갑니다', '가방의 「최고 장비 장착」으로 한 번에 갈아입을 수 있습니다', '갑옷과 무기를 바꾸면 모습도 바뀝니다', '강화는 안전 단계를 넘으면 장비가 사라질 수 있습니다. 가방에서 확률을 먼저 확인하세요', '미션 창에서 매일 출석 보상을 받으세요']; $('ldTip').textContent = '도움말 · ' + T[Date.now() % T.length]; }
   if (Q3D) {
     try { const s3 = new (await import('./render3d/scene3d')).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
     catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
@@ -884,7 +897,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); if (f.k === 'die') streakKill(); fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
-  const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
+  const ld = $('loading'); ld.classList.add('go'); setTimeout(() => ld.remove(), 1000);   // 203 해 속으로 빨려 들어가며 들판이 열림(css .go)
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
   if (Q3D) { const s3 = scene as unknown as { autoQ: boolean; q: number; onAutoQ: (q: number) => void }, say = (q: number) => msg(`화질을 「${Q3D_NAMES[q]}」로 맞췄다. (설정)`, '#a99fae'); s3.onAutoQ = say; if (s3.autoQ && s3.q > 0) say(s3.q); }
@@ -901,7 +914,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    S.update(dt); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
