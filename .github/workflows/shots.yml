@@ -17,7 +17,7 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak' || inputs.set == 'title' || inputs.set == 'high') && 60 || 20 }}
+    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak' || inputs.set == 'title' || inputs.set == 'high' || inputs.set == 'forms') && 60 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
