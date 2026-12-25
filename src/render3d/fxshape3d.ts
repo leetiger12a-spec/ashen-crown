@@ -89,9 +89,11 @@ export class Shapes {
   }
   private col(c: number) { return this.c.setHex(c); }
   /** 땅 고리: s0→s1(m) */
-  disk(kind: 'shock' | 'rune' | 'scorch' | 'ring' | 'warn', x: number, y: number, c: number, s0: number, s1: number, life: number, a = 1, h = .05, wait = 0) { const S = Math.max(s0, s1) || 1; this.disc.put([x, h, y, this.t + wait], [s0 / S, 0, 0, life], this.col(c), a, [S, { shock: 0, rune: 1, scorch: 2, ring: 3, warn: 4 }[kind], Math.random() * 9, 0]); }
+  disk(kind: 'shock' | 'rune' | 'scorch' | 'ring' | 'warn', x: number, y: number, c: number, s0: number, s1: number, life: number, a = 1, h = .05, wait = 0) { const S = Math.max(s0, s1) || 1; this.disc.put([x, h, y, this.t + wait], [s0 / S, 0, 0, life], this.col(c), a, [S, { shock: 0, rune: 1, scorch: 2, ring: 3, warn: 4 }[kind], Math.random() * 9, 0]); if (kind === 'rune' || kind === 'warn') { this.over.push([x, y, S, this.t + wait, this.t + wait + life]); if (this.over.length > 24) this.over.shift(); } }
+  /** 마법진·위험 알림이 깔린 자리 [x, y, 반지름, 처음, 끝]: 세트 문양(201)이 그동안 비켜 줌 */ private over: [number, number, number, number, number][] = [];
+  covered(x: number, y: number) { if (!this.over.length) return false; this.over = this.over.filter(o => o[4] > this.t); return this.over.some(o => o[3] <= this.t && Math.hypot(o[0] - x, o[1] - y) < o[2] + 1); }
   /** 남은 바닥 알림을 거둠(공격이 끊겼을 때) */
-  unwarn() { this.disc.drop(4, this.t); }
+  unwarn() { this.disc.drop(4, this.t); this.over = []; }
   /** 궤적: 가운데(x,h,y), 방향 yaw, 기울기 tilt, 도는 각 span */
   arc(x: number, h: number, y: number, r: number, yaw: number, tilt: number, span: number, life: number, c: number, a = 1, w = .45, wait = 0) { this.arcs.put([x, h, y, this.t + wait], [yaw, tilt, span, life], this.col(c), a, [r, 0, Math.random(), w]); }
   pillar(x: number, y: number, c: number, r: number, h: number, life: number, a = 1, wait = 0) { this.pil.put([x, .03, y, this.t + wait], [0, 0, h, life], this.col(c), a, [r, 0, Math.random() * 9, 0]); }
