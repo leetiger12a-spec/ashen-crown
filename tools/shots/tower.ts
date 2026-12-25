@@ -36,6 +36,7 @@ try {
       await page.evaluate(best => { const { S, AR } = (window as any).__game, P = S.P; if (AR.AR.mode) AR.leave(); P.tower.best = best; if (best === 180) { P.tower.top2 = '2026-12-25'; P.tower.rec2 = 44; } }, best);
       await page.evaluate(() => { document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()); document.querySelector<HTMLButtonElement>('button[data-v=mission]')!.click(); document.querySelector<HTMLButtonElement>('button[data-a=tab][data-v=chal]')!.click(); [...document.querySelectorAll('#panel h3')].find(h => h.textContent!.includes('잿불 첨탑'))!.scrollIntoView({ block: 'start' }); });
       await page.waitForTimeout(1000); await page.screenshot({ path: `${out}/phone_panel_${n}.png`, timeout: 120000 });
+      await page.evaluate(() => document.querySelector('li.twr')!.scrollIntoView({ block: 'center' })); await page.waitForTimeout(800); await page.screenshot({ path: `${out}/phone_panel_${n}2.png`, timeout: 120000 });
     }
     await page.context().close(); return errs;
   });

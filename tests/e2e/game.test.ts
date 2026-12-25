@@ -2273,7 +2273,7 @@ test('104 첨탑 150층: 첫 돌파 보상(한 번)·날짜·최고 기록, 다�
 test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 180층에서 정상 보상(한 번)·날짜·기록, 휴대폰 창에 넘침 없이 표시', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 250, gold: 0, tower: { best: 150, top: '2026-12-18', rec: 85 }, inv: { red: 50, tpt: 3 } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
-  const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
+  const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, tw: pn.querySelector('li.twr > div')!.getBoundingClientRect().width / pn.querySelector('li.twr')!.getBoundingClientRect().width, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
   const p0 = await panel();
   assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('최고 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('정상(180층) 첫 돌파'), p0.txt.slice(0, 600));
   const r = await page.evaluate(() => {
@@ -2284,7 +2284,7 @@ test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 
   assert.equal(r.boss, '첨탑 수호자 첫 노을의 등불 헤스린'); assert.equal(r.T1.best, 180); assert.ok(r.T1.top2 && r.T1.rec2 > 0, JSON.stringify(r.T1)); assert.equal(r.T1.top, '2026-12-18'); assert.equal(r.T1.rec, 85, '150층 기록 그대로');
   assert.ok(r.g1 >= 3000000, `정상 골드 ${r.g1}`); assert.equal(r.w1, 8, '정상 7장 + 170층 1장'); assert.equal(r.w2, r.w1, '두 번째는 주문서 없음'); assert.ok(r.T2.rec2 <= r.T1.rec2);
   const p1 = await panel(); assert.ok(p1.txt.includes('정상 도달') && p1.txt.includes('180층 최고 기록') && p1.txt.includes('150층 도달'), p1.txt.slice(0, 600));
-  for (const p of [p0, p1]) { assert.equal(p.over, 0, '창 넘침'); assert.ok(p.inView, '창이 화면 안'); }
+  for (const p of [p0, p1]) { assert.equal(p.over, 0, '창 넘침'); assert.ok(p.inView, '창이 화면 안'); assert.ok(p.tw > .8, `다시 오르기 글이 단추에 밀리지 않음 ${p.tw}`); }
   assert.deepEqual(errs, []);
   await page.context().close();
 });
