@@ -38,14 +38,14 @@ try {
   if (on('off')) await one('4_off', async () => { const { ctx, page } = await start('4_off', BIG, [{ ...S3[0]!, ts: Date.now() - 4.2 * 36e5 }]); await page.waitForTimeout(1500); await snap(page, '4_off'); return ctx; });
   if (on('small')) { await one('5_small_load', () => loading('5_small_load', SMALL, S3)); await one('5_small_slot', async () => { const { ctx, page } = await start('5_small_slot', SMALL, S3); await staged(page); await snap(page, '5_small_slot'); return ctx; }); await one('5_small_cls', async () => { const { ctx, page } = await start('5_small_cls', SMALL, []); await staged(page); await snap(page, '5_small_cls'); return ctx; }); }
   if (on('lite')) { await one('6_lite', async () => { const { ctx, page } = await start('6_lite', BIG, [], { q: '3', reduce: true }); await staged(page); await snap(page, '6_lite_cls'); return ctx; }); await one('6_lite_load', () => loading('6_lite_load', BIG, S3, { q: '3', reduce: true })); }
-  // 첫 화면 그림이 뜬 때·게임에 들어간 때·받은 용량(처음 여는 사람, 캐시 없음). 3번 재어 가운데 값
+  // 첫 화면 그림이 뜬 때·게임에 들어간 때·받은 용량(처음 여는 사람, 캐시 없음). 기기마다 빠르기가 달라 같은 실행 안에서 움직이는 화면과 멈춘 화면(움직임 줄이기)을 번갈아 3번씩 재어 가운데 값을 견줌
   if (on('ms')) await one('ms', async () => {
-    const R: number[][] = []; for (let i = 0; i < 3; i++) {
-      const { ctx, page } = await start('ms', BIG, [S3[0]], { wait: false, dsf: 1 }); let bytes = 0, before = 0, done = false; const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; if (!done) before = bytes; });
-      await page.goto(URL + '?3d', { waitUntil: 'commit' }); await ready(page); done = true; const t = await page.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, img: Math.max(0, ...(performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(r => /title|key|bg|castle|knight|lord|mage|archer|sky/.test(r.name.split('/').pop()!) && /webp/.test(r.name)).map(r => r.responseEnd)), now: performance.now() }));
-      R.push([t.fcp, t.img, t.now, before / 1024]); await ctx.close();
+    const R: Record<string, number[][]> = { move: [], still: [] }; for (let i = 0; i < 6; i++) {
+      const k = i % 2 ? 'still' : 'move', { ctx, page } = await start('ms', BIG, [S3[0]], { wait: false, dsf: 1, reduce: k === 'still' }); let bytes = 0, before = 0, done = false; const cdp = await ctx.newCDPSession(page); await cdp.send('Network.enable'); cdp.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; if (!done) before = bytes; });
+      await page.goto(URL + '?3d', { waitUntil: 'commit' }); await ready(page); done = true; const t = await page.evaluate(() => ({ fcp: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0, img: Math.max(0, ...(performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(r => /(sky|sun|castle|fog|logo|party)-/.test(r.name)).map(r => r.responseEnd)), now: performance.now() }));
+      R[k].push([t.fcp, t.img, t.now, before / 1024]); await ctx.close();
     }
-    log.ms = Object.fromEntries(['처음그림ms', '첫화면그림다받음ms', '들어감ms', '받은KB'].map((k, i) => [k, Math.round(R.map(r => r[i]).sort((a, b) => a - b)[1])]));
+    log.ms = Object.fromEntries(Object.entries(R).map(([k, L]) => [k, Object.fromEntries(['처음그림ms', '첫화면그림다받음ms', '들어감ms', '받은KB'].map((n, i) => [n, Math.round(L.map(r => r[i]).sort((a, b) => a - b)[1])]))]));
   });
   // 불러오기 그림(title_layers.py party)에 쓸 네 직업의 뒷모습: 무대에 돌려 세우고 해를 등진 빛으로, 검은·흰 배경 두 장을 찍어 투명도를 구함
   if (on('art')) await one('art', async () => {
