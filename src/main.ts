@@ -432,7 +432,7 @@ function renderPanel() {
       const rk = AR.raidBoss(), rd = rk ? AR.raidDef(rk) : null, wr = rk ? AR.raidReward(rk) : null, rdn = AR.raidDone();
       h += `
       ${hd('raid', `주간 레이드 · 누적 ${P.raid.n || 0}회`)}
-      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음' : `주 1번 ${xg(wr)}${both(RAID.bs)}증표 ${RAID.tok}`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${rdn ? '연습' : '도전'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>
+      <ul>${rd && wr ? `<li class="${rdn ? 'got' : ''}"><div><b>${rd.n}</b> <small style="display:inline">Lv ${rd.lv}</small><small>${rdn ? '이번 주 받음' : `주 1번 ${xg(wr)}${both(RAID.bs)}<span class="rc">증표 ${RAID.tok}</span>`}</small></div><button data-a="raid" class="${!rdn && !busy ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${rdn ? '연습' : '도전'}</button></li>` : '<li><div><small>보스를 한 번 쓰러뜨리면 열림</small></div></li>'}</ul>
       ${AR.hardList().length > 1 ? `<p>${fold('rpick', '보스 바꾸기')}</p>${tipK === 'rpick' ? `<p class="rpick">${AR.hardList().map(k => `<button data-a="rpick" data-v="${k}" class="${k === rk ? 'hl' : ''}" ${busy ? 'disabled' : ''}>${MD[k].n}</button>`).join(' ')}</p>` : ''}` : ''}
       ${hd('rshop', `레이드 상점 · 증표 ${P.raid.tok || 0}`)}
       ${(() => { const buy = (i: number) => (P.raid.tok || 0) >= RSHOP[i].c && !!AR.rshopId(RSHOP[i].id), li = (i: number) => { const r = RSHOP[i]; const id = AR.rshopId(r.id), it = id ? IT[id] : null, ok = !!it && (P.raid.tok || 0) >= r.c;
