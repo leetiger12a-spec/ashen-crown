@@ -49,6 +49,8 @@ export const castStart = (dur: number, contact = .45) => Math.max(0, contact * d
 export interface SkillAct { c: string; hit?: number; lead?: number; ts?: number; hold?: number }
 export const SKILL_ACT: Record<string, SkillAct> = {
   ...Object.fromEntries(Object.entries(MAG_CAST).map(([k, c]) => [k, { c, hold: .6 }])),
+  // 192 동작이 없던 셋: 바람걸음·순간 이동은 짧게 지팡이를 들고, 마나 보호막은 두 팔을 벌림
+  swift: { c: 'mx_mag_cast2', ts: 2.2, lead: .2, hold: .35 }, blink: { c: 'mx_mag_cast1', ts: 2.4, lead: .12, hold: .3 }, mshield: { c: 'mx_boss_power', hit: .85, lead: .3, hold: .7 },
   // 기사: 크게 내려찍기·돌며 베기·한 바퀴·방패 들기·뛰어 찍기·칼 들어 맹세·돌아 꿇어 찍기·넓게 돌려 베기
   strike: { c: 'mx_atk_1h_b', lead: .39 }, charge: { c: 'mx_atk_1h_h', lead: .39 }, spin: { c: 'mx_axe_spin_h', hold: .55 }, block: { c: 'mx_block_1h', ts: 1.6, hold: .6 },
   quake: { c: 'mx_mut_jump_atk', lead: .2, hold: .5 }, guard: { c: 'mx_act_victory', hit: 2.6, lead: .3, ts: 2, hold: .6 }, judge: { c: 'mx_atk_1h_f', lead: .39, hold: .5 }, kingblade: { c: 'mx_atk_1h_i', hold: .5 },
@@ -66,6 +68,8 @@ export const SKILL_ACT: Record<string, SkillAct> = {
 export function skillPlan(a: SkillAct, dur: number, contact = .45) { const ts = a.ts ?? CAST_TS, lead = a.lead ?? CAST_LEAD, hit = a.hit ?? contact * dur; return { at: Math.max(0, hit - lead * ts), ts, hold: lead + (a.hold ?? .4), hit: hit / dur }; }
 /** 기사 달리기의 다리(발 속도 3.23m/초: 게임 이동 3.5 에 딱 맞음). 팔·몸통은 걷기의 칼·방패 든 자세를 그대로 씀 */
 export const RUN_LEGS = 'mx_axe_run';
+/** 방패로 하는 스킬: 대검을 들어 방패를 접었을 때도 이 동작 동안은 방패를 보임(192) */
+export const SHIELD_ACT = new Set(['block', 'bash', 'counter']);
 export const MX_FILES = [...new Set([...Object.values(MX_SET).flatMap(s => Object.values(s) as string[]), ...Object.values(SKILL_ACT).map(a => a.c), RUN_LEGS])];
 const LEG = /^(hips|thigh|shin|foot)/;
 /** 다리는 legs, 나머지는 upper 동작으로 합침(upper 를 legs 길이에 맞춤, 둘 다 한 바퀴 = 두 걸음). off: upper 를 앞당길 몫(0~1, 왼발 딛는 때 맞춤) */
@@ -83,11 +87,18 @@ export function runMix(legs: THREE.AnimationClip, upper: THREE.AnimationClip, of
 const LIFE = new WeakMap<THREE.Object3D, [THREE.Object3D, THREE.Quaternion][]>();
 /** 더한 것을 되돌림: 믹서는 값이 그대로인 뼈를 다시 쓰지 않아, 안 되돌리면 쌓임. 동작을 돌리기 전에 부름 */
 export function idleUndo(o: THREE.Object3D) { for (const [b, q] of LIFE.get(o) ?? []) b.quaternion.copy(q); LIFE.delete(o); }
+/** 몸 기준 축으로 뼈를 더 돌림(되돌릴 값은 LIFE 에 쌓음) */
+function turner(o: THREE.Object3D, w: number) {
+  const sv = LIFE.get(o) ?? [], q = new THREE.Quaternion(), e = new THREE.Quaternion(), pq = new THREE.Quaternion(); LIFE.set(o, sv);
+  return (n: string, ax: THREE.Vector3, a: number) => { const b = o.getObjectByName(n); if (!b?.parent) return; sv.unshift([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(pq); o.getWorldQuaternion(q); const d = ax.applyQuaternion(q).applyQuaternion(pq.invert()); b.quaternion.premultiply(e.setFromAxisAngle(d.normalize(), a * w)); };
+}
+/** 192 엘프 달리기: 원본이 땅을 보며 반쯤 엎드려 뛰어 위에서 보면 등만 보였음 → 허리·가슴·고개를 세움(라디안, 뒤로 젖히는 쪽이 음수) */
+export const RUN_UP = { spine: -.34, chest: -.2, head: -.12 };
+export function runUp(o: THREE.Object3D, w: number) { if (w <= .001) return; const turn = turner(o, w); for (const [n, a] of Object.entries(RUN_UP)) { o.updateMatrixWorld(true); turn(n, new THREE.Vector3(1, 0, 0), a); } }
 export function idleLife(o: THREE.Object3D, t: number, w: number) {
   if (w <= .001) return;
-  const sv: [THREE.Object3D, THREE.Quaternion][] = []; LIFE.set(o, sv);
-  const look = Math.sin(t * .45) + .6 * Math.sin(t * .83 + 1.3), q = new THREE.Quaternion(), e = new THREE.Quaternion(), pq = new THREE.Quaternion();
-  const turn = (n: string, ax: THREE.Vector3, a: number) => { const b = o.getObjectByName(n); if (!b?.parent) return; sv.push([b, b.quaternion.clone()]); b.parent.getWorldQuaternion(pq); o.getWorldQuaternion(q); const d = ax.applyQuaternion(q).applyQuaternion(pq.invert()); b.quaternion.premultiply(e.setFromAxisAngle(d.normalize(), a * w)); };
+  const turn = turner(o, w);
+  const look = Math.sin(t * .45) + .6 * Math.sin(t * .83 + 1.3);
   turn('spine', new THREE.Vector3(1, 0, 0), Math.sin(t * 1.5) * .018); turn('chest', new THREE.Vector3(0, 1, 0), look * .05); o.updateMatrixWorld(true); turn('head', new THREE.Vector3(0, 1, 0), look * .2);
 }
 

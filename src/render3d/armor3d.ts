@@ -14,6 +14,7 @@ export interface ArmorLook {
   me?: number; r?: number; wood?: boolean;             // 금속·거칢, 나무결
   helm: Helm; top?: Top; topc?: number;
   mark?: Mark; mc?: number; lit?: boolean;             // 가슴 무늬와 색(lit 면 빛남)
+  royal?: boolean;                                     // 군주: 투구 위 금관(192)
   crack?: number; bolt?: boolean; gem?: number; sho?: 'ice' | 'thorn' | 'sprout' | 'gems' | 'rivet';
 }
 const SILVER = 0x9ea5ae, GOLD = 0xc8943c;
@@ -46,6 +47,9 @@ export const ARMORS: Record<string, ArmorLook> = {
   arvp: { c: 0xd89a24, sh: 0xe0a834, lm: 0xd09a30, dk: 0xa87418, t: 0xf4d070, cape: 0x1c4488, helm: 'visor', top: 'sky', topc: 0xf0d488, mark: 'wheel', mc: 0xfff0a0, lit: true, crack: 0xfff0a0, bolt: true },
 };
 export const armorOf = (id?: string | null): ArmorLook => ARMORS[id ?? 'none'] ?? ARMORS.plate;
+/** 군주가 입은 모습(192): 몸이 기사와 같아 구분이 안 되던 것 → 갑옷 빛깔·무늬는 그대로, 망토·앞천·방패 천은 진홍, 투구에 금관. 뒤통수·옆에 붙는 투구 장식은 남기고 이마에 서는 것은 금관으로 */
+export const ROYAL = 0x8c1622, ROYAL_TOP = new Set<Top | undefined>(['fin', 'horns', 'back', 'wings', 'gust', 'sky', 'halo']);
+export const royalOf = (k: ArmorLook): ArmorLook => ({ ...k, cape: ROYAL, tab: ROYAL, royal: true, top: ROYAL_TOP.has(k.top) ? k.top : undefined });
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, H: W = [['head', 1]], CH: W = [['chest', 1]], hc = .022, BLK: Mt = [0x050506, 0, 1, 5];
 export function palOf(k: ArmorLook): Pal {
@@ -193,21 +197,32 @@ function crest(F: Forge, k: ArmorLook, M: Pal) {
   }
 }
 
+/** 군주의 금관: 투구 테 위에 두른 띠와 여덟 뿔(앞이 가장 높음), 뿔 사이 붉은 보석 */
+function royalCrown(F: Forge) {
+  const m: Mt = [0xe2a434, .68, .32, 1], R = .141, at = (a: number, y: number, r = R) => V(Math.sin(a) * r, y, hc + Math.cos(a) * r * 1.13);
+  F.turn(...up(0, hc), [[2.058, R - .008], [2.062, R + .003], [2.07, R + .004], [2.074, R], [2.094, R], [2.098, R + .004], [2.106, R + .003], [2.11, R - .012]], m, H, { k: 1.13, seg: 30 });
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * PI * 2, h = i === 0 ? .15 : i % 2 ? .07 : .112, p = at(a, 2.1), q = at(a, 2.1 + h, R + .024);
+    F.tube([p, p.clone().lerp(q, .5).add(V(Math.sin(a) * -.004, 0, Math.cos(a) * -.004)), q], u => .03 * (1 - u) ** .8 + .002, m, H, 4, 6, false, .5); F.ball(q.toArray() as V3, [.013, .013, .013], m, H, { seg: 6 });
+    if (!(i % 2)) F.ball(at(a, 2.084, R + .004).toArray() as V3, [.012, .014, .012], [0xd01c30, .1, .12, 9], H, { seg: 6 });
+  }
+}
 function build(k: ArmorLook) {
-  if (k.form === 'leather') { const F = leatherBody(k, palOf(k)); mark(F, k); return F.done(); }   // 가죽은 따로 지은 옷(v90)
+  if (k.form === 'leather') { const F = leatherBody(k, palOf(k)); mark(F, k); if (k.royal) royalCrown(F); return F.done(); }   // 가죽은 따로 지은 옷(v90)
   const M = palOf(k), P2 = k.top === 'plume' || k.top === 'ash' ? { ...M, trim: M.trim } : M;
-  return plateBody({ pal: M, form: k.form, head: F => { helm(F, k, M); crest(F, k, P2); }, extra: F => { mark(F, k); shoulders(F, k); } });
+  return plateBody({ pal: M, form: k.form, head: F => { helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); } });
 }
 const GA = new Map<string, THREE.BufferGeometry>(), GS = new Map<string, THREE.BufferGeometry>(), KEEP = 4;
 const keep = (C: Map<string, THREE.BufferGeometry>, id: string, mk: () => THREE.BufferGeometry) => { let g = C.get(id); if (g) C.delete(id); else g = mk(); C.set(id, g); if (C.size > KEEP) { const o = C.keys().next().value!; C.get(o)!.dispose(); C.delete(o); } return g; };
 const idOf = (id?: string | null) => id == null ? 'none' : ARMORS[id] ? id : 'plate';
+const lookOf = (id: string | null | undefined, lord: boolean) => lord ? royalOf(armorOf(id)) : armorOf(id);
 /** 갑옷 몸(최근 네 벌만 기억). 처음 입을 때만 만듦 */
-export const armorGeo = (id?: string | null) => keep(GA, idOf(id), () => build(armorOf(id)));
-export const armorShield = (id?: string | null) => keep(GS, idOf(id), () => shieldGeo(1, palOf(armorOf(id))));
+export const armorGeo = (id?: string | null, lord = false) => keep(GA, idOf(id) + (lord ? '@' : ''), () => build(lookOf(id, lord)));
+export const armorShield = (id?: string | null, lord = false) => keep(GS, idOf(id) + (lord ? '@' : ''), () => shieldGeo(1, palOf(lookOf(id, lord))));
 export function knightBase(id?: string | null) {
   const root = rigOf(armorGeo(id), 'knight2'), s = new THREE.Mesh(armorShield(id), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; root.getObjectByName('farmL')!.add(s); return root;
 }
 /** 갈아입기: 몸·가림 실루엣·방패 모양만 바꿈 */
-export function wear(o: THREE.Object3D, id?: string | null) {
-  const g = armorGeo(id), s = armorShield(id); o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.name === 'knight2') { m.geometry = g; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = g; } else if (m.name === 'shield') m.geometry = s; });
+export function wear(o: THREE.Object3D, id?: string | null, lord = false) {
+  const g = armorGeo(id, lord), s = armorShield(id, lord); o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.name === 'knight2') { m.geometry = g; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = g; } else if (m.name === 'shield') m.geometry = s; });
 }
