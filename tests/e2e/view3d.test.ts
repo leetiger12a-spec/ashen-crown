@@ -101,7 +101,6 @@ test('199 변신 연출: 몸을 받는 동안에도 늘 한 몸만 보이고, �
   assert.ok(r.off.hero && !r.off.form); assert.deepEqual(r.off2.sc, [1, 1, 1]); assert.equal(r.off2.heat, 0); assert.ok(r.off2.shapes < 5); assert.deepEqual(r.gone, { hero: true, form: false, on: false }, '시간이 다 돼도 풀림'); assert.equal(r.bad, 0, '아무도 안 보이거나 둘이 보인 장면');
   assert.deepEqual(errs, []); await page.context().close();
 });
-});
 
 test('195 바닥 전리품: 종류마다 입체로 떨어지고, 빛기둥은 영웅·전설 장비에만, 60개여도 종류 수만큼만 그림, 주우면 사라짐', async t => {
   const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 0, g: 0 } }), false, '?3d');
