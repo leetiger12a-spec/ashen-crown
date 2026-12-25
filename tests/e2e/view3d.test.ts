@@ -66,3 +66,19 @@ test('192 가장 빠르게: 설정에서 고르면 3D 해상도만 절반, 다�
   }
   await page.close();
 });
+
+test('194 강화 연출: 주문서를 고르면 주인공이 창 옆에 보이고, 성공·증발이 터진 뒤 사라지며, 창을 닫으면 제자리', async t => {
+  const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 9, g: 0 }, inv: { sw: 5 } }), true, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.context().close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  const at = () => page.evaluate(() => { const { S, scene: s } = (window as any).__game; for (let i = 0; i < 60; i++) s.update(1 / 60); const v = s.me.o.position.clone().setY(1).project(s.cam), p = document.getElementById('panel')!; return { x: (v.x + 1) / 2 * innerWidth, left: p.hidden ? innerWidth : p.getBoundingClientRect().left, w: innerWidth, e: S.P.wep?.e ?? null }; });
+  const tap = (q: string) => page.evaluate(k => (document.querySelector(k) as HTMLElement).click(), q);
+  await tap('[data-a="p"][data-v="inv"]'); const a0 = await at(); assert.ok(Math.abs(a0.x - a0.w / 2) < 30, '고르기 전에는 가운데');
+  await tap('.cells [data-v="i:sw"]'); await page.waitForFunction(() => (window as any).__game.scene.side > 0, null, { timeout: 60000 }); const a1 = await at(); assert.ok(a1.x > 60 && a1.x < a1.left - 40, `창 옆 ${JSON.stringify(a1)}`);
+  const use = (luck: number) => page.evaluate(v => { const { scene: s } = (window as any).__game, r = Math.random; Math.random = () => v; try { (document.querySelector('[data-a="use"][data-v="sw"]') as HTMLElement).click(); } finally { Math.random = r; } let top = 0; for (let i = 0; i < 12; i++) { s.update(1 / 60); top = Math.max(top, s.fx.active().shapes); } s.r.render(s.sc, s.cam); for (let i = 0; i < 100; i++) s.update(1 / 60); return { top, end: s.fx.active().shapes, e: (window as any).__game.S.P.wep?.e ?? null, held: s.me.held?.o.visible }; }, luck);
+  const ok = await use(0); assert.equal(ok.e, 10); assert.ok(ok.top > 40, `성공 조각 ${ok.top}`); assert.ok(ok.end < 5, `남음 ${ok.end}`);
+  await page.waitForFunction(() => !!document.querySelector('[data-a="use"][data-v="sw"]'), null, { timeout: 60000 }); const no = await use(.99); assert.equal(no.e, null); assert.ok(ok.held && !no.held, '증발하면 손에서도 사라짐'); assert.ok(no.top > 40, `증발 조각 ${no.top}`);
+  await tap('[data-a="close"]'); await page.waitForFunction(() => (window as any).__game.scene.side === 0, null, { timeout: 60000 }); const a2 = await at(); assert.ok(Math.abs(a2.x - a2.w / 2) < 30, '닫으면 가운데');
+  assert.deepEqual(errs, []); await page.context().close();
+});

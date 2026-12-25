@@ -1,6 +1,7 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
+import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
 import { SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
 import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
@@ -34,7 +35,7 @@ export interface Loot { x: number; y: number; id?: string; g?: number; gold?: nu
 export type Fx =
   | { k: 'num'; x: number; y: number; s: string; c: string; big?: boolean }
   | { k: 'lvl'; x: number; y: number; c?: string; id?: string } | { k: 'boom'; x: number; y: number; mk?: string; c?: string; r?: number } | { k: 'hit'; x: number; y: number; c: string; mk?: string; big?: boolean }
-  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'siege'; v: SFx; x: number; y: number; tx?: number; ty?: number } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
+  | { k: 'burst'; x: number; y: number; v: 'puff' | 'icicle' | 'gush' | 'blades'; r: number } | { k: 'enchant'; x: number; y: number; ok: boolean; /** 194 결과(없으면 직업 각인), 강화 뒤 단계(증발은 잃은 단계), 전 단계 */ r?: 'ok' | 'down' | 'gone'; slot?: 'wep' | 'arm'; id?: string; e?: number; from?: number } | { k: 'soul'; x: number; y: number; v: 'r' | 'b' | 'g'; how: 'grow' | 'fail' | 'set' | 'hit' } | { k: 'siege'; v: SFx; x: number; y: number; tx?: number; ty?: number } | { k: 'vargos'; v: VAct | 'roar' | 'egg' | 'end'; x: number; y: number; dir: number } | { k: 'merc'; x: number; y: number; tx: number; ty: number; v: string; how: 'atk' | 'sk'; r?: number } | { k: 'die'; x: number; y: number; c: string; mk?: string; /** 보스 기운 열쇠(지하던전 층 보스는 몸과 다름) */ ak?: string } | { k: 'warp'; x: number; y: number } | { k: 'crumble'; x: number; y: number; fall?: boolean } | { k: 'kindle' | 'gate' | 'chest'; x: number; y: number }
   | { k: 'slash'; x: number; y: number; dir: number; c?: string; id?: string } | { k: 'spin'; x: number; y: number; c?: string; r?: number; id?: string } | { k: 'heal'; x: number; y: number; c?: string } | { k: 'quest'; x: number; y: number }
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
@@ -350,10 +351,11 @@ export function useItem(id: string) {
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
     if (it.e >= MAX_E) { hooks.msg(`+${MAX_E} 가 최대 강화다.`, '#a99fae'); return; }
     const nm = IT[it.id].n; hooks.event('enchant');
+    const out = (r: 'ok' | 'down' | 'gone') => { fx.push({ k: 'enchant', x: P.x, y: P.y, ok: r === 'ok', r, slot, id: it.id, e: it.e, from }); };   // 194 단계마다 다른 연출
     const from = it.e, log = (r: 'ok' | 'down' | 'gone') => { P.elog.unshift({ n: IT[it.id].n, f: from, r, b: bl }); P.elog.length = Math.min(P.elog.length, ENCH.log); };   // 27 강화 기록
-    if (it.e < safe || Math.random() < ENCH.p) { it.e = Math.min(MAX_E, it.e + (star ? starRoll() : 1)); log('ok'); P.maxE = Math.max(P.maxE, it.e); hooks.msg(`${nm}이(가) 푸른 빛을 낸다 → +${it.e}`, '#7fd0ff'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c: '#7fd0ff', big: true }); }
-    else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
-    else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); P[slot] = null; fx.push({ k: 'enchant', x: P.x, y: P.y, ok: false }); fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
+    if (it.e < safe || Math.random() < ENCH.p) { it.e = Math.min(MAX_E, it.e + (star ? starRoll() : 1)); log('ok'); P.maxE = Math.max(P.maxE, it.e); const b = burstOf(it.e, slot, it.id), c = '#' + b.a.toString(16).padStart(6, '0'); hooks.msg(`${nm}이(가) ${b.n}을 낸다 → +${it.e}`, c); out('ok'); fx.push({ k: 'num', x: P.x, y: P.y, s: `+${it.e} 성공`, c, big: true }); }
+    else if (bl) { it.e = Math.max(0, it.e - 1); log('down'); hooks.msg(`${nm}이(가) 흔들리더니 빛이 약해졌다 → +${it.e} (축복으로 증발은 막음)`, '#ffcf7a'); out('down'); fx.push({ k: 'num', x: P.x, y: P.y, s: '−1', c: '#ffcf7a', big: true }); }
+    else { log('gone'); hooks.msg(`+${it.e} ${nm}이(가) 강렬하게 빛나더니 증발했다.`, '#ff8080'); out('gone'); P[slot] = null; fx.push({ k: 'num', x: P.x, y: P.y, s: '증발', c: '#ff8080', big: true }); }
   }
   P.inv[id]--; hooks.dirty(); save();
 }

@@ -533,6 +533,13 @@ const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode =
 function openPanel(m: string) { if (m === 'cls') for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게
   if (panel.hidden) A.sfx('open'); pmode = m; skPick = ''; bagSel = ''; tab = ''; resetArm = false; bakArm = false; xIn = ''; xMsg = ''; xArm = false; renderPanel(); panel.hidden = false; panel.scrollTop = 0; fullPane(); moreHint(); game.classList.add('pop'); }
 panel.addEventListener('scroll', moreHint, { passive: true });
+/** 194 강화 주문서를 고르면 주인공이 창 옆에 보이게: 3D 화면을 옆으로 밀고, 창이 가운데를 다 가리는 화면에서는 창을 오른쪽에 붙임. 마지막 장을 쓴 뒤에도 연출이 끝날 때까지 */
+let encKey = '', encAt = -1e9;
+function encView() {
+  const id = bagSel.slice(2), open = !panel.hidden && pmode === 'inv' && tab !== 'soul', on = Q3D && open && (/^i:[bg]?s[wa]$/.test(bagSel) && P.inv[id] > 0 || encKey !== '' && performance.now() - encAt < 1500), key = on ? `${innerWidth}x${innerHeight}` : ''; if (key === encKey) return; encKey = key;
+  const s3 = scene as unknown as { side: number }; panel.classList.remove('ench'); if (!on) { s3.side = 0; return; }
+  const g = grect(game), free = () => grect(panel).left - g.left; if (free() < 200 && g.width >= 600) panel.classList.add('ench'); const f = free(); s3.side = f >= 180 ? Math.round((g.width - f) / 2) : 0; moreHint();
+}
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); fullPane(); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
@@ -737,7 +744,7 @@ function hud() {
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '약탈대장' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
-  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false;   // 63 누르는 중이면 다음 프레임으로 미룸
+  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
 const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
@@ -866,7 +873,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     const go = () => { if (document.hidden) { addEventListener('visibilitychange', go, { once: true }); return; } if (L.length > 3) location.search = '?2d'; else location.reload(); }; setTimeout(go, 600);
   };
   if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
-  { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { fxSound(f); hf(f); }; }
+  { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.style.opacity = '0'; setTimeout(() => ld.remove(), 900);
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
