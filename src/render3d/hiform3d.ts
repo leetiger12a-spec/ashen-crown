@@ -7,7 +7,7 @@ import { clip, type Pose } from './beast3d.ts';
 import type { MobAct } from './mob3d.ts';
 import { hash } from './cloth3d.ts';
 import { LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
-import { S1, arm, band, beltOf, bolt, bootOf, clawOf, crystal, faceOf, feather, fistOf, leg, mixA, near, on, petal, ring, rot, shoulder, strike, stride, trunk, tuft, wt, type Js } from './formlimb3d.ts';
+import { S1, arm, band, beltOf, bootOf, clawOf, crystal, faceOf, feather, fistOf, leg, mixA, near, on, petal, ring, rot, shoulder, strike, stride, trunk, tuft, wt, type Js } from './formlimb3d.ts';
 
 type Clips = Record<MobAct, THREE.AnimationClip>;
 /** 사람 뼈대: h 키 배율, w 어깨. 뒤에 몸마다의 뼈(ex)를 붙임 */
