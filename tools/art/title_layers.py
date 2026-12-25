@@ -1,4 +1,4 @@
-# 첫 화면 그림 켜(203): 하늘·왕관 일식·성·안개·제목 글씨를 모두 계산으로 그림(다른 그림을 베끼지 않음). 불러오기 화면(css)과 3D 무대(stage3d.ts)가 같이 씀
+# 첫 화면 그림 켜(205): 하늘·왕관 일식·성·안개·제목 글씨를 모두 계산으로 그림(다른 그림을 베끼지 않음). 불러오기 화면(css)과 3D 무대(stage3d.ts)가 같이 씀
 # 사용: python3 tools/art/title_layers.py <나갈 폴더> <Noto Serif KR 900 글꼴 파일(OFL, 구글 글꼴에서 받음)> [sky,sun,castle,fog,logo,party] [party 에 쓸 뒷모습 폴더]
 # party(앞쪽 벼랑 위에 선 네 직업의 뒷모습)는 Screenshots 를 set=title mode=art 로 찍은 back_<직업>_0·1.webp(검은·흰 배경)가 든 폴더가 있어야 함
 import sys, numpy as np

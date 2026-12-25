@@ -1,4 +1,4 @@
-// 첫 화면들(203): 불러오기·캐릭터 선택·직업 선택·휴식 보상 창을 휴대폰 가로 크기로 찍고, 첫 화면이 뜨는 시간과 받은 용량을 잰다.
+// 첫 화면들(205): 불러오기·캐릭터 선택·직업 선택·휴식 보상 창을 휴대폰 가로 크기로 찍고, 첫 화면이 뜨는 시간과 받은 용량을 잰다.
 // 실행: npm run build && MODE=load,cls node tools/shots/title.ts <폴더>. MODE 를 비우면 모두. art = 불러오기 그림에 쓸 뒷모습 오려 찍기(직업 모델이 바뀌면 다시)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { BrowserContext, Page } from 'playwright';

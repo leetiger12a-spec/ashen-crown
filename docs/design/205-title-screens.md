@@ -1,4 +1,4 @@
-# 203 첫 화면들 — 설계서
+# 205 첫 화면들 — 설계서
 
 > 상태: 1차 구현 · 작성일: 2026-12-25 · 사용자 12-25 "잿빛왕관 초기화면들 좀 멋있게 만들어봐"
 
@@ -17,7 +17,7 @@
 | 무엇 | 어디 |
 |---|---|
 | 그림 켜(하늘·해·성·안개·제목·네 직업) | `tools/art/title_layers.py` → `src/assets/title/{sky,sun,castle,fog,logo,party}.webp` |
-| 불러오기 움직임·세 화면 모양 | `src/style.css` 맨 끝 203. transform·opacity 만 써서 3D 를 준비하는 동안에도 안 끊김 |
+| 불러오기 움직임·세 화면 모양 | `src/style.css` 맨 끝 205. transform·opacity 만 써서 3D 를 준비하는 동안에도 안 끊김 |
 | 3D 무대(빛깔·문양·소품·알갱이·카메라) | `src/render3d/stage3d.ts` `THEME`·`build` |
 | 캐릭터 입히기·동작 | `scene3d.ts` `showStage`·`stageTick`: 들판의 주인공 몸을 무대로 옮겨 세우고, 닫으면 되돌림. 여는 동안 들판은 안 그림 |
 | 언제 여는지·직업 선택 차림 | `main.ts` `stageSync`·`SHOW` |
@@ -33,4 +33,4 @@
 
 ## 4. 측정·시험
 - 사진 `Screenshots` `set=title`, `mode=load,slot,cls,off,small,lite`(쉼표로 여러 개), 시간·용량 `mode=ms`.
-- 단위 stage3d.test.ts, e2e 203 두 개(2D 화면의 자리 고르기, 3D 무대와 되돌림), v88 직업 선택.
+- 단위 stage3d.test.ts, e2e 205 두 개(2D 화면의 자리 고르기, 3D 무대와 되돌림), v88 직업 선택.

@@ -392,7 +392,7 @@ html.rot .eq > div.slot { gap: 5px; padding: 5px } html.rot .eq > div.slot > i {
 .panel li button.q, .panel .bmis button.q, .panel .merc button.q { height: 34px; min-height: 34px; margin: -8px 0 -8px -6px } .panel h3.hq { margin: 2px 0 1px } .hq button:not(.q) { flex: none } .panel li.twr { gap: 12px }
 .panel .mcol li button.q { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: -11px 0 -11px -6px }
 
-/* ---- 203 첫 화면 한 벌: 불러오기 · 캐릭터 선택 · 직업 선택 · 휴식 보상. 그림 켜는 tools/art/title_layers.py, 3D 무대는 src/render3d/stage3d.ts ----
+/* ---- 205 첫 화면 한 벌: 불러오기 · 캐릭터 선택 · 직업 선택 · 휴식 보상. 그림 켜는 tools/art/title_layers.py, 3D 무대는 src/render3d/stage3d.ts ----
    움직임은 모두 transform·opacity 라 3D 를 준비하느라 바쁜 동안에도 끊기지 않음. 크기는 vmin(짧은 쪽)·vmax 만 씀: 세로로 든 휴대폰은 화면째 돌리므로 */
 #loading { position: absolute; inset: 0; z-index: 60; overflow: hidden; background: #0c0712 }
 .tl { position: absolute; display: block; pointer-events: none; will-change: transform }

@@ -39,7 +39,7 @@ test('3D 미리보기: 모델 불러오기·효과 대기열·강화 빛·가림
   assert.deepEqual(errs, []);
   await page.context().close();
 });
-test('203 캐릭터·직업 무대: 보는 캐릭터가 제 차림으로 서고, 내 캐릭터는 그대로이며, 닫으면 들판으로 돌아옴', async () => {
+test('205 캐릭터·직업 무대: 보는 캐릭터가 제 차림으로 서고, 내 캐릭터는 그대로이며, 닫으면 들판으로 돌아옴', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'lord', wep: { id: 'kairb', e: 12, g: 4 }, arm: { id: 'kaira', e: 9, g: 4 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; const on = () => page.waitForFunction(() => { const s = (window as any).__game.scene; return s.stage?.ready && s.me.o.visible; }, null, { timeout: 120000 });
   await page.evaluate(o => { localStorage.setItem('ashen-crown-iso-v1-s1', JSON.stringify(o)); (document.querySelector('.menu [data-v=slot]') as HTMLElement).click(); }, saveOf({ lv: 9, cls: 'knight', wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } })); await on();
   const at = () => page.evaluate(() => { const g = (window as any).__game, s = g.scene, P = g.S.P; return { arm: s.me.armId, held: s.me.heldId, world: s.me.o.parent === s.sc, cls: P.cls, wep: P.wep.id, x: s.me.o.position.x - P.x, live: document.getElementById('panel')!.classList.contains('live') }; });

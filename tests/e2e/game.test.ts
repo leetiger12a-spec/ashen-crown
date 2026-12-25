@@ -503,7 +503,7 @@ test('120 몬스터 도감 장별 탭: 1~5장 탭엔 1장 몬스터만, 16장~ �
     const click = (v: string) => { (document.querySelector(`[data-a="dcat"][data-v="${v}"]`) as HTMLElement).click(); return document.getElementById('panel')!.textContent!; };
     const badge = (v: string) => document.querySelector(`[data-a="dcat"][data-v="${v}"] em`)?.textContent ?? '';
     const ba = badge('a'), bd = badge('d'), ta = click('a'), td = click('d'), tall = click('all');
-    return { ch, ba, bd, a: { wolf: ta.includes('회색 늑대'), urva: ta.includes('우르바') }, d: { urva: td.includes('우르바'), tesra: td.includes('테스라') }, all: tall.includes('우르바') };
+    return { ch, ba, bd, a: { wolf: ta.includes('그레이 울프'), urva: ta.includes('우르바') }, d: { urva: td.includes('우르바'), tesra: td.includes('테스라') }, all: tall.includes('우르바') };
   });
   assert.equal(r.ch.wolf, 1); assert.equal(r.ch.tesra, 20); assert.equal(r.ch.urva, 21);
   assert.ok(r.a.wolf && !r.a.urva, '1~5장 탭: 늑대만, 우르바 없음'); assert.ok(r.d.urva && r.d.tesra, '16장~ 탭에 우르바·테스라'); assert.ok(r.all, '전체 탭');
@@ -716,7 +716,7 @@ test('캐릭터 슬롯: 슬롯 1에 저장한 캐릭터가 슬롯 0과 섞이지
   await page.context().close();
 });
 
-test('203 캐릭터 선택: 자리를 눌러 살펴보고, 고르기 전에는 안 닫히고, 삭제는 두 번 눌러야 하며, 이어서 하면 닫힘', async () => {
+test('205 캐릭터 선택: 자리를 눌러 살펴보고, 고르기 전에는 안 닫히고, 삭제는 두 번 눌러야 하며, 이어서 하면 닫힘', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 12 }), true);
   const r = await page.evaluate((other) => {
     localStorage.setItem('ashen-crown-iso-v1-s1', JSON.stringify(other)); const { S } = (window as any).__game, pn = document.getElementById('panel')!, q = (s: string) => pn.querySelector<HTMLElement>(s), click = (s: string) => q(s)!.click(), out: Record<string, unknown> = {};
@@ -907,7 +907,7 @@ test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부�
     const live = () => S.mons.filter((m: any) => m.inst && !m.dead);
     const run = (f: number) => { for (let t = 0; t < 60 && AR.AR.floor <= f && AR.AR.mode === 'tower'; t += .05) { live().forEach((m: any) => m.hp = 1); S.update(.05); P.hp = S.maxHp(); } };
     P.tower.best = 9; P.inv.tpt = 0;
-    const a = AR.enterTower(), f = AR.AR.floor, t0 = AR.AR.t, n = live().length, boss = live().some((m: any) => m.d.n.startsWith('첨탑 수호자') && m.d.boss);
+    const a = AR.enterTower(), f = AR.AR.floor, t0 = AR.AR.t, n = live().length, boss = live().some((m: any) => m.d.n.startsWith('타워 가디언') && m.d.boss);
     S.toggleAuto(); run(10);
     const best = P.tower.best, tpt = P.inv.tpt; AR.leave();
     const far = AR.enterTower(20), g0 = P.gold, b2 = AR.enterTower(10), f2 = AR.AR.floor, tpt2 = P.inv.tpt; run(10);
@@ -2297,7 +2297,7 @@ test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 
     const run = (f?: number) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode; t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === 180) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } return boss; };
     const boss = run(), g1 = P.gold, w1 = P.inv.bsw, T1 = { ...P.tower }; run(180); return { boss, g1, w1, T1, w2: P.inv.bsw, T2: { ...P.tower } };
   });
-  assert.equal(r.boss, '첨탑 수호자 첫 노을의 등불 헤스린'); assert.equal(r.T1.best, 180); assert.ok(r.T1.top2 && r.T1.rec2 > 0, JSON.stringify(r.T1)); assert.equal(r.T1.top, '2026-12-18'); assert.equal(r.T1.rec, 85, '150층 기록 그대로');
+  assert.equal(r.boss, '타워 가디언 선셋 랜턴 헤스린'); assert.equal(r.T1.best, 180); assert.ok(r.T1.top2 && r.T1.rec2 > 0, JSON.stringify(r.T1)); assert.equal(r.T1.top, '2026-12-18'); assert.equal(r.T1.rec, 85, '150층 기록 그대로');
   assert.ok(r.g1 >= 3000000, `정상 골드 ${r.g1}`); assert.equal(r.w1, 8, '정상 7장 + 170층 1장'); assert.equal(r.w2, r.w1, '두 번째는 주문서 없음'); assert.ok(r.T2.rec2 <= r.T1.rec2);
   const p1 = await panel(); assert.ok(p1.txt.includes('정상 도달') && p1.txt.includes('180층 최고 기록') && p1.txt.includes('150층 도달'), p1.txt.slice(0, 600));
   for (const p of [p0, p1]) { assert.equal(p.over, 0, '창 넘침'); assert.ok(p.inView, '창이 화면 안'); assert.ok(p.tw > .8, `다시 오르기 글이 단추에 밀리지 않음 ${p.tw}`); }
@@ -2525,11 +2525,11 @@ test('176·177 지하던전 4~7층: 층 보스가 예고 뒤 공격하고 부하
   const r = await page.evaluate(() => {
     const { S, DP } = (window as any).__game, P = S.P, L = S.loots; P.auto = false; const run = (p: any, n: number, f?: () => void) => { for (let i = 0; i < n; i++) { P.x = p.x; P.y = p.y; P.path = []; P.hp = 1e7; P.dead = 0; S.update(.05); f?.(); } };
     const boss = (fi: number, mk: string) => { const F = DP.DEPTHS[fi], at = { x: F.boss.x + 1.5, y: F.boss.y }; run(at, 20); const m = S.mons.find((q: any) => q.inst && q.d.boss && !q.dead), o: any = { n: m?.d.n, look: m?.look, haz: false, mini: 0 }; const k0 = P.bossK[m.key] || 0; P.tgt = null; let g = 0; while (g++ < 700 && !(o.haz && o.mini)) run(at, 1, () => { m.hp = m.mhp; o.haz ||= S.hazards.some((h: any) => h.mk === mk); o.mini = Math.max(o.mini, S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('불려 나온')).length); });
-      L.length = 0; P.gold = 0; m.hp = 1; S.clickMon(m); let k = 0; while (k++ < 200 && !m.dead) { P.tgt = m; m.hp = 1; run({ x: m.x + .8, y: m.y }, 1); } o.dead = m.dead; o.minis = S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('불려 나온')).length; o.gold = P.gold > 0; o.k = (P.bossK[m.key] || 0) - k0; const have = (id: string) => L.filter((l: any) => l.id === id).length + (P.inv[id] || 0); o.shard = have('sshard') >= 6; o.relic = have(['', '', 'rcuff', '', 'rsigil', '', 'rcrown'][fi]) >= 5; o.bk = P.depth.bk >> fi & 1; return o; };
+      L.length = 0; P.gold = 0; m.hp = 1; S.clickMon(m); let k = 0; while (k++ < 200 && !m.dead) { P.tgt = m; m.hp = 1; run({ x: m.x + .8, y: m.y }, 1); } o.dead = m.dead; o.minis = S.mons.filter((q: any) => q.inst && !q.dead && q.d.n.startsWith('서번트')).length; o.gold = P.gold > 0; o.k = (P.bossK[m.key] || 0) - k0; const have = (id: string) => L.filter((l: any) => l.id === id).length + (P.inv[id] || 0); o.shard = have('sshard') >= 6; o.relic = have(['', '', 'rcuff', '', 'rsigil', '', 'rcrown'][fi]) >= 5; o.bk = P.depth.bk >> fi & 1; return o; };
     const trig = (fi: number) => { const F = DP.DEPTHS[fi], p = F.trig[0], hp: number[] = []; P.x = F.start.x; P.y = F.start.y; DP.depthTick(.05); P.x = p.x; P.y = p.y; P.slowT = 0; DP.depthTick(.05); const on = DP.DP.trig.has(0); P.hp = 1e5; const h0 = P.hp; for (let i = 0; i < 24; i++) DP.depthTick(.05); hp.push(h0 - P.hp); const slow = P.slowT > 0; P.x = F.start.x; P.y = F.start.y; for (let i = 0; i < 400; i++) { P.hp = 1e5; DP.depthTick(.05); } return { on, hurt: hp[0] > 0, slow, back: !DP.DP.trig.has(0) }; };
     P.inv.sshard = 0; const a = boss(2, 'd3'); P.inv.sshard = 0; const c = boss(4, 'd5'); P.inv.sshard = 0; const e = boss(6, 'd7'); return { a, c, e, t4: trig(3), t5: trig(4), t6: trig(5), t7: trig(6) }; });
   const want = { haz: true, dead: true, minis: 0, gold: true, k: 0, shard: true, relic: true, bk: 1 };
-  assert.ok(r.a.mini >= 1 && r.c.mini >= 1); assert.deepEqual(r.a, { ...want, mini: r.a.mini, n: '사슬의 간수왕 드로간', look: '2:iseren!' }); assert.deepEqual(r.c, { ...want, mini: r.c.mini, n: '얼어붙은 왕비 이렌느', look: '4:noera!' }); assert.ok(r.e.mini >= 1); assert.deepEqual(r.e, { ...want, mini: r.e.mini, n: '가라앉은 첫 왕 발드람', look: '6:lich!' });
+  assert.ok(r.a.mini >= 1 && r.c.mini >= 1); assert.deepEqual(r.a, { ...want, mini: r.a.mini, n: '체인 로드 드로간', look: '2:iseren!' }); assert.deepEqual(r.c, { ...want, mini: r.c.mini, n: '프로즌 퀸 이렌느', look: '4:noera!' }); assert.ok(r.e.mini >= 1); assert.deepEqual(r.e, { ...want, mini: r.e.mini, n: '선큰 킹 발드람', look: '6:lich!' });
   assert.deepEqual(r.t4, { on: true, hurt: true, slow: false, back: true }); assert.deepEqual(r.t5, { on: true, hurt: true, slow: true, back: true }); assert.deepEqual(r.t6, { on: true, hurt: true, slow: false, back: true }); assert.deepEqual(r.t7, { on: true, hurt: true, slow: true, back: true });
   assert.deepEqual(errs, []); await page.context().close();
 });
@@ -2591,4 +2591,19 @@ for (const ph of [true, 'portrait'] as const) test(`202 창 글자 수: 휴대�
     if (t) assert.deepEqual(t, [0, 1, 0, 0], `${p.n} 설명 펼치기`);
   }
   assert.deepEqual(errs, []); await page.context().close();
+});
+test('203 화면 켜 두기: 처음부터 켜져 있고, 풀리거나 다른 앱에 다녀오면 다시 켜며, 설정에서 끄면 풀고 새로 열어도 꺼져 있음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 30 }), true); await page.keyboard.press('Escape');
+  const real = await page.evaluate(() => { const a = (window as any).__game.awake; return [a.on, a.state]; }); assert.equal(real[0], true); assert.notEqual(real[1], 'no', '크롬은 지원');
+  await page.evaluate(() => {
+    const w = window as any, F = w.F = { n: 0, live: 0, bad: false, last: null as any }; w.__game.awake.toggle();   // 진짜 것을 풀고 가짜로 바꿈
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { F.n++; if (F.bad) throw new DOMException('no', 'NotAllowedError'); const l: any = new EventTarget(); l.released = false; l.release = async () => { if (!l.released) { l.released = true; F.live--; l.dispatchEvent(new Event('release')); } }; F.live++; F.last = l; return l; } } });
+    w.hide = (h: boolean) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
+  });
+  const st = () => page.evaluate(() => { const w = window as any; return { n: w.F.n, live: w.F.live, s: w.__game.awake.state }; }), btn = page.locator('#panel button[data-a=owake]');
+  await page.click('button[data-v=sound]'); assert.equal(await btn.innerText(), '꺼짐'); await btn.click(); assert.equal(await btn.innerText(), '켜짐'); assert.deepEqual(await st(), { n: 1, live: 1, s: 'on' });
+  await page.evaluate(() => { const w = window as any; w.hide(true); w.F.last.release(); }); assert.equal((await st()).live, 0); await page.evaluate(() => (window as any).hide(false)); await page.waitForTimeout(50); assert.deepEqual(await st(), { n: 2, live: 1, s: 'on' }, '다녀오면 바로');
+  await page.evaluate(() => { const w = window as any; w.F.bad = true; w.F.last.release(); }); await page.waitForFunction(() => (window as any).__game.awake.state === 'fail', null, { timeout: 30000 }); assert.match(await page.locator('#awk').innerText(), /절전/); await page.evaluate(() => { (window as any).F.bad = false; }); await page.waitForFunction(() => (window as any).__game.awake.state === 'on', null, { timeout: 30000 }); assert.equal(await page.locator('#awk').textContent(), '');
+  await btn.click(); assert.equal((await st()).live, 0, '끄면 풂'); const n = (await st()).n; await page.waitForTimeout(6000); assert.equal((await st()).n, n, '꺼 두면 요청 안 함');
+  await page.reload(); await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); assert.deepEqual(await page.evaluate(() => { const a = (window as any).__game.awake; return [a.on, a.state]; }), [false, 'off']); assert.deepEqual(errs, []); await page.context().close();
 });

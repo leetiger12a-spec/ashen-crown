@@ -20,7 +20,7 @@ export const nearKeys = (lv: number) => [...POOL].sort((a, b) => Math.abs(MD[a].
 /** 원본을 레벨 lv 에 맞춰 늘이거나 줄인 능력치(경험치는 그대로), 전장 몬스터는 모두 선공 */
 export function scaled(k: string, lv: number, elite = false): MonDef {
   const d = MD[k], r = lv / d.lv;
-  return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : AR.mode === 'tower' ? TOWER.mobHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : AR.mode === 'rift' ? RIFT.atk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '정예 ' : '') + d.n };
+  return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : AR.mode === 'tower' ? TOWER.mobHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : AR.mode === 'rift' ? RIFT.atk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '엘리트 ' : '') + d.n };
 }
 const spot = () => { for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .8, x = ARENA.x + Math.cos(a) * ARENA.rx * r, y = ARENA.y - ARENA.ry * .25 + Math.sin(a) * ARENA.ry * .55 * r; if (Math.hypot(x - ENTRY.x, y - ENTRY.y) > 4) return { x, y }; } return { x: ARENA.x, y: ARENA.y - 2 }; };
 const alive = () => mons.filter(m => m.inst && !m.dead).length;
@@ -43,14 +43,14 @@ export function enterTower(f?: number): boolean {
 /** 70 층 수호자: 층 레벨에 가장 가까운 보스를 층 레벨로 맞춤 */
 export const towerBoss = (f: number) => { const lv = towerLv(f); return Object.keys(MD).filter(k => MD[k].boss).sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv) || MD[a].lv - MD[b].lv)[0]; };
 /** again: 이미 넘은 층. 200: 150층 위 수호자는 더 단단하고(hiHp·hiAtk), 다시 잡으면 경험치·골드가 again 배(부적으로 되풀이하는 것이 23장 사냥보다 낫지 않게) */
-export const towerBossDef = (f: number, again = false): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv, hi = f > TOWER.hi, w = again && hi ? TOWER.again : 1; return { ...d, lv, xp: Math.round(d.xp * r * w), gd: [Math.round(d.gd[0] * w), Math.round(d.gd[1] * w)], hp: Math.round(d.hp * r * (hi ? TOWER.hiHp : TOWER.bossHp)), atk: Math.round(d.atk * r * (hi ? TOWER.hiAtk : 1)), def: Math.round(d.def * r), n: '첨탑 수호자 ' + d.n }; };
+export const towerBossDef = (f: number, again = false): MonDef => { const k = towerBoss(f), d = MD[k], lv = towerLv(f), r = lv / d.lv, hi = f > TOWER.hi, w = again && hi ? TOWER.again : 1; return { ...d, lv, xp: Math.round(d.xp * r * w), gd: [Math.round(d.gd[0] * w), Math.round(d.gd[1] * w)], hp: Math.round(d.hp * r * (hi ? TOWER.hiHp : TOWER.bossHp)), atk: Math.round(d.atk * r * (hi ? TOWER.hiAtk : 1)), def: Math.round(d.def * r), n: '타워 가디언 ' + d.n }; };
 function startFloor(f: number) {
   const boss = f % TOWER.bossEvery === 0, time = boss ? TOWER.bossTime : TOWER.time;
   clearInst(); Object.assign(AR, { mode: 'tower', floor: f, t: time, kills: 0, next: 0, lv: towerLv(f), keys: nearKeys(towerLv(f)) });
   for (let i = 0; i < (boss ? TOWER.bossMobs : f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
   if (boss) addInst(towerBoss(f), towerBossDef(f, f <= P.tower.best), ARENA.x, ARENA.y - ARENA.ry * .45);
   else if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
-  hooks.msg(`첨탑 ${f}층 (Lv ${AR.lv}) · ${time}초${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 정예 출현' : ''}`, '#ffb070'); hooks.dirty();
+  hooks.msg(`첨탑 ${f}층 (Lv ${AR.lv}) · ${time}초${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 엘리트 출현' : ''}`, '#ffb070'); hooks.dirty();
 }
 function clearFloor() {
   hooks.event('tower');   // 28 일일 미션
@@ -208,8 +208,8 @@ const bandMob = (k: string, elite = false) => { const d = scaled(k, AR.lv, elite
 function bandWave() {
   const w = ++AR.floor, last = w > BAND.waves;
   for (let i = 0; i < (last ? BAND.cap : BAND.mobs + w - 1); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, bandMob(k), p.x, p.y); }
-  if (last) { const k = AR.keys[0], d = bandMob(k, true); addInst(k, { ...d, n: '약탈대장 ' + MD[k].n, hp: d.hp * 3, atk: Math.round(d.atk * 1.15) }, ARENA.x, ARENA.y - ARENA.ry * .45, true); hooks.sfx('roarh'); }
-  fx.push({ k: 'num', x: P.x, y: P.y, s: last ? '약탈대장 출현' : `${w}번째 물결`, c: '#ffb070', big: true }); hooks.dirty();
+  if (last) { const k = AR.keys[0], d = bandMob(k, true); addInst(k, { ...d, n: '밴딧 캡틴 ' + MD[k].n, hp: d.hp * 3, atk: Math.round(d.atk * 1.15) }, ARENA.x, ARENA.y - ARENA.ry * .45, true); hooks.sfx('roarh'); }
+  fx.push({ k: 'num', x: P.x, y: P.y, s: last ? '밴딧 캡틴 출현' : `${w}번째 물결`, c: '#ffb070', big: true }); hooks.dirty();
 }
 function bandWin() {
   P.band.win++; const was = P.band.day === today(), nw = MERCS.find(m => m.win === P.band.win && m.win);
@@ -218,7 +218,7 @@ function bandWin() {
   if (nw) hooks.msg(`${nw.n}(${nw.job})이(가) 잿불 깃발 아래로 들어왔다!`, nw.c);
   fx.push({ k: 'num', x: P.x, y: P.y, s: '임무 성공', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }
-/* ---------- 180 잠든 산 바르고스 ---------- */
+/* ---------- 180 마운틴 드래곤 바르고스 ---------- */
 const vReset = () => { const w = weekKey(); if (P.vargos.wk !== w) { P.vargos.wk = w; P.vargos.done = false; } };
 export const vargosDone = () => { vReset(); return P.vargos.done; };
 /** 증표가 있거나, 이번 주에 이미 이겼으면 연습으로 */
@@ -227,7 +227,7 @@ export const vargosReady = () => P.lv >= VG.lv && !vargosDone() && (P.inv[VG.tok
 export function enterVargos(): boolean {
   if (inArena() || P.dead || !vargosOpen()) return false;
   enter(); clearInst(); Object.assign(AR, { mode: 'vargos', floor: 0, t: VG.time, kills: 0, next: 0, lv: P.lv, keys: [] }); bandOn(); vargosOn(ARENA.x, ARENA.y - ARENA.ry * .42);
-  hooks.msg(`산이 눈을 뜬다 — 잠든 산 바르고스 (Lv ${P.lv})${vargosDone() ? ' · 이번 주 보상은 이미 받음' : ''}`, '#ffb050'); hooks.dirty(); return true;
+  hooks.msg(`산이 눈을 뜬다 — 마운틴 드래곤 바르고스 (Lv ${P.lv})${vargosDone() ? ' · 이번 주 보상은 이미 받음' : ''}`, '#ffb050'); hooks.dirty(); return true;
 }
 function vargosWin() {
   vReset(); const V = P.vargos, used = Math.round(VG.time - AR.t), first = !V.n; V.n++; if (!V.best || used < V.best) V.best = used;

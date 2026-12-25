@@ -1,4 +1,5 @@
 // 182 일곱 봉인의 지하묘지 규칙: 봉인석 모으기(모든 사냥터) → 열린 주에 켠 봉인의 방만 열림 → 옛 은화 → 떠돌이 상인 네브. 지도 world/tomb.ts, 수치 data/tomb.ts
+import { josa } from '../data/josa';
 import { MD, type MonDef } from '../data/defs';
 import { bountyReward } from '../data/balance';
 import { TB, SEALS, TSHOP, tombWeek, sealLit, litN, putStone, newTomb } from '../data/tomb';
@@ -26,8 +27,8 @@ export const tombOpen = () => TF.open ?? tombWeek(weekKey()).open;
 /** 열린 주가 시작·끝날 때까지 남은 날 */
 export const tombDays = () => { const d = new Date(); return 7 - (d.getDay() + 6) % 7; };
 const BODY: Record<K, { n: string; c: string; hp: number; atk: number; spd: number; rng: number; sz: number }> = {
-  tguard: { n: '봉인을 지키는 석관 기사', c: '#c8bca4', hp: 1.35, atk: 1.05, spd: 1.45, rng: 0, sz: 25 }, tpriest: { n: '향로를 든 매장 사제', c: '#d8c090', hp: .85, atk: 1, spd: 1.5, rng: 5.5, sz: 23 },
-  twight: { n: '촛불을 인 망자', c: '#e8d0a0', hp: .85, atk: .95, spd: 2, rng: 0, sz: 22 }, torven: { n: '잠들지 않는 대사제 오르벤', c: '#ffd890', hp: 1, atk: 1, spd: 1.7, rng: 0, sz: 30 },
+  tguard: { n: '툼 나이트', c: '#c8bca4', hp: 1.35, atk: 1.05, spd: 1.45, rng: 0, sz: 25 }, tpriest: { n: '툼 프리스트', c: '#d8c090', hp: .85, atk: 1, spd: 1.5, rng: 5.5, sz: 23 },
+  twight: { n: '캔들 고스트', c: '#e8d0a0', hp: .85, atk: .95, spd: 2, rng: 0, sz: 22 }, torven: { n: '하이 프리스트 오르벤', c: '#ffd890', hp: 1, atk: 1, spd: 1.7, rng: 0, sz: 30 },
 };
 export function tombDef(k: K, i = 0): MonDef {
   const b = BODY[k], lv = P.lv, nk = nearKeys(lv), src = MD[nk[i % nk.length]], r = lv / src.lv, base = { ...MD.dknight, lv, n: b.n, col: b.c, spd: b.spd, rng: b.rng || undefined, sz: b.sz, agg: true, gb: undefined } as MonDef;
@@ -50,12 +51,12 @@ export function enterTomb(): boolean {
 /** 봉인석: 묘지 밖 사냥터·지하던전의 몬스터가 지님(state.kill 에서) */
 export function stoneKill(m: Mon) {
   if (P.lv < TB.lv || AR.mode || m.tmp || m.look?.startsWith('tb:') || m.d.lv < P.lv - TB.under) return; tombSync(); if (Math.random() >= TB.p[tombOpen() ? 1 : 0] * (m.d.boss ? 6 : 1)) return; const r = putStone(P.tomb); if (r === -2) return;
-  fx.push({ k: 'num', x: m.x, y: m.y, s: '봉인석', c: '#ffd890' }); hooks.sfx('coin'); if (r >= 0) { const s = SEALS[r]; hooks.msg(`「${s.n}」의 봉인이 켜졌다! ${tombOpen() ? `${s.room}이(가) 열렸다` : `묘지가 열리는 주에 ${s.room}에 들어갈 수 있다`} (${litN(P.tomb)}/7)`, '#ffd890'); hooks.sfx('quest'); if (litN(P.tomb) === 7) { P.tomb.all++; hooks.msg('봉인 일곱이 켜졌다! 대사제 오르벤이 눈을 뜬다.', '#ffb050'); } save(); } hooks.dirty();
+  fx.push({ k: 'num', x: m.x, y: m.y, s: '봉인석', c: '#ffd890' }); hooks.sfx('coin'); if (r >= 0) { const s = SEALS[r]; hooks.msg(`「${s.n}」의 봉인이 켜졌다! ${tombOpen() ? `${josa(s.room, '이')} 열렸다` : `묘지가 열리는 주에 ${s.room}에 들어갈 수 있다`} (${litN(P.tomb)}/7)`, '#ffd890'); hooks.sfx('quest'); if (litN(P.tomb) === 7) { P.tomb.all++; hooks.msg('봉인 일곱이 켜졌다! 하이 프리스트 오르벤이 눈을 뜬다.', '#ffb050'); } save(); } hooks.dirty();
 }
 /** 묘지 몬스터 처치 */
 export function tombKill(m: Mon) {
   if (minis.includes(m)) return; if (m === TM.orven) {
-    TM.orven = null; for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; for (let i = 0; i < TB.boss.coin; i++) P.inv.ocoin = (P.inv.ocoin || 0) + 1; hooks.msg(`대사제 오르벤이 다시 잠들었다. 옛 은화 ${TB.boss.coin}개`, '#ffd890'); P.tomb.n++;
+    TM.orven = null; for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; for (let i = 0; i < TB.boss.coin; i++) P.inv.ocoin = (P.inv.ocoin || 0) + 1; hooks.msg(`하이 프리스트 오르벤이 다시 잠들었다. 옛 은화 ${TB.boss.coin}개`, '#ffd890'); P.tomb.n++;
     if (!P.tomb.boss) { P.tomb.boss = true; const r = bountyReward(P.lv, TB.boss.min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + TB.boss.shard; hooks.msg(`첫 승리! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 영혼석 조각 ${TB.boss.shard}개`, '#ffd27a'); hooks.sfx('quest'); } save(); return;
   }
   if (Math.random() < TB.coin + TB.coinUp * litN(P.tomb)) dropAt(m, 'ocoin');
@@ -63,7 +64,7 @@ export function tombKill(m: Mon) {
 /** 대사제의 패턴: 촛불 망자 부르기 → 일곱 봉인(틈이 하나인 고리) → 묘비 줄 → 큰 울림 */
 export function tombSpecial(m: Mon) {
   const n = m.sl = (m.sl || 0) + 1, rg = m.rage ? 1 : 0, a0 = Math.atan2(P.y - m.y, P.x - m.x), at = (r: number, a: number, t: number, sz = .9, mul = 1.1, o: { x: number; y: number } = m) => hazard(m, o.x + Math.cos(a) * r, o.y + Math.sin(a) * r, sz, t, mul); TM.cast = 1.5; TM.castN = n % 4;
-  if (n % 4 === 1) { minis = minis.filter(o => !o.dead); hooks.msg('오르벤이 촛불을 인 망자들을 깨운다!', '#ffd890'); hooks.sfx('summon'); for (let i = 0; i < Math.min(2 + rg, 4 - minis.length); i++) { const a = a0 + 1.2 + i * 2, x = m.x + Math.cos(a) * 2.2, y = m.y + Math.sin(a) * 2.2; if (blocked(Math.floor(x), Math.floor(y))) continue; const d = tombDef('twight', i), o = addInst('dknight', { ...d, hp: Math.round(d.hp * .55), atk: Math.round(d.atk * .6), xp: Math.round(d.xp * .3), gd: [0, 0] }, x, y); o.look = 'tb:twight'; o.keyer = false; minis.push(o); fx.push({ k: 'zap', x, y, c: '#ffd890' }); } return; }
+  if (n % 4 === 1) { minis = minis.filter(o => !o.dead); hooks.msg('오르벤이 캔들 고스트를 깨운다!', '#ffd890'); hooks.sfx('summon'); for (let i = 0; i < Math.min(2 + rg, 4 - minis.length); i++) { const a = a0 + 1.2 + i * 2, x = m.x + Math.cos(a) * 2.2, y = m.y + Math.sin(a) * 2.2; if (blocked(Math.floor(x), Math.floor(y))) continue; const d = tombDef('twight', i), o = addInst('dknight', { ...d, hp: Math.round(d.hp * .55), atk: Math.round(d.atk * .6), xp: Math.round(d.xp * .3), gd: [0, 0] }, x, y); o.look = 'tb:twight'; o.keyer = false; minis.push(o); fx.push({ k: 'zap', x, y, c: '#ffd890' }); } return; }
   if (n % 4 === 2) { const o = { x: P.x, y: P.y }, gap = Math.floor(Math.random() * 7); for (let i = 0; i < 7; i++) if (i !== gap) at(2.2, i / 7 * Math.PI * 2, 1.15 + i * .06, .98, 1.05, o); hazard(m, o.x, o.y, 1.4, 1.95 - .2 * rg, 1.25); hooks.sfx('bladesin', 0, undefined, m); return; }
   if (n % 4 === 3) { for (const d of rg ? [-.5, 0, .5] : [-.28, .28]) for (let i = 0; i < 6; i++) at(1.5 + i * 1.35, a0 + d, 1.1 + i * .12, .85, 1.15); return; }
   hooks.msg('오르벤이 향을 피워 올린다! 멀리 피하라', '#ffd890'); hooks.sfx('roar', 0, 'dknight', m); hazard(m, m.x, m.y, 3.1, 1.6, 1.35); for (let i = 0; i < 7; i++) at(4.6, i / 7 * Math.PI * 2 + n, 2.3, 1, 1.05);

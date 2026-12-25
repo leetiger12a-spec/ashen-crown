@@ -32,6 +32,7 @@ import * as G from './game/progress';
 import * as A from './audio/sound';
 import { dayPhase } from './render3d/daynight';
 import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY, AUTO_KEY } from './render3d/parity3d';
+import { Awake, awakeWord, browserEnv } from './game/awake';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
 import { stallSum, stallWord } from './game/stall';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
@@ -151,10 +152,10 @@ const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2
 /** 182 일곱 봉인의 지하묘지: 봉인 일곱과 상인 */
 function tombCard(busy: boolean) {
   TO.tombSync(); const T = P.tomb, open = TO.tombOpen(), n = litN(T), d = TO.tombDays(), c = P.inv.ocoin || 0, low = P.lv < TB.lv, inn = TO.TM.on, hex = (v: number) => '#' + v.toString(16).padStart(6, '0');
-  return `<div class="tomb"><div class="tbh"><div><h3 class="hq"><span>일곱 봉인의 지하묘지</span>${qm('tomb')}</h3><em class="tbs${open ? ' op' : ''}">${low ? `Lv ${TB.lv}부터` : open ? `열림 · ${d}일 남음${n === 7 && !T.boss ? ' · 대사제 등장' : ''}` : `${d}일 뒤 열림`}</em></div>
+  return `<div class="tomb"><div class="tbh"><div><h3 class="hq"><span>일곱 봉인의 지하묘지</span>${qm('tomb')}</h3><em class="tbs${open ? ' op' : ''}">${low ? `Lv ${TB.lv}부터` : open ? `열림 · ${d}일 남음${n === 7 && !T.boss ? ' · 오르벤 등장' : ''}` : `${d}일 뒤 열림`}</em></div>
   <button data-a="tgo" class="${open && !busy && !inn && !low ? 'hl' : ''}" ${!open || busy || inn || low ? 'disabled' : ''}>${inn ? '묘지 안' : '입장'}</button></div>${tip('tomb')}
   <div class="seals">${SEALS.map((s, i) => { const k = Math.min(1, T.st[i] / TB.need), lit = sealLit(T, i); return `<button data-a="tpick" data-v="${i}" class="seal${lit ? ' lit' : ''}${T.pick === i && !lit ? ' pk' : ''}" style="--c:${hex(s.c)};--k:${k * 360}deg"><i><b>${s.n}</b></i><small>${lit ? s.room : `${T.st[i]}/${TB.need}`}</small></button>`; }).join('')}</div>
-  <h4>상인 네브 ${rc('ocoin', c)}${inn ? '' : '<small>묘지 안에서만</small>'}</h4>
+  <h4>머천트 네브 ${rc('ocoin', c)}${inn ? '' : '<small>묘지 안에서만</small>'}</h4>
   <div class="tshop">${TSHOP.map((s, i) => { const id = s.id === 'seal' ? 'dkey' : s.id, nm = s.id === 'seal' ? '깃발 인장' : IT[id].n; return `<button data-a="tbuy" data-v="${i}" class="${TO.shopOk(i) ? 'hl' : ''}" ${TO.shopOk(i) ? '' : 'disabled'}>${s.id === 'seal' ? '<i class="bseal"></i>' : ico(IT[id].col, id)}<span><b>${nm} ${s.n}</b><small>${rc('ocoin', s.c)}${T.buy[i]}/${s.max}</small></span></button>`; }).join('')}</div></div>`;
 }
 function siegeCard(busy: boolean) {   // 181 공성전
@@ -167,7 +168,7 @@ function bandTab() {   // 179 용병단
   const S = mercOf(bandSel), g = BD.gradeOf(bandSel);
   return `<p class="st">인장 ${sealc(B.seal)}임무 성공 ${B.win}번 ${qm('band')}</p>${tip('band')}
   <div class="bmis"><div><b>깃발 임무</b>${qm('bandm')}<small>Lv ${P.lv} · ${BAND.time / 60}분</small><small>${done ? '오늘 보상 받음' : `하루 1번 ${sealc(BAND.reward)}${xg(rw)}`}</small>${tip('bandm')}</div><button data-a="bgo" class="${!busy && B.p.length ? 'hl' : ''}" ${busy || !B.p.length ? 'disabled' : ''}>출정 (${B.p.length}명)</button></div>
-  ${(() => { const has = P.inv[VG.token] || 0, vd = AR.vargosDone(), op = AR.vargosOpen(), vr = bountyReward(P.lv, VG.min); return `<div class="bmis vmis"><div><b>대형 용 바르고스</b>${qm('vargos')}<small>Lv ${P.lv} · ${VG.time / 60}분 · 증표 ${rc(VG.token, has)}${P.vargos.n ? `격파 ${P.vargos.n}번 · 최고 ${Math.floor(P.vargos.best / 60)}:${String(P.vargos.best % 60).padStart(2, '0')}` : ''}</small><small>${vd ? '이번 주 보상 받음' : `주 1번 ${sealc(VG.seal)}${rc('sshard', VG.shard)}${both(VG.bs)}${xg(vr)}`}</small>${tip('vargos')}</div><button data-a="vgo" class="${!busy && op && !vd ? 'hl' : ''}" ${busy || !op ? 'disabled' : ''}>${vd ? '연습' : has ? '도전' : '증표 필요'}</button></div>`; })()}
+  ${(() => { const has = P.inv[VG.token] || 0, vd = AR.vargosDone(), op = AR.vargosOpen(), vr = bountyReward(P.lv, VG.min); return `<div class="bmis vmis"><div><b>마운틴 드래곤 바르고스</b>${qm('vargos')}<small>Lv ${P.lv} · ${VG.time / 60}분 · 증표 ${rc(VG.token, has)}${P.vargos.n ? `격파 ${P.vargos.n}번 · 최고 ${Math.floor(P.vargos.best / 60)}:${String(P.vargos.best % 60).padStart(2, '0')}` : ''}</small><small>${vd ? '이번 주 보상 받음' : `주 1번 ${sealc(VG.seal)}${rc('sshard', VG.shard)}${both(VG.bs)}${xg(vr)}`}</small>${tip('vargos')}</div><button data-a="vgo" class="${!busy && op && !vd ? 'hl' : ''}" ${busy || !op ? 'disabled' : ''}>${vd ? '연습' : has ? '도전' : '증표 필요'}</button></div>`; })()}
   ${siegeCard(busy)}
   <div class="mercs">${MERCS.map(m => { const j = BD.joined(m.id), on = B.p.includes(m.id), gr = BD.gradeOf(m.id), c = BD.upCost(m.id);
     return `<div class="merc ${on ? 'on' : ''} ${j ? '' : 'raw'}" style="--sc:${m.c}"><i data-a="bsel" data-v="${m.id}" style="background-image:url(${mercUrl(m.id)})"></i><b>${m.n} <small>${m.job}</small></b><u>${[1, 2, 3, 4, 5].map(i => `<s class="${j && i <= gr ? 'f' : ''}"></s>`).join('')}</u>
@@ -238,7 +239,7 @@ function show(dt: number) {
       if (!low) { $('lbox').classList.add('on'); clearTimeout(lboxT); lboxT = window.setTimeout(() => $('lbox').classList.remove('on'), 1500); scene.shake = Math.max(scene.shake, 8); }
     } else if (e.k === 'kill') { banner(e.m.d.n, '토 벌', 'kill', 2); A.setBoss(false); A.sfx('win'); }
     else if (e.k === 'end') A.setBoss(false);
-    else if (e.k === 'elite') banner('정예 출현', e.m.d.n, 'elite', 1.5);
+    else if (e.k === 'elite') banner('엘리트 출현', e.m.d.n, 'elite', 1.5);
   }
 }
 /** 197 연속 처치 숫자: 가운데 아래. 바뀔 때만 글자를 고치고, 잡을 때 한 번 톡 커짐(연출 줄이기면 숫자만) */
@@ -255,7 +256,7 @@ function renderPanel() {
   if (pmode === 'end2') {   // 25 2부 엔딩
     P.end2 = 2; S.save();
     h = `<div class="ph"><h2>2부 「왕관 너머」 — 끝</h2>${X}</div><div class="story">
-      <p>근원의 왕 오르덴이 재로 무너지자, 잿빛 하늘이 처음으로 갈라졌다.</p>
+      <p>오리진 킹 오르덴이 재로 무너지자, 잿빛 하늘이 처음으로 갈라졌다.</p>
       <p>아우렐이 쓰던 왕관도, 녹스가 삼킨 별빛도, 엘리온이 지키던 신전도 — 모두 이 제단에서 시작된 하나의 저주였다.</p>
       <p>왕관은 이제 누구의 머리에도 오르지 않는다. 재가 내려앉은 땅 위로 첫 새싹이 고개를 든다.</p>
       <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
@@ -266,7 +267,7 @@ function renderPanel() {
   if (pmode === 'end8') {   // 122 6부 엔딩
     P.end8 = 2; S.save();
     h = `<div class="ph"><h2>6부 「바람」 — 끝</h2>${X}</div><div class="story">
-      <p>첫 하늘의 숨 아르벤이 마지막 바람이 되어 흩어지자, 왕좌 위로 구름 한 점 없는 하늘이 열렸다.</p>
+      <p>헤븐 브레스 아르벤이 마지막 바람이 되어 흩어지자, 왕좌 위로 구름 한 점 없는 하늘이 열렸다.</p>
       <p>에일의 날개도, 테스라의 폭풍도, 우르바의 천둥도 — 모두 이 하늘이 처음 숨을 쉰 날부터 불던 바람이었다.</p>
       <p>씨앗은 숲이 되었고, 숲 위로 바람이 지나간다. 이제 그 바람은 누구의 것도 아니다.</p>
       <p class="st" style="color:#e0eef8">6부 완료 보상: ${END8.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END8.bsw} · 축복 갑옷 주문서 ${END8.bsa}</p>
@@ -276,7 +277,7 @@ function renderPanel() {
   if (pmode === 'end7') {   // 90 5부 엔딩
     P.end7 = 2; S.save();
     h = `<div class="ph"><h2>5부 「뿌리」 — 끝</h2>${X}</div><div class="story">
-      <p>첫 씨앗의 왕 오르윈이 씨앗 속으로 잠들자, 제단 위에서 처음 보는 잎 하나가 하늘을 향해 펼쳐졌다.</p>
+      <p>시드 킹 오르윈이 씨앗 속으로 잠들자, 제단 위에서 처음 보는 잎 하나가 하늘을 향해 펼쳐졌다.</p>
       <p>카이렌의 왕관도, 베이라의 뿌리도 — 모두 이 씨앗 하나가 땅에 묻힌 날부터 시작된 이야기였다.</p>
       <p>재는 거름이 되고, 잿빛 땅은 숲이 된다. 이제 누구도 왕관을 쓰지 않아도 된다.</p>
       <p class="st" style="color:#d8f0c8">5부 완료 보상: ${END7.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END7.bsw} · 축복 갑옷 주문서 ${END7.bsa}</p>
@@ -286,7 +287,7 @@ function renderPanel() {
   if (pmode === 'end6') {   // 76 4부 2막 엔딩
     P.end6 = 2; S.save();
     h = `<div class="ph"><h2>4부 「먼 땅」 — 끝</h2>${X}</div><div class="story">
-      <p>첫 왕관을 쓴 자 카이렌이 재로 흩어지자, 무덤 위에 놓인 잿빛 왕관이 마지막 빛을 잃었다.</p>
+      <p>퍼스트 킹 카이렌이 재로 흩어지자, 무덤 위에 놓인 잿빛 왕관이 마지막 빛을 잃었다.</p>
       <p>모르반이 쓰던 왕관도, 아우렐과 솔렌이 지키던 왕좌도, 노에라가 엮은 고리도 — 모두 이 들판에서 처음 만든 한 왕관을 흉내 낸 것이었다.</p>
       <p>이제 왕관은 아무도 부르지 않는다. 잿빛 들 위로 바람이 불고, 재 아래에서 처음 보는 풀이 돋는다.</p>
       <p class="st" style="color:#e8dcc0">4부 완료 보상: ${END6.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END6.bsw} · 축복 갑옷 주문서 ${END6.bsa}</p>
@@ -296,7 +297,7 @@ function renderPanel() {
   if (pmode === 'end5') {   // 60 4부 1막 엔딩
     P.end5 = 2; S.save();
     h = `<div class="ph"><h2>4부 1막 「빛고리」 — 끝</h2>${X}</div><div class="story">
-      <p>고리를 엮은 자 노에라의 마지막 실이 끊어지자, 정점을 둘러싼 고리들이 하나씩 구름바다 위로 흩어졌다.</p>
+      <p>링 메이커 노에라의 마지막 실이 끊어지자, 정점을 둘러싼 고리들이 하나씩 구름바다 위로 흩어졌다.</p>
       <p>솔렌의 왕좌에 남았던 작은 빛의 고리도, 세라핀이 지키던 성소의 고리도 모두 노에라가 엮은 한 줄의 실에서 나왔다.</p>
       <p>실이 풀린 하늘 아래, 구름 너머 먼 곳에 아직 아무도 닿지 못한 땅의 윤곽이 처음으로 드러난다.</p>
       <p class="st" style="color:#e0f0ff">4부 1막 완료 보상: ${END5.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END5.bsw} · 축복 갑옷 주문서 ${END5.bsa}</p>
@@ -306,7 +307,7 @@ function renderPanel() {
   if (pmode === 'end4') {   // 48 3부 2막 엔딩
     P.end4 = 2; S.save();
     h = `<div class="ph"><h2>3부 「여명의 왕좌」 — 끝</h2>${X}</div><div class="story">
-      <p>여명의 군주 솔렌이 무릎을 꿇자, 왕좌 뒤 높은 창으로 처음 보는 빛이 쏟아졌다.</p>
+      <p>선라이즈 로드 솔렌이 무릎을 꿇자, 왕좌 뒤 높은 창으로 처음 보는 빛이 쏟아졌다.</p>
       <p>아샤라의 불씨는 꺼지지 않고 리엘의 종소리를 타고 이곳까지 올라왔다. 재로 덮였던 왕국에 비로소 아침이 온다.</p>
       <p>왕좌 위에는 잿빛 왕관 대신, 아직 이름 없는 작은 빛의 고리가 놓여 있다.</p>
       <p class="st" style="color:#ffd060">3부 완료 보상: ${END4.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END4.bsw} · 축복 갑옷 주문서 ${END4.bsa}</p>
@@ -316,7 +317,7 @@ function renderPanel() {
   if (pmode === 'end3') {   // 36 3부 1차 엔딩
     P.end3 = 2; S.save();
     h = `<div class="ph"><h2>3부 1막 「침묵의 바다」 — 끝</h2>${X}</div><div class="story">
-      <p>첫 불꽃 아샤라가 잦아들자, 부서진 하늘길 위로 바람이 멎었다.</p>
+      <p>퍼스트 플레임 아샤라가 잦아들자, 부서진 하늘길 위로 바람이 멎었다.</p>
       <p>벨라스가 빼앗았던 목소리도, 탑의 꺼진 등불도 — 모두 이 옥좌에서 새어 나온 첫 불의 열기를 막으려던 것이었다.</p>
       <p>옥좌 아래, 아직 식지 않은 작은 불씨 하나가 조용히 숨을 쉰다. 그것은 재가 아니라 시작처럼 보였다.</p>
       <p class="st" style="color:#ffb070">3부 1막 완료 보상: ${END3.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END3.bsw} · 축복 갑옷 주문서 ${END3.bsa}</p>
@@ -454,7 +455,7 @@ function renderPanel() {
   }
   if (pmode === 'shop') {
     const t = tab || 'buy';
-    h = `<div class="ph"><h2>상인 오르덴</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>
+    h = `<div class="ph"><h2>머천트 휴고</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
     if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
@@ -469,7 +470,7 @@ function renderPanel() {
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
-    const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean) => `<li><div><b>${n}</b>${qm(k)}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
+    const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
@@ -480,6 +481,7 @@ function renderPanel() {
       ${opt('oret', '물약 떨어지면 귀환', 'oret', !!P.opt.ret)}
       ${opt('orefill', '물약 채우고 사냥터 복귀', 'orefill', P.opt.refill !== false)}
       ${opt('ohaste', '가속 물약 자동', 'ohaste', !!P.opt.haste)}
+      ${opt('owake', '화면 켜 두기', 'owake', awake.on, `<small id="awk">${awakeWord(awake.state)}</small>`)}
       ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `
       <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
@@ -515,7 +517,7 @@ ${Q3D ? '' : `
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
     h = `<div class="off"><i class="moon"></i><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
-      <div class="offr"><span><i class="xp">EXP</i><b>${off.xp.toLocaleString()}</b></span><span><i style="background-image:url(${iconUrl('gold')})"></i><b>${off.gold.toLocaleString()}</b></span></div>
+      <strong class="offr"><span><i class="xp">EXP</i><b>${off.xp.toLocaleString()}</b></span><span><i style="background-image:url(${iconUrl('gold')})"></i><b>${off.gold.toLocaleString()}</b></span></strong>
       <button class="go" data-a="offx">보상 받기</button></div>`;
   }
   if (h === lastPanel) return;   // 63 같은 내용이면 다시 그리지 않음(누르는 중인 단추가 사라지지 않게)
@@ -529,12 +531,12 @@ function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
 /** 직업 선택 화면(v88)에서 보고 있는 직업, 한 줄 성격 */
 let clsSel: ClsId = 'knight'; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
-/** 203 캐릭터 선택에서 보고 있는 자리와 그 자리의 장비 */
+/** 205 캐릭터 선택에서 보고 있는 자리와 그 자리의 장비 */
 let slotSel = 0; const slotLook = (i: number) => i === S.slot && clsPicked ? { wep: P.wep, arm: P.arm } : S.slotGear(i);
 const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
-/** 203 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
+/** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
 type StageApi = { showStage?: (L: { cls: ClsId; wep: Gear | null; arm: Gear | null; key: string; none?: boolean } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
@@ -621,6 +623,7 @@ function act(a: string, v?: string) {
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
   else if (a === 'orefill') { P.opt.refill = P.opt.refill === false; S.save(); }
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
+  else if (a === 'owake') awake.toggle();
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
   else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 가장 빠르게 → 자동
@@ -670,6 +673,9 @@ panel.addEventListener('input', e => {
 // 브라우저 정책: 첫 터치·키 입력 뒤에만 소리를 켤 수 있다
 addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('keydown', () => A.unlock(), { capture: true });
 addEventListener('visibilitychange', () => A.pause(document.hidden));
+// 203 화면 켜 두기: 열 때·돌아올 때·터치할 때, 그리고 5초마다(화면이 꺼지는 가장 짧은 시간 15초보다 짧게) 켜져 있는지 봄
+const awake = new Awake(browserEnv()); awake.onChange = () => { const e = document.getElementById('awk'); if (e) e.textContent = awakeWord(awake.state); };
+void awake.want(); setInterval(() => void awake.want(), 5000); addEventListener('visibilitychange', () => void awake.want()); addEventListener('pointerdown', () => void awake.want(), { capture: true });
 // 장면 이펙트에 맞춰 효과음
 function fxSound(f: S.Fx) {
   if (f.k === 'flash') { const g = $('game'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); return; }
@@ -765,7 +771,7 @@ function hud() {
   { const bh = $('bandHud'), k = BD.band.map(u => u.id).join(); if (bh.dataset.k !== k) { bh.dataset.k = k; bh.innerHTML = BD.band.map(u => `<span style="--sc:${u.d.c}"><i style="background-image:url(${mercUrl(u.id)})"></i><b><s></s></b></span>`).join(''); } BD.band.forEach((u, i) => { const e = bh.children[i] as HTMLElement; e.classList.toggle('down', u.down > 0); (e.querySelector('s') as HTMLElement).style.width = `${Math.round((u.down ? 1 - u.down / BAND.down : u.hp / u.mhp) * 100)}%`; }); }   // 179 용병 체력
   const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
-  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '약탈대장' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
+  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 || P.zone === 59 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
 }
@@ -897,7 +903,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); if (f.k === 'die') streakKill(); fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
-  const ld = $('loading'); ld.classList.add('go'); setTimeout(() => ld.remove(), 1000);   // 203 해 속으로 빨려 들어가며 들판이 열림(css .go)
+  const ld = $('loading'); ld.classList.add('go'); setTimeout(() => ld.remove(), 1000);   // 205 해 속으로 빨려 들어가며 들판이 열림(css .go)
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
   if (Q3D) { const s3 = scene as unknown as { autoQ: boolean; q: number; onAutoQ: (q: number) => void }, say = (q: number) => msg(`화질을 「${Q3D_NAMES[q]}」로 맞췄다. (설정)`, '#a99fae'); s3.onAutoQ = say; if (s3.autoQ && s3.q > 0) say(s3.q); }
@@ -919,5 +925,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, scene, awake, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
