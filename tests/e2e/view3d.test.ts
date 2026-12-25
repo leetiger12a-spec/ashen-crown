@@ -94,7 +94,7 @@ test('199 변신 연출: 몸을 받는 동안에도 늘 한 몸만 보이고, �
   const r = await page.evaluate(() => {
     const w = window as any, { S, scene: s } = w.__game, n = (k = 90) => { for (let i = 0; i < k; i++) s.update(1 / 60); }; n(); const sc = s.formU.o.scale.toArray().map((v: number) => +v.toFixed(3)), end = s.fx.active().shapes, kids = s.sc.children.length;
     for (let k = 0; k < 6; k++) { S.transform(k % 2 ? 'thunder' : 'wolf'); n(3); } n(); const many = { key: s.formU.key, vis: s.formU.o.visible, prev: !!s.formP, kids: s.sc.children.length - kids };
-    S.untransform(); n(20); const off = { hero: s.me.o.visible, form: !!s.formU, sc: s.me.o.scale.toArray() }; n(); const off2 = { sc: s.me.o.scale.toArray(), heat: Math.max(...s.me.mats.map((m: any) => m.emissive.r + m.emissive.g + m.emissive.b)), shapes: s.fx.active().shapes };
+    S.untransform(); n(20); const off = { hero: s.me.o.visible, form: !!s.formU, sc: s.me.o.scale.toArray() }; S.P.hitT = 0 /* 근처 몬스터에게 맞아 붉게 번쩍이는 것은 빼고 변신 빛만 봄 */; n(); const off2 = { sc: s.me.o.scale.toArray(), heat: Math.max(...s.me.mats.map((m: any) => m.emissive.r + m.emissive.g + m.emissive.b)), shapes: s.fx.active().shapes };
     S.transform('wolf'); n(); S.P.bufs.form = .001; S.update(.02); n(60); const gone = { hero: s.me.o.visible, form: !!s.formU, on: !!S.curForm() }; return { sc, end, many, off, off2, gone, bad: w.bad };
   });
   assert.equal(new Set(r.sc).size, 1, `크기 ${r.sc}`); assert.ok(r.end < 5, `남음 ${r.end}`); assert.deepEqual(r.many, { key: 'thunk', vis: true, prev: false, kids: 0 });
