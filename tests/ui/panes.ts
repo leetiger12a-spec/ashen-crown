@@ -1,12 +1,12 @@
 // 202 창 목록과 재는 법(tools/shots/words.ts 와 e2e 시험이 같이 씀)
 import type { Page } from 'playwright';
-/** k 이름표, n 표시 이름, v 메뉴, t 탭, sel 먼저 누를 것 */
+/** k 이름표, n 표시 이름, v 메뉴, t 탭, sel 먼저 누를 것, cap 설명 글자 수 상한(202: 잰 값의 1.25배쯤. 스킬·업적·도감처럼 줄이 늘어나는 창은 콘텐츠를 더할 때 올려도 됨) */
 export interface Pane { k: string; n: string; v: string; t?: string; sel?: string; cap: number }
 export const PANES: Pane[] = [
-  { k: 'mis', n: '미션·출석', v: 'mission', t: 'mis', cap: 0 }, { k: 'chal', n: '도전', v: 'mission', t: 'chal', cap: 0 }, { k: 'band', n: '용병단', v: 'mission', t: 'band', cap: 0 },
-  { k: 'ach', n: '업적', v: 'mission', t: 'ach', cap: 0 }, { k: 'hunt', n: '사냥터', v: 'mission', t: 'hunt', cap: 0 }, { k: 'col', n: '컬렉션', v: 'col', cap: 0 }, { k: 'dex', n: '도감', v: 'col', t: 'dex', cap: 0 },
-  { k: 'skill', n: '스킬·변신·인형', v: 'skill', cap: 0 }, { k: 'inv', n: '가방', v: 'inv', cap: 0 }, { k: 'inv2', n: '가방(강화 고름)', v: 'inv', sel: '.cells [data-v="i:sw"]', cap: 0 }, { k: 'soul', n: '영혼석', v: 'inv', t: 'soul', cap: 0 },
-  { k: 'shop', n: '상점', v: 'shop', cap: 0 }, { k: 'sell', n: '상점 판매', v: 'shop', t: 'sell', cap: 0 }, { k: 'sound', n: '설정', v: 'sound', cap: 0 }, { k: 'help', n: '도움말', v: 'help', cap: 0 },
+  { k: 'mis', n: '미션·출석', v: 'mission', t: 'mis', cap: 120 }, { k: 'chal', n: '도전', v: 'mission', t: 'chal', cap: 440 }, { k: 'band', n: '용병단', v: 'mission', t: 'band', cap: 380 },
+  { k: 'ach', n: '업적', v: 'mission', t: 'ach', cap: 1150 }, { k: 'hunt', n: '사냥터', v: 'mission', t: 'hunt', cap: 70 }, { k: 'col', n: '컬렉션', v: 'col', cap: 330 }, { k: 'dex', n: '도감', v: 'col', t: 'dex', cap: 1000 },
+  { k: 'skill', n: '스킬·변신·인형', v: 'skill', cap: 1150 }, { k: 'inv', n: '가방', v: 'inv', cap: 130 }, { k: 'inv2', n: '가방(강화 고름)', v: 'inv', sel: '.cells [data-v="i:sw"]', cap: 150 }, { k: 'soul', n: '영혼석', v: 'inv', t: 'soul', cap: 140 },
+  { k: 'shop', n: '상점', v: 'shop', cap: 240 }, { k: 'sell', n: '상점 판매', v: 'shop', t: 'sell', cap: 45 }, { k: 'sound', n: '설정', v: 'sound', cap: 60 }, { k: 'help', n: '도움말', v: 'help', cap: 55 },
 ];
 type G = Record<string, unknown>;
 export const richSave = (saveOf: (o: object) => object): G => saveOf({ lv: 246, cls: 'knight', gold: 98765432, dust: 4321, wep: { id: 'hesb', e: 8, g: 3, c: 1 }, arm: { id: 'hesa', e: 7, g: 3 }, inv: { red: 50, blue: 50, sw: 12, sa: 9, bsw: 4, bsa: 3, ret: 5, poly: 6, tpt: 9, sshard: 24, haste: 8 },

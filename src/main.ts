@@ -442,7 +442,7 @@ function renderPanel() {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${rwt(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }; return `<ul>${L.filter(a => !old.includes(a)).map(li).join('')}</ul>${old.length ? `<p>${fold('oldach', `받은 업적 ${old.length}`)}</p>${tipK === 'oldach' ? `<ul>${old.map(li).join('')}</ul>` : ''}` : ''}`; })()}`;
-    else if (t !== 'hunt') h += `<div class="mcol"><div>
+    else if (t === 'mis') h += `<div class="mcol"><div>
     ${hd('mis', `출석 · 누적 ${P.att.day}일`)}
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${rwt(r)}</div>`).join('')}</div>
     <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 받기` : '오늘 출석 완료'}</button></div><div>

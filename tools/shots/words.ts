@@ -15,6 +15,7 @@ try {
       const { page, errs } = await open(b, save, ph, m === 'w' ? '?3d' : '?2d');
       if (m === 'w') await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
       await page.keyboard.press('Escape'); await page.waitForTimeout(6000); await page.screenshot({ path: `${out}/${m}_0hud.png`, timeout: 120000 });
+      if (m !== 'w') await page.evaluate(() => (window as any).__game.scene.app?.ticker?.stop?.());
       if (m === 'w') await page.evaluate(() => { const s = (window as any).__game.scene; s.app.ticker.draw = () => { }; s.app.ticker.fns.length = 0; });   // 게임 고리를 세워 창만 빠르게
       if (m === 'long') {   // 긴 창은 끝까지, 설명을 편 모습도
         for (const [k, tip] of [['chal', 'tower'], ['band', 'siege'], ['skill', 'form'], ['inv', 'craft'], ['hunt', 'zones'], ['help', 'ench'], ['sound', 'olow']]) { const p = PANES.find(p => p.k === k)!; await openPane(page, p);

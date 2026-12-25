@@ -1,6 +1,11 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v173)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v174)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 창 글 줄이기 (202, 3D v174, 2026-12-25)
+- 사용자 12-25 "UI UX 설명이 너무 많아". 창에는 이름·숫자·단추만. 설명은 `src/data/tips.ts` `TIPS` 에 쓰고 `src/main.ts` 의 `hd`·`qm`+`tip`·`tl` 로 연다. 보상·비용은 `rc`·`xg`·`both`·`rwt`, 긴 목록은 `fold`. 규칙·전후 글자 수 `docs/design/202-less-text.md`.
+- 새 창·새 콘텐츠를 더할 때: 문장은 `TIPS` 에 한 칸, 도움말 콘텐츠 탭은 `HELP_CONT` 에 이름표. 창 코드에 26자 넘는 문장이나 36자 넘는 알림이 있으면 단위 시험 202 가 막음.
+- 다듬을 때: `Screenshots` 를 `set=words`, `mode=w|h|low|long`(가로·세로·Lv 12·긴 창 끝까지)로. 창 목록·글자 수 상한 `tests/ui/panes.ts`.
 
 ## 변신 14종 새 몸 (201-변신, 3D v173, 2026-12-25)
 - 사용자 12-25 "색만 바꾼다고 변신인가" → "이대로 진행하는데 레벨 높은 변신일수록 멋있어야 되고 …". 변신마다 전용 몸 14개(코드 조각, 구운 것은 `src/assets/forms/`). 표 `src/render3d/formbody3d.ts` `FORM_BODY`·`BODIES`, 도구 `formkit3d.ts`·`formlimb3d.ts`, 설계·배율·측정 `docs/design/201-form-bodies.md`.

@@ -435,3 +435,4 @@ body { font-weight: 500 }
 @media (max-height: 500px) and (min-width: 600px) { .mcol ul.two { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px } }
 .tabs button { white-space: nowrap } .panel li em { font-style: normal }
 .merc p { clear: both } .merc b small { display: block } .merc p small { display: block; margin-top: 3px } .hzb > small { word-break: keep-all } .panel .soul span button { min-width: 0; padding: 0 4px; font-size: 13px; white-space: nowrap }
+html.rot .ph:has(+ .tabs) { float: right; margin: 2px 0 0 8px } html.rot .ph:has(+ .tabs) h2 { display: none }   /* 세로로 든 휴대폰(화면을 돌림)도 탭이 있으면 제목 줄을 없앰 */
