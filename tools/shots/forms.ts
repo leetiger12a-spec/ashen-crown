@@ -1,5 +1,5 @@
 // 변신 모습 촬영(201): 모습마다 보통 거리 · 가까이 앞·뒤 · 동작(걷기·공격) · 휴대폰, 그리고 그리는 양과 시간. 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
-// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·line·act·sil(까만 윤곽)·phone·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
+// 실행: npm run build && node tools/shots/forms.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=forms, mode 에 묶음(far·near·line·act·sil(까만 윤곽)·phone·menu(변신 창)·night·ms, 쉼표로). 뒤에 :guard+flame 처럼 붙이면 그 모습만
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 import { FORMS } from '../../src/data/balance.ts';
@@ -8,7 +8,7 @@ const [out = 'shots', arg = process.env.MODE || 'far,near'] = process.argv.slice
 mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
 const save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64')), flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
-const ids = FORMS.map(f => f.id).filter(i => !pick || pick.split('+').includes(i)), LV = Math.max(...FORMS.map(f => f.lv)), names = Object.fromEntries(FORMS.map(f => [f.id, `${f.n.replace(' 모습', '')} ${f.lv}`]));
+const ids = FORMS.map(f => f.id).filter(i => !pick || pick.split('+').includes(i)), LV = Math.max(...FORMS.map(f => f.lv)), names = Object.fromEntries(FORMS.map(f => [f.id, `${f.n} ${f.lv}`]));
 
 await startServer(); const b = await launch();
 async function ready(phone: boolean, size?: { width: number; height: number }, q = 0) {
@@ -60,6 +60,10 @@ try {
     await page.context().close(); return errs;
   });
   if (on('phone')) await run('phone', async () => { const { page, errs } = await ready(true); for (const id of ids) { await page.evaluate(i => { const w = window as any; w.__game.S.untransform(); w.step(90); w.__game.S.transform(i); w.step(160); w.when(false); w.step(10); w.__game.scene.r.render(w.__game.scene.sc, w.__game.scene.cam); }, id); await page.screenshot({ path: `${out}/phone_${id}.png` }); } await page.context().close(); return errs; });
+  // 스킬 창의 변신 칸(휴대폰): 이름이 잘리거나 두 줄이 되지 않는지 세고 찍음
+  if (on('menu')) await run('menu', async () => { const { page } = await ready(true), r: Record<string, unknown> = {}; for (const [w, h] of [[932, 430], [640, 360]]) { await page.setViewportSize({ width: w, height: h }); await page.evaluate(i => (window as any).__game.S.transform(i), ids.at(-1)!); if (!await page.locator('#panel:not([hidden]) button[data-a="form"]').count()) await page.keyboard.press('k'); await page.waitForTimeout(1500);
+    for (const [k, i] of [[1, 0], [2, 7], [3, 13]]) { await page.evaluate(n => [...document.querySelectorAll('#panel li b')].find(b => b.textContent === n)?.scrollIntoView({ block: n.length && 'start' }), FORMS[i].n); await page.waitForTimeout(500); await page.screenshot({ path: `${out}/menu_${w}_${k}.png` }); }
+    r[w] = await page.evaluate(L => L.map(n => { const b = [...document.querySelectorAll('#panel li b')].find(x => x.textContent === n) as HTMLElement | undefined; if (!b) return n + ' 없음'; const q = b.getClientRects().length, p = b.closest('li')!.getBoundingClientRect(), x = b.getBoundingClientRect(); return q > 1 || x.right > p.right || x.left < p.left ? `${n} 줄 ${q}` : ''; }).filter(Boolean), FORMS.map(f => f.n)); } await page.context().close(); return r; });
   // 속도: 변신한 채 서 있을 때 한 장 그리는 시간(장치가 다 그릴 때까지)의 가운데 값과 그리는 양. 변신 안 한 기사와 번갈아 견줌
   if (on('ms')) await run('ms', async () => { const { page } = await ready(true); const r = await page.evaluate((ids: string[]) => {
     const w = window as any, { S, scene: s } = w.__game, gl = s.r.getContext(), px = new Uint8Array(4), o: any = {}, mid = (a: number[]) => +a.sort((x, y) => x - y)[a.length >> 1].toFixed(1);

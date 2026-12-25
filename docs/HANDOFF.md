@@ -7,7 +7,7 @@
 - 오래 켜 두기 메모리는 `Screenshots` `set=soak` 으로 잼.
 
 ## 변신 4종을 두 발로 (201-변신, 3D v175, 2026-12-25)
-- 사용자 12-25 "변신모습은 서 있는 모습이야지 4발동물은 아니지" → Lv 85·140·165·245 몸을 다시 만듦(`astral3d`·`ophan3d`·`terra3d`·`kyubi3d`). **변신은 두 발로 선 모습만**, 단위 시험 forms3d 가 지킴. 두 발 걸음 도구 `formlimb3d.ts` `stride`. 배율·이름·소리는 그대로.
+- 사용자 12-25 "변신모습은 서 있는 모습이야지 4발동물은 아니지" → Lv 85·140·165·245 몸을 다시 만듦(`astral3d`·`ophan3d`·`terra3d`·`kyubi3d`). **변신은 두 발로 선 모습만**, 단위 시험 forms3d 가 지킴. 두 발 걸음 도구 `formlimb3d.ts` `stride`. 배율·소리는 그대로. 이름은 같은 날 새로 지음(`FORMS` 의 `n`, 조사는 `src/data/josa.ts`).
 
 ## 창 글 줄이기 (202, 3D v174, 2026-12-25)
 - 사용자 12-25 "UI UX 설명이 너무 많아". 창에는 이름·숫자·단추만. 설명은 `src/data/tips.ts` `TIPS` 에 쓰고 `src/main.ts` 의 `hd`·`qm`+`tip`·`tl` 로 연다. 보상·비용은 `rc`·`xg`·`both`·`rwt`, 긴 목록은 `fold`. 규칙·전후 글자 수 `docs/design/202-less-text.md`.

@@ -81,6 +81,8 @@ test('73 변신: 모습 10종 레벨 순서 · 몬스터가 있음 · 배율 범
   assert.deepEqual(FORMS.map(f => f.lv), [15, 30, 55, 85, 117, 140, 165, 180, 195, 205, 215, 225, 235, 245]); assert.equal(FORM.time, 1800);
   for (const f of FORMS) { assert.ok(MD[f.mon] && !MD[f.mon].boss, f.mon); for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(f[k] >= .9 && f[k] <= (k === 'mv' ? 1.35 : 1.25), `${f.id}.${k}`); }   // 201 상한: 높은 변신일수록 혜택이 커지게 올리며 이동 1.2→1.35, 나머지 1.2→1.25
   for (let i = 1; i < FORMS.length; i++) for (const k of ['mv', 'as', 'atk', 'def', 'hp'] as const) assert.ok(FORMS[i][k] >= FORMS[i - 1][k], `${FORMS[i].id}.${k} 앞 변신보다 낮음`);
+  const { josa } = await import('../../src/data/josa.ts'), names = FORMS.map(f => f.n); assert.equal(new Set(names).size, 14); for (const n of names) assert.ok(n.length <= 10 && !/모습|기사$/.test(n) && !Object.values(MD).some(m => m.n.includes(n) || n.includes(m.n)), n);   // 201 이름: 서로 다르고 몬스터·보스 이름과 안 겹침
+  assert.deepEqual(['아스트랄 레인저', '섀도우 팽', '아크엔젤'].map(n => josa(n, '으로')), ['아스트랄 레인저로', '섀도우 팽으로', '아크엔젤로']); assert.deepEqual([josa('썬더 워로드', '은'), josa('프로스트 타이탄', '은')], ['썬더 워로드는', '프로스트 타이탄은']);
   assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
 
