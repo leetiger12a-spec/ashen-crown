@@ -105,6 +105,8 @@ export const EIL_BOSS = { x: 40.5, y: 1210.5 };   // 19장 보스 첫 바람의 
 export const TESRA_BOSS = { x: 40.5, y: 1270.5 };   // 20장 보스 첫 폭풍의 눈 테스라(107)
 export const URVA_BOSS = { x: 40.5, y: 1330.5 };   // 21장 보스 첫 천둥의 목소리 우르바(115)
 export const ARVEN_BOSS = { x: 40.5, y: 1390.5 };   // 22장 보스 첫 하늘의 숨 아르벤(122)
+/** 스텔라 시타델의 뜬 광장 [가운데 x, y, 반지름](보스 광장은 따로) */
+export const HI_DISC = [[40.5, 2125.5, 7.5], [19.5, 2132.5, 10], [61.5, 2132.5, 10], [40.5, 2141.5, 10.5], [16.5, 2152.5, 8.5], [64.5, 2152.5, 8.5]];
 export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 } };   // 205 고레벨 보스 자리
 export const HESRIN_BOSS = { x: 40.5, y: 1990.5 };   // 23장 보스 첫 노을의 등불 헤스린(198)
 /** 도전 전장(04): 첨탑·균열 공용 방. 입장 지점은 남쪽 끝, 몬스터는 방 안 무작위 */
@@ -800,10 +802,9 @@ function regionHi() {
     if (k > 0 && !mid) return k < 1.6 && hash(x >> 1, y >> 1, 413) < .42 ? Tl.DW : Tl.VD;
     return Math.min(Math.abs(x + .5 - a), Math.abs(x + .5 - b)) < 1.6 ? Tl.ST : hash(x, y, 414) < .012 ? Tl.DW : Tl.AS; });
   // 스텔라 시타델: 별이 뜬 허공에 뜬 둥근 광장들과 곧은 다리
-  const DISC = [[40.5, 2125.5, 7.5], [19.5, 2132.5, 10], [61.5, 2132.5, 10], [40.5, 2141.5, 10.5], [16.5, 2152.5, 8.5], [64.5, 2152.5, 8.5]];
   walk(G30, H, (x, y) => {
     const X = x + .5, Y = y + .5, d = arena('ordion', x, y); if (d < 11.5) return Tl.AS;
-    for (const [cx, cy, r] of DISC) { const e = Math.hypot(X - cx, Y - cy); if (e < r) return e > r - 1.3 && Math.cos(Math.atan2(Y - cy, X - cx) * 8) > .86 && Math.abs(X - 40.5) > 3 ? Tl.DW : e < 2.2 ? Tl.ST : Tl.AS; }
+    for (const [cx, cy, r] of HI_DISC) { const e = Math.hypot(X - cx, Y - cy); if (e < r) return e > r - 1.3 && Math.cos(Math.atan2(Y - cy, X - cx) * 8) > .86 && Math.abs(X - 40.5) > 3 ? Tl.DW : e < 2.2 ? Tl.ST : Tl.AS; }
     const seg = (ax: number, ay: number, bx: number, by: number, w: number) => { const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((X - ax) * vx + (Y - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(X - ax - vx * t, Y - ay - vy * t) < w; };
     return seg(40.5, 2125.5, 40.5, 2166.5, 2.6) || seg(40.5, 2125.5, 19.5, 2132.5, 2.2) || seg(40.5, 2125.5, 61.5, 2132.5, 2.2) || seg(19.5, 2132.5, 16.5, 2152.5, 2.2) || seg(61.5, 2132.5, 64.5, 2152.5, 2.2) || seg(19.5, 2132.5, 40.5, 2141.5, 2.2) || seg(61.5, 2132.5, 40.5, 2141.5, 2.2) || seg(16.5, 2152.5, 40.5, 2141.5, 2.2) || seg(64.5, 2152.5, 40.5, 2141.5, 2.2) ? Tl.ST : Tl.VD; });
   // 이어진 문: 헤스린의 회랑 → 이클립스 → 프리즘 → 스텔라

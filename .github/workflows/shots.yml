@@ -10,14 +10,14 @@ on:
       mode: { type: string, default: '' }
   workflow_dispatch:
     inputs:
-      set: { description: '찍을 묶음(tools/shots/<이름>.ts): shots · classes(직업 4종, 192) · glow(193) · enchant(194) · loot(바닥 전리품, 195) · tower(첨탑 151~180층, 200) · setmark(세트 문양, 201) · soak(오래 켜 두기 메모리, 203)', default: 'shots' }
+      set: { description: '찍을 묶음(tools/shots/<이름>.ts): shots · classes(직업 4종, 192) · glow(193) · enchant(194) · loot(바닥 전리품, 195) · tower(첨탑 151~180층, 200) · setmark(세트 문양, 201) · soak(오래 켜 두기 메모리, 203) · high(고레벨 사냥터, 205)', default: 'shots' }
       mode: { description: 'classes 에서 face 면 얼굴 장면만', default: '' }
 permissions:
   contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak') && 60 || 20 }}
+    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak' || inputs.set == 'high') && 60 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
