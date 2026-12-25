@@ -82,6 +82,23 @@ test('194 강화 연출: 주문서를 고르면 주인공이 창 옆에 보이�
   await tap('[data-a="close"]'); await page.waitForFunction(() => (window as any).__game.scene.side === 0, null, { timeout: 60000 }); const a2 = await at(); assert.ok(Math.abs(a2.x - a2.w / 2) < 30, '닫으면 가운데');
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('197 치명타 짧은 멈춤: 치명타에만 그림이 0.1초쯤 서고, 연출 줄이기면 안 서며, 게임이 흐르는 동안에는 절대 안 섬', async t => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, wep: { id: 'sword', e: 7, g: 2 } }), false, '?3d');
+  if (!(await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); await page.close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
+  const r = await page.evaluate(() => {
+    const g = (window as any).__game, { S, scene: s } = g, P = S.P, X = P.x, Y = P.y; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => { };
+    const tick = (v: number) => { const R = Math.random; Math.random = () => v; try { S.update(1 / 60); } finally { Math.random = R; } s.update(1 / 60); };
+    const bones = () => { const a: number[] = []; s.me.o.traverse((n: any) => { if (n.isBone) a.push(n.quaternion.x, n.quaternion.y, n.quaternion.z, n.quaternion.w); }); return a; };
+    const run = (v: number, low: boolean) => {
+      P.opt.lowFx = low; S.feel.stop = 0; Object.assign(P, { x: X, y: Y, auto: false, qAuto: false, tgt: null, path: [], swing: 0, cd: 0, castT: 0, hitT: 0 }); for (const m of S.mons) if (Math.hypot(m.x - X, m.y - Y) < 14) { m.x = m.sx = 2; m.y = m.sy = 2; } for (let i = 0; i < 90; i++) tick(.999);
+      const m = S.mons.find((q: any) => q.key === 'ghoul'); Object.assign(m, { x: X + 1.1, y: Y + .4, sx: X + 1.1, sy: Y + .4, dead: false, die: 0, hp: 1e7, mhp: 1e7, st: 'chase', stun: 1e9 }); P.tgt = m;
+      let prev = bones(), k = -1, n = 0, bad = 0, stop = 0; for (let i = 0; i < 200; i++) { P.hp = S.maxHp(); const t0 = s.time; tick(v); const now = bones(), d = Math.max(...now.map((q, j) => Math.abs(q - prev[j]))), on = S.feel.stop > 0; prev = now; if (k < 0 && on) k = i; if (on) stop++; if (s.time === t0) { if (k >= 0 && i - k <= 20) n++; if (!on || d > 1e-7) bad++; } } return { still: n, hit: k, bad, stop };   // k 내가 때린 첫 장(동료의 공격은 게임을 안 세움). 그림 시계(scene.time)가 안 가면 선 장: 칼질 자체에도 닿는 순간 머무는 장이 있어 뼈만으로는 못 가름
+    };
+    const crit = run(0, false), low = run(0, true), hit = run(.999, false); P.opt.lowFx = false; return { crit: crit.still, low: low.still, hit: hit.still, at: [crit.hit, low.hit, hit.hit], bad: crit.bad + low.bad + hit.bad, stop: [crit.stop, low.stop] };
+  });
+  assert.ok(r.at.every(k => k >= 0), `때림 ${JSON.stringify(r)}`); assert.ok(r.crit >= 4 && r.crit <= 8, `치명타에 선 장 ${r.crit}`); assert.equal(r.low, 0, '연출 줄이기'); assert.equal(r.hit, 0, '보통 타격'); assert.equal(r.bad, 0, '게임이 흐르는데 그림만 선 장'); assert.ok(Math.abs(r.stop[0] - r.stop[1]) <= 8, `게임이 선 시간은 그대로 ${r.stop}`); assert.deepEqual(errs, []); await page.context().close();
+});
 test('196 갑옷 강화 빛: +5부터 겉면과 몸 둘레가 빛나고, 벗거나 쓰러지면 꺼지고, 변신 중에는 발밑 고리만, 오류 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'mage', arm: { id: 'plate', e: 0, g: 0 } } as any), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) { await page.close(); return; }
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 120000 });

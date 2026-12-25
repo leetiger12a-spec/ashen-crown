@@ -1,4 +1,4 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v165)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v168)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
@@ -7,6 +7,10 @@
 - 다음 지역(24장)을 더할 때: `H`·`G28`, 구역 60·61 을 맨 뒤에, `region23()` 방식 그대로. 7부 엔딩은 아직 없음(6부 엔딩 창에서 바로 이어짐).
 - 임시 그림: 반지·목걸이·판금 아이콘은 앞 장 그림의 색을 바꾼 것(입은 모습은 새 3D). 검·활·지팡이 아이콘은 새 3D 를 찍은 것(`Screenshots` `set=region23 mode=icons` → `ONLY=hesb python3 tools/art/packicons_wep.py <폴더>`).
 - 다듬을 때: `Screenshots` 를 `set=region23`, `mode=land|mobs|boss|form|gear|icons|ms`(쉼표로 여러 개)로.
+
+## 치명타 멈춤·연속 처치 (197, 3D v167, 2026-12-25)
+- 사용자 12-25 "1 2 진동은 빼고". 치명타 때 게임이 이미 서 있던 시간(`feel.stop`)에 그림도 세움(`src/render3d/critstop.ts`). 연속 처치는 보여 주기만(`src/game/streak.ts` 값, `streakfx3d.ts` 불길, `main.ts` `streakHud` 숫자). 설계 `docs/design/197-crit-streak.md`.
+- 진동은 넣지 않음(사용자). 끄는 곳은 「연출 줄이기」. 다듬을 때: `Screenshots` 를 `set=streak`, `mode=crit`(tier·hud·auto·ms)로.
 
 ## 갑옷 강화 빛 (196, 3D v165, 2026-12-25)
 - 사용자 12-25 "1·2번만 먼저"의 1번. 색은 무기 빛과 같은 표(`enchtier.ts`), 갑옷 세기는 같은 파일의 `armGlow`, 그리기 `src/render3d/armglow3d.ts`, 설계 `docs/design/196-armor-glow.md`.
