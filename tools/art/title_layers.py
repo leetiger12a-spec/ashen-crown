@@ -120,12 +120,12 @@ if 'party' in want:   # 앞: 벼랑 끝에 서서 성을 바라보는 네 직업
         n = fbm(W0, 8, 22, 2, 6, np.random.default_rng(seed))[3]; d = np.abs(np.arange(W0) - W0 / 2) / (W0 / 2); e = base - 46 * ss(.12, .34, d) + 26 * ss(.72, 1., d) - (n - .5) * 34; g = fbm(W0, H0, 40, 22, 6, np.random.default_rng(seed + 1)); m = np.clip(Y - e[None, :], 0, 1); l = np.clip(np.roll(g, 5, 0) - g + .5, 0, 1); t = ss(0, 90, Y - e[None, :])[..., None]
         c = (np.array(top, 'float32') * (1 - t) + np.array(bot, 'float32') * t) * (.35 + 1.3 * ss(.38, .66, l))[..., None]; r = np.exp(-(Y - e[None, :]) / 3.2) * np.exp(-(d[None, :] / .62) ** 2) * m; c = c + np.array([255, 140, 74], 'float32') * (r * .85)[..., None]; over(c, m); return e
     e = ledge(5, 470, (66, 30, 32), (12, 7, 12))
-    for k, x, hh, fl in (('mage', 226, 252, 0), ('knight', 372, 278, 0), ('lord', 1124, 294, 0), ('archer', 1272, 264, 0)):
+    for k, x, hh, fl in (('mage', 232, 252, 1), ('knight', 372, 278, 0), ('lord', 1128, 294, 1), ('archer', 1272, 264, 0)):
         import os
         if not os.path.exists(f'{D}/back_{k}_0.webp'): continue
         B, Wt = (np.asarray(Image.open(f'{D}/back_{k}_{i}.webp').convert('RGB')).astype('float32') for i in (0, 1)); a = np.clip(1 - (Wt - B).mean(2) / 255, 0, 1); a[a < .04] = 0; c = np.clip(B / np.maximum(a, .02)[..., None], 0, 255); im = Image.fromarray(np.dstack([c, a * 255]).astype('uint8'), 'RGBA'); im = im.crop(im.getbbox()); im = im.resize((round(im.width * hh / im.height), hh), Image.LANCZOS); im = im.transpose(Image.FLIP_LEFT_RIGHT) if fl else im
         q = np.asarray(im).astype('float32'); al = q[..., 3] / 255; ft = np.where(al[int(hh * .95):].max(0) > .4)[0].mean(); X0, Y0 = round(x - ft), round(e[int(x)] - hh + 9); x1, x2 = max(0, X0), min(W0, X0 + im.width); q = q[:, x1 - X0:x2 - X0]; al = al[:, x1 - X0:x2 - X0]; yy = np.linspace(0, 1, hh)[:, None]
-        lum = q[..., :3] @ np.array([.3, .5, .2], 'float32'); col = q[..., :3] * .34 + lum[..., None] * np.array([.14, .07, .08], 'float32'); col = col * (1 - .45 * yy[..., None]); s1 = 1 if x < W0 / 2 else -1; pad = np.pad(al, 6)
+        lum = q[..., :3] @ np.array([.3, .5, .2], 'float32'); col = q[..., :3] * np.array([.88, .7, .72], 'float32') + np.array([10, 4, 8], 'float32'); col = col * (1 - .5 * yy[..., None]); s1 = 1 if x < W0 / 2 else -1; pad = np.pad(al, 6)
         def sh(dx, dy): return np.roll(np.roll(pad, dy, 0), dx, 1)[6:-6, 6:-6]
         rim = np.clip(al - sh(-3 * s1, 2), 0, 1) * .95 + np.clip(al - sh(-6 * s1, 3), 0, 1) * .35; tex = np.clip(lum - np.asarray(Image.fromarray(np.clip(lum, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(4))).astype('float32'), 0, 60) / 60; col = col + np.array([255, 150, 84], 'float32') * np.clip(rim * (1.1 - .5 * yy) + tex * .3 * (1 - yy), 0, 1)[..., None]
         sdw = np.exp(-(((X - x) / (hh * .2)) ** 2 + ((Y - e[int(x)] - 6) / 9) ** 2)) * o[..., 3] * .75; o[..., :3] *= (1 - sdw)[..., None]

@@ -139,7 +139,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 175, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 177, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -271,7 +271,7 @@ export class Scene3D {
     this.arm.position.y = .04; this.arm.visible = false; sc.add(this.arm);
     this.setQuality(this.q, false);   // 위에서 만든 배경·불빛에도 시작 화질을
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.resize();
-    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { if (this.stg) { this.r.render(this.stg.sc, this.stg.cam); gate.mark(); return; } this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.terr.bake(this.r, this.camT.x, this.camT.z); this.r.render(this.sc, this.cam); gate.mark(); };
+    const gate = new DrawGate(this.r.getContext() as WebGL2RenderingContext); this.app.ticker.ready = () => gate.ready(); this.app.ticker.draw = () => { if (this.stg) { this.r.render(this.stg.sc, this.stg.cam); this.stageDrew = this.stageOn ? 2 : 1; gate.mark(); return; } this.warm.tick(this.warmDt, P.cT <= 0 && !!this.me && !this.dressing(), this.r, this.cam, this.sc); this.warmDt = 0; this.slim.tick(this.sc, .034); this.terr.bake(this.r, this.camT.x, this.camT.z); this.r.render(this.sc, this.cam); gate.mark(); };
     if (new URLSearchParams(location.search).has('prof')) setTimeout(() => void import('./prof3d').then(m => m.prof(this.r, this.sc, this.cam, this.app.ticker, this.gpu)), 15000);
     this.app.ticker.start();
     progress(1, '준비 완료');
@@ -966,12 +966,12 @@ export class Scene3D {
   /** 무대에 세울 차림(null 이면 무대를 거두고 들판으로). 모델이 늦게 오면 stageOn 이 참이 될 때까지 창의 그림이 대신 보임 */
   async showStage(L: StageLook | null) {
     const was = this.stgL; this.stgL = L; if (!this.me) return;
-    if (!L) { if (!this.stg) return; this.stg = null; const u = this.me; this.sc.add(u.o, this.armFx.aura, this.ench.trail); u.mx.stopAllAction(); u.cur = ''; u.wk = undefined; u.o.rotation.y = u.yaw; this.over.style.display = ''; return; }
+    if (!L) { this.stageDrew = 0; if (!this.stg) return; this.stg = null; const u = this.me; this.sc.add(u.o, this.armFx.aura, this.ench.trail); u.mx.stopAllAction(); u.cur = ''; u.wk = undefined; u.o.rotation.y = u.yaw; this.over.style.display = ''; return; }
     if (!this.stg0) { const { Stage3D } = await import('./stage3d'); if (!this.stgL) return; this.stg0 ??= new Stage3D(this.q >= 2, !!P.opt.lowFx || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, id => { const mt = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(mt, this.uTime, true); const g = swordGeoOf(1.25, 1.25, id), m = new THREE.Mesh(g, mt); g.computeBoundingBox(); m.rotation.x = Math.PI; m.position.y = g.boundingBox!.max.y - .3; m.castShadow = true; return m; }); }
-    const S = this.stg = this.stg0; this.over.style.display = 'none'; S.sc.add(this.armFx.aura, this.ench.trail); S.show(this.stgL!.cls); if (!was || was.cls !== L.cls || was.key !== L.key) { this.stgAct = false; this.stgT = 0; this.stgNext = .25; }
+    const S = this.stg = this.stg0; this.over.style.display = 'none'; S.sc.add(this.armFx.aura, this.ench.trail); S.show(this.stgL!.cls); if (!was || was.cls !== L.cls || was.key !== L.key) { this.stgAct = false; this.stgT = 0; this.stgNext = .25; if (this.stageDrew === 2 && was?.cls !== L.cls) this.stageDrew = 1; }
   }
-  /** 무대 위 캐릭터가 준비됐는지(시험·창이 봄) */ stageOn = false;
-  /** 시험용: 무대가 있으면 준비됐는지 */ get stage() { return this.stgL ? { ready: this.stageOn } : null; }
+  /** 무대 위 캐릭터가 차려입었는지 */ private stageOn = false; /** 화면에 그린 것: 0 아직 들판, 1 빈 무대, 2 캐릭터까지. 창은 이것을 보고 뒤를 비움(처음 그릴 때 준비가 길어도 들판이 비치지 않게) */ stageDrew = 0;
+  /** 시험용: 무대가 있으면 준비됐는지 */ get stage() { return this.stgL ? { ready: this.stageDrew === 2 } : null; }
   /** 끌어서 돌리기(라디안) */ stageTurn(d: number) { if (this.stg) this.stg.turn += d; }
   private stageTick(dt: number) {
     const S = this.stg!, L = this.stgL!, K = ['cls', 'wep', 'arm', 'dead', 'mv', 'swing'] as const, keep = K.map(k => P[k]), low = !!P.opt.lowFx; fx.length = 0; this.time += dt; this.uTime.value = this.time; SNOW.value = 0; lowTick();
