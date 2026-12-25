@@ -67,6 +67,13 @@ export function hoofOf(F: Forge, S: Sculpt, J: Js, s: Side, q: number, m: Mt, re
   for (const e of split ? [1, -1] : [0]) { const w = split ? .62 : 1.12; F.grid((u, v) => { const a = u * T2, r = (.062 + .032 * v) * q; return V(B.x + e * .035 * q + Math.sin(a) * r * w, .15 * q * (1 - v) + .002, B.z + (.01 + .05 * v) * q + Math.cos(a) * r * (1.05 + .25 * v * Math.max(0, Math.cos(a)))); }, 22, 8, true, m, fw, { shade: (_u, v) => .7 + .4 * v }); }
 }
 
+/** 쇠구두: 발목 덮개, 앞이 뾰족한 등판, 겹판 셋. len 앞코 길이 */
+export function bootOf(F: Forge, J: Js, s: Side, q: number, m: Mt, rim: Mt, lite: boolean, len = 1) {
+  const ft = J['foot' + s], w = on('foot' + s), k = sg(s), yaw = k * .12, B = (x: number, y: number, z: number) => V(ft.x + (x + Math.sin(yaw) * z) * q, y * q, ft.z + z * q), hy = ft.y / q, at = (a: number, t: number, e = 0) => { const z = -.1 + (.36 * len) * t, W = (.062 + .016 * bell(t, .5, .28)) * Math.sqrt(Math.max(.02, 1 - Math.max(0, (t - .55) / .45) ** 1.8)) * Math.min(1, .55 + t * 5), h = (hy + .02) * (1 - .82 * sm(.12, .78, t)) * Math.min(1, .7 + t * 4), c = Math.cos(a); return B(Math.sin(a) * (W + e), Math.max(.004, h * (.5 + .5 * c) + (c > 0 ? e : 0)), z); };
+  F.grid((u, v) => at(u * T2, v), lite ? 22 : 26, 14, true, m, w); F.tube(Array.from({ length: 16 }, (_, i) => { const t = i / 15; return at(PI / 2 * 1.25, t, .004); }), () => .007 * q, rim, w, lite ? 14 : 30, 5); F.tube(Array.from({ length: 16 }, (_, i) => at(-PI / 2 * 1.25, i / 15, .004)), () => .007 * q, rim, w, lite ? 14 : 30, 5);
+  for (let i = 0; i < 3; i++) { const t = .34 + i * .17; F.tube(Array.from({ length: 9 }, (_, j) => at(-1.5 + j / 8 * 3, t, .006)), () => .0085 * q, i === 1 ? rim : m, w, lite ? 10 : 22, 5); } F.turn(ft, ft.clone().add(V(0, 1, 0)), [[-.07 * q, .07 * q], [-.02 * q, .066 * q], [.05 * q, .06 * q], [.06 * q, .068 * q], [.075 * q, .06 * q]], m, w, { seg: lite ? 14 : 28, rim: [.8], rimM: rim, rw: .006 * q });
+}
+
 /** 얇은 털·풀 한 가닥: c 에서 d 로, 바깥 n */
 export function tuft(F: Forge, c: P3, d: P3, n: P3, l: number, w: number, m: Mt, b: W, o: { curl?: number; nv?: number; sway?: number; root?: number } = {}) {
   const D = d.clone().normalize(), N = n.clone().addScaledVector(D, -n.dot(D)).normalize(), S = D.clone().cross(N), cu = o.curl ?? .2, r = o.root ?? .5, sw = o.sway ?? .25;
@@ -148,3 +155,7 @@ export const mixA = (r: number, b: number, f: number, R: number[], B: number[], 
 /** 네발 걸음의 다리 하나: ph 위상, st 보폭, up 들기 → [위, 가운데, 아래] 앞뒤 각 */
 export const step4 = (ph: number, st: number, up: number, bend = 1): [number, number, number] => { const s = S1(ph), l = Math.max(0, C1(ph)) ** 1.2; return [-st * s - up * .35 * l * bend, up * l * bend * 1.1, -up * l * .6 * bend + st * .35 * s]; };
 export const rot = (P: Pose, n: string, x: number, y = 0, z = 0) => { P[n] = { ...P[n], e: [x, y, z] }; };
+/** 두 발 걸음: 발을 땅에 맞추고, 뒷발은 뒤꿈치부터 들어 앞코로 밀어냄. off 두 발의 위상, wide 벌린 만큼, ex 발마다 [옆, 높이, 앞뒤, 발끝 각] */
+export function stride(P: Pose, J: Js, ph: number, st: number, up: number, o: { off?: number[]; ex?: Record<string, number[]>; pole?: number } = {}) {
+  const e = P.hips?.e ?? [0, 0, 0]; (['L', 'R'] as const).forEach((s, i) => { const k = sg(s), [z, y, l] = st ? gait(ph + (o.off ?? [0, .5])[i] * T2, st, up) : [0, 0, 0], x = o.ex?.[s] ?? [0, 0, 0, 0], push = !st ? 0 : l > 0 ? .75 * l * (1 - sm(-st, st, z)) : .55 * (1 - sm(-st, -.35 * st, z)), toe = !st ? 0 : l > 0 ? -.3 * l * sm(0, st, z) : -.22 * sm(.6 * st, st, z), T = J['foot' + s].clone().add(V(k * x[0], y + .1 * push + x[1], z + x[2])); ik(P, J, ['thigh' + s, 'shin' + s, 'foot' + s], toRoot(P, J, T), V(k * (o.pole ?? .18), .1, 1), eul(-e[0] + push + toe + x[3], -e[1], -e[2])); });
+}
