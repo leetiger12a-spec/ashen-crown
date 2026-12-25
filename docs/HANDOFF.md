@@ -1,6 +1,11 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v167)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v168)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 바닥 전리품 입체·빛기둥 (195, 3D v168, 2026-12-25)
+- 사용자 12-25 "1·2번만 먼저"의 2번. 모양 `src/render3d/lootgeo3d.ts`(종류별 모양 + 색, `geo.worker` 에서 지음), 움직임·빛 `src/render3d/loot3d.ts`(같은 모양은 한 번에 그림). 설계 `docs/design/195-ground-loot.md`.
+- 빛기둥은 영웅·전설 장비만(`PILLAR_G`). 새 아이템을 더하면: 물약은 `POT`, 주문서는 `SCR` 에 한 칸(없으면 둥근 병), 무기·갑옷·반지·목걸이는 자동.
+- 다듬을 때: `Screenshots` 를 `set=loot`, `mode=kinds,grades,cls,phone,fall,ms` 로. 여러 작업이 shots 브랜치를 같이 써서 덮일 수 있음 → 실행 기록의 커밋 번호로 받으면 됨.
 
 ## 치명타 멈춤·연속 처치 (197, 3D v167, 2026-12-25)
 - 사용자 12-25 "1 2 진동은 빼고". 치명타 때 게임이 이미 서 있던 시간(`feel.stop`)에 그림도 세움(`src/render3d/critstop.ts`). 연속 처치는 보여 주기만(`src/game/streak.ts` 값, `streakfx3d.ts` 불길, `main.ts` `streakHud` 숫자). 설계 `docs/design/197-crit-streak.md`.

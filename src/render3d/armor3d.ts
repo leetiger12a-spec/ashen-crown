@@ -207,11 +207,14 @@ function royalCrown(F: Forge) {
     if (!(i % 2)) F.ball(at(a, 2.084, R + .004).toArray() as V3, [.012, .014, .012], [0xd01c30, .1, .12, 9], H, { seg: 6 });
   }
 }
-function build(k: ArmorLook) {
-  if (k.form === 'leather') { const F = leatherBody(k, palOf(k)); mark(F, k); if (k.royal) royalCrown(F); return F.done(); }   // 가죽은 따로 지은 옷(v90)
+/** d 는 촘촘함(1 = 입는 몸). 1 보다 작으면 바닥 전리품용: 투구를 만들지 않음 */
+function build(k: ArmorLook, d = 1) {
+  if (k.form === 'leather') { const F = leatherBody(k, palOf(k), d); mark(F, k); if (k.royal) royalCrown(F); return F.done(); }   // 가죽은 따로 지은 옷(v90)
   const M = palOf(k), P2 = k.top === 'plume' || k.top === 'ash' ? { ...M, trim: M.trim } : M;
-  return plateBody({ pal: M, form: k.form, head: F => { helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); } });
+  return plateBody({ d, pal: M, form: k.form, head: F => { if (d < 1) return; helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); } });
 }
+/** 바닥에 떨어진 갑옷의 본(195, lootgeo3d 가 몸통과 어깨만 떼어 씀) */
+export const lootBody = (k: string | ArmorLook) => build(typeof k === 'string' ? armorOf(k) : k, .42);
 const GA = new Map<string, THREE.BufferGeometry>(), GS = new Map<string, THREE.BufferGeometry>(), KEEP = 4;
 const keep = (C: Map<string, THREE.BufferGeometry>, id: string, mk: () => THREE.BufferGeometry) => { let g = C.get(id); if (g) C.delete(id); else g = mk(); C.set(id, g); if (C.size > KEEP) { const o = C.keys().next().value!; C.get(o)!.dispose(); C.delete(o); } return g; };
 const idOf = (id?: string | null) => id == null ? 'none' : ARMORS[id] ? id : 'plate';
