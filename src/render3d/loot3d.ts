@@ -14,6 +14,8 @@ export interface Drop { x: number; y: number; id?: string; g?: number; gold?: nu
 export const PILLAR_G = 3;
 /** 등급마다: 바닥 빛 세기, 빛기둥 높이·너비(m)·세기 */
 export const SHINE: { glow: number; h: number; w: number; a: number }[] = [{ glow: 0, h: 0, w: 0, a: 0 }, { glow: .42, h: 0, w: 0, a: 0 }, { glow: .7, h: 0, w: 0, a: 0 }, { glow: .8, h: 2.7, w: .56, a: 1.75 }, { glow: 1, h: 3.8, w: .8, a: 2.2 }];
+/** 빛의 색: 글자용 등급 색(GRADE.c)은 옅어서 낮 풀밭에서 희게 보임 → 영웅·전설은 진하게 */
+const GLOWC: (string | undefined)[] = [undefined, undefined, '#3c94ff', '#a03cff', '#ff8418'];
 /** 떨어지는 시간(초), 튀는 시간, 떠오르는 시간 */
 export const FALL = { t: .42, hop: .18, rise: .55 };
 const sm = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }, PI = Math.PI;
@@ -23,6 +25,7 @@ export function fallAt(age: number): { h: number; spin: number } {
   if (u < 1) return { h: .7 * (1 - u) + 1.9 * u * (1 - u), spin: (1 - u) ** 1.4 }; const v = (age - FALL.t) / FALL.hop; return { h: .34 * v * (1 - v), spin: 0 };
 }
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const TURN = new THREE.Quaternion().setFromAxisAngle(Z, PI), LEAN = new THREE.Quaternion().setFromAxisAngle(X, -.3);
 const h01 = (n: number, k: number) => { const s = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 const NZ = `float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -71,7 +74,7 @@ export class Loot3D {
     this.pil = new Sheets(sc, new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, .5, 0), glowMat(PIL_V, PIL_F, u), 32, 8); this.pil.im.name = 'lootpillar'; for (const k of BASE) this.batch(k);
   }
   private batch(key: string): Batch {
-    let b = this.B.get(key); if (b) return b; b = { g: new THREE.BufferGeometry(), im: null, ok: false, n: 0, idle: 0, pose: poseOf(key), lean: key.startsWith('ring') ? .35 : .9, size: new THREE.Vector3() }; this.B.set(key, b); const o = b, t0 = performance.now();
+    let b = this.B.get(key); if (b) return b; b = { g: new THREE.BufferGeometry(), im: null, ok: false, n: 0, idle: 0, pose: poseOf(key), lean: /^(plt|lite)/.test(key) ? .42 : /^(pot|robe)/.test(key) ? .1 : key.startsWith('ring') ? .35 : .9, size: new THREE.Vector3() }; this.B.set(key, b); const o = b, t0 = performance.now();
     const done = () => { if (this.B.get(key) !== o) { o.g.dispose(); return; } o.g.computeBoundingBox(); o.g.boundingBox!.getSize(o.size); o.ok = true; this.took[key] = +(performance.now() - t0).toFixed(1); this.grow(o, key, 4); };
     const now = () => { o.g.dispose(); o.g = lootGeo(key); done(); };
     if (canWork()) { this.busy++; ask({ k: 'loot', key }).then(p => { fill(o.g, p); done(); }).catch(e => { console.warn('전리품 모양을 바로 지음', key, e); now(); }).finally(() => { this.busy--; }); } else now(); return b;
@@ -85,7 +88,7 @@ export class Loot3D {
   private rest(b: Batch, uid: number, q: THREE.Quaternion): number {
     const r = h01(uid, 1) - .5, s = b.size; switch (b.pose) {
       case 'lie': q.setFromAxisAngle(Y, -PI / 4 + r * 1.2).multiply(this.q2.setFromAxisAngle(X, -PI / 2 + .13)); return s.z * .5 + s.y * .055;
-      case 'stand': q.setFromAxisAngle(Y, PI / 4 + r * .9).multiply(this.q2.setFromAxisAngle(X, -.1)); return .01;
+      case 'stand': q.setFromAxisAngle(Y, PI / 4 + r * .9).multiply(this.q2.setFromAxisAngle(X, -b.lean)); return .01 + s.z * .5 * Math.sin(b.lean);
       case 'lean': { const a = b.lean; q.setFromAxisAngle(Y, PI / 4 + r * .8).multiply(this.q2.setFromAxisAngle(X, -a)); return s.y * .5 * Math.cos(a) + s.z * .5 * Math.sin(a) + .005; }
       default: q.setFromAxisAngle(Y, r * 6); return 0;
     }
@@ -97,7 +100,7 @@ export class Loot3D {
     for (const l of list) {
       if (Math.abs(l.x - px) > near || Math.abs(l.y - py) > near) continue; seen.add(l.uid); let r = this.at.get(l.uid); const it = l.id ? IT[l.id] : null, gear = !!it && it.k !== 'use', g = gear ? Math.min(SHINE.length - 1, l.g ?? 0) : 0;
       if (!r) {
-        const key = lootKey(l, cls), b = this.batch(key), a = h01(l.uid, 2) * PI * 2, tc = tintOf(l, key); r = { b, key, at: l.t > 1.2 ? -1e3 : null, q: new THREE.Quaternion(), ax: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).normalize(), y0: -1, hit: l.t > 1.2, c: new THREE.Color(gear ? GRADE[g].c : it?.col ?? '#ffffff').getHex(), tint: new THREE.Color(tc), glow: new THREE.Color(gear ? GRADE[g].c : '#ffffff') };
+        const key = lootKey(l, cls), b = this.batch(key), a = h01(l.uid, 2) * PI * 2, tc = tintOf(l, key); r = { b, key, at: l.t > 1.2 ? -1e3 : null, q: new THREE.Quaternion(), ax: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).normalize(), y0: -1, hit: l.t > 1.2, c: new THREE.Color(gear ? GRADE[g].c : it?.col ?? '#ffffff').getHex(), tint: new THREE.Color(tc), glow: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : '#ffffff') };
         this.at.set(l.uid, r); fx.emit(l.x, l.y, .3, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true });
       }
       const b = r.b; b.idle = 0; if (!b.ok) continue; if (r.y0 < 0) r.y0 = this.rest(b, l.uid, r.q); r.at ??= time;
@@ -105,7 +108,7 @@ export class Loot3D {
       if (spin) { this.q.setFromAxisAngle(Y, time * 2 + l.uid); y = .25 + f.h + Math.sin(time * 4 + l.uid) * .03; k = 1.7; }   // 유물·영혼석: 예전처럼 떠서 돎
       else {
         this.q.copy(r.q); y = r.y0; if (fl) {   // 영웅·전설: 빛기둥 안에 떠서 좌우로 천천히 돎. 칼은 끝이 아래
-          const w = PI / 4 + Math.sin(time * .95 + l.uid) * .8, up = r.key.startsWith('swd'); this.q2.setFromAxisAngle(Y, w); if (up) this.q2.multiply(new THREE.Quaternion().setFromAxisAngle(Z, PI)); this.q.slerp(this.q2, fl); y += ((b.pose === 'stand' ? .3 : b.size.y * .5 + .3) + bob - r.y0) * fl; k = 1 + .14 * fl; }
+          const w = PI / 4 + Math.sin(time * .95 + l.uid) * .8, up = r.key.startsWith('swd'); this.q2.setFromAxisAngle(Y, w); if (up) this.q2.multiply(TURN); else if (b.pose === 'stand') this.q2.multiply(LEAN); this.q.slerp(this.q2, fl); y += ((b.pose === 'stand' ? .3 : b.size.y * .5 + .3) + bob - r.y0) * fl; k = 1 + .14 * fl; }
         if (f.spin) { this.q2.setFromAxisAngle(r.ax, f.spin * PI * 2 * (b.pose === 'lie' ? 1.5 : 1)); this.q.premultiply(this.q2); } y += f.h;
       }
       if (b.im && b.n >= b.im.instanceMatrix.count) this.grow(b, r.key, b.im.instanceMatrix.count * 2); const im = b.im!; this.p.set(l.x, y, l.y);

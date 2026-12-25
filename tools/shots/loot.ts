@@ -62,7 +62,7 @@ try {
   // 휴대폰: 게임 기본 거리에서 보스가 떨군 자리(주인공과 함께)
   if (sets.includes('phone')) await one('4_phone', async () => {
     const { page, errs } = await start('knight', 390, 720);
-    for (const [n, night] of [['day', false], ['night', true]] as const) { await page.evaluate(q => { const w = window as any; w.still(); w.__game.scene.zoom = 1; w.when(q); w.clear(); const X = w.__game.S.P.x, Y = w.__game.S.P.y; [['gold:3000', 0, -1.1, -.9], ['red', 0, -.3, -1.6], ['blue', 0, .5, -1.7], ['sw', 0, 1.1, -1.2], ['sa', 0, -1.7, -.2], ['voidb', 3, -1.5, -2], ['voidp', 4, .5, -2.9], ['ring8', 3, 1.7, -.3], ['sword', 1, 1.2, 1.0], ['plate', 2, -.6, 1.5], ['neck3', 0, .4, 1.7], ['sshard', 0, 2, .7]].forEach(([id, g, x, y]: any) => w.put(id, g, X + x, Y + y)); w.step(40); }, night); await settle(page); save('4_phone_' + n, await page.evaluate(() => (window as any).shot())); }
+    for (const [n, night] of [['day', false], ['night', true]] as const) { await page.evaluate(q => { const w = window as any; w.still(); w.__game.scene.zoom = 1; w.when(q); w.clear(); const X = w.__game.S.P.x, Y = w.__game.S.P.y; [['gold:3000', 0, -1.1, -.9], ['red', 0, -.3, -1.6], ['blue', 0, .5, -1.7], ['sw', 0, 1.1, -1.2], ['sa', 0, -1.7, -.2], ['voidb', 3, -1.5, -2], ['voidp', 4, .5, -2.9], ['ring8', 3, 1.7, -.3], ['sword', 1, 1.2, 1.0], ['plate', 2, -.6, 1.5], ['neck3', 0, .4, 1.7], ['sshard', 0, 2, .7]].forEach(([id, g, x, y]: any) => w.put(id, g, X + x, Y + y)); w.step(200); }, night); await settle(page); save('4_phone_' + n, await page.evaluate(() => (window as any).shot())); }
     await page.context().close(); return { errs };
   });
 } finally { await b.close(); stopServer(); }
