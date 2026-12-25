@@ -40,7 +40,8 @@ void main() { if (vY < 0.) discard; float m = uM < .5 ? smoothstep(0., .06, vY) 
 /** 궤적. aA (지난 시간 0~1, 안쪽 0 ~ 끝 1, 짙기) */
 const CUT_V = `attribute vec3 aA; varying vec3 vA; void main() { vA = aA; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 const CUT_F = `uniform vec3 uC; uniform vec3 uR; uniform float uA; uniform float uT; uniform float uO; varying vec3 vA;
-void main() { float k = vA.x, v = vA.y, st = n2(vec2(v * 19., k * 2.5 + uT)), b = pow(v, 1.5) * (.3 + .8 * st), e = smoothstep(.86, .97, v) * smoothstep(1., .985, v), a = (b * .85 + e * .9) * pow(1. - k, 1.3) * vA.z * uA; vec3 col = mix(uR, uC, clamp(v * .7 + e * .5, 0., 1.)); col = mix(col, vec3(1.), e * (1. - k) * .55); float op = uO; ${OUT} }`;
+void main() { float k = vA.x, v = clamp((vA.y - k * .85) / (1. - k * .85), 0., 1.), st = n2(vec2(vA.y * 23., k * 1.6 + uT)) * .65 + n2(vec2(vA.y * 61., k * 2.4)) * .35, b = pow(v, 1.3) * (.25 + 1.1 * st * st) * smoothstep(1., .9, vA.y), e = smoothstep(.8, .96, vA.y) * smoothstep(1., .965, vA.y) * (1. - k);   // 지난 자리일수록 끝쪽으로 가늘어짐(고리처럼 남지 않게)
+  float a = (b * 1.15 + e * .6) * pow(1. - k, 1.2) * vA.z * uA; vec3 col = mix(uR, uC, clamp(v * .8 + e * .4, 0., 1.)); col = mix(col, vec3(1.), e * .45); float op = uO; ${OUT} }`;
 
 /** 줄을 따라가는 띠 모양. 양 끝은 pad(m) 만큼 더 뻗어 둥글게 스러질 자리를 둠 */
 export function haloGeo(line: THREE.Vector3[], prof: (u: number) => number, pad = .34): { g: THREE.BufferGeometry; L: number } {
@@ -59,7 +60,7 @@ export function skinGeo(L: THREE.BufferGeometry[]): THREE.BufferGeometry {
 /** 칼끝 자리들(오래된 것부터)을 부드러운 줄로 잇기: 화면이 느려 자리가 몇 개뿐이어도 각지지 않게 */
 export const smooth = (a: number, b: number, c: number, d: number, t: number) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
-const LIFE = .2, KEEP = 14, SUB = 4, COLS = (KEEP - 1) * SUB + 1;
+const LIFE = .15, KEEP = 14, SUB = 4, COLS = (KEEP - 1) * SUB + 1;
 interface Cut { a: THREE.Vector3; b: THREE.Vector3; t: number; k: number }
 export class EnchFx {
   private U = { uT: { value: 0 }, uC: { value: new THREE.Color() }, uR: { value: new THREE.Color() }, uO: { value: .3 }, uF: { value: 1 } };
