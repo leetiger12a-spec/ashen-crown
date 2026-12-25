@@ -20,8 +20,8 @@ import { SERAPH } from './seraph3d.ts';
 import { KYUBI } from './kyubi3d.ts';
 
 /** 변신(FORMS 의 mon) → 전용 몸 */
-export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'seraph', duskf: 'kyubi' };
-export const BODIES: Record<FormFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, seraph: SERAPH, kyubi: KYUBI };
+export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi' };
+export const BODIES: Record<FormFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI };
 export const bodyGeo = (id: FormFlesh, lite = false) => flesh(id, lite), bodyBase = (id: FormFlesh) => rigOf(bodyGeo(id, true), id, BODIES[id].B);
 export const isBody = (mid?: string): mid is FormFlesh => !!mid && mid in BODIES;
 export const formModel = (key: string, d: { sh?: string } | undefined, fallback: string): string => FORM_BODY[key] ?? mobModel(key, d, fallback);
