@@ -214,7 +214,7 @@ function build(k: ArmorLook, d = 1) {
   return plateBody({ d, pal: M, form: k.form, head: F => { if (d < 1) return; helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); } });
 }
 /** 바닥에 떨어진 갑옷의 본(195, lootgeo3d 가 몸통과 어깨만 떼어 씀) */
-export const lootBody = (k: string | ArmorLook) => build(typeof k === 'string' ? armorOf(k) : k, .62);
+export const lootBody = (k: string | ArmorLook) => build(typeof k === 'string' ? armorOf(k) : k, .42);
 const GA = new Map<string, THREE.BufferGeometry>(), GS = new Map<string, THREE.BufferGeometry>(), KEEP = 4;
 const keep = (C: Map<string, THREE.BufferGeometry>, id: string, mk: () => THREE.BufferGeometry) => { let g = C.get(id); if (g) C.delete(id); else g = mk(); C.set(id, g); if (C.size > KEEP) { const o = C.keys().next().value!; C.get(o)!.dispose(); C.delete(o); } return g; };
 const idOf = (id?: string | null) => id == null ? 'none' : ARMORS[id] ? id : 'plate';

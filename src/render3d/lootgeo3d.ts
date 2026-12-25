@@ -153,7 +153,7 @@ function staff(k: string, col?: string) { const boss = !!BOSS_STICK[k], dn = -.3
 function bow(k: string, col?: string) { const boss = !!BOSS_STICK[k], H = .92, A: ReturnType<typeof bowArt> = boss ? bossBow(k, H) : bowArt(k as 'mana', H), c = new THREE.Color(staffGem(boss ? k : { novice: 'dagger', mana: 'sword', silver: 'great', ember: 'ember' }[k], col)); return join([...dress(A.limb, A.limbM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7]), ...dress(taper([A.top, A.top.clone().lerp(A.bot, .5), A.bot], () => .0045, 4, 4), [0xe8e2d4, 0, .8, 3])]); }
 
 /** 면 줄이기: min 보다 많으면 cells 칸으로 나눠 합침(max 아래가 될 때까지 성기게) */
-export const THIN = { min: 1500, max: 5000, cells: [150, 115, 90] };
+export const THIN = { min: 1500, max: 5000, cells: [150, 110, 80, 60] };
 /** 화면에서 알아볼 크기(m): 가장 긴 쪽. 물약·반지는 실제보다 크게 */
 const SIZE: Record<string, number> = { gold0: .4, gold1: .52, gold2: .66, pot: .52, scr: .58, ring: .45, neck: .56, swd: 1, bow: 1.04, stf: 1.14, plt: .72, lite: .72, robe: .9 };
 /** 열쇠 → 모양. 눕거나 기대는 것은 가운데가, 서는 것은 밑면 가운데가 원점 */

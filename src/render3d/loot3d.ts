@@ -101,7 +101,7 @@ export class Loot3D {
     for (const l of list) {
       if (Math.abs(l.x - px) > near || Math.abs(l.y - py) > near) continue; seen.add(l.uid); let r = this.at.get(l.uid); const it = l.id ? IT[l.id] : null, gear = !!it && it.k !== 'use', g = gear ? Math.min(SHINE.length - 1, l.g ?? 0) : 0;
       if (!r) {
-        const key = lootKey(l, cls), b = this.batch(key), a = h01(l.uid, 2) * PI * 2, tc = tintOf(l, key); r = { b, key, at: l.t > 1.2 ? -1e3 : null, q: new THREE.Quaternion(), ax: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).normalize(), y0: -1, hit: l.t > 1.2, c: new THREE.Color(gear ? GRADE[g].c : it?.col ?? '#ffffff').getHex(), tint: new THREE.Color(tc), glow: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : '#ffffff') };
+        const key = lootKey(l, cls), b = this.batch(key), a = h01(l.uid, 2) * PI * 2, tc = tintOf(l, key); r = { b, key, at: l.t > 1.2 ? -1e3 : null, q: new THREE.Quaternion(), ax: new THREE.Vector3(Math.cos(a), .25, Math.sin(a)).normalize(), y0: -1, hit: l.t > 1.2, c: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : it?.col ?? '#ffffff').getHex(), tint: new THREE.Color(tc), glow: new THREE.Color(gear ? GLOWC[g] ?? GRADE[g].c : '#ffffff') };
         this.at.set(l.uid, r); fx.emit(l.x, l.y, .3, { n: 6, c: 0xfff0b0, spd: 30, up: 40, life: .5, size: .15, spark: true });
       }
       const b = r.b; b.idle = 0; if (!b.ok) continue; if (r.y0 < 0) r.y0 = this.rest(b, l.uid, r.q); r.at ??= time;
@@ -115,7 +115,7 @@ export class Loot3D {
       if (b.im && b.n >= b.im.instanceMatrix.count) this.grow(b, r.key, b.im.instanceMatrix.count * 2); const im = b.im!; this.p.set(l.x, y, l.y);
       if (b.n) { const s = im.boundingSphere!, d = s.center.distanceTo(this.p); s.radius = Math.max(s.radius, d + 1.2); } else { im.boundingSphere!.center.copy(this.p); im.boundingSphere!.radius = 1.2; }
       im.setMatrixAt(b.n, this.m.compose(this.p, this.q, this.s.setScalar(k))); if (im.instanceColor) im.setColorAt(b.n, r.tint); b.n++;
-      if (!r.hit && age >= FALL.t) { r.hit = true; if (g >= PILLAR_G) { fx.ring(l.x, l.y, r.c, .15, g > 3 ? 1.7 : 1.25, .55, .9); fx.emit(l.x, l.y, .15, { n: g > 3 ? 22 : 14, c: r.c, spd: 34, up: 60, life: .8, size: .14, spark: true }); } else fx.emit(l.x, l.y, .05, { n: 4, c: 0xb8a888, spd: 16, up: 10, life: .35, size: .14 }); }
+      if (!r.hit && age >= FALL.t) { r.hit = true; if (g >= PILLAR_G) { fx.ring(l.x, l.y, r.c, .15, g > 3 ? 1.3 : .95, .5, .7); fx.emit(l.x, l.y, .15, { n: g > 3 ? 22 : 14, c: r.c, spd: 34, up: 60, life: .8, size: .14, spark: true }); } else fx.emit(l.x, l.y, .05, { n: 4, c: 0xb8a888, spd: 16, up: 10, life: .35, size: .14 }); }
       // 바닥 그늘과 등급 빛
       const land = Math.min(1, Math.max(0, age / FALL.t)), wide = spin ? .3 : Math.max(.24, b.pose === 'lie' ? .5 : Math.max(b.size.x, b.size.z) * .95), R = S.glow ? Math.max(wide * 1.3, .44 + .05 * g) : wide * .8;
       this.disc.put(this.m.compose(this.p.set(l.x, .035, l.y), this.q.identity(), this.s.set(R, 1, R)), r.glow, 1, S.glow * land, (.35 + .65 * land) * (b.pose === 'lie' && !fl ? .7 : 1) * (1 - .35 * fl), l.uid % 7, g);
