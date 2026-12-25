@@ -94,3 +94,14 @@ test('195 바닥 전리품: 종류마다 입체로 떨어지고, 빛기둥은 �
   assert.equal(r.at, 60); assert.equal(r.n, 60); assert.equal(r.kinds, 10); assert.equal(r.pil, r.want); assert.ok(r.want > 0); assert.ok(r.top[0] > .5 && r.top[1] < 1.3, `높이 ${r.top}`); assert.equal(r.left, 0);
   assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('196 갑옷 강화 빛: +5부터 겉면과 몸 둘레가 빛나고, 벗거나 쓰러지면 꺼지고, 변신 중에는 발밑 고리만, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'mage', arm: { id: 'plate', e: 0, g: 0 } } as any), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) { await page.close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 120000 });
+  const r = await page.evaluate(() => { const { S, scene: s } = (window as any).__game, P = S.P, A = s.armFx, at = () => { s.update(1 / 30); s.r.render(s.sc, s.cam); return { rim: +A.sU.uAg.value.x.toFixed(3), aura: A.aura.visible, ring: s.arm.visible, col: A.U.uC.value.getHex() }; }; s.app.ticker.draw = () => { }; P.auto = false;
+    const set = (e: number) => { P.arm = { id: 'plate', e, g: 0 }; return at(); }, off = set(4), five = set(5), top = set(15), arm = P.arm; P.arm = null; const bare = at(); P.arm = arm; P.dead = 3; const dead = at(); P.dead = 0; at(); return { off, five, top, bare, dead }; });
+  assert.deepEqual([r.off.rim, r.off.aura, r.off.ring], [0, false, false]); assert.ok(r.five.rim > 0 && r.five.aura && !r.five.ring); assert.ok(r.top.rim > r.five.rim); assert.notEqual(r.top.col, r.five.col); assert.equal(r.bare.aura, false); assert.equal(r.dead.aura, false);
+  const skins = await page.evaluate(() => { const { S, scene: s } = (window as any).__game, has = () => s.me.mats.length > 0 && s.me.mats.every((m: any) => m.customProgramCacheKey().includes('arm196')), a = has(); S.P.cls = 'knight'; s.update(1 / 30); s.r.render(s.sc, s.cam); const b = has() && s.heroId === 'knight2'; S.P.cls = 'mage'; s.update(1 / 30); return { a, b }; }); assert.deepEqual(skins, { a: true, b: true }, '겉면 빛이 모든 갑옷 재질에 붙음');
+  const f = await page.evaluate(async () => { const { S, scene: s } = (window as any).__game, P = S.P; P.form = 'guard'; P.bufs.form = 99; for (let i = 0; i < 60 && s.me.o.visible; i++) { s.update(1 / 30); await new Promise(q => setTimeout(q, 250)); } s.update(1 / 30); s.r.render(s.sc, s.cam); return { me: s.me.o.visible, aura: s.armFx.aura.visible, ring: s.arm.visible }; });
+  assert.deepEqual(f, { me: false, aura: false, ring: true }); assert.deepEqual(errs, []); await page.close();
+});
