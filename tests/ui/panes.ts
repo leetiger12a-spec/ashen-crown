@@ -29,5 +29,8 @@ export const measure = () => {
   const q = p.getBoundingClientRect(), rot = document.getElementById('game')!.getBoundingClientRect().height > document.getElementById('game')!.clientHeight + 1 || q.width !== p.offsetWidth, over: string[] = [];
   if (p.scrollWidth > p.clientWidth + 1) over.push(`창 가로 ${p.scrollWidth}>${p.clientWidth}`);
   p.querySelectorAll<HTMLElement>('*').forEach(e => { if (!vis(e) || !n(e.textContent || '')) return; if (e.tagName !== 'TEXTAREA' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth) over.push(`${e.tagName}.${e.className} ${e.scrollWidth}>${e.clientWidth} 「${e.textContent!.trim().slice(0, 14)}」`); });
-  return { all, exp, pages: +(p.scrollHeight / p.clientHeight).toFixed(1), h: p.scrollHeight, w: p.clientWidth, rot, over };
+  const bs = [...p.querySelectorAll<HTMLElement>('button')].filter(vis).map(e => ({ r: e.getBoundingClientRect(), t: `${e.className}:${e.dataset.v ?? e.dataset.a}` })), lap: string[] = [];   // 단추끼리 겹침(누르는 자리). 스크롤에 붙어 있는 스킬 칸·고른 물건 칸은 뺌
+  const stick = new Set([...p.querySelectorAll('.skTop button, .pick button')]), el = [...p.querySelectorAll<HTMLElement>('button')].filter(vis);
+  bs.forEach((a, i) => bs.slice(i + 1).forEach((c, j) => { if (stick.has(el[i]) !== stick.has(el[i + 1 + j])) return; if (a.r.left < c.r.right - 1 && c.r.left < a.r.right - 1 && a.r.top < c.r.bottom - 1 && c.r.top < a.r.bottom - 1) lap.push(`${a.t} × ${c.t}`); }));
+  return { lap, all, exp, pages: +(p.scrollHeight / p.clientHeight).toFixed(1), h: p.scrollHeight, w: p.clientWidth, rot, over };
 };

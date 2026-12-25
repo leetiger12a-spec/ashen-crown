@@ -19,15 +19,16 @@ try {
       if (m === 'w') await page.evaluate(() => { const s = (window as any).__game.scene; s.app.ticker.draw = () => { }; s.app.ticker.fns.length = 0; });   // 게임 고리를 세워 창만 빠르게
       if (m === 'long') {   // 긴 창은 끝까지, 설명을 편 모습도
         for (const [k, tip] of [['chal', 'tower'], ['band', 'siege'], ['skill', 'form'], ['inv', 'craft'], ['hunt', 'zones'], ['help', 'ench'], ['sound', 'olow']]) { const p = PANES.find(p => p.k === k)!; await openPane(page, p);
+          R[k + '_m'] = await page.evaluate(measure);
           const n = await page.evaluate(() => { const q = document.getElementById('panel')!; return Math.ceil(q.scrollHeight / (q.clientHeight * .9)); });
           for (let i = 0; i < Math.min(n, 11); i++) { await page.evaluate(i => { const q = document.getElementById('panel')!; q.scrollTop = q.clientHeight * .9 * i; }, i); await page.waitForTimeout(120); await page.screenshot({ path: `${out}/long_${k}_${String(i).padStart(2, '0')}.png` }); }
           R[k] = await page.evaluate(t => { const b = document.querySelector<HTMLElement>(`#panel [data-a=tip][data-v=${t}]`); if (!b) return 'no ?'; b.click(); document.querySelector(`#panel [data-a=tip][data-v=${t}]`)!.scrollIntoView({ block: 'start' }); return 'ok'; }, tip); await page.waitForTimeout(150); await page.screenshot({ path: `${out}/long_${k}_tip.png` }); }
         R.errs = errs; await page.context().close(); continue;
       }
-      for (const p of PANES) try {
+      const quick = process.env.MODE?.includes('quick'); for (const p of PANES) try {
         await openPane(page, p); const r = await page.evaluate(measure); R[p.k] = { n: p.n, ...r };
-        await page.screenshot({ path: `${out}/${m}_${p.k}.png`, timeout: 120000 });
-        if (m === 'w' && r.pages > 1.3) { await page.evaluate(() => { const q = document.getElementById('panel')!; q.scrollTop = q.clientHeight * .9; }); await page.waitForTimeout(200); await page.screenshot({ path: `${out}/${m}_${p.k}_2.png`, timeout: 120000 }); }
+        if (!quick) await page.screenshot({ path: `${out}/${m}_${p.k}.png`, timeout: 120000 });
+        if (!quick && m === 'w' && r.pages > 1.3) { await page.evaluate(() => { const q = document.getElementById('panel')!; q.scrollTop = q.clientHeight * .9; }); await page.waitForTimeout(200); await page.screenshot({ path: `${out}/${m}_${p.k}_2.png`, timeout: 120000 }); }
       } catch (e) { R[p.k] = { n: p.n, err: String((e as Error).message || e).slice(0, 300) }; }
       R.errs = errs; await page.context().close();
     } catch (e) { R.err = String((e as Error).message || e).slice(0, 400); }
