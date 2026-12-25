@@ -150,19 +150,19 @@ export const petPick = (lv: number) => +(3 + 0.3 * lv).toFixed(1);      // 줍�
 
 /** 72 마법인형: 데리고 다니면 능력치 % 보너스만(싸우지 않음). 하나만 데리고 다닌다. 단계마다 효과 ×단계 */
 export const DOLLS = [
-  { id: 'ember', n: '잿불 인형', lv: 20, col: '#ff8a50', atk: .02, def: 0, hp: 0 },
-  { id: 'frost', n: '서리 인형', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
-  { id: 'moss', n: '이끼 인형', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
-  { id: 'star', n: '별빛 인형', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
-  { id: 'dawn', n: '여명 인형', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
-  { id: 'halo', n: '빛고리 인형', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
-  { id: 'grass', n: '잿풀 인형', lv: 180, col: '#c8e8b0', atk: .03, def: .01, hp: .02 },        // 83 (다음 10개-8 2번)
-  { id: 'leaf', n: '첫 잎 인형', lv: 195, col: '#d8f0c8', atk: .035, def: .015, hp: .02 },        // 91 (다음 10개-9 2번)
-  { id: 'gust', n: '바람 잎 인형', lv: 205, col: '#e0f4fc', atk: .04, def: .015, hp: .02 },        // 99 (다음 10개-10 2번)
-  { id: 'storm', n: '폭풍 깃 인형', lv: 215, col: '#c8d8f0', atk: .042, def: .016, hp: .021 },     // 108 (다음 10개-11 2번)
-  { id: 'thunder', n: '천둥 깃 인형', lv: 225, col: '#e8e0a0', atk: .044, def: .017, hp: .022 },     // 116 (다음 10개-12 3번)
-  { id: 'sky', n: '하늘 깃 인형', lv: 235, col: '#c8e4f4', atk: .046, def: .018, hp: .023 },     // 124 (다음 10개-13 2번)
-  { id: 'dusk', n: '노을 등불 인형', lv: 245, col: '#ffc888', atk: .048, def: .019, hp: .024 },     // 198 23장
+  { id: 'ember', n: '엠버 퍼펫', lv: 20, col: '#ff8a50', atk: .02, def: 0, hp: 0 },
+  { id: 'frost', n: '프로스트 퍼펫', lv: 45, col: '#9fd8ff', atk: 0, def: .03, hp: 0 },
+  { id: 'moss', n: '모스 퍼펫', lv: 70, col: '#8fd070', atk: 0, def: 0, hp: .03 },
+  { id: 'star', n: '스타 퍼펫', lv: 110, col: '#d0b8ff', atk: .015, def: .015, hp: .015 },
+  { id: 'dawn', n: '선라이즈 퍼펫', lv: 140, col: '#ffd890', atk: .03, def: 0, hp: .02 },        // 77 (다음 10개-7 3번)
+  { id: 'halo', n: '헤일로 퍼펫', lv: 165, col: '#fff2b0', atk: .02, def: .02, hp: .02 },
+  { id: 'grass', n: '밸리 퍼펫', lv: 180, col: '#c8e8b0', atk: .03, def: .01, hp: .02 },        // 83 (다음 10개-8 2번)
+  { id: 'leaf', n: '리프 퍼펫', lv: 195, col: '#d8f0c8', atk: .035, def: .015, hp: .02 },        // 91 (다음 10개-9 2번)
+  { id: 'gust', n: '윈드 퍼펫', lv: 205, col: '#e0f4fc', atk: .04, def: .015, hp: .02 },        // 99 (다음 10개-10 2번)
+  { id: 'storm', n: '사이클론 퍼펫', lv: 215, col: '#c8d8f0', atk: .042, def: .016, hp: .021 },     // 108 (다음 10개-11 2번)
+  { id: 'thunder', n: '썬더 퍼펫', lv: 225, col: '#e8e0a0', atk: .044, def: .017, hp: .022 },     // 116 (다음 10개-12 3번)
+  { id: 'sky', n: '헤븐 퍼펫', lv: 235, col: '#c8e4f4', atk: .046, def: .018, hp: .023 },     // 124 (다음 10개-13 2번)
+  { id: 'dusk', n: '선셋 퍼펫', lv: 245, col: '#ffc888', atk: .048, def: .019, hp: .024 },     // 198 23장
 ];
 export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 레벨 사냥 골드 min분 × (다음 단계)
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
@@ -198,7 +198,7 @@ export const DEPTH = {
   /** 다가가면 터지는 것(층 번호 0부터): near 알아챔, r 닿는 반지름, wait 터질 때까지, on 남는 시간(독 안개), back 다시 생김, dmg 피해(최대 체력 비율), slow 발 묶임(초) */
   trig: { 3: { k: 'puff', near: 1.5, r: 1.9, wait: .85, on: 2.4, back: 15, dmg: .06, slow: 0 }, 4: { k: 'icicle', near: 1.15, r: 1.0, wait: .8, on: 0, back: 12, dmg: .11, slow: 1.6 }, 5: { k: 'gush', near: 1.35, r: 1.35, wait: .95, on: 1.5, back: 13, dmg: .09, slow: 0 }, 6: { k: 'blades', near: 1.2, r: 1.15, wait: .8, on: 0, back: 11, dmg: .13, slow: .8 } } as Record<number, { k: 'puff' | 'icicle' | 'gush' | 'blades'; near: number; r: number; wait: number; on: number; back: number; dmg: number; slow: number }>,
   /** 층 보스(층 번호 0부터): key 몸, mk 기운(data/aura), mini 부하. 세기 = 그 레벨 보스 × hp */
-  boss: { 2: { key: 'iseren', n: '체인 로드 드로간', c: '#7ce0d0', mk: 'd3', mini: 'skel', call: '드로간이 사슬을 끌어 체인 스켈레톤을 일으킨다!', out: '체인 로드 드로간의 사슬이 끊어졌다! 감옥의 물이 잔잔해진다.' }, 4: { key: 'noera', n: '프로즌 퀸 이렌느', c: '#a8e4ff', mk: 'd5', mini: 'rimek', call: '이렌느가 얼음 관 속의 프로즌 가드를 깨운다!', out: '프로즌 퀸 이렌느가 눈가루로 흩어졌다! 무덤의 한기가 잦아든다.' }, 6: { key: 'lich', n: '선큰 킹 발드람', c: '#e0b8ff', mk: 'd7', mini: 'dknight', call: '발드람이 함께 묻힌 킹스 나이트를 부른다!', out: '선큰 킹 발드람의 관이 옥좌 아래로 굴러 떨어졌다. 가라앉은 왕들의 길이 고요해진다.' } } as Record<number, { key: string; n: string; c: string; mk: string; mini: string; call: string; out: string }>,
+  boss: { 2: { key: 'iseren', n: '체인 로드 드로간', c: '#7ce0d0', mk: 'd3', mini: 'skel', call: '드로간이 사슬을 끌어 체인 스켈레톤을 일으킨다!', out: '체인 로드 드로간의 사슬이 끊어졌다! 감옥의 물이 잔잔해진다.' }, 4: { key: 'noera', n: '프로즌 퀸 이렌느', c: '#a8e4ff', mk: 'd5', mini: 'rimek', call: '이렌느가 얼음 관 속의 프로즌 가드를 깨운다!', out: '프로즌 퀸 이렌느가 눈가루로 흩어졌다! 무덤의 한기가 잦아든다.' }, 6: { key: 'lich', n: '선큰 킹 발드람', c: '#e0b8ff', mk: 'd7', mini: 'dknight', call: '발드람이 함께 묻힌 킹스 나이트를 부른다!', out: '선큰 킹 발드람의 관이 옥좌 아래로 굴러 떨어졌다. 선큰 킹스 로드가 고요해진다.' } } as Record<number, { key: string; n: string; c: string; mk: string; mini: string; call: string; out: string }>,
   bossHp: .6, bossXp: 45, bossGold: 30, bossResp: 1200, bossShard: 6, bossRelic: 5, bossMin: 20,
   relic: ['rcoin', 'rmedal', 'rcuff', 'rspore', 'rsigil', 'rslag', 'rcrown'],
   swap: [{ c: [['rcoin', 12]], id: 'sa', n: 1 }, { c: [['rmedal', 12]], id: 'sw', n: 1 }, { c: [['rcuff', 12]], id: 'haste2', n: 1 }, { c: [['rcoin', 10], ['rmedal', 10], ['rcuff', 10]], id: 'bsw', n: 1 }, { c: [['rspore', 20]], id: 'bsa', n: 1 }, { c: [['rsigil', 20]], id: 'bsw', n: 1 }, { c: [['rspore', 10], ['rsigil', 10]], id: 'sshard', n: 8 }, { c: [['rslag', 20]], id: 'bsw', n: 1 }, { c: [['rcrown', 20]], id: 'bsa', n: 1 }, { c: [['rslag', 10], ['rcrown', 10]], id: 'sshard', n: 10 }] as { c: [string, number][]; id: string; n: number }[],

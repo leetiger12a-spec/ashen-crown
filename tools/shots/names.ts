@@ -1,4 +1,4 @@
-// 204 이름 사진: 휴대폰 화면에서 마을 사람 이름표, 사냥터 몬스터·보스 대상 이름, 도감·사냥터 창. 이름표 폭과 화면 밖으로 나감도 잼
+// 204 이름 사진: 휴대폰 화면에서 마을 사람 이름표, 사냥터 몬스터·보스 대상 이름, 도감·가방·상점·컬렉션 창(가로·세로), 이동 문 이름. 이름표 폭과 화면 밖으로 나감도 잼
 // 실행: npm run build && node tools/shots/names.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=names
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
@@ -20,6 +20,13 @@ try {
     await page.evaluate(([x, y, k]) => (window as any).see(x, y, k), [x, y, key] as const); await page.waitForTimeout(6000); await page.evaluate(([x, y, k]) => (window as any).see(x, y, k, 10), [x, y, key] as const);
     await page.screenshot({ path: `${out}/${n}.png`, timeout: 120000 }); log[n] = await wide(); flush();
   } catch (e) { log[n] = String((e as Error).message || e).slice(0, 300); }
-  for (const k of ['dex', 'hunt', 'chal']) { const p = PANES.find(p => p.k === k)!; await openPane(page, p); log[k] = await page.evaluate(measure); await page.screenshot({ path: `${out}/4_${k}.png`, timeout: 120000 }); flush(); }
+  await page.evaluate(() => { const { S, M } = (window as any).__game, p = M.portals.find((q: any) => q.n === '사이클론 캐니언으로') ?? M.portals[0]; (window as any).see(p.x - 1.5, p.y + 2.5); void S; }); await page.waitForTimeout(6000); await page.evaluate(() => { const { S } = (window as any).__game; (window as any).see(S.P.x, S.P.y, undefined, 10); });
+  await page.screenshot({ path: `${out}/3_portal.png`, timeout: 120000 });
+  const gear = async (q: typeof page) => q.evaluate(ids => { const P = (window as any).__game.S.P; P.gear.length = 0; for (const [i, id] of ids.entries()) P.gear.push({ id, e: i % 2 ? 7 : 0, g: i % 5 }); P.wep = { id: 'tesb', e: 12, g: 3 }; P.arm = { id: 'tesa', e: 9, g: 3 }; P.ring = { id: 'ring22', e: 5, g: 3 }; P.neck = { id: 'neck22', e: 5, g: 3 }; }, ['great', 'sword', 'plate', 'obsp', 'gale', 'wave', 'ignw', 'sunb', 'ring14', 'neck11', 'silentb', 'eila']);
+  await gear(page);
+  const K = ['dex', 'hunt', 'chal', 'band', 'inv', 'shop', 'sell', 'col', 'skill', 'ach'];
+  for (const k of K) { const p = PANES.find(p => p.k === k)!; await openPane(page, p); if (k === 'inv') await page.evaluate(() => document.querySelector<HTMLElement>('#panel .cells [data-v^="g:"]')?.click()); await page.waitForTimeout(200); log[k] = await page.evaluate(measure); await page.screenshot({ path: `${out}/4_${k}.png`, timeout: 120000 }); flush(); }
+  await page.context().close(); const t = await open(b, richSave(saveOf), 'portrait', '?2d'); await t.page.keyboard.press('Escape'); await t.page.waitForTimeout(4000); await t.page.evaluate(() => (window as any).__game.scene.app?.ticker?.stop?.()); await gear(t.page);
+  for (const k of K) { await openPane(t.page, PANES.find(p => p.k === k)!); log['세로_' + k] = await t.page.evaluate(measure); if (/inv|col|hunt|chal/.test(k)) await t.page.screenshot({ path: `${out}/5_${k}.png`, timeout: 120000 }); flush(); }
 } catch (e) { log.err = String((e as Error).message || e).slice(0, 400); } finally { await b.close(); stopServer(); flush(); }
 console.log(JSON.stringify(log).slice(0, 5000));

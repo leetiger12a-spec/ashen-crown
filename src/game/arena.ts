@@ -35,9 +35,9 @@ export const towerStarts = () => [1, ...Array.from({ length: Math.floor(P.tower.
 export function enterTower(f?: number): boolean {
   if (inArena() || P.dead) return false;
   const at = f ?? P.tower.best + 1;
-  if (at > TOWER.floors) { hooks.msg('첨탑 꼭대기다. 더 오를 층이 없다.', '#a99fae'); return false; }
+  if (at > TOWER.floors) { hooks.msg('타워 꼭대기다. 더 오를 층이 없다.', '#a99fae'); return false; }
   if (at < 1 || at > P.tower.best + 1) return false;
-  if (at <= P.tower.best) { if (!((P.inv.tpt || 0) > 0)) { hooks.msg('첨탑 이동 부적이 없다.', '#a99fae'); return false; } P.inv.tpt--; }
+  if (at <= P.tower.best) { if (!((P.inv.tpt || 0) > 0)) { hooks.msg('타워 이동 부적이 없다.', '#a99fae'); return false; } P.inv.tpt--; }
   enter(); startFloor(at); return true;
 }
 /** 70 층 수호자: 층 레벨에 가장 가까운 보스를 층 레벨로 맞춤 */
@@ -50,7 +50,7 @@ function startFloor(f: number) {
   for (let i = 0; i < (boss ? TOWER.bossMobs : f % 5 ? TOWER.mobs : TOWER.eliteMobs); i++) { const k = AR.keys[i % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); }
   if (boss) addInst(towerBoss(f), towerBossDef(f, f <= P.tower.best), ARENA.x, ARENA.y - ARENA.ry * .45);
   else if (f % 5 === 0) { const p = spot(); addInst(AR.keys[0], scaled(AR.keys[0], AR.lv, true), p.x, p.y, true); }
-  hooks.msg(`첨탑 ${f}층 (Lv ${AR.lv}) · ${time}초${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 엘리트 출현' : ''}`, '#ffb070'); hooks.dirty();
+  hooks.msg(`타워 ${f}층 (Lv ${AR.lv}) · ${time}초${boss ? ` · ${towerBossDef(f).n} 출현` : f % 5 === 0 ? ' · 엘리트 출현' : ''}`, '#ffb070'); hooks.dirty();
 }
 function clearFloor() {
   hooks.event('tower');   // 28 일일 미션
@@ -59,14 +59,14 @@ function clearFloor() {
     P.tower.best = f; const g = towerGold(f), sc = towerScroll(f); P.gold += g; if (sc) { P.inv[sc] = (P.inv[sc] || 0) + 1; P.inv[CPOT[P.cls]] = (P.inv[CPOT[P.cls]] || 0) + 1; }   // 14c: 5층마다 직업 물약 1개
     const tp = f % TOWER.bossEvery === 0 ? TOWER.tpt : 0; if (tp) P.inv.tpt = (P.inv.tpt || 0) + tp;   // 70 수호자 첫 돌파: 이동 부적
     const st = tp && f > TOWER.star ? (f / TOWER.bossEvery) % 2 ? 'gsw' : 'gsa' : ''; if (st) P.inv[st] = (P.inv[st] || 0) + 1;   // 71 51층 이후 수호자: 별빛 주문서
-    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 첨탑 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
+    hooks.msg(`${f}층 돌파! +${g.toLocaleString()} 골드${sc ? ` · ${IT[sc].n} 1장 · ${IT[CPOT[P.cls]].n} 1개` : ''}${tp ? ` · 타워 이동 부적 ${tp}장` : ''}${st ? ` · ${IT[st].n} 1장` : ''}`, '#ffd27a');
   } else { const g = Math.round(towerGold(f) * TOWER.recl); P.gold += g; hooks.msg(`${f}층 다시 돌파 +${g.toLocaleString()} 골드`, '#e8d6a8'); }   // 70 다시 오르기 보상
   fx.push({ k: 'num', x: P.x, y: P.y, s: `${f}층 돌파`, c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
   if (f === TOWER.hi || f === TOWER.floors) {   // 104 150층 · 200 정상(180층): 첫 도달 보상(한 번) + 날짜·최고 기록(초, 1초 아래도 1초: 0 은 기록 없음)
     const top = f === TOWER.floors, R = top ? TOWER_TOP2 : TOWER_TOP, T = P.tower, name = top ? '정상' : `${f}층`, used = Math.max(1, Math.round((f % TOWER.bossEvery === 0 ? TOWER.bossTime : TOWER.time) - AR.t)), prev = (top ? T.rec2 : T.rec) || 0, best = !prev || used < prev;
     if (best) { if (top) T.rec2 = used; else T.rec = used; }
-    if (!(top ? T.top2 : T.top)) { if (top) T.top2 = today(); else T.top = today(); P.gold += R.gold; P.inv.bsw = (P.inv.bsw || 0) + R.bsw; P.inv.bsa = (P.inv.bsa || 0) + R.bsa; hooks.msg(`첨탑 ${name} 돌파! +${R.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${R.bsw}장 · ${IT.bsa.n} ${R.bsa}장 · 기록 ${used}초`, '#ffb070'); }
-    else hooks.msg(`잿불 첨탑 ${name} ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${prev}초`}`, '#ffb070');
+    if (!(top ? T.top2 : T.top)) { if (top) T.top2 = today(); else T.top = today(); P.gold += R.gold; P.inv.bsw = (P.inv.bsw || 0) + R.bsw; P.inv.bsa = (P.inv.bsa || 0) + R.bsa; hooks.msg(`타워 ${name} 돌파! +${R.gold.toLocaleString()} 골드 · ${IT.bsw.n} ${R.bsw}장 · ${IT.bsa.n} ${R.bsa}장 · 기록 ${used}초`, '#ffb070'); }
+    else hooks.msg(`엠버 타워 ${name} ${used}초${best ? ` · 최고 기록 경신 (이전 ${prev}초)` : ` · 최고 ${prev}초`}`, '#ffb070');
     save(); if (top) { leave(); return; }
   }
   AR.next = TOWER.next; hooks.dirty();
@@ -77,17 +77,17 @@ const riftReset = () => { const t = today(); if (P.rift.date !== t) P.rift = { d
 export const riftLeft = () => { riftReset(); return Math.max(0, RIFT.perDay - P.rift.n); };
 export function enterRift(): boolean {
   if (inArena() || P.dead) return false;
-  if (!riftLeft()) { hooks.msg('잿불 균열은 내일 다시 열린다.', '#a99fae'); return false; }
+  if (!riftLeft()) { hooks.msg('엠버 리프트는 내일 다시 열린다.', '#a99fae'); return false; }
   P.rift.n++; save(); enter(); clearInst();
   Object.assign(AR, { mode: 'rift', floor: 0, t: RIFT.time, kills: 0, next: 0, refill: 0, lv: P.lv, keys: nearKeys(P.lv) });
-  hooks.msg(`잿불 균열 · ${RIFT.time}초 (오늘 ${riftLeft()}회 남음)`, '#ffb070'); hooks.dirty(); return true;
+  hooks.msg(`엠버 리프트 · ${RIFT.time}초 (오늘 ${riftLeft()}회 남음)`, '#ffb070'); hooks.dirty(); return true;
 }
 function riftFill() { let i = 0; while (alive() < RIFT.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, scaled(k, AR.lv), p.x, p.y); } }
 function riftEnd() {
   hooks.event('rift');   // 28 일일 미션
   const r = riftReward(AR.lv, AR.kills); P.gold += r.gold; gainXp(r.xp);
   const pot = AR.kills >= riftPar(AR.lv); if (pot) P.inv.haste = (P.inv.haste || 0) + 1;   // 14c: 기준 처치 달성 시 잿바람 물약 1개
-  hooks.msg(`균열 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드${pot ? ' · 잿바람 물약 1개' : ''}`, '#ffd27a'); save();
+  hooks.msg(`리프트 정산: ${AR.kills}마리 처치 — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드${pot ? ' · 잿바람 물약 1개' : ''}`, '#ffd27a'); save();
 }
 
 /* ---------- 18 보스 하드 모드 ---------- */
@@ -162,14 +162,14 @@ const duskReset = () => { const t = today(); if (P.dusk.date !== t) P.dusk = { d
 export const duskLeft = () => { duskReset(); return Math.max(0, DUSK.min * 60 - P.dusk.used); };
 export const duskReady = () => duskLeft() >= 60 ? 1 : 0;
 /** 황혼 사냥터 적: 내 레벨 원본 그대로(공격 약화 없음), 경험치·골드만 늘림 */
-export const duskDef = (k: string, lv: number): MonDef => { const d = scaled(k, lv); return { ...d, xp: Math.round(MD[k].xp * DUSK.xp), gd: [Math.round(d.gd[0] * DUSK.gold), Math.round(d.gd[1] * DUSK.gold)], n: '황혼 ' + d.n }; };
+export const duskDef = (k: string, lv: number): MonDef => { const d = scaled(k, lv); return { ...d, xp: Math.round(MD[k].xp * DUSK.xp), gd: [Math.round(d.gd[0] * DUSK.gold), Math.round(d.gd[1] * DUSK.gold)], n: '더스크 ' + d.n }; };
 export function enterDusk(): boolean {
   if (inArena() || P.dead) return false;
-  if (duskLeft() < 1) { hooks.msg('황혼 사냥터는 내일 다시 열린다.', '#a99fae'); return false; }
+  if (duskLeft() < 1) { hooks.msg('더스크 필드는 내일 다시 열린다.', '#a99fae'); return false; }
   enter(); clearInst(); Object.assign(AR, { mode: 'dusk', floor: 0, t: duskLeft(), kills: 0, next: 0, refill: 0, lv: P.lv, keys: nearKeys(P.lv) });
-  hooks.msg(`황혼 사냥터 · 남은 ${Math.ceil(duskLeft() / 60)}분`, '#ffb070'); hooks.dirty(); return true;
+  hooks.msg(`더스크 필드 · 남은 ${Math.ceil(duskLeft() / 60)}분`, '#ffb070'); hooks.dirty(); return true;
 }
-function duskEnd() { if (AR.kills) hooks.msg(`황혼 사냥터: ${AR.kills}마리 처치 · 오늘 남은 ${Math.floor(duskLeft() / 60)}분`, '#ffd27a'); AR.kills = 0; }
+function duskEnd() { if (AR.kills) hooks.msg(`더스크 필드: ${AR.kills}마리 처치 · 오늘 남은 ${Math.floor(duskLeft() / 60)}분`, '#ffd27a'); AR.kills = 0; }
 function duskFill() { let i = 0; while (alive() < DUSK.alive) { const k = AR.keys[i++ % 2], p = spot(); addInst(k, duskDef(k, AR.lv), p.x, p.y); } }
 
 /* ---------- 68 봉화 보스 ---------- */
@@ -245,15 +245,15 @@ export const siegeReady = () => P.lv >= SG.lv && siegeNow() !== 'done' ? 1 : 0;
 /** 세금 상자: 성이 내 것인 동안 하루 한 번 */
 export const taxReady = () => siegeMine() && P.siege.tax !== today();
 export const taxGold = () => huntGoldMin(P.lv) * SG.tax;
-export function siegeTax(): boolean { if (!taxReady()) return false; P.siege.tax = today(); const g = taxGold(); P.gold += g; hooks.msg(`로웬 성 세금 상자: ${g.toLocaleString()} 골드`, '#ffd27a'); hooks.sfx('coin'); save(); hooks.dirty(); return true; }
+export function siegeTax(): boolean { if (!taxReady()) return false; P.siege.tax = today(); const g = taxGold(); P.gold += g; hooks.msg(`로웬 캐슬 세금 상자: ${g.toLocaleString()} 골드`, '#ffd27a'); hooks.sfx('coin'); save(); hooks.dirty(); return true; }
 export function enterSiege(): boolean {
   if (inArena() || P.dead || P.lv < SG.lv) return false; const k = siegeNow(), def = k === 'def', held = siegeMine();
   enter(); clearInst(); const s = at(CASTLE.start); P.x = s.x; P.y = s.y; Object.assign(AR, { mode: 'siege', floor: 0, t: def ? SG.defTime : SG.time, kills: 0, next: 0, lv: P.lv, keys: [] }); siegeOn(def, held); bandOn(); if (def) flag.on = false;
-  hooks.msg(def ? '로웬 성 방어전: 안뜰의 깃대가 꺾이지 않게 지켜라' : `로웬 성 공성전: 투석기가 성문을 두드린다. 성문을 부숴라${k === 'done' ? ' (이번 주 보상은 이미 받음)' : ''}`, '#ffb050'); hooks.dirty(); return true;
+  hooks.msg(def ? '로웬 캐슬 방어전: 안뜰의 깃대가 꺾이지 않게 지켜라' : `로웬 캐슬 공성전: 투석기가 성문을 두드린다. 성문을 부숴라${k === 'done' ? ' (이번 주 보상은 이미 받음)' : ''}`, '#ffb050'); hooks.dirty(); return true;
 }
 function siegeWin() {
   const G = P.siege, k = siegeNow(), used = Math.round(SS.t), def = SS.def; if (def) G.d++; else { G.n++; if (!G.best || used < G.best) G.best = used; }
-  if (k !== 'done') { G.wk = weekKey(); const r = bountyReward(P.lv, SG.min); P.gold += r.gold; gainXp(r.xp); P.band.seal += SG.seal; for (const [i, n] of [['sshard', SG.shard], ['bsw', SG.bs], ['bsa', SG.bs]] as const) P.inv[i] = (P.inv[i] || 0) + n; hooks.msg(`${def ? '로웬 성을 지켜 냈다!' : '로웬 성을 차지했다!'} 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 깃발 인장 ${SG.seal} · 영혼석 조각 ${SG.shard} · 축복 주문서 무기·갑옷 ${SG.bs}장씩`, '#ffd27a'); hooks.msg('성을 얻었다. 세금 상자는 하루 한 번', '#ffb050'); }
+  if (k !== 'done') { G.wk = weekKey(); const r = bountyReward(P.lv, SG.min); P.gold += r.gold; gainXp(r.xp); P.band.seal += SG.seal; for (const [i, n] of [['sshard', SG.shard], ['bsw', SG.bs], ['bsa', SG.bs]] as const) P.inv[i] = (P.inv[i] || 0) + n; hooks.msg(`${def ? '로웬 캐슬을 지켜 냈다!' : '로웬 캐슬을 차지했다!'} 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 깃발 인장 ${SG.seal} · 영혼석 조각 ${SG.shard} · 축복 주문서 무기·갑옷 ${SG.bs}장씩`, '#ffd27a'); hooks.msg('성을 얻었다. 세금 상자는 하루 한 번', '#ffb050'); }
   else hooks.msg('공성전 승리 (이번 주 보상은 이미 받음)', '#e8d6a8');
   fx.push({ k: 'num', x: P.x, y: P.y, s: def ? '성을 지켰다' : '성을 차지했다', c: '#ffd27a', big: true }); hooks.sfx('quest'); save();
 }
@@ -270,7 +270,7 @@ export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk
 export function arenaTick(dt: number) {
   beaconWatch(dt); if (band.length) { if (AR.mode !== 'band' && AR.mode !== 'vargos' && AR.mode !== 'siege') bandOff(); else bandTick(dt); }
   if (!inArena()) return;
-  if (P.dead || zoneOf(P.x, P.y) !== (AR.mode === 'siege' ? SIEGE_ZONE : 8)) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 산의 비늘은 남았다' : AR.mode === 'siege' ? (SS.def ? '성을 빼앗겼다. 이번 주 안에 다시 지킬 수 있다' : '공성전 실패 — 성문은 다시 닫혔다') : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
+  if (P.dead || zoneOf(P.x, P.y) !== (AR.mode === 'siege' ? SIEGE_ZONE : 8)) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 산의 비늘은 남았다' : AR.mode === 'siege' ? (SS.def ? '성을 빼앗겼다. 이번 주 안에 다시 지킬 수 있다' : '공성전 실패 — 성문은 다시 닫혔다') : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `타워 ${AR.floor}층 도전 실패`, '#ff8080'); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'band') {
     AR.t -= dt;
     if (alive() === 0) { if (AR.floor > BAND.waves) bandWin(); else if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) bandWave(); } else AR.next = 1.6; return; }
@@ -298,7 +298,7 @@ export function arenaTick(dt: number) {
   if (AR.mode === 'dusk') {
     duskReset(); P.dusk.used += dt; P.dusk.tot = (P.dusk.tot || 0) + dt; AR.t = duskLeft(); AR.refill -= dt;
     if (AR.refill <= 0) { AR.refill = DUSK.refill; duskFill(); }
-    if (AR.t <= 0) { hooks.msg('오늘 황혼 사냥터 시간이 끝났다.', '#e8d6a8'); leave(); }
+    if (AR.t <= 0) { hooks.msg('오늘 더스크 필드 시간이 끝났다.', '#e8d6a8'); leave(); }
     return;
   }
   if (AR.mode === 'beacon') {
@@ -317,7 +317,7 @@ export function arenaTick(dt: number) {
     if (AR.next > 0) { AR.next -= dt; if (AR.next <= 0) { P.hp = maxHp(); P.mp = maxMp(); startFloor(AR.floor + 1); } return; }
     AR.t -= dt;
     if (alive() === 0) { clearFloor(); return; }
-    if (AR.t <= 0) { hooks.msg(`시간 초과 — 첨탑 ${AR.floor}층 도전 실패`, '#ff8080'); leave(); }
+    if (AR.t <= 0) { hooks.msg(`시간 초과 — 타워 ${AR.floor}층 도전 실패`, '#ff8080'); leave(); }
   } else {
     AR.t -= dt; AR.refill -= dt;
     if (AR.refill <= 0) { AR.refill = RIFT.refill; riftFill(); }

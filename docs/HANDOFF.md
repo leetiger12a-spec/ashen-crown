@@ -1,6 +1,12 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v179)
+# 인수인계 — 잿빛 왕관 (2026-12-26, 3D v181)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
+
+## 고레벨 구간 Lv 250~600+ (208, 3D v181, 2026-12-26)
+- 사용자 12-25 "나 지금 레벨이 496이야" → "600까지 시작". 배포 ① 사냥터 셋·보스 셋·장비 일곱 단계, ② 변신 일곱(몸은 `src/render3d/hiform3d.ts` 에 있고 등록 전). 설계·측정 `docs/design/208-high-level.md`.
+- 내 레벨을 따라 세짐: `src/data/high.ts`(`HI` 지수, `TIERS`, 드롭) → `state.ts` `hiSync`. `MonDef.hi` 가 있는 몬스터만. 보스 공격 `src/game/high.ts`. 땅 `src/render3d/hiland3d.ts`, 몸 `himob3d.ts`·`hiboss3d.ts`.
+- 몸을 고치면 `node tools/art/k3d/hiforms.ts` 로 다시 굽기(`src/assets/hi/`). 난이도 `node tests/sim/high.ts`(WHAT=field,boss,depth,hard · LV · GEAR=old,fit · NOBOSS=1 · SD=씨앗), 사진 `Screenshots` `set=high`, `mode=land,mobs,boss,gear,phone`.
+- 새 단계를 더할 때(Lv 650~): `TIERS`·`IDS`, `defs.ts` 장비 4개, `content.ts` 컬렉션 2칸(뒤에만)·세트 1개, 모양 `sword3d`·`armor3d`·`outfit3d`·`stick3d`.
 
 ## 첫 화면들 (205, 3D v179, 2026-12-25)
 - 사용자 12-25 "잿빛왕관 초기화면들 좀 멋있게 만들어봐". 불러오기(그림 켜 여섯이 깊이마다 움직임) · 캐릭터 선택(내 장비를 입은 3D 캐릭터 무대) · 직업 선택(직업마다 다른 무대) · 휴식 보상 창을 한 벌로. 설계 `docs/design/205-title-screens.md`.
@@ -8,10 +14,10 @@
 - 얼굴 모델이 바뀌면 캐릭터·직업 선택은 저절로 바뀜. 불러오기의 네 직업은 뒷모습이라 다시 찍지 않아도 됨. 새 직업을 더하면 `THEME`(stagelook)·`SHOW`(main)에 한 칸.
 - 다듬을 때: `Screenshots` 를 `set=title`, `mode=load,slot,cls,off,small,lite,ms` 로.
 
-## 몬스터·마을 사람 이름 외국식 (204, 3D v177, 2026-12-25)
+## 게임 속 이름 외국식 (204, 3D v177·v180, 2026-12-26)
 - 사용자 12-25 "몬스터 npc이름도 좀 외국식으로 지어봐". 규칙과 옛 이름 → 새 이름 표 `docs/design/204-foreign-names.md`. 보스 고유 이름은 그대로, 꾸밈말만 바꿈.
 - 새 몬스터를 더할 때: 영어식 두 낱말(앞 지역·속성, 뒤 종류), 이름을 글에 쓸 때 조사는 `data/josa.ts`. 겹침·옛 이름·조사는 단위 시험 `names` 가 봄.
-- 지역·장비·인형·동료 늑대 이름은 그대로 둠(말씀 없음). 사진: `Screenshots` `set=names`.
+- 같은 날 "다 바꿔" → 지역·장비·세트·컬렉션·인형·동료 이름도 바꿈(표는 같은 문서). 새 장비는 소드·아머·링·펜던트로 끝낼 것(엘프 보우·튜닉, 마법사 스태프·로브로 저절로 바뀜), 이동 문은 「지역 이름 + 로」. 사진: `Screenshots` `set=names`.
 
 ## 화면 켜 두기 (203, 3D v176, 2026-12-25)
 - 사용자 12-25 "크롬으로 설치한 거 시간지나면 화면 자꾸 꺼진다". 게임이 보이는 동안 휴대폰 자동 꺼짐을 막음: `src/game/awake.ts`(5초마다·터치·돌아올 때 다시 켬), 설정 「화면 켜 두기」, 이 기기에만 저장(`ac.awake`). 설계 `docs/design/203-screen-awake.md`.
