@@ -141,3 +141,12 @@ test('196 갑옷 강화 빛: +5부터 겉면과 몸 둘레가 빛나고, 벗거�
   const f = await page.evaluate(async () => { const { S, scene: s } = (window as any).__game, P = S.P; P.form = 'guard'; P.bufs.form = 99; for (let i = 0; i < 60 && s.me.o.visible; i++) { s.update(1 / 30); await new Promise(q => setTimeout(q, 250)); } s.update(1 / 30); s.r.render(s.sc, s.cam); return { me: s.me.o.visible, aura: s.armFx.aura.visible, ring: s.arm.visible }; });
   assert.deepEqual(f, { me: false, aura: false, ring: true }); assert.deepEqual(errs, []); await page.close();
 });
+test('201 세트 문양: 4개를 맞추면 발밑에 뜨고, 하나를 빼거나 쓰러지면 꺼지고, 변신 중에도 보이며, 세트 능력치는 그대로, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 250, wep: { id: 'hesb', e: 0, g: 0 }, arm: { id: 'hesa', e: 0, g: 0 }, ring: { id: 'ring25', e: 0, g: 0 } } as any), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) { await page.close(); return; }
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 120000 });
+  const r = await page.evaluate(async () => { const { S, scene: s } = (window as any).__game, P = S.P, m = s.setm; s.app.ticker.fns.length = 0; s.app.ticker.draw = () => { }; Object.assign(P, { auto: false, qAuto: false, tgt: null, path: [], mv: false });
+    const go = (n = 40) => { for (let i = 0; i < n; i++) s.update(1 / 30); s.r.render(s.sc, s.cam); return { on: m.mesh.visible, id: m.look?.id ?? null, x: +(m.mesh.position.x - P.x).toFixed(3) }; }, three = go(), neck = { id: 'neck25', e: 0, g: 0 }; P.neck = neck; const full = go(), stat = S.setCount().hes; P.x += 1; const moved = go(5);
+    P.dead = 3; const dead = go(); P.dead = 0; const back = go(); P.form = 'guard'; P.bufs.form = 99; for (let i = 0; i < 60 && s.me.o.visible; i++) { s.update(1 / 30); await new Promise(q => setTimeout(q, 250)); } const form = { ...go(10), me: s.me.o.visible }; P.bufs.form = 0; go(); P.neck = null; const off = go(); return { three, full, stat, moved, dead, back, form, off }; });
+  assert.equal(r.three.on, false, '3개로는 안 뜸'); assert.deepEqual(r.full, { on: true, id: 'hes', x: 0 }); assert.equal(r.stat, 4); assert.equal(r.moved.x, 0, '발밑을 따라감'); assert.equal(r.dead.on, false); assert.equal(r.back.on, true); assert.deepEqual([r.form.on, r.form.me], [true, false]); assert.equal(r.off.on, false);
+  assert.deepEqual(errs, []); await page.close();
+});
