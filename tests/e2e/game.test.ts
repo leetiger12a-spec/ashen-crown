@@ -173,7 +173,7 @@ test('보스(모르반): 30초 전투에서 장판·소환이 나오고 소환�
 test('2장: 보스방 포털로 가라앉은 왕도에 들어가고, 여왕 세르벨 30초 전투에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 34, wep: { id: 'ember', e: 7, g: 2 }, arm: { id: 'ashen', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '가라앉은 왕도로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '선큰 스웜프로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'queen'), sheets = ['leech', 'golem', 'drown', 'priest'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -189,7 +189,7 @@ test('2장: 보스방 포털로 가라앉은 왕도에 들어가고, 여왕 세�
 test('3장: 수몰 왕궁 포털로 잿불의 근원에 들어가고, 이그나르 30초 전투(무녀 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 48, wep: { id: 'tide', e: 8, g: 2 }, arm: { id: 'obsp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿불의 근원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '옵시디언 필드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'ignar'), all = ['scale', 'obsid', 'pilgr', 'pyre'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -205,7 +205,7 @@ test('3장: 수몰 왕궁 포털로 잿불의 근원에 들어가고, 이그나�
 test('4장: 이그나르 공터 포털로 잿눈 설원에 들어가고, 할바른 30초 전투(근위병 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 58, wep: { id: 'ignw', e: 8, g: 2 }, arm: { id: 'rimep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿눈 설원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '스노우 필드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'halv'), all = ['frwolf', 'frost', 'yeti', 'rimek', 'witch'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -221,7 +221,7 @@ test('4장: 이그나르 공터 포털로 잿눈 설원에 들어가고, 할바�
 test('5장: 할바른 공터 포털로 폭풍 절벽에 들어가고, 아우렐 30초 전투(수호기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 68, wep: { id: 'rimeb', e: 8, g: 2 }, arm: { id: 'stormp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '폭풍 절벽으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '스톰 클리프로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'aurel'), all = ['stgob', 'spark', 'stgol', 'crownk', 'herald'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -403,7 +403,7 @@ test('26 사냥터 안내: 구역별 레벨 폭·추천, 고르면 포털을 넘
     return { n: hs.length, rec, hz: P.hz, auto: P.auto, inZ, kills: P.kills - k0, zone: P.zone };
   });
   assert.ok(r.n >= 18, `사냥터 ${r.n}곳`); assert.ok(r.rec.includes(13) && !r.rec.includes(1), `Lv 62 추천 ${r.rec}`);
-  assert.ok(r.auto && r.hz === 13, '자동 사냥 켜짐'); assert.ok(r.inZ && r.kills > 0, `폭풍 절벽 도착·사냥 ${JSON.stringify(r)}`);
+  assert.ok(r.auto && r.hz === 13, '자동 사냥 켜짐'); assert.ok(r.inZ && r.kills > 0, `스톰 클리프 도착·사냥 ${JSON.stringify(r)}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -437,7 +437,7 @@ test('28 일일 미션 확장: 레벨에 따라 도전 미션이 보이고, 첨�
     return { ids, r0, prog, r1, got: !!P.daily.got.tower };
   });
   assert.deepEqual(r.ids, ['kill', 'skill', 'pot', 'quest', 'enchant', 'tower', 'rift', 'bounty', 'hard'], 'Lv 30 미션 9개');
-  assert.equal(r.prog, 1, '첨탑 1층 돌파 기록'); assert.equal(r.r1 - r.r0, 1, '받을 미션 +1'); assert.ok(r.got, '보상 받음');
+  assert.equal(r.prog, 1, '타워 1층 돌파 기록'); assert.equal(r.r1 - r.r0, 1, '받을 미션 +1'); assert.ok(r.got, '보상 받음');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -453,7 +453,7 @@ test('121 일일 미션 첨탑 오르기: Lv 65 에 보이고, 첨탑 10층 돌�
     return { ids, climb, tower, got: !!P.daily.got.climb, gold: P.gold - g0 };
   });
   assert.ok(r.ids.includes('climb') && r.ids.includes('tower'), JSON.stringify(r.ids));
-  assert.ok(r.climb >= 10, `첨탑 ${r.climb}층`); assert.equal(r.tower, r.climb, '1층 미션과 같은 사건을 셈');
+  assert.ok(r.climb >= 10, `타워 ${r.climb}층`); assert.equal(r.tower, r.climb, '1층 미션과 같은 사건을 셈');
   assert.ok(r.got && r.gold >= 30000, `보상 ${r.gold}`);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -552,7 +552,7 @@ test('30 장비 분해·제작: 분해하면 잿가루, 일반·고급 한 번�
 test('6장: 아우렐 공터 포털로 공허 해안에 들어가고, 녹스 30초 전투(망령 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 78, wep: { id: 'stormb', e: 8, g: 2 }, arm: { id: 'voidp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '공허 해안으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '보이드 코스트로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'nyx'), all = ['vhound', 'vwraith', 'vgiant', 'vknight', 'oracle'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -576,7 +576,7 @@ test('20 아우렐까지 끝낸 저장본(Lv 75)은 6장 첫 사냥 퀘스트로
 test('7장: 녹스 공터 포털로 유리 사막에 들어가고, 엘리온 30초 전투(별빛 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 88, wep: { id: 'voidb', e: 8, g: 2 }, arm: { id: 'starp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '유리 사막으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '글래스 데저트로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'elion'), all = ['glskel', 'crystal', 'mirage', 'starkn', 'astro'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -592,7 +592,7 @@ test('7장: 녹스 공터 포털로 유리 사막에 들어가고, 엘리온 30�
 test('8장: 엘리온 공터 포털로 잿하늘 고원에 들어가고, 오르덴 30초 전투(수호병 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 98, wep: { id: 'starb', e: 8, g: 2 }, arm: { id: 'originp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿하늘 고원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '애쉬 하이랜드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'orden'), all = ['ashwg', 'cinder', 'husk', 'crowng', 'seer'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -616,7 +616,7 @@ test('23 엘리온까지 끝낸 저장본(Lv 95)은 8장 첫 사냥 퀘스트로
 test('9장: 오르덴 공터 포털로 재빛 해협에 들어가고, 벨라스 30초 전투(기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 108, wep: { id: 'originb', e: 8, g: 2 }, arm: { id: 'silentp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '재빛 해협으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '코랄 베이로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'velas'), all = ['ashhd', 'saltw', 'reefg', 'silkn', 'keeper'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -640,7 +640,7 @@ test('35 오르덴까지 끝낸 저장본(Lv 100)은 9장 퀘스트로 이어진
 test('10장: 벨라스 공터 포털로 부서진 하늘길에 들어가고, 아샤라 30초 전투(기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 118, wep: { id: 'silentb', e: 8, g: 2 }, arm: { id: 'flamep', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '부서진 하늘길로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '스카이 브리지로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'ashara'), all = ['skyhk', 'emberw', 'skygol', 'flamek', 'pyrem'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -916,7 +916,7 @@ test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부�
     return { a, f, t0, n, boss, best, tpt, far, b2, f2, tpt2, best2, gain, none, nxt, f3 };
   });
   assert.ok(r.a && r.f === 10 && r.t0 === 180, `10층 입장 ${JSON.stringify(r)}`);
-  assert.equal(r.n, 1, '수호자 혼자'); assert.ok(r.boss, '첨탑 수호자');
+  assert.equal(r.n, 1, '수호자 혼자'); assert.ok(r.boss, '타워 수호자');
   assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 이동 부적 2장');
   assert.equal(r.far, false, '안 오른 층은 거절');
   assert.ok(r.b2 && r.f2 === 10 && r.tpt2 === 1, '부적 1장으로 10층 다시');
@@ -1036,7 +1036,7 @@ test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사�
   });
   assert.ok(r.a && r.b2, `1·2회 입장 ${JSON.stringify(r)}`); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
   assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 4, `동시 ${r.alive}`);
-  assert.ok(r.ended, '귀환 주문서로 나가면 균열 종료'); assert.ok(r.gained, '정산 경험치');
+  assert.ok(r.ended, '귀환 주문서로 나가면 리프트 종료'); assert.ok(r.gained, '정산 경험치');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1046,7 +1046,7 @@ test('04 도전 탭: 미션 창에 첨탑·균열 버튼이 보이고 누르면 
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
   await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
   const txt = await page.textContent('#panel');
-  assert.match(txt!, /잿불 첨탑/); assert.match(txt!, /잿불 균열/);
+  assert.match(txt!, /엠버 타워/); assert.match(txt!, /엠버 리프트/);
   await page.click('button[data-a=tower]');
   const r = await page.evaluate(() => { const { S, AR } = (window as any).__game; return { mode: AR.AR.mode, hidden: document.getElementById('panel')!.hidden, bar: document.getElementById('arBar')!.classList.contains('on') || (S.update(.05), true) }; });
   await page.waitForFunction(() => document.getElementById('arBar')!.classList.contains('on'), null, { timeout: 5000 }).catch(() => {});
@@ -1063,8 +1063,8 @@ test('87 안내 창: 도움말에 기본·콘텐츠·지역 탭, 콘텐츠는 �
   await page.click('#panel button[data-a=tip][data-v=pet]'); const c = await page.textContent('#panel');   // 202 이름을 누르면 설명이 펼쳐짐
   await page.click('#panel button[data-a=tab][data-v=zone]');
   const z = await page.textContent('#panel');
-  assert.match(c!, /황혼 사냥터/); assert.match(c!, /봉화 보스/); assert.match(c!, /Lv 100부터 2단계/);
-  assert.match(z!, /잿풀 골짜기/); assert.match(z!, /베이라/); assert.match(z!, /지금 여기/);
+  assert.match(c!, /더스크 필드/); assert.match(c!, /봉화 보스/); assert.match(c!, /Lv 100부터 2단계/);
+  assert.match(z!, /그린 밸리/); assert.match(z!, /베이라/); assert.match(z!, /지금 여기/);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1112,7 +1112,7 @@ test('05 동료: 옛 저장본(Lv 20, pet 없음)은 불러올 때 합류 · 스
   const lv = await page.evaluate(() => (window as any).__game.S.P.pet.lv);
   await page.click('button[data-v=skill]');
   const txt = await page.textContent('#panel');
-  assert.equal(lv, 1); assert.match(txt!, /잿불 새끼늑대/); assert.match(txt!, /강화 300G/);
+  assert.equal(lv, 1); assert.match(txt!, /리틀 엠버 울프/); assert.match(txt!, /강화 300G/);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1125,7 +1125,7 @@ test('86 동료 2단계(3D 화면): Lv 100 아래는 10단계에서 멈추고, L
     const ok = PE.petUp(), lv = P.pet.lv, nm = PE.petName(); await new Promise(res => setTimeout(res, 800));
     return { no, ok, lv, nm };
   });
-  assert.ok(!r.no && r.ok, JSON.stringify(r)); assert.equal(r.lv, 11); assert.equal(r.nm, '잿불 늑대');
+  assert.ok(!r.no && r.ok, JSON.stringify(r)); assert.equal(r.lv, 11); assert.equal(r.nm, '엠버 울프');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1322,7 +1322,7 @@ test('69 황혼 사냥터: 하루 30분을 나눠 쓰고, 적 8마리·경험치
     return { left0, ready0, ok, mode, alive, xpMul, used1, back, left1, ok2, end: AR.AR.mode, ready2: AR.duskReady(), name: inst[0].d.n };
   });
   assert.equal(r.left0, 1800); assert.equal(r.ready0, 1); assert.ok(r.ok && r.mode === 'dusk', '입장');
-  assert.equal(r.alive, 8, '8마리 채움'); assert.ok(r.name.startsWith('황혼 '));
+  assert.equal(r.alive, 8, '8마리 채움'); assert.ok(r.name.startsWith('더스크 '));
   assert.equal(r.xpMul, 2, '경험치 2배');
   assert.ok(r.used1 >= 2.9 && r.used1 < 3.5, `안에 있던 만큼만 씀 ${r.used1}`); assert.equal(r.back, ''); assert.ok(r.left1 > 1790, '나가도 남은 시간 그대로');
   assert.ok(r.ok2 && r.end === '', '시간이 다 되면 나옴'); assert.equal(r.ready2, 0);
@@ -1430,7 +1430,7 @@ test('44 저장 파일: 파일로 내려받고, 파일 열기로 불러오기 �
 test('11장: 아샤라 공터 포털로 불씨의 정원에 들어가고, 리엘 30초 전투(성기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 128, wep: { id: 'flameb', e: 8, g: 2 }, arm: { id: 'dawnp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '불씨의 정원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '버닝 가든으로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'riel'), all = ['embrg', 'dawnw', 'ashtr', 'dawnk', 'choir'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1454,7 +1454,7 @@ test('47 아샤라까지 끝낸 저장본(Lv 120)은 11장 퀘스트로 이어�
 test('12장: 리엘 공터 포털로 빛바랜 성벽 길에 들어가고, 솔렌 30초 전투(근위병 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 138, wep: { id: 'dawnb', e: 8, g: 2 }, arm: { id: 'sunp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '빛바랜 성벽 길로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '선라이트 월로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'solen'), all = ['lightb', 'sunw', 'brgol', 'dawng', 'sunpr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1478,7 +1478,7 @@ test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 �
   });
   const r1 = await kill();
   assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `축복 주문서 ${r1.bsw}`);
-  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('여명의 왕좌'), null, { timeout: 15000, polling: 250 });
+  await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('선라이즈 쓰론'), null, { timeout: 15000, polling: 250 });
   const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
   assert.equal(end4, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
@@ -1499,7 +1499,7 @@ test('48 리엘까지 끝낸 저장본(Lv 130)은 12장 퀘스트로 이어진�
 test('58 13장: 솔렌 공터 포털로 빛고리 고원에 들어가고, 세라핀 30초 전투(수호기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 148, wep: { id: 'sunb', e: 8, g: 2 }, arm: { id: 'haloa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '빛고리 고원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '헤일로 힐로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'seraph'), all = ['halow', 'mistw', 'crgol', 'halok', 'halopr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1523,7 +1523,7 @@ test('58 솔렌까지 끝낸 저장본(Lv 140)은 13장 퀘스트로 이어진�
 test('60 14장: 세라핀 공터 포털로 운해의 계단에 들어가고, 노에라 30초 전투(정점의 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 158, wep: { id: 'halob', e: 8, g: 2 }, arm: { id: 'noeraa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '운해의 계단으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '클라우드 웨이로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'noera'), all = ['cloudw', 'ringw', 'clgol', 'apexk', 'weaver'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1567,7 +1567,7 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
 test('74 15장: 노에라 공터 포털로 떠도는 하늘섬에 들어가고, 이세른 30초 전투(관문의 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 168, wep: { id: 'noerab', e: 8, g: 2 }, arm: { id: 'isera', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '떠도는 하늘섬으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '플로팅 아일랜드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'iseren'), all = ['isleh', 'driftw', 'islgol', 'gatek', 'farsr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1611,7 +1611,7 @@ test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, �
 test('76 16장: 이세른 공터 포털로 잿빛 왕관의 들에 들어가고, 카이렌 30초 전투(왕관 근위병 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 178, wep: { id: 'iserb', e: 8, g: 2 }, arm: { id: 'kaira', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿빛 왕관의 들로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '크라운 필드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'kairen'), all = ['ashcr', 'crownw', 'ashgnt', 'kaigd', 'ashsg'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1635,7 +1635,7 @@ test('76 이세른까지 끝낸 저장본(Lv 170)은 16장 퀘스트로 이어�
 test('82 17장: 카이렌 공터 포털로 잿풀 골짜기에 들어가고, 베이라 30초 전투(뿌리 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '잿풀 골짜기로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '그린 밸리로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'veyra'), all = ['sprtw', 'rootw', 'mossg', 'rootk', 'seedp'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1659,7 +1659,7 @@ test('82 카이렌까지 끝낸 저장본(Lv 180)은 17장 퀘스트로 이어�
 test('84 3D 화면: 16장(잿빛 왕관의 들)·17장(잿풀 골짜기)에 들어가 보스 곁에서 몇 초 지나도 3D 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 188, wep: { id: 'kairb', e: 8, g: 2 }, arm: { id: 'veya', e: 5, g: 2 }, opt: { hp: .5, ret: false } }), false, '?3d');
   const r: any[] = [];
-  for (const [pn, boss] of [['잿빛 왕관의 들로', 'kairen'], ['잿풀 골짜기로', 'veyra']]) {
+  for (const [pn, boss] of [['크라운 필드로', 'kairen'], ['그린 밸리로', 'veyra']]) {
     r.push(await page.evaluate(async ([pn, boss]) => {
       const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === pn);
       P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
@@ -1895,7 +1895,7 @@ test('57 휴대폰 조작: 단추 44px 이상, 가로에서 창은 오른쪽 절
 test('90 18장: 베이라 공터 포털로 첫 잎의 숲에 들어가고, 오르윈 30초 전투(씨앗 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 198, wep: { id: 'veyb', e: 8, g: 2 }, arm: { id: 'orwa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '첫 잎의 숲으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '리프 포레스트로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'orwin'), all = ['leafw', 'thornw', 'barkg', 'seedk', 'leafpr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1911,7 +1911,7 @@ test('90 18장: 베이라 공터 포털로 첫 잎의 숲에 들어가고, 오�
 test('98 19장: 오르윈 공터 포털로 바람 잎 고원에 들어가고, 에일 30초 전투(바람 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 208, wep: { id: 'orwb', e: 8, g: 2 }, arm: { id: 'eila', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '바람 잎 고원으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '윈드 하이랜드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'eil'), all = ['windw', 'galew', 'cliffg', 'windk', 'windpr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1927,7 +1927,7 @@ test('98 19장: 오르윈 공터 포털로 바람 잎 고원에 들어가고, �
 test('107 20장: 에일 공터 포털로 구름 바람 협곡에 들어가고, 테스라 30초 전투(폭풍 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 218, wep: { id: 'eilb', e: 8, g: 2 }, arm: { id: 'tesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '구름 바람 협곡으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '사이클론 캐니언으로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'tesra'), all = ['stormw', 'squallw', 'canyg', 'gustk', 'gustpr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -1995,7 +1995,7 @@ test('111 퀘스트 카드 장별 진행: 1장·10장·20장에서 "N장 몇 번
 test('115 21장: 테스라 공터 포털로 번개 구름 고개에 들어가고, 우르바 30초 전투(천둥 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 228, wep: { id: 'tesb', e: 8, g: 2 }, arm: { id: 'urvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '번개 구름 고개로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '썬더 피크로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'urva'), all = ['sparkw', 'thunsh', 'passg', 'thunk', 'thunpr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -2019,7 +2019,7 @@ test('115 테스라까지 끝낸 저장본(Lv 220)은 21장 퀘스트로 이어�
 test('122 22장: 우르바 공터 포털로 맑은 하늘 들판에 들어가고, 아르벤 30초 전투(하늘 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 238, wep: { id: 'urvb', e: 8, g: 2 }, arm: { id: 'arvp', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '맑은 하늘 들판으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '헤븐 메도우로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'arven'), all = ['skyw', 'clrsh', 'meadg', 'skyk', 'skypr'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -2043,7 +2043,7 @@ test('122 우르바까지 끝낸 저장본(Lv 230)은 22장 퀘스트로 이어�
 test('198 23장: 아르벤의 왕좌 포털로 노을 갈대 벌판에 들어가고, 헤스린 30초 전투(등불 기사 소환·장판)에 오류가 없다', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 248, wep: { id: 'arvb', e: 8, g: 2 }, arm: { id: 'hesa', e: 5, g: 2 }, opt: { hp: .5, ret: false } }));
   const r = await page.evaluate(() => {
-    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '노을 갈대 벌판으로');
+    const { S, M } = (window as any).__game, P = S.P, po = M.portals.find((q: any) => q.n === '선셋 필드로');
     P.x = po.x; P.y = po.y; for (let t = 0; t < 1; t += .05) S.update(.05);
     const inY = P.y, zone = P.zone, q = S.mons.find((m: any) => m.key === 'hesrin'), all = ['duskf', 'lanmo', 'reedg', 'lantk', 'lantp'].every(k => S.mons.some((m: any) => m.key === k));
     P.x = q.x - 3; P.y = q.y - 3; P.hp = S.maxHp(); P.auto = true; P.tgt = q;
@@ -2247,7 +2247,7 @@ test('102 업적 창 분류 탭: 전체·성장·사냥·콘텐츠·수집, 탭�
   assert.equal(r.len, 5, '분류 탭 5개');
   assert.equal(grow.length + hunt.length + cont.length + col.length, all.length, `합 = 전체 ${all.length}`);
   assert.ok(grow.length && hunt.length && cont.length && col.length, JSON.stringify([grow.length, hunt.length, cont.length, col.length]));
-  assert.ok(cont.some(t => t.includes('150')), '첨탑 150층은 콘텐츠'); assert.ok(Number(r.em) >= 1, `콘텐츠 받을 수 ${r.em}`);
+  assert.ok(cont.some(t => t.includes('150')), '타워 150층은 콘텐츠'); assert.ok(Number(r.em) >= 1, `콘텐츠 받을 수 ${r.em}`);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2281,7 +2281,7 @@ test('104 첨탑 150층: 첫 돌파 보상(한 번)·날짜·최고 기록, 다�
   await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]');
   await page.click('#panel button[data-a=tip][data-v=tower]');   // 202 날짜·기록은 ? 를 누르면
   const txt = await page.locator('#panel').innerText();
-  assert.ok(txt.includes('150층 도달') && txt.includes('최고 기록') && txt.includes('다음 151층'), '첨탑 창 기록 표시');
+  assert.ok(txt.includes('150층 도달') && txt.includes('최고 기록') && txt.includes('다음 151층'), '타워 창 기록 표시');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2291,7 +2291,7 @@ test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
   const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); await page.click('#panel button[data-a=tip][data-v=tower]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, tw: pn.querySelector('li.twr > div')!.getBoundingClientRect().width / pn.querySelector('li.twr')!.getBoundingClientRect().width, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
   const p0 = await panel();
-  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('잿불 첨탑 · 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('180층 첫 돌파'), p0.txt.slice(0, 600));
+  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('엠버 타워 · 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('180층 첫 돌파'), p0.txt.slice(0, 600));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
     const run = (f?: number) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode; t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === 180) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } return boss; };

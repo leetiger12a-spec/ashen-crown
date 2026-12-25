@@ -71,7 +71,7 @@ export const folk: { k: string; n: string; x: number; y: number; say: string[] }
   { k: 'woman', n: '셀린', x: TC.x - 1.5, y: TC.y + 3.5, say: ['분수 물이 오늘따라 맑네요.', '휴고는 값을 잘 쳐줘요.'] },
   { k: 'woman2', n: '파머 한나', x: TC.x - 6, y: TC.y - 5.5, say: ['쥐들이 곡식을 다 갉아먹어요!', '밭 근처 쥐 좀 잡아 주세요.'] },
   { k: 'villager', n: '빌리저 페이', x: TC.x + 1.5, y: TC.y - 6, say: ['잿빛 왕관 이야기 들어 봤소?', '오래전 왕도가 물에 잠겼다더군.'] },
-  { k: 'scholar', n: '스콜라 에벤', x: TC.x + 8, y: TC.y + .5, say: ['가라앉은 왕도 세르벨에서 왔소.', '언젠가 그곳 이야기를 들려주리다.'] },
+  { k: 'scholar', n: '스콜라 에벤', x: TC.x + 8, y: TC.y + .5, say: ['물에 잠긴 세르벨에서 왔소.', '언젠가 그곳 이야기를 들려주리다.'] },
 ];
 /** 마을 광장 장식(원작 기란 광장 비교: 화단·화로, 모양은 고유). 이동 판정 없음 */
 export const townProps: { k: 'bed' | 'brazier'; x: number; y: number }[] = [
@@ -210,12 +210,12 @@ function dungeon() {
   DUNGEON_BOSS.x = bm.x + .5; DUNGEON_BOSS.y = bm.y + .5;
   // 지상 입구: 무너진 성채 북쪽 길가 / 지하 출구: 첫 방
   const up = { x: 53.5, y: 15.5 }, down = { x: s.x + .5, y: s.y + .5 };
-  portals.push({ x: up.x, y: up.y, to: { x: down.x + 1.6, y: down.y + .6 }, n: '지하 성채 입구', lv: 18 });
+  portals.push({ x: up.x, y: up.y, to: { x: down.x + 1.6, y: down.y + .6 }, n: '애쉬 던전 입구', lv: 18 });
   portals.push({ x: down.x, y: down.y, to: { x: up.x + 1.6, y: up.y + .6 }, n: '지상으로', lv: 0 });
   // 2장 입구: 보스방 구석 ↔ 가라앉은 왕도 북쪽 끝
   const deep = { x: B.x + B.w - 2.5, y: B.y + B.h - 2.5 }, s2 = { x: 35.5, y: G2 + 1.5 };   // 북쪽 큰길(격자 거리 행 121~122)
-  portals.push({ x: deep.x, y: deep.y, to: { x: s2.x + 2.6, y: s2.y + .9 }, n: '가라앉은 왕도로', lv: 28 });
-  portals.push({ x: s2.x, y: s2.y, to: { x: deep.x - 1.6, y: deep.y - 1.6 }, n: '지하 성채로', lv: 0 });
+  portals.push({ x: deep.x, y: deep.y, to: { x: s2.x + 2.6, y: s2.y + .9 }, n: '선큰 스웜프로', lv: 28 });
+  portals.push({ x: s2.x, y: s2.y, to: { x: deep.x - 1.6, y: deep.y - 1.6 }, n: '애쉬 던전으로', lv: 0 });
   for (const p of portals) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < GH ? Tl.ST : p.y < G2 ? Tl.DF : Tl.ST;
 }
 // 2장 가라앉은 왕도 세르벨: 외곽(G2~155) = 10칸 격자 거리 + 무너진 집터·물웅덩이, 왕궁(156~179) = 기둥 홀 + 수로 + 옥좌
@@ -275,8 +275,8 @@ function region3() {
   }
   // 입구: 수몰 왕궁 옥좌 뒤 ↔ 황무지 북쪽 큰길
   const deep = { x: SUNKEN_BOSS.x + 4, y: SUNKEN_BOSS.y + 2 }, s3 = { x: 40.5, y: G4 + 2.5 };
-  portals.push({ x: deep.x, y: deep.y, to: { x: s3.x + 1.6, y: s3.y + 1.6 }, n: '잿불의 근원으로', lv: 40 });
-  portals.push({ x: s3.x, y: s3.y, to: { x: deep.x - 1.6, y: deep.y - 1.6 }, n: '수몰 왕궁으로', lv: 0 });
+  portals.push({ x: deep.x, y: deep.y, to: { x: s3.x + 1.6, y: s3.y + 1.6 }, n: '옵시디언 필드로', lv: 40 });
+  portals.push({ x: s3.x, y: s3.y, to: { x: deep.x - 1.6, y: deep.y - 1.6 }, n: '선큰 팰리스로', lv: 0 });
   for (const p of [deep, s3]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G4 ? Tl.DF : Tl.AS;
 }
 // 4장 잿눈 설원(16): 설원(G5~293) = 잿눈 바닥 + 바위 무리 + 언 호수(막힘) + 큰길 2줄, 294~296 벽과 틈, 왕릉(297~319) = 판석 + 기둥 줄 + 보스 공터
@@ -300,8 +300,8 @@ function region4() {
   }
   // 입구: 이그나르 공터 서쪽 ↔ 설원 북쪽 큰길
   const deep = { x: IGNAR_BOSS.x - 5, y: IGNAR_BOSS.y + 2 }, s4 = { x: 40.5, y: G5 + 2.5 };
-  portals.push({ x: deep.x, y: deep.y, to: { x: s4.x + 1.6, y: s4.y + 1.6 }, n: '잿눈 설원으로', lv: 50 });
-  portals.push({ x: s4.x, y: s4.y, to: { x: deep.x + 1.6, y: deep.y - 1.6 }, n: '잿불 심연으로', lv: 0 });
+  portals.push({ x: deep.x, y: deep.y, to: { x: s4.x + 1.6, y: s4.y + 1.6 }, n: '스노우 필드로', lv: 50 });
+  portals.push({ x: s4.x, y: s4.y, to: { x: deep.x + 1.6, y: deep.y - 1.6 }, n: '엠버 어비스로', lv: 0 });
   for (const p of [deep, s4]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G5 ? Tl.DF : Tl.AS;
 }
 // 5장(17): 폭풍 절벽(G6~354) = 판석 + 바위 무리 + 재 언덕 + 큰길 2줄, 355~357 벽과 문, 잿빛 왕좌(358~377) = 판석 + 기둥 두 줄 + 보스 공터
@@ -325,8 +325,8 @@ function region5() {
   }
   // 입구: 할바른 공터 동쪽 ↔ 절벽 북쪽 큰길
   const tomb = { x: HALV_BOSS.x + 5, y: HALV_BOSS.y + 2 }, s5 = { x: 40.5, y: G6 + 2.5 };
-  portals.push({ x: tomb.x, y: tomb.y, to: { x: s5.x + 1.6, y: s5.y + 1.6 }, n: '폭풍 절벽으로', lv: 60 });
-  portals.push({ x: s5.x, y: s5.y, to: { x: tomb.x - 1.6, y: tomb.y - 1.6 }, n: '얼어붙은 왕릉으로', lv: 0 });
+  portals.push({ x: tomb.x, y: tomb.y, to: { x: s5.x + 1.6, y: s5.y + 1.6 }, n: '스톰 클리프로', lv: 60 });
+  portals.push({ x: s5.x, y: s5.y, to: { x: tomb.x - 1.6, y: tomb.y - 1.6 }, n: '프로스트 툼으로', lv: 0 });
   for (const p of [tomb, s5]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G6 ? Tl.DF : Tl.ST;
 }
 // 6장(20): 공허 해안(G7~414) = 재 모래 + 검은 물웅덩이(막힘) + 바위 + 큰길 2줄, 415~417 벽과 문, 공허의 성소(418~437) = 판석 + 둥근 기둥 고리 + 보스 공터
@@ -350,8 +350,8 @@ function region6() {
   }
   // 입구: 아우렐 공터 서쪽 ↔ 해안 북쪽 큰길
   const throne = { x: AUREL_BOSS.x - 5, y: AUREL_BOSS.y + 2 }, s6 = { x: 40.5, y: G7 + 2.5 };
-  portals.push({ x: throne.x, y: throne.y, to: { x: s6.x + 1.6, y: s6.y + 1.6 }, n: '공허 해안으로', lv: 70 });
-  portals.push({ x: s6.x, y: s6.y, to: { x: throne.x + 1.6, y: throne.y - 1.6 }, n: '잿빛 왕좌로', lv: 0 });
+  portals.push({ x: throne.x, y: throne.y, to: { x: s6.x + 1.6, y: s6.y + 1.6 }, n: '보이드 코스트로', lv: 70 });
+  portals.push({ x: s6.x, y: s6.y, to: { x: throne.x + 1.6, y: throne.y - 1.6 }, n: '애쉬 쓰론으로', lv: 0 });
   for (const p of [throne, s6]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G7 ? Tl.DF : Tl.AS;
 }
 // 7장(21): 유리 사막(G8~474) = 재 모래 + 유리 판석 + 바위 무리 + 큰길 2줄, 475~477 벽과 문, 별빛 신전(478~497) = 판석 + 기둥 네 줄 + 보스 공터
@@ -375,8 +375,8 @@ function region7() {
   }
   // 입구: 녹스 공터 동쪽 ↔ 사막 북쪽 큰길
   const sanct = { x: NYX_BOSS.x + 5, y: NYX_BOSS.y + 2 }, s7 = { x: 40.5, y: G8 + 2.5 };
-  portals.push({ x: sanct.x, y: sanct.y, to: { x: s7.x + 1.6, y: s7.y + 1.6 }, n: '유리 사막으로', lv: 80 });
-  portals.push({ x: s7.x, y: s7.y, to: { x: sanct.x - 1.6, y: sanct.y - 1.6 }, n: '공허의 성소로', lv: 0 });
+  portals.push({ x: sanct.x, y: sanct.y, to: { x: s7.x + 1.6, y: s7.y + 1.6 }, n: '글래스 데저트로', lv: 80 });
+  portals.push({ x: s7.x, y: s7.y, to: { x: sanct.x - 1.6, y: sanct.y - 1.6 }, n: '보이드 생텀으로', lv: 0 });
   for (const p of [sanct, s7]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G8 ? Tl.DF : Tl.ST;
 }
 // 8장(23): 잿하늘 고원(G9~534) = 재 + 바위 능선 + 갈라진 판석 + 큰길 2줄, 535~537 벽과 문, 근원의 제단(538~557) = 판석 + 기둥 고리 + 보스 공터
@@ -400,8 +400,8 @@ function region8() {
   }
   // 입구: 엘리온 공터 동쪽 ↔ 고원 북쪽 큰길
   const temple = { x: ELION_BOSS.x + 5, y: ELION_BOSS.y + 2 }, s8 = { x: 40.5, y: G9 + 2.5 };
-  portals.push({ x: temple.x, y: temple.y, to: { x: s8.x + 1.6, y: s8.y + 1.6 }, n: '잿하늘 고원으로', lv: 90 });
-  portals.push({ x: s8.x, y: s8.y, to: { x: temple.x - 1.6, y: temple.y - 1.6 }, n: '별빛 신전으로', lv: 0 });
+  portals.push({ x: temple.x, y: temple.y, to: { x: s8.x + 1.6, y: s8.y + 1.6 }, n: '애쉬 하이랜드로', lv: 90 });
+  portals.push({ x: s8.x, y: s8.y, to: { x: temple.x - 1.6, y: temple.y - 1.6 }, n: '스타 템플로', lv: 0 });
   for (const p of [temple, s8]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G9 ? Tl.DF : Tl.ST;
 }
 // 9장(35): 재빛 해협(G10~594) = 재 모래 + 얕은 물웅덩이 + 바위 + 큰길 2줄, 595~597 벽과 문, 침묵의 탑(598~617) = 판석 + 기둥 두 겹 + 보스 공터
@@ -425,8 +425,8 @@ function region9() {
   }
   // 입구: 오르덴 공터 동쪽 ↔ 해협 북쪽 큰길
   const altar = { x: ORDEN_BOSS.x + 5, y: ORDEN_BOSS.y + 2 }, s9 = { x: 40.5, y: G10 + 2.5 };
-  portals.push({ x: altar.x, y: altar.y, to: { x: s9.x + 1.6, y: s9.y + 1.6 }, n: '재빛 해협으로', lv: 100 });
-  portals.push({ x: s9.x, y: s9.y, to: { x: altar.x - 1.6, y: altar.y - 1.6 }, n: '근원의 제단으로', lv: 0 });
+  portals.push({ x: altar.x, y: altar.y, to: { x: s9.x + 1.6, y: s9.y + 1.6 }, n: '코랄 베이로', lv: 100 });
+  portals.push({ x: s9.x, y: s9.y, to: { x: altar.x - 1.6, y: altar.y - 1.6 }, n: '오리진 슈라인으로', lv: 0 });
   for (const p of [altar, s9]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G10 ? Tl.DF : Tl.ST;
 }
 // 10장(36): 부서진 하늘길(G11~654) = 재 + 떠 있는 바위(빈 암흑 틈) + 판석 길 2줄, 655~657 벽과 문, 첫 불의 옥좌(658~677) = 판석 + 기둥 고리 + 보스 공터
@@ -450,8 +450,8 @@ function region10() {
   }
   // 입구: 벨라스 공터 동쪽 ↔ 하늘길 북쪽 큰길
   const tower = { x: VELAS_BOSS.x + 5, y: VELAS_BOSS.y + 2 }, s10 = { x: 40.5, y: G11 + 2.5 };
-  portals.push({ x: tower.x, y: tower.y, to: { x: s10.x + 1.6, y: s10.y + 1.6 }, n: '부서진 하늘길로', lv: 110 });
-  portals.push({ x: s10.x, y: s10.y, to: { x: tower.x - 1.6, y: tower.y - 1.6 }, n: '침묵의 탑으로', lv: 0 });
+  portals.push({ x: tower.x, y: tower.y, to: { x: s10.x + 1.6, y: s10.y + 1.6 }, n: '스카이 브리지로', lv: 110 });
+  portals.push({ x: s10.x, y: s10.y, to: { x: tower.x - 1.6, y: tower.y - 1.6 }, n: '사일런트 타워로', lv: 0 });
   for (const p of [tower, s10]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G11 ? Tl.DF : Tl.ST;
 }
 // 11장(47): 불씨의 정원(G12~714) = 재 풀밭 + 불씨 웅덩이(빈 암흑) + 판석 길, 715~717 벽과 문, 새벽의 대성당(718~737) = 판석 + 기둥 두 줄 + 보스 공터
@@ -475,8 +475,8 @@ function region11() {
   }
   // 입구: 아샤라 공터 동쪽 ↔ 정원 북쪽 큰길
   const throne = { x: ASHARA_BOSS.x + 5, y: ASHARA_BOSS.y + 2 }, s11 = { x: 40.5, y: G12 + 2.5 };
-  portals.push({ x: throne.x, y: throne.y, to: { x: s11.x + 1.6, y: s11.y + 1.6 }, n: '불씨의 정원으로', lv: 120 });
-  portals.push({ x: s11.x, y: s11.y, to: { x: throne.x - 1.6, y: throne.y - 1.6 }, n: '첫 불의 옥좌로', lv: 0 });
+  portals.push({ x: throne.x, y: throne.y, to: { x: s11.x + 1.6, y: s11.y + 1.6 }, n: '버닝 가든으로', lv: 120 });
+  portals.push({ x: s11.x, y: s11.y, to: { x: throne.x - 1.6, y: throne.y - 1.6 }, n: '플레임 쓰론으로', lv: 0 });
   for (const p of [throne, s11]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G12 ? Tl.DF : Tl.ST;
 }
 // 12장(48): 빛바랜 성벽 길(G13~774) = 판석 성벽 길 + 무너진 벽 조각 + 재, 775~777 벽과 문, 여명의 왕좌(778~797) = 판석 + 계단식 단 + 보스 공터
@@ -500,8 +500,8 @@ function region12() {
   }
   // 입구: 리엘 공터 동쪽 ↔ 성벽 길 북쪽 큰길
   const cath = { x: RIEL_BOSS.x + 5, y: RIEL_BOSS.y + 2 }, s12 = { x: 40.5, y: G13 + 2.5 };
-  portals.push({ x: cath.x, y: cath.y, to: { x: s12.x + 1.6, y: s12.y + 1.6 }, n: '빛바랜 성벽 길로', lv: 130 });
-  portals.push({ x: s12.x, y: s12.y, to: { x: cath.x - 1.6, y: cath.y - 1.6 }, n: '새벽의 대성당으로', lv: 0 });
+  portals.push({ x: cath.x, y: cath.y, to: { x: s12.x + 1.6, y: s12.y + 1.6 }, n: '선라이트 월로', lv: 130 });
+  portals.push({ x: s12.x, y: s12.y, to: { x: cath.x - 1.6, y: cath.y - 1.6 }, n: '오로라 캐시드럴로', lv: 0 });
   for (const p of [cath, s12]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G13 ? Tl.DF : Tl.ST;
 }
 // 13장(58): 빛고리 고원(G14~834) = 풀밭 고원 + 바위·나무 + 돌길, 835~837 벽과 문, 고리의 성소(838~857) = 바닥 + 기둥 고리 + 보스 공터
@@ -525,8 +525,8 @@ function region13() {
   }
   // 입구: 솔렌 공터 동쪽 ↔ 고원 북쪽 큰길
   const thr = { x: SOLEN_BOSS.x + 5, y: SOLEN_BOSS.y + 2 }, s13 = { x: 40.5, y: G14 + 2.5 };
-  portals.push({ x: thr.x, y: thr.y, to: { x: s13.x + 1.6, y: s13.y + 1.6 }, n: '빛고리 고원으로', lv: 140 });
-  portals.push({ x: s13.x, y: s13.y, to: { x: thr.x - 1.6, y: thr.y - 1.6 }, n: '여명의 왕좌로', lv: 0 });
+  portals.push({ x: thr.x, y: thr.y, to: { x: s13.x + 1.6, y: s13.y + 1.6 }, n: '헤일로 힐로', lv: 140 });
+  portals.push({ x: s13.x, y: s13.y, to: { x: thr.x - 1.6, y: thr.y - 1.6 }, n: '선라이즈 쓰론으로', lv: 0 });
   for (const p of [thr, s13]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G14 ? Tl.DF : Tl.ST;
 }
 // 14장(60): 운해의 계단(G15~894) = 구름바다(빈 암흑) 위 돌계단 + 바위, 895~897 벽과 문, 고리의 정점(898~917) = 바닥 + 두 겹 기둥 고리 + 보스 공터
@@ -550,8 +550,8 @@ function region14() {
   }
   // 입구: 세라핀 공터 동쪽 ↔ 운해의 계단 북쪽 큰길
   const shr = { x: SERAPH_BOSS.x + 5, y: SERAPH_BOSS.y + 2 }, s14 = { x: 40.5, y: G15 + 2.5 };
-  portals.push({ x: shr.x, y: shr.y, to: { x: s14.x + 1.6, y: s14.y + 1.6 }, n: '운해의 계단으로', lv: 150 });
-  portals.push({ x: s14.x, y: s14.y, to: { x: shr.x - 1.6, y: shr.y - 1.6 }, n: '고리의 성소로', lv: 0 });
+  portals.push({ x: shr.x, y: shr.y, to: { x: s14.x + 1.6, y: s14.y + 1.6 }, n: '클라우드 웨이로', lv: 150 });
+  portals.push({ x: s14.x, y: s14.y, to: { x: shr.x - 1.6, y: shr.y - 1.6 }, n: '헤일로 생텀으로', lv: 0 });
   for (const p of [shr, s14]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G15 ? Tl.DF : Tl.ST;
 }
 // 15장(74): 떠도는 하늘섬(G16~954) = 빈 하늘(암흑) 위 섬 덩어리(풀·돌·나무) + 큰길 다리, 955~957 관문 벽, 먼 땅의 관문(958~977) = 바닥 + 세 겹 기둥 + 보스 공터
@@ -575,8 +575,8 @@ function region15() {
   }
   // 입구: 노에라 공터 동쪽 ↔ 하늘섬 북쪽 큰길
   const apx = { x: NOERA_BOSS.x + 5, y: NOERA_BOSS.y + 2 }, s15 = { x: 40.5, y: G16 + 2.5 };
-  portals.push({ x: apx.x, y: apx.y, to: { x: s15.x + 1.6, y: s15.y + 1.6 }, n: '떠도는 하늘섬으로', lv: 160 });
-  portals.push({ x: s15.x, y: s15.y, to: { x: apx.x - 1.6, y: apx.y - 1.6 }, n: '고리의 정점으로', lv: 0 });
+  portals.push({ x: apx.x, y: apx.y, to: { x: s15.x + 1.6, y: s15.y + 1.6 }, n: '플로팅 아일랜드로', lv: 160 });
+  portals.push({ x: s15.x, y: s15.y, to: { x: apx.x - 1.6, y: apx.y - 1.6 }, n: '에이펙스 링으로', lv: 0 });
   for (const p of [apx, s15]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G16 ? Tl.DF : Tl.ST;
 }
 // 16장(76): 잿빛 왕관의 들(G17~1014) = 재 땅(구덩이·바위·마른 나무) + 큰길, 1015~1017 무덤 벽, 첫 왕관의 무덤(1018~1037) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -600,8 +600,8 @@ function region16() {
   }
   // 입구: 이세른 공터 동쪽 ↔ 잿빛 들 북쪽 큰길
   const apy = { x: ISEREN_BOSS.x + 5, y: ISEREN_BOSS.y + 2 }, s16 = { x: 40.5, y: G17 + 2.5 };
-  portals.push({ x: apy.x, y: apy.y, to: { x: s16.x + 1.6, y: s16.y + 1.6 }, n: '잿빛 왕관의 들로', lv: 170 });
-  portals.push({ x: s16.x, y: s16.y, to: { x: apy.x - 1.6, y: apy.y - 1.6 }, n: '먼 땅의 관문으로', lv: 0 });
+  portals.push({ x: apy.x, y: apy.y, to: { x: s16.x + 1.6, y: s16.y + 1.6 }, n: '크라운 필드로', lv: 170 });
+  portals.push({ x: s16.x, y: s16.y, to: { x: apy.x - 1.6, y: apy.y - 1.6 }, n: '그랜드 게이트로', lv: 0 });
   for (const p of [apy, s16]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G17 ? Tl.DF : Tl.ST;
 }
 // 17장(82): 잿풀 골짜기(G18~1074) = 재를 뚫고 돋은 풀밭(나무·바위·잿빛 땅 조금) + 큰길, 1075~1077 굴 입구 벽, 첫 뿌리의 굴(1078~1097) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -625,8 +625,8 @@ function region17() {
   }
   // 입구: 카이렌 공터 동쪽 ↔ 골짜기 북쪽 큰길
   const apk = { x: KAIREN_BOSS.x + 5, y: KAIREN_BOSS.y + 2 }, s17 = { x: 40.5, y: G18 + 2.5 };
-  portals.push({ x: apk.x, y: apk.y, to: { x: s17.x + 1.6, y: s17.y + 1.6 }, n: '잿풀 골짜기로', lv: 180 });
-  portals.push({ x: s17.x, y: s17.y, to: { x: apk.x - 1.6, y: apk.y - 1.6 }, n: '첫 왕관의 무덤으로', lv: 0 });
+  portals.push({ x: apk.x, y: apk.y, to: { x: s17.x + 1.6, y: s17.y + 1.6 }, n: '그린 밸리로', lv: 180 });
+  portals.push({ x: s17.x, y: s17.y, to: { x: apk.x - 1.6, y: apk.y - 1.6 }, n: '로열 툼으로', lv: 0 });
   for (const p of [apk, s17]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G18 ? Tl.DF : Tl.ST;
 }
 // 18장(90): 첫 잎의 숲(G19~1134) = 짙은 숲(나무 많음·풀·바위) + 큰길, 1135~1137 제단 벽, 첫 씨앗의 제단(1138~1157) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -650,8 +650,8 @@ function region18() {
   }
   // 입구: 베이라 공터 동쪽 ↔ 숲 북쪽 큰길
   const apv = { x: VEYRA_BOSS.x + 5, y: VEYRA_BOSS.y + 2 }, s18 = { x: 40.5, y: G19 + 2.5 };
-  portals.push({ x: apv.x, y: apv.y, to: { x: s18.x + 1.6, y: s18.y + 1.6 }, n: '첫 잎의 숲으로', lv: 190 });
-  portals.push({ x: s18.x, y: s18.y, to: { x: apv.x - 1.6, y: apv.y - 1.6 }, n: '첫 뿌리의 굴로', lv: 0 });
+  portals.push({ x: apv.x, y: apv.y, to: { x: s18.x + 1.6, y: s18.y + 1.6 }, n: '리프 포레스트로', lv: 190 });
+  portals.push({ x: s18.x, y: s18.y, to: { x: apv.x - 1.6, y: apv.y - 1.6 }, n: '루트 케이브로', lv: 0 });
   for (const p of [apv, s18]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G19 ? Tl.DF : Tl.ST;
 }
 // 19장(98): 바람 잎 고원(G20~1194) = 트인 풀밭·바위·나무 조금 + 큰길, 1195~1197 탑 벽과 문, 첫 바람의 탑(1198~1217) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -675,8 +675,8 @@ function region19() {
   }
   // 입구: 오르윈 공터 동쪽 ↔ 고원 북쪽 큰길
   const aor = { x: ORWIN_BOSS.x + 5, y: ORWIN_BOSS.y + 2 }, s19 = { x: 40.5, y: G20 + 2.5 };
-  portals.push({ x: aor.x, y: aor.y, to: { x: s19.x + 1.6, y: s19.y + 1.6 }, n: '바람 잎 고원으로', lv: 200 });
-  portals.push({ x: s19.x, y: s19.y, to: { x: aor.x - 1.6, y: aor.y - 1.6 }, n: '첫 씨앗의 제단으로', lv: 0 });
+  portals.push({ x: aor.x, y: aor.y, to: { x: s19.x + 1.6, y: s19.y + 1.6 }, n: '윈드 하이랜드로', lv: 200 });
+  portals.push({ x: s19.x, y: s19.y, to: { x: aor.x - 1.6, y: aor.y - 1.6 }, n: '시드 슈라인으로', lv: 0 });
   for (const p of [aor, s19]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G20 ? Tl.DF : Tl.ST;
 }
 // 20장(107): 구름 바람 협곡(G21~1254) = 바위 많은 협곡·풀 조금 + 큰길, 1255~1257 둥지 벽과 문, 첫 폭풍의 둥지(1258~1277) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -700,8 +700,8 @@ function region20() {
   }
   // 입구: 에일 공터 동쪽 ↔ 협곡 북쪽 큰길
   const ael = { x: EIL_BOSS.x + 5, y: EIL_BOSS.y + 2 }, s20 = { x: 40.5, y: G21 + 2.5 };
-  portals.push({ x: ael.x, y: ael.y, to: { x: s20.x + 1.6, y: s20.y + 1.6 }, n: '구름 바람 협곡으로', lv: 210 });
-  portals.push({ x: s20.x, y: s20.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '첫 바람의 탑으로', lv: 0 });
+  portals.push({ x: ael.x, y: ael.y, to: { x: s20.x + 1.6, y: s20.y + 1.6 }, n: '사이클론 캐니언으로', lv: 210 });
+  portals.push({ x: s20.x, y: s20.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '윈드 타워로', lv: 0 });
   for (const p of [ael, s20]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G21 ? Tl.DF : Tl.ST;
 }
 // 21장(115): 번개 구름 고개(G22~1314) = 바위 많은 고개·풀 조금 + 큰길, 1315~1317 제단 벽과 문, 첫 천둥의 제단(1318~1337) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -725,8 +725,8 @@ function region21() {
   }
   // 입구: 테스라 공터 동쪽 ↔ 고개 북쪽 큰길
   const ael = { x: TESRA_BOSS.x + 5, y: TESRA_BOSS.y + 2 }, s20 = { x: 40.5, y: G22 + 2.5 };
-  portals.push({ x: ael.x, y: ael.y, to: { x: s20.x + 1.6, y: s20.y + 1.6 }, n: '번개 구름 고개로', lv: 220 });
-  portals.push({ x: s20.x, y: s20.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '첫 폭풍의 둥지로', lv: 0 });
+  portals.push({ x: ael.x, y: ael.y, to: { x: s20.x + 1.6, y: s20.y + 1.6 }, n: '썬더 피크로', lv: 220 });
+  portals.push({ x: s20.x, y: s20.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '사이클론 네스트로', lv: 0 });
   for (const p of [ael, s20]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G22 ? Tl.DF : Tl.ST;
 }
 // 22장(122): 맑은 하늘 들판(G23~1374) = 풀 많은 들판·바위 조금 + 큰길, 1375~1377 왕좌 벽과 문, 첫 하늘의 왕좌(1378~1397) = 바닥 + 두 겹 기둥 + 보스 공터
@@ -750,8 +750,8 @@ function region22() {
   }
   // 입구: 우르바 공터 동쪽 ↔ 들판 북쪽 큰길
   const ael = { x: URVA_BOSS.x + 5, y: URVA_BOSS.y + 2 }, s22 = { x: 40.5, y: G23 + 2.5 };
-  portals.push({ x: ael.x, y: ael.y, to: { x: s22.x + 1.6, y: s22.y + 1.6 }, n: '맑은 하늘 들판으로', lv: 230 });
-  portals.push({ x: s22.x, y: s22.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '첫 천둥의 제단으로', lv: 0 });
+  portals.push({ x: ael.x, y: ael.y, to: { x: s22.x + 1.6, y: s22.y + 1.6 }, n: '헤븐 메도우로', lv: 230 });
+  portals.push({ x: s22.x, y: s22.y, to: { x: ael.x - 1.6, y: ael.y - 1.6 }, n: '썬더 슈라인으로', lv: 0 });
   for (const p of [ael, s22]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G23 ? Tl.DF : Tl.ST;
 }
 // 198 23장: 노을 갈대 벌판(굽은 둑길과 못) + 첫 노을의 회랑(등불 기둥이 늘어선 길). 아르벤의 왕좌 동쪽 포털
@@ -776,15 +776,15 @@ function region23() {
   }
   // 입구: 아르벤 왕좌 동쪽 ↔ 벌판 북쪽 둑길
   const arv = { x: ARVEN_BOSS.x + 5, y: ARVEN_BOSS.y + 2 }, s23 = { x: 40.5, y: G27 + 2.5 };
-  portals.push({ x: arv.x, y: arv.y, to: { x: s23.x + 1.6, y: s23.y + 1.6 }, n: '노을 갈대 벌판으로', lv: 240 });
-  portals.push({ x: s23.x, y: s23.y, to: { x: arv.x - 1.6, y: arv.y - 1.6 }, n: '첫 하늘의 왕좌로', lv: 0 });
+  portals.push({ x: arv.x, y: arv.y, to: { x: s23.x + 1.6, y: s23.y + 1.6 }, n: '선셋 필드로', lv: 240 });
+  portals.push({ x: s23.x, y: s23.y, to: { x: arv.x - 1.6, y: arv.y - 1.6 }, n: '헤븐 쓰론으로', lv: 0 });
   for (const p of [arv, s23]) map[Math.floor(p.y) * W + Math.floor(p.x)] = p.y < G24 ? Tl.DF : Tl.ST;
 }
 // 175 지하던전: 지상 입구(무너진 성채 남쪽)와 층 사이 계단. 문·함정·횃대는 world/depths.ts
 function depths() {
   buildDepths(map, W, G24, hash, noise); buildSiege(map, shut, W, G25, hash, fbm); buildTomb(map, shut, peril, W, G26);
   const top = { x: 54.5, y: 60.5 }; for (let y = -2; y <= 2; y++) for (let x = -3; x <= 2; x++) map[(60 + y) * W + 54 + x] = Tl.ST;
-  portals.push({ x: top.x, y: top.y, to: { ...DEPTHS[0].start }, n: '가라앉은 왕들의 길', lv: 20, say: '낡은 계단을 따라 왕들의 무덤으로 내려간다.' });
+  portals.push({ x: top.x, y: top.y, to: { ...DEPTHS[0].start }, n: '선큰 킹스 로드', lv: 20, say: '낡은 계단을 따라 왕들의 무덤으로 내려간다.' });
   portals.push({ ...tat(TOMB.up), to: { x: TC.x + 2.5, y: TC.y + .5 }, n: '지상으로', lv: 0, stair: 'up', say: '봉인의 묘지를 나와 찬 공기를 마신다.' });   // 182
   DEPTHS.forEach((f, i) => {
     portals.push({ x: f.up.x, y: f.up.y, to: i ? { x: DEPTHS[i - 1].down.x + 1.2, y: DEPTHS[i - 1].down.y + 1.2 } : { x: top.x - 1.6, y: top.y + .6 }, n: i ? `지하 ${i}층으로` : '지상으로', lv: 0, stair: 'up', say: i ? `지하 ${i}층 ${DEPTHS[i - 1].name}(으)로 올라왔다.` : '차가운 굴을 벗어나 지상으로 올라왔다.' });

@@ -44,9 +44,9 @@ function fill() {
   if (lit[6] === '1' && litN(P.tomb) === 7) slots.push({ m: null, id: 0, t: 0, x: TOMB.boss.x, y: TOMB.boss.y + TOMB.y0, k: 'torven', room: 6 }); slots.forEach((s, i) => { if (!guard(s) || litN(P.tomb) < 7) put(s, i); }); hooks.dirty();
 }
 export function enterTomb(): boolean {
-  tombSync(); if (P.dead || AR.mode) return false; if (P.lv < TB.lv) { hooks.msg(`지하묘지는 Lv ${TB.lv}부터 들어갈 수 있다.`, '#ff8a7a'); return false; }
+  tombSync(); if (P.dead || AR.mode) return false; if (P.lv < TB.lv) { hooks.msg(`카타콤은 Lv ${TB.lv}부터 들어갈 수 있다.`, '#ff8a7a'); return false; }
   if (!tombOpen()) { hooks.msg(`묘지는 아직 봉인되어 있다. ${tombDays()}일 뒤에 열린다.`, '#ffb070'); return false; }
-  fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = TOMB.start.x; P.y = TOMB.start.y + TOMB.y0; P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; P.hz = 0; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg(`지하묘지 · 켜진 봉인 ${litN(P.tomb)}/7`, '#ffd890'); hooks.dirty(); return true;
+  fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = TOMB.start.x; P.y = TOMB.start.y + TOMB.y0; P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; P.hz = 0; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); hooks.msg(`카타콤 · 켜진 봉인 ${litN(P.tomb)}/7`, '#ffd890'); hooks.dirty(); return true;
 }
 /** 봉인석: 묘지 밖 사냥터·지하던전의 몬스터가 지님(state.kill 에서) */
 export function stoneKill(m: Mon) {

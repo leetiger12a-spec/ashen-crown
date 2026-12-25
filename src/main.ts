@@ -152,7 +152,7 @@ const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2
 /** 182 일곱 봉인의 지하묘지: 봉인 일곱과 상인 */
 function tombCard(busy: boolean) {
   TO.tombSync(); const T = P.tomb, open = TO.tombOpen(), n = litN(T), d = TO.tombDays(), c = P.inv.ocoin || 0, low = P.lv < TB.lv, inn = TO.TM.on, hex = (v: number) => '#' + v.toString(16).padStart(6, '0');
-  return `<div class="tomb"><div class="tbh"><div><h3 class="hq"><span>일곱 봉인의 지하묘지</span>${qm('tomb')}</h3><em class="tbs${open ? ' op' : ''}">${low ? `Lv ${TB.lv}부터` : open ? `열림 · ${d}일 남음${n === 7 && !T.boss ? ' · 오르벤 등장' : ''}` : `${d}일 뒤 열림`}</em></div>
+  return `<div class="tomb"><div class="tbh"><div><h3 class="hq"><span>세븐 카타콤</span>${qm('tomb')}</h3><em class="tbs${open ? ' op' : ''}">${low ? `Lv ${TB.lv}부터` : open ? `열림 · ${d}일 남음${n === 7 && !T.boss ? ' · 오르벤 등장' : ''}` : `${d}일 뒤 열림`}</em></div>
   <button data-a="tgo" class="${open && !busy && !inn && !low ? 'hl' : ''}" ${!open || busy || inn || low ? 'disabled' : ''}>${inn ? '묘지 안' : '입장'}</button></div>${tip('tomb')}
   <div class="seals">${SEALS.map((s, i) => { const k = Math.min(1, T.st[i] / TB.need), lit = sealLit(T, i); return `<button data-a="tpick" data-v="${i}" class="seal${lit ? ' lit' : ''}${T.pick === i && !lit ? ' pk' : ''}" style="--c:${hex(s.c)};--k:${k * 360}deg"><i><b>${s.n}</b></i><small>${lit ? s.room : `${T.st[i]}/${TB.need}`}</small></button>`; }).join('')}</div>
   <h4>머천트 네브 ${rc('ocoin', c)}${inn ? '' : '<small>묘지 안에서만</small>'}</h4>
@@ -160,7 +160,7 @@ function tombCard(busy: boolean) {
 }
 function siegeCard(busy: boolean) {   // 181 공성전
   const k = AR.siegeNow(), mine = AR.siegeMine(), r = bountyReward(P.lv, SG.min), low = P.lv < SG.lv;
-  return `<div class="bmis smis"><div><b>공성전 · 로웬 성</b>${qm('siege')}<small>${low ? `Lv ${SG.lv}부터` : `Lv ${P.lv} · ${(k === 'def' ? SG.defTime : SG.time) / 60}분${P.siege.best ? ` · 최고 ${Math.floor(P.siege.best / 60)}분 ${P.siege.best % 60}초` : ''}`}</small><small>${k === 'done' ? '이번 주 보상 받음' : `주 1번 ${sealc(SG.seal)}${rc('sshard', SG.shard)}${both(SG.bs)}${xg(r)}`}</small>${tip('siege')}</div><span>${mine ? `<button data-a="stax" class="${AR.taxReady() ? 'hl' : ''}" ${AR.taxReady() ? '' : 'disabled'}>${AR.taxReady() ? `세금 상자 ${AR.taxGold().toLocaleString()}` : '세금 받음'}</button>` : ''}<button data-a="sgo" class="${!busy && k !== 'done' && !low ? 'hl' : ''}" ${busy || low ? 'disabled' : ''}>${k === 'def' ? '방어전' : k === 'done' ? '연습' : '공성'}</button></span></div>`;
+  return `<div class="bmis smis"><div><b>공성전 · 로웬 캐슬</b>${qm('siege')}<small>${low ? `Lv ${SG.lv}부터` : `Lv ${P.lv} · ${(k === 'def' ? SG.defTime : SG.time) / 60}분${P.siege.best ? ` · 최고 ${Math.floor(P.siege.best / 60)}분 ${P.siege.best % 60}초` : ''}`}</small><small>${k === 'done' ? '이번 주 보상 받음' : `주 1번 ${sealc(SG.seal)}${rc('sshard', SG.shard)}${both(SG.bs)}${xg(r)}`}</small>${tip('siege')}</div><span>${mine ? `<button data-a="stax" class="${AR.taxReady() ? 'hl' : ''}" ${AR.taxReady() ? '' : 'disabled'}>${AR.taxReady() ? `세금 상자 ${AR.taxGold().toLocaleString()}` : '세금 받음'}</button>` : ''}<button data-a="sgo" class="${!busy && k !== 'done' && !low ? 'hl' : ''}" ${busy || low ? 'disabled' : ''}>${k === 'def' ? '방어전' : k === 'done' ? '연습' : '공성'}</button></span></div>`;
 }
 function bandTab() {   // 179 용병단
   const B = P.band, busy = AR.AR.mode !== '', done = AR.bandDone(), rw = bountyReward(P.lv, BAND.min);
@@ -199,8 +199,8 @@ const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) =>
   return `<li${here ? ' style="color:var(--gold)"' : ''}><b>${zs.map(z => ZN[z]).join(' · ')}</b> Lv ${lo}~${MD[b].lv} · 보스 ${MD[b].n}${here ? ' · 지금 여기' : ''}</li>`; }).join('')}</ul>`;
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
-  const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '잿불 늑대' : '잿불 새끼늑대', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
-  if (lv < 1) return `${hd('pet', '동료')}<ul>${row('#ffb070', '<b>잿불 새끼늑대</b>', `Lv ${PET.joinLv}부터`, '')}</ul>`;
+  const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '엠버 울프' : '리틀 엠버 울프', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
+  if (lv < 1) return `${hd('pet', '동료')}<ul>${row('#ffb070', '<b>리틀 엠버 울프</b>', `Lv ${PET.joinLv}부터`, '')}</ul>`;
   return `${hd('pet', '동료')}<ul>${row('#ffb070', `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
 }
@@ -261,7 +261,7 @@ function renderPanel() {
       <p>왕관은 이제 누구의 머리에도 오르지 않는다. 재가 내려앉은 땅 위로 첫 새싹이 고개를 든다.</p>
       <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
       <p class="st" style="color:#ffd27a">2부 완료 보상: ${END2.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END2.bsw} · 축복 갑옷 주문서 ${END2.bsa}</p>
-      <p><small>3부 「침묵의 바다」: 오르덴 공터 동쪽 포털 "재빛 해협으로"(Lv 100)에서 이어집니다.</small></p></div>
+      <p><small>3부 「침묵의 바다」: 오르덴 공터 동쪽 포털 "코랄 베이로"(Lv 100)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end8') {   // 122 6부 엔딩
@@ -271,7 +271,7 @@ function renderPanel() {
       <p>에일의 날개도, 테스라의 폭풍도, 우르바의 천둥도 — 모두 이 하늘이 처음 숨을 쉰 날부터 불던 바람이었다.</p>
       <p>씨앗은 숲이 되었고, 숲 위로 바람이 지나간다. 이제 그 바람은 누구의 것도 아니다.</p>
       <p class="st" style="color:#e0eef8">6부 완료 보상: ${END8.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END8.bsw} · 축복 갑옷 주문서 ${END8.bsa}</p>
-      <p><small>7부 「밤」이 이어집니다. 아르벤의 왕좌 동쪽 포털에서 노을 갈대 벌판으로 갈 수 있어요.</small></p></div>
+      <p><small>7부 「밤」이 이어집니다. 아르벤의 왕좌 동쪽 포털에서 선셋 필드로 갈 수 있어요.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end7') {   // 90 5부 엔딩
@@ -281,7 +281,7 @@ function renderPanel() {
       <p>카이렌의 왕관도, 베이라의 뿌리도 — 모두 이 씨앗 하나가 땅에 묻힌 날부터 시작된 이야기였다.</p>
       <p>재는 거름이 되고, 잿빛 땅은 숲이 된다. 이제 누구도 왕관을 쓰지 않아도 된다.</p>
       <p class="st" style="color:#d8f0c8">5부 완료 보상: ${END7.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END7.bsw} · 축복 갑옷 주문서 ${END7.bsa}</p>
-      <p><small>6부 「바람」이 이어집니다. Lv 200부터 오르윈 공터 동쪽 포털로 바람 잎 고원에 갈 수 있어요.</small></p></div>
+      <p><small>6부 「바람」이 이어집니다. Lv 200부터 오르윈 공터 동쪽 포털로 윈드 하이랜드에 갈 수 있어요.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end6') {   // 76 4부 2막 엔딩
@@ -291,7 +291,7 @@ function renderPanel() {
       <p>모르반이 쓰던 왕관도, 아우렐과 솔렌이 지키던 왕좌도, 노에라가 엮은 고리도 — 모두 이 들판에서 처음 만든 한 왕관을 흉내 낸 것이었다.</p>
       <p>이제 왕관은 아무도 부르지 않는다. 잿빛 들 위로 바람이 불고, 재 아래에서 처음 보는 풀이 돋는다.</p>
       <p class="st" style="color:#e8dcc0">4부 완료 보상: ${END6.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END6.bsw} · 축복 갑옷 주문서 ${END6.bsa}</p>
-      <p><small>5부 「뿌리」: 카이렌 공터 동쪽 포털 "잿풀 골짜기로"(Lv 180)에서 이어집니다.</small></p></div>
+      <p><small>5부 「뿌리」: 카이렌 공터 동쪽 포털 "그린 밸리로"(Lv 180)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end5') {   // 60 4부 1막 엔딩
@@ -301,27 +301,27 @@ function renderPanel() {
       <p>솔렌의 왕좌에 남았던 작은 빛의 고리도, 세라핀이 지키던 성소의 고리도 모두 노에라가 엮은 한 줄의 실에서 나왔다.</p>
       <p>실이 풀린 하늘 아래, 구름 너머 먼 곳에 아직 아무도 닿지 못한 땅의 윤곽이 처음으로 드러난다.</p>
       <p class="st" style="color:#e0f0ff">4부 1막 완료 보상: ${END5.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END5.bsw} · 축복 갑옷 주문서 ${END5.bsa}</p>
-      <p><small>4부 2막: 노에라 공터 동쪽 포털 "떠도는 하늘섬으로"(Lv 160)에서 이어집니다.</small></p></div>
+      <p><small>4부 2막: 노에라 공터 동쪽 포털 "플로팅 아일랜드로"(Lv 160)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end4') {   // 48 3부 2막 엔딩
     P.end4 = 2; S.save();
-    h = `<div class="ph"><h2>3부 「여명의 왕좌」 — 끝</h2>${X}</div><div class="story">
+    h = `<div class="ph"><h2>3부 「선라이즈 쓰론」 — 끝</h2>${X}</div><div class="story">
       <p>선라이즈 로드 솔렌이 무릎을 꿇자, 왕좌 뒤 높은 창으로 처음 보는 빛이 쏟아졌다.</p>
       <p>아샤라의 불씨는 꺼지지 않고 리엘의 종소리를 타고 이곳까지 올라왔다. 재로 덮였던 왕국에 비로소 아침이 온다.</p>
       <p>왕좌 위에는 잿빛 왕관 대신, 아직 이름 없는 작은 빛의 고리가 놓여 있다.</p>
       <p class="st" style="color:#ffd060">3부 완료 보상: ${END4.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END4.bsw} · 축복 갑옷 주문서 ${END4.bsa}</p>
-      <p><small>솔렌 공터 동쪽 포털로 4부 「빛고리 고원」(Lv 140)이 이어집니다.</small></p></div>
+      <p><small>솔렌 공터 동쪽 포털로 4부 「헤일로 힐」(Lv 140)이 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end3') {   // 36 3부 1차 엔딩
     P.end3 = 2; S.save();
     h = `<div class="ph"><h2>3부 1막 「침묵의 바다」 — 끝</h2>${X}</div><div class="story">
-      <p>퍼스트 플레임 아샤라가 잦아들자, 부서진 하늘길 위로 바람이 멎었다.</p>
+      <p>퍼스트 플레임 아샤라가 잦아들자, 스카이 브리지 위로 바람이 멎었다.</p>
       <p>벨라스가 빼앗았던 목소리도, 탑의 꺼진 등불도 — 모두 이 옥좌에서 새어 나온 첫 불의 열기를 막으려던 것이었다.</p>
       <p>옥좌 아래, 아직 식지 않은 작은 불씨 하나가 조용히 숨을 쉰다. 그것은 재가 아니라 시작처럼 보였다.</p>
       <p class="st" style="color:#ffb070">3부 1막 완료 보상: ${END3.gold.toLocaleString()} 골드 · 축복 무기 주문서 ${END3.bsw} · 축복 갑옷 주문서 ${END3.bsa}</p>
-      <p><small>3부 2막: 아샤라 공터 동쪽 포털 "불씨의 정원으로"(Lv 120)에서 이어집니다.</small></p></div>
+      <p><small>3부 2막: 아샤라 공터 동쪽 포털 "버닝 가든으로"(Lv 120)에서 이어집니다.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'help' && tab) h = `<div class="ph"><h2>잿빛 왕관</h2>${X}</div>${helpTabs()}${tab === 'cont' ? helpList(HELP_CONT) : helpZones()}`;   // 87 안내 창: 콘텐츠·지역 탭
@@ -401,15 +401,15 @@ function renderPanel() {
         return `${ok.length ? `<ul>${ok.map(li).join('')}</ul>` : ''}${no.length ? `<p>${fold('swaps', `${ok.length ? '다른 물건' : '모든 물건'} ${no.length}`)}</p>${tipK === 'swaps' ? `<ul>${no.map(li).join('')}</ul>` : ''}` : ''}`; })()}</div></div>`; }
       h += tombCard(busy);
       h += `<div class="mcol"><div>
-      ${hd('tower', `잿불 첨탑 · ${P.tower.best} / ${TOWER.floors}층`)}
+      ${hd('tower', `엠버 타워 · ${P.tower.best} / ${TOWER.floors}층`)}
       <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? (P.tower.rec2 ? `${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : '') : `첫 돌파 ${rc('gold', towerGold(f))}${sc ? rc(sc, 1) : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
       <li class="twr"><div><b>다시 오르기 ${rc('tpt', P.inv.tpt || 0)}</b>${qm('again')}</div>
       <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>${tl('again')}` : ''}</ul>${!top ? `<p><small>${[[TOWER.hi, P.tower.top, TOWER_TOP], [TOWER.floors, P.tower.top2, TOWER_TOP2]].filter(x => !x[1]).map(x => { const R = x[2] as typeof TOWER_TOP; return `${x[0]}층 첫 돌파 ${rc('gold', R.gold)}${both(R.bsw)}`; }).join('<br>')}</small></p>` : ''}</div><div>
-      ${hd('rift', `잿불 균열 · 오늘 ${rl} / ${RIFT.perDay}회`)}
+      ${hd('rift', `엠버 리프트 · 오늘 ${rl} / ${RIFT.perDay}회`)}
       <ul><li><div><b>${riftPar(P.lv)}마리면 최대 보상</b><small>${xg(rr)}</small></div>
       <button data-a="rift" class="${rl && !busy ? 'hl' : ''}" ${!rl || busy ? 'disabled' : ''}>입장</button></li></ul>
-      ${hd('dusk', `황혼 사냥터 · 경험치·골드 ×${DUSK.xp}`)}
+      ${hd('dusk', `더스크 필드 · 경험치·골드 ×${DUSK.xp}`)}
       <ul><li><div><b>${AR.duskLeft() >= 60 ? `오늘 ${Math.floor(AR.duskLeft() / 60)} / ${DUSK.min}분` : '오늘 시간 다 씀'}</b></div>
       <button data-a="dusk" class="${AR.duskReady() && !busy ? 'hl' : ''}" ${!AR.duskReady() || busy ? 'disabled' : ''}>입장</button></li></ul></div></div>`;
       G.bountyReset(); const bosses = Object.keys(MD).filter(k => MD[k].boss && MD[k].lv <= P.lv + 5).sort((a, b) => MD[a].lv - MD[b].lv);
@@ -771,7 +771,7 @@ function hud() {
   { const bh = $('bandHud'), k = BD.band.map(u => u.id).join(); if (bh.dataset.k !== k) { bh.dataset.k = k; bh.innerHTML = BD.band.map(u => `<span style="--sc:${u.d.c}"><i style="background-image:url(${mercUrl(u.id)})"></i><b><s></s></b></span>`).join(''); } BD.band.forEach((u, i) => { const e = bh.children[i] as HTMLElement; e.classList.toggle('down', u.down > 0); (e.querySelector('s') as HTMLElement).style.width = `${Math.round((u.down ? 1 - u.down / BAND.down : u.hp / u.mhp) * 100)}%`; }); }   // 179 용병 체력
   const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
-  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `첨탑 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `첨탑 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `황혼 사냥터 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `잿불 균열 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
+  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `타워 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `타워 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `더스크 필드 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `엠버 리프트 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 || P.zone === 59 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
 }
@@ -905,7 +905,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
   const ld = $('loading'); ld.classList.add('go'); setTimeout(() => ld.remove(), 1000);   // 205 해 속으로 빨려 들어가며 들판이 열림(css .go)
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
-  msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '마을 로아에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
+  msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '로아 빌리지에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
   if (Q3D) { const s3 = scene as unknown as { autoQ: boolean; q: number; onAutoQ: (q: number) => void }, say = (q: number) => msg(`화질을 「${Q3D_NAMES[q]}」로 맞췄다. (설정)`, '#a99fae'); s3.onAutoQ = say; if (s3.autoQ && s3.q > 0) say(s3.q); }
   const q = G.quest(); if (q) msg(`퀘스트: ${q.n}`, '#e8d6a8');
   clsPicked = had; if ([0, 1, 2].some(i => i !== S.slot && S.slotInfo(i))) queue.push('slot'); else slotPicked = true;
