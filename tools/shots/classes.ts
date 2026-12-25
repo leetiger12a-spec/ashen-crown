@@ -45,8 +45,8 @@ try {
             if (a.k === 'game') {
               if (a.act === 'town') { stage(); s.zoom = 1; step(60); return { u: view(), info }; }
               if (a.act === 'tree') { stage(); s.zoom = 2.2; step(60); return { u: view(), info }; }
-              if (a.act === 'die' || a.act === 'treedie') { if (a.act === 'treedie') stage(); else {   // 둘레 7칸에 나무·장식이 없는 풀밭
-                let best = 1e9; for (let y = 8; y < 72; y++) for (let x = 8; x < M.W - 8; x++) { let n = 0; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (M.map[(y + dy) * M.W + x + dx] !== M.Tl.G) n++; if (n < best && !M.decos.some((d: any) => Math.hypot(d.x - x, d.y - y) < 4)) { best = n; P.x = x + .5; P.y = y + .5; } } info.best = best; } s.zoom = 2.2; step(40); P.dead = 5; step(90); const u = view(); P.dead = 0; step(60); return { u, info }; }
+              if (a.act === 'die' || a.act === 'treedie') { if (a.act === 'treedie') stage(); else {   // 둘레와 카메라 쪽(+x+y)에 높은 것이 없는 풀밭
+                const tl = M.Tl, tall = [tl.TR, tl.WL, tl.HS, tl.RK, tl.ST, tl.WA]; let best = 1e9; for (let y = 8; y < 64; y++) for (let x = 8; x < M.W - 10; x++) { if (M.map[y * M.W + x] !== tl.G) continue; let n = 0; for (let dy = -3; dy <= 8; dy++) for (let dx = -3; dx <= 8; dx++) if (tall.includes(M.map[(y + dy) * M.W + x + dx])) n++; for (const d of M.decos) if (d.x > x - 2 && d.x < x + 6 && d.y > y - 2 && d.y < y + 6) n++; if (n < best) { best = n; P.x = x + .5; P.y = y + .5; } } info.best = best; } s.zoom = 2.2; step(40); P.dead = 5; step(90); const u = view(); P.dead = 0; step(60); return { u, info }; }
               const m = S.mons.filter((m: any) => !m.dead && !m.d.boss && m.y < 75).sort((p: any, q: any) => q.d.lv - p.d.lv)[0]; if (!m) return { u: null, info: 'no mob' };
               const far = P.cls === 'knight' || P.cls === 'lord' ? 1.2 : 3; P.x = m.x - far; P.y = m.y + .3; m.hp = m.mhp = 1e9; s.zoom = 2.2; step(40); P.tgt = m; P.auto = true; info.mob = m.key;
               for (let i = 0; i < 300; i++) { P.hp = S.maxHp(); S.update(D); s.update(D); if (i > 30 && P.swing > 0 && P.tgt && P.swing < P.swT * .55) { info.at = i; break; } }
