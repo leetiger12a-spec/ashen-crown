@@ -105,7 +105,7 @@ export const EIL_BOSS = { x: 40.5, y: 1210.5 };   // 19장 보스 첫 바람의 
 export const TESRA_BOSS = { x: 40.5, y: 1270.5 };   // 20장 보스 첫 폭풍의 눈 테스라(107)
 export const URVA_BOSS = { x: 40.5, y: 1330.5 };   // 21장 보스 첫 천둥의 목소리 우르바(115)
 export const ARVEN_BOSS = { x: 40.5, y: 1390.5 };   // 22장 보스 첫 하늘의 숨 아르벤(122)
-export const HI_BOSS: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 } };   // 205 고레벨 보스 자리
+export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 } };   // 205 고레벨 보스 자리
 export const HESRIN_BOSS = { x: 40.5, y: 1990.5 };   // 23장 보스 첫 노을의 등불 헤스린(198)
 /** 도전 전장(04): 첨탑·균열 공용 방. 입장 지점은 남쪽 끝, 몬스터는 방 안 무작위 */
 export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
@@ -786,7 +786,7 @@ function region23() {
 function regionHi() {
   map.fill(Tl.VD, G28 * W, H * W);
   const walk = (y0: number, y1: number, f: (x: number, y: number) => number) => { for (let y = y0 + 1; y < y1 - 2; y++) for (let x = 2; x < W - 2; x++) map[y * W + x] = f(x, y); };
-  const arena = (k: string, x: number, y: number) => Math.hypot(x + .5 - HI_BOSS[k].x, y + .5 - HI_BOSS[k].y);
+  const arena = (k: string, x: number, y: number) => Math.hypot(x + .5 - HI_SPOT[k].x, y + .5 - HI_SPOT[k].y);
   // 이클립스 웨이스트: 검은 유리 벌판을 굽은 틈(빈칸)이 가르고, 해가 가려진 문이 드문드문
   walk(G28, G29, (x, y) => {
     const d = arena('zarveth', x, y), road = Math.abs(x + .5 - 40.5 - 11 * Math.sin((y - G28) / 38 * Math.PI * 2)) < 2.4 || Math.abs(y - 2018 - 3 * Math.sin(x / 8)) < 1.8;
@@ -807,7 +807,7 @@ function regionHi() {
     const seg = (ax: number, ay: number, bx: number, by: number, w: number) => { const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((X - ax) * vx + (Y - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(X - ax - vx * t, Y - ay - vy * t) < w; };
     return seg(40.5, 2125.5, 40.5, 2166.5, 2.6) || seg(40.5, 2125.5, 19.5, 2132.5, 2.2) || seg(40.5, 2125.5, 61.5, 2132.5, 2.2) || seg(19.5, 2132.5, 16.5, 2152.5, 2.2) || seg(61.5, 2132.5, 64.5, 2152.5, 2.2) || seg(19.5, 2132.5, 40.5, 2141.5, 2.2) || seg(61.5, 2132.5, 40.5, 2141.5, 2.2) || seg(16.5, 2152.5, 40.5, 2141.5, 2.2) || seg(64.5, 2152.5, 40.5, 2141.5, 2.2) ? Tl.ST : Tl.VD; });
   // 이어진 문: 헤스린의 회랑 → 이클립스 → 프리즘 → 스텔라
-  const L: [{ x: number; y: number }, { x: number; y: number }, string, string][] = [[{ x: HESRIN_BOSS.x + 5, y: HESRIN_BOSS.y + 2 }, { x: 40.5, y: G28 + 2.5 }, '이클립스 웨이스트로', '첫 노을의 회랑으로'], [{ x: HI_BOSS.zarveth.x + 5, y: HI_BOSS.zarveth.y + 5 }, { x: 40.5, y: G29 + 2.5 }, '프리즘 캐니언으로', '이클립스 웨이스트로 돌아가기'], [{ x: HI_BOSS.bazelas.x + 5, y: HI_BOSS.bazelas.y + 5 }, { x: 40.5, y: G30 + 3.5 }, '스텔라 시타델로', '프리즘 캐니언으로 돌아가기']];
+  const L: [{ x: number; y: number }, { x: number; y: number }, string, string][] = [[{ x: HESRIN_BOSS.x + 5, y: HESRIN_BOSS.y + 2 }, { x: 40.5, y: G28 + 2.5 }, '이클립스 웨이스트로', '첫 노을의 회랑으로'], [{ x: HI_SPOT.zarveth.x + 5, y: HI_SPOT.zarveth.y + 5 }, { x: 40.5, y: G29 + 2.5 }, '프리즘 캐니언으로', '이클립스 웨이스트로 돌아가기'], [{ x: HI_SPOT.bazelas.x + 5, y: HI_SPOT.bazelas.y + 5 }, { x: 40.5, y: G30 + 3.5 }, '스텔라 시타델로', '프리즘 캐니언으로 돌아가기']];
   for (const [a, b, n, back] of L) {
     for (let dy = -2; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) { const i = Math.floor(b.y + dy) * W + Math.floor(b.x + dx); if (b.y + dy > (b.y < G29 ? G28 : b.y < G30 ? G29 : G30) + 1 && map[i] !== Tl.ST) map[i] = Tl.AS; }
     portals.push({ x: a.x, y: a.y, to: { x: b.x + 1.6, y: b.y + 1.6 }, n, lv: 250, say: `${n.slice(0, -1)}에 들어섰다.` }); portals.push({ x: b.x, y: b.y, to: { x: a.x - 1.6, y: a.y - 1.6 }, n: back, lv: 0, say: `${back.replace(/로.*$/, '')}에 들어섰다.` });
@@ -862,7 +862,7 @@ export function findPath(sx: number, sy: number, gx: number, gy: number, /** 돌
 }
 // 보스 주변 BOSS_CLEAR칸 안에는 일반 몬스터가 생기지 않음(08: 보스전 피해의 50~90%가 끼어든 일반 몬스터였음)
 export const BOSS_CLEAR = 10;
-const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }, { ...IGNAR_BOSS, r: 16 }, { ...HALV_BOSS, r: 16 }, { ...AUREL_BOSS, r: 16 }, { ...NYX_BOSS, r: 16 }, { ...ELION_BOSS, r: 16 }, { ...ORDEN_BOSS, r: 16 }, { ...VELAS_BOSS, r: 16 }, { ...ASHARA_BOSS, r: 16 }, { ...RIEL_BOSS, r: 16 }, { ...SOLEN_BOSS, r: 16 }, { ...KAIREN_BOSS, r: 16 }, { ...VEYRA_BOSS, r: 16 }, { ...ORWIN_BOSS, r: 16 }, { ...EIL_BOSS, r: 16 }, { ...SERAPH_BOSS, r: 16 }, { ...NOERA_BOSS, r: 16 }, { ...ISEREN_BOSS, r: 16 }, { ...TESRA_BOSS, r: 16 }, { ...URVA_BOSS, r: 16 }, { ...ARVEN_BOSS, r: 16 }, { ...HESRIN_BOSS, r: 16 }, ...Object.values(HI_BOSS).map(p => ({ ...p, r: 14 }))];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
+const bossSpots = () => [{ x: 73.5, y: 73.5, r: BOSS_CLEAR }, { ...DUNGEON_BOSS, r: BOSS_CLEAR }, { ...SUNKEN_BOSS, r: 14 }, { ...IGNAR_BOSS, r: 16 }, { ...HALV_BOSS, r: 16 }, { ...AUREL_BOSS, r: 16 }, { ...NYX_BOSS, r: 16 }, { ...ELION_BOSS, r: 16 }, { ...ORDEN_BOSS, r: 16 }, { ...VELAS_BOSS, r: 16 }, { ...ASHARA_BOSS, r: 16 }, { ...RIEL_BOSS, r: 16 }, { ...SOLEN_BOSS, r: 16 }, { ...KAIREN_BOSS, r: 16 }, { ...VEYRA_BOSS, r: 16 }, { ...ORWIN_BOSS, r: 16 }, { ...EIL_BOSS, r: 16 }, { ...SERAPH_BOSS, r: 16 }, { ...NOERA_BOSS, r: 16 }, { ...ISEREN_BOSS, r: 16 }, { ...TESRA_BOSS, r: 16 }, { ...URVA_BOSS, r: 16 }, { ...ARVEN_BOSS, r: 16 }, { ...HESRIN_BOSS, r: 16 }, ...Object.values(HI_SPOT).map(p => ({ ...p, r: 14 }))];   // 세르벨: 원거리 직업이 물러나며 익사 기사·사제를 끌어와 14칸(08 2차)
 /** 주인공이 갈 수 있는 넓은 땅인지. 바위·나무에 둘러싸인 외딴 칸(100칸 미만 덩어리)은 0 */
 let open: Uint8Array | null = null;
 export function reachable(x: number, y: number) {

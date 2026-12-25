@@ -127,7 +127,7 @@ const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
 const NEAR = 22;   // 이 거리(칸) 안의 몬스터만 3D 로 만듦(멀면 되돌려 다시 씀)
 const CULL_R = 2.6;   // 캐릭터가 동작 중 닿을 수 있는 반지름(m, 키 1.86 기준: 누움·뛰기·칼 끝까지)
 /** 화면 밖 캐릭터는 안 그림: 뼈대 모델은 기본 테두리가 틀려 늘 그리던 것을, 몸 가운데 둥근 테두리로 판단(그림자도 같은 식). 마을 42명 중 18명이 화면 밖이었음(12-23) */
-const FLESH_URL = import.meta.glob(['../assets/flesh/*.bin', '../assets/forms/*.bin'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FLESH_URL = import.meta.glob(['../assets/flesh/*.bin', '../assets/forms/*.bin', '../assets/hi/*.bin'], { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 fleshFrom(FLESH_URL, (url, lite) => canWork() ? ask({ k: 'flesh', lite, url }) : undefined);
 /** 새·나무 거인·정령 몸: 별도 스레드에서 지어 채움(geowork) */
 const SPIRIT = (l: boolean) => FLESH_URL[`../assets/flesh/spirit_${l ? 'l' : 'h'}.bin`];
@@ -1042,6 +1042,7 @@ export class Scene3D {
     if (u.rk === m.key && u.ac.roar) return;
     const c = this.roarC.get(rid);
     if (c === undefined && (u.mid === 'wyrm' || u.mid === 'wyrmf')) { this.roarC.set(rid, wyrmRoar(u.mid === 'wyrmf')); return; }
+    if (c === undefined && isBody(u.mid) && BODIES[u.mid].roar) { this.roarC.set(rid, BODIES[u.mid].roar!()); return; }
     if (c === undefined) { this.roarC.set(rid, 'loading'); loadMx('lab/3d/motion/clips/', [n]).then(r => this.roarC.set(rid, retarget(r[n], this.KN.base, B)), e => { console.warn('포효 동작 못 받음', n, e); this.roarC.set(rid, null); }); return; }
     if (c === 'loading' || c === null) return;
     const a = u.mx.clipAction(c); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; u.ac.roar = a; u.rk = m.key; u.rts = roarRate(c.duration, BOSS.roar);

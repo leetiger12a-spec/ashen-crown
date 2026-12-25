@@ -9,9 +9,11 @@ const set = (s: string) => new Set(s.split(' '));
 export const WOOD = set('ashtr barkg islgol'), BIRD = set('skyhk isleh ashcr'), BAT = set('ashwg lightb'), GHOST = set('pilgr mirage'), CRYSTAL = set('glskel crystal spark crgol'), SPIRIT = set('spark halow cloudw sprtw leafw windw stormw sparkw skyw lanmo');
 const SHM: Record<string, Mat> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', leech: 'j', wraith: 'e' };
 const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'ghoul', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
+/** 205 고레벨 사냥터: 몸이 새 것이라 [재질, 목소리]를 따로 적음 */
+const HI_SND: Record<string, [Mat, Fam]> = { eclman: ['s', 'hiss'], eclmon: ['s', 'stone'], zarveth: ['s', 'whisper'], prispi: ['g', 'hiss'], prijel: ['g', 'spirit'], bazelas: ['g', 'dragon'], stecen: ['m', 'knight'], steobs: ['m', 'spirit'], ordion: ['m', 'chant'] };
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
-export const matOf = (k: string): Mat => CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f';
-export const famOf = (k: string): Fam => WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt';
+export const matOf = (k: string): Mat => HI_SND[k]?.[0] ?? (CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f');
+export const famOf = (k: string): Fam => HI_SND[k]?.[1] ?? (WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt');
 /** 201 변신한 몸의 소리 [재질, 목소리]. 변신 몸은 몬스터와 생김새가 달라 따로 적음(열쇠는 FORMS 의 mon). 없으면 몬스터 소리 */
 export const FORM_SND: Record<string, [Mat, Fam]> = { wolf: ['f', 'growl'], dknight: ['f', 'hiss'], yeti: ['g', 'grunt'], starkn: ['m', 'spirit'], flamek: ['s', 'dragon'], halow: ['g', 'spirit'], islgol: ['s', 'stone'], rootk: ['w', 'wood'], seedk: ['w', 'spirit'], windk: ['f', 'bird'], gustk: ['f', 'gurgle'], thunk: ['m', 'grunt'], skyk: ['e', 'spirit'], duskf: ['f', 'growl'] };
 export const formSnd = (mon: string): [Mat, Fam] => FORM_SND[mon] ?? [matOf(mon), famOf(mon)];

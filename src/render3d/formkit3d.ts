@@ -67,5 +67,5 @@ export function addTracks(c: THREE.AnimationClip, bones: string[], f: (t: number
   return c;
 }
 /** 변신 몸 하나. k 크기, calm 서 있기를 옮긴 동작의 앞쪽 [비율]만 [초] 동안 오감, own 코드 동작, ground 코드 동작의 발을 땅에 붙임, lift 땅에서 띄움 */
-export interface Body { B: Bn; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; ground?: boolean; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number]; foot: [number, number] }
+export interface Body { B: Bn; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; roar?: () => THREE.AnimationClip; ground?: boolean; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number]; foot: [number, number] }
 export { sm, bell, KBONES };
