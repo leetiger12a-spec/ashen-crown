@@ -40,10 +40,10 @@ try {
     const r = await page.evaluate(() => {
       const w = window as any, { S, scene: s } = w.__game, P = S.P, W = 230, H = 230, T = [-3, 0, 2, 5, 8, 11, 16, 24], cv = document.createElement('canvas'); cv.width = W * T.length; cv.height = H * 2; const g = cv.getContext('2d')!; s.setQuality(0, true); s.zoom = 1.9; const res: any = {};
       [['hit', .999], ['crit', 0]].forEach(([name, v], j) => {
-        w.still(); w.tick(100); w.still(); const m = w.foe('ghoul', 1e7); w.tick(60); P.tgt = m; const hp = m.hp, moved: number[] = []; let prev = w.bones(), k = -1, got = 0, pre: HTMLCanvasElement[] = [];
+        w.still(); w.tick(100); w.still(); const m = w.foe('ghoul', 1e7); w.tick(60); P.tgt = m; const moved: number[] = []; let prev = w.bones(), k = -1, got = 0, pre: HTMLCanvasElement[] = [];
         for (let f = 0; f < 400 && got < T.length; f++) {
           P.hp = S.maxHp(); if (k < 0 && P.swing > 0) { const c = document.createElement('canvas'); c.width = W; c.height = H; w.crop(c.getContext('2d')!, 0, 0, W, H); pre = [...pre, c].slice(-3); }
-          w.tick(1, 1 / 60, v as number); const now = w.bones(), d = w.diff(prev, now); prev = now; if (k < 0 && m.hp < hp) { k = f; if (pre[0]) g.drawImage(pre[0], 0, j * H); got = 1; }
+          w.tick(1, 1 / 60, v as number); const now = w.bones(), d = w.diff(prev, now); prev = now; if (k < 0 && S.feel.stop > 0) { k = f; if (pre[0]) g.drawImage(pre[0], 0, j * H); got = 1; }
           if (k >= 0) { const a = f - k; if (a <= 24) moved.push(+d.toFixed(4)); if (a === T[got]) { w.crop(g, got, j, W, H); got++; } }
         }
         T.forEach((t, i) => { g.fillStyle = '#fff'; g.font = '700 16px sans-serif'; g.fillText(`${name === 'crit' ? '치명타' : '보통'} ${t < 0 ? '' : '+'}${Math.round(t * 16.7)}ms`, i * W + 6, j * H + 20); });
