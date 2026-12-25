@@ -968,7 +968,7 @@ export class Scene3D {
     const was = this.stgL; this.stgL = L; if (!this.me) return;
     if (!L) { if (!this.stg) return; this.stg = null; const u = this.me; this.sc.add(u.o, this.armFx.aura, this.ench.trail); u.mx.stopAllAction(); u.cur = ''; u.wk = undefined; u.o.rotation.y = u.yaw; this.over.style.display = ''; return; }
     if (!this.stg0) { const { Stage3D } = await import('./stage3d'); if (!this.stgL) return; this.stg0 ??= new Stage3D(this.q >= 2, !!P.opt.lowFx || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, id => { const mt = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(mt, this.uTime, true); const g = swordGeoOf(1.25, 1.25, id), m = new THREE.Mesh(g, mt); g.computeBoundingBox(); m.rotation.x = Math.PI; m.position.y = g.boundingBox!.max.y - .3; m.castShadow = true; return m; }); }
-    const S = this.stg = this.stg0; this.over.style.display = 'none'; S.sc.add(this.armFx.aura, this.ench.trail); S.show(this.stgL.cls); if (!was || was.cls !== L.cls || was.key !== L.key) { this.stgAct = false; this.stgT = 0; this.stgNext = .25; }
+    const S = this.stg = this.stg0; this.over.style.display = 'none'; S.sc.add(this.armFx.aura, this.ench.trail); S.show(this.stgL!.cls); if (!was || was.cls !== L.cls || was.key !== L.key) { this.stgAct = false; this.stgT = 0; this.stgNext = .25; }
   }
   /** 무대 위 캐릭터가 준비됐는지(시험·창이 봄) */ stageOn = false;
   /** 시험용: 무대가 있으면 준비됐는지 */ get stage() { return this.stgL ? { ready: this.stageOn } : null; }
