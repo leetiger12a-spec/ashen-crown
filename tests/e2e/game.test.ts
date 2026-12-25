@@ -2489,7 +2489,7 @@ test('191 휴식 보상 창을 띄운 채 저장되고 닫혀도 다시 열면 �
   assert.equal(await txt(), t, '보상이 그대로'); const g0 = await gold(); assert.equal(g0, 100); await page.click('#panel [data-a=offx]'); const g1 = await gold(); assert.ok(g1 > 1000, `골드 ${g1}`);
   await again(); assert.equal(await page.locator('#panel .off').count(), 0, '두 번 주지 않음'); assert.equal(await gold(), g1); assert.deepEqual(errs, []);
 });
-test('196 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이름이 바뀌고, 10초 쉬거나 창을 열면 안 보임. 휴대폰 가로·세로와 PC 에서 단추·창과 안 겹침', async () => {
+test('197 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이름이 바뀌고, 10초 쉬거나 창을 열면 안 보임. 휴대폰 가로·세로와 PC 에서 단추·창과 안 겹침', async () => {
   for (const [phone, size] of [[true, null], ['portrait', null], [false, { width: 1280, height: 720 }], [false, { width: 1000, height: 640 }]] as const) {
     const { page, errs } = await open(b, saveOf({ lv: 60, sk: {} } as any), phone); if (size) await page.setViewportSize(size); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     const r = await page.evaluate(() => {

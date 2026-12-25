@@ -408,7 +408,7 @@ body { font-weight: 500 }
 @media (pointer: coarse) { .panel input[type=range]::-webkit-slider-thumb { transform: scale(1.5) } }
 /* 191 휴대폰 가로 창: 누르는 단추는 40px 아래로 줄이지 않고, 긴 제목은 잘리지 않게 두 줄로 */
 @media (pointer: coarse) and (max-height: 500px) { .panel button, .mcol li button, .panel .ph button, .tabs button { min-height: 40px } .panel .ph button { min-width: 44px } .panel h3 { white-space: normal; overflow: visible } }
-/* 196 연속 처치: 가운데 아래 빈자리(왼쪽 조이스틱과 오른쪽 물약·스킬 사이, 경험치 줄 위). 창이 열리면 숨김 */
+/* 197 연속 처치: 가운데 아래 빈자리(왼쪽 조이스틱과 오른쪽 물약·스킬 사이, 경험치 줄 위). 창이 열리면 숨김 */
 .streak { left: 50%; bottom: calc(22px + var(--u) * 6px + var(--sb)); transform: translateX(-50%); display: grid; justify-items: center; opacity: 0; transition: opacity .5s; --k: #e8dcc0; text-shadow: 0 1px 3px #000, 0 0 5px #000 }
 .streak.on { opacity: .95; transition-duration: .12s }
 .streak b { font: 900 calc(var(--u) * 27px)/1 'Noto Serif KR', serif; color: var(--k) } .streak[data-k="3"] b, .streak[data-k="4"] b, .streak[data-k="5"] b { font-size: calc(var(--u) * 32px) }

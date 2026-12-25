@@ -1,4 +1,4 @@
-# 196 치명타 손맛·연속 처치 — 설계서
+# 197 치명타 손맛·연속 처치 — 설계서
 
 > 상태: 개발 · 작성일: 2026-12-25 · 요청: 사용자 12-25 "1 2 진동은 빼고"(목록 1번 치명타 손맛, 2번 연속 처치)
 
@@ -26,4 +26,4 @@
 - 보여 주기만: `src/game`·`src/data` 의 계산은 이 값을 읽지 않음(단위 시험으로 막음). 저장하지 않음.
 
 ## 3. 다시 다듬을 때
-- `Screenshots` 를 `set=streak`, `mode=crit`(tier·hud·auto·ms)로. 시험은 `tests/unit/streak.test.ts`, 화면 시험은 game·view3d 의 `^196 `.
+- `Screenshots` 를 `set=streak`, `mode=crit`(tier·hud·auto·ms)로. 시험은 `tests/unit/streak.test.ts`, 화면 시험은 game·view3d 의 `^197 `.

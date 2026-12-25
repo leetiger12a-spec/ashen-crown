@@ -105,7 +105,7 @@ export class Fx3D {
         S.spray('flash', x, 1.05, y, 1, c, { life: cr ? .26 : .18, size: cr ? 1.1 : f.big ? .75 : .5 }); S.spray('spark', x, 1.05, y, cr ? 18 : f.big ? 11 : 6, c, { v: 4.6, up: 2.6, g: 9, life: .38, size: .022 });
         if (f.big) S.arc(x - Math.cos(yaw) * .5, 1.05, y - Math.sin(yaw) * .5, .85, yaw, (Math.random() - .5) * 2.2, 1.5 * (Math.random() < .5 ? -1 : 1), .2, c, cr ? .9 : .55, .22); if (cr) S.disk('shock', x, y, c, .1, 1.1, .3, .8); break; }
       case 'boom': this.blast(x, y, 1.5, 0xff7a2a); this.shake = Math.max(this.shake, 4); break;
-      case 'die': if (ST.n && !this.low) { const d = (MD as Record<string, { sz: number } | undefined>)[f.mk ?? ''], boss = !!(f.mk && AURA[f.mk]); streakOut(S, boss ? 0 : flameOf(ST.n), ST.up, x, y, Math.max(.7, Math.min(1.6, (d?.sz ?? 22) / 22)), this.hero()); }   // 196 연속 처치
+      case 'die': if (ST.n && !this.low) { const d = (MD as Record<string, { sz: number } | undefined>)[f.mk ?? ''], boss = !!(f.mk && AURA[f.mk]); streakOut(S, boss ? 0 : flameOf(ST.n), ST.up, x, y, Math.max(.7, Math.min(1.6, (d?.sz ?? 22) / 22)), this.hero()); }   // 197 연속 처치
         if (f.mk && AURA[f.mk]) break;   /* 보스는 bossfx3d 가 맡음 */ { const d = (MD as Record<string, { sz: number } | undefined>)[f.mk ?? '']; mobOut(S, matOf(f.mk ?? ''), hex(f.c), x, y, Math.max(.55, Math.min(2, (d?.sz ?? 22) / 22))); } break;
       case 'lvl': if (f.c) {   // 75 강화 스킬(방패 막기·함성·수호): 발밑 마법진 + 스킬 빛깔 기둥
           const c = hex(f.c); S.disk('rune', x, y, c, 0, 1.7, 1.1, 1); S.pillar(x, y, c, .75, 3, 1); S.disk('shock', x, y, c, .2, 2.2, .5, .8); S.spray('spark', x, .3, y, 14, c, { v: .9, up: 3.4, g: 1.5, life: .9, size: .02, sp: .7 }); break;

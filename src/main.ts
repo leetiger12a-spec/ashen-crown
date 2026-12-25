@@ -229,7 +229,7 @@ function show(dt: number) {
     else if (e.k === 'elite') banner('정예 출현', e.m.d.n, 'elite', 1.5);
   }
 }
-/** 196 연속 처치 숫자: 가운데 아래. 바뀔 때만 글자를 고치고, 잡을 때 한 번 톡 커짐(연출 줄이기면 숫자만) */
+/** 197 연속 처치 숫자: 가운데 아래. 바뀔 때만 글자를 고치고, 잡을 때 한 번 톡 커짐(연출 줄이기면 숫자만) */
 let stN = 0, stBar = 0;
 function streakHud(dt: number) {
   streakTick(dt, !!P.tgt && !P.tgt.dead && !!P.tgt.d.boss, P.dead > 0); if (!ST.n && !stN) return;

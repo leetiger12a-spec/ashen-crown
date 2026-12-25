@@ -1,4 +1,4 @@
-// 치명타 멈춤·연속 처치 촬영(196): 치명타 앞뒤 연속 장면과 '멈춘 장' 수, 단계별 처치 효과, 숫자가 놓이는 실제 화면(휴대폰 가로·세로, PC), 자동 사냥 1분, 한 장 그리는 시간.
+// 치명타 멈춤·연속 처치 촬영(197): 치명타 앞뒤 연속 장면과 '멈춘 장' 수, 단계별 처치 효과, 숫자가 놓이는 실제 화면(휴대폰 가로·세로, PC), 자동 사냥 1분, 한 장 그리는 시간.
 // 실행: npm run build && node tools/shots/streak.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=streak, mode 에 묶음(crit·tier·hud·auto·ms, 쉼표로 여럿. 비우면 모두)
 // 예전 판(연속 처치가 없는 판)에서도 돌아가 앞뒤를 견줄 수 있음
 import { mkdirSync, writeFileSync } from 'node:fs';
