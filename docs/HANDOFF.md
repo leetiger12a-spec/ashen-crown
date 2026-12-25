@@ -1,11 +1,16 @@
-# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v169)
+# 인수인계 — 잿빛 왕관 (2026-12-25, 3D v171)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
-## 잿불 첨탑 180층 (200, 2026-12-25)
+## 잿불 첨탑 180층 (200, 3D v171, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 7번. 수치 `balance.ts` `TOWER`(`hi`·`hiLv`·`hiHp`·`hiAtk`·`again`)·`TOWER_TOP2`, 로직 `arena.ts`, 설계·측정 `docs/design/200-tower180.md`. 150층 날짜·기록은 `P.tower.top`·`rec`, 180층은 `top2`·`rec2`.
 - 난이도는 `node tests/sim/tower.ts`(브라우저 없이, `SET=bare,mid,full FLOORS= N= LV=`)로 잼. 사진은 `Screenshots` `set=tower`.
 - 층을 더 늘릴 때: `TOWER.floors` 만 올리면 정상 보상이 그 층으로 옮겨 감 → 180층 날짜·기록(`top2`)을 어떻게 이을지 먼저 정할 것.
+
+## 변신 연출 (199, 3D v170, 2026-12-25)
+- 사용자 12-25 "3 4 7 8 도해"의 4번. 차례와 모양 `src/render3d/morph3d.ts`, 몸 바꿔 끼우기 `scene3d.ts` `updForm`, 설계 `docs/design/199-transform-fx.md`.
+- 빛깔·재질·크기를 변신할 몸에서 읽으므로 `FORMS` 에 변신을 더해도 연출은 손댈 것이 없음(몬스터 색표와 `audio/kind.ts` 의 재질만 맞으면 됨).
+- 다듬을 때: `Screenshots` 를 `set=morph`, `mode=in`(out·swap·night·cls·hold·ms, 따로)으로. 모습 목록도 `FORMS` 에서 읽음. 거인·섬뿌리 거인이 팔을 벌리는 것은 원래 대기 동작.
 
 ## 23장과 Lv 245 변신·인형 (198, 3D v169, 2026-12-25)
 - 사용자 12-25 "3 4 7 8 도해"의 8번. 설계·수치·측정 `docs/design/198-region23.md`. 구역 58·59(행 1940~1999, `G27`), 보스 헤스린, 퀘스트 161~167, 변신·인형 키 `dusk`.
