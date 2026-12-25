@@ -94,15 +94,16 @@ function back(t: Bk, K: Kit) {
   }
 }
 /** 갑옷 하나의 장식: 쇠·천(t)과 빛나는 조각(g), 몸 자리에 맞춘 좌표 */
-export function outfitGeo(id: string, A: Anchors): { t: THREE.BufferGeometry; g: THREE.BufferGeometry | null; o: Outfit } | null {
+export function outfitGeo(id: string, A: Anchors, off = 0): { t: THREE.BufferGeometry; g: THREE.BufferGeometry | null; o: Outfit } | null {
   const o = OUTFITS[id]; if (!o) return null; const T: THREE.BufferGeometry[] = [], G: THREE.BufferGeometry[] = [];
   const put = (p: THREE.Vector3, f: (K: Kit) => void) => { const K = new Kit(); f(K); for (const [L, D] of [[K.t, T], [K.g, G]] as const) for (const q of L) { q.scale(A.k, A.k, A.k); q.translate(p.x, p.y, p.z); D.push(q); } };
-  const s = Math.sign(A.l.x - A.r.x) || 1; put(A.l, K => shoulder(o.sh, s, K)); put(A.r, K => shoulder(o.sh, -s, K)); if (o.em) put(A.c, K => emblem(o.em!, K)); if (o.bk) put(A.b, K => back(o.bk!, K));
+  const s = Math.sign(A.l.x - A.r.x) || 1; put(A.l, K => shoulder(o.sh, s, K)); put(A.r, K => shoulder(o.sh, -s, K)); if (o.em) put(A.c, K => emblem(o.em!, K)); if (o.bk) put(off ? A.b.clone().add(new THREE.Vector3(0, 0, -off)) : A.b, K => back(o.bk!, K));
   return { t: dressStick(mergeGeometries(T)!, o.m), g: G.length ? mergeGeometries(G) : null, o };
 }
 /** 가슴뼈에 붙일 묶음. skin·gem 은 재질을 만드는 쪽(scene3d) */
-export function outfitRig(base: THREE.Object3D, id: string, skin: (m: THREE.MeshStandardMaterial) => void, gem: (m: THREE.MeshStandardMaterial) => void): THREE.Group | null {
-  const A = (base.userData.anc ??= anchors(base)) as Anchors | null, R = A && outfitGeo(id, A); if (!R) return null;
+/** off: 등 장식을 뒤로 물리는 거리(m). 엘프는 화살통이 등을 덮어 날개가 화살을 뚫고 나왔음(192) */
+export function outfitRig(base: THREE.Object3D, id: string, off: number, skin: (m: THREE.MeshStandardMaterial) => void, gem: (m: THREE.MeshStandardMaterial) => void): THREE.Group | null {
+  const A = (base.userData.anc ??= anchors(base)) as Anchors | null, R = A && outfitGeo(id, A, off); if (!R) return null;
   const g = new THREE.Group(), tm = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), t = new THREE.Mesh(R.t, tm); skin(tm); t.castShadow = true; g.add(t);
   if (R.g) { const c = gemTone(new THREE.Color(R.o.g)), gm = new THREE.MeshStandardMaterial({ color: c, roughness: .25, emissive: c, emissiveIntensity: .9 }); gem(gm); g.add(new THREE.Mesh(R.g, gm)); }
   base.updateMatrixWorld(true); g.matrix.copy(base.getObjectByName('chest')!.matrixWorld).invert(); g.matrix.decompose(g.position, g.quaternion, g.scale); return g;

@@ -6,7 +6,7 @@ import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/h
 
 const [out = 'shots', only = process.env.CLS || 'knight,archer,mage,lord', mode = process.env.MODE || ''] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const DONE = ['knight'];   // 얼굴이 정해진 직업. 새 얼굴을 넣으면 여기에 더함
+const DONE = ['knight', 'lord'];   // 얼굴이 정해졌거나 투구로 가려진 직업. 새 얼굴을 넣으면 여기에 더함
 const GEAR: Record<string, [string, string, number]> = { start: ['dagger', 'leather', 5], mid: ['great', 'plate', 60], late: ['arvb', 'arvp', 240] };
 type A = { k: 'pose' | 'skill' | 'game'; gear: keyof typeof GEAR; act?: string; t?: number; turn?: number; bust?: boolean; id?: string };
 const FACE: Record<string, A> = {

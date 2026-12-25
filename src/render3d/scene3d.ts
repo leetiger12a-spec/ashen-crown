@@ -38,6 +38,7 @@ import { Water3D } from './water3d';
 import { Cliff3D } from './cliff3d';
 import { rockSpot, tileH } from './envmap';
 import { STYLE } from '../render/style';
+import { lineRobe } from './lining3d';
 import { modelOf, mobModel, CODED, RIGGED } from './models3d';
 import { gemSkin, knightSkin, PALM } from './knight3d'; import { knightBase, wear } from './armor3d'; import { BOSS_STICK, gemTone } from './stick3d'; import { CLOTH, CLOTH_OWN, outfitRig } from './outfit3d';
 import { swordGeoOf } from './sword3d';
@@ -97,7 +98,7 @@ import { DEPTH, MOVE, BOSS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, runUp, SHIELD_ACT, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { FootShade, type Foot } from './footshade3d';
 import { lowBodies, lowDraw, setLight, lowTick, stoneDraw } from './lowdraw';
@@ -135,7 +136,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 160, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 162, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -165,6 +166,7 @@ interface Unit {
   qu?: QueenU; hi?: HideU; je?: ReturnType<typeof jellySkin>; wy?: ReturnType<typeof wyrmSkin>; wi?: WildU; tn?: TreantU; sp?: SpriteU;   // 코드 여왕·리치(queen3d·lich3d)
   pr?: PriestU;   // 코드 사제(priest3d)
   gl?: GolemU;   // 코드 골렘 살갗(golem3d)
+  shd?: THREE.Object3D;   // 대검이라 접어 둔 방패(192)
   held?: ReturnType<typeof heldBlade>; armId?: string | null; heldId?: string; ht?: HeroTint; bow?: ReturnType<typeof bowRig>; staff?: ReturnType<typeof staffRig>; bt?: number; bs?: { tc: number; tot: number }; wk?: BladeKind | 'bow'; mk?: AtkMarks; ms?: MSwing; mt?: number; wsp?: number; face?: number;   // 새 동작(mx3d): 칼 모양·칼질 표지·칼질 시간표·칼질 뒤 시간·걷기 발 속도·닿는 순간 칼끝 방향   // xr: 가림 실루엣(가려진 부분만)   // bl: 무기 강화 빛(주인공만)
     ac0?: Unit['ac']; mset?: string; mc?: number; mr?: number; wv?: [number, number]; vs?: number; dp?: { at: number; ts: number }; rk?: string; rts?: number;   // 종마다 움직임(mob3d MOB_SETS): 예전 동작·고른 묶음·칼질 닿는 비율·걷기/달리기 발 속도·잰 이동 속도·쓰러짐 재생
     // mid: 쓰는 모델 이름(models3d.ts, 받는 동안은 대역 STAND)   // sw: 지금 칼질 재생 계획   // 몬스터 빛깔·성남(정예 붉게) 상태
@@ -350,7 +352,7 @@ export class Scene3D {
     this.models.set(id, 'loading');
     if (id === HERO) { const M = this.onRig(knightBase(P.arm?.id)); this.models.set(id, M); return M; }
     if (id in CODED) { this.got.set(id, this.coded(id as keyof typeof CODED)); return null; }
-    this.got.set(id, this.ldr.loadAsync(a3d(`lab/3d/${id}_${Q}.glb`)).then(g => { skinFix(id, g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); }));
+    this.got.set(id, this.ldr.loadAsync(a3d(`lab/3d/${id}_${Q}.glb`)).then(g => { skinFix(id, g.scene); if (id === 'mage') lineRobe(g.scene); this.models.set(id, Scene3D.prep(g)); }, e => { console.warn('3D 모델 못 받음', id, e); this.models.set(id, null); }));
     return null;
   }
   /** 코드로 만든 몸 + 기사용 동작 묶음을 그 뼈로 옮긴 것. 동작을 못 받으면 대역 그대로 */
@@ -459,7 +461,7 @@ export class Scene3D {
     if ((this.sk.lead <= 0 && (P.mv || P.swing > this.pSwing + 1e-4)) || u.cur !== 'cast' || (this.sk.t <= 0 && P.swing <= 0)) { this.sk = null; return false; }
     return true;
   }
-  private lifeW = 0; private mzV = new THREE.Vector3();
+  private lifeW = 0; private runW = 0; private mzV = new THREE.Vector3();
   private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1, at = 0) {
     const a = u.ac[k]; if (!a) return;
     a.timeScale = ts;
@@ -511,10 +513,10 @@ export class Scene3D {
   private outfit(u: Unit, hid: string, a: string | null) {
     const M = this.models.get(hid), ch = u.o.getObjectByName('chest'); if (!M || M === 'loading' || !ch) return; u.armId = a;
     const old = ch.getObjectByName('outfit'); if (old) { old.removeFromParent(); old.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); }
-    const g = a ? outfitRig(M.base, a, m => knightSkin(m, this.uTime), m => gemSkin(m, this.uTime)) : null; if (!g) return; g.name = 'outfit'; g.traverse(n => { if ((n as THREE.Mesh).isMesh) Scene3D.mine(n as THREE.Mesh); }); ch.add(g);
+    const g = a ? outfitRig(M.base, a, hid === 'archer' ? .07 : 0, m => knightSkin(m, this.uTime), m => gemSkin(m, this.uTime)) : null; if (!g) return; g.name = 'outfit'; g.traverse(n => { if ((n as THREE.Mesh).isMesh) Scene3D.mine(n as THREE.Mesh); }); ch.add(g);
   }
   private dressHero() {
-    const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (hid === 'knight2' && u.armId !== a) { u.armId = a; wear(u.o, a); } else if (OUTFIT_BODY[hid] && u.armId !== a) this.outfit(u, hid, a); } if (!MX0) return;
+    const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (hid === 'knight2') { const lord = P.cls === 'lord', k = (a ?? 'none') + (lord ? '@' : ''); if (u.armId !== k) { u.armId = k; wear(u.o, a, lord); } } else if (OUTFIT_BODY[hid] && u.armId !== a) this.outfit(u, hid, a); } if (!MX0) return;
     { const h = u.staff ?? u.bow; if (h && h.kind !== staffKind(P.wep?.id)) u.wk = undefined; if (u.held && u.heldId !== P.wep?.id) u.wk = undefined; }   // 지팡이·활·검 모양이 바뀌면 다시 쥠
     const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : HERO_BOW[hid] && CLS[P.cls]?.proj === 'arrow' ? 'bow' : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;   // 활은 화살 쏘는 직업일 때만(겉모습만 궁수인 기사는 칼로 붙어 싸움, 사용자 12-11)
     let MX = MX0;
@@ -524,7 +526,7 @@ export class Scene3D {
       let R = this.MXR.get(hid); if (!R) { R = {}; for (const [n, c] of Object.entries(MX0)) R[n] = retarget(c, this.KN.base, M.base); this.MXR.set(hid, R); }
       MX = R;
       const own = !!HERO_OWN[hid] && kind !== 'bow';   // 칼 대신 지팡이(아래 staffRig)
-      if (hid === 'knight2') u.o.getObjectByName('shield')!.visible = kind !== 'great';   // 대검은 두 손
+      if (hid === 'knight2') { const s = u.o.getObjectByName('shield')!; s.visible = kind !== 'great'; u.shd = kind === 'great' ? s : undefined; }   // 대검은 두 손
       else if (!own) u.o.traverse(n => {   // 든 것 접기(한 번 만들어 둠). 가림 실루엣도 같은 모양
         const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr || m.geometry.attributes.position.count <= 500) return;
         const g0 = (m.userData.g0 ??= m.geometry) as THREE.BufferGeometry; if (!g0.userData.empty) { const cur = m.geometry; m.geometry = g0; g0.userData.empty = emptyHandGeo(m); m.geometry = cur; }
@@ -592,9 +594,9 @@ export class Scene3D {
     this.pDead = P.dead; this.pSwing = P.swing; this.pHit = P.hitT; this.pCast = P.castT;
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(me, mdx, mdz, dt);
     this.slowTail(me); this.flash(me, P.hitT > 0 ? 0x601010 : 0);
-    if (me.bow) idleUndo(me.o);
+    if (me.bow) idleUndo(me.o); if (me.shd) me.shd.visible = !!this.sk && SHIELD_ACT.has(P.castId);   // 192 대검을 들어도 방패 스킬에는 방패를 꺼냄
     me.mx.update(dt);
-    if (me.bow) { this.lifeW += ((me.cur === 'idle' ? 1 : 0) - this.lifeW) * Math.min(1, dt * 5); idleLife(me.o, this.time, this.lifeW); }   // 엘프 대기: 둘러보기·숨쉬기
+    if (me.bow) { this.lifeW += ((me.cur === 'idle' ? 1 : 0) - this.lifeW) * Math.min(1, dt * 5); idleLife(me.o, this.time, this.lifeW); this.runW += ((me.cur === 'walk' ? 1 : 0) - this.runW) * Math.min(1, dt * 8); runUp(me.o, this.runW); }   // 엘프 대기: 둘러보기·숨쉬기
     if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, k === 'cast' && this.sk ? this.sk.bow && p < this.sk.hit : !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
     if (me.staff && me.cur) { const a = me.ac[me.cur], c = a?.getClip(), hit = me.cur === 'cast' && !!c && /_atk/.test(c.name); me.o.updateMatrixWorld(true); me.staff.pose(me.o, hit ? 'atk' : me.cur, a ? a.time / this.clipLen(me, me.cur) : 0, (hit ? (c!.userData as { contact?: number }).contact : me.mk?.contact) ?? .45, dt); }
     // 상인: 가까우면 주인공을 봄
@@ -683,7 +685,7 @@ export class Scene3D {
     this.cam.lookAt(this.camT);
     { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
-    seeAt(0, this.cam, x, z, P.dead ? 0 : SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0); holeAt(this.cam);   // 앞을 가리는 나무·벽 비춰 보기
+    seeAt(0, this.cam, x, z, SEE.r); seeAt(1, this.cam, t ? t.x * TS : 0, t ? t.y * TS : 0, t ? SEE.rTgt : 0); holeAt(this.cam);   // 앞을 가리는 나무·벽 비춰 보기
     SNOW.value = snowOf(zoneAt(Math.floor(P.x), Math.floor(P.y)));
     { const b = bandOf(P.y), jump = b !== this.band; this.bandT -= dt; if (b !== this.band || this.bandT <= 0) { this.band = b; this.bandT = 1; showBand(this.sc, b); }   // 1초마다 한 번 더: 늦게 온 소품 모델
       const e = vertexMix(Math.round(Math.max(1, Math.min(W - 1, P.x))), Math.round(P.y)), f = this.sc.fog as THREE.Fog, dk = !outdoor; if (dk) { e.col.setHex(0x17141d); e.w = [0, 0, 0, 0, 1]; } else if (jump && e.w[3] > 0) { e.col.setHex(0x8e897f); e.w = [0, 0, 0, 1, 0]; }   // 물 위에서 들어오면 돌바닥 색으로
