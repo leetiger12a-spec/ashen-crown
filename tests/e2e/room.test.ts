@@ -1,0 +1,38 @@
+// 216 가족 방: 브라우저 두 개를 진짜 WebRTC 로 이음. 안내 서버(PeerJS)는 이 컴퓨터에 띄운 같은 프로그램으로 바꿈
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, type Browser, type Page } from 'playwright';
+import { PeerServer } from 'peer';
+import { startServer, stopServer, open, saveOf, PORT } from './helpers.ts';
+const PP = PORT + 700; let b: Browser, srv: { close(): void } | null = null;
+before(async () => {
+  await startServer(); PeerServer({ host: '127.0.0.1', port: PP, path: '/' }, s => { srv = s as unknown as { close(): void }; });
+  b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] });   // 시험 컴퓨터에는 같은 망 이름 찾기(mDNS)가 없음
+});
+after(async () => { await b?.close(); srv?.close(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
+const act = (p: Page, a: string, v?: string) => p.evaluate(([a, v]) => { const e = document.querySelector<HTMLElement>(`#panel [data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`); if (!e) throw new Error('단추 없음 ' + a + ' ' + v); e.click(); }, [a, v] as const);
+const until = (p: Page, f: string, ms = 60000) => p.waitForFunction(f, null, { timeout: ms });
+test('216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가 보이고, 인사·곁으로·나가기가 됨', async () => {
+  const mk = async (o: object, nick: string) => {
+    const { page, errs } = await open(b, saveOf(o), true, '?3d'); await page.evaluate(v => { localStorage.setItem('ac.peer', v); }, String(PP));
+    await until(page, '!!window.__game.scene.me && !!window.__game.scene.MX'); await page.evaluate(() => { const S = (window as any).__game.S; S.mons.length = 0; S.P.x = S.START.x; S.P.y = S.START.y; S.P.path = []; (window as any).__game.scene.setQuality(0, false); }); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
+    await page.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=sound]')!.click(); }); await act(page, 'p', 'room'); await page.fill('#rnick', nick); await page.evaluate(() => (document.activeElement as HTMLElement).blur()); return { page, errs };
+  };
+  const [A, B] = [await mk({ lv: 40, cls: 'mage', wep: { id: 'staff', e: 3, g: 2 } }, '아빠'), await mk({ lv: 8, cls: 'knight' }, '아들')];
+  await act(A.page, 'ropen'); await until(A.page, 'window.__game.room.st === "host"'); const code: string = await A.page.evaluate(() => (window as any).__game.room.code);
+  if (process.env.SHOT) await B.page.screenshot({ path: process.env.SHOT + '/r0.png' });
+  for (const n of code) await act(B.page, 'rkey', n); await act(B.page, 'rjoin'); await until(B.page, 'window.__game.room.st === "wait"'); await until(A.page, 'window.__game.room.asks.length === 1'); await A.page.waitForSelector('#panel [data-a=ryes]');
+  if (process.env.SHOT) await A.page.screenshot({ path: process.env.SHOT + '/r1.png' }); assert.match((await A.page.textContent('#panel'))!, /아들.*기사 Lv 8/s);
+  const own = await B.page.evaluate(() => { const S = (window as any).__game.S; return S.gn(S.P.wep); });
+  await act(A.page, 'ryes'); for (const x of [A, B]) await until(x.page, 'window.__game.room.mates.length === 1 && window.__game.scene.mateN === 1');
+  await A.page.waitForSelector('#panel [data-a=rgo]'); assert.ok((await A.page.textContent('#panel'))!.includes('무기 ' + own), '가족 장비 이름은 그 가족의 직업 이름');
+  const gap = () => B.page.evaluate(() => { const g = (window as any).__game, m = g.room.mates[0].pos; return Math.hypot(m.x - g.S.P.x, m.y - g.S.P.y); });
+  assert.match(await B.page.evaluate(() => { const S = (window as any).__game.S; return S.warpTo(S.mons[0]?.sx ?? 100, 1000); }), /./, '걸어서만 갈 곳은 까닭을 알려 줌');
+  await A.page.evaluate(() => { const S = (window as any).__game.S; S.P.x = S.START.x - 7; S.P.y = S.START.y; }); await B.page.waitForFunction(() => { const g = (window as any).__game, m = g.room.mates[0].pos; return Math.hypot(m.x - g.S.P.x, m.y - g.S.P.y) > 5; }, null, { timeout: 30000 });
+  await B.page.waitForSelector('#panel [data-a=rgo]:not([disabled])'); await act(B.page, 'rgo'); await B.page.waitForTimeout(600); const d = await gap(); assert.ok(d < 5, `곁으로 뒤 거리 ${d}`);
+  await A.page.evaluate(() => { document.querySelector<HTMLElement>('#panel [data-a=rem][data-v="0"]')!.click(); }); await B.page.waitForFunction(() => (window as any).__game.room.mates[0].em === '안녕!', null, { timeout: 15000 }); await B.page.waitForTimeout(900);
+  if (process.env.SHOT) { await B.page.screenshot({ path: process.env.SHOT + '/r2.png' }); await A.page.screenshot({ path: process.env.SHOT + '/r3.png' }); }
+  assert.match(await B.page.evaluate(() => document.body.innerText), /아빠 Lv 40/); assert.deepEqual(await B.page.evaluate(() => { const P = (window as any).__game.S.P; return [P.cls, P.lv, P.wep.id, (window as any).__game.scene.heroId]; }), ['knight', 8, 'sword', 'knight2'], '가족 옷을 입혀도 내 캐릭터는 그대로');
+  await A.page.evaluate(() => { (window as any).__game.room.leave(); }); await until(B.page, 'window.__game.room.st === "off" && window.__game.scene.mateN === 0'); assert.equal(await B.page.locator('#famB').isVisible(), false);
+  assert.deepEqual([...A.errs, ...B.errs], []);
+});

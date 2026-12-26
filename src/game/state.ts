@@ -143,6 +143,11 @@ const BOSS_ARM = Object.keys(IT).filter(k => IT[k].k === 'arm' && !ARM_IDS.inclu
 export function applyClass() { for (const [k, n] of BOSS_WEP) IT[k].n = bossWepName(n, P.cls); for (const [k, n] of BOSS_ARM) IT[k].n = bossArmName(n, P.cls); WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
 export function setClass(c: ClsId) { P.cls = c; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
 export const power = () => Math.round(atk() * 12 + def() * 18 + maxHp() * .8 + P.lv * 20);
+/** 216 다른 직업의 장비 이름(가족 방: 이름은 직업마다 다름) */
+export const gnOf = (c: ClsId, x: { id: string; e: number } | null) => {
+  if (!x) return '없음'; const b = BOSS_WEP.find(q => q[0] === x.id), a = BOSS_ARM.find(q => q[0] === x.id), w = WEP_IDS.indexOf(x.id as never), r = ARM_IDS.indexOf(x.id as never);
+  return `${x.e ? '+' + x.e + ' ' : ''}${b ? bossWepName(b[1], c) : a ? bossArmName(a[1], c) : w >= 0 ? CLS[c].wep[w] : r >= 0 ? CLS[c].arm[r] : IT[x.id].n}`;
+};
 export const gn = (x: Gear | null) => x ? `${x.e ? '+' + x.e + ' ' : ''}${IT[x.id].n}` : '없음';
 export const gcol = (x: Gear | null) => x ? GRADE[x.g || 0].c : '#a99fae';
 export const sellVal = (x: Gear) => Math.floor(IT[x.id].price * .4 * GRADE[x.g || 0].p * (1 + x.e * .5));
@@ -840,6 +845,16 @@ export function hzGo(z: number): boolean {
   const c = hzCost(z), at = !P.dead && !AR.mode && c && hzKnown(z) ? hzSpot(z) : null; if (!at) { if (AR.mode) hooks.msg('지금 하는 도전을 마친 뒤에 이동할 수 있다.', '#ff8a7a'); return false; }
   if (P.gold < c) { hooks.msg(`골드가 모자란다 (${c.toLocaleString()} 필요)`, '#ff8a7a'); return false; }
   P.gold -= c; fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = at.x; P.y = at.y; P.path = []; P.tgt = bossTgt = null; P.npc = false; portalCd = 1.5; fx.push({ k: 'warp', x: P.x, y: P.y }); hooks.sfx('portal'); P.auto = false; setHunt(z); anchor = { x: P.x, y: P.y }; here(); return true;
+}
+/** 216 가족 곁으로: 걸어서 갈 수 있는 곳 가운데 마을과 가 본 사냥터만(바로 이동과 같은 규칙, 값은 안 받음). 못 가면 까닭 */
+export function warpTo(tx: number, ty: number): string {
+  if (P.dead) return '쓰러져 있을 때는 갈 수 없다.'; if (AR.mode) return '지금 하는 도전을 마친 뒤에 갈 수 있다.';
+  const z = zoneOf(tx, ty), h = huntZones().find(x => x.z === z); if (z !== zoneOf(START.x, START.y)) { if (!h || routeOf(ty) < 0) return '걸어서만 갈 수 있는 곳에 있다.'; if (P.lv < h.lo - 6) return `Lv ${h.lo - 6}부터 갈 수 있는 곳에 있다.`; if (!hzKnown(z)) return '아직 가 보지 않은 곳에 있다.'; }
+  for (const r of [1.5, 1, 2.5, 3.5]) for (let a = 0; a < 8; a++) {
+    const x = Math.floor(tx + Math.cos(a / 4 * Math.PI) * r) + .5, y = Math.floor(ty + Math.sin(a / 4 * Math.PI) * r) + .5; if (solidAt(x, y) || nearPortal(x, y) || zoneOf(x, y) !== z || !findPath(Math.floor(x), Math.floor(y), Math.floor(tx), Math.floor(ty))) continue;
+    fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = x; P.y = y; P.path = []; P.tgt = bossTgt = null; P.npc = false; P.qAuto = false; portalCd = 1.5; anchor = { x, y }; fx.push({ k: 'warp', x, y }); hooks.sfx('portal'); hooks.dirty(); return '';
+  }
+  return '설 자리가 없다.';
 }
 export function setHunt(z: number) {
   if (z && (inDepth() || inTomb()) && !P.dead) { toTown(); portalCd = 1.5; }   // 184 던전·묘지에는 걸어 나가는 길이 없어 영영 도착하지 못하던 문제: 먼저 마을로

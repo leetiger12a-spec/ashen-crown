@@ -18,7 +18,7 @@ test('궁수 강화 빛: 쥔 칼·활에 빛을 붙이고 주인공 빛(bl)으�
   assert.match(mx, /return \{ o, tip: .*, gl, bm \};/);
   assert.match(mx, /g, gl, cm, kind, face:/);
   assert.match(sc, /u\.bl = u\.staff\?\.gl \?\? u\.bow\?\.gl \?\? u\.held\?\.gl/);
-  assert.match(sc, /heroTint\(this\.me\.o\)/);
+  assert.match(sc, /heroTint\(u\.o\)/);
 });
 
 /** WebP 가로·세로(VP8·VP8L·VP8X) */
