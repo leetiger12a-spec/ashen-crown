@@ -486,3 +486,6 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 .rnick { display: flex; flex-wrap: wrap; gap: 6px } .rnick input { flex: 1 1 110px; min-width: 90px; min-height: 38px; box-sizing: border-box; padding: 4px 10px; font-size: 16px; color: #f4e4c0; background: #0e0c10; border: 1px solid #7d6134; border-radius: 2px } .panel .rnick button { min-width: 48px }
 .rkey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } .panel .rkey button { min-height: 42px; min-width: 0; font-size: 17px } .panel .rkey button[data-v=x], .panel .rkey button[data-a=rjoin] { font-size: 14px; padding: 0 2px }
 .rem { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px } .panel .rem button { min-width: 0; min-height: 42px; padding: 0 2px; font-size: 13px } .panel .rout { width: 100%; min-height: 40px; margin: 12px 0 4px }
+/* 217 교환 */
+.toff { margin: 4px 0; color: #e8dcc0; font-size: 13px } .tgold { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 } .panel .tgold button { min-width: 0; min-height: 40px; padding: 0 2px; font-size: 12px } .tst { text-align: center; margin: 8px 0; color: var(--mute) } .tst.ok { color: #4fd1a5 }
+.tact { display: flex; gap: 6px } .panel .tact button { flex: 1; min-height: 42px }

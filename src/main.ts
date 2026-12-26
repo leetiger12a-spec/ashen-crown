@@ -22,6 +22,8 @@ import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
 import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
 import { MT } from './net/mates.ts';
+import { josa } from './data/josa';
+import { GEAR_MAX, isEmpty, ITEM_MAX, RECLAIM, Trade, type Offer } from './net/trade.ts';
 import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
 import * as AR from './game/arena';
 import * as BD from './game/band';
@@ -104,26 +106,53 @@ let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } c
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0 } : null;
 const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
-room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0); };
+room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
   else if (k === 'out') msg(`${n}: 가족 방에서 나갔다.`, '#a99fae'); else if (k === 'em') { msg(`${n}: ${t}`, '#fff2b8'); A.sfx('ui'); } else if (k === 'lost') msg('가족 방 연결이 끊겨 다시 잇는 중.', '#ff8a7a'); else if (k === 'back') msg('가족 방에 다시 이어졌다.', '#4fd1a5'); else if (k === 'end') msg('가족 방이 끝났다. 혼자 이어서 한다.', '#a99fae');
 };
-const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); MT.list = room.on && !AR.AR.mode ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []; };
+const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); MT.list = room.on && !AR.AR.mode ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []; };
 const roomHtml = () => {
   const st = room.st, busy = st === 'opening' || st === 'joining' || st === 'wait';
   let h = `<div class="ph"><h2>가족 방</h2>${X}</div>${room.why ? `<p class="rwhy">${room.why}</p>` : ''}`;
   if (busy) return h + `<div class="rbig"><small>${st === 'opening' ? '방을 만드는 중' : st === 'joining' ? '방을 찾는 중' : '방장이 수락하기를 기다리는 중'}</small>${st === 'opening' ? '' : `<b>${showCode(room.code)}</b>`}</div><button class="go" data-a="rleave">그만두기</button>`;
+  const pd = pendHtml(); if (pd) h += `<ul>${pd}</ul>`;
   if (!room.on) return h + `<h3 class="hq"><span>내 별명</span>${qm('room')}</h3>${tip('room')}<div class="rnick"><input type="text" id="rnick" maxlength="8" value="${nick}" aria-label="별명">${['아빠', '엄마', '아들', '딸'].map(n => `<button data-a="rnick" data-v="${n}" class="${nick === n ? 'hl' : ''}">${n}</button>`).join('')}</div>
     <h3>방 만들기</h3><button class="go" data-a="ropen">방 만들기</button>
     <h3>방 번호로 들어가기</h3><div class="rbig"><b>${showCode((rcode + '········').slice(0, 8))}</b></div><div class="rkey">${[...'1234567890'].map(n => `<button data-a="rkey" data-v="${n}">${n}</button>`).join('')}<button data-a="rkey" data-v="x">지움</button><button data-a="rjoin" class="${rcode.length === 8 ? 'hl' : ''}" ${rcode.length === 8 ? '' : 'disabled'}>들어가기</button></div>`;
   h += `<div class="rbig"><small>${room.host ? '가족에게 알려 줄 방 번호' : '방 번호'}</small><b>${showCode(room.code)}</b></div>`;
   if (room.asks.length) h += `<ul class="rask">${room.asks.map(a => `<li><div><b>${a.who.nick}</b><small>${CLS[a.who.cls as ClsId].n} Lv ${a.who.lv} · 들어오려고 함</small></div><button class="hl" data-a="ryes" data-v="${a.id}">수락</button><button data-a="rno" data-v="${a.id}">거절</button></li>`).join('')}</ul>`;
-  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || room.away(m) ? 'disabled' : ''}>곁으로</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>
+  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || room.away(m) ? 'disabled' : ''}>곁으로</button><button data-a="task" data-v="${m.id}" ${room.away(m) ? 'disabled' : ''}>교환</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>
     <h3>인사</h3><div class="rem">${EMOTES.map((e, i) => `<button data-a="rem" data-v="${i}">${e}</button>`).join('')}</div><button class="rout" data-a="rleave">${room.host ? '방 닫기' : '방 나가기'}</button>`;
   return h;
 };
 let kickArm = 0;
+/* 217 교환·선물 */
+const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.onTo = (f, m) => trade.on(f, m); trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
+trade.onChange = () => { trArm = false; dirty = true; if (trade.ph === 'none' && !panel.hidden && pmode === 'trade') openPanel('room'); room.onChange(); };
+const offTxt = (o: Offer) => [...o.gear.map(x => S.gn(x as Gear)), ...o.items.map(([i, n]) => `${IT[i].n} ${n}`), ...(o.gold ? [`${o.gold.toLocaleString()} 골드`] : [])];
+trade.onSay = (k, n, o) => {
+  if (k === 'ask') { msg(`${n}: 교환을 하자고 한다.`, '#ffd27a'); A.sfx('quest'); openPanel('trade'); } else if (k === 'open') { A.sfx('quest'); openPanel('trade'); }
+  else if (k === 'done' || k === 'late') { A.sfx('gear'); msg(`${n}: 교환이 이루어졌다.`, '#4fd1a5'); for (const t of offTxt(o!)) msg(`${t} 받음`, '#ffd27a'); }
+  else msg(k === 'no' ? `${n}: 지금은 교환할 수 없다.` : k === 'stop' ? `${n}: 교환을 그만두었다.` : k === 'back' ? '맡긴 물건이 가방으로 돌아왔다.' : k === 'short' ? '올린 물건이 가방에 없어 비웠다.' : `${n}: 연결이 끊겨 교환을 멈췄다.`, k === 'back' ? '#4fd1a5' : '#a99fae');
+};
+/** 한 번 더 묻는 비싼 물건: 영웅 등급부터, +7부터 */
+const dear = () => trade.mine.gear.some(x => x.g >= 3 || x.e >= 7);
+const tcell = (act: string, v: string, id: string, c: string, n: string, name: string, cls: ClsId = P.cls) => { const u = iconUrl(id, cls); return `<button data-a="${act}" data-v="${v}" title="${name}" style="--gc:${c};${u ? `--ic:url(${u})` : `background-color:${IT[id].col}`}"><em>${n}</em></button>`; };
+const tradeHtml = () => {
+  const T = trade, top = `<div class="ph"><h2>${T.ph === 'none' ? '교환·선물' : josa(T.nick, '과') + ' 교환'}</h2>${X}</div>`;
+  if (T.ph === 'asking') return top + '<div class="rbig"><small>대답을 기다리는 중</small></div><button class="go" data-a="tstop">그만두기</button>';
+  if (T.ph === 'asked') return top + `<div class="rbig"><small>${T.nick}: 교환을 하자고 함</small></div><button class="go" data-a="tyes">하기</button><button class="rout" data-a="tstop">안 하기</button>`;
+  if (T.ph === 'none') return top + '<p class="st">지금 하는 교환이 없음</p>';
+  const m = T.mine, o = T.offer(), edit = !T.held, gl = (L: Offer, act: string) => { const c = [...L.gear.map((x, i) => tcell(act, 'g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x as Gear))), ...L.items.map(([i, n]) => tcell(act, 'i:' + i, i, '#7d6134', String(n), IT[i].n))].join(''); return `${c ? `<div class="cells">${c}</div>` : ''}<p class="toff">${offTxt(L).join(' · ') || '없음'}</p>`; };
+  const bag = P.gear.map((x, i) => ({ x, i })).filter(({ x }) => !m.gear.includes(x) && S.tradable(x.id, 'gear')).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price), inv = Object.keys(P.inv).filter(k => P.inv[k] - (m.items.get(k) || 0) > 0 && S.tradable(k, 'item'));
+  const both = T.lock && T.pLock, st = T.held ? '상대가 누르기를 기다림' : both ? '둘 다 확인함' : T.lock ? '상대의 확인을 기다림' : T.pLock ? `${T.nick}: 확인함` : '물건을 고르고 확인';
+  return top + `<p class="tst${both ? ' ok' : ''}">${st}</p><div class="tact">${T.held ? '' : both ? `<button class="hl" data-a="tdo">${trArm ? '비싼 물건! 한 번 더' : '교환하기'}</button>` : `<button class="hl" data-a="tok" ${T.lock || isEmpty(o) && isEmpty(T.theirs) ? 'disabled' : ''}>확인</button>`}<button data-a="tstop">그만두기</button></div><h3 class="hq"><span>내가 줄 것</span>${qm('trade')}</h3>${tip('trade')}${gl(o, 'tdel')}${edit ? `<div class="tgold">${[1000, 10000, 100000].map(n => `<button data-a="tgold" data-v="${n}" ${P.gold - m.gold >= n ? '' : 'disabled'}>+${n >= 1e4 ? n / 1e4 + '만' : '1천'}</button>`).join('')}<button data-a="tgold" data-v="0" ${m.gold ? '' : 'disabled'}>골드 빼기</button></div>` : ''}
+    <h3>받을 것</h3>${gl(T.theirs, 'tnone')}
+    ${edit ? `<h3>가방에서 고르기</h3><div class="cells">${bag.map(({ x, i }) => tcell('tadd', 'g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${inv.map(k => tcell('tadd', 'i:' + k, k, '#7d6134', String(P.inv[k] - (m.items.get(k) || 0)), IT[k].n)).join('')}</div>` : ''}`;
+};
+/** 끊겨서 아직 안 끝난 교환 */
+const pendHtml = () => P.trd.pend.filter(p => p.tid !== trade.held).map(p => `<li><div><b>${josa(p.nick, '과')} 하던 교환</b><small>맡긴 물건: ${offTxt(p.give).join(' · ') || '없음'}</small><small>다시 만나면 저절로 끝남</small></div>${Date.now() - p.at > RECLAIM ? `<button data-a="tback" data-v="${p.tid}">되돌리기</button>` : ''}</li>`).join('');
 /** 214 폰 파일 자동 저장 */
 const pf = new PhoneFile({ can: canFile(), okCls: c => !!CLS[c as ClsId], now: () => Date.now(), store: handleStore(S.slot), live: () => !BENCH && clsPicked && S.canSave(), mine: () => { S.save(); return S.storedSave(); } });
 let pfArm = false, pfAsked = false;
@@ -156,7 +185,7 @@ const bagInfo = () => {
   const [t, v] = [bagSel[0], bagSel.slice(2)];
   if (t === 'i' && P.inv[v] > 0) return `<ul class="pick">${row(IT[v].col, `<b>${IT[v].n}</b> ×${P.inv[v]}`, encTxt(v) || IT[v].desc!, `<button class="hl" data-a="use" data-v="${v}">사용</button>`, v)}</ul>`;
   const x = t === 'g' ? P.gear[+v] : undefined; if (!x) return '';
-  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>`, `${gstat(x)} · 분해 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
+  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>${S.tooLow(x) ? ` <small style="display:inline;color:#ff8a7a">Lv ${x.t}부터</small>` : ''}`, `${gstat(x)} · 분해 잿가루 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
 };
 /** 장비 칸 그림 */
 const slotIco = (x: Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
@@ -546,6 +575,7 @@ ${Q3D ? '' : `
       <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣기</small></div><button data-a="pcopy">복사</button></li></ul>`;
   }
   if (pmode === 'room') h = roomHtml();
+  if (pmode === 'trade') h = tradeHtml();
   if (pmode === 'pfile') {
     const o = pf.other, on = pf.st === 'on', link = pf.st === 'off' || pf.st === 'err';
     h = `<div class="ph"><h2>폰 파일 자동 저장</h2>${X}</div><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('pfile')}<small>${pfWord()}</small></div>${on || pf.st === 'ask' || pf.st === 'clash' ? '<button data-a="pfoff">끄기</button>' : ''}</li>${tl('pfile')}
@@ -700,6 +730,13 @@ function act(a: string, v?: string) {
     return;
   }
   else if (a === 'rnick') setNick(v!);
+  else if (a === 'task') { const m = room.mates.find(x => x.id === +v!); if (trade.ph !== 'none') openPanel('trade'); else if (m && trade.ask(m.id, m.who.nick)) openPanel('trade'); return; }
+  else if (a === 'tyes') { trade.accept(); return; } else if (a === 'tstop') { trade.stop(); return; } else if (a === 'tok') { trade.confirm(); return; }
+  else if (a === 'tdo') { if (dear() && !trArm) trArm = true; else { trade.finish(); return; } }
+  else if (a === 'tnone') return; else if (a === 'tback') { trade.reclaim(v!); return; }
+  else if (a === 'tgold') { trade.edit(m => { m.gold = +v! ? Math.min(P.gold, m.gold + +v!) : 0; }); return; }
+  else if (a === 'tdel') { trade.edit(m => { const k = v!.slice(2); if (v![0] === 'g') m.gear.splice(+k, 1); else m.items.delete(k); }); return; }
+  else if (a === 'tadd') { const k = v!.slice(2), m = trade.mine; if (v![0] === 'g') { const x = P.gear[+k]; if (!x || m.gear.includes(x)) return; if (m.gear.length >= GEAR_MAX) { msg(`장비는 ${GEAR_MAX}개까지 올린다.`, '#a99fae'); return; } trade.edit(q => { q.gear.push(x); }); } else { if (!m.items.has(k) && m.items.size >= ITEM_MAX) { msg(`소모품은 ${ITEM_MAX}가지까지 올린다.`, '#a99fae'); return; } const n = m.items.get(k) || 0; if (n < P.inv[k]) trade.edit(q => { q.items.set(k, Math.min(P.inv[k], n + (n >= 10 ? 10 : 1))); }); } return; }
   else if (a === 'ropen') { void room.open(); return; }
   else if (a === 'rkey') { room.why = ''; rcode = v === 'x' ? rcode.slice(0, -1) : (rcode + v).slice(0, 8); }
   else if (a === 'rjoin') { if (rcode.length === 8) void room.join(rcode); return; }
@@ -1014,5 +1051,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
