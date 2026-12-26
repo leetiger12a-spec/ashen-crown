@@ -628,10 +628,11 @@ let anchor: { x: number; y: number } | null = null;
 // 123 쓰러뜨린 몬스터 종류(key → 그때 내 레벨·다시 노릴 시각). 레벨이 오르거나 5분이 지나면 다시 고른다
 // (2026-12-18: Lv 1 자동 사냥이 죽고 살아나서 같은 늑대를 또 쫓다 죽기를 10번 되풀이하던 문제. 퀘스트 대상은 빼지 않음)
 const fearK = new Map<string, { lv: number; t: number }>();
-function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
-const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
+function fearMon(m: Mon) { if (inDepth() || inTomb()) return;   // 220 던전은 스스로 고른 층: 피할 종류만 남아 빙빙 돌기만 하던 문제
+  fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
+const feared = (m: Mon) => { if (inDepth() || inTomb()) return false; const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
 /** 208 고레벨 몬스터는 내 레벨에 맞춰지므로 레벨 차를 보지 않음(도전판은 늘 +7~+10 이라 자동으로 안 치던 문제) */
-const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4;
+const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4 && !(m.st === 'chase' && inDepth());   // 220 던전 보스가 달려들면 맞섬(피하기만 하며 돌던 문제). 먼저 찾아가지는 않음
 const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || !!m.rk || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
@@ -692,6 +693,7 @@ function campHunt(c: { x: number; y: number }, pz = 0): boolean {
   if (!m && c === camp && mons.some(o => o.dead && nearCamp(o) && huntable(o) && (!pz || o.d.z === pz))) { if (dist(P, c) > 6 && setPath(c.x, c.y)) return true; }   // 곧 다시 나오니 자리로 돌아가며 기다림
   else if (!m && !(m = reachMon(all.filter(o => far(o) < CAMP_R[2])))) { const z = zoneOf(c.x, c.y), out = all.filter(o => far(o) >= CAMP_R[2]).sort((a, b) => +(zoneOf(a.x, a.y) !== z) - +(zoneOf(b.x, b.y) !== z) || far(a) - far(b)); m = out.slice(0, 6).find(o => findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(o.x), Math.floor(o.y))) || null; }
   if (m) { if (dist(P, m) < 11) { clickMon(m); return true; } return setPath(m.x, m.y); }
+  if (fearK.size) { fearK.clear(); return false; }   // 220 피하던 것뿐이면 다시 싸움
   for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 3, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; if (zoneOf(x, y) > 0 && !solidAt(x, y) && !nearPortal(x, y) && setPath(x, y)) return true; }   // 잡을 것이 하나도 없으면 자리 둘레를 돎
   return false;
 }
