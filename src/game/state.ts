@@ -27,6 +27,7 @@ import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal 
 import { TC, W, findPath, solidAt, zoneOf, spawnPos, spawnNear, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, HI_SPOT, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
+import { newRec, type Bag } from '../net/trade.ts';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
 export type { Gear };
 export interface Mon {
@@ -74,6 +75,7 @@ export const P = {
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
   siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
   vargos: newVargos(),   // 180 잠든 산 바르고스: 주간 보상·격파 수·최고 기록(초)
+  trd: newRec(),   // 217 가족 교환: 맡긴 물건과 끝난 교환 기록(가방과 한 번에 저장되어야 함)
   band: newBand(),   // 179 용병단: 등급·동행·인장·깃발
   soul: newSoul(),   // 178 영혼석: 깃든 돌·단계·이어진 실패
   end8: 0,   // 122 6부 엔딩: 0 아직 · 1 아르벤 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -91,7 +93,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -568,8 +570,25 @@ export function engrave2(): boolean {   // 38 각인 2단계
   P.gold -= ENGRAVE2.gold; P.inv.bsw -= ENGRAVE2.bsw; P.wep.c = 2;
   fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); hooks.sfx('gear'); hooks.msg('각인이 깊어졌다! (2단계)', '#ffd27a'); hooks.dirty(); save(); return true;
 }
+/* ---------- 217 가족 교환 ---------- */
+/** 이 장비가 처음 나오는 몬스터 레벨 − 6(사냥터 입장과 같은 폭). 받은 장비에만 붙임: 스스로 얻은 것은 제한 없음 */
+export function gearLv(id: string): number {
+  const at = (i: string) => Math.min(...Object.entries(DROP).filter(([, l]) => l.some(d => d[0] === i)).map(([k]) => MD[k]?.lv ?? 999)); let v = at(id);
+  if (v > 900) v = Math.max(1, ...Object.keys(IT).filter(i => IT[i].k !== 'use' && IT[i].price <= IT[id].price).map(at).filter(n => n < 900)); return Math.max(1, v - 6);
+}
+/** 도전 입장·교환 증표는 못 넘김(하루·한 주 제한을 돌아가게 됨) */
+const NOTR = ['dkey', 'ocoin', 'vscale', 'sshard'];
+export const tradable = (id: string, k: 'gear' | 'item') => Object.hasOwn(IT, id) && (k === 'gear' ? IT[id].k !== 'use' : IT[id].k === 'use' && !NOTR.includes(id) && !/^r(coin|medal|cuff|spore|sigil|slag|crown)$/.test(id));
+export const tradeBag: Bag = {
+  rec: () => P.trd, can: canSaveNow, save: () => { save(); hooks.dirty(); }, tradable,
+  has: o => o.gear.every(x => P.gear.includes(x)) && [...o.items].every(([id, n]) => (P.inv[id] || 0) >= n) && P.gold >= o.gold,
+  take: o => { P.gear = P.gear.filter(x => !o.gear.includes(x)); for (const [id, n] of o.items) P.inv[id] -= n; P.gold -= o.gold; },
+  give: (o, got) => { for (const x of o.gear) P.gear.push(got ? { ...x, t: Math.max(x.t || 0, gearLv(x.id)) } : { ...x }); for (const [id, n] of o.items) P.inv[id] = (P.inv[id] || 0) + n; P.gold += o.gold; },
+};
+function canSaveNow() { return canSave(); }
+export const tooLow = (x: Gear) => !!x.t && P.lv < x.t;
 export function equip(i: number) {
-  const x = P.gear[i]; if (!x) return;
+  const x = P.gear[i]; if (!x) return; if (tooLow(x)) { hooks.msg(`가족에게 받은 장비: Lv ${x.t}부터 착용`, '#ff8a7a'); return; }
   const k = IT[x.id].k; if (k === 'use') return;
   const slot = k;
   P.gear.splice(i, 1); const old = P[slot]; if (old) P.gear.push(old); P[slot] = x;
@@ -581,7 +600,7 @@ export function equipBest() {
   let n = 0;
   for (const slot of SLOTS) {
     let bi = -1, bv = P[slot] ? gval(P[slot]!) : -1;
-    P.gear.forEach((x, i) => { if (IT[x.id].k === slot && gval(x) > bv) { bv = gval(x); bi = i; } });
+    P.gear.forEach((x, i) => { if (IT[x.id].k === slot && gval(x) > bv && !tooLow(x)) { bv = gval(x); bi = i; } });
     if (bi >= 0) { equip(bi); n++; }
   }
   if (!n) hooks.msg('이미 가장 좋은 장비를 착용하고 있다.', '#a99fae');

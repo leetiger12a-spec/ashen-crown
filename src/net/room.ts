@@ -37,6 +37,7 @@ export type Me = { who(): Who; pos(): Pos };
 export class Room {
   st: St = 'off'; code = ''; why = ''; mates: Mate[] = []; asks: Ask[] = [];
   onChange: () => void = () => { }; onSay: (kind: 'in' | 'out' | 'ask' | 'em' | 'lost' | 'back' | 'end' | 'no', nick: string, text?: string) => void = () => { };
+  /** 217 한 사람에게만 가는 말(교환) */ onTo: (from: number, m: unknown) => void = () => { };
   private net: Net; private me: Me; private k: Known; private now: () => number;
   private stop: (() => void) | null = null; private ins: In[] = []; /** 받아 준 기기 → 번호(끊겼다 와도 같은 사람) */ private okKeys = new Map<string, number>(); private noKeys = new Set<string>(); private link: Link | null = null; private key = newKey(); private nid = 1;
   private sentT = 0; private whoS = ''; private whoT = 0; private lostT = 0; private tryT = 0; private gen = 0; private emAt = 0;
@@ -89,6 +90,7 @@ export class Room {
       if (m.t === 'st') { const p = cleanPos(m.s); if (p) { this.move(it.id, p); this.tell({ t: 'st', id: it.id, s: packPos(p) }, it); } }
       else if (m.t === 'who') { const w = cleanWho(m.who, this.k); if (w) { it.who = w; this.look(it.id, w); this.tell({ t: 'who', id: it.id, who: w }, it); } }
       else if (m.t === 'em') { const e = EMOTES[m.n as number]; if (e) { this.said(it.id, e); this.tell({ t: 'em', id: it.id, n: m.n }, it); } }
+      else if (m.t === 'to') { if (m.to === 1) this.onTo(it.id, m.m); else this.ins.find(i => i.ok && i.id === m.to && i !== it)?.l.send({ t: 'to', from: it.id, m: m.m }); }
       else if (m.t === 'bye') this.drop(it, true);
     };
   }
@@ -124,6 +126,7 @@ export class Room {
     if (m.t === 'st') { const p = cleanPos(m.s); if (p) this.move(id, p); }
     else if (m.t === 'who') { const w = cleanWho(m.who, this.k); if (w) this.look(id, w); }
     else if (m.t === 'in') { const w = cleanWho(m.who, this.k); if (w && !this.mates.some(x => x.id === id) && this.mates.length < MAX - 1) { this.mates.push(this.mate(id, w)); this.onSay('in', w.nick); this.onChange(); } else if (w) this.look(id, w); }
+    else if (m.t === 'to') { const f = num(m.from, 1, 1e6, 0); if (this.mates.some(x => x.id === f)) this.onTo(f, m.m); }
     else if (m.t === 'out') this.gone(id, false);
     else if (m.t === 'em') { const e = EMOTES[m.n as number]; if (e) this.said(id, e); }
   }
@@ -139,6 +142,9 @@ export class Room {
   private said(id: number, e: string) { const m = this.mates.find(x => x.id === id), t = this.now(); if (!m || t - m.emT < 500) return; m.em = e; m.emT = t; this.onSay('em', m.who.nick, e); }
   /** 화면을 벗어났는지(신호가 잠시 끊김) */
   away(m: Mate) { return this.now() - m.seen > AWAY; }
+  sendTo(id: number, m: unknown) { if (this.host) this.ins.find(i => i.ok && i.id === id)?.l.send({ t: 'to', from: 1, m }); else if (this.st === 'in') this.link?.send({ t: 'to', to: id, m }); }
+  /** 지금 말이 닿는 가족 번호 */
+  linked(): number[] { return this.host ? this.ins.filter(i => i.ok).map(i => i.id) : this.st === 'in' ? this.mates.map(m => m.id) : []; }
   emote(n: number): boolean { const t = this.now(); if (!this.on || !EMOTES[n] || t - this.emAt < 900) return false; this.emAt = t; if (this.host) this.tell({ t: 'em', id: 1, n }); else this.link?.send({ t: 'em', n }); return true; }
   /** 자주 부름 */
   tick() {
