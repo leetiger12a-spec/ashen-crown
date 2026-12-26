@@ -19,6 +19,7 @@ import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
+import { PlayTime, playWord } from './game/playtime.ts';
 import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
 import * as AR from './game/arena';
 import * as BD from './game/band';
@@ -772,12 +773,14 @@ function dollTick() {
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;
   $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
 }
+/** 215 게임 경과 시간 */ const play = new PlayTime(Date.now(), (() => { try { return localStorage; } catch { return undefined; } })());
 function hud() {
+  if (play.tick(Date.now())) msg(`게임한 지 ${playWord(play.ms)}이 지났다.`, '#ffd27a');
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
   $('bHp').style.width = P.hp / mh * 100 + '%'; $('tHp').textContent = `${Math.ceil(P.hp)} / ${mh}`;
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
-  $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%`;
+  $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%  ·  플레이 ${playWord(play.ms)}`;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
