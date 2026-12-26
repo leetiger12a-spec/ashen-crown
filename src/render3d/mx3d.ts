@@ -95,6 +95,21 @@ function turner(o: THREE.Object3D, w: number) {
 /** 192 엘프 달리기: 원본이 땅을 보며 반쯤 엎드려 뛰어 위에서 보면 등만 보였음 → 허리·가슴·고개를 세움(라디안, 뒤로 젖히는 쪽이 음수) */
 export const RUN_UP = { spine: -.34, chest: -.2, head: -.12 };
 export function runUp(o: THREE.Object3D, w: number) { if (w <= .001) return; const turn = turner(o, w); for (const [n, a] of Object.entries(RUN_UP)) { o.updateMatrixWorld(true); turn(n, new THREE.Vector3(1, 0, 0), a); } }
+/** 211 마법사 스킬: 고개를 깊이 숙이면 두건만 보이므로 숙인 각을 HEAD_DOWN(라디안, 아래가 양수)까지만 둠. 모자란 만큼 고개 → 가슴 → 허리 순서로 세움 */
+export const HEAD_DOWN = .3;
+const HEAD0 = new WeakMap<THREE.Object3D, THREE.Vector3>(), HF = new THREE.Vector3(), HQ = new THREE.Quaternion();
+/** 몸 기준으로 얼굴이 보는 쪽. 처음(묶은 자세)의 앞(+z)을 머리뼈에 묶어 둠 */
+function faceDir(o: THREE.Object3D): THREE.Vector3 | null {
+  const h = o.getObjectByName('head'); if (!h) return null;
+  let f = HEAD0.get(h); if (!f) { let q: THREE.Quaternion | null = null; o.traverse(c => { const s = (c as THREE.SkinnedMesh).skeleton, i = s ? s.bones.indexOf(h as THREE.Bone) : -1; if (!q && i >= 0) q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(s.boneInverses[i])); }); f = new THREE.Vector3(0, 0, 1).applyQuaternion(q ?? h.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(o.getWorldQuaternion(HQ))); HEAD0.set(h, f); }
+  o.updateMatrixWorld(true); return HF.copy(f).applyQuaternion(h.getWorldQuaternion(HQ)).applyQuaternion(o.getWorldQuaternion(HQ).invert());
+}
+/** 고개를 숙인 각(라디안, 아래가 양수) */
+export const headDown = (o: THREE.Object3D) => { const f = faceDir(o); return f ? -Math.asin(Math.max(-1, Math.min(1, f.y))) : 0; };
+export function headUp(o: THREE.Object3D, w: number) {
+  if (w <= .001) return; const turn = turner(o, w);
+  for (const [n, k] of [['head', .7], ['chest', .5], ['spine', .4]] as const) { const d = headDown(o) - HEAD_DOWN; if (d <= 0) return; const ax = new THREE.Vector3(HF.z, 0, -HF.x); if (ax.lengthSq() < 1e-4) return; turn(n, ax.normalize(), -Math.min(k, d)); }
+}
 export function idleLife(o: THREE.Object3D, t: number, w: number) {
   if (w <= .001) return;
   const turn = turner(o, w);

@@ -2547,6 +2547,15 @@ test('189 터치 기기: 손을 떼면 전체화면을 요청하고, 거절되�
   await up(); assert.equal(await n(), 1); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '이미 전체화면');
   await page.evaluate(() => document.querySelector<HTMLElement>('[data-a=full]')!.click()); await page.waitForTimeout(3100); await up(); assert.equal(await n(), 2, '단추로 나감');
 });
+test('212 세로로 든 휴대폰: 전체화면이 되어도 가로로 돌린 화면과 터치 자리가 그대로(가로 잠금이 안 되는 카카오톡 안 브라우저)', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 8, cls: 'mage' }), 'portrait'); await page.setViewportSize({ width: 360, height: 602 }); await page.waitForTimeout(500); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
+  await page.tap('button[data-a=full]'); await page.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 10000 }); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => { const g = document.getElementById('game')!; return { tf: getComputedStyle(g).transform, w: g.clientWidth, h: g.clientHeight, log: document.getElementById('log')?.textContent ?? '' }; });
+  assert.notEqual(r.tf, 'none', '돌림이 풀림'); assert.ok(r.w > r.h, `${r.w}x${r.h}`); assert.ok(!r.log.includes('전체화면으로 전환하지'), '전체화면이 됐는데 못 했다고 알림');
+  await page.tap('button[data-v="inv"]'); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => document.getElementById('panel')!.hidden), false, '전체화면에서도 단추 자리가 맞아야 함');
+  await page.addStyleTag({ content: '.eq > div.slot { font-size: 13.8px !important } .eq div small { font-size: 12px !important }' });   // 글자를 15% 키운 브라우저
+  const w = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.eq > div.slot > span')].map(e => e.offsetWidth)); assert.equal(w.length, 4); assert.ok(Math.min(...w) >= 60, `장비 이름 칸 폭 ${w}`); assert.deepEqual(errs, []); await page.context().close();
+});
 test('190 새 창이 불러오는 동안에는 먼저 연 창이 저장하지 않음(새 창이 옛 저장으로 덮지 않게)', async () => {
   const { page } = await open(b, saveOf({ lv: 30, gold: 100 })), KEY = 'ashen-crown-iso-v1', two = await page.context().newPage(); let go = () => { }; const hold = new Promise<void>(r => { go = r; });
   await two.route(/\.(webp|png)(\?|$)/, async r => { await hold; await r.continue().catch(() => { }); }); await two.goto(page.url(), { waitUntil: 'commit' }); await two.waitForFunction(() => !!document.getElementById('ldBar')?.style.width, null, { timeout: 60000 });

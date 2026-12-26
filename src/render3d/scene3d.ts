@@ -96,7 +96,7 @@ import { MOVE, BOSS, PET } from '../data/balance';
 import { WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
-import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, runUp, SHIELD_ACT, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
+import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, runUp, headUp, SHIELD_ACT, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
 import { heroTint, tintVals, type HeroTint } from './tint3d';
 import { FootShade, type Foot } from './footshade3d';
 import { lowBodies, lowDraw, setLight, lowTick, stoneDraw } from './lowdraw';
@@ -139,7 +139,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 184, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 185, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -474,7 +474,7 @@ export class Scene3D {
     if ((this.sk.lead <= 0 && (P.mv || P.swing > this.pSwing + 1e-4)) || u.cur !== 'cast' || (this.sk.t <= 0 && P.swing <= 0)) { this.sk = null; return false; }
     return true;
   }
-  private lifeW = 0; private runW = 0; private mzV = new THREE.Vector3();
+  private lifeW = 0; private runW = 0; private castW = 0; private mzV = new THREE.Vector3();
   private play(u: Unit, k: Act, fade = .15, restart = false, ts = 1, at = 0) {
     const a = u.ac[k]; if (!a) return;
     a.timeScale = ts;
@@ -610,9 +610,10 @@ export class Scene3D {
     this.pDead = P.dead; this.pSwing = P.swing; this.pHit = P.hitT; this.pCast = P.castT;
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(me, mdx, mdz, dt);
     this.slowTail(me); this.flash(me, P.hitT > 0 ? 0x601010 : 0);
-    if (me.bow) idleUndo(me.o); if (me.shd) me.shd.visible = !!this.sk && SHIELD_ACT.has(P.castId);   // 192 대검을 들어도 방패 스킬에는 방패를 꺼냄
+    if (me.bow || me.staff) idleUndo(me.o); if (me.shd) me.shd.visible = !!this.sk && SHIELD_ACT.has(P.castId);   // 192 대검을 들어도 방패 스킬에는 방패를 꺼냄
     me.mx.update(dt);
     if (me.bow) { this.lifeW += ((me.cur === 'idle' ? 1 : 0) - this.lifeW) * Math.min(1, dt * 5); idleLife(me.o, this.time, this.lifeW); this.runW += ((me.cur === 'walk' ? 1 : 0) - this.runW) * Math.min(1, dt * 8); runUp(me.o, this.runW); }   // 엘프 대기: 둘러보기·숨쉬기
+    if (me.staff) { this.castW += ((me.cur === 'cast' ? 1 : 0) - this.castW) * Math.min(1, dt * 14); headUp(me.o, this.castW); }   // 211 스킬 동작에서 숙인 고개를 세움
     if (me.bow) { const k = me.cur === 'atk' || me.cur === 'cast' ? me.cur : null, p = k ? me.ac[k]!.time / this.clipLen(me, k) : 0; me.o.updateMatrixWorld(true); me.bow.pull(me.o, k === 'cast' && this.sk ? this.sk.bow && p < this.sk.hit : !!k && p > .35 && p < me.mk!.contact); }   // 시위: 당기는 동안 오른손에
     if (me.staff && me.cur) { const a = me.ac[me.cur], c = a?.getClip(), hit = me.cur === 'cast' && !!c && /_atk/.test(c.name); me.o.updateMatrixWorld(true); me.staff.pose(me.o, hit ? 'atk' : me.cur, a ? a.time / this.clipLen(me, me.cur) : 0, (hit ? (c!.userData as { contact?: number }).contact : me.mk?.contact) ?? .45, dt); }
     // 상인: 가까우면 주인공을 봄

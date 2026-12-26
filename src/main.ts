@@ -707,9 +707,10 @@ function toggleFull() {
   fullOff = false; goFull(true);
 }
 function goFull(loud: boolean) {
-  const p = game.requestFullscreen?.({ navigationUI: 'hide' });
+  // 212 게임 칸이 아니라 문서 전체를: 전체화면이 된 요소는 브라우저가 돌림(transform)을 없애서, 가로로 못 잠그는 곳(카카오톡 안 브라우저 등)에서 세로로 풀리고 단추가 겹쳤음
+  const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
   if (!p) { if (loud) msg('이 브라우저에서는 전체화면을 지원하지 않습니다.', '#a99fae'); return; }
-  p.then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => { if (loud) msg('전체화면으로 전환하지 못했습니다.', '#a99fae'); });
+  p.then(() => { (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape')?.catch(() => { }); }, () => { if (loud) msg('전체화면으로 전환하지 못했습니다.', '#a99fae'); });   // 가로 잠금을 못 해도 화면을 돌려 보여 주므로(rot.ts) 알리지 않음
 }
 const touchDev = matchMedia('(pointer: coarse)').matches;
 /** 단추로 직접 나갔으면 이번에는 다시 켜지 않음 */
