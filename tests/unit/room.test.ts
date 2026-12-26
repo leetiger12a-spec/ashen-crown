@@ -39,3 +39,7 @@ test('216 엉뚱한 말: 인사 없이 온 연결은 끊고, 수락 전에 보�
   const { w, mk } = world(), A = mk('아빠'); await A.r.open(); const f = w.hosts.get(A.r.code)!, [a, b] = pair(); let shut = false; b.onClose = () => { shut = true; }; f(a); b.send({ t: 'st', s: [1, 1, 0, 0, 0] }); await flush(); assert.ok(shut);
   const [c, d] = pair(); f(c); for (const o of [null, 5, 'x']) d.send(o); d.send({ t: 'hi', v: 1, key: 'k', who: { cls: 'mage' } }); d.send({ t: 'em', n: 0 }); d.send({ t: 'st', s: [1, 1, 0, 0, 0] }); await flush(); assert.equal(A.r.asks.length, 1); assert.equal(A.r.mates.length, 0); assert.ok(!A.s.say.some(s => s.startsWith('em')));
 });
+test('218 방 번호: 들어가면 받은 번호, 나와서 내가 방을 열면 다시 1 · 판이 다르면 못 들어옴', async () => {
+  const { mk } = world(), A = mk('아빠'), B = mk('아들'); await A.r.open(); await B.r.join(A.r.code); await flush(); A.r.answer(A.r.asks[0].id, true); await flush(); assert.equal(A.r.id, 1); assert.equal(B.r.id, A.r.mates[0].id); assert.ok(B.r.id > 1);
+  B.r.leave(); await flush(); await B.r.open(); assert.equal(B.r.id, 1); A.r.leave(); A.r.ver = 'x'; await A.r.join(B.r.code); await flush(); assert.equal(B.r.asks.length, 0); assert.notEqual(A.r.st, 'wait');
+});

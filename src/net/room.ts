@@ -35,6 +35,7 @@ type In = { l: Link; id: number; key: string; who: Who; ok: boolean; t: number }
 export type Ask = { id: number; who: Who };
 export type Me = { who(): Who; pos(): Pos };
 export class Room {
+  /** 버전 표시(다르면 못 들어옴)와 방 안의 내 번호 */ ver: string | number = VER; id = 1;
   st: St = 'off'; code = ''; why = ''; mates: Mate[] = []; asks: Ask[] = [];
   onChange: () => void = () => { }; onSay: (kind: 'in' | 'out' | 'ask' | 'em' | 'lost' | 'back' | 'end' | 'no', nick: string, text?: string) => void = () => { };
   /** 217 한 사람에게만 가는 말(교환) */ onTo: (from: number, m: unknown) => void = () => { };
@@ -46,7 +47,7 @@ export class Room {
   get host() { return this.st === 'host'; }
 
   async open() {
-    this.leave(); const g = this.gen; this.st = 'opening'; this.why = ''; this.onChange();
+    this.leave(); const g = this.gen; this.st = 'opening'; this.id = 1; this.why = ''; this.onChange();
     for (let i = 0; i < 4; i++) {
       const c = newCode();
       try {
@@ -61,7 +62,7 @@ export class Room {
     try {
       const { link, stop } = await this.net.join(this.code); if (g !== this.gen) { stop(); return; }
       this.link = link; this.stop = stop; link.onMsg = o => { if (this.link === link) this.fromHost(o); }; link.onClose = () => { if (this.link === link) this.cut(); };
-      if (!back) { this.st = 'wait'; this.onChange(); } link.send({ t: 'hi', v: VER, key: this.key, who: this.me.who() });
+      if (!back) { this.st = 'wait'; this.onChange(); } link.send({ t: 'hi', v: this.ver, key: this.key, who: this.me.who() });
     } catch (e) { if (g !== this.gen) return; if (back) { this.tryT = this.now(); return; } this.fail(e as NetErr); }
   }
   private fail(k: NetErr) { this.leave(); this.why = k === 'none' ? '그 번호의 방이 없음' : k === 'far' ? '서로 이어지지 않음. 같은 와이파이인지 확인' : k === 'old' ? '이 브라우저는 안 됨. 크롬으로 열기' : '안내 서버에 닿지 않음. 인터넷을 확인'; this.onChange(); }
@@ -79,7 +80,7 @@ export class Room {
     l.onMsg = o => {
       it.t = this.now(); if (!o || typeof o !== 'object') return; const m = o as Record<string, unknown>;
       if (!it.id) {
-        if (m.t !== 'hi' || ++n > 1) { l.close(); return; } if (m.v !== VER) { l.send({ t: 'no', why: 'ver' }); return; }
+        if (m.t !== 'hi' || ++n > 1) { l.close(); return; } if (m.v !== this.ver) { l.send({ t: 'no', why: 'ver' }); return; }
         const who = cleanWho(m.who, this.k), key = typeof m.key === 'string' ? m.key.slice(0, 40) : ''; if (!who || !key || this.noKeys.has(key)) { l.send({ t: 'no', why: 'no' }); return; }
         const was = this.ins.find(i => i.key === key); if (was) { this.ins = this.ins.filter(i => i !== was); was.l.onClose = () => { }; was.l.close(); this.asks = this.asks.filter(a => a.id !== was.id); }
         const id = this.okKeys.get(key) ?? was?.id ?? ++this.nid; if (new Set([...this.mates.map(m => m.id), ...this.ins.map(i => i.id)].filter(i => i !== id)).size >= MAX - 1) { l.send({ t: 'no', why: 'full' }); return; }
@@ -120,7 +121,7 @@ export class Room {
     if (m.t === 'end') { this.leave(); this.why = '방장이 방을 닫음'; this.onSay('end', ''); this.onChange(); return; }
     if (m.t === 'ok' && Array.isArray(m.all)) {
       const back = this.st === 'lost', L: Mate[] = []; for (const a of m.all.slice(0, MAX - 1) as { id?: unknown; who?: unknown }[]) { const w = cleanWho(a?.who, this.k), i = num(a?.id, 1, 1e6, 0); if (w && i && !L.some(x => x.id === i)) { const old = this.mates.find(x => x.id === i); L.push(old ? Object.assign(old, { who: w }) : this.mate(i, w)); } }
-      this.mates = L; this.st = 'in'; this.whoS = ''; this.onSay(back ? 'back' : 'in', L[0]?.who.nick ?? ''); this.onChange(); return;
+      this.mates = L; this.id = num(m.id, 2, 1e6, 2); this.st = 'in'; this.whoS = ''; this.onSay(back ? 'back' : 'in', L[0]?.who.nick ?? ''); this.onChange(); return;
     }
     if (this.st !== 'in') return;
     if (m.t === 'st') { const p = cleanPos(m.s); if (p) this.move(id, p); }

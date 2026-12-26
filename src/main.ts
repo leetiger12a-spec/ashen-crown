@@ -23,6 +23,7 @@ import { PlayTime, playWord } from './game/playtime.ts';
 import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
 import { MT } from './net/mates.ts';
 import { josa } from './data/josa';
+import { onShare, SH as SHR, shareTick } from './game/share';
 import { GEAR_MAX, isEmpty, ITEM_MAX, RECLAIM, Trade, type Offer } from './net/trade.ts';
 import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
 import * as AR from './game/arena';
@@ -128,7 +129,7 @@ const roomHtml = () => {
 };
 let kickArm = 0;
 /* 217 교환·선물 */
-const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.onTo = (f, m) => trade.on(f, m); trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
+const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.ver = `3-${S.mons.length}`; SHR.send = (to, m) => room.sendTo(to, { sh: 1, ...m }); room.onTo = (f, m) => { if (m && typeof m === 'object' && (m as { sh?: number }).sh === 1) onShare(f, m as Record<string, unknown>); else trade.on(f, m); }; trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
 trade.onChange = () => { trArm = false; dirty = true; if (trade.ph === 'none' && !panel.hidden && pmode === 'trade') openPanel('room'); room.onChange(); };
 const offTxt = (o: Offer) => [...o.gear.map(x => S.gn(x as Gear)), ...o.items.map(([i, n]) => `${IT[i].n} ${n}`), ...(o.gold ? [`${o.gold.toLocaleString()} 골드`] : [])];
 trade.onSay = (k, n, o) => {
@@ -1046,10 +1047,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    shareTick(dt, room.id, MT.list.map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
