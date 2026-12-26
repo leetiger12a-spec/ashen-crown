@@ -27,6 +27,7 @@ import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal 
 import { TC, W, findPath, solidAt, zoneOf, spawnPos, spawnNear, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, HI_SPOT, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
+import { famMon } from './fam';
 import { SH, deadWait, lose, palMon, remTick, sharedKill } from './share';
 import { newRec, type Bag } from '../net/trade.ts';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -34,7 +35,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·맞추기 전 표·빌린 몬스터 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; d0?: MonDef; rk?: string;
+  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·맞추기 전 표·빌린 몬스터 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; d0?: MonDef; rk?: string; /** 219 가족 레이드 보스 */ fam?: boolean;
   hit: number; die: number; resp: number; br: number; /** 186 기절·약화·표식 남은 초, 나눠 들어가는 피해 */ stun?: number; weak?: number; mk?: number; dot?: { v: number; n: number; t: number; c: string }; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean; /** 179 노리는 용병과 남은 시간 */ foe?: BU; foeT?: number;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
@@ -67,7 +68,7 @@ export const P = {
   tower: { best: 0, top: '', rec: 0 } as { best: number; top: string; rec: number; top2?: string; rec2?: number },   // 104 top: 150층 첫 도달 날짜, rec: 150층 최고 기록(초) · 200 top2·rec2: 정상(180층). 예전 저장본에는 없음
   rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
-  raid: { wk: '', done: false, n: 0, tok: 0, pick: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
+  raid: { wk: '', done: false, n: 0, tok: 0, pick: '', fam: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   zs: [] as number[],   // 184 가 본 구역: 사냥터 탭의 바로 이동은 가 본 곳만
   hz: 0,   // 26 사냥터 안내: 고른 사냥터(구역 번호, 0 없음) — 퀘스트 자동이 아닐 때 그곳으로 가서 사냥
   end2: 0,   // 25 2부 엔딩: 0 아직 · 1 오르덴 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -304,6 +305,7 @@ function kill(m: Mon) {
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.rk ?? m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   stoneKill(m); if (m.look?.startsWith('tb:')) { tombKill(m); return; }   // 182 지하묘지
+  if (m.fam) { for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } arenaKill(); return; }   // 219 가족 레이드: 이야기·도감·처치 수에 세지 않음
   if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
   if (m.look === 'vargos') vargosEnd(m);
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
@@ -342,7 +344,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   }
 }
 /* 218 함께 사냥(share.ts)이 쓰는 것 */
-export const clockNow = () => clock, killMon = (m: Mon) => { if (!m.dead) kill(m); }, hurtMe = (r: { v: number; cr: boolean }) => hurtP(r, 'mob'), stepTo = (m: Mon, x: number, y: number, dt: number) => mvToward(m, x, y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1)), mobRngCd = MOB_RNG_CD;
+export const clockNow = () => clock, killMon = (m: Mon) => { if (!m.dead) kill(m); }, hurtMe = (r: { v: number; cr: boolean }, by: 'mob' | 'boss' = 'mob') => hurtP(r, by), stepTo = (m: Mon, x: number, y: number, dt: number) => mvToward(m, x, y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1)), mobRngCd = MOB_RNG_CD;
 /** 시험용: 정한 만큼 때리기 */
 export const testHit = (m: Mon, v: number) => hitMon(m, { v, cr: false });
 /** 지하던전 함정 피해 */
@@ -1007,7 +1009,14 @@ const SUMMON: Record<string, { k: string; d: MonDef; say: string; c: string }> =
   ashara: { k: 'flamek', d: minion('flamek'), say: '아샤라가 불꽃 속에서 플레임 나이트를 일으킨다!', c: '#ffb070' },
   velas: { k: 'silkn', d: minion('silkn'), say: '벨라스가 말없이 사일런트 나이트를 부른다…', c: '#a8c0d8' },
 };
-function bossSpecial(m: Mon, d: number, dt: number) {
+/** 소환수 하나(죽은 소환수 자리는 다시 씀) */
+export function addMinion(m: Mon) {
+  const sm = SUMMON[m.key]; if (!sm) return; const a = Math.random() * Math.PI * 2, x = m.x + Math.cos(a) * 1.6, y = m.y + Math.sin(a) * 1.6; if (solidAt(x, y)) return;
+  let g = mons.find(o => o.tmp && o.dead && o.die > 1 && o.key === sm.k);
+  if (!g) { g = { key: sm.k, d: sm.d, id: uid++, tmp: true } as Mon; mons.push(g); }
+  g.d = sm.d; place(g); Object.assign(g, { x, y, sx: x, sy: y, st: 'chase' }); fx.push({ k: 'warp', x, y });
+}
+export function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); hooks.msg(`${josa(m.d.n, '이')} 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
   m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; } if (isHi(m.key)) { hiSpecial(m); return; }
@@ -1018,10 +1027,7 @@ function bossSpecial(m: Mon, d: number, dt: number) {
     const alive = mons.filter(o => o.tmp && !o.dead).length, n = Math.min(m.rage ? 3 : 2, BOSS.minionMax - alive);
     if (n > 0) { hooks.msg(sm.say, sm.c); hooks.sfx('summon'); }
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, x = m.x + Math.cos(a) * 1.6, y = m.y + Math.sin(a) * 1.6; if (solidAt(x, y)) continue;
-      let g = mons.find(o => o.tmp && o.dead && o.die > 1 && o.key === sm.k);
-      if (!g) { g = { key: sm.k, d: sm.d, id: uid++, tmp: true } as Mon; mons.push(g); }
-      place(g); Object.assign(g, { x, y, sx: x, sy: y, st: 'chase' }); fx.push({ k: 'warp', x, y });
+      addMinion(m);
     }
     if (n > 0) return;
   }
@@ -1054,7 +1060,7 @@ function upMon(m: Mon, dt: number) {
   if (m.look === 'vargos') { vargosTick(m, dt); return; }
   if (SS.on && m.look?.startsWith('sg:') && siegeMon(m, dt)) return;
   if (remTick(m, dt)) return; if (st) return;   // 186 기절
-  if (palMon(m, dt)) return;
+  if (famMon(m, dt) || palMon(m, dt)) return;
   foeTick(m, dt); const T = foeOf(m), mu = T === P ? null : T as BU;   // 179 용병이 없으면 늘 주인
   const d = dist(m, T), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리

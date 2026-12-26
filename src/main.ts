@@ -23,6 +23,7 @@ import { PlayTime, playWord } from './game/playtime.ts';
 import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
 import { MT } from './net/mates.ts';
 import { josa } from './data/josa';
+import { FR, famInv } from './game/fam';
 import { onShare, SH as SHR, shareTick } from './game/share';
 import { GEAR_MAX, isEmpty, ITEM_MAX, RECLAIM, Trade, type Offer } from './net/trade.ts';
 import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
@@ -106,13 +107,16 @@ const peer = async () => (await import('./net/peer.ts')).peerNet, net: Net = { h
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0 } : null;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
-room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
   else if (k === 'out') msg(`${n}: 가족 방에서 나갔다.`, '#a99fae'); else if (k === 'em') { msg(`${n}: ${t}`, '#fff2b8'); A.sfx('ui'); } else if (k === 'lost') msg('가족 방 연결이 끊겨 다시 잇는 중.', '#ff8a7a'); else if (k === 'back') msg('가족 방에 다시 이어졌다.', '#4fd1a5'); else if (k === 'end') msg('가족 방이 끝났다. 혼자 이어서 한다.', '#a99fae');
 };
-const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); MT.list = room.on && !AR.AR.mode ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []; };
+let invOn = false;
+const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); if (invOn !== (!!famInv() && !AR.AR.mode)) { invOn = !invOn; room.onChange(); } MT.list = room.on && (!AR.AR.mode || AR.AR.mode === 'fam') ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m) && (AR.AR.mode !== 'fam' || FR.peers.has(m.id))) : []; };
+const inRaid = (m: { pos: { x: number; y: number } | null }) => !!m.pos && zoneOf(m.pos.x, m.pos.y) === 8;
+const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n}</button>`; };
 const roomHtml = () => {
   const st = room.st, busy = st === 'opening' || st === 'joining' || st === 'wait';
   let h = `<div class="ph"><h2>가족 방</h2>${X}</div>${room.why ? `<p class="rwhy">${room.why}</p>` : ''}`;
@@ -121,9 +125,10 @@ const roomHtml = () => {
   if (!room.on) return h + `<h3 class="hq"><span>내 별명</span>${qm('room')}</h3>${tip('room')}<div class="rnick"><input type="text" id="rnick" maxlength="8" value="${nick}" aria-label="별명">${['아빠', '엄마', '아들', '딸'].map(n => `<button data-a="rnick" data-v="${n}" class="${nick === n ? 'hl' : ''}">${n}</button>`).join('')}</div>
     <h3>방 만들기</h3><button class="go" data-a="ropen">방 만들기</button>
     <h3>방 번호로 들어가기</h3><div class="rbig"><b>${showCode((rcode + '········').slice(0, 8))}</b></div><div class="rkey">${[...'1234567890'].map(n => `<button data-a="rkey" data-v="${n}">${n}</button>`).join('')}<button data-a="rkey" data-v="x">지움</button><button data-a="rjoin" class="${rcode.length === 8 ? 'hl' : ''}" ${rcode.length === 8 ? '' : 'disabled'}>들어가기</button></div>`;
+  if (famInv()) h += raidRow();   // 초대가 오면 맨 위에
   h += `<div class="rbig"><small>${room.host ? '가족에게 알려 줄 방 번호' : '방 번호'}</small><b>${showCode(room.code)}</b></div>`;
   if (room.asks.length) h += `<ul class="rask">${room.asks.map(a => `<li><div><b>${a.who.nick}</b><small>${CLS[a.who.cls as ClsId].n} Lv ${a.who.lv} · 들어오려고 함</small></div><button class="hl" data-a="ryes" data-v="${a.id}">수락</button><button data-a="rno" data-v="${a.id}">거절</button></li>`).join('')}</ul>`;
-  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || room.away(m) ? 'disabled' : ''}>곁으로</button><button data-a="task" data-v="${m.id}" ${room.away(m) ? 'disabled' : ''}>교환</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>
+  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : inRaid(m) ? ' · 보스 레이드 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || inRaid(m) || room.away(m) ? 'disabled' : ''}>곁으로</button><button data-a="task" data-v="${m.id}" ${room.away(m) ? 'disabled' : ''}>교환</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>${famInv() ? '' : raidRow()}
     <h3>인사</h3><div class="rem">${EMOTES.map((e, i) => `<button data-a="rem" data-v="${i}">${e}</button>`).join('')}</div><button class="rout" data-a="rleave">${room.host ? '방 닫기' : '방 나가기'}</button>`;
   return h;
 };
@@ -745,6 +750,7 @@ function act(a: string, v?: string) {
   else if (a === 'ryes' || a === 'rno') { room.answer(+v!, a === 'ryes'); return; }
   else if (a === 'rkick') { if (kickArm !== +v!) kickArm = +v!; else { kickArm = 0; room.kick(+v!); return; } }
   else if (a === 'rem') { if (room.emote(+v!)) msg(`나: ${EMOTES[+v!]}`, '#fff2b8'); return; }
+  else if (a === 'rraid') { if (AR.enterFam(famInv()?.b ?? AR.famBoss())) closePanel(); else msg('지금은 레이드를 할 수 없다.', '#ff8a7a'); return; }
   else if (a === 'rgo') { const m = room.mates.find(x => x.id === +v!); if (!m?.pos) return; const w = S.warpTo(m.pos.x, m.pos.y); if (w) msg(`${m.who.nick}: ${w}`, '#ff8a7a'); else { msg(`${m.who.nick} 곁으로 왔다.`, '#8fe0ff'); closePanel(); } return; }
   else if (a === 'pfnew') { pfPick(() => pickNew(`잿빛왕관-${S.slot + 1}.txt`)); return; }
   else if (a === 'pfold') { pfPick(pickOld); return; }
@@ -892,7 +898,7 @@ function hud() {
   { const bh = $('bandHud'), k = BD.band.map(u => u.id).join(); if (bh.dataset.k !== k) { bh.dataset.k = k; bh.innerHTML = BD.band.map(u => `<span style="--sc:${u.d.c}"><i style="background-image:url(${mercUrl(u.id)})"></i><b><s></s></b></span>`).join(''); } BD.band.forEach((u, i) => { const e = bh.children[i] as HTMLElement; e.classList.toggle('down', u.down > 0); (e.querySelector('s') as HTMLElement).style.width = `${Math.round((u.down ? 1 - u.down / BAND.down : u.hp / u.mhp) * 100)}%`; }); }   // 179 용병 체력
   const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
-  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `타워 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `타워 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `더스크 필드 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `엠버 리프트 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
+  if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `타워 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `타워 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'fam' ? `가족 레이드 · ${FR.peers.size + 1}명 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `더스크 필드 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `엠버 리프트 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 || P.zone === 59 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
   if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer' && document.activeElement?.id !== 'rnick') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
 }
@@ -1047,10 +1053,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
-    shareTick(dt, room.id, MT.list.map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
