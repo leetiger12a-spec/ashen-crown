@@ -47,6 +47,8 @@ import { dknightBase, dknightGeo, dknightGeoOf, dkSkin, dkOf, type DkU } from '.
 import { impBase, impGeo, impSkin, impOf, type ImpU } from './imp3d';
 import { folkBase, folkSkin } from './folkbody3d';
 import { band, flag, foeOf, type BU } from '../game/band';
+import { MT } from '../net/mates.ts';
+import type { Mate, Who } from '../net/room.ts';
 import { DYES } from '../data/band';
 import { mercBase, mercSc, flagGeo } from './merc3d';
 import { Castle3D } from './castle3d';
@@ -139,7 +141,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 185, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 186, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -395,15 +397,44 @@ export class Scene3D {
   }
   /** 갑옷 강화 빛(196)을 몸과 방패의 재질에 붙임. 변환 모델은 모양의 키를 재서 높이를 맞춤 */
   private armLight(o: THREE.Object3D, coded: boolean) {
+    if (this.mating) return;   // 강화 빛은 값이 하나(내 갑옷)라 가족 몸에는 안 붙임
     o.traverse(n => { const m = n as THREE.Mesh, mt = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || m.userData.xr || !mt?.isMeshStandardMaterial) return; if (coded) { this.armFx.light(mt, 'knight', m.name === 'shield' ? 1.473 : 0); return; }
       m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox!, h = b.max.y - b.min.y; this.armFx.light(mt, 'glb', -b.min.y, h > 1e-3 ? 2.1 / h : 1); });
   }
   private heroModel() {
     const want = HERO_PEEK ?? modelOf(P.cls, HERO); if (want === this.heroId) return;
     const M = this.model(want); if (!M) return;
-    const old = this.me, was = this.heroU.get(want); this.heroU.set(this.heroId, old); if (was) this.me = was; else { this.me = this.make(M, 1, null, 'hero'); const lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of this.me.mats) m.color.multiplyScalar(lit); this.me.ht = want === 'knight2' ? this.skin2(this.me) : heroTint(this.me.o); if (want !== 'knight2') this.armLight(this.me.o, false); } this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
+    const old = this.me, was = this.heroU.get(want); this.heroU.set(this.heroId, old); if (was) this.me = was; else this.me = this.bodyOf(want, M); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     (old.o.parent ?? this.sc).add(this.me.o); old.o.removeFromParent(); this.heroId = want;
   }
+  private bodyOf(want: string, M: Model): Unit { const u = this.make(M, 1, null, 'hero'), lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of u.mats) m.color.multiplyScalar(lit); u.ht = want === 'knight2' ? this.skin2(u) : heroTint(u.o); if (want !== 'knight2') this.armLight(u.o, false); return u; }
+  /* ---------- 216 가족 방: 다른 폰의 캐릭터 ---------- */
+  private mating = false; private mateU = new Map<number, { u: Unit; hid: string; k: string; x: number; y: number; sw: number; t: number }>(); /** 내가 바라보는 각 */ get yaw() { return this.me?.yaw ?? 0; } /** 시험용: 서 있는 가족 수 */ get mateN() { return [...this.mateU.values()].filter(v => v.u.o.visible).length; }
+  /** 옷 입히기는 모두 주인공(me·P)을 보고 하므로 한 칸 동안만 바꿔 놓았다가 되돌림(무대 stageTick 과 같은 방법) */
+  private asMate(u: Unit | null, hid: string, w: Who, f: () => void) {
+    const K = ['cls', 'wep', 'arm', 'dead'] as const, keep = K.map(k => P[k]), me = this.me, id = this.heroId; this.mating = true; Object.assign(P, { cls: w.cls, wep: w.wep, arm: w.arm, dead: 0 }); if (u) this.me = u; this.heroId = hid;
+    try { f(); } finally { this.me = me; this.heroId = id; this.mating = false; K.forEach((k, i) => { (P as unknown as Record<string, unknown>)[k] = keep[i]; }); }
+  }
+  private dropMate(id: number) { const v = this.mateU.get(id); if (!v) return; v.u.mx.stopAllAction(); v.u.o.removeFromParent(); for (const m of v.u.mats) m.dispose(); this.mateU.delete(id); }
+  private updMates(dt: number) {
+    if (!MT.list.length && !this.mateU.size) return; for (const id of this.mateU.keys()) if (!MT.list.some(m => m.id === id)) this.dropMate(id);
+    for (const m of MT.list) {
+      const p = m.pos; if (!p) continue; const far = Math.hypot(p.x - P.x, p.y - P.y) > 30, want = modelOf(m.who.cls as typeof P.cls, HERO); let v = this.mateU.get(m.id); if (far) { if (v) { v.u.o.visible = false; v.x = p.x; v.y = p.y; } continue; }
+      if (v && v.hid !== want) { this.dropMate(m.id); v = undefined; }
+      if (!v) { const M = this.model(want); if (!M || !this.MX) continue; let u!: Unit; this.asMate(null, want, m.who, () => { u = this.bodyOf(want, M); }); for (const x of u.xr ?? []) x.visible = false; v = { u, hid: want, k: '', x: p.x, y: p.y, sw: p.sw, t: 0 }; u.yaw = p.a; this.mateU.set(m.id, v); }
+      const u = v.u, k = [m.who.cls, m.who.wep?.id, m.who.arm?.id].join(); if (v.k !== k) { v.k = k; this.asMate(u, want, m.who, () => { this.dressHero(); this.gearTint(); }); }
+      for (const h of [u.held?.o, u.staff?.g, u.bow?.g]) if (h) h.visible = !!m.who.wep; if (u.shd) u.shd.visible = false; u.o.visible = true;
+      const jump = Math.hypot(p.x - v.x, p.y - v.y) > 5, e = jump ? 1 : 1 - Math.exp(-dt * 9); v.x += (p.x - v.x) * e; v.y += (p.y - v.y) * e; u.o.position.set(v.x * TS, 0, v.y * TS); { const d = p.a - u.yaw; u.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 12); u.o.rotation.y = u.yaw; }
+      v.t -= dt; if (p.dead) { if (u.cur !== 'die') this.play(u, 'die', .1, true); }
+      else if (v.sw !== p.sw) { v.t = .75; this.play(u, 'atk', .1, true, this.clipLen(u, 'atk') / .8); }
+      else if (v.t > 0 && u.cur === 'atk') { /* 휘두르는 중 */ }
+      else if (p.mv || Math.hypot(p.x - v.x, p.y - v.y) > .25) this.play(u, 'walk', .15, false, u.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * TS, u.wsp))) : 1);
+      else this.play(u, 'idle', .2);
+      v.sw = p.sw; u.mx.update(dt); u.o.updateMatrixWorld(true); const q = u.cur ? u.ac[u.cur]!.time / this.clipLen(u, u.cur) : 0;
+      if (u.bow) u.bow.pull(u.o, u.cur === 'atk' && q > .35 && q < u.mk!.contact); if (u.staff && u.cur) u.staff.pose(u.o, u.cur, q, u.mk?.contact ?? .45, dt);
+    }
+  }
+  private mateLabel(m: Mate): Label[] { const v = this.mateU.get(m.id); if (!v?.u.o.visible) return []; const L: Label[] = [{ x: v.x, y: v.y, h: 2.3, text: `${m.who.nick} Lv ${m.who.lv}`, color: '#8fe0ff' }]; if (m.em && Date.now() - m.emT < 4000) L.push({ x: v.x, y: v.y, h: 2.72, text: m.em, color: '#fff2b8' }); return L; }
   /** 한 번 만든 직업 몸(205 직업 선택에서 바꿔 볼 때 다시 만들지 않게) */ private heroU = new Map<string, Unit>();
 
   /** 모델 하나 복제(뼈대째) + 동작 */
@@ -527,7 +558,7 @@ export class Scene3D {
   private outfit(u: Unit, hid: string, a: string | null) {
     const M = this.models.get(hid), ch = u.o.getObjectByName('chest'); if (!M || M === 'loading' || !ch) return; u.armId = a; for (const m of this.outOld.splice(0)) m.dispose();
     const old = ch.getObjectByName('outfit'); if (old) { old.removeFromParent(); old.traverse(n => { const m = n as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); this.outOld.push(m.material as THREE.Material); } }); }
-    const g = a ? outfitRig(M.base, a, hid === 'archer' ? .07 : 0, m => { knightSkin(m, this.uTime); this.armFx.light(m, 'knight'); }, m => gemSkin(m, this.uTime)) : null; if (!g) return; g.name = 'outfit'; g.traverse(n => { if ((n as THREE.Mesh).isMesh) Scene3D.mine(n as THREE.Mesh); }); ch.add(g);
+    const g = a ? outfitRig(M.base, a, hid === 'archer' ? .07 : 0, m => { knightSkin(m, this.uTime); if (!this.mating) this.armFx.light(m, 'knight'); }, m => gemSkin(m, this.uTime)) : null; if (!g) return; g.name = 'outfit'; g.traverse(n => { if ((n as THREE.Mesh).isMesh) Scene3D.mine(n as THREE.Mesh); }); ch.add(g);
   }
   private dressHero() {
     const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (hid === 'knight2') { const lord = P.cls === 'lord', k = (a ?? 'none') + (lord ? '@' : ''); if (u.armId !== k) { u.armId = k; wear(u.o, a, lord); } } else if (OUTFIT_BODY[hid] && u.armId !== a) this.outfit(u, hid, a); } if (!MX0) return;
@@ -676,7 +707,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; const big = t.d.sz > 60; this.ring.geometry = big ? BIGR : this.ringG; this.ring.scale.setScalar((big ? 4.6 : Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1)) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.min(1.8, Math.max(.8, h.d.sz / 18))); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updBand(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
+    lowTick(); this.updPet(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -997,7 +1028,7 @@ export class Scene3D {
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
   private *feet(): Generator<Foot> {
     const at = (o: THREE.Object3D, mid?: string, a = 1): Foot => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y, k: o.scale.x, mid, a });
-    if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o);
+    if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o);
     for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
   }
   private updHud(dt: number, tg: Mon | null) {
@@ -1006,6 +1037,7 @@ export class Scene3D {
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
     for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
+    for (const m of MT.list) L.push(...this.mateLabel(m));
     this.hud.update(dt, ms, tg, P.lv, L);
   }
 

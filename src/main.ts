@@ -16,10 +16,12 @@ import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
+import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
+import { MT } from './net/mates.ts';
 import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
 import * as AR from './game/arena';
 import * as BD from './game/band';
@@ -96,6 +98,32 @@ const DYN: Record<string, (v: string) => string> = {
   tower: () => { const T = P.tower; return `${TIPS.tower.d}${T.top ? `<br>${TOWER.hi}층 도달 · ${T.top}${T.rec ? ` · 최고 기록 ${T.rec}초` : ''}` : ''}${T.top2 ? `<br>${TOWER.floors}층 도달 · ${T.top2}${T.rec2 ? ` · 최고 기록 ${T.rec2}초` : ''}` : ''}`; },
 };
 const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
+/* ---------- 216 가족 방 ---------- */
+const peer = async () => (await import('./net/peer.ts')).peerNet, net: Net = { host: async (...a) => (await peer()).host(...a), join: async c => (await peer()).join(c) };
+let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
+const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
+const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0 } : null;
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0); };
+room.onSay = (k, n, t) => {
+  if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
+  else if (k === 'out') msg(`${n}: 가족 방에서 나갔다.`, '#a99fae'); else if (k === 'em') { msg(`${n}: ${t}`, '#fff2b8'); A.sfx('ui'); } else if (k === 'lost') msg('가족 방 연결이 끊겨 다시 잇는 중.', '#ff8a7a'); else if (k === 'back') msg('가족 방에 다시 이어졌다.', '#4fd1a5'); else if (k === 'end') msg('가족 방이 끝났다. 혼자 이어서 한다.', '#a99fae');
+};
+const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); MT.list = room.on && !AR.AR.mode ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []; };
+const roomHtml = () => {
+  const st = room.st, busy = st === 'opening' || st === 'joining' || st === 'wait';
+  let h = `<div class="ph"><h2>가족 방</h2>${X}</div>${room.why ? `<p class="rwhy">${room.why}</p>` : ''}`;
+  if (busy) return h + `<div class="rbig"><small>${st === 'opening' ? '방을 만드는 중' : st === 'joining' ? '방을 찾는 중' : '방장이 수락하기를 기다리는 중'}</small>${st === 'opening' ? '' : `<b>${showCode(room.code)}</b>`}</div><button class="go" data-a="rleave">그만두기</button>`;
+  if (!room.on) return h + `<h3 class="hq"><span>내 별명</span>${qm('room')}</h3>${tip('room')}<div class="rnick"><input type="text" id="rnick" maxlength="8" value="${nick}" aria-label="별명">${['아빠', '엄마', '아들', '딸'].map(n => `<button data-a="rnick" data-v="${n}" class="${nick === n ? 'hl' : ''}">${n}</button>`).join('')}</div>
+    <h3>방 만들기</h3><button class="go" data-a="ropen">방 만들기</button>
+    <h3>방 번호로 들어가기</h3><div class="rbig"><b>${showCode((rcode + '········').slice(0, 8))}</b></div><div class="rkey">${[...'1234567890'].map(n => `<button data-a="rkey" data-v="${n}">${n}</button>`).join('')}<button data-a="rkey" data-v="x">지움</button><button data-a="rjoin" class="${rcode.length === 8 ? 'hl' : ''}" ${rcode.length === 8 ? '' : 'disabled'}>들어가기</button></div>`;
+  h += `<div class="rbig"><small>${room.host ? '가족에게 알려 줄 방 번호' : '방 번호'}</small><b>${showCode(room.code)}</b></div>`;
+  if (room.asks.length) h += `<ul class="rask">${room.asks.map(a => `<li><div><b>${a.who.nick}</b><small>${CLS[a.who.cls as ClsId].n} Lv ${a.who.lv} · 들어오려고 함</small></div><button class="hl" data-a="ryes" data-v="${a.id}">수락</button><button data-a="rno" data-v="${a.id}">거절</button></li>`).join('')}</ul>`;
+  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || room.away(m) ? 'disabled' : ''}>곁으로</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>
+    <h3>인사</h3><div class="rem">${EMOTES.map((e, i) => `<button data-a="rem" data-v="${i}">${e}</button>`).join('')}</div><button class="rout" data-a="rleave">${room.host ? '방 닫기' : '방 나가기'}</button>`;
+  return h;
+};
+let kickArm = 0;
 /** 214 폰 파일 자동 저장 */
 const pf = new PhoneFile({ can: canFile(), okCls: c => !!CLS[c as ClsId], now: () => Date.now(), store: handleStore(S.slot), live: () => !BENCH && clsPicked && S.canSave(), mine: () => { S.save(); return S.storedSave(); } });
 let pfArm = false, pfAsked = false;
@@ -488,7 +516,7 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      ${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
+      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '같은 와이파이에서 만나기'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
@@ -517,6 +545,7 @@ ${Q3D ? '' : `
     h = `<div class="ph"><h2>기록 보내기</h2>${X}</div>
       <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣기</small></div><button data-a="pcopy">복사</button></li></ul>`;
   }
+  if (pmode === 'room') h = roomHtml();
   if (pmode === 'pfile') {
     const o = pf.other, on = pf.st === 'on', link = pf.st === 'off' || pf.st === 'err';
     h = `<div class="ph"><h2>폰 파일 자동 저장</h2>${X}</div><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('pfile')}<small>${pfWord()}</small></div>${on || pf.st === 'ask' || pf.st === 'clash' ? '<button data-a="pfoff">끄기</button>' : ''}</li>${tl('pfile')}
@@ -670,6 +699,15 @@ function act(a: string, v?: string) {
     else askInstall().then(ok => { if (ok) msg('설치 중. 홈 화면 아이콘으로 여세요.', '#4fd1a5'); S.hooks.dirty(); }, () => S.hooks.dirty());
     return;
   }
+  else if (a === 'rnick') setNick(v!);
+  else if (a === 'ropen') { void room.open(); return; }
+  else if (a === 'rkey') { room.why = ''; rcode = v === 'x' ? rcode.slice(0, -1) : (rcode + v).slice(0, 8); }
+  else if (a === 'rjoin') { if (rcode.length === 8) void room.join(rcode); return; }
+  else if (a === 'rleave') { room.leave(); return; }
+  else if (a === 'ryes' || a === 'rno') { room.answer(+v!, a === 'ryes'); return; }
+  else if (a === 'rkick') { if (kickArm !== +v!) kickArm = +v!; else { kickArm = 0; room.kick(+v!); return; } }
+  else if (a === 'rem') { if (room.emote(+v!)) msg(`나: ${EMOTES[+v!]}`, '#fff2b8'); return; }
+  else if (a === 'rgo') { const m = room.mates.find(x => x.id === +v!); if (!m?.pos) return; const w = S.warpTo(m.pos.x, m.pos.y); if (w) msg(`${m.who.nick}: ${w}`, '#ff8a7a'); else { msg(`${m.who.nick} 곁으로 왔다.`, '#8fe0ff'); closePanel(); } return; }
   else if (a === 'pfnew') { pfPick(() => pickNew(`잿빛왕관-${S.slot + 1}.txt`)); return; }
   else if (a === 'pfold') { pfPick(pickOld); return; }
   else if (a === 'pfres') { pfAsked = true; pf.resume(); return; }
@@ -704,7 +742,7 @@ panel.addEventListener('change', e => {   // 44 파일 열기: 내용을 불러�
   el.files[0].text().then(t => { xIn = t.trim(); xArm = false; xMsg = '파일을 읽었어요. 불러오기를 누르세요.'; renderPanel(); });
 });
 panel.addEventListener('input', e => {
-  const el = e.target as HTMLInputElement; if (el.id === 'xin') { xIn = el.value; xArm = false; return; }
+  const el = e.target as HTMLInputElement; if (el.id === 'rnick') { setNick(el.value); return; } if (el.id === 'xin') { xIn = el.value; xArm = false; return; }
   if (el.dataset.opt) { P.opt.hp = +el.value / 100; (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value + '%'; return; }
   if (!el.dataset.vol) return;
   A.setVol(el.dataset.vol as 'bgm' | 'sfx' | 'amb', +el.value / 100); (el.closest('li')!.querySelector('.vv') as HTMLElement).textContent = el.value;
@@ -818,7 +856,7 @@ function hud() {
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '열쇠 있음' : '열쇠 없음'}`;
   if (am) $('arT').textContent = am === 'tower' ? (AR.AR.next > 0 ? `타워 ${AR.AR.floor}층 돌파 · 다음 층 준비` : `타워 ${AR.AR.floor}층 · ${Math.ceil(AR.AR.t)}초`) : am === 'band' ? `깃발 임무 ${AR.AR.floor > BAND.waves ? '밴딧 캡틴' : `${AR.AR.floor}/${BAND.waves}`} · ${Math.ceil(AR.AR.t)}초` : am === 'vargos' ? `바르고스 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'siege' ? `${SI.siegeLine()} · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')}` : am === 'hard' ? `강화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'raid' ? `레이드 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'beacon' ? `봉화 ${MD[AR.AR.keys[0]].n} · ${Math.ceil(AR.AR.t)}초` : am === 'dusk' ? `더스크 필드 · ${Math.floor(AR.AR.t / 60)}:${String(Math.floor(AR.AR.t % 60)).padStart(2, '0')} · ${AR.AR.kills}마리` : `엠버 리프트 · ${Math.ceil(AR.AR.t)}초 · ${AR.AR.kills}마리`;
   const ph = (scene.time / 240) % 1; $('clock').textContent = P.zone === 5 || P.zone === 7 || P.zone === 8 || P.zone === 10 || P.zone === 12 || P.zone === 14 || P.zone === 16 || P.zone === 18 || P.zone === 20 || P.zone === 22 || P.zone === 24 || P.zone === 26 || P.zone === 28 || P.zone === 30 || P.zone === 32 || P.zone === 34 || P.zone === 36 || P.zone === 38 || P.zone === 40 || P.zone === 42 || P.zone === 44 || P.zone === 46 || P.zone >= 48 && P.zone < 56 || P.zone === 57 || P.zone === 59 ? '지하' : ph > .55 && ph < .96 ? '밤' : ph > .45 ? '해질녘' : '낮'; { const wt = weatherText(P.zone, Date.now() / 1000); if (wt) $('clock').textContent += ` · ${wt}`; }   // 94 날씨 표시
-  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
+  if (dirty && pmode && pmode !== 'help' && pmode !== 'offline' && pmode !== 'xfer' && document.activeElement?.id !== 'rnick') { if (panelPress) return; renderPanel(); } dirty = false; encView();   // 63 누르는 중이면 다음 프레임으로 미룸
 }
 /* ---------- 미니맵(아이소 다이아몬드) ---------- */
 const mm = $('mm') as HTMLCanvasElement, mg = mm.getContext('2d')!;
@@ -853,6 +891,7 @@ function drawMini() {
     f.braz.forEach((b, j) => dot(b, DP.isLit(i, j) ? '#ffa040' : '#6a5a50', 6)); if (!(P.depth.open >> i & 1)) for (const p of f.gate) dot({ x: p.x + .5, y: p.y + .5 }, '#ff5038', 4); if (P.depth.sec >> i & 1 && !(P.depth.box >> i & 1)) dot(f.chest, '#ffe070', 6); }
   if (SI.SS.on) { const g = SI.siegeGoal(), [x, y] = pt(g.x, g.y); mg.strokeStyle = '#ffd27a'; mg.lineWidth = 2; mg.beginPath(); mg.arc(x, y, 7, 0, 7); mg.stroke(); }   // 181 다음 목표
   if (!w) { const [nx, ny] = pt(S.NPC.x, S.NPC.y); mg.fillStyle = '#e8c15a'; mg.fillRect(nx - 2.5, ny - 2.5, 5, 5); }
+  for (const m of MT.list) if (worldOf(m.pos!.y) === w) { const [x, y] = pt(m.pos!.x, m.pos!.y); mg.fillStyle = '#5fd0ff'; mg.beginPath(); mg.arc(x, y, 5, 0, 7); mg.fill(); mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.stroke(); }   // 216 가족
   const [px, py] = pt(P.x, P.y); mg.fillStyle = '#fff'; mg.beginPath(); mg.arc(px, py, 4, 0, 7); mg.fill(); mg.strokeStyle = '#000'; mg.lineWidth = 1.5; mg.stroke();
 }
 
@@ -964,16 +1003,16 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   // 허용이 풀렸으면 한 번만, 다음에 누를 때 물어봄(브라우저는 손으로 누른 순간에만 물을 수 있음)
   document.addEventListener('click', () => { if (pfAsked || pf.st !== 'ask' || !navigator.userActivation?.isActive) return; pfAsked = true; pf.resume(); });
   setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
-  addEventListener('pagehide', () => { S.save(); plogQuit(P.zone ?? 0, P.lv); });
+  addEventListener('pagehide', () => { room.leave(); S.save(); plogQuit(P.zone ?? 0, P.lv); });
   let acc = 0, liveT = 1500;
   scene.app.ticker.add(t => {
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
     const dt = Math.min(.05, t.deltaMS / 1000);
-    S.update(dt); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
