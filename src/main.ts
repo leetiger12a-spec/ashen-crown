@@ -1,3 +1,4 @@
+import { askInstall, chromeUrl, how, watchInstall } from './install.ts';
 import { AURA } from './data/aura';
 import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
@@ -93,6 +94,8 @@ const DYN: Record<string, (v: string) => string> = {
   tower: () => { const T = P.tower; return `${TIPS.tower.d}${T.top ? `<br>${TOWER.hi}층 도달 · ${T.top}${T.rec ? ` · 최고 기록 ${T.rec}초` : ''}` : ''}${T.top2 ? `<br>${TOWER.floors}층 도달 · ${T.top2}${T.rec2 ? ` · 최고 기록 ${T.rec2}초` : ''}` : ''}`; },
 };
 const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
+/** 213 설정 맨 위 「앱으로 설치」. 이미 앱으로 열었으면 안 보임 */
+const appRow = () => { const w = how(); if (w === 'done') return ''; const [t, b] = w === 'chrome' ? ['저장 코드를 복사하고 크롬으로 엶', '크롬으로 열기'] : w === 'ready' ? ['홈 화면 아이콘으로 바로 가로 전체화면', '설치'] : ['브라우저 메뉴(⋮)의 「홈 화면에 추가」', '']; return `<h3>앱</h3><ul><li><div><b>앱으로 설치</b>${qm('app')}<small>${t}</small></div>${b ? `<button class="hl" data-a="app">${b}</button>` : ''}</li>${tl('app')}</ul>`; };
 const qm = (k: string) => `<button class="q${tipK === k ? ' on' : ''}" data-a="tip" data-v="${k}" aria-label="${TIPS[k]?.n ?? ''} 설명"><i>?</i></button>`;
 const tip = (k: string) => tipK === k ? `<p class="tip">${tipText(k)}</p>` : '';
 const tl = (k: string) => tipK === k ? `<li class="tl">${tip(k)}</li>` : '';
@@ -477,7 +480,7 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
+      ${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
@@ -647,6 +650,11 @@ function act(a: string, v?: string) {
   else if (a === 'stclr') { stallClear(); }
   else if (a === 'rate') { plogRate(+v!, P.lv); msg(`별점 ${v}점, 고마워요.`, '#4fd1a5'); }
   else if (a === 'pcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('기록 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('기록 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
+  else if (a === 'app') {
+    if (how() === 'chrome') { S.save(); (navigator.clipboard?.writeText(S.exportSave()) ?? Promise.reject()).then(() => { msg('코드 복사됨. 크롬의 「저장 옮기기」에 붙여 넣으세요.', '#4fd1a5'); location.href = chromeUrl(location.href); }, () => msg('복사가 안 돼요. 「저장 옮기기」에서 복사하세요.', '#ff8a7a')); }
+    else askInstall().then(ok => { if (ok) msg('설치 중. 홈 화면 아이콘으로 여세요.', '#4fd1a5'); S.hooks.dirty(); }, () => S.hooks.dirty());
+    return;
+  }
   else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
   else if (a === 'xin') {
     const t = document.getElementById('xin') as HTMLTextAreaElement | null, code = (t?.value ?? xIn).trim();
@@ -887,6 +895,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
 }
 
 /* ---------- 시작 ---------- */
+watchInstall(() => { dirty = true; });
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* 지원 안 함 */ }));
 (async () => {
   try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }

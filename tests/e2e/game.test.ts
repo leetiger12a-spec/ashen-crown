@@ -2556,6 +2556,15 @@ test('212 세로로 든 휴대폰: 전체화면이 되어도 가로로 돌린 �
   await page.addStyleTag({ content: '.eq > div.slot { font-size: 13.8px !important } .eq div small { font-size: 12px !important }' });   // 글자를 15% 키운 브라우저
   const w = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.eq > div.slot > span')].map(e => e.offsetWidth)); assert.equal(w.length, 4); assert.ok(Math.min(...w) >= 60, `장비 이름 칸 폭 ${w}`); assert.deepEqual(errs, []); await page.context().close();
 });
+test('213 앱으로 설치: 설정 맨 위 단추가 설치 창을 띄우고, 카카오톡 안에서는 저장 코드를 복사함', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 8 })); await page.click('button[data-v=sound]'); assert.equal(await page.locator('#panel [data-a=app]').count(), 0, '설치 창이 없으면 메뉴 안내만'); assert.match(await page.locator('#panel').innerText(), /홈 화면에 추가/);
+  await page.evaluate(() => { const w = window as any, e = new Event('beforeinstallprompt') as any; w.asked = 0; e.prompt = async () => { w.asked++; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); });
+  await page.click('#panel [data-a=app]'); await page.waitForFunction(() => (window as any).asked === 1); await page.evaluate(() => { dispatchEvent(new Event('appinstalled')); }); await page.waitForFunction(() => !document.getElementById('panel')!.innerText.includes('앱으로 설치'));
+  assert.deepEqual(errs, []); await page.context().close();
+  const SV: unknown = saveOf({ lv: 8 }), ctx = await b.newContext({ userAgent: 'Mozilla/5.0 (Linux; Android 15; wv) Chrome/140.0 KAKAOTALK', viewport: { width: 900, height: 500 } }); await ctx.addInitScript(v => { localStorage.setItem('ashen-crown-iso-v1', v); }, typeof SV === 'string' ? SV : JSON.stringify(SV)); await ctx.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t: string) => { (window as any).clip = t; return new Promise(() => { }); } } }); });
+  const k = await ctx.newPage(); await k.goto(BASE + '?2d'); await k.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); for (let i = 0; i < 4; i++) await k.keyboard.press('Escape');
+  await k.evaluate(() => document.querySelector<HTMLElement>('button[data-v=sound]')!.click()); await k.evaluate(() => document.querySelector<HTMLElement>('#panel [data-a=app]')!.click()); assert.match(await k.evaluate(() => (window as any).clip), /^AC1-/); await ctx.close();
+});
 test('190 새 창이 불러오는 동안에는 먼저 연 창이 저장하지 않음(새 창이 옛 저장으로 덮지 않게)', async () => {
   const { page } = await open(b, saveOf({ lv: 30, gold: 100 })), KEY = 'ashen-crown-iso-v1', two = await page.context().newPage(); let go = () => { }; const hold = new Promise<void>(r => { go = r; });
   await two.route(/\.(webp|png)(\?|$)/, async r => { await hold; await r.continue().catch(() => { }); }); await two.goto(page.url(), { waitUntil: 'commit' }); await two.waitForFunction(() => !!document.getElementById('ldBar')?.style.width, null, { timeout: 60000 });
