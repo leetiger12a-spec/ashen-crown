@@ -4,7 +4,7 @@ import { BOSS, TOWER, TOWER_TOP, TOWER_TOP2, RIFT, HARD, RAID, BEACON, DUSK, RSH
 import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, hazards, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
-import { FAM, famDef, famOk } from '../data/scale';
+import { FAM, famOk } from '../data/scale';
 import { FR, famEnd, famStart, famTick } from './fam';
 import { band, bandOn, bandOff, bandTick, flag } from './band';
 import { BAND, MERCS } from '../data/band';
@@ -269,14 +269,14 @@ function beaconWatch(dt: number) {
 /** 내가 열 때의 보스: 레이드 창에서 고른 보스(잡아 본 보스 중), 없으면 첫 보스 */
 export const famBoss = () => { const k = raidBoss(); return famOk(k) ? k : hardList().filter(famOk).at(-1) || 'wyrm'; };
 export function enterFam(k: string): boolean {
-  if (inArena() || P.dead || !famOk(k)) return false; const d = famDef(k, P.lv, BOSS.atkMul);
-  enter(); clearInst(); clearTmp(); Object.assign(AR, { mode: 'fam', floor: 0, t: FAM.time, kills: 0, next: 0, lv: P.lv, keys: [k] });
+  if (inArena() || P.dead || !famOk(k)) return false; const d = raidDef(k);
+  enter(); clearInst(); clearTmp(); Object.assign(AR, { mode: 'fam', floor: 0, t: FAM.time, kills: 0, next: 0, lv: d.lv, keys: [k] });
   const m = addInst(k, d, ARENA.x, ARENA.y - ARENA.ry * .45); famStart(m, k); hooks.msg(`${d.n}: ${FAM.wait}초 뒤 움직인다`, '#ff9a6a'); hooks.dirty(); return true;
 }
 /** 보상: 주간 레이드 보상을 함께 씀(주 1번). 이미 받았으면 하루 1번 증표 1개 */
 function famWin() {
   const k = AR.keys[0]; raidReset(); hooks.event('raid'); let s = '오늘 보상은 이미 받음';
-  if (!P.raid.done) { P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1; const r = bountyReward(P.lv, RAID.rewMin); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + RAID.tok; P.raid.fam = today(); s = `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 2종 ×${RAID.bs} · 증표 ${RAID.tok}개`; }
+  if (!P.raid.done) { P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1; const r = bountyReward(Math.min(P.lv, AR.lv), RAID.rewMin); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + RAID.tok; P.raid.fam = today(); s = `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 2종 ×${RAID.bs} · 증표 ${RAID.tok}개`; }
   else if (P.raid.fam !== today()) { P.raid.fam = today(); P.raid.tok = (P.raid.tok || 0) + 1; s = '오늘의 증표 1개'; }
   hooks.msg(`가족이 함께 ${MD[k].n} 격파! ${s}`, '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }

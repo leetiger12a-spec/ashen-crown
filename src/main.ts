@@ -116,7 +116,7 @@ room.onSay = (k, n, t) => {
 let invOn = false;
 const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); if (invOn !== (!!famInv() && !AR.AR.mode)) { invOn = !invOn; room.onChange(); } MT.list = room.on && (!AR.AR.mode || AR.AR.mode === 'fam') ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m) && (AR.AR.mode !== 'fam' || FR.peers.has(m.id))) : []; };
 const inRaid = (m: { pos: { x: number; y: number } | null }) => !!m.pos && zoneOf(m.pos.x, m.pos.y) === 8;
-const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n}</button>`; };
+const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n} Lv ${AR.raidDef(k).lv}</button>`; };
 const roomHtml = () => {
   const st = room.st, busy = st === 'opening' || st === 'joining' || st === 'wait';
   let h = `<div class="ph"><h2>가족 방</h2>${X}</div>${room.why ? `<p class="rwhy">${room.why}</p>` : ''}`;
@@ -128,13 +128,13 @@ const roomHtml = () => {
   if (famInv()) h += raidRow();   // 초대가 오면 맨 위에
   h += `<div class="rbig"><small>${room.host ? '가족에게 알려 줄 방 번호' : '방 번호'}</small><b>${showCode(room.code)}</b></div>`;
   if (room.asks.length) h += `<ul class="rask">${room.asks.map(a => `<li><div><b>${a.who.nick}</b><small>${CLS[a.who.cls as ClsId].n} Lv ${a.who.lv} · 들어오려고 함</small></div><button class="hl" data-a="ryes" data-v="${a.id}">수락</button><button data-a="rno" data-v="${a.id}">거절</button></li>`).join('')}</ul>`;
-  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : inRaid(m) ? ' · 보스 레이드 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || inRaid(m) || room.away(m) ? 'disabled' : ''}>곁으로</button><button data-a="task" data-v="${m.id}" ${room.away(m) ? 'disabled' : ''}>교환</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>${famInv() ? '' : raidRow()}
+  h += `<h3>함께 있는 가족 ${room.mates.length + 1}/${MAX}</h3><ul>${room.mates.map(m => `<li><div><b>${m.who.nick}</b><small>${CLS[m.who.cls as ClsId].n} Lv ${m.who.lv} · 전투력 ${m.who.pow.toLocaleString()}${room.away(m) ? ' · 자리 비움' : m.pos?.solo ? ' · 도전 중' : inRaid(m) ? ' · 보스 레이드 중' : m.pos ? ' · ' + (ZN[zoneOf(m.pos.x, m.pos.y)] || '') : ''}</small><small>무기 ${S.gnOf(m.who.cls as ClsId, m.who.wep)} · 방어구 ${S.gnOf(m.who.cls as ClsId, m.who.arm)}</small></div><button class="hl" data-a="rgo" data-v="${m.id}" ${!m.pos || m.pos.solo || inRaid(m) || room.away(m) ? 'disabled' : ''}>곁으로</button><button data-a="task" data-v="${m.id}" ${room.away(m) ? 'disabled' : ''}>교환</button>${room.host ? `<button data-a="rkick" data-v="${m.id}">${kickArm === m.id ? '한 번 더' : '내보내기'}</button>` : ''}</li>`).join('') || '<li><small>아직 혼자. 번호를 알려 주세요.</small></li>'}</ul>${room.host ? '' : `<button class="${P.opt.fol !== false ? 'hl' : ''}" style="min-height:44px;width:100%" data-a="rfol">자동 사냥 때 방장 따라가기 · ${P.opt.fol !== false ? '켬' : '끔'}</button>`}${famInv() ? '' : raidRow()}
     <h3>인사</h3><div class="rem">${EMOTES.map((e, i) => `<button data-a="rem" data-v="${i}">${e}</button>`).join('')}</div><button class="rout" data-a="rleave">${room.host ? '방 닫기' : '방 나가기'}</button>`;
   return h;
 };
 let kickArm = 0;
 /* 217 교환·선물 */
-const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.ver = `3-${S.mons.length}`; SHR.send = (to, m) => room.sendTo(to, { sh: 1, ...m }); room.onTo = (f, m) => { if (m && typeof m === 'object' && (m as { sh?: number }).sh === 1) onShare(f, m as Record<string, unknown>); else trade.on(f, m); }; trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
+const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.ver = `5-${S.mons.length}`; SHR.send = (to, m) => room.sendTo(to, { sh: 1, ...m }); room.onTo = (f, m) => { if (m && typeof m === 'object' && (m as { sh?: number }).sh === 1) onShare(f, m as Record<string, unknown>); else trade.on(f, m); }; trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
 trade.onChange = () => { trArm = false; dirty = true; if (trade.ph === 'none' && !panel.hidden && pmode === 'trade') openPanel('room'); room.onChange(); };
 const offTxt = (o: Offer) => [...o.gear.map(x => S.gn(x as Gear)), ...o.items.map(([i, n]) => `${IT[i].n} ${n}`), ...(o.gold ? [`${o.gold.toLocaleString()} 골드`] : [])];
 trade.onSay = (k, n, o) => {
@@ -750,6 +750,7 @@ function act(a: string, v?: string) {
   else if (a === 'ryes' || a === 'rno') { room.answer(+v!, a === 'ryes'); return; }
   else if (a === 'rkick') { if (kickArm !== +v!) kickArm = +v!; else { kickArm = 0; room.kick(+v!); return; } }
   else if (a === 'rem') { if (room.emote(+v!)) msg(`나: ${EMOTES[+v!]}`, '#fff2b8'); return; }
+  else if (a === 'rfol') { P.opt.fol = P.opt.fol === false; S.save(); dirty = true; return; }
   else if (a === 'rraid') { if (AR.enterFam(famInv()?.b ?? AR.famBoss())) closePanel(); else msg('지금은 레이드를 할 수 없다.', '#ff8a7a'); return; }
   else if (a === 'rgo') { const m = room.mates.find(x => x.id === +v!); if (!m?.pos) return; const w = S.warpTo(m.pos.x, m.pos.y); if (w) msg(`${m.who.nick}: ${w}`, '#ff8a7a'); else { msg(`${m.who.nick} 곁으로 왔다.`, '#8fe0ff'); closePanel(); } return; }
   else if (a === 'pfnew') { pfPick(() => pickNew(`잿빛왕관-${S.slot + 1}.txt`)); return; }

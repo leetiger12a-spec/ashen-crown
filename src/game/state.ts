@@ -35,7 +35,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·맞추기 전 표·빌린 몬스터 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; d0?: MonDef; rk?: string; /** 219 가족 레이드 보스 */ fam?: boolean;
+  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·경험치를 나눌 사람 수 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; xn?: number; /** 219 가족 레이드 보스 */ fam?: boolean;
   hit: number; die: number; resp: number; br: number; /** 186 기절·약화·표식 남은 초, 나눠 들어가는 피해 */ stun?: number; weak?: number; mk?: number; dot?: { v: number; n: number; t: number; c: string }; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean; /** 179 노리는 용병과 남은 시간 */ foe?: BU; foeT?: number;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
@@ -63,7 +63,7 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, rest: 0, kills: 0,   // rest: 아직 받지 않은 휴식 시간(분, 191)
-  opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true, /** 221 자동 사냥 때 방장 따라가기 */ fol: true },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0, top: '', rec: 0 } as { best: number; top: string; rec: number; top2?: string; rec2?: number },   // 104 top: 150층 첫 도달 날짜, rec: 150층 최고 기록(초) · 200 top2·rec2: 정상(180층). 예전 저장본에는 없음
   rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
@@ -188,7 +188,7 @@ function apart(m: Mon) {
 }
 export function place(m: Mon, near: { x: number; y: number } | null = null) {
   const p = near ? near : m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : m.d.hi !== undefined ? apart(m) : spawnPos(m.d.z);
-  Object.assign(m, { roar: 0, rd: false, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
+  Object.assign(m, { roar: 0, rd: false, slow: 0, xn: undefined, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
 /** 208 고레벨 몬스터를 내 레벨에 맞춤. 살아 있는 것은 남은 체력 비율을 지킴 */
 export function hiSync() { if (hiSet(P.lv)) for (const m of mons) if (m.d.hi !== undefined && !m.inst && !m.tmp && !m.dead) { const q = m.hp / m.mhp; m.mhp = m.d.hp * (BOSS.hpMul[m.key] || 1); m.hp = m.mhp * q; } }
@@ -197,7 +197,7 @@ for (const k in COUNTS) for (let i = 0; i < COUNTS[k]; i++) { const m = { key: k
 export function addInst(key: string, d: MonDef, x: number, y: number, elite = false) {
   let m = mons.find(o => o.inst && o.dead && o.die > 1);
   if (!m) { m = { key, id: uid++, inst: true } as Mon; mons.push(m); }
-  Object.assign(m, { key, d, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x, y, sx: x, sy: y, hp: d.hp, mhp: d.hp, dead: false, look: undefined, keyer: false, st: 'chase', cd: .6, wt: 0, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10, rage: elite, resp: 1e9 });
+  Object.assign(m, { xn: undefined, key, d, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x, y, sx: x, sy: y, hp: d.hp, mhp: d.hp, dead: false, look: undefined, keyer: false, st: 'chase', cd: .6, wt: 0, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10, rage: elite, resp: 1e9 });
   return m;
 }
 export function clearInst() { for (const m of mons) if (m.inst && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; } if (P.tgt?.inst) P.tgt = null; }
@@ -296,14 +296,16 @@ export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, 
 export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb:torven' ? 'tbo' : m.d.boss && m.look ? DEPTH.boss[+m.look.split(':')[0]]?.mk ?? m.key : m.key;
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: matk(m) * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
+/** 221 이 몬스터에서 내가 받을 경험치: 함께 잡은 사람 수로 나눔 */
+export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1)));
 function kill(m: Mon) {
   if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터
-  HL.xp += m.d.xp; HL.kills++;
-  m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
+  const xp = xpOf(m); HL.xp += xp; HL.kills++;
+  m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key, ak: auraKey(m) });
   const wy = m.look === 'sg:ward' ? 1.5 : 0, sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + wy + (Math.random() - .5) * .9 });   // 탑 전리품은 밑동 앞에
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.rk ?? m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
+  if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   stoneKill(m); if (m.look?.startsWith('tb:')) { tombKill(m); return; }   // 182 지하묘지
   if (m.fam) { for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } arenaKill(); return; }   // 219 가족 레이드: 이야기·도감·처치 수에 세지 않음
   if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
@@ -634,8 +636,8 @@ function fearMon(m: Mon) { if (inDepth() || inTomb()) return;   // 220 던전은
   fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
 const feared = (m: Mon) => { if (inDepth() || inTomb()) return false; const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
 /** 208 고레벨 몬스터는 내 레벨에 맞춰지므로 레벨 차를 보지 않음(도전판은 늘 +7~+10 이라 자동으로 안 치던 문제) */
-const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4 && !(m.st === 'chase' && inDepth());   // 220 던전 보스가 달려들면 맞섬(피하기만 하며 돌던 문제). 먼저 찾아가지는 않음
-const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || !!m.rk || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
+const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4 && !m.fam && !(m.st === 'chase' && inDepth());   // 220 던전 보스가 달려들면 맞섬(피하기만 하며 돌던 문제). 먼저 찾아가지는 않음
+const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || !!m.fam || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
@@ -753,6 +755,20 @@ function autoHaste() {
   if (out && !hasteWarn) { hasteWarn = true; hooks.msg('가속 물약이 떨어졌다. 상인에게서 살 수 있다.', '#ffb070'); }
   if (!out) hasteWarn = false;
 }
+/* ---------- 221 파티 자동 사냥: 방장을 따라다니며 같은 몬스터를 침 ---------- */
+let folT = 0;
+/** 따라갈 방장(없거나 따로 노는 중이면 null) */
+const leadOf = () => P.opt.fol !== false && !P.qAuto && freeHunt() ? SH.host : null;
+/** 방장이 멀면 하던 것을 놓고 따라감. 다른 지역이면 곁으로(못 가는 곳이면 제자리에서 사냥). true 면 이번 칸은 여기서 끝 */
+function followFar(p: { x: number; y: number }, dt: number): boolean {
+  const d = dist(P, p); if (worldOf(p.y) !== worldOf(P.y) || d > 45) { if ((folT -= dt) <= 0) { folT = 6; warpTo(p.x, p.y); } return false; }
+  if (d < 9 || P.tgt && !P.tgt.dead && dist(P.tgt, p) < 9) return false; const e = P.path.at(-1); P.tgt = null; if (!e || dist(e, p) > 4) setPath(p.x, p.y); return P.path.length > 0;
+}
+/** 방장 둘레 8칸: 이미 맞고 있는 몬스터 먼저(레벨 차를 보지 않음), 없으면 내 레벨에 맞는 것, 그것도 없으면 곁에 섬 */
+function followHunt(p: { x: number; y: number; dead: boolean }) {
+  const L = p.dead ? [] : monsIn(16, m => dist(m, p) < 8 && !tooHigh(m) && !((skipMon.get(m.id) || 0) > clock)), hurt = L.filter(m => m.st === 'chase' && m.hp < m.mhp), m = reachMon(hurt) || reachMon(L.filter(huntable));
+  if (m) clickMon(m); else if (dist(P, p) > (p.dead ? 1.8 : 3)) setPath(p.x, p.y);
+}
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
   if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 귀환했다. 상인에게 들르자.', '#ffb070'); hooks.dirty(); return; }
@@ -772,13 +788,14 @@ function autoHunt(dt: number) {
   autoSkills();
   const free = freeHunt(); if (P.hz && zoneOf(P.x, P.y) === P.hz) hzIn = true;
   if (input.kx || input.ky || input.hold) { manual = true; if (free && !P.qAuto) { if (input.hold && !P.tgt) steer(); else if (!input.hold) here(); } }
+  const fo = leadOf(); if (fo && !input.kx && !input.ky && !input.hold && !manual && followFar(fo, dt)) return;
   if (input.kx || input.ky || input.hold || P.npc || (P.tgt && !P.tgt.dead)) return;
   P.autoT -= dt; if (P.autoT > 0) return; P.autoT = .3;
   if (!P.path.length) {
     if (manual && free) offHz(P);
     manual = false; ride = null;
   }
-  const plan = P.qAuto ? hooks.plan() : P.hz && !AR.mode && !inDepth() && !inTomb() ? hzPlan() : null;
+  const near = fo && worldOf(fo.y) === worldOf(P.y) && dist(P, fo) <= 45 ? fo : null, plan = near ? null : P.qAuto ? hooks.plan() : P.hz && !AR.mode && !inDepth() && !inTomb() ? hzPlan() : null;
   if (plan?.k === 'talk') { clickNpc(); return; }
   if (plan?.k === 'zone' && zoneOf(P.x, P.y) !== plan.z) { 
     // 188 가는 길에 따라붙은 적과는 싸우고, 구역 지점에 닿았는데 아직 그 구역이 아니면 그 구역 사냥감 쪽으로 (제자리에 서서 맞기만 하던 문제)
@@ -814,6 +831,7 @@ function autoHunt(dt: number) {
     return;
   }
   // 마을 안: 퀘스트 진행이면 첫 사냥터로, 일반 자동 사냥이면 거점·가까운 사냥감으로 (예전에는 제자리에 멈춤)
+  if (near && zoneOf(P.x, P.y) === 0) { if (!P.path.length) followHunt(near); return; }
   if (zoneOf(P.x, P.y) === 0) { if (!P.path.length) { if (P.qAuto) { const zp = ZONE_POINT[1]; setPath(zp.x, zp.y); } else if (!(camp && worldOf(camp.y) === worldOf(P.y) && setPath(camp.x, camp.y)) && seekHunt()) steerTo(); } return; }
   let bl: Loot | null = null, bd = cls().range ? 7 : 4;   // 원거리 직업은 멀리 떨어진 전리품도 주우러 감
   if (!petOn()) for (const l of loots) { if (skipLoot.has(l.uid)) continue; const d = dist(P, l); if (d < bd) { bd = d; bl = l; } }
@@ -825,6 +843,7 @@ function autoHunt(dt: number) {
   }
   // 183 걸어가는 길에 따라붙은 적은 지나치지 않고 싸움
   if (P.path.length) { const c = want ? null : nearestMon(2.6, m => m.st === 'chase' && huntable(m)); if (c) { P.path = []; clickMon(c); } return; }
+  if (near) { followHunt(near); return; }
   const pz = plan?.k === 'zone' ? plan.z : 0;
   if (lost || free && !(P.qAuto && plan)) {   // 210 누른 자리(또는 보스 자리) 근처에서만
     if (!lost && (!camp || worldOf(camp.y) !== worldOf(P.y) || pz && zoneOf(camp.x, camp.y) !== pz)) here();
