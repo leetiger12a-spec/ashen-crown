@@ -27,12 +27,14 @@ import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal 
 import { TC, W, findPath, solidAt, zoneOf, spawnPos, spawnNear, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, HI_SPOT, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
+import { SH, deadWait, lose, palMon, remTick, sharedKill } from './share';
 import { newRec, type Bag } from '../net/trade.ts';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
 export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
+  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·맞추기 전 표·빌린 몬스터 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; d0?: MonDef; rk?: string;
   hit: number; die: number; resp: number; br: number; /** 186 기절·약화·표식 남은 초, 나눠 들어가는 피해 */ stun?: number; weak?: number; mk?: number; dot?: { v: number; n: number; t: number; c: string }; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean; /** 179 노리는 용병과 남은 시간 */ foe?: BU; foeT?: number;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
@@ -183,7 +185,7 @@ function apart(m: Mon) {
   const L = mons.filter(o => o !== m && o.d.z === m.d.z && !o.inst && !o.tmp && !o.d.boss); let best = spawnPos(m.d.z), bq = -1;
   for (let i = 0; i < 12; i++) { const p = i ? spawnPos(m.d.z) : best, q = Math.min(9, ...L.map(o => Math.hypot(o.sx - p.x, o.sy - p.y))); if (q > bq) { bq = q; best = p; } } return best;
 }
-function place(m: Mon, near: { x: number; y: number } | null = null) {
+export function place(m: Mon, near: { x: number; y: number } | null = null) {
   const p = near ? near : m.d.boss ? (HI_SPOT[m.key] ? { ...HI_SPOT[m.key] } : m.key === 'lich' ? { ...DUNGEON_BOSS } : m.key === 'queen' ? { ...SUNKEN_BOSS } : m.key === 'ignar' ? { ...IGNAR_BOSS } : m.key === 'halv' ? { ...HALV_BOSS } : m.key === 'aurel' ? { ...AUREL_BOSS } : m.key === 'nyx' ? { ...NYX_BOSS } : m.key === 'elion' ? { ...ELION_BOSS } : m.key === 'solen' ? { ...SOLEN_BOSS } : m.key === 'seraph' ? { ...SERAPH_BOSS } : m.key === 'noera' ? { ...NOERA_BOSS } : m.key === 'iseren' ? { ...ISEREN_BOSS } : m.key === 'kairen' ? { ...KAIREN_BOSS } : m.key === 'hesrin' ? { ...HESRIN_BOSS } : m.key === 'arven' ? { ...ARVEN_BOSS } : m.key === 'urva' ? { ...URVA_BOSS } : m.key === 'tesra' ? { ...TESRA_BOSS } : m.key === 'eil' ? { ...EIL_BOSS } : m.key === 'orwin' ? { ...ORWIN_BOSS } : m.key === 'veyra' ? { ...VEYRA_BOSS } : m.key === 'riel' ? { ...RIEL_BOSS } : m.key === 'ashara' ? { ...ASHARA_BOSS } : m.key === 'velas' ? { ...VELAS_BOSS } : m.key === 'orden' ? { ...ORDEN_BOSS } : { x: 73.5, y: 73.5 }) : m.d.hi !== undefined ? apart(m) : spawnPos(m.d.z);
   Object.assign(m, { roar: 0, rd: false, slow: 0, stun: 0, weak: 0, mk: 0, dot: undefined, x: p.x, y: p.y, sx: p.x, sy: p.y, hp: m.d.hp * (BOSS.hpMul[m.key] || 1), mhp: m.d.hp * (BOSS.hpMul[m.key] || 1), dead: false, st: 'idle', cd: 0, wt: Math.random() * 2, tx: null, ty: null, f: 1, hit: 0, die: 0, br: 3, atkA: 0, anim: Math.random() * 10 });
 }
@@ -224,7 +226,7 @@ export function gainXp(v: number) {
 /** 05 동료 공격: 타격 정지·밀림 없이 피해만 */
 export function hitPet(m: Mon, v: number) {
   if (m.dead) return;
-  m.hp -= v; m.hit = .1; if (m.st !== 'chase') m.st = 'chase'; P.cT = 6;
+  lose(m, v); m.hit = .1; if (m.st !== 'chase') m.st = 'chase'; P.cT = 6;
   fx.push({ k: 'num', x: m.x, y: m.y, s: String(v), c: '#ffb070' });
   if (m.hp <= 0) kill(m);
 }
@@ -250,13 +252,13 @@ function ailTick(m: Mon, dt: number): boolean {
 /** 멈춤·밀림 없는 피해(출혈·독·장판·반격) */
 function hitDot(m: Mon, v: number, c: string) {
   if (m.dead) return; v = Math.max(1, Math.round((v - m.d.def * .3) * (m.d.boss ? P.cls === 'mage' ? BOSS.mageRes : 1 : P.cls === 'archer' || P.cls === 'mage' ? HUNT.rangedHunt : 1) * markMul(m)));
-  m.hp -= v; wake(m); P.cT = 6; fx.push({ k: 'num', x: m.x, y: m.y, s: String(v), c }); ail(m, 'dot', c); if (m.hp <= 0) kill(m);
+  const end = lose(m, v); wake(m); P.cT = 6; fx.push({ k: 'num', x: m.x, y: m.y, s: String(v), c }); ail(m, 'dot', c); if (end) kill(m);
 }
 /** 맞거나 표식이 찍히면 쫓기 시작(보스는 포효) */
 function wake(m: Mon) { if (m.st !== 'chase') { m.st = 'chase'; if (m.d.boss) bossRoar(m); } }
 const markMul = (m: Mon) => (m.mk || 0) > 0 ? 1 + (m.d.boss ? FXSK.markB : FXSK.mark) : 1;
 /** 적이 때리는 힘(약화 반영) */
-const matk = (m: Mon) => m.d.atk * ((m.weak || 0) > 0 ? 1 - FXSK.weak : 1);
+export const matk = (m: Mon) => m.d.atk * ((m.weak || 0) > 0 ? 1 - FXSK.weak : 1);
 /** 땅에 남는 장판(불의 장막·왕의 영토) */
 export const fields: { x: number; y: number; r: number; t: number; n: number; sk: SkillDef }[] = [];
 function fieldTick(dt: number) {
@@ -274,7 +276,7 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false) {
   if ((m.mk || 0) > 0) r = { ...r, v: Math.round(r.v * markMul(m)) };
   if (m.d.boss && P.cls === 'mage') r = { ...r, v: Math.max(1, Math.round(r.v * BOSS.mageRes)) };   // 19 보스 마법 저항
   else if (!m.d.boss && (P.cls === 'archer' || P.cls === 'mage')) r = { ...r, v: Math.max(1, Math.round(r.v * HUNT.rangedHunt)) };   // 62 원거리 사냥 조정
-  m.hp -= r.v; m.hit = .14; wake(m); P.cT = 6;
+  lose(m, r.v); m.hit = .14; wake(m); P.cT = 6;
   if (!m.d.boss) {   // 뒤로 살짝 밀림
     const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, k = r.cr ? .3 : .14, nx = m.x + dx / l * k, ny = m.y + dy / l * k;
     if (!blocked(Math.floor(nx), Math.floor(ny)) && zoneOf(nx, ny) > 0) { m.x = nx; m.y = ny; }
@@ -294,12 +296,13 @@ export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: matk(m) * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 function kill(m: Mon) {
+  if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터
   HL.xp += m.d.xp; HL.kills++;
   m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(m.d.xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
   fx.push({ k: 'die', x: m.x, y: m.y, c: m.d.col, mk: m.key, ak: auraKey(m) });
   const wy = m.look === 'sg:ward' ? 1.5 : 0, sc = () => ({ x: m.x + (Math.random() - .5) * .9, y: m.y + wy + (Math.random() - .5) * .9 });   // 탑 전리품은 밑동 앞에
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
-  if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
+  if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.rk ?? m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   stoneKill(m); if (m.look?.startsWith('tb:')) { tombKill(m); return; }   // 182 지하묘지
   if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
   if (m.look === 'vargos') vargosEnd(m);
@@ -334,10 +337,14 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   if (P.hp <= 0) {
     if (P.auto) { const k = P.tgt && !P.tgt.dead ? P.tgt : nearestMon(3, m => m.st === 'chase'); if (k && !k.d.boss) fearMon(k); }   // 123 자동 사냥: 나를 쓰러뜨린 종류는 잠시 고르지 않음
     P.hp = 0; P.dead = 4; P.path = []; P.tgt = null; hooks.sfx('death');
-    const l = Math.floor(need(P.lv) * .05); P.xp = Math.max(0, P.xp - l);
-    hooks.msg(`쓰러졌다… 경험치 ${l} 손실. ${depthRise() ? '마지막 횃대' : '마을'}에서 다시 일어난다.`, '#ff8080');
+    const l = Math.floor(need(P.lv) * .05); const x0 = P.xp; P.xp = Math.max(0, P.xp - l); P.dead = deadWait(x0 - P.xp);
+    hooks.msg(`쓰러졌다… 경험치 ${l} 손실. ${P.dead > 5 ? '가족이 곁에 오면 일어난다.' : `${depthRise() ? '마지막 횃대' : '마을'}에서 다시 일어난다.`}`, '#ff8080');
   }
 }
+/* 218 함께 사냥(share.ts)이 쓰는 것 */
+export const clockNow = () => clock, killMon = (m: Mon) => { if (!m.dead) kill(m); }, hurtMe = (r: { v: number; cr: boolean }) => hurtP(r, 'mob'), stepTo = (m: Mon, x: number, y: number, dt: number) => mvToward(m, x, y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1)), mobRngCd = MOB_RNG_CD;
+/** 시험용: 정한 만큼 때리기 */
+export const testHit = (m: Mon, v: number) => hitMon(m, { v, cr: false });
 /** 지하던전 함정 피해 */
 export const trapHurt = (v: number) => hurtP({ v: Math.max(1, v), cr: false }, 'trap');
 /** 몬스터 자리에 아이템 떨구기 */
@@ -625,7 +632,7 @@ function fearMon(m: Mon) { fearK.set(m.key, { lv: P.lv, t: clock + 300 }); }
 const feared = (m: Mon) => { const f = fearK.get(m.key); return !!f && P.lv <= f.lv && clock < f.t && !(m.d.hi !== undefined && m.st === 'chase'); };   // 208 사냥터에 두 종류뿐이라, 달려드는 것까지 피하면 맞기만 함
 /** 208 고레벨 몬스터는 내 레벨에 맞춰지므로 레벨 차를 보지 않음(도전판은 늘 +7~+10 이라 자동으로 안 치던 문제) */
 const tooHigh = (m: Mon) => m.d.hi === undefined && !!m.d.boss && P.lv < m.d.lv - 4;
-const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
+const huntable = (m: Mon) => !tooHigh(m) && (m.d.hi !== undefined || !!m.rk || m.d.lv <= P.lv + (inDepth() ? 14 /* 183 지하던전은 층마다 +2: 4층부터 맞기만 하고 싸우지 않던 문제 */ : 4)) && !((skipMon.get(m.id) || 0) > clock) && !feared(m);
 /** 후보 중 실제로 걸어갈 칸 수가 가장 짧은 몬스터. 직선으로 가까워도 벽·물 너머라 maxSteps 넘게 돌아가야 하면 잠시 뺀다
  *  (2026-12-12: 직선거리로 고른 벽 너머 몬스터를 6초 쫓다 포기하고 거점으로 돌아가길 되풀이해 1분 넘게 못 잡던 문제) */
 function reachMon(cand: Mon[], maxSteps = Infinity): Mon | null {
@@ -1039,12 +1046,13 @@ function bossSpecial(m: Mon, d: number, dt: number) {
 function bossRoar(m: Mon) { hooks.sfx('roar', 0, m.key, m); if (!m.rd) hooks.sfx('bossin', 0, auraKey(m), m); if (!m.rd) { m.rd = true; m.roar = BOSS.roar; } }
 function upMon(m: Mon, dt: number) {
   m.anim += dt;
-  if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0) place(m, nearCamp(m) ? spawnNear(m.d.z, m.sx, m.sy, 10, (x, y) => dist(P, { x, y }) > 7 && dist(camp!, { x, y }) < CAMP_R[2]) : null); return; }
+  if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0 && !(SH.on && !SH.lead && m.resp > -6 && m.d.z === SH.z)) place(m, nearCamp(m) ? spawnNear(m.d.z, m.sx, m.sy, 10, (x, y) => dist(P, { x, y }) > 7 && dist(camp!, { x, y }) < CAMP_R[2]) : null); return; }
   const st = ailTick(m, dt); if (m.dead) return;
   m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
   if (m.look === 'vargos') { vargosTick(m, dt); return; }
   if (SS.on && m.look?.startsWith('sg:') && siegeMon(m, dt)) return;
-  if (st) return;   // 186 기절
+  if (remTick(m, dt)) return; if (st) return;   // 186 기절
+  if (palMon(m, dt)) return;
   foeTick(m, dt); const T = foeOf(m), mu = T === P ? null : T as BU;   // 179 용병이 없으면 늘 주인
   const d = dist(m, T), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리
