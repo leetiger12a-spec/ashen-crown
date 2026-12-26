@@ -475,3 +475,7 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 /* 낮은 화면: 미니맵을 조금 줄여 위쪽 스킬 칸과 안 닿게 */
 @media (pointer: coarse) and (max-height: 372px), (pointer: coarse) and (orientation: portrait) and (max-width: 372px) { #mm { width: calc(var(--u) * 152px); height: calc(var(--u) * 80px) } }
 /* 214 직업 고르기 오른쪽 위: 저장 파일 불러오기 */ .panel .cs .cf { position: absolute; right: var(--xr); top: calc(max(10px, 3.4vmin) + env(safe-area-inset-top, 0px)); min-height: 44px; padding: 6px 14px; font-size: 13px; background: #0008; color: #d8c8a4; border: 1px solid #7d613488; border-radius: 2px }
+/* 215 게임한 시간: 가운데에 크게 → 위로 올라가며 사라짐 */
+.ptpop { position: absolute; z-index: 60; left: 50%; top: 42%; pointer-events: none; text-align: center; white-space: nowrap; padding: clamp(10px, 3.4vmin, 26px) clamp(34px, 11vmin, 90px); background: radial-gradient(closest-side, #000c 55%, #0000); transform: translate(-50%, -50%); animation: ptpop 4s ease-in-out both }
+.ptpop small { display: block; font-size: clamp(14px, 4.4vmin, 26px); color: #e8d6a8; text-shadow: 0 1px 3px #000 } .ptpop b { display: block; font: 700 clamp(44px, 16vmin, 110px)/1.15 'Noto Serif KR', serif; color: #ffd27a; text-shadow: 0 2px 0 #4a2f0a, 0 0 22px #ffb84a88, 0 4px 14px #000 }
+@keyframes ptpop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) } 9% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) } 15%, 62% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 100% { opacity: 0; transform: translate(-50%, -190%) scale(.85) } }
