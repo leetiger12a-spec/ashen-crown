@@ -1137,6 +1137,8 @@ export const lockSave = () => { saveLock = true; };
 const LIVE_KEY = 'ashen-crown-live', liveId = Math.random().toString(36).slice(2);
 export const claimLive = () => { try { localStorage.setItem(LIVE_KEY, liveId); } catch { /* 무시 */ } };
 export const isLive = () => { try { return (localStorage.getItem(LIVE_KEY) ?? liveId) === liveId; } catch { return true; } };
+/** 214 지금 이 창이 저장해도 되는지 */ export const canSave = () => !saveLock && isLive();
+/** 214 저장하지 않고, 저장돼 있는 것만 코드로 */ export const storedSave = () => { try { const j = localStorage.getItem(keyNow()); return j ? encodeSave(j) : ''; } catch { return ''; } };
 export function save() {
   if (saveLock || !isLive()) return;
   P.ts = Date.now();
