@@ -773,9 +773,11 @@ function dollTick() {
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;
   $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
 }
+/** 215 10분마다 크게 떴다가 위로 올라가며 사라짐. 누르기를 막지 않음 */
+const playPop = (t: string) => { document.querySelector('.ptpop')?.remove(); const d = document.createElement('div'); d.className = 'ptpop'; d.innerHTML = `<small>게임한 시간</small><b>${t}</b>`; d.onanimationend = e => { if (e.target === d) d.remove(); }; game.append(d); A.sfx('quest'); };
 /** 215 게임 경과 시간 */ const play = new PlayTime(Date.now(), (() => { try { return localStorage; } catch { return undefined; } })());
 function hud() {
-  if (play.tick(Date.now())) msg(`게임한 지 ${playWord(play.ms)}이 지났다.`, '#ffd27a');
+  if (play.tick(Date.now())) playPop(playWord(play.ms));
   const mh = S.maxHp(), mp = S.maxMp(), nx = S.need(P.lv); P.hp = Math.min(P.hp, mh);
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
   $('bHp').style.width = P.hp / mh * 100 + '%'; $('tHp').textContent = `${Math.ceil(P.hp)} / ${mh}`;
