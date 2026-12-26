@@ -2,8 +2,10 @@
 import { MD, IT, CPOT, DROP, type MonDef } from '../data/defs';
 import { BOSS, TOWER, TOWER_TOP, TOWER_TOP2, RIFT, HARD, RAID, BEACON, DUSK, RSHOP, beaconAt, towerLv, towerGold, towerScroll, riftReward, riftPar, bountyReward, huntGoldMin } from '../data/balance';
 import { ARENA, zoneOf } from '../world/map';
-import { P, mons, fx, hooks, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
+import { P, mons, fx, hooks, hazards, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
+import { FAM, famDef, famOk } from '../data/scale';
+import { FR, famEnd, famStart, famTick } from './fam';
 import { band, bandOn, bandOff, bandTick, flag } from './band';
 import { BAND, MERCS } from '../data/band';
 import { VG } from '../data/vargos';
@@ -12,7 +14,7 @@ import { SS, siegeOn, siegeOff, siegeTick } from './siege';
 import { CASTLE, SIEGE_ZONE, at } from '../world/siege';
 import { VS, vargosOn, vargosOff, nestIn } from './vargos';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -122,7 +124,7 @@ function hardWin() {
 /* ---------- 39 주간 보스 레이드 ---------- */
 /** 주 번호(월요일 시작, 현지 시각) */
 export const weekKey = (d = new Date()) => String(Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5 + 3) / 7));
-const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0, tok: P.raid.tok || 0, pick: P.raid.pick || '' }; };
+const raidReset = () => { const w = weekKey(); if (P.raid.wk !== w) P.raid = { wk: w, done: false, n: P.raid.n || 0, tok: P.raid.tok || 0, pick: P.raid.pick || '', fam: P.raid.fam || '' }; };
 /** 이번 주 레이드 보스: 잡아 본 보스 중 레벨이 가장 높은 보스 */
 /** 78 레이드 보스 고르기: 고른 보스(잡아 본 보스 중)가 없으면 가장 높은 보스. 주간 보상은 어느 보스든 주 1번 */
 export const raidBoss = () => { const L = hardList(); return P.raid.pick && L.includes(P.raid.pick) ? P.raid.pick : L.at(-1) || ''; };
@@ -263,13 +265,34 @@ function beaconWatch(dt: number) {
   if (beaconBoss() && P.beacon.key !== b.key) { hooks.msg(`봉화가 올랐다! 도전 탭 · ${b.left}분`, '#ff9a6a'); hooks.sfx('roar'); hooks.dirty(); }
 }
 
+/* ---------- 219 가족 보스 레이드 ---------- */
+/** 내가 열 때의 보스: 레이드 창에서 고른 보스(잡아 본 보스 중), 없으면 첫 보스 */
+export const famBoss = () => { const k = raidBoss(); return famOk(k) ? k : hardList().filter(famOk).at(-1) || 'wyrm'; };
+export function enterFam(k: string): boolean {
+  if (inArena() || P.dead || !famOk(k)) return false; const d = famDef(k, P.lv, BOSS.atkMul);
+  enter(); clearInst(); clearTmp(); Object.assign(AR, { mode: 'fam', floor: 0, t: FAM.time, kills: 0, next: 0, lv: P.lv, keys: [k] });
+  const m = addInst(k, d, ARENA.x, ARENA.y - ARENA.ry * .45); famStart(m, k); hooks.msg(`${d.n}: ${FAM.wait}초 뒤 움직인다`, '#ff9a6a'); hooks.dirty(); return true;
+}
+/** 보상: 주간 레이드 보상을 함께 씀(주 1번). 이미 받았으면 하루 1번 증표 1개 */
+function famWin() {
+  const k = AR.keys[0]; raidReset(); hooks.event('raid'); let s = '오늘 보상은 이미 받음';
+  if (!P.raid.done) { P.raid.done = true; P.raid.n = (P.raid.n || 0) + 1; const r = bountyReward(P.lv, RAID.rewMin); P.gold += r.gold; gainXp(r.xp); P.inv.bsw = (P.inv.bsw || 0) + RAID.bs; P.inv.bsa = (P.inv.bsa || 0) + RAID.bs; P.raid.tok = (P.raid.tok || 0) + RAID.tok; P.raid.fam = today(); s = `경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 축복 주문서 2종 ×${RAID.bs} · 증표 ${RAID.tok}개`; }
+  else if (P.raid.fam !== today()) { P.raid.fam = today(); P.raid.tok = (P.raid.tok || 0) + 1; s = '오늘의 증표 1개'; }
+  hooks.msg(`가족이 함께 ${MD[k].n} 격파! ${s}`, '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
+}
+
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
   beaconWatch(dt); if (band.length) { if (AR.mode !== 'band' && AR.mode !== 'vargos' && AR.mode !== 'siege') bandOff(); else bandTick(dt); }
   if (!inArena()) return;
+  if (AR.mode === 'fam') {
+    famTick(dt); if (zoneOf(P.x, P.y) !== 8) { hooks.msg('가족 레이드에서 물러났다', '#ff8080'); leave(); return; }
+    if (FR.m!.dead) { if ((AR.next += dt) > 1.2) { P.dead = 0; if (P.hp <= 0) P.hp = Math.round(maxHp() * .4); famWin(); } return; }   // 쓰러지는 모습을 보고 나감. 쓰러져 있어도 함께 이김
+    if (!FR.m!.rem) AR.t -= dt; if (AR.t <= 0) { hooks.msg('시간 초과 — 가족 레이드 실패', '#ff8080'); leave(); } return;
+  }
   if (P.dead || zoneOf(P.x, P.y) !== (AR.mode === 'siege' ? SIEGE_ZONE : 8)) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 산의 비늘은 남았다' : AR.mode === 'siege' ? (SS.def ? '성을 빼앗겼다. 이번 주 안에 다시 지킬 수 있다' : '공성전 실패 — 성문은 다시 닫혔다') : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `타워 ${AR.floor}층 도전 실패`, '#ff8080'); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'band') {
     AR.t -= dt;

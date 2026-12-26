@@ -7,6 +7,7 @@ import { zoneOf } from '../world/map';
 import { MON_ATK_T } from '../render/dir';
 import { P, mons, fx, proj, hooks, clockNow, def, hurtMe, killMon, later, matk, maxHp, mobRngCd, place, roll, stepTo, type Mon } from './state';
 import { AR } from './arena';
+import { FR, famSync, onFam } from './fam';
 
 export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean };
 export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ } };
@@ -15,7 +16,7 @@ let byId: Map<number, Mon> | null = null; const at = (id: unknown) => { byId ??=
 let zl: Mon[] = [], sT = 0, fT = 0, hT = 0, lv = 0, up = 0, upId = 0, lost = 0, inT = -9, said = -99; const seen = new Map<number, [number, number]>();
 const REM = 2.5, RISE = 2;
 /** 쓰러진 뒤 마을로 가기까지(가족이 곁에 있으면 일으켜 줄 틈) */
-export const deadWait = (xp: number) => { lost = xp; return SH.on && SH.pals.some(p => !p.dead) ? 14 : 4; };
+export const deadWait = (xp: number) => { lost = xp; return (SH.on || AR.mode === 'fam') && SH.pals.some(p => !p.dead) ? 14 : 4; };
 const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
 
 function scale(m: Mon, on: boolean) {
@@ -29,20 +30,23 @@ function set(on: boolean, z: number) {
 /** 매 칸(게임 진행 앞). pals: 같은 방에서 자리가 보이는 가족 모두 */
 export function shareTick(dt: number, id: number, pals: Pal[]) {
   const now = clockNow(), here = zoneOf(P.x, P.y); if (here === SH.z) inT = now; const z = SH.on && here !== SH.z && now - inT < 3 ? SH.z : here;   // 경계를 잠깐 넘는 동안(3초)은 그대로: 풀렸다 붙으면 죽은 몬스터가 일찍 살아남
-  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = on ? g : []; SH.id = id;
+  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = AR.mode === 'fam' ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; famSync(id, pals);
   if (on !== SH.on || on && z !== SH.z) { const was = SH.on; set(on, z); if (on && !was && now - said > 60) { said = now; hooks.msg(`${g.map(p => p.nick).join('·')}: 함께 사냥 시작!`, '#8fe0ff'); } }
   if (!on) { SH.lead = false; SH.head = 0; return; } if (P.lv !== lv) { lv = P.lv; for (const m of zl) scale(m, true); }
   SH.head = Math.min(id, ...g.map(p => p.id)); const lead = SH.head === id; if (lead && !SH.lead) for (const m of zl) { m.rem = undefined; m.sn = ''; } SH.lead = lead;
   if (lead) { sT -= dt; fT -= dt; if (sT <= 0) { sT = .125; const full = fT <= 0; if (full) fT = 1; const L: number[][] = []; for (const m of zl) { const c = pack(m), s = c.join(); if (full || s !== m.sn) { m.sn = s; L.push(c); } } if (L.length) for (const p of g) SH.send(p.id, { k: 'z', z, L }); } }
   else { hT -= dt; if (hT <= 0) { hT = .1; const L: number[][] = []; for (const m of zl) if (m.q) { L.push([m.id, Math.round(m.q * 1e4) / 1e4, Math.round(m.slow * 10) / 10, Math.round((m.stun || 0) * 10) / 10]); m.q = 0; } if (L.length) SH.send(SH.head, { k: 'h', L }); } }
-  // 쓰러진 가족 곁에 서 있으면 일으킴
+  raise(dt, g);
+}
+/** 쓰러진 가족 곁에 서 있으면 일으킴 */
+export function raise(dt: number, g: Pal[]) {
   const f = P.dead ? undefined : g.find(p => p.dead && Math.hypot(p.x - P.x, p.y - P.y) < 2.4); if (!f) { up = 0; upId = 0; return; } if (upId !== f.id) { upId = f.id; up = 0; hooks.msg(`${f.nick}: 일으켜 세우는 중…`, '#8fe0ff'); } const o = up; up += dt; if (o < RISE && up >= RISE) { SH.send(f.id, { k: 'r' }); fx.push({ k: 'heal', x: f.x, y: f.y, c: '#8fe0ff' }); } if (up > RISE + 2) up = 0;
 }
 const pack = (m: Mon) => [m.id, Math.round(m.x * 20) / 20, Math.round(m.y * 20) / 20, m.dead ? 0 : Math.max(1, Math.round(m.hp / m.mhp * 1000)), (m.st === 'chase' ? 1 : 0) | (m.dead ? 2 : 0) | (m.atkA > 0 ? 4 : 0)];
 
 /** 내가 때림: 받아 그리는 몬스터면 비율만 모아 이끄는 폰으로(여기서는 죽지 않음). 돌려주는 값 = 죽었는지 */
 export function lose(m: Mon, v: number): boolean {
-  if (SH.on && plain(m)) m.mine = clockNow(); if (!m.rem) { m.hp -= v; return m.hp <= 0; }
+  if (m.fam || SH.on && plain(m)) m.mine = clockNow(); if (!m.rem) { m.hp -= v; return m.hp <= 0; }
   m.q = Math.min(1, (m.q || 0) + v / m.mhp); m.hp = Math.max(1, m.hp - v); return false;
 }
 /** 이끄는 폰에서 죽는 순간: 때린 가족에게 알림. 내가 안 때렸으면 보상 없이 쓰러지기만 */
@@ -69,6 +73,7 @@ export function palMon(m: Mon, dt: number): boolean {
 }
 /** 가족이 보낸 말. 남의 값이라 모두 모양·범위를 봄 */
 export function onShare(from: number, v: Record<string, unknown>) {
+  if (onFam(from, v)) return;   // 219 가족 레이드
   if (v.k === 'r') { if (P.dead > 0 && SH.pals.some(p => p.id === from)) { P.dead = 0; P.hp = Math.round(maxHp() * .4); P.xp += lost; lost = 0; fx.push({ k: 'heal', x: P.x, y: P.y, c: '#8fe0ff' }); hooks.sfx('heal'); hooks.msg('가족이 일으켜 주었다! 잃은 경험치도 돌아왔다.', '#8fe0ff'); hooks.dirty(); } return; }
   if (!SH.on) return;
   if (v.k === 'z') {
