@@ -474,3 +474,4 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 @media (pointer: coarse) { .perf { font: 10px/11px sans-serif } }
 /* 낮은 화면: 미니맵을 조금 줄여 위쪽 스킬 칸과 안 닿게 */
 @media (pointer: coarse) and (max-height: 372px), (pointer: coarse) and (orientation: portrait) and (max-width: 372px) { #mm { width: calc(var(--u) * 152px); height: calc(var(--u) * 80px) } }
+/* 214 직업 고르기 오른쪽 위: 저장 파일 불러오기 */ .panel .cs .cf { position: absolute; right: var(--xr); top: calc(max(10px, 3.4vmin) + env(safe-area-inset-top, 0px)); min-height: 44px; padding: 6px 14px; font-size: 13px; background: #0008; color: #d8c8a4; border: 1px solid #7d613488; border-radius: 2px }

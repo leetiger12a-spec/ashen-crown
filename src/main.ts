@@ -19,6 +19,7 @@ import { gp, grect, gsize, rotScroll } from './rot';
 import { map, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
+import { canFile, handleStore, PhoneFile, pickNew, pickOld } from './phonefile.ts';
 import * as AR from './game/arena';
 import * as BD from './game/band';
 import { VG, VMK } from './data/vargos';
@@ -94,6 +95,12 @@ const DYN: Record<string, (v: string) => string> = {
   tower: () => { const T = P.tower; return `${TIPS.tower.d}${T.top ? `<br>${TOWER.hi}층 도달 · ${T.top}${T.rec ? ` · 최고 기록 ${T.rec}초` : ''}` : ''}${T.top2 ? `<br>${TOWER.floors}층 도달 · ${T.top2}${T.rec2 ? ` · 최고 기록 ${T.rec2}초` : ''}` : ''}`; },
 };
 const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
+/** 214 폰 파일 자동 저장 */
+const pf = new PhoneFile({ can: canFile(), okCls: c => !!CLS[c as ClsId], now: () => Date.now(), store: handleStore(S.slot), live: () => !BENCH && clsPicked && S.canSave(), mine: () => { S.save(); return S.storedSave(); } });
+let pfArm = false, pfAsked = false;
+const pfWord = () => pf.st === 'no' ? '이 브라우저에서는 안 됨' : pf.st === 'off' ? '꺼짐' : pf.st === 'ask' ? '허용이 필요함' : pf.st === 'clash' ? '확인이 필요함' : pf.st === 'err' ? pf.why : `${pf.name}${pf.at ? ' · ' + new Date(pf.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}`;
+pf.onChange = st => { pfArm = false; dirty = true; if (st === 'clash') { if (panel.hidden) openPanel('pfile'); else if (pmode !== 'pfile') msg('폰 파일에 다른 저장이 있다. (설정)', '#ffd27a'); } else if (st === 'err') msg('폰 파일 저장이 멈췄다. (설정)', '#ff8a7a'); else if (st === 'on') msg('폰 파일에도 저장한다.', '#4fd1a5'); };
+const pfPick = (f: () => Promise<Parameters<PhoneFile['link']>[0]>) => f().then(h => pf.link(h), (e: Error) => { if (e.name !== 'AbortError') msg('파일을 못 골랐다. 한 번 더 누르세요.', '#ff8a7a'); });
 /** 213 설정 맨 위 「앱으로 설치」. 이미 앱으로 열었으면 안 보임 */
 const appRow = () => { const w = how(); if (w === 'done') return ''; const [t, b] = w === 'chrome' ? ['저장 코드를 복사하고 크롬으로 엶', '크롬으로 열기'] : w === 'ready' ? ['홈 화면 아이콘으로 바로 가로 전체화면', '설치'] : ['브라우저 메뉴(⋮)의 「홈 화면에 추가」', '']; return `<h3>앱</h3><ul><li><div><b>앱으로 설치</b>${qm('app')}<small>${t}</small></div>${b ? `<button class="hl" data-a="app">${b}</button>` : ''}</li>${tl('app')}</ul>`; };
 const qm = (k: string) => `<button class="q${tipK === k ? ' on' : ''}" data-a="tip" data-v="${k}" aria-label="${TIPS[k]?.n ?? ''} 설명"><i>?</i></button>`;
@@ -474,14 +481,14 @@ function renderPanel() {
       <div class="cinfo"><small>${CLS_TAG[clsSel]}</small><h2>${c.n}</h2><p>${c.desc}</p><ul class="cst">${st('체력', c.hp / 1.25)}${st('공격', c.atk / 1.4)}${st('사거리', c.range ? .95 : .3)}</ul>
         <div class="csk">${SK.filter(s => s.cls === clsSel).slice(0, 6).map(s => `<i title="${s.n}" style="background-image:url(${skillUrl(s.id)})"></i>`).join('')}</div></div>
       <div class="cpick">${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><b>${CLS[id].n}</b></button>`).join('')}</div>
-      <div class="cgo"><button class="go" data-a="cls" data-v="${clsSel}">모험 시작</button><small class="warn">직업은 나중에 바꿀 수 없습니다</small></div></div>`;
+      <div class="cgo"><button class="go" data-a="cls" data-v="${clsSel}">모험 시작</button><small class="warn">직업은 나중에 바꿀 수 없습니다</small></div><button data-a="cfile" class="cf">저장 파일 불러오기</button></div>`;
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       ${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
-      <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
+      <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리')}</ul><p class="st">녹음 출처 ${qm('credit')}</p>${tip('credit')}
@@ -508,6 +515,13 @@ ${Q3D ? '' : `
   if (pmode === 'plog') {
     h = `<div class="ph"><h2>기록 보내기</h2>${X}</div>
       <h3>플레이 기록 코드</h3><ul class="xfer"><li><textarea id="xout" readonly rows="3">${plogCode()}</textarea></li><li><div><small>복사해서 대화창에 붙여 넣기</small></div><button data-a="pcopy">복사</button></li></ul>`;
+  }
+  if (pmode === 'pfile') {
+    const o = pf.other, on = pf.st === 'on', link = pf.st === 'off' || pf.st === 'err';
+    h = `<div class="ph"><h2>폰 파일 자동 저장</h2>${X}</div><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('pfile')}<small>${pfWord()}</small></div>${on || pf.st === 'ask' || pf.st === 'clash' ? '<button data-a="pfoff">끄기</button>' : ''}</li>${tl('pfile')}
+      ${pf.st === 'ask' ? '<li><div><b>다시 켜기</b><small>「허용」을 누르면 이어서 저장</small></div><button class="hl" data-a="pfres">켜기</button></li>' : ''}
+      ${link ? '<li><div><b>새 파일 만들기</b><small>처음 쓸 때</small></div><button class="hl" data-a="pfnew">만들기</button></li><li><div><b>있는 파일 쓰기</b><small>전에 저장한 파일이 있을 때</small></div><button data-a="pfold">고르기</button></li>' : ''}</ul>
+      ${pf.st === 'clash' && o ? `<h3>어느 캐릭터로 할까요?</h3><ul><li><div><b>파일: ${CLS[o.cls as ClsId].n} Lv ${o.lv}</b><small>${o.ts ? new Date(o.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</small></div><button class="hl" data-a="pfread">이걸로 하기</button></li><li><div><b>지금: ${CLS[P.cls].n} Lv ${P.lv}</b><small>파일의 캐릭터는 사라짐</small></div><button data-a="pfmine">${pfArm ? '한 번 더' : '이걸로 하기'}</button></li></ul>` : ''}`;
   }
   if (pmode === 'xfer') {
     const code = S.exportSave();
@@ -573,7 +587,7 @@ function encView() {
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); fullPane(); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
-  if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel') return;
+  if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel' && a !== 'cfile') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel' && a !== 'ssel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
@@ -653,6 +667,18 @@ function act(a: string, v?: string) {
   else if (a === 'app') {
     if (how() === 'chrome') { S.save(); (navigator.clipboard?.writeText(S.exportSave()) ?? Promise.reject()).then(() => { msg('코드 복사됨. 크롬의 「저장 옮기기」에 붙여 넣으세요.', '#4fd1a5'); location.href = chromeUrl(location.href); }, () => msg('복사가 안 돼요. 「저장 옮기기」에서 복사하세요.', '#ff8a7a')); }
     else askInstall().then(ok => { if (ok) msg('설치 중. 홈 화면 아이콘으로 여세요.', '#4fd1a5'); S.hooks.dirty(); }, () => S.hooks.dirty());
+    return;
+  }
+  else if (a === 'pfnew') { pfPick(() => pickNew(`잿빛왕관-${S.slot + 1}.txt`)); return; }
+  else if (a === 'pfold') { pfPick(pickOld); return; }
+  else if (a === 'pfres') { pfAsked = true; pf.resume(); return; }
+  else if (a === 'pfoff') { pf.unlink(); return; }
+  else if (a === 'pfmine') { if (!pfArm) pfArm = true; else pf.keepMine(); }
+  else if (a === 'pfread') { if (pf.other && S.importSave(pf.other.code)) location.reload(); else msg('불러오지 못했다. 지금 저장은 그대로다.', '#ff8a7a'); return; }
+  else if (a === 'cfile') {   // 직업 고르기에서 바로: 아직 잃을 캐릭터가 없으니 묻지 않고 불러옴
+    const use = (t: string) => { if (S.importSave(t.trim())) location.reload(); else msg('게임 저장 파일이 아니다.', '#ff8a7a'); };
+    if (pf.st !== 'no') pfPick(pickOld).then(() => { if (pf.other) use(pf.other.code); });
+    else { const i = document.createElement('input'); i.type = 'file'; i.accept = '.txt,text/plain'; i.onchange = () => { i.files?.[0]?.text().then(use); }; i.click(); }
     return;
   }
   else if (a === 'xcopy') { const t = document.getElementById('xout') as HTMLTextAreaElement; t.select(); (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(() => msg('저장 코드를 복사했다.', '#4fd1a5'), () => { try { document.execCommand('copy'); msg('저장 코드를 복사했다.', '#4fd1a5'); } catch { msg('복사가 안 돼요. 코드를 길게 눌러 직접 복사하세요.', '#ff8a7a'); } }); return; }
@@ -900,7 +926,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
 (async () => {
   try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }
   if (!BENCH) S.claimLive();   // 저장을 읽기 전에(190): 읽은 뒤 알리면, 불러오는 동안 먼저 연 창이 얻은 것을 이 창이 덮어 버림
-  const had = S.load();
+  const was = S.storedSave(), had = S.load();
   off = had ? G.offline() : null;
   G.initProgress();
   const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
@@ -928,6 +954,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (off) queue.push('offline');
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);
+  if (!BENCH) pf.start(was);
+  setInterval(() => { pf.save(); }, 20000); addEventListener('visibilitychange', () => { if (document.hidden) pf.save(); });
+  // 허용이 풀렸으면 한 번만, 다음에 누를 때 물어봄(브라우저는 손으로 누른 순간에만 물을 수 있음)
+  document.addEventListener('click', () => { if (pfAsked || pf.st !== 'ask' || !navigator.userActivation?.isActive) return; pfAsked = true; pf.resume(); });
   setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
   addEventListener('pagehide', () => { S.save(); plogQuit(P.zone ?? 0, P.lv); });
   let acc = 0, liveT = 1500;
