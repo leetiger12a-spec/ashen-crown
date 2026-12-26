@@ -888,6 +888,14 @@ for (const p of portals) {
   }
   if (best) p.to = best;
 }
+/** 210 쓰러진 자리 둘레 r 칸에서 다시 나올 칸(없으면 null). ok 는 더 볼 조건 */
+export function spawnNear(z: number, cx: number, cy: number, r: number, ok: (x: number, y: number) => boolean): { x: number; y: number } | null {
+  for (let i = 0; i < 60; i++) {
+    const x = Math.floor(cx + (Math.random() * 2 - 1) * r), y = Math.floor(cy + (Math.random() * 2 - 1) * r);
+    if (x > 0 && x < W - 1 && y > 0 && zoneAt(x, y) === z && reachable(x, y) && map[y * W + x] !== Tl.PA && ok(x + .5, y + .5) && bossSpots().every(b => Math.hypot(x + .5 - b.x, y + .5 - b.y) >= b.r)) return { x: x + .5, y: y + .5 };
+  }
+  return null;
+}
 export function spawnPos(z: number) {
   const hb = z >= 60 ? Object.values(HI_SPOT)[z - 60] : null;   // 208 넓은 지도 전체에서 고르면 가끔 못 찾아 다른 지역에 놓이던 문제: 그 지역 안에서만
   for (let i = 0; i < 800; i++) {

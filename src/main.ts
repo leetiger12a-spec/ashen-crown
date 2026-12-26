@@ -799,7 +799,7 @@ mm.addEventListener('pointerdown', e => {
   if (x < 0 || x >= W || worldOf(y) !== w || y < 0 || y >= H) return;
   P.qAuto = false; P.tgt = null; P.npc = false;
   // 막힌 칸이면 주변에서 걸을 수 있는 칸을 찾음
-  for (let rr = 0; rr < 4; rr++) for (let k = 0; k < 12; k++) { const tx = x + Math.cos(k / 12 * 6.28) * rr, ty = y + Math.sin(k / 12 * 6.28) * rr; if (S.setPath(tx, ty)) { msg('미니맵 지점으로 이동', '#a99fae'); dirty = true; return; } }
+  for (let rr = 0; rr < 4; rr++) for (let k = 0; k < 12; k++) { const tx = x + Math.cos(k / 12 * 6.28) * rr, ty = y + Math.sin(k / 12 * 6.28) * rr; if (S.walkTo(tx, ty)) { msg('미니맵 지점으로 이동', '#a99fae'); dirty = true; return; } }
   msg('그곳으로는 갈 수 없다.', '#a99fae');
 });
 function drawMini() {
@@ -868,7 +868,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     if (!panel.hidden && pmode !== 'help') { closePanel(); return; } if (P.dead) return;
     const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
     if (P.qAuto) { P.qAuto = false; dirty = true; }       // 직접 조작하면 퀘스트 자동 진행만 멈춤
-    if (pk.mon) { S.clickMon(pk.mon); return; }
+    if (pk.mon) { S.tapMon(pk.mon); return; }
     if (pk.npc) { S.clickNpc(); return; }
     if (pk.folk >= 0) { scene.talk(pk.folk); A.sfx('talk'); return; }
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
