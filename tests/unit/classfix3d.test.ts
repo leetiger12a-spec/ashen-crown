@@ -1,7 +1,7 @@
 // 192 직업 촬영에서 찾아 고친 것: 군주 겉모습, 마법사 치마 안감, 엘프 달리기, 방패 스킬, 빠진 스킬 동작
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
 import { ARMORS, armorGeo, armorShield, ROYAL, royalOf, armorOf } from '../../src/render3d/armor3d.ts'; import { robeLining, LINING } from '../../src/render3d/robe3d.ts';
-import { clipOf, SKILL_ACT, SHIELD_ACT, skillPlan, MX_FILES, idleLife, idleUndo, runUp } from '../../src/render3d/mx3d.ts'; import { SK } from '../../src/data/content.ts';
+import { clipOf, SKILL_ACT, SHIELD_ACT, skillPlan, MX_FILES, idleLife, idleUndo, runUp, headUp, headDown, HEAD_DOWN } from '../../src/render3d/mx3d.ts'; import { SK } from '../../src/data/content.ts';
 
 test('192 군주: 어느 갑옷이든 기사와 다른 몸(금관·진홍 천), 갑옷 빛깔은 그대로', () => {
   for (const id of Object.keys(ARMORS)) {
@@ -34,4 +34,14 @@ test('192 엘프 달리기: 고개와 가슴을 세우고, 되돌리면 쌓이�
   B[1].quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), .8); const q0 = B.map(b => b.quaternion.clone()), z = () => { o.updateMatrixWorld(true); return B[3].getWorldPosition(new THREE.Vector3()).z; }, bent = z();
   for (let i = 0; i < 100; i++) { idleUndo(o); if (i) B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3)); idleLife(o, i * .1, .5); runUp(o, 1); } assert.ok(z() < bent - .08, `앞으로 숙임 ${bent} → ${z()}`);
   idleUndo(o); B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3));
+});
+test('211 마법사 스킬: 숙인 고개를 세우고, 이미 든 고개는 그대로, 되돌리면 쌓이지 않음', () => {
+  for (const turned of [0, 1.2]) for (const [spine, head] of [[.2, .1], [.5, .6], [.9, .8], [-.3, 0]]) {
+    const o = new THREE.Group(); o.rotation.y = turned; const B = ['hips', 'spine', 'chest', 'head'].map(n => { const b = new THREE.Bone(); b.name = n; b.position.y = .3; return b; }); B.reduce((p, b) => { p.add(b); return b; }, o as THREE.Object3D);
+    headDown(o);   // 처음(묶은) 자세를 기억
+    B[1].rotation.x = spine; B[3].rotation.x = head; const q0 = B.map(b => b.quaternion.clone()), was = headDown(o); assert.ok(Math.abs(was - spine - head) < 1e-3 || was > 1.4 - 1e-3, `${was}`);
+    for (let i = 0; i < 50; i++) { idleUndo(o); headUp(o, 1); }
+    if (was <= HEAD_DOWN) B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3)); else assert.ok(Math.abs(headDown(o) - HEAD_DOWN) < .02, `${was} → ${headDown(o)}`);
+    idleUndo(o); B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3));
+  }
 });

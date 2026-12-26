@@ -386,6 +386,8 @@ html.rot .ph:has(+ .tabs) { float: right; margin: 2px 0 0 8px } html.rot .ph:has
 .panel .skTop p button.q { height: 26px; min-height: 26px; margin: 0 0 0 -4px; padding: 0 } .panel li.twr > span button { min-width: 0; padding: 0 4px; white-space: nowrap }
 .panel .tabs button { flex: 1 1 auto; min-width: 0; padding: 0 3px } .panel .att .rc { flex-direction: column; gap: 2px; margin: 0 } .eq > div.slot > span { min-width: 0; overflow-wrap: anywhere }
 html.rot .eq > div.slot { gap: 5px; padding: 5px } html.rot .eq > div.slot > i { width: 34px; height: 34px }
+/* 212 폭 360 휴대폰(갤럭시 A17)에 글자를 키운 브라우저(카카오톡 안)면 장비 이름이 한 글자씩 끊겼음: 그림 아래에 이름을 두고 인형 칸을 줄임 */
+@media (orientation: portrait) and (max-width: 400px) { html.rot .eq { grid-template-columns: 1fr 76px 1fr } html.rot .eq > div.slot { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px } html.rot .eq > div.slot > span { width: 100% } }
 .panel li button.q, .panel .bmis button.q, .panel .merc button.q { height: 34px; min-height: 34px; margin: -8px 0 -8px -6px } .panel h3.hq { margin: 2px 0 1px } .hq button:not(.q) { flex: none } .panel li.twr { gap: 12px }
 .panel .mcol li button.q { width: 40px; min-width: 40px; height: 40px; min-height: 40px; margin: -11px 0 -11px -6px }
 
