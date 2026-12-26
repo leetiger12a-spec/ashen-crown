@@ -2652,3 +2652,12 @@ for (const [cls, ph] of [['knight', true], ['archer', true], ['mage', true], ['l
   for (const z of ph === true ? SIZES : ph ? PORT : PC) { await resize(page, z); await page.waitForTimeout(120); for (const [n, h] of states(cls)) { const r = await look(page, h); assert.ok(r.n > 40, `${z.n} ${n} 잰 것 ${r.n}`); for (const x of [...r.lap, ...r.out.map(o => '화면 밖 ' + o)]) bad.push(`${z.n} · ${n}: ${x}`); } }
   assert.deepEqual(bad, []); assert.deepEqual(errs, []); await page.context().close();
 });
+
+test('220 던전 자동 사냥: 7층에서 여러 종류에게 쓰러진 뒤 다시 켜도 빙빙 돌지 않고 사냥, 달려드는 층 보스와 맞섬', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 34, cls: 'knight', wep: { id: 'great', e: 5, g: 2 }, arm: { id: 'plate', e: 4, g: 2 } }));
+  const r = await page.evaluate(() => {
+    const { S, DP, scene } = (window as any).__game, P = S.P, F = DP.DEPTHS[6]; scene.app.ticker.stop(); P.qAuto = false; P.hz = 0; const run = (sec: number, f?: () => void) => { for (let i = 0; i < sec * 20; i++) { P.hp = S.maxHp(); P.auto = true; S.update(.05); f?.(); } };
+    P.x = F.start.x; P.y = F.start.y; S.update(.05); const L = S.mons.filter((m: any) => m.inst && !m.d.boss), kinds = [...new Set(L.map((m: any) => m.key))]; for (const k of kinds) { P.tgt = L.find((m: any) => m.key === k); P.auto = true; P.hp = 1; S.trapHurt(1e9); P.dead = 0; P.x = F.start.x; P.y = F.start.y; }
+    P.path = []; const k0 = P.kills; run(45); const kills = P.kills - k0; P.depth.open = 127; DP.depthSync(); const m = S.mons.find((q: any) => q.inst && q.d.boss && !q.dead); P.x = m.x + 2; P.y = m.y + 2; P.tgt = null; P.path = []; const k1 = P.kills; let on = 0, n = 0; run(20, () => { if (m.st === 'chase' && !m.dead) { n++; if (P.tgt) on++; } }); return { kinds: kinds.length, kills, over: m.d.lv - P.lv, hit: m.hp < m.mhp, on: on / Math.max(1, n), k1 }; });
+  assert.ok(r.kinds >= 3); assert.ok(r.kills >= 2, `45초에 ${r.kills}마리`); assert.ok(r.over > 4); assert.ok(r.hit, '보스를 때림'); assert.ok(r.on > .5, `보스가 쫓는 동안 싸운 비율 ${r.on}`); assert.deepEqual(errs, []); await page.context().close();
+});
