@@ -1,7 +1,7 @@
 // 효과음 표(95-소리): 모두 실제 녹음(src/assets/sfx, 만드는 법 tools/audio/sfx.py). 전자음은 쓰지 않음
 // 맞는 소리는 몬스터 재질과 무기로, 목소리는 갈래와 몸집으로, 위치가 있으면 방향·거리로 갈림
 import { X, now, place, smp } from './synth';
-import { dieOf, famOf, formSnd, groundOf, matOf, type Fam } from './kind';
+import { dieOf, elemOf, famOf, formSnd, groundOf, matOf, type Fam } from './kind';
 import { MD } from '../data/defs'; import { AURA, BOSS_BEAT } from '../data/aura';
 /** 듣는 자리(주인공)와 지금 구역·직업 */
 export const ear = { x: 0, y: 0, z: 0, cls: 'knight' };
@@ -14,7 +14,7 @@ const SIZE: Record<string, number> = { jelly: 300, rat: 1400, wolf: 180, gob: 42
 const REF: Partial<Record<Fam, number>> = { stone: 58, wood: 60, dragon: 62, wail: 90, whisper: 90, knight: 112, gurgle: 120, ghoul: 160, growl: 185, moan: 260, hiss: 220, slime: 300, spirit: 340, chant: 380, grunt: 330, bat: 580, bird: 590, screech: 590 };
 /** 목소리 빠르기: 같은 갈래 안에서 큰 몸은 낮게, 작은 몸은 높게(0.84~1.18배). 보스는 한 단계 더 낮게 */
 export function sizeOf(mk: string): number { const f = SIZE[mk], r = REF[famOf(mk)], k = f && r ? Math.min(1.18, Math.max(.84, (f / r) ** .3)) : 1; return k * ((MD as Record<string, { boss?: boolean }>)[mk]?.boss ? .9 : 1); }
-const HUMAN = new Set<Fam>(['wail', 'whisper', 'chant', 'knight', 'moan', 'rattle']);
+const HUMAN = new Set<Fam>(['wail', 'whisper', 'chant', 'knight']);
 /** 주인공 목소리: 녹음 두 사람을 직업마다 다른 높이로 */
 const HERO: Record<string, [string, number]> = { knight: ['m', .94], archer: ['m', 1.1], mage: ['l', 1.06], lord: ['l', .95] };
 const last: Record<string, number> = {};
@@ -31,6 +31,8 @@ const GRADE = ['gear', 'gearb', 'gearc', 'geard'];
 function impact(mk: string, w: number, g: number) { smp('hit_' + matOf(mk), (w ? .62 : .9) * g); if (w === 1) smp('hit_a', .95 * g); else if (w === 2) smp('hit_x', .95 * g); }
 /** 주인공 기합·신음 */
 function hero(k: 'ouch' | 'fall' | 'eff', g: number, p = 1) { const h = HERO[ear.cls] || HERO.knight; if (Math.random() < p) smp(`${k}_${h[0]}`, g, h[1], 0, .05); }
+/** 224 속성을 얹음 */
+function elem(mk: string, g: number, at: number) { const e = elemOf(mk); if (e) smp('bh_' + e, g, 1.1, at); }
 function cue(k: string, v: number, mk: string) {
   switch (k) {
     case 'hit': impact(mk, v, 1); break;
@@ -41,8 +43,8 @@ function cue(k: string, v: number, mk: string) {
     case 'form': if (v) smp('warp', .5, 1.3); else { smp('warp', .7, .8); if (mk) { const [m, f] = formSnd(mk); smp('hit_' + m, .5, 1, .19); smp('v_' + f, .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
     case 'death': hero('fall', 1); smp('death', .9, 1, .5, 0); break;
     case 'hurt': smp('hurt', .9); hero('ouch', .8, .4); break;
-    case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .9, m === 's' ? sizeOf(mk) : 1); if (mk) smp('x_' + dieOf(mk), 1, sizeOf(mk)); break; }
-    case 'matk': if (mk) smp('v_' + famOf(mk), 1, sizeOf(mk)); break;
+    case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .9, m === 's' ? sizeOf(mk) : 1); if (mk) { smp('x_' + dieOf(mk), 1, sizeOf(mk)); elem(mk, .55, .1); } break; }
+    case 'matk': if (mk) { smp('v_' + famOf(mk), 1, sizeOf(mk)); elem(mk, .28, .08); } break;
     case 'roar': { const f = famOf(mk || 'wyrm'); if (HUMAN.has(f)) smp('roarh', 1, 1, 0, .04); else smp('roar', 1, 1, 0, .06); smp('v_' + f, .8, sizeOf(mk || 'wyrm') * .94, .06); break; }
     // 보스(3D v139): 기운이 모여 포효에서 터짐 · 무너지며 터짐 · 공격이 터짐(v 1 은 큰 강타). 그림의 때와 같음
     case 'bossin': smp('bgather', 1, 1, 0, .03); smp('b_' + (AURA[mk] ?? 'void'), 1, 1, BOSS_BEAT.peak - .03, .04); break;
@@ -53,4 +55,4 @@ function cue(k: string, v: number, mk: string) {
   }
 }
 /** 가까이 있거나 때린 몬스터의 소리 묶음 이름(미리 받아 두기) */
-export const groupsOf = (mk: string) => { const f = famOf(mk), m = matOf(mk); return ['hit_' + m, 'die_' + m, 'v_' + f, 'x_' + dieOf(mk), ...(AURA[mk] ? ['bgather', 'bfall', 'b_' + AURA[mk], 'bh_' + AURA[mk]] : [])]; };
+export const groupsOf = (mk: string) => { const f = famOf(mk), m = matOf(mk), e = elemOf(mk); return ['hit_' + m, 'die_' + m, 'v_' + f, 'x_' + dieOf(mk), ...(e ? ['bh_' + e] : []), ...(AURA[mk] ? ['bgather', 'bfall', 'b_' + AURA[mk], 'bh_' + AURA[mk]] : [])]; };
