@@ -16,7 +16,7 @@ async function ready(phone: boolean, size?: { width: number; height: number }, q
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 90000 }).catch(e => { throw new Error(`${String(e).slice(0, 80)} · ${errs.join(' / ').slice(0, 900)}`); });
   log.errs = errs; for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(({ q, names }) => {
-    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; w.names = names; s.app.ticker.draw = () => { }; s.setQuality(q, true); if (P.pet) P.pet.on = false; s.petOff = true;
+    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; w.names = names; S.formFree.on = true; s.app.ticker.draw = () => { }; s.setQuality(q, true); if (P.pet) P.pet.on = false; s.petOff = true;
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;   // 풀밭 가운데 나무가 카메라를 안 가리는 곳(glow.ts 와 같음)
     for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
     w.yaw = .35;

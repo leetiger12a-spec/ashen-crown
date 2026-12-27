@@ -28,7 +28,7 @@ async function ready(cls: string, phone: boolean, want: string[], size?: { width
   });
   if (q !== undefined) { await page.evaluate(q => (window as any).__game.scene.setQuality(q, true), q); await page.waitForTimeout(3000); }
   for (const id of want) {   // 몸 모델을 미리 받아 둠
-    await page.evaluate(i => { const w = window as any; w.still(); w.__game.S.transform(i); }, id);
+    await page.evaluate(i => { const w = window as any; w.still(); w.__game.S.formFree.on = true; w.__game.S.transform(i); }, id);
     await page.waitForFunction(i => { const w = window as any, s = w.__game.scene; w.step(4); return s.formU?.o.visible && s.formU.mid !== undefined && !s.me.o.visible && s.formU.key === w.__game.S.curForm()?.mon; }, id, { timeout: 120000 }).catch(e => { log['wait_' + id] = String(e).slice(0, 120); });
     await page.waitForTimeout(700);
   }
