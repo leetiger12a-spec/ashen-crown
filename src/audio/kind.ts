@@ -14,6 +14,9 @@ const HI_SND: Record<string, [Mat, Fam]> = { eclman: ['s', 'hiss'], eclmon: ['s'
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
 export const matOf = (k: string): Mat => HI_SND[k]?.[0] ?? (CRYSTAL.has(k) ? 'g' : WOOD.has(k) ? 'w' : SPIRIT.has(k) || GHOST.has(k) ? 'e' : k === 'obsid' ? 's' : SHM[shape(k)] || 'f');
 export const famOf = (k: string): Fam => HI_SND[k]?.[1] ?? (WOOD.has(k) ? 'wood' : BAT.has(k) ? 'bat' : BIRD.has(k) ? 'bird' : SPIRIT.has(k) ? 'spirit' : GHOST.has(k) ? 'moan' : k === 'obsid' ? 'hiss' : SHF[shape(k)] || 'grunt');
+/** 223 쓰러질 때만 목소리 갈래와 다른 것: 반은 말인 센타우르는 말 울음, 뼈·재가 된 황제는 왕들의 무너짐 */
+const DIE_SND: Record<string, Fam | 'neigh'> = { stecen: 'neigh', ordion: 'whisper' };
+export const dieOf = (k: string): Fam | 'neigh' => DIE_SND[k] ?? famOf(k);
 /** 201 변신한 몸의 소리 [재질, 목소리]. 변신 몸은 몬스터와 생김새가 달라 따로 적음(열쇠는 FORMS 의 mon). 없으면 몬스터 소리 */
 export const FORM_SND: Record<string, [Mat, Fam]> = { wolf: ['f', 'growl'], dknight: ['f', 'hiss'], yeti: ['g', 'grunt'], starkn: ['m', 'spirit'], flamek: ['s', 'dragon'], halow: ['g', 'spirit'], islgol: ['s', 'stone'], rootk: ['w', 'wood'], seedk: ['w', 'spirit'], windk: ['f', 'bird'], gustk: ['f', 'gurgle'], thunk: ['m', 'grunt'], skyk: ['e', 'spirit'], duskf: ['f', 'growl'], reedg: ['f', 'screech'], clrsh: ['g', 'spirit'], lantp: ['b', 'moan'], lantk: ['m', 'grunt'], meadg: ['s', 'dragon'], skypr: ['e', 'bird'], thunsh: ['m', 'chant'] };
 export const formSnd = (mon: string): [Mat, Fam] => FORM_SND[mon] ?? [matOf(mon), famOf(mon)];
