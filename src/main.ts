@@ -88,7 +88,7 @@ const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
-const picRow = (url: string, name: string, desc: string, btn: string, lk = false) => `<li><i class="ic${lk ? ' lk' : ''}" style="background:#1d1915 url(${url}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
+const picRow = (url: string, name: string, desc: string, btn: string, lk: boolean | 'hid' = false) => `<li><i class="ic${lk ? lk === 'hid' ? ' hid' : ' lk' : ''}" style="background:#1d1915 url(${url}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
 const skRow = (id: string, name: string, desc: string, btn: string) => picRow(skillUrl(id), name, desc, btn);
 const gstat = gearText;
 /* ---- 202 글 줄이기: 설명은 data/tips.ts 에 모으고, 작은 ? 를 누르면 바로 아래에 펼침(다시 누르거나 창을 바꾸면 접힘) ---- */
@@ -278,6 +278,8 @@ const helpList = (ks: string[]) => `<div class="hlp">${ks.map(k => { const t = T
 const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) => {
   const zs = [...new Set(keys.map(k => MD[k].z!))], here = zs.includes(P.zone), lo = Math.min(...keys.map(k => MD[k].lv));
   return `<li${here ? ' style="color:var(--gold)"' : ''}><b>${zs.map(z => ZN[z]).join(' · ')}</b> Lv ${lo}~${MD[b].lv} · 보스 ${MD[b].n}${here ? ' · 지금 여기' : ''}</li>`; }).join('')}</ul>`;
+/** 228 사냥터를 대표하는 몬스터: 그곳에서 레벨이 가장 높은 것(보스 빼고) */
+const zoneMob = (z: number) => Object.keys(MD).filter(k => MD[k].z === z && !MD[k].boss).sort((a, b) => MD[b].lv - MD[a].lv)[0];
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
   const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '엠버 울프' : '리틀 엠버 울프', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
@@ -433,11 +435,11 @@ function renderPanel() {
     <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
     <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
     ${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
-      return row(MD[c.b].col, `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : ''); }).join('')}</ul>
+      return picRow(lookUrl('mob_' + c.b), `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : '', !P.dex[c.b]); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
-      return row(seen ? d.col : '#555', seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '');
+      return picRow(lookUrl('mob_' + k), seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '', seen ? false : 'hid');
     }).join('')}</ul>`;
   }
   else if (pmode === 'col') {
@@ -466,7 +468,7 @@ function renderPanel() {
       h += `<h3 class="hq"><span>사냥 기록 · ${Math.floor(hl.t / 60)}분</span>${qm('hlog')}<button data-a="hlr">초기화</button></h3>${tip('hlog')}<p class="st">시간당 ${xpc(+ph(hl.xp).replace(/,/g, ''))}${rc('gold', ph(hl.gold))}· 처치 ${hl.kills.toLocaleString()} · 장비 ${hl.gear.map((n: number, g: number) => n ? `<b style="color:${GRADE[g].c}">${GRADE[g].n} ${n}</b>` : '').filter(Boolean).join(' ') || '0'}</p>
       ${hd('hunt', '사냥터')}${(() => { const li = (x: typeof hs[number]) => {
         const fit = S.hzFit(x), on = P.hz === x.z;
-        return row(ZC[x.z], `<b>${ZN[x.z]}</b> <small style="display:inline">Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}${qm('hz:' + x.z)}`, '', `<span class="hzb">${S.hzKnown(x.z) ? `<button data-a="hzgo" data-v="${x.z}" class="${fit && !on && P.gold >= S.hzCost(x.z) ? 'hl' : ''}" ${P.lv < x.lo - 6 || P.gold < S.hzCost(x.z) || AR.AR.mode ? 'disabled' : ''}>바로 이동<small>${S.hzCost(x.z).toLocaleString()} G</small></button>` : '<small>가 본 곳만 이동</small>'}${on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 || AR.AR.mode ? 'disabled' : ''}>걸어가기</button>`}</span>`) + tl('hz:' + x.z);
+        return picRow(lookUrl('mob_' + zoneMob(x.z)), `<b>${ZN[x.z]}</b> <small style="display:inline">Lv ${x.lo}–${x.hi}</small>${fit ? ' <em style="color:#7fffb0">추천</em>' : ''}${on ? ' <em style="color:#ffd27a">사냥 중</em>' : ''}${qm('hz:' + x.z)}`, '', `<span class="hzb">${S.hzKnown(x.z) ? `<button data-a="hzgo" data-v="${x.z}" class="${fit && !on && P.gold >= S.hzCost(x.z) ? 'hl' : ''}" ${P.lv < x.lo - 6 || P.gold < S.hzCost(x.z) || AR.AR.mode ? 'disabled' : ''}>바로 이동<small>${S.hzCost(x.z).toLocaleString()} G</small></button>` : '<small>가 본 곳만 이동</small>'}${on ? `<button data-a="hz" data-v="0">해제</button>` : `<button data-a="hz" data-v="${x.z}" ${P.lv < x.lo - 6 || AR.AR.mode ? 'disabled' : ''}>걸어가기</button>`}</span>`) + tl('hz:' + x.z);
       }, near = hs.filter(x => S.hzFit(x) || P.hz === x.z), far = hs.filter(x => !near.includes(x)).reverse(), all = tipK === 'zones' || far.some(x => tipK === 'hz:' + x.z);
         return `<ul>${near.map(li).join('')}</ul><p>${fold('zones', `다른 사냥터 ${far.length}`)}</p>${all ? `<ul>${far.map(li).join('')}</ul>` : ''}`; })()}`;
     }

@@ -491,4 +491,4 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 .tact { display: flex; gap: 6px } .panel .tact button { flex: 1; min-height: 42px }
 
 /* 226 변신·마법인형·펫 그림: 아직 못 쓰는 것은 흐리게 */
-.panel li > i.ic.lk { filter: grayscale(.75) brightness(.6) }
+.panel li > i.ic.lk { filter: grayscale(.75) brightness(.6) } .panel li > i.ic.hid { filter: grayscale(1) brightness(.42) contrast(1.15) }

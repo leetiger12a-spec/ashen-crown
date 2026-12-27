@@ -52,7 +52,7 @@ test('224 속성 소리: 보스가 아닌 몬스터에게만, 녹음이 있는 �
   const mix = new Set(Object.keys(MD).map(k => [famOf(k), matOf(k), elemOf(k)].join())); assert.ok(mix.size >= 60, `소리 조합 ${mix.size}`);
 });
 
-test('226 변신·마법인형·펫마다 그림이 있음', async () => {
-  const { existsSync } = await import('node:fs'), { FORMS, DOLLS } = await import('../../src/data/balance.ts');
-  for (const k of [...FORMS.map(f => 'form_' + f.id), ...DOLLS.map(d => 'doll_' + d.id), 'pet_1', 'pet_2']) assert.ok(existsSync(`src/assets/look/${k}.webp`), k);
+test('226·228 변신·마법인형·펫·몬스터마다 그림이 있음', async () => {
+  const { existsSync } = await import('node:fs'), { FORMS, DOLLS } = await import('../../src/data/balance.ts'), { MD } = await import('../../src/data/defs.ts');
+  for (const k of [...FORMS.map(f => 'form_' + f.id), ...DOLLS.map(d => 'doll_' + d.id), 'pet_1', 'pet_2', ...Object.keys(MD).map(k => 'mob_' + k)]) assert.ok(existsSync(`src/assets/look/${k}.webp`), k);
 });
