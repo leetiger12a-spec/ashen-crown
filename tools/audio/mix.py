@@ -22,9 +22,13 @@ def filt(x, lo=0, hi=0):
 def cut(x, a=0, d=0, fi=.002, fo=.05):
     x = x[int(a * SR):int((a + d) * SR) if d else None].copy(); i, o = max(1, int(fi * SR)), min(len(x), max(1, int(fo * SR)))
     x[:i] *= np.linspace(0, 1, i)[:len(x)]; x[-o:] *= np.linspace(1, 0, o) ** 1.5; return x
-def lay(f, db=0, r=1, at=0, a=0, d=0, lo=0, hi=0, fi=.002, fo=.06, dr=0):
-    """겹 하나. db 크기, r 빠르기, at 나오는 때, a·d 자를 자리, lo·hi 낮은/높은 소리 걸러냄, dr 거친 눌림"""
-    x = cut(load(f), a, d, fi, fo); x = filt(rate(x, r), lo, hi); x = x / (np.abs(x).max() + 1e-9)
+def sink(x, gl, n=1.0):
+    """힘이 빠짐: 높이가 갈수록 gl 배까지 처지고(그만큼 길어짐), 끝으로 갈수록 어두워지고 작아짐"""
+    r = np.linspace(1, gl, 200); t = np.cumsum(np.interp(np.linspace(0, 1, int(len(x) / r.mean())), np.linspace(0, 1, 200), r)); y = np.interp(t * (len(x) - 1) / t[-1], np.arange(len(x)), x)
+    k = np.linspace(0, 1, len(y)); F = np.abs(np.fft.rfft(y)) ** 2; c = max(700, min(4000, .8 * (F * np.fft.rfftfreq(len(y), 1 / SR)).sum() / F.sum())); return (y * (1 - k) + filt(y, hi=c) * 1.4 * k) * (1 - .4 * k)
+def lay(f, db=0, r=1, at=0, a=0, d=0, lo=0, hi=0, fi=.002, fo=.06, dr=0, gl=0):
+    """겹 하나. db 크기, r 빠르기, at 나오는 때, a·d 자를 자리, lo·hi 낮은/높은 소리 걸러냄, dr 거친 눌림, gl 힘 빠짐"""
+    x = cut(load(f), a, d, fi, fo); x = filt(rate(x, r), lo, hi); x = sink(x, gl) if gl else x; x = x / (np.abs(x).max() + 1e-9)
     if dr: x = np.tanh(x * dr) / np.tanh(dr)
     return np.concatenate([np.zeros(int(at * SR)), x * 10 ** (db / 20)])
 def mix(L):

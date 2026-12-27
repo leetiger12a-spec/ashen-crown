@@ -43,8 +43,8 @@ function cue(k: string, v: number, mk: string) {
     case 'form': if (v) smp('warp', .5, 1.3); else { smp('warp', .7, .8); if (mk) { const [m, f] = formSnd(mk); smp('hit_' + m, .5, 1, .19); smp('v_' + f, .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
     case 'death': hero('fall', 1); smp('death', .9, 1, .5, 0); break;
     case 'hurt': smp('hurt', .9); hero('ouch', .8, .4); break;
-    case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .9, m === 's' ? sizeOf(mk) : 1); if (mk) { smp('x_' + dieOf(mk), 1, sizeOf(mk)); elem(mk, .55, .1); } break; }
-    case 'matk': if (mk) { smp('v_' + famOf(mk), 1, sizeOf(mk)); elem(mk, .28, .08); } break;
+    case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .95, m === 's' ? sizeOf(mk) : 1, mk ? .75 : 0); if (mk) { smp('x_' + dieOf(mk), 1, sizeOf(mk)); elem(mk, .5, .8); } break; }
+    case 'matk': if (mk) { smp('v_' + famOf(mk), 1, sizeOf(mk)); elem(mk, .28, .05); } break;
     case 'roar': { const f = famOf(mk || 'wyrm'); if (HUMAN.has(f)) smp('roarh', 1, 1, 0, .04); else smp('roar', 1, 1, 0, .06); smp('v_' + f, .8, sizeOf(mk || 'wyrm') * .94, .06); break; }
     // 보스(3D v139): 기운이 모여 포효에서 터짐 · 무너지며 터짐 · 공격이 터짐(v 1 은 큰 강타). 그림의 때와 같음
     case 'bossin': smp('bgather', 1, 1, 0, .03); smp('b_' + (AURA[mk] ?? 'void'), 1, 1, BOSS_BEAT.peak - .03, .04); break;

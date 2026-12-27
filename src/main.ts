@@ -14,7 +14,7 @@ import { showTick, SH } from './game/showfx';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
 import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
-import { mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
+import { lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
@@ -88,7 +88,8 @@ const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
-const skRow = (id: string, name: string, desc: string, btn: string) => `<li><i class="ic" style="background:url(${skillUrl(id)}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
+const picRow = (url: string, name: string, desc: string, btn: string, lk = false) => `<li><i class="ic${lk ? ' lk' : ''}" style="background:#1d1915 url(${url}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
+const skRow = (id: string, name: string, desc: string, btn: string) => picRow(skillUrl(id), name, desc, btn);
 const gstat = gearText;
 /* ---- 202 글 줄이기: 설명은 data/tips.ts 에 모으고, 작은 ? 를 누르면 바로 아래에 펼침(다시 누르거나 창을 바꾸면 접힘) ---- */
 let tipK = '';
@@ -280,23 +281,23 @@ const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) =>
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
   const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '엠버 울프' : '리틀 엠버 울프', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
-  if (lv < 1) return `${hd('pet', '동료')}<ul>${row('#ffb070', '<b>리틀 엠버 울프</b>', `Lv ${PET.joinLv}부터`, '')}</ul>`;
-  return `${hd('pet', '동료')}<ul>${row('#ffb070', `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
+  if (lv < 1) return `${hd('pet', '동료')}<ul>${picRow(lookUrl('pet_1'), '<b>리틀 엠버 울프</b>', `Lv ${PET.joinLv}부터`, '', true)}</ul>`;
+  return `${hd('pet', '동료')}<ul>${picRow(lookUrl(lv > PET.max ? 'pet_2' : 'pet_1'), `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
 }
 /** 72 마법인형 칸(스킬 창, 동료 아래) */
 function dollCard() {
   const pc = (v: number) => `${+(v * 100).toFixed(1)}%`, eff = (d: typeof DOLLS[number], l: number, up: boolean) => [['공격', d.atk], ['방어', d.def], ['체력', d.hp]].filter(([, v]) => v).map(([n, v]) => `${n} +${pc(+v! * l)}${up ? ` → ${pc(+v! * (l + 1))}` : ''}`).join(' · ');
   return `${hd('doll', '마법인형')}<ul>${DOLLS.map((d, i) => { const l = P.doll.lv[d.id] || 0, top = l >= DOLL.max, c = dollCost(i, l), lock = P.lv < d.lv, cur = P.doll.cur === d.id;
-    return row(d.col, `<b>${d.n}</b> ${l ? `${l}단계${cur ? ' · 함께' : ''}` : ''}`, lock ? `Lv ${d.lv}부터` : l ? `${eff(d, l, !top)}${top ? ' · 최고 단계' : ''}` : eff(d, 1, false),
-      lock ? '' : `${top ? '' : `<button data-a="dollUp" data-v="${d.id}" ${P.gold < c ? 'disabled' : ''}>${l ? '강화' : '얻기'} ${c.toLocaleString()}G</button>`}${l ? `<button data-a="dollSet" data-v="${d.id}">${cur ? '넣어 두기' : '데리고 다니기'}</button>` : ''}`); }).join('')}</ul>`;
+    return picRow(lookUrl('doll_' + d.id), `<b>${d.n}</b> ${l ? `${l}단계${cur ? ' · 함께' : ''}` : ''}`, lock ? `Lv ${d.lv}부터` : l ? `${eff(d, l, !top)}${top ? ' · 최고 단계' : ''}` : eff(d, 1, false),
+      lock ? '' : `${top ? '' : `<button data-a="dollUp" data-v="${d.id}" ${P.gold < c ? 'disabled' : ''}>${l ? '강화' : '얻기'} ${c.toLocaleString()}G</button>`}${l ? `<button data-a="dollSet" data-v="${d.id}">${cur ? '넣어 두기' : '데리고 다니기'}</button>` : ''}`, !l); }).join('')}</ul>`;
 }
 /** 73 변신 칸(스킬 창, 마법인형 아래) */
 function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
   const eff = (f: typeof FORMS[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `${n} ${pc(v as number)}`).join(' · ');
   return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${FORMS.map(f => { const lock = P.lv < f.lv, cur = on && P.form === f.id;
-    return row('#e0a0ff', `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`); }).join('')}</ul>`;
+    return picRow(lookUrl('form_' + f.id), `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
