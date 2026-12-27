@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MD } from '../../src/data/defs.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
-import { dieOf, matOf, famOf, groundOf, roomOf } from '../../src/audio/kind.ts';
+import { dieOf, elemOf, matOf, famOf, groundOf, roomOf } from '../../src/audio/kind.ts';
 import { HAS_WAR, LEN, trackOf, TRACKS } from '../../src/audio/mood.ts';
 import { AMB, AMB_NAMES } from '../../src/audio/amb.ts';
 import { DEPTH } from '../../src/data/balance.ts'; import { AURA, BOSS_BEAT } from '../../src/data/aura.ts'; import { BOSS_FX } from '../../src/render3d/bossfx3d.ts';
@@ -38,8 +38,16 @@ test('배경음: 모든 구역에 곡이 있고, 이어진 구역끼리 곡이�
   for (const t of TRACKS) for (const f of HAS_WAR(t) ? [t, t + '_war'] : [t]) { const n = statSync(`src/assets/music/${f}.mp3`).size * 8 / (f.endsWith('_war') ? 56000 : 96000); assert.ok(Math.abs(n - LEN[t] - 1.2) < .6, `${f}: ${n}`); }   // 고정 비트율이라 크기로 길이를 앎(앞뒤 여유 1.2초)
 });
 
-test('223 몬스터가 쓰러지는 소리에 사람 목소리 녹음을 쓰지 않음', () => {
-  const L = readFileSync('tools/audio/sfx.py', 'utf8').split('\n').filter(l => /^die\(|^snd\('die_/.test(l)); assert.ok(L.length >= 25);
-  const def = readFileSync('tools/audio/sfx.py', 'utf8'), human = [...def.matchAll(/(?:^|[;,] ?)(\w+) = (?:lambda \w+: )?O\(f?'(?:VOX|CREAHmn|HMN)/gm)].map(m => m[1]); assert.ok(human.includes('wp') && human.includes('tr'));
-  for (const l of L) { assert.doesNotMatch(l, /VOX|CREAHmn|HMNBrth|C\('(human|scream|hurt|die|grunt|cough|troll)_/, l.slice(0, 40)); for (const h of human) assert.doesNotMatch(l, new RegExp(`\\b${h}\\b[,(]`), `${l.slice(0, 30)}: ${h}`); }
+const PY = readFileSync('tools/audio/sfx.py', 'utf8'), PEOPLE = ['knight', 'chant', 'wail', 'whisper'];
+test('223·224 쓰러지는 소리와, 사람이 아닌 몬스터의 덤비는 소리에 사람 목소리를 쓰지 않음. 사람인 몬스터도 아파하는 소리는 안 씀', () => {
+  const human = [...PY.matchAll(/(?:^|[;,] ?)(\w+) = (?:lambda \w+: )?O\(f?'(?:VOX|CREAHmn|HMN)/gm)].map(m => m[1]); assert.ok(['wp', 'tr', 'ev', 'ef'].every(h => human.includes(h)));
+  const L = PY.split('\n').filter(l => /^(die|fam)\('|^snd\('die_|^each\('hit_/.test(l)); assert.ok(L.length >= 50);
+  for (const l of L) { const at = l.slice(0, 30); assert.doesNotMatch(l, /VOX\w*(Hurt|Death|Groan|Scream)|CREAHmn/, at); if (PEOPLE.some(p => l.startsWith(`fam('${p}'`))) continue;
+    assert.doesNotMatch(l, /VOX|HMNBrth|C\('(human|scream|hurt|die|grunt|cough|troll)_/, at); for (const h of human) assert.doesNotMatch(l, new RegExp(`\\b${h}\\b[,(]`), `${at}: ${h}`); }
+});
+test('224 속성 소리: 보스가 아닌 몬스터에게만, 녹음이 있는 기운으로', () => {
+  const g = new Set(readdirSync('src/assets/sfx').map(f => f.replace(/\d*\.mp3$/, ''))), src = readFileSync('src/audio/kind.ts', 'utf8'); let n = 0;
+  for (const [k, d] of Object.entries(MD) as [string, { boss?: boolean }][]) { const e = elemOf(k); if (!e) continue; n++; assert.ok(!d.boss, k); assert.ok(g.has('bh_' + e), k); }
+  const listed = [...src.matchAll(/^  (?:fire|storm|star|holy|wind): .*$/gm)].flatMap(l => [...l[0].matchAll(/: '([a-z ]+)'/g)]).flatMap(m => m[1].split(' ')); assert.equal(new Set(listed).size, listed.length, '두 번 적은 몬스터'); assert.equal(listed.length, n, '없는 몬스터 이름'); assert.ok(n > 100);
+  const mix = new Set(Object.keys(MD).map(k => [famOf(k), matOf(k), elemOf(k)].join())); assert.ok(mix.size >= 60, `소리 조합 ${mix.size}`);
 });
