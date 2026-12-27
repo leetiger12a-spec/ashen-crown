@@ -86,6 +86,13 @@ test('73 변신: 모습 10종 레벨 순서 · 몬스터가 있음 · 배율 범
   assert.equal(formOf('giant')?.mon, 'yeti'); assert.equal(formOf('x'), undefined);
 });
 
+test('227 직업별 변신: 21종을 한 직업에만 · 네 직업이 같은 레벨에 같은 힘(예전 표와 같음) · 지난 모습은 약함', async () => {
+  const { FORMS, FORM_SET, formsFor } = await import('../../src/data/balance.ts'), { CLS } = await import('../../src/data/content.ts'), K = ['mv', 'as', 'atk', 'def', 'hp'] as const;
+  assert.deepEqual(Object.keys(FORM_SET).sort(), Object.keys(CLS).sort()); assert.deepEqual(Object.values(FORM_SET).flat().map(x => x[1]).sort(), FORMS.map(f => f.id).sort());
+  for (const [c, L] of Object.entries(FORM_SET)) { assert.equal(L[0][0], 15); assert.equal(L.at(-1)![0], 600); for (let i = 1; i < L.length; i++) assert.ok(L[i][0] > L[i - 1][0]);
+    for (let lv = 15; lv <= 650; lv++) { const F = formsFor(c, lv), my = F.filter(f => f.lv <= lv), top = my.at(-1)!, old = FORMS.filter(f => f.lv <= lv).at(-1)!; for (const k of K) { assert.equal(top[k], old[k], `${c} ${lv} ${k}`); for (let i = 1; i < F.length; i++) assert.ok(F[i][k] >= F[i - 1][k], `${c} ${lv} ${F[i].id}.${k}`); } } }
+});
+
 test('80 지역 배경 효과음: 구역마다 하나 · 종류는 6가지 · 마을은 마을 소리 · 물·불 구역', async () => {
   const { AMB, AMB_NAMES, ambOf } = await import('../../src/audio/amb.ts');
   const { ZN } = await import('../../src/data/defs.ts');

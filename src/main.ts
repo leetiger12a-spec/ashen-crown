@@ -6,7 +6,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
-import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, FORMS, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
@@ -295,8 +295,8 @@ function dollCard() {
 /** 73 변신 칸(스킬 창, 마법인형 아래) */
 function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
-  const eff = (f: typeof FORMS[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `${n} ${pc(v as number)}`).join(' · ');
-  return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${FORMS.map(f => { const lock = P.lv < f.lv, cur = on && P.form === f.id;
+  const eff = (f: ReturnType<typeof S.formList>[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `<span style="white-space:nowrap">${n} ${pc(v as number)}</span>`).join(' ');
+  return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${S.formList().map(f => { const lock = P.lv < f.lv, cur = S.curForm()?.id === f.id;
     return picRow(lookUrl('form_' + f.id), `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */

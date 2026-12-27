@@ -965,25 +965,25 @@ test('72 마법인형: 얻으면 함께 · 공격 +2% · 바꾸면 방어 +3% ·
   await page.context().close();
 });
 
-test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 +22% · 레벨 모자라면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 60, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
+test('73 변신: 주문서 1장으로 30분 · 거인 체력 +10%·이동 +23% · 레벨 모자라거나 다른 직업 모습이면 거절 · 바꾸기는 무료 · 풀면 원래대로 · 3D 오류 없음', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 90, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P;
     const h0 = S.maxHp(), m0 = S.spd().mv;
     const ok = S.transform('giant'), t = P.bufs.form, h1 = S.maxHp() / h0, m1 = S.spd().mv / m0, left1 = P.inv.poly;
-    const hi = S.transform('flame');
+    const hi = S.transform('isle') || S.transform('wolf');
     await new Promise(res => setTimeout(res, 600));   // 3D 가 변신 모습을 그리게
-    const sw = S.transform('wolf'), left2 = P.inv.poly, form = P.form, m2 = S.spd().mv / m0;
+    const sw = S.transform('guard'), left2 = P.inv.poly, form = P.form, m2 = S.spd().mv / m0;
     S.save(); const sv = JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!);
     await new Promise(res => setTimeout(res, 400));
     S.untransform(); const h3 = S.maxHp() / h0, on = (P.bufs.form || 0) > 0;
     await new Promise(res => setTimeout(res, 300));
     return { ok, t, h1, m1, left1, hi, sw, left2, form, m2, svForm: sv.form, svT: sv.bufs?.form > 0, h3, on };
   });
-  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - 1.22) < 1e-6, `이동 ${r.m1}`);
-  assert.equal(r.left1, 1); assert.equal(r.hi, false, 'Lv 117 모습 거절');
-  assert.ok(r.sw && r.left2 === 1 && r.form === 'wolf', '바꾸기는 주문서 안 씀'); assert.ok(Math.abs(r.m2 - 1.2) < 1e-6);
-  assert.equal(r.svForm, 'wolf'); assert.ok(r.svT, '남은 시간 저장');
+  assert.ok(r.ok && r.t === 1800, JSON.stringify(r)); assert.ok(Math.abs(r.h1 - 1.1) < .01, `체력 ${r.h1}`); assert.ok(Math.abs(r.m1 - 1.23) < 1e-6, `이동 ${r.m1}`);
+  assert.equal(r.left1, 1); assert.equal(r.hi, false, 'Lv 195 모습과 엘프 모습 거절');
+  assert.ok(r.sw && r.left2 === 1 && r.form === 'guard', '바꾸기는 주문서 안 씀'); assert.ok(Math.abs(r.m2 - 1.22) < 1e-6);
+  assert.equal(r.svForm, 'guard'); assert.ok(r.svT, '남은 시간 저장');
   assert.ok(Math.abs(r.h3 - 1) < 1e-6 && !r.on, '풀면 원래대로');
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -993,9 +993,9 @@ test('77 새 변신(Lv 140·165)·새 인형: 섬뿌리 거인 체력 +12% · �
   const { page, errs } = await open(b, saveOf({ lv: 165, gold: 9e8, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('isle'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 600));
-    const sw = S.transform('halo'); await new Promise(res => setTimeout(res, 400)); S.untransform();
+    const sw = S.transform('guard'); await new Promise(res => setTimeout(res, 400)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 3; i++) up += +DL.dollUp('halo'); const a1 = S.maxHp() / a0;
     const d0 = DL.dollUp('dawn'); P.doll.cur = 'dawn'; await new Promise(res => setTimeout(res, 300));
     return { ok, h1, sw, up, a1, cur: P.doll.cur, lv: P.doll.lv.halo, d0 };
@@ -1010,7 +1010,7 @@ test('83 Lv 180 변신·인형(3D 화면): 변신 체력 +12% · 잿풀 인형 2
   const { page, errs } = await open(b, saveOf({ lv: 188, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('root'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('grass'); P.doll.cur = 'grass';
     await new Promise(res => setTimeout(res, 300));
@@ -2132,7 +2132,7 @@ test('91 Lv 195 변신·인형(3D 화면): 변신 체력 +12% · 첫 잎 인형 
   const { page, errs } = await open(b, saveOf({ lv: 198, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('seed'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('leaf'); P.doll.cur = 'leaf';
     await new Promise(res => setTimeout(res, 300));
@@ -2148,7 +2148,7 @@ test('99 Lv 205 변신·인형(3D 화면): 변신 체력 +13% · 바람 잎 인�
   const { page, errs } = await open(b, saveOf({ lv: 208, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('wind'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('gust'); P.doll.cur = 'gust';
     await new Promise(res => setTimeout(res, 300));
@@ -2164,7 +2164,7 @@ test('108 Lv 215 변신·인형(3D 화면): 변신 체력 +14% · 폭풍 깃 인
   const { page, errs } = await open(b, saveOf({ lv: 218, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('storm'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('storm'); P.doll.cur = 'storm';
     await new Promise(res => setTimeout(res, 300));
@@ -2180,7 +2180,7 @@ test('116 Lv 225 변신·인형(3D 화면): 변신 체력 +15% · 천둥 깃 인
   const { page, errs } = await open(b, saveOf({ lv: 228, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('thunder'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('thunder'); P.doll.cur = 'thunder';
     await new Promise(res => setTimeout(res, 300));
@@ -2196,7 +2196,7 @@ test('124 Lv 235 변신·인형(3D 화면): 변신 체력 +16% · 하늘 깃 인
   const { page, errs } = await open(b, saveOf({ lv: 238, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('sky'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('sky'); P.doll.cur = 'sky';
     await new Promise(res => setTimeout(res, 300));
@@ -2212,7 +2212,7 @@ test('198 Lv 245 변신·인형(3D 화면): 변신 체력 +17% · 노을 등불 
   const { page, errs } = await open(b, saveOf({ lv: 248, gold: 9e9, inv: { red: 50, blue: 50, poly: 2 } }), false, '?3d');
   const r = await page.evaluate(async () => {
     const { S, DL } = (window as any).__game, P = S.P;
-    const h0 = S.maxHp(), ok = S.transform('dusk'), h1 = S.maxHp() / h0;
+    const h0 = S.maxHp(), ok = S.transform(S.bestForm()), h1 = S.maxHp() / h0;
     await new Promise(res => setTimeout(res, 800)); S.untransform();
     const a0 = S.maxHp(); let up = 0; for (let i = 0; i < 2; i++) up += +DL.dollUp('dusk'); P.doll.cur = 'dusk';
     await new Promise(res => setTimeout(res, 300));

@@ -5,7 +5,7 @@ import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는
 import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
 import { SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, armMove } from '../data/heft';
-import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, FORMS, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
+import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
@@ -103,7 +103,12 @@ export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
 const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length), d = dollBonus(P.doll.cur, P.doll.lv[P.doll.cur] || 0), ba = b.t ? b.atk : 0, bd = b.t ? b.def : 0, bh = b.t ? b.hp : 0; const f = curForm(); return { ...s, atk: s.atk * (1 + ba) * (1 + d.atk) * (f?.atk ?? 1), def: s.def * (1 + bd) * (1 + d.def) * (f?.def ?? 1), hp: Math.round(Math.round(s.hp * (1 + bh)) * (1 + d.hp) * (f?.hp ?? 1)) }; };   // 42 업적 단계 보너스, 72 마법인형, 73 변신
 /** 73 지금 변신한 모습(없으면 undefined) */
-export const curForm = () => (P.bufs.form || 0) > 0 ? formOf(P.form) : undefined;
+export const curForm = () => (P.bufs.form || 0) > 0 ? myForm() : undefined;
+let fKey = '', fList: ReturnType<typeof formsFor> = [];
+/** 227 내 직업의 모습들(레벨에 맞는 배율로). free 는 촬영·시험용: 직업과 상관없이 어느 모습이든 */
+export const formList = () => { const k = P.cls + P.lv; if (k !== fKey) { fKey = k; fList = formsFor(P.cls, P.lv); } return fList; }, formFree = { on: false };
+/** 고른 모습. 다른 직업의 모습(예전 저장)이거나 아직 못 쓰면 내 직업에서 쓸 수 있는 가장 높은 모습 */
+const myForm = () => formFree.on ? formOf(P.form) : formList().find(f => f.id === P.form && P.lv >= f.lv) ?? formList().filter(f => P.lv >= f.lv).at(-1);
 export const cls = () => CLS[P.cls] || CLS.knight;
 export const mySkills = () => SK.filter(s => s.cls === P.cls);
 /** 55 스킬 단축 칸 수와 지금 배치(기본: Lv 1~10 스킬 4개 + Lv 30 + Lv 90) */
@@ -369,7 +374,7 @@ export function useItem(id: string) {
     if ((P.bufs[b] || 0) >= it.dur!) return;
     P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
   }
-  else if (id === 'poly') { const f = formOf(P.form); transform(f && P.lv >= f.lv ? P.form : bestForm()); return; }
+  else if (id === 'poly') { transform(myForm()?.id || ''); return; }
   else if (id === 'sshard') { hooks.msg('가방 창의 영혼석 탭에서 영혼석을 빚거나 키운다.', '#b890ff'); return; }
   else if (id === 'dkey' || id === 'ocoin' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
   else if (id === 'tpt') { hooks.msg('도전 탭의 엠버 타워에서 층을 고른다.', '#a99fae'); return; }
@@ -543,18 +548,18 @@ export function sell(i: number) {
 }
 /** 27 강화 창: 주문서 하나를 쓰면 어떻게 되는지 */
 /** 73 쓸 수 있는 가장 높은 모습 */
-export const bestForm = () => [...FORMS].reverse().find(f => P.lv >= f.lv)?.id || '';
+export const bestForm = () => formList().filter(f => P.lv >= f.lv).at(-1)?.id || '';
 /** 73 변신: 주문서 1장, FORM.time초. 변신 중 다른 모습을 고르면 남은 시간 그대로 모습만 바꿈 */
 export function transform(id: string): boolean {
-  const f = formOf(id); if (!f) { hooks.msg('Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
+  const f = formFree.on ? formOf(id) : formList().find(x => x.id === id); if (!f) { hooks.msg(formOf(id) ? '내 직업의 모습이 아니다.' : 'Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
   if (P.lv < f.lv) { hooks.msg(`${josa(f.n, '은')} Lv ${f.lv}부터.`, '#a99fae'); return false; }
-  if ((P.bufs.form || 0) > 0) { if (P.form !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
+  if ((P.bufs.form || 0) > 0) { if (curForm()?.id !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
   if (!((P.inv.poly || 0) > 0)) { hooks.msg('변신 주문서가 없다.', '#a99fae'); return false; }
   P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
   hooks.msg(`${josa(f.n, '으로')} 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
 }
 /** 199 풀릴 때의 그림(직접 풀기·시간이 다 됨) */
-const formEnd = () => { fx.push({ k: 'form', x: P.x, y: P.y, how: 'out', mon: formOf(P.form)?.mon ?? '' }); };
+const formEnd = () => { fx.push({ k: 'form', x: P.x, y: P.y, how: 'out', mon: myForm()?.mon ?? '' }); };
 /** 73 변신 풀기(남은 시간 버림) */
 export function untransform() { if (!((P.bufs.form || 0) > 0)) return; formEnd(); delete P.bufs.form; P.hp = Math.min(P.hp, maxHp()); hooks.msg('원래 모습으로 돌아왔다.', '#e0a0ff'); hooks.dirty(); save(); }
 export function enchInfo(id: string): { slot: 'wep' | 'arm'; e: number; p: number; fail: string } | null {

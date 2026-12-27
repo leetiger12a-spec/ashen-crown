@@ -48,7 +48,7 @@ try {
           const u = await page.evaluate(async () => {
             const w = window as any, { S, scene: s } = w.__game, P = S.P, W = 300, H = 380, cv = document.createElement('canvas'); cv.width = W * 6; cv.height = H * 2; const g = cv.getContext('2d')!; s.zoom = 2.1;
             for (const [j, e] of [9, 15].entries()) { w.still(); w.wear('plate', e, e); w.when(!!j); w.turn = Math.PI + .3; w.step(20); w.crop(g, 0, j, W, H); w.turn = .9; w.run(14); w.crop(g, 1, j, W, H); w.still(); w.turn = .35; w.step(8); P.dead = 5; w.step(16); w.crop(g, 2, j, W, H, .8); w.step(60); w.crop(g, 3, j, W, H, .5); P.dead = 0; w.step(14); w.crop(g, 4, j, W, H, .8); w.step(50);
-              const f0 = P.form; P.form = 'guard'; P.bufs.form = 99; w.step(4); await new Promise(f => setTimeout(f, 4000)); w.step(10); w.crop(g, 5, j, W, H, .9); P.bufs.form = 0; P.form = f0; w.step(4); }
+              S.formFree.on = true; const f0 = P.form; P.form = 'guard'; P.bufs.form = 99; w.step(4); await new Promise(f => setTimeout(f, 4000)); w.step(10); w.crop(g, 5, j, W, H, .9); P.bufs.form = 0; P.form = f0; w.step(4); }
             return cv.toDataURL('image/webp', .9); });
           save(`${cls}_4_more`, u); return {};
         });

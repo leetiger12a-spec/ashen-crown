@@ -197,6 +197,16 @@ export const FORMS = [
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);
+/** 227 직업마다 어울리는 변신(2026-12-27 사용자 "변신을 각 캐릭터에 맞는 변신으로 구성해봐"): [쓸 수 있는 레벨, 모습]. 21종을 겹치지 않게 나눔.
+ *  위 표의 lv·배율은 이제 「그 레벨의 힘」으로만 씀: 가장 높은 모습은 내 레벨의 힘을 그대로 내고, 지난 모습은 다음 모습이 열리기 직전의 힘에서 멈춤 → 어느 직업이든 같은 레벨이면 같은 힘(전과 같음) */
+export const FORM_SET: Record<string, [number, string][]> = {
+  knight: [[15, 'guard'], [85, 'giant'], [195, 'isle'], [350, 'shog'], [600, 'sovr']],                     // 갑옷과 거구
+  archer: [[15, 'wolf'], [85, 'root'], [165, 'star'], [245, 'wind'], [400, 'dusk'], [600, 'valk']],        // 숲과 하늘의 사냥꾼
+  mage: [[15, 'seed'], [85, 'halo'], [195, 'storm'], [350, 'reap'], [600, 'cosm']],                        // 원소와 영혼
+  lord: [[15, 'flame'], [85, 'thunder'], [195, 'count'], [350, 'sky'], [600, 'phnx']],                     // 거느리는 자
+};
+/** 그 직업의 모습 목록. 배율은 레벨 plv 에서의 값(아직 못 쓰는 모습은 열릴 때의 값) */
+export const formsFor = (cls: string, plv: number) => { const L = FORM_SET[cls] ?? FORM_SET.knight; return L.map(([lv, id], i) => { const at = Math.min(Math.max(plv, lv), (L[i + 1]?.[0] ?? Infinity) - 1), t = [...FORMS].reverse().find(f => f.lv <= at)!, f = formOf(id)!; return { id, n: f.n, mon: f.mon, lv, mv: t.mv, as: t.as, atk: t.atk, def: t.def, hp: t.hp }; }); };
 
 /** 175 지하던전 「가라앉은 왕들의 길」. 보상은 같은 레벨 사냥터의 1.3배 이하(8번에서 다시 잼) */
 export const DEPTH = {
