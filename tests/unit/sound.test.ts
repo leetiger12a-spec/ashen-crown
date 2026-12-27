@@ -51,3 +51,8 @@ test('224 속성 소리: 보스가 아닌 몬스터에게만, 녹음이 있는 �
   const listed = [...src.matchAll(/^  (?:fire|storm|star|holy|wind): .*$/gm)].flatMap(l => [...l[0].matchAll(/: '([a-z ]+)'/g)]).flatMap(m => m[1].split(' ')); assert.equal(new Set(listed).size, listed.length, '두 번 적은 몬스터'); assert.equal(listed.length, n, '없는 몬스터 이름'); assert.ok(n > 100);
   const mix = new Set(Object.keys(MD).map(k => [famOf(k), matOf(k), elemOf(k)].join())); assert.ok(mix.size >= 60, `소리 조합 ${mix.size}`);
 });
+
+test('226 변신·마법인형·펫마다 그림이 있음', async () => {
+  const { existsSync } = await import('node:fs'), { FORMS, DOLLS } = await import('../../src/data/balance.ts');
+  for (const k of [...FORMS.map(f => 'form_' + f.id), ...DOLLS.map(d => 'doll_' + d.id), 'pet_1', 'pet_2']) assert.ok(existsSync(`src/assets/look/${k}.webp`), k);
+});

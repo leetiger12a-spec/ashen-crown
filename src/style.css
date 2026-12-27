@@ -489,3 +489,6 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 /* 217 교환 */
 .toff { margin: 4px 0; color: #e8dcc0; font-size: 13px } .tgold { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 } .panel .tgold button { min-width: 0; min-height: 40px; padding: 0 2px; font-size: 12px } .tst { text-align: center; margin: 8px 0; color: var(--mute) } .tst.ok { color: #4fd1a5 }
 .tact { display: flex; gap: 6px } .panel .tact button { flex: 1; min-height: 42px }
+
+/* 226 변신·마법인형·펫 그림: 아직 못 쓰는 것은 흐리게 */
+.panel li > i.ic.lk { filter: grayscale(.75) brightness(.6) }
