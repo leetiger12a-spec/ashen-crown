@@ -7,7 +7,7 @@
 | 원본 | 받은 곳 | 라이선스 |
 |---|---|---|
 | Oculus Audio Pack 01 (괴물·사람 목소리, 검, 타격, 발소리, 관현악 짧은 곡, 자연 소리) | GitHub Meta-open-sound, corpora/oculus-audio-pack | CC BY 4.0 |
-| 80 CC0 RPG SFX · 80 CC0 creature SFX 1·2 · 40 CC0 water/splash/slime SFX · 100 CC0 wood/metal SFX · 75 CC0 breaking/falling/hit SFX · 25 CC0 mud SFX · 25 CC0 bang SFX · 100 CC0 SFX 2 · beast_or_animal | GitHub Robj1925/free-sfx-library, sounds/lavender-cc0-sounds | CC0 1.0 |
+| 80 CC0 RPG SFX · 80 CC0 creature SFX 1·2 · 40 CC0 water/splash/slime SFX · 100 CC0 wood/metal SFX · 75 CC0 breaking/falling/hit SFX · 25 CC0 mud SFX · 25 CC0 bang SFX · 100 CC0 SFX 2 · beast_or_animal · MissLavs Sounds | GitHub Robj1925/free-sfx-library, sounds/lavender-cc0-sounds | CC0 1.0 |
 | Kenney "Impact Sounds", "RPG Audio" | 같은 곳 | CC0 1.0 |
 | Karoryfer 타악(뼈·뿔) | 같은 곳, sounds/stargate-sample-pack | CC0 1.0 |
 | soundkit(코르크 마개) · redeclipse-ambience(바람·물방울, garsipal) | 같은 곳 | CC0 1.0 |
