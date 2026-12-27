@@ -30,7 +30,7 @@ export class Slim3D {
     const g = this.wait.pop(); if (g) this.make(...g);
     if ((this.t -= dt) > 0 && !g) return; this.t = .4; this.wait.length = 0; const seen = new Set<THREE.BufferGeometry>();
     sc.traverseVisible(o => {
-      const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || m.userData.rows || m.geometry.drawRange.start || Array.isArray(m.material) || m.geometry.groups.length > 1 || m.geometry.morphAttributes.position) return; const g0 = m.geometry; if ((g0.userData as Src).slimOf || triOf(g0) < SLIM[kindOf(m)].min) return;
+      const m = o as THREE.Mesh; if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || m.userData.rows || m.geometry.userData.keep || m.geometry.drawRange.start || Array.isArray(m.material) || m.geometry.groups.length > 1 || m.geometry.morphAttributes.position) return; const g0 = m.geometry; if ((g0.userData as Src).slimOf || triOf(g0) < SLIM[kindOf(m)].min) return;
       const d = this.done.get(g0); if (d && d.n === triOf(g0) && d.pa === g0.attributes.position) { if (d.g) m.geometry = d.g; return; }
       if (!seen.has(g0)) { seen.add(g0); this.wait.push([g0, kindOf(m)]); }
     });
