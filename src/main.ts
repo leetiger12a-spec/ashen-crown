@@ -22,6 +22,7 @@ import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
 import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
 import { MT } from './net/mates.ts';
+import { hasFace } from './data/faces.ts';
 import { josa } from './data/josa';
 import { FR, famInv } from './game/fam';
 import { onShare, SH as SHR, shareTick } from './game/share';
@@ -107,7 +108,7 @@ const peer = async () => (await import('./net/peer.ts')).peerNet, net: Net = { h
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0 } : null;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
 room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
@@ -414,7 +415,7 @@ function renderPanel() {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}
-      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button></div>
+      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button>${hasFace(P.cls) ? `<button class="bare" data-a="helm">${P.opt.bare ? '투구 쓰기' : '투구 벗기'}</button>` : ''}</div>
       ${setLine()}${hd('bag', `보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length}</small>`)}
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
       ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
@@ -551,7 +552,7 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '같은 와이파이에서 만나기'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
+      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '같은 와이파이'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
@@ -706,6 +707,7 @@ function act(a: string, v?: string) {
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
   else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
+  else if (a === 'helm') { P.opt.bare = !P.opt.bare; S.save(); msg(P.opt.bare ? '투구를 벗었다. 능력치는 그대로다.' : '투구를 썼다.', '#ffd27a'); dirty = true; }
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
   else if (a === 'oret') { P.opt.ret = !P.opt.ret; S.save(); }
@@ -850,7 +852,7 @@ document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProp
 /** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */
 let dollUrl = '', dollKey = '', dollAt = 0;
 function dollTick() {
-  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
+  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}|${!!(scene as unknown as { faceOn?: boolean } | null)?.faceOn}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
   if (!dollAt || performance.now() < dollAt) return;   // 실제 시간으로 잼: 느린 기기에서 화면 수로 세면 몇십 초 걸렸음
   const s3 = scene as unknown as { shot?: (w: number, h: number, bust: boolean) => string | null } | null; if (!s3?.shot) return;
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;

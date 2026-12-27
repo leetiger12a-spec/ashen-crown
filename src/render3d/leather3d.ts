@@ -8,7 +8,7 @@ const mul = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHe
 /** 천 주름: 비스듬히 감기는 골 */
 const fold = (n: number, a: number, k = 1.6) => (th: number, t: number) => 1 + a * Math.sin(th * 2 + t * n) + a * .7 * Math.sin(th * 3 * k - t * n * 1.7 + 1);
 const foldS = (n: number, L: number, k = .2) => (u: number, v: number) => 1 - k + k * Math.sin((u * 2 - 1) * PI * 2 + v * L * n);
-export function leatherBody(k: ArmorLook, M: Pal, d = 1) {
+export function leatherBody(k: ArmorLook, M: Pal, d = 1, off = false) {
   const F = new Forge(d), bare = !k.mark, L: Mt = [k.c, .02, .62, 3], LD: Mt = [k.sh ?? mul(k.c, .75), .02, .6, 3], DK: Mt = [k.dk ?? 0x2e1c12, 0, .66, 3], IRON: Mt = [k.t, .72, .42, 0], SHIRT: Mt = [bare ? 0x7c7666 : 0xa2957a, 0, .93, 2], PANT: Mt = [bare ? 0x3c3a34 : 0x35302a, 0, .93, 2], COWL: Mt = [k.cape, 0, .93, 2], MAIL: Mt = [0x6c7078, .75, .42, 3]; F.gold = DK;
   const torso: W = p => { const y = p.y; if (y > 1.669) return [['chest', 1]]; if (y > 1.464) { const t = sm(1.464, 1.62, y); return [['chest', t], ['spine', 1 - t]]; } const t = sm(1.32, 1.464, y); return [['spine', t], ['hips', 1 - t]]; };
   const skirt: W = p => { const sd = sm(.08, .2, Math.abs(p.x)), t = .92 * sm(1.385, 1.14 + .16 * sd, p.y), l = sm(-.07, .07, p.x); return [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; };
@@ -39,7 +39,7 @@ export function leatherBody(k: ArmorLook, M: Pal, d = 1) {
   // 목에 감은 두건 천
   for (const [y, r, q] of [[1.835, .142, .036], [1.872, .118, .03]]) F.tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * PI * 2; return V(Math.sin(a) * r, y + .012 * Math.sin(a * 3 + y * 40) - .022 * Math.cos(a), .004 + Math.cos(a) * r * .92); }), u => q * (.85 + .22 * Math.sin(u * 31)), COWL, [['chest', .82], ['head', .18]], 34, 8, true);
   F.grid((u, v) => { const x = u * 2 - 1, a = PI + x * (1.05 - v * .45), r = .15 + .075 * Math.sin(v * PI * .62); return V(Math.sin(a) * r, 1.85 - v * .2 - .02 * x * x, Math.cos(a) * r * .95 - .015); }, 18, 10, false, COWL, [['chest', 1]], { out: V(0, 0, -1), shade: (u, v) => .78 + .22 * Math.sin(u * 17 + v * 4) });   // 등 뒤로 젖힌 두건
-  helmet(F, k, bare ? DK : IRON, L, DK, MAIL, COWL, bare);
+  if (!off) helmet(F, k, bare ? DK : IRON, L, DK, MAIL, COWL, bare);
 
   for (const s of [1, -1]) {
     const S = s > 0 ? 'L' : 'R', ua = J['uarm' + S], fa = J['farm' + S], ha = J['hand' + S], th = J['thigh' + S], sh = J['shin' + S], ft = J['foot' + S], A: W = [['farm' + S, 1]], C: W = [['shin' + S, 1]], SH: W = [['uarm' + S, .66], ['chest', .34]];
