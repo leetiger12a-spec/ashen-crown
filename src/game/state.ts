@@ -63,7 +63,7 @@ export const P = {
   q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, rest: 0, kills: 0,   // rest: 아직 받지 않은 휴식 시간(분, 191)
-  opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true, /** 221 자동 사냥 때 방장 따라가기 */ fol: true, /** 222 투구를 벗은 모습(기사, 보이는 것만) */ bare: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
+  opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true, /** 221 자동 사냥 때 방장 따라가기 */ fol: true, /** 222 투구를 벗은 모습(기사·군주, 보이는 것만) */ bare: false },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0, top: '', rec: 0 } as { best: number; top: string; rec: number; top2?: string; rec2?: number },   // 104 top: 150층 첫 도달 날짜, rec: 150층 최고 기록(초) · 200 top2·rec2: 정상(180층). 예전 저장본에는 없음
   rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
