@@ -470,7 +470,7 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 .bossB b, .bossB.elite b { white-space: nowrap; font-size: min(var(--u) * var(--bf, 34) * 1px, 98cqw / var(--n, 12)) } .bossB.elite { --bf: 22 }
 .bname { font: 700 min(26px, 98cqw / var(--n, 12)) serif; white-space: nowrap; letter-spacing: .06em; color: #f3d9a0; text-shadow: 0 0 12px #000, 0 2px 4px #000; opacity: 0 }
 /* 성능 표시 줄: 가운데 레벨 글자 앞에서 줄을 바꿈 */
-.perf { position: absolute; left: calc(6px + var(--sl)); bottom: 8px; max-width: calc(50% - 74px - var(--sl)); font: 12px/1.2 sans-serif; color: #fffc; text-shadow: 0 1px 2px #000; word-break: keep-all }
+.perf { position: absolute; left: calc(6px + var(--sl)); bottom: 8px; max-width: calc(50% - 84px - var(--sl)); font: 12px/1.2 sans-serif; color: #fffc; text-shadow: 0 1px 2px #000; word-break: keep-all }
 @media (pointer: coarse) { .perf { font: 10px/11px sans-serif } }
 /* 낮은 화면: 미니맵을 조금 줄여 위쪽 스킬 칸과 안 닿게 */
 @media (pointer: coarse) and (max-height: 372px), (pointer: coarse) and (orientation: portrait) and (max-width: 372px) { #mm { width: calc(var(--u) * 152px); height: calc(var(--u) * 80px) } }

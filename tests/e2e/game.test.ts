@@ -2370,12 +2370,12 @@ test('v86 화면: 스킬 그림 전부·메뉴 7개 그림이 모두 있고, 초
   const r = await page.evaluate(async () => {
     const { S } = (window as any).__game, P = S.P, por0 = document.getElementById('hPor')!.style.backgroundImage, ic = (e: Element) => getComputedStyle(e).getPropertyValue('--ic');
     const menu = [...document.querySelectorAll('.mi,.atk,.qs .ic.img')].filter(e => !/url\(.+\)/.test(ic(e))).length;
-    (document.querySelector('.menu [data-v=skill]') as HTMLElement).click(); const sk = [...document.querySelectorAll('#panel li > i.ic')].filter(e => /url\(".+"\)/.test((e as HTMLElement).style.background)).length, mine = S.mySkills().length;
+    (document.querySelector('.menu [data-v=skill]') as HTMLElement).click(); const li = [...document.querySelectorAll('#panel li > i.ic')], sk = li.filter(e => /url\(".+"\)/.test((e as HTMLElement).style.background)).length, all = li.length, mine = S.mySkills().length;
     (document.querySelector('.menu [data-v=inv]') as HTMLElement).click(); const doll = (document.querySelector('.eq .doll') as HTMLElement).style.backgroundImage.slice(0, 16);
     (document.querySelector('.cells [data-v="g:0"]') as HTMLElement).click(); (document.querySelector('.pick [data-a=eq]') as HTMLElement).click();
-    return { menu, sk, mine, doll, arm: P.arm.id, por0 };
+    return { menu, sk, all, mine, doll, arm: P.arm.id, por0 };
   });
-  assert.equal(r.menu, 0); assert.equal(r.sk, r.mine); assert.match(r.doll, /data:image/); assert.equal(r.arm, 'tidep');
+  assert.equal(r.menu, 0); assert.ok(r.sk >= r.mine, `${r.sk} ${r.mine}`); assert.equal(r.sk, r.all, '226 스킬·변신·인형·펫 칸 모두 그림'); assert.match(r.doll, /data:image/); assert.equal(r.arm, 'tidep');
   await page.waitForFunction(p => { const q = document.getElementById('hPor')!.style.backgroundImage; return /data:image/.test(q) && q !== p; }, r.por0, { timeout: 60000 }).catch(async e => {   // 갑옷을 바꾸면 초상도 바뀜. 안 바뀌면 까닭을 남김
     throw new Error(`${e.message} ${JSON.stringify(await page.evaluate(p => { const g = (window as any).__game, s = g.scene, P = g.S.P, q = document.getElementById('hPor')!.style.backgroundImage; return { dead: P.dead, hp: P.hp, arm: P.arm?.id, wore: s.me?.armId, hero: s.heroId, dressing: s.dressing(), q: s.q, fps: s.app.ticker.fps, por: q.slice(0, 24), same: q === p, canvas: [s.r.domElement.width, s.r.domElement.height], shot: String(s.shot(96, 96, true)).length, lost: s.r.getContext().isContextLost(), zone: P.zone, errs: 0 }; }, r.por0))} ${errs.join('|')}`); });
   assert.deepEqual(errs, []); await page.context().close();
