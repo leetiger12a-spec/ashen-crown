@@ -1,7 +1,7 @@
 // 192 직업 촬영에서 찾아 고친 것: 군주 겉모습, 마법사 치마 안감, 엘프 달리기, 방패 스킬, 빠진 스킬 동작
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
 import { ARMORS, armorGeo, armorShield, ROYAL, royalOf, armorOf } from '../../src/render3d/armor3d.ts'; import { robeLining, LINING } from '../../src/render3d/robe3d.ts';
-import { clipOf, SKILL_ACT, SHIELD_ACT, skillPlan, MX_FILES, idleLife, idleUndo, runUp, headUp, headDown, HEAD_DOWN } from '../../src/render3d/mx3d.ts'; import { SK } from '../../src/data/content.ts';
+import { clipOf, SKILL_ACT, SHIELD_ACT, skillPlan, MX_FILES, idleLife, idleUndo, runUp, headUp, headDown, HEAD_DOWN } from '../../src/render3d/mx3d.ts'; import { SK } from '../../src/data/content.ts'; import { isHead } from '../../src/render3d/tint3d.ts';
 
 test('192 군주: 어느 갑옷이든 기사와 다른 몸(금관·진홍 천), 갑옷 빛깔은 그대로', () => {
   for (const id of Object.keys(ARMORS)) {
@@ -44,4 +44,10 @@ test('211 마법사 스킬: 숙인 고개를 세우고, 이미 든 고개는 그
     if (was <= HEAD_DOWN) B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3)); else assert.ok(Math.abs(headDown(o) - HEAD_DOWN) < .02, `${was} → ${headDown(o)}`);
     idleUndo(o); B.forEach((b, k) => assert.ok(b.quaternion.angleTo(q0[k]) < 1e-3));
   }
+});
+test('230 마법사 새 얼굴: 머리가 따로 된 메시로 같은 뼈대에 붙고, 갑옷 색·강화 빛에서 빠지며, 용량이 상한 안', () => {
+  const b = readFileSync('public/lab/3d/mage_lo.glb'), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), body = j.nodes.find((n: any) => n.name === 'geometry_0'), hd = j.nodes.find((n: any) => n.name === 'head_0');
+  assert.ok(hd, 'head_0'); assert.equal(hd.skin, body.skin); assert.ok(b.length < 4.8e6, `용량 ${b.length}`);
+  const p = j.meshes[hd.mesh].primitives[0], q = j.meshes[body.mesh].primitives[0], A = j.accessors, P = A[p.attributes.POSITION]; assert.ok(A[p.indices].count / 3 < 8500); assert.ok(P.count > 500); assert.notEqual(p.material, q.material);
+  assert.ok(P.min[1] > 1.4 && P.max[1] < A[q.attributes.POSITION].max[1], '얼굴과 머리카락은 두건 꼭대기보다 낮음'); assert.ok(!isHead({ name: 'geometry_0' } as any) && isHead({ name: 'head_0' } as any));
 });

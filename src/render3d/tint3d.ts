@@ -22,12 +22,14 @@ export function tintVals(armCol?: string, wepCol?: string) {
   return { armK: armCol ? ARM_TINT.k : 0, wepK: wepCol && satOf(wepCol) >= WEP_TINT.minSat ? WEP_TINT.k : 0 };
 }
 
+/** 따로 넣은 머리 메시(230 마법사): 얼굴과 머리카락은 갑옷 색·강화 빛을 받지 않음 */
+export const isHead = (o: THREE.Object3D) => o.name === 'head_0';
 /** 주인공 재질에 장비 색 섞기를 붙임. 모든 재질이 같은 값(uniform)을 씀 */
 /** headCut: 머리 금속성 빼기(주인공만, 몬스터 대역은 투구라 그대로) */
 export function heroTint(o: THREE.Object3D, headCut = true): HeroTint {
   const U: HeroTint = { arm: { value: new THREE.Color(1, 1, 1) }, armK: { value: 0 }, wep: { value: new THREE.Color(1, 1, 1) }, wepK: { value: 0 }, main: { value: new THREE.Color(1, 1, 1) }, mainK: { value: 0 } };
   o.traverse(n => {
-    const m = n as THREE.SkinnedMesh; if (!m.isMesh || m.userData.xr) return;
+    const m = n as THREE.SkinnedMesh; if (!m.isMesh || m.userData.xr || isHead(m)) return;
     const bi = (k: string) => m.isSkinnedMesh ? m.skeleton.bones.findIndex(b => b.name.replace(/[._]/g, '') === k) : -1, hand = bi('handR'), head = headCut ? bi('head') : -1;
     const mt = m.material as THREE.MeshStandardMaterial; if (!mt.isMeshStandardMaterial) return;   // 강화 빛(가산 원통)은 빼고
     mt.onBeforeCompile = sh => {
