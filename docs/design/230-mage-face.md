@@ -23,5 +23,7 @@
 ## 사진 도구
 `Screenshots` 의 `set=classes` 에서 `mode=mage:.` 처럼 직업을 앞에 붙이면 그 직업만 찍는다. 휴대폰 가로 화면(`p1_phone`, 창과 단추까지)이 더해졌다.
 
+- 직업 고르기 그림(`src/assets/title/mage.webp`)도 새 얼굴로 다시 찍음(`set=heroes`). 불러오기 화면의 네 직업은 뒷모습이라 그대로.
+
 ## 다음
 엘프(궁수) 얼굴. 입력 그림은 `art/heads` 의 `archer_head_in.png`(준비됨). 하루 한 번 무료 한도.
