@@ -149,14 +149,14 @@ UVp=np.stack([(cx_+(th_/np.radians(112))*hw_)/TW,(cy_-(la_-np.radians(20))/np.ra
 PV=np.r_[PV,PV-PN*.003]; PU_=np.r_[PU_,PU_]; PN=np.r_[PN,-PN]; pi=np.r_[pi,pi[:,::-1]+n]
 # ── 6-2. 치마 뒤: 찢어져 뚫린 칸마다 바로 안쪽에 천을 댐. 빛깔은 칸에서 가장 가까운 겉감을 그대로 빌려 흰 줄·보랏빛 줄이 이어짐
 LG=[i for i,n_ in enumerate(bn) if n_.startswith(('hips','thigh','shin','foot','spine'))]; lw=(np.isin(BJ,LG)*BW).sum(1); t_=BI2[(lw[BI2].min(1)>.6)&(BP[BI2][:,:,1].max(1)<1.19)]; tp=BP[t_]; ar=np.linalg.norm(np.cross(tp[:,1]-tp[:,0],tp[:,2]-tp[:,0]),axis=1)/2; rp=np.maximum(2,(ar/6e-6).astype(int)); t2=np.repeat(t_,rp,0); u=rg.random((len(t2),2)); f_=u.sum(1)>1; u[f_]=1-u[f_]; bc=np.c_[1-u.sum(1),u]; sq=(BP[t2]*bc[...,None]).sum(1); su=(BU[t2]*bc[...,None]).sum(1)
-DY,NT=.03,90; Y0=np.arange(.068,1.14,DY); nR=len(Y0); zc=np.zeros(nR); xc=np.zeros(nR)
+DY,NT=.045,60; Y0=np.arange(.068,1.14,DY); nR=len(Y0); zc=np.zeros(nR); xc=np.zeros(nR)
 for i,y_ in enumerate(Y0): m_=np.abs(sq[:,1]-y_)<.03; zc[i]=np.quantile(sq[m_,2],[.02,.98]).mean(); xc[i]=np.quantile(sq[m_,0],[.02,.98]).mean()
 zc,xc=G(zc,2,mode='nearest'),G(xc,2,mode='nearest'); cxq,czq=np.interp(sq[:,1],Y0,xc),np.interp(sq[:,1],Y0,zc); an_=np.arctan2(sq[:,0]-cxq,sq[:,2]-czq)%(2*np.pi); rr=np.hypot(sq[:,0]-cxq,sq[:,2]-czq); ci=(sq[:,1]-Y0[0]+DY/2)/DY; ck=an_/(2*np.pi)*NT
 R0=np.full((nR,NT),np.nan); cov=np.zeros((nR,NT,9),bool); ii,kk=np.floor(ci).astype(int),np.floor(ck).astype(int)%NT; ok_=(ii>=0)&(ii<nR); sub=np.clip(((ci-np.floor(ci))*3).astype(int),0,2)*3+np.clip(((ck-np.floor(ck))*3).astype(int),0,2)
 o_=np.lexsort((rr,kk,ii)); o_=o_[ok_[o_]]; key=ii[o_]*NT+kk[o_]; ub,us,uc=np.unique(key,return_index=True,return_counts=True)
 for b_,s0,n_ in zip(ub,us,uc): v=rr[o_[s0:s0+n_]]; R0.flat[b_]=v[int(n_*.6)]; g_=o_[s0:s0+n_][v>v[int(n_*.6)]-.028]; cov.reshape(-1,9)[b_,sub[g_]]=True
 R1=np.where(np.isnan(R0),np.nan,R0); wv=(~np.isnan(R1)).astype(float); fl_=G(np.nan_to_num(R1),(1.3,2.0),mode=('nearest','wrap'))/np.maximum(G(wv,(1.3,2.0),mode=('nearest','wrap')),1e-6); fl_=G(fl_,(.8,1.2),mode=('nearest','wrap'))-.007
-ang=np.arange(NT)*2*np.pi/NT; rear=np.abs((ang+np.pi/NT+np.pi)%(2*np.pi)-np.pi)>np.radians(48); need=(cov.sum(2)<9); need=(need|np.roll(need,1,1)|np.roll(need,-1,1))&rear[None,:]
+ang=np.arange(NT)*2*np.pi/NT; rear=np.abs((ang+np.pi/NT+np.pi)%(2*np.pi)-np.pi)>np.radians(68); need=np.repeat(rear[None,:],nR,0); fl_-=.02*st(1.75,1.2,np.abs((ang+np.pi)%(2*np.pi)-np.pi))[None,:]+.028*st(.93,1.10,Y0)[:,None]   # 뒤쪽은 통째로 한 장(칸마다 대면 얼룩이 짐), 옆 끝은 안으로 숨김
 # 그림: 몸 그림의 빈 네모에 흰 줄·짙은 줄이 이어지는 천을 그려 씀(둘레 PW × 높이 PH 칸)
 used=Image.new('L',(TW,TH)); dr=ImageDraw.Draw(used)
 for t_ in BU[BI2]: dr.polygon([(float(a_*TW),float(b_*TH)) for a_,b_ in t_],fill=255,outline=255)
@@ -169,7 +169,7 @@ a1,w1=sp(PH*.10,PW*.006); a2,w2=sp(PH*.3,PW*.02); cs=(a1+a2*.02)/np.maximum(w1+w
 def cols(m_): return np.median(sc_[m_],0)
 WHT,DRK=cols((sc_.mean(1)>190)),cols((sc_[:,2]>sc_[:,1]*2)&(sc_[:,2]>70)); print('흰 천',WHT,'짙은 천',DRK)
 fo=G(rg.standard_normal(PW),PW*.008,mode='wrap'); fo/=fo.std(); fo=np.tile(fo,(PH,1)); fo=fo*.6+.4*np.sin(np.arange(PW)/PW*2*np.pi*22+np.linspace(0,.8,PH)[:,None]); v_=np.linspace(1,.8,PH)[:,None]
-pic=(DRK*(1-wh)+WHT*wh)*np.clip(.80+.15*fo*v_,.45,1.05)[...,None]; pad=np.pad(pic,((4,4),(4,4),(0,0)),mode='edge'); BT[QY-4:QY+PH+4,QX-4:QX+PW+4]=pad
+pic=(DRK*(1-wh)+WHT*wh)*np.clip(.93+.12*fo*v_,.55,1.12)[...,None]; pad=np.pad(pic,((4,4),(4,4),(0,0)),mode='edge'); BT[QY-4:QY+PH+4,QX-4:QX+PW+4]=pad
 corner=lambda i,k:(lambda q_,y_,a_:[np.interp(y_,Y0,xc)+np.sin(a_)*q_,y_,np.interp(y_,Y0,zc)+np.cos(a_)*q_])(np.mean([fl_[min(max(i-d1,0),nR-1),(k-d2)%NT] for d1 in(0,1) for d2 in(0,1)]),Y0[0]-DY/2+i*DY,k*2*np.pi/NT)
 SV_,SU_,SI_,vm=[],[],[],{}
 def vert(i,k):
