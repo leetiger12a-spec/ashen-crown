@@ -38,7 +38,7 @@ im=np.asarray(Image.open(photoF).convert('RGB')).astype(float); MIR=[((361,393),
 R=RBFInterpolator(np.array([a for a,_ in MIR],float),np.array([b for _,b in MIR],float),kernel='thin_plate_spline',smoothing=8); yy,xx=np.mgrid[0:1024:4,0:1024:4]; r=R(np.c_[xx.ravel(),yy.ravel()]).reshape(256,256,2); up=lambda a:np.asarray(Image.fromarray(a.astype(np.float32)).resize((1024,1024),Image.BICUBIC)); RX,RY=up(r[...,0]),up(r[...,1])
 mir=np.stack([MC(im[...,k],[RY,RX],order=1,mode='nearest') for k in range(3)],2); X=np.arange(1024)[None,:]; Y=np.arange(1024)[:,None]; w=st(488,456,X+0*Y)[...,None]; sm=im*(1-w)+mir*w
 low=np.stack([G(sm[...,k],26) for k in range(3)],2); msk=np.asarray(m)>0; md=np.median(low[msk&(Y>300)&(Y<700)],0); sm=sm*(1-.35*(1-md/np.maximum(low,40)))   # 남은 큰 그늘 살짝 고르게
-hy=np.interp(np.arange(1024),[257,305,340,400,468,540,600,641,690],[330,221,196,176,166,172,198,246,330]); hm=st(4,-10,Y-hy[None,:]); g=sm.mean(2,keepdims=True); hair_c=np.array([188,190,200.]); sm=sm*(1-hm[...,None]*.8)+(hair_c*(.35+.62*np.clip(g/200,0,1.1)))*hm[...,None]*.8   # 앞머리: 갈색 끼를 빼 은빛으로
+hy=np.interp(np.arange(1024),[257,305,340,400,468,540,600,641,690],[330,221,196,176,166,172,198,246,330]); hm=st(4,-10,Y-hy[None,:]); g=sm.mean(2,keepdims=True); hair_c=np.array([188,190,200.]); sm=sm*(1-(1-hm[...,None])*np.array([0,.055,.10])); sm=sm*(1-hm[...,None]*.8)+(hair_c*(.35+.62*np.clip(g/200,0,1.1)))*hm[...,None]*.8   # 앞머리: 갈색 끼를 빼 은빛으로
 # 눈 밑 주름을 옅게, 입술과 눈썹은 멀리서도 보이게
 for ex in(361,578,369): sg=np.exp(-(((X-ex)/52)**2+((Y-440)/26)**2)**2)*.75; bl=np.stack([G(sm[...,k],16) for k in range(3)],2)*1.05; sm=sm+(np.maximum(sm,bl)-sm)*sg[...,None]
 lp=np.exp(-(((X-470)/82)**2+((Y-628)/30)**2)**2)*st(14,34,sm[...,0]-sm[...,1]-8)*1.0; sm=sm*(1-lp[...,None]*np.array([.08,.30,.24])); br=G(st(326,338,Y)*st(384,366,Y)*st(205,150,sm.mean(2))*(st(86,70,np.abs(X-361))+st(86,70,np.abs(X-585))),2.5); sm=sm*(1-.20*br[...,None])
@@ -49,7 +49,7 @@ skin=np.median(sm[640:700,560:600].reshape(-1,3),0)*.5+np.median(sm[430:560,560:
 # 머리카락 결(가로로 가닥, 세로로 뿌리→끝)
 hw,hh=1024,250; n=np.zeros(hw)
 for s,a in((1.2,.35),(4,.35),(14,.3)): v=G(rg.standard_normal(hw),s,mode='wrap'); n+=a*v/v.std()
-lon=G(rg.standard_normal((hh,hw)),(30,1.0),mode='wrap'); lon/=lon.std(); t=np.linspace(0,1,hh)[:,None]; L=np.clip(.80+.13*n[None,:]+.05*lon,.32,1.12)*(1-.18*t); T[770:1020,:]=np.clip(np.array([196,199,210.])*L[...,None],0,255); T[0:770,770:]=skin; T[0:250,770:]*=np.linspace(1,.55,250)[:,None,None]; T[760:770]=T[770]
+lon=G(rg.standard_normal((hh,hw)),(30,1.0),mode='wrap'); lon/=lon.std(); t=np.linspace(0,1,hh)[:,None]; L=np.clip(.80+.13*n[None,:]+.05*lon,.32,1.12)*(1-.18*t); T[770:1020,:]=np.clip(np.array([204,202,206.])*L[...,None],0,255); T[0:770,770:]=skin; T[0:250,770:]*=np.linspace(1,.55,250)[:,None,None]; T[760:770]=T[770]
 # ── 3. 머리카락 바탕: 변환한 두건 자락을 조금 줄여 머리통으로 쓰고, 가닥을 얹음
 MV,MU,MI,MN=[],[],[],[]
 def add(P,U,I,N=None): MI.append(np.asarray(I)+sum(map(len,MV))); MV.append(np.asarray(P,float)); MU.append(np.asarray(U,float)); MN.append(nrm(np.asarray(P,float),np.asarray(I)) if N is None else N)
@@ -65,6 +65,7 @@ opn=np.interp(ax,[0,.06,.10,.13,.15],[1.783,1.752,1.69,1.62,1.50])-.006   # 두�
 kill=((ax<.092)&(y>1.545)&(y<np.where(z>.04,opn,1.80))&(z>back)&~((y<1.60)&(ax>.05)&(z<.03)))|(skn&(np.hypot(ax,z-.03)<.13)&(y>1.5)&(z>back))|((z>.05)&(ax<.118)&(y>1.535)&(y<opn)&((warm<13)|(z>.075))&(lum<200))
 print('뗀 면',kill.sum(),'/',len(BI)); kill|=(z>.05)&(ax<.07)&(y>1.7)&(BP[BI][:,:,1].min(1)<opn-.004)&(y<opn+.012); kill|=(z>-.01)&(ax>.07)&(ax<.135)&(y>1.60)&(y<opn+.01)&(warm<11)&(lum>95)&(lum<200)
 kill|=(z>-.06)&(ax<.10)&(y>1.555)&(y<1.66)&(lum<80)&(z<.05)
+kill|=(z>.055)&(ax<.125)&(y>1.64)&(y<opn+.022)&(lum<125)   # 두건 테 아래로 비죽 나온 어두운 안감 조각
 BI2=BI[~kill]; _,wl=np.unique(np.round(BP*2e4).astype(int),axis=0,return_inverse=True); wl=wl.ravel(); F_=wl[BI2]; l=comp(np.r_[F_[:,[0,1]],F_[:,[1,2]]],wl.max()+1)[F_[:,0]]; v,k=np.unique(l,return_counts=True); cy2=BP[BI2].mean(1)[:,1]; BI2=BI2[~(np.isin(l,v[k<60])&(cy2>1.5))]   # 떨어져 뜬 조각
 # ── 4. 머리카락: 가르마에서 귀 옆으로 흘러 앞쪽 가닥은 가슴까지. 바탕 껍질 + 납작한 타래
 MV,MU,MI,MN=[],[],[],[]
@@ -146,6 +147,37 @@ tm=np.asarray(tm)>0; lm=BT.mean(2); good=tm&(lm>185); cl=np.stack([G(BT[...,k]*g
 lm=BT.mean(2); iN=G(tm.astype(float),1); sd_=np.sqrt(np.maximum(G(lm**2,14)-G(lm,14)**2,0)); full=DT(tm)>46; full=(lm>195)&(DT(tm&(lm>180))>14) if not full.any() else full; ref=np.median(BT[np.clip((BU[np.unique(hb)][:,1]*TH).astype(int),0,TH-1),np.clip((BU[np.unique(hb)][:,0]*TW).astype(int),0,TW-1)],0); print('천 색',ref); sc_=np.where(full,sd_+np.abs(BT-ref).sum(2)*.6,1e9); cy_,cx_=np.unravel_index(sc_.argmin(),sc_.shape); print('천 자리',cx_,cy_,'빈 칸',hole.sum(),'덧댄 면',len(I)); hw_=int(min(30,DT(tm)[cy_,cx_]*.65)); print('천 폭',hw_)
 UVp=np.stack([(cx_+(th_/np.radians(112))*hw_)/TW,(cy_-(la_-np.radians(20))/np.radians(60)*hw_)/TH],2).reshape(-1,2); pu,pi=np.unique(I,return_inverse=True); pi=pi.reshape(-1,3); PV,PU_,PN=V[pu],UVp[pu],N[pu]; n=len(PV)
 PV=np.r_[PV,PV-PN*.003]; PU_=np.r_[PU_,PU_]; PN=np.r_[PN,-PN]; pi=np.r_[pi,pi[:,::-1]+n]
+# ── 6-2. 치마 뒤: 찢어져 뚫린 칸마다 바로 안쪽에 천을 댐. 빛깔은 칸에서 가장 가까운 겉감을 그대로 빌려 흰 줄·보랏빛 줄이 이어짐
+LG=[i for i,n_ in enumerate(bn) if n_.startswith(('hips','thigh','shin','foot','spine'))]; lw=(np.isin(BJ,LG)*BW).sum(1); t_=BI2[(lw[BI2].min(1)>.6)&(BP[BI2][:,:,1].max(1)<1.19)]; tp=BP[t_]; ar=np.linalg.norm(np.cross(tp[:,1]-tp[:,0],tp[:,2]-tp[:,0]),axis=1)/2; rp=np.maximum(2,(ar/6e-6).astype(int)); t2=np.repeat(t_,rp,0); u=rg.random((len(t2),2)); f_=u.sum(1)>1; u[f_]=1-u[f_]; bc=np.c_[1-u.sum(1),u]; sq=(BP[t2]*bc[...,None]).sum(1); su=(BU[t2]*bc[...,None]).sum(1)
+DY,NT=.03,90; Y0=np.arange(.068,1.14,DY); nR=len(Y0); zc=np.zeros(nR); xc=np.zeros(nR)
+for i,y_ in enumerate(Y0): m_=np.abs(sq[:,1]-y_)<.03; zc[i]=np.quantile(sq[m_,2],[.02,.98]).mean(); xc[i]=np.quantile(sq[m_,0],[.02,.98]).mean()
+zc,xc=G(zc,2,mode='nearest'),G(xc,2,mode='nearest'); cxq,czq=np.interp(sq[:,1],Y0,xc),np.interp(sq[:,1],Y0,zc); an_=np.arctan2(sq[:,0]-cxq,sq[:,2]-czq)%(2*np.pi); rr=np.hypot(sq[:,0]-cxq,sq[:,2]-czq); ci=(sq[:,1]-Y0[0]+DY/2)/DY; ck=an_/(2*np.pi)*NT
+R0=np.full((nR,NT),np.nan); cov=np.zeros((nR,NT,9),bool); ii,kk=np.floor(ci).astype(int),np.floor(ck).astype(int)%NT; ok_=(ii>=0)&(ii<nR); sub=np.clip(((ci-np.floor(ci))*3).astype(int),0,2)*3+np.clip(((ck-np.floor(ck))*3).astype(int),0,2)
+o_=np.lexsort((rr,kk,ii)); o_=o_[ok_[o_]]; key=ii[o_]*NT+kk[o_]; ub,us,uc=np.unique(key,return_index=True,return_counts=True)
+for b_,s0,n_ in zip(ub,us,uc): v=rr[o_[s0:s0+n_]]; R0.flat[b_]=v[int(n_*.6)]; g_=o_[s0:s0+n_][v>v[int(n_*.6)]-.028]; cov.reshape(-1,9)[b_,sub[g_]]=True
+R1=np.where(np.isnan(R0),np.nan,R0); wv=(~np.isnan(R1)).astype(float); fl_=G(np.nan_to_num(R1),(1.3,2.0),mode=('nearest','wrap'))/np.maximum(G(wv,(1.3,2.0),mode=('nearest','wrap')),1e-6); fl_=G(fl_,(.8,1.2),mode=('nearest','wrap'))-.007
+ang=np.arange(NT)*2*np.pi/NT; rear=np.abs((ang+np.pi/NT+np.pi)%(2*np.pi)-np.pi)>np.radians(48); need=(cov.sum(2)<9); need=(need|np.roll(need,1,1)|np.roll(need,-1,1))&rear[None,:]
+# 그림: 몸 그림의 빈 네모에 흰 줄·짙은 줄이 이어지는 천을 그려 씀(둘레 PW × 높이 PH 칸)
+used=Image.new('L',(TW,TH)); dr=ImageDraw.Draw(used)
+for t_ in BU[BI2]: dr.polygon([(float(a_*TW),float(b_*TH)) for a_,b_ in t_],fill=255,outline=255)
+PW,PH=next(((w_,h_) for w_,h_ in((512,256),(384,192),(256,128),(192,96),(128,64)) if (lambda c_:c_.max()>=(w_+8)*(h_+8)*.999)(__import__('scipy.ndimage',fromlist=['x']).uniform_filter((np.asarray(used)[::2,::2]==0).astype(float),((h_+8)//2,(w_+8)//2),mode='constant')*(w_+8)*(h_+8))),(0,0)); assert PW,'그림에 빈 자리가 없음'
+uf=__import__('scipy.ndimage',fromlist=['x']).uniform_filter((np.asarray(used)[::2,::2]==0).astype(float),((PH+8)//2,(PW+8)//2),mode='constant'); qy,qx=np.unravel_index(uf.argmax(),uf.shape); QX,QY=qx*2-PW//2,qy*2-PH//2; print('빈 네모',PW,PH,QX,QY)
+out_=rr>np.interp(ci,np.arange(nR),np.nanmedian(R0,1))*0+fl_[np.clip(ii,0,nR-1),kk]-.02; sc_=BT[np.clip((su[:,1]*TH).astype(int),0,TH-1),np.clip((su[:,0]*TW).astype(int),0,TW-1)]
+gx_=np.clip((ck/NT*PW).astype(int),0,PW-1); gy_=((1-(sq[:,1]-Y0[0]+DY/2)/(nR*DY))*PH).astype(int); g_=out_&(gy_>=0)&(gy_<PH); acc_=np.zeros((PH,PW,3)); wt=np.zeros((PH,PW)); np.add.at(acc_,(gy_[g_],gx_[g_]),sc_[g_]); np.add.at(wt,(gy_[g_],gx_[g_]),1)
+def sp(sy,sx): m_=('nearest','wrap'); return np.stack([G(acc_[...,k],(sy,sx),mode=m_) for k in range(3)],2),G(wt,(sy,sx),mode=m_)[...,None]
+a1,w1=sp(PH*.10,PW*.006); a2,w2=sp(PH*.3,PW*.02); cs=(a1+a2*.02)/np.maximum(w1+w2*.02,1e-6); lc=cs.mean(2); lc=G(lc,(PH*.08,PW*.004),mode=('nearest','wrap')); rear_=np.abs((np.arange(PW)/PW*2*np.pi+np.pi)%(2*np.pi)-np.pi)>.85; q_=lc/np.quantile(lc[:,rear_],.55,axis=1)[:,None]; wh=st(.98,1.22,.6*q_+.4*q_[:int(PH*.55)].mean(0)[None,:])[...,None]   # 줄마다 견주어 밝은 가닥 자리를 흰 줄로
+def cols(m_): return np.median(sc_[m_],0)
+WHT,DRK=cols((sc_.mean(1)>190)),cols((sc_[:,2]>sc_[:,1]*2)&(sc_[:,2]>70)); print('흰 천',WHT,'짙은 천',DRK)
+fo=G(rg.standard_normal(PW),PW*.008,mode='wrap'); fo/=fo.std(); fo=np.tile(fo,(PH,1)); fo=fo*.6+.4*np.sin(np.arange(PW)/PW*2*np.pi*22+np.linspace(0,.8,PH)[:,None]); v_=np.linspace(1,.8,PH)[:,None]
+pic=(DRK*(1-wh)+WHT*wh)*np.clip(.80+.15*fo*v_,.45,1.05)[...,None]; pad=np.pad(pic,((4,4),(4,4),(0,0)),mode='edge'); BT[QY-4:QY+PH+4,QX-4:QX+PW+4]=pad
+corner=lambda i,k:(lambda q_,y_,a_:[np.interp(y_,Y0,xc)+np.sin(a_)*q_,y_,np.interp(y_,Y0,zc)+np.cos(a_)*q_])(np.mean([fl_[min(max(i-d1,0),nR-1),(k-d2)%NT] for d1 in(0,1) for d2 in(0,1)]),Y0[0]-DY/2+i*DY,k*2*np.pi/NT)
+SV_,SU_,SI_,vm=[],[],[],{}
+def vert(i,k):
+    if (i,k) not in vm: vm[(i,k)]=len(SV_); SV_.append(corner(i,k)); SU_.append([(QX+k/NT*PW)/TW,(QY+(1-i/nR)*PH)/TH])
+    return vm[(i,k)]
+for i,k in zip(*np.where(need)): a_,b_,c_,d_=vert(i,k),vert(i,k+1),vert(i+1,k+1),vert(i+1,k); SI_+=[[a_,b_,c_],[a_,c_,d_]]
+SV_,SU_,SI_=np.array(SV_),np.array(SU_),np.array(SI_); ax_=np.c_[np.interp(SV_[:,1],Y0,xc),SV_[:,1],np.interp(SV_[:,1],Y0,zc)]; SN_=SV_-ax_; SN_[:,1]=.12; SN_/=np.linalg.norm(SN_,axis=1,keepdims=True); f_=np.cross(SV_[SI_[:,1]]-SV_[SI_[:,0]],SV_[SI_[:,2]]-SV_[SI_[:,0]]); fl2=(f_*SN_[SI_[:,0]]).sum(1)<0; SI_[fl2]=SI_[fl2][:,::-1]; print('치마 덧댄 칸',need.sum())
+nh=len(PV); PV,PU_,PN,pi=np.r_[PV,SV_],np.r_[PU_,SU_],np.r_[PN,SN_],np.r_[pi,SI_+len(PV)]
 # ── 7. 무게: 두건은 가까운 몸, 얼굴·머리카락은 머리뼈에서 아래로 갈수록 가슴뼈
 bu=np.unique(BI2); bt_=cKDTree(BP[bu]); W16=np.zeros((len(BP),16)); [np.add.at(W16,(np.arange(len(BP)),BJ[:,k]),BW[:,k]) for k in range(4)]
 def near(V,k=8): d_,i_=bt_.query(V,k=k); w_=1/(d_+.004); return (W16[bu[i_]]*w_[...,None]).sum(1)/w_.sum(1)[:,None]
