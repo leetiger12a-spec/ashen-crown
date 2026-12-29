@@ -167,7 +167,7 @@ gx_=np.clip((ck/NT*PW).astype(int),0,PW-1); gy_=((1-(sq[:,1]-Y0[0]+DY/2)/(nR*DY)
 def sp(sy,sx): m_=('nearest','wrap'); return np.stack([G(acc_[...,k],(sy,sx),mode=m_) for k in range(3)],2),G(wt,(sy,sx),mode=m_)[...,None]
 a1,w1=sp(PH*.10,PW*.006); a2,w2=sp(PH*.3,PW*.02); cs=(a1+a2*.02)/np.maximum(w1+w2*.02,1e-6); lc=cs.mean(2); lc=G(lc,(PH*.08,PW*.004),mode=('nearest','wrap')); rear_=np.abs((np.arange(PW)/PW*2*np.pi+np.pi)%(2*np.pi)-np.pi)>.85; q_=lc/np.quantile(lc[:,rear_],.55,axis=1)[:,None]; wh=st(.98,1.22,.6*q_+.4*q_[:int(PH*.55)].mean(0)[None,:])[...,None]   # 줄마다 견주어 밝은 가닥 자리를 흰 줄로
 def cols(m_): return np.median(sc_[m_],0)
-WHT,DRK=cols((sc_.mean(1)>190)),cols((sc_[:,2]>sc_[:,1]*2)&(sc_[:,2]>70)); print('흰 천',WHT,'짙은 천',DRK)
+WHT,DRK=cols((sc_.mean(1)>190)),cols((sc_[:,2]>sc_[:,1]*2)&(sc_[:,2]>70)); DRK=np.array([42,12,64.]); print('흰 천',WHT,'짙은 천',DRK)   # 앞자락의 짙은 보라와 같은 밝기: 더 밝으면 옷 색으로 물들 때 이 천만 환해짐
 fo=G(rg.standard_normal(PW),PW*.008,mode='wrap'); fo/=fo.std(); fo=np.tile(fo,(PH,1)); fo=fo*.6+.4*np.sin(np.arange(PW)/PW*2*np.pi*22+np.linspace(0,.8,PH)[:,None]); v_=np.linspace(1,.8,PH)[:,None]
 pic=(DRK*(1-wh)+WHT*wh)*np.clip(.93+.12*fo*v_,.55,1.12)[...,None]; pad=np.pad(pic,((4,4),(4,4),(0,0)),mode='edge'); BT[QY-4:QY+PH+4,QX-4:QX+PW+4]=pad
 corner=lambda i,k:(lambda q_,y_,a_:[np.interp(y_,Y0,xc)+np.sin(a_)*q_,y_,np.interp(y_,Y0,zc)+np.cos(a_)*q_])(np.mean([fl_[min(max(i-d1,0),nR-1),(k-d2)%NT] for d1 in(0,1) for d2 in(0,1)]),Y0[0]-DY/2+i*DY,k*2*np.pi/NT)
