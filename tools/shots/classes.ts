@@ -4,9 +4,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 
-const [out = 'shots', only = process.env.CLS || 'knight,archer,mage,lord', mode = process.env.MODE || ''] = process.argv.slice(2);
+const M0 = (process.env.MODE || '').match(/^([a-z,]+):(.*)$/);   // 'mage:^f|^b' 처럼 직업을 앞에 붙이면 그 직업만
+const [out = 'shots', only = process.env.CLS || M0?.[1] || 'knight,archer,mage,lord', mode = M0 ? M0[2] : process.env.MODE || ''] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
-const DONE = ['knight', 'lord'];   // 얼굴이 정해졌거나 투구로 가려진 직업. 새 얼굴을 넣으면 여기에 더함
+const DONE = ['knight', 'lord', 'mage'];   // 얼굴이 정해졌거나 투구로 가려진 직업. 새 얼굴을 넣으면 여기에 더함
 const GEAR: Record<string, [string, string, number]> = { start: ['dagger', 'leather', 5], mid: ['great', 'plate', 60], late: ['arvb', 'arvp', 240] };
 type A = { k: 'pose' | 'skill' | 'game'; gear: keyof typeof GEAR; act?: string; t?: number; turn?: number; bust?: boolean; id?: string };
 const FACE: Record<string, A> = {
@@ -30,7 +31,7 @@ try {
       const { page, errs } = await open(b, saveOf({ lv: 60, cls, wep: { id: 'great', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } }), false, '?3d'); await page.setViewportSize({ width: 960, height: 760 });
       await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 });
       for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
-      const skills: string[] = await page.evaluate(() => { const g = (window as any).__game, s = g.scene, S = g.S; s.setQuality(0, true); s.app.ticker.draw = () => { }; return S.mySkills().map((k: any) => k.id); }), re = mode && mode !== 'face' ? new RegExp(mode) : null;
+      const skills: string[] = await page.evaluate(() => { const g = (window as any).__game, s = g.scene, S = g.S; s.setQuality(0, true); (window as any).__draw = s.app.ticker.draw; s.app.ticker.draw = () => { }; return S.mySkills().map((k: any) => k.id); }), re = mode && mode !== 'face' ? new RegExp(mode) : null;
       const list: [string, A][] = mode === 'face' ? Object.entries(FACE) : [...(DONE.includes(cls) ? Object.entries(FACE) : []), ...Object.entries(BODY), ...skills.map((id, i): [string, A] => [`s${String(i + 1).padStart(2, '0')}_${id}`, { k: 'skill', gear: 'mid', id, turn: .5 }])].filter(([n]) => !re || re.test(n));
       list.sort((x, y) => Object.keys(GEAR).indexOf(x[1].gear) - Object.keys(GEAR).indexOf(y[1].gear)); let worn = '';
       for (const [name, a] of list) {
@@ -63,6 +64,10 @@ try {
         } catch (e) { log[`${cls}_${name}`] = { ok: false, ms: Date.now() - t1, err: String((e as Error).message || e).slice(0, 300) }; }
         writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
       }
+      if (!re || re.test('p1_phone')) try {   // 휴대폰 가로 화면: 실제 게임 화면(창·단추까지) 그대로
+        await page.setViewportSize({ width: 844, height: 390 }); await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; Object.assign(P, { auto: false, qAuto: false, mv: false, tgt: null, path: [], dead: 0 }); P.x = S.NPC.x + 3; P.y = S.NPC.y + 4; s.zoom = 1.6; s.app.ticker.draw = w.__draw; }); await page.waitForTimeout(8000);
+        await page.screenshot({ path: `${out}/${cls}_p1_phone.png` }); log[`${cls}_p1_phone`] = { ok: true };
+      } catch (e) { log[`${cls}_p1_phone`] = { ok: false, err: String((e as Error).message || e).slice(0, 300) }; }
       log[cls] = { ms: Date.now() - t0, errs }; await page.context().close();
     } catch (e) { log[cls] = { ok: false, ms: Date.now() - t0, err: String((e as Error).message || e).slice(0, 300) }; }
   }
