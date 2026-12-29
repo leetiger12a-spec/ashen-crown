@@ -66,7 +66,7 @@ kill=((ax<.092)&(y>1.545)&(y<np.where(z>.04,opn,1.80))&(z>back)&~((y<1.60)&(ax>.
 print('뗀 면',kill.sum(),'/',len(BI)); kill|=(z>.05)&(ax<.07)&(y>1.7)&(BP[BI][:,:,1].min(1)<opn-.004)&(y<opn+.012); kill|=(z>-.01)&(ax>.07)&(ax<.135)&(y>1.60)&(y<opn+.01)&(warm<11)&(lum>95)&(lum<200)
 kill|=(z>-.06)&(ax<.10)&(y>1.555)&(y<1.66)&(lum<80)&(z<.05)
 kill|=(z>.055)&(ax<.125)&(y>1.64)&(y<opn+.022)&(lum<125)   # 두건 테 아래로 비죽 나온 어두운 안감 조각
-BI2=BI[~kill]; _,wl=np.unique(np.round(BP*2e4).astype(int),axis=0,return_inverse=True); wl=wl.ravel(); F_=wl[BI2]; l=comp(np.r_[F_[:,[0,1]],F_[:,[1,2]]],wl.max()+1)[F_[:,0]]; v,k=np.unique(l,return_counts=True); cy2=BP[BI2].mean(1)[:,1]; BI2=BI2[~(np.isin(l,v[k<60])&(cy2>1.5))]   # 떨어져 뜬 조각
+BI2=BI[~kill]; _,wl=np.unique(np.round(BP*2e4).astype(int),axis=0,return_inverse=True); wl=wl.ravel(); F_=wl[BI2]; l=comp(np.r_[F_[:,[0,1]],F_[:,[1,2]]],wl.max()+1)[F_[:,0]]; v,k=np.unique(l,return_counts=True); cy2=BP[BI2].mean(1)[:,1]; cz2=BP[BI2].mean(1)[:,2]; BI2=BI2[~((np.isin(l,v[k<60])&(cy2>1.5))|(np.isin(l,v[k<220])&(cy2<1.05)&(cz2<.05)))]; print('조각 뗀 뒤',len(BI2))   # 떨어져 뜬 조각
 # ── 4. 머리카락: 가르마에서 귀 옆으로 흘러 앞쪽 가닥은 가슴까지. 바탕 껍질 + 납작한 타래
 MV,MU,MI,MN=[],[],[],[]
 def add(P,U,I,N=None): MI.append(np.asarray(I)+sum(map(len,MV))); MV.append(np.asarray(P,float)); MU.append(np.asarray(U,float)); MN.append(nrm(np.asarray(P,float),np.asarray(I)) if N is None else N)
@@ -145,11 +145,12 @@ tm=Image.new('L',(TW,TH)); dr=ImageDraw.Draw(tm); hb=BI2[(BP[BI2].mean(1)[:,1]>1
 for t_ in BU[hb]: dr.polygon([(float(a_*TW),float(b_*TH)) for a_,b_ in t_],fill=255)
 tm=np.asarray(tm)>0; lm=BT.mean(2); good=tm&(lm>185); cl=np.stack([G(BT[...,k]*good,24)/np.maximum(G(good.astype(float),24),1e-4) for k in range(3)],2); bad=G(((lm<172)&tm).astype(float),5)>.12; w_=np.clip(G(bad.astype(float),4)*1.6,0,1)*tm; w_=(w_*(G(good.astype(float),24)>.02))[...,None]; BT=BT*(1-w_)+cl*w_
 lm=BT.mean(2); iN=G(tm.astype(float),1); sd_=np.sqrt(np.maximum(G(lm**2,14)-G(lm,14)**2,0)); full=DT(tm)>46; full=(lm>195)&(DT(tm&(lm>180))>14) if not full.any() else full; ref=np.median(BT[np.clip((BU[np.unique(hb)][:,1]*TH).astype(int),0,TH-1),np.clip((BU[np.unique(hb)][:,0]*TW).astype(int),0,TW-1)],0); print('천 색',ref); sc_=np.where(full,sd_+np.abs(BT-ref).sum(2)*.6,1e9); cy_,cx_=np.unravel_index(sc_.argmin(),sc_.shape); print('천 자리',cx_,cy_,'빈 칸',hole.sum(),'덧댄 면',len(I)); hw_=int(min(30,DT(tm)[cy_,cx_]*.65)); print('천 폭',hw_)
-UVp=np.stack([(cx_+(th_/np.radians(112))*hw_)/TW,(cy_-(la_-np.radians(20))/np.radians(60)*hw_)/TH],2).reshape(-1,2); pu,pi=np.unique(I,return_inverse=True); pi=pi.reshape(-1,3); PV,PU_,PN=V[pu],UVp[pu],N[pu]; n=len(PV)
+UVp=np.stack([(cx_+(th_/np.radians(112))*hw_)/TW,(cy_-(la_-np.radians(20))/np.radians(60)*hw_)/TH],2).reshape(-1,2); pu,pi=np.unique(I,return_inverse=True); pi=pi.reshape(-1,3); PV,PU_,PN=V[pu],UVp[pu],N[pu]
+import fast_simplification as FS; q_,f_=FS.simplify(PV.astype(np.float32),pi.astype(np.int32),target_count=560); k_=cKDTree(PV).query(q_)[1]; PV,PU_,PN,pi=q_.astype(float),PU_[k_],PN[k_],f_.astype(int); n=len(PV)   # 몸 면 상한 4.5만(body3d 시험)
 PV=np.r_[PV,PV-PN*.003]; PU_=np.r_[PU_,PU_]; PN=np.r_[PN,-PN]; pi=np.r_[pi,pi[:,::-1]+n]
 # ── 6-2. 치마 뒤: 찢어져 뚫린 칸마다 바로 안쪽에 천을 댐. 빛깔은 칸에서 가장 가까운 겉감을 그대로 빌려 흰 줄·보랏빛 줄이 이어짐
 LG=[i for i,n_ in enumerate(bn) if n_.startswith(('hips','thigh','shin','foot','spine'))]; lw=(np.isin(BJ,LG)*BW).sum(1); t_=BI2[(lw[BI2].min(1)>.6)&(BP[BI2][:,:,1].max(1)<1.19)]; tp=BP[t_]; ar=np.linalg.norm(np.cross(tp[:,1]-tp[:,0],tp[:,2]-tp[:,0]),axis=1)/2; rp=np.maximum(2,(ar/6e-6).astype(int)); t2=np.repeat(t_,rp,0); u=rg.random((len(t2),2)); f_=u.sum(1)>1; u[f_]=1-u[f_]; bc=np.c_[1-u.sum(1),u]; sq=(BP[t2]*bc[...,None]).sum(1); su=(BU[t2]*bc[...,None]).sum(1)
-DY,NT=.045,60; Y0=np.arange(.068,1.14,DY); nR=len(Y0); zc=np.zeros(nR); xc=np.zeros(nR)
+DY,NT=.0607,44; Y0=np.arange(.068,1.14,DY); nR=len(Y0); zc=np.zeros(nR); xc=np.zeros(nR)
 for i,y_ in enumerate(Y0): m_=np.abs(sq[:,1]-y_)<.03; zc[i]=np.quantile(sq[m_,2],[.02,.98]).mean(); xc[i]=np.quantile(sq[m_,0],[.02,.98]).mean()
 zc,xc=G(zc,2,mode='nearest'),G(xc,2,mode='nearest'); cxq,czq=np.interp(sq[:,1],Y0,xc),np.interp(sq[:,1],Y0,zc); an_=np.arctan2(sq[:,0]-cxq,sq[:,2]-czq)%(2*np.pi); rr=np.hypot(sq[:,0]-cxq,sq[:,2]-czq); ci=(sq[:,1]-Y0[0]+DY/2)/DY; ck=an_/(2*np.pi)*NT
 R0=np.full((nR,NT),np.nan); cov=np.zeros((nR,NT,9),bool); ii,kk=np.floor(ci).astype(int),np.floor(ck).astype(int)%NT; ok_=(ii>=0)&(ii<nR); sub=np.clip(((ci-np.floor(ci))*3).astype(int),0,2)*3+np.clip(((ck-np.floor(ck))*3).astype(int),0,2)
