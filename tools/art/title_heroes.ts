@@ -5,7 +5,7 @@ import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/h
 const [out, cls, list] = process.argv.slice(2); await startServer(); const b = await launch();
 try {
   const [cl, sex = ''] = cls.split('_'), { page } = await open(b, saveOf({ lv: 200, cls: cl, sex }), false, '?3d');   // knight_f 처럼 적으면 반대 모습(231) await page.setViewportSize({ width: 1240, height: 960 });
-  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing(); }, null, { timeout: 90000 }); await page.waitForTimeout(1200);
+  await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing(); }, null, { timeout: 90000 }); await page.waitForTimeout(1200); await page.evaluate(() => (window as any).__game.scene.setQuality?.(0, true));
   for (const it of list.split(',')) {
     const [w, a, t, m = 'idle', q = '.4'] = it.split(':');
     const r = await page.evaluate(([w, a, t, m, q]) => {
