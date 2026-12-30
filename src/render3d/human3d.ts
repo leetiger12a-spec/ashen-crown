@@ -217,7 +217,7 @@ export function carveArgent(lite: boolean) {
 
 // ── 셋. 옵시디언 하이로드(높은 레벨, 가장 화려함): 금 무늬를 새긴 검은 판금, 금관을 두른 능선 투구, 다섯 겹 큰 어깨, 털 어깨와 땅에 닿는 진홍 망토, 두 손으로 쥐는 큰 검
 export function carveObsidian(lite: boolean) {
-  const F = new Forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0x7fa9cc, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], BL: Mt = [0x8d97a8, .92, .2, 0], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
+  const F = new Forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0xe0b060, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], BL: Mt = [0x8d97a8, .92, .2, 0], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
   mailTorso(F, 1.02, 1.8, .008, ML);
   // 긴 자락: 검은 천 겉, 포도줏빛 속
   for (const [a0, a1] of [[.42, PI], [PI, T2 - .42]] as [number, number][]) skirt(F, WN, { y: 1.13, e: .016, len: a => .78 + .1 * sm(.4, 2.8, ab(a)), fl: .15, a0, a1, n: 8, fd: .02, w: skirtW(.92, 1.1, .5), seg: 40, nv: 12 });

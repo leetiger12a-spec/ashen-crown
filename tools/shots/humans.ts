@@ -5,7 +5,7 @@ import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/h
 
 const [out = 'shots', arg = process.env.MODE || 'pc,phone,ms'] = process.argv.slice(2), on = (m: string) => arg.split(',').includes(m); mkdirSync(out, { recursive: true });
 /** 변신 id → 시험작 몸 */
-const PAIR = { guard: ['dknight', 'iron'], isle: ['islgol', 'argent'], sovr: ['meadg', 'obsidh'] } as const, ids = Object.keys(PAIR);
+const PAIR = { guard: ['dknight', 'iron'], isle: ['islgol', 'argent'], sovr: ['meadg', 'obsidh'] } as const, ids = Object.keys(PAIR).filter(i => !Object.keys(PAIR).some(on) || on(i));   // mode 에 변신 id 를 넣으면 그것만(나눠 돌려 빨리 끝냄)
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1)), save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
 await startServer(); const b = await launch();
 async function ready(phone: boolean, neu: boolean, size?: { width: number; height: number }) {

@@ -29,8 +29,8 @@ import { BAZELAS, ORDION, ZARVETH } from './hiboss3d.ts';
 export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi', reedg: 'countb', clrsh: 'valkyr', lantp: 'reaper', lantk: 'shogun', meadg: 'sovereign', skypr: 'phoenix', thunsh: 'cosmic' };
 /** 235 사람 같은 기사 시험작: 여기 넣은 변신만 새 몸으로 보임(비어 있으면 게임은 그대로). 촬영이 scene.formTry 로 채움 */
 export const FORM_TRY: Record<string, FormFlesh> = {};
-const MAN = (plate: number, trim: number, glow: number, k: number): Body => ({ B: HB, look: { plate, trim, glow, self: 0 }, k, foot: [.6, .55] });
-const HUMAN: Record<Hum, Body> = { iron: MAN(0x9aa1a8, 0xa07a3c, 0xffd890, 1.03), argent: MAN(0xcfd5de, 0xd2a24c, 0xff5a5a, 1.09), obsidh: MAN(0x565659, 0xdca548, 0xbfe2ff, 1.17) };
+const MAN = (plate: number, trim: number, glow: number, k: number, cape: number): Body => ({ B: HB, look: { plate, trim, glow, self: 0 }, k, foot: [.6, .55], cape });
+const HUMAN: Record<Hum, Body> = { iron: MAN(0x9aa1a8, 0xa07a3c, 0xffd890, 1.03, 0), argent: MAN(0xcfd5de, 0xd2a24c, 0xff5a5a, 1.09, .6), obsidh: MAN(0x565659, 0xdca548, 0xffd890, 1.17, 1) };
 const isHuman = (id: string): id is Hum => id in HUMAN;
 /** 몸 이름 → 뼈대·빛깔·동작. 뒤 아홉은 208 고레벨 사냥터의 몬스터(models3d BODY 가 이름을 이어 줌) */
 export const BODIES: Record<OwnFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI, countb: COUNT, valkyr: VALKYR, reaper: REAPER, shogun: SHOGUN, sovereign: SOVEREIGN, phoenix: PHOENIX, cosmic: COSMIC, ...HUMAN, mantid: MANTID, monolith: MONOLITH, prispider: PRISPIDER, prismedusa: PRISMEDUSA, centaur: CENTAUR, observer: OBSERVER, tyrant: ZARVETH, hydra: BAZELAS, emperor: ORDION };
