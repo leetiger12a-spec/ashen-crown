@@ -26,10 +26,6 @@ for _ in range(25): hs=(A@hs)/dg*.6+hs*.4
 hs=np.clip(np.maximum(hs*1.25,st(.36,.42,y)),0,1)*(1-face)*(1-ear)*st(-.24,-.12,y)
 for _ in range(6): hs=(A@hs)/dg*.5+hs*.5
 print('머리카락 정점',(hs>.5).sum(),'/',len(W0))
-# ── 2. 면 줄이기(9천)
-SV,SI=FS.simplify((W0).astype(np.float32),WI.astype(np.int32),target_count=9000); SV=SV.astype(float); SI=SI.astype(int); SN=nrm(SV,SI)
-for _ in range(1): A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.linalg.norm(SN,axis=1,keepdims=True)
-print('머리 면',len(SI))
 # ── 3. 여러 방향 찍어 굽기: 정면 512칸, 나머지 256칸 9곳, 머리카락 결 512×256
 def cam(f,up=(0,1,0)):
     f=np.array(f,float); f/=np.linalg.norm(f); r=np.cross(np.array(up,float),f); r/=np.linalg.norm(r); u=np.cross(f,r); return np.stack([r,u,f])
@@ -46,6 +42,11 @@ for R,(cx,cy),half,(tx,ty_,ts) in VIEWS:
     zb=zb.reshape(ts,ts); cov=zb>-1e8; mx=np.max(np.stack([np.pad(zb,1,constant_values=-1e9)[1+a:1+a+ts,1+c:1+c+ts] for a in(-1,0,1) for c in(-1,0,1)]),0); hole=cov&(zb<mx-.03); cov&=~hole   # 앞면 틈으로 보인 뒷면 점
     e=DT(~cov,return_distances=False,return_indices=True); cb=cb.reshape(ts,ts,3)[e[0],e[1]]; hb=hb.reshape(ts,ts)[e[0],e[1]]; pb=pb.reshape(ts,ts,3)[e[0],e[1]]; zf=np.where(cov,zb,-1e9)
     AT[ty_:ty_+ts,tx:tx+ts]=cb; hsT[ty_:ty_+ts,tx:tx+ts]=hb; PT[ty_:ty_+ts,tx:tx+ts]=pb; ZB.append(zf)
+# ── 2. 면 줄이기(9천). 두 겹 껍데기의 안쪽 겹은 아래 '바로잡음'에서 겉과 같은 쪽을 보게 되거나 '안쪽 면 버림'에서 빠짐
+SV,SI=FS.simplify((W0).astype(np.float32),WI.astype(np.int32),target_count=9000); SV=SV.astype(float); SI=SI.astype(int)
+SN=nrm(SV,SI)
+for _ in range(1): A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.linalg.norm(SN,axis=1,keepdims=True)
+print('머리 면',len(SI))
 # 머리카락: 넘긴 금발. 결은 이마에서 뒤통수로(앞뒤 축 둘레의 각도마다 밝기)
 ph=np.arctan2(PT[...,0],PT[...,1]+.15); nz=np.zeros_like(ph)
 for fq,a_ in((9,.35),(23,.3),(57,.22),(131,.13)): nz+=a_*np.sin(ph*fq+rg.uniform(0,6.28))*(1+.3*np.sin(ph*fq*.37+PT[...,2]*3))
@@ -56,13 +57,18 @@ hw,hh=512,256; n1=np.zeros(hw)
 for s_,a_ in((1.2,.35),(4,.35),(14,.3)): v=G(rg.standard_normal(hw),s_,mode='wrap'); n1+=a_*v/v.std()
 lon=G(rg.standard_normal((hh,hw)),(30,1.0),mode='wrap'); lon/=lon.std(); tt=np.linspace(0,1,hh)[:,None]; L=np.clip(.86+.15*n1[None,:]+.05*lon,.4,1.25)*(1-.22*tt); AT[768:1024,512:1024]=np.clip(base*L[...,None],0,255)
 # 면마다 고를 쪽: 보이고, 정면을 볼수록·칸이 촘촘할수록
-best=np.full(len(SI),-1e9); who=np.zeros(len(SI),int); fN=np.cross(SV[SI[:,1]]-SV[SI[:,0]],SV[SI[:,2]]-SV[SI[:,0]]); fN/=np.maximum(np.linalg.norm(fN,axis=1,keepdims=True),1e-12)
+fN=np.cross(SV[SI[:,1]]-SV[SI[:,0]],SV[SI[:,2]]-SV[SI[:,0]]); fN/=np.maximum(np.linalg.norm(fN,axis=1,keepdims=True),1e-12); VIS=[]
 for vi,(R,(cx,cy),half,(tx,ty_,ts)) in enumerate(VIEWS):
     Q=SV@R.T; Q[:,0]-=cx; Q[:,1]-=cy; X=((Q[:,0]/half+1)*ts/2); Y=((1-Q[:,1]/half)*ts/2); zb=ZB[vi]
     vis=np.ones(len(SI),bool); inn=np.ones(len(SI),bool)
     for w_ in((.7,.15,.15),(.15,.7,.15),(.15,.15,.7),(1/3,1/3,1/3)):   # 그 칸에 찍힌 점이 정말 이 면인지(3D 자리로 견줌): 가려진 쪽을 고르면 얼룩이 짐
         xs=(X[SI]*w_).sum(1); ys=(Y[SI]*w_).sum(1); inn&=(xs>=1)&(xs<ts-1)&(ys>=1)&(ys<ts-1); xi=np.clip(xs.astype(int),0,ts-1); yi=np.clip(ys.astype(int),0,ts-1); p3=(SV[SI]*np.array(w_)[None,:,None]).sum(1); vis&=(zb[yi,xi]>-1e8)&(np.linalg.norm(PT[ty_+yi,tx+xi]-p3,axis=1)<.02)
-    d=fN@R[2]; sc=np.where(vis&inn&(d>.15),d*ts/half,np.where(vis&inn,1e-3*(d+1),-1e8))
+    VIS.append(vis&inn)
+# 줄이다 뒤집힌 면(앞면만 그리는 게임에서 구멍): 그 면이 보이는 쪽을 향하게 바로잡음
+vote=sum(np.where(V_,np.sign(fN@VIEWS[vi][0][2])*np.maximum(np.abs(fN@VIEWS[vi][0][2]),.05),0) for vi,V_ in enumerate(VIS)); fl=vote<0; SI[fl]=SI[fl][:,::-1]; fN[fl]*=-1; print('뒤집힌 면 바로잡음',fl.sum()); SN=nrm(SV,SI); A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.maximum(np.linalg.norm(SN,axis=1,keepdims=True),1e-12)   # 변환 모델은 면 방향이 섞여 있음: 앞면만 그리는 게임에서 구멍
+best=np.full(len(SI),-1e9); who=np.zeros(len(SI),int)
+for vi,(R,(cx,cy),half,(tx,ty_,ts)) in enumerate(VIEWS):
+    vis=VIS[vi]; d=fN@R[2]; sc=np.where(vis&(d>.15),d*ts/half,np.where(vis,1e-3*(d+1),-1e8))
     m=sc>best; best[m]=sc[m]; who[m]=vi
 print('쪽마다 면',np.bincount(who,minlength=len(VIEWS)),'맞는 쪽 없음',(best<-1e7).sum())
 none=best<-1e7; FS_none=SV[SI[none]].mean(1)   # 어느 쪽에서도 안 보인 면: 두 겹 껍데기의 안쪽은 버리고, 겉(눈꺼풀 밑 등)은 정면 질감
