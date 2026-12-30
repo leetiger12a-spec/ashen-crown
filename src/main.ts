@@ -122,7 +122,9 @@ room.onSay = (k, n, t) => {
   else if (k === 'out') msg(`${n}: 가족 방에서 나갔다.`, '#a99fae'); else if (k === 'em') { msg(`${n}: ${t}`, '#fff2b8'); A.sfx('ui'); } else if (k === 'lost') msg('가족 방 연결이 끊겨 다시 잇는 중.', '#ff8a7a'); else if (k === 'back') msg('가족 방에 다시 이어졌다.', '#4fd1a5'); else if (k === 'end') msg('가족 방이 끝났다. 혼자 이어서 한다.', '#a99fae');
 };
 let invOn = false;
-const roomTick = () => { if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); if (invOn !== (!!famInv() && !AR.AR.mode)) { invOn = !invOn; room.onChange(); } MT.list = room.on && (!AR.AR.mode || AR.AR.mode === 'fam') ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m) && (AR.AR.mode !== 'fam' || FR.peers.has(m.id))) : []; };
+/** 235 가족 방 창에 보이는 가족의 상태(자리 비움·도전 중·레이드·지역). 바뀌면 창을 다시 그림: 첫 자리 소식이 창보다 늦으면 「곁으로」가 계속 꺼져 있었음 */
+let mateSig = ''; const mateSigOf = () => room.on ? room.mates.map(m => `${m.id}:${m.pos ? `${room.away(m)}${m.pos.solo}${inRaid(m)}${zoneOf(m.pos.x, m.pos.y)}` : ''}`).join() : '';
+const roomTick = () => { const ms = mateSigOf(); if (ms !== mateSig) { mateSig = ms; dirty = true; } if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); if (invOn !== (!!famInv() && !AR.AR.mode)) { invOn = !invOn; room.onChange(); } MT.list = room.on && (!AR.AR.mode || AR.AR.mode === 'fam') ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m) && (AR.AR.mode !== 'fam' || FR.peers.has(m.id))) : []; };
 const inRaid = (m: { pos: { x: number; y: number } | null }) => !!m.pos && zoneOf(m.pos.x, m.pos.y) === 8;
 const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n} Lv ${AR.raidDef(k).lv}</button>`; };
 const roomHtml = () => {
