@@ -9,7 +9,6 @@
 - **7 변신 등장(237)**: 때 `src/data/arrive.ts`, 그림 `src/render3d/arrive3d.ts`, 소리 `sfx.ts` `arriveCues`. 사진 `Screenshots` `set=morph` `mode=arr`.
 - **8 무기 특기(238)**: 표 `src/data/trait.ts`, 셈 `state.ts` `strike`·`parry`, 그림 `trait3d.ts`. 재기 `node tests/sim/trait.ts`.
 - **9 활·지팡이 세 모양(239)**: 장비의 `s`(l·m·h), 이름표 `heft.ts` `wepLook`(id~모양). 새 무기를 넣으면 `set=stick mode=icons` 로 모양 그림도 구울 것.
-- **9 활·지팡이 모양(239)**: `Gear.s`(l·m·h), 이름표 `id~s` 를 `heft.ts` `shotKind`·`shapeName` 과 `stick3d.ts` 가 읽음. 가방 그림은 `Screenshots` `set=stick` `mode=icons` → `python3 tools/art/packicons_wep.py <폴더> shape`.
 - **10 변신 도감(240)**: 표 `src/data/formdex.ts`, 받기 `src/game/formdex.ts`, 돌려 보기는 `scene3d.ts` `stageForm`(창 `fdv`). 사진 `set=stick` `mode=dex`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
