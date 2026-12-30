@@ -10,7 +10,7 @@ after(async () => { await b?.close(); srv?.close(); stopServer(); setTimeout(() 
 const until = (p: Page, f: string, ms = 20000) => p.waitForFunction(f, null, { timeout: ms, polling: 50 });
 test('218 함께 사냥: 같은 몬스터·같은 체력 비율, 몬스터 힘은 그대로, 경험치는 나눔, 일으키기, 나가면 원래대로', async () => {
   const mk = async (o: object) => { const { page, errs } = await open(b, saveOf(o), true); await page.evaluate(v => { localStorage.setItem('ac.peer', v); const S = (window as any).__game.S; S.P.auto = S.P.qAuto = false; const g = (window as any).__game, t = g.scene.app.ticker; g.scene.update = () => {}; g.scene.app.renderer.render = () => {}; let l = performance.now(); setInterval(() => { const n = performance.now(); for (; l < n - 16; l += 50) t.update(t.lastTime + 50); }, 25); /* 그리기를 끄고 게임 시간을 실제 시간에 맞춤 */ }, String(PP)); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape'); return { page, errs }; };
-  const [A, B] = await Promise.all([mk({ lv: 40, cls: 'knight' }), mk({ lv: 8, cls: 'knight' })]);
+  const [A, B] = await Promise.all([40, 8].map(lv => mk({ lv, cls: 'knight', wep: { id: 'dagger', e: 0, g: 0 } })));   // 238 장검은 맞으면 저절로 되베어 '안 때린 사람'이 못 됨: 단검으로
   await A.page.evaluate(() => { void (window as any).__game.room.open(); }); await until(A.page, '__game.room.st === "host"'); const code = await A.page.evaluate(() => (window as any).__game.room.code); await B.page.evaluate(c => { void (window as any).__game.room.join(c); }, code);
   await until(A.page, '__game.room.asks.length === 1'); await A.page.evaluate(() => { const r = (window as any).__game.room; r.answer(r.asks[0].id, true); }); await until(B.page, '__game.room.st === "in"');
   // 둘을 같은 사냥터(4)로
