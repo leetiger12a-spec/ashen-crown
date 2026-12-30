@@ -1037,8 +1037,8 @@ export class Scene3D {
   /** 시험용: 무대가 있으면 준비됐는지 */ get stage() { return this.stgL ? { ready: this.stageDrew === 2 } : null; }
   /** 끌어서 돌리기(라디안) */ stageTurn(d: number) { if (this.stg) this.stg.turn += d; }
   /** 240 무대 위의 변신 몸. 들판의 변신(formU)과 따로 세우고, 움직임은 같은 formMove 를 씀 */
-  private stgU?: Unit; private stgA?: FormAura;
-  private stageFormOff() { this.formOff(this.stgU); this.stgU = undefined; this.stgA?.update(0, 0, undefined, null, 0, true, 3, 0, () => { /* 끔 */ }); }
+  private stgU?: Unit; private stgA?: FormAura; private stgTop = false;
+  private stageFormOff() { this.stgTop = false; if (this.stg) this.stg.top = 0; this.formOff(this.stgU); this.stgU = undefined; this.stgA?.update(0, 0, undefined, null, 0, true, 3, 0, () => { /* 끔 */ }); }
   private stageForm(dt: number, L: StageLook, S: Stage3D, low: boolean) {
     const key = L.form!, d = MD[key], want = formModel(key, d, STAND, P.wep?.id, sexOf(P.cls, P.sex) === 'f'), M = this.model(want); this.me.o.visible = false;
     if (this.stgU && (this.stgU.key !== key || this.stgU.mid !== want)) this.stageFormOff();
@@ -1047,7 +1047,7 @@ export class Scene3D {
     if (U) {
       if (B?.face && !U.fc && this.formFaceOk(B.face[0])) this.formFace(U, B.face); if (B && U.fw !== (wepLook(P.wep) ?? '')) { U.fw = wepLook(P.wep) ?? ''; if (B.hold) this.formStick(U, B.hold); else U.fb = armOn(U.o, U.mid!, P.wep?.id, this.lite, this.uTime, U.fb); }
       on = S.ready && bodyIn(U.o) && (!B?.face || !!U.fc); for (const x of U.xr ?? []) x.visible = false; this.stgT += dt; const go = on && this.stgT > this.stgNext; if (go) { this.stgT = 0; this.stgNext = 6 + 3 * Math.random(); S.burst(); }
-      Object.assign(P, { x: 0, y: 0, tgt: null, hitT: 0, swT: .9, cd: 1.1, swing: go ? .9 : 0 }); const sw = this.formSw; this.formSw = 0; this.formMove(U, 0, 0, dt); this.formSw = sw; const k = Math.min(formK(key), 1.16); U.o.scale.setScalar(k); U.o.position.set(0, 0, 0); U.o.rotation.y = S.yaw; U.o.visible = on; U.o.updateMatrixWorld(true);
+      Object.assign(P, { x: 0, y: 0, tgt: null, hitT: 0, swT: .9, cd: 1.1, swing: go ? .9 : 0 }); const sw = this.formSw; this.formSw = 0; this.formMove(U, 0, 0, dt); this.formSw = sw; const k = Math.min(formK(key), 1.16); U.o.scale.setScalar(k); U.o.position.set(0, 0, 0); U.o.rotation.y = S.yaw; U.o.visible = on; U.o.updateMatrixWorld(true); if (on && !this.stgTop) { this.stgTop = true; S.top = new THREE.Box3().setFromObject(U.o).max.y; }
       this.stgA ??= new FormAura(S.sc); this.stgA.update(dt, this.time, on ? U.o : undefined, B ? auraOf(formLv(key)) : null, .7, low, this.q, B?.cape ?? 0, () => { /* 알갱이는 들판 것 */ });
     }
     this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
