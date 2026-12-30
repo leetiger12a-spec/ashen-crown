@@ -25,10 +25,10 @@ export const LEGENDS: Legend[] = [
   L('count', '크림슨 카운트', 300, 'countb', '#e04058', 33, 1.7, ['blink', 'pull', 'shards'], '붉은 박쥐 떼가 해를 가린다'),
   L('valk', '글레이셜 발키리', 350, 'valkyr', '#a0e4ff', 34, 1.8, ['lanes', 'dash', 'rain'], '얼음 창끝이 반짝인다'),
   L('reap', '팬텀 리퍼', 400, 'reaper', '#90f0c0', 35, 1.6, ['fan', 'pull', 'nova'], '낫 끄는 소리가 등 뒤에서 난다'),
-  L('shog', '드레드 쇼군', 450, 'shogun', '#ff5040', 36, 1.6, ['drum', 'cross', 'dash'], '전쟁 북이 세 번 울린다'),
-  L('sovr', '드라코닉 소버린', 500, 'sovereign', '#ffc040', 38, 1.6, ['wall', 'fan', 'quake'], '황금 날개가 바람을 일으킨다'),
-  L('phnx', '피닉스 모나크', 550, 'phoenix', '#ff9038', 38, 1.7, ['spiral', 'nova', 'orbs'], '재 속에서 불새가 깨어난다'),
-  L('cosm', '코스믹 오버로드', 600, 'cosmic', '#c0a0ff', 40, 1.6, ['checker', 'rings', 'pull'], '하늘이 열리고 별들이 내려다본다'),
+  L('shog', '드레드 쇼군', 450, 'shogun', '#ff5040', 33, 1.6, ['drum', 'cross', 'dash'], '전쟁 북이 세 번 울린다'),
+  L('sovr', '드라코닉 소버린', 500, 'sovereign', '#ffc040', 33, 1.6, ['wall', 'fan', 'quake'], '황금 날개가 바람을 일으킨다'),
+  L('phnx', '피닉스 모나크', 550, 'phoenix', '#ff9038', 33, 1.7, ['spiral', 'nova', 'orbs'], '재 속에서 불새가 깨어난다'),
+  L('cosm', '코스믹 오버로드', 600, 'cosmic', '#c0a0ff', 33, 1.6, ['checker', 'rings', 'pull'], '하늘이 열리고 별들이 내려다본다'),
 ];
 export const LG_BY: Record<string, Legend> = Object.fromEntries(LEGENDS.map(l => [l.k, l]));
 export const isLegend = (k: string) => k in LG_BY;
