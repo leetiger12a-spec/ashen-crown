@@ -4,7 +4,7 @@ import { IT, type SlotKind } from './defs.ts';
 import { COLS, GRADE, CLS, SETS, type ClsId } from './content.ts';
 import { HASTE, PASSIVE, ACC } from './balance.ts';
 
-export interface Gear { id: string; e: number; g: number; c?: number; t?: number }   // c: 24 직업 각인(무기만) · t: 217 가족에게 받은 장비의 착용 레벨
+export interface Gear { id: string; e: number; g: number; c?: number; t?: number; /** 239 활·지팡이 모양(heft Shape). 없으면 타고난 모양 */ s?: string }   // c: 24 직업 각인(무기만) · t: 217 가족에게 받은 장비의 착용 레벨
 export type Equip = Partial<Record<SlotKind, Gear | null>>;
 export interface Bonus { atk: number; def: number; hp: number }
 export const SLOTS: SlotKind[] = ['wep', 'arm', 'ring', 'neck'];

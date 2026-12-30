@@ -2,6 +2,7 @@
 // 기본 네 단계(견습·마력·은빛·잿불)는 mx3d staffArt·bowArt. 빛나는 조각은 gem 에 모아 무기 색을 입힘.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { shotKind } from '../data/heft.ts';
 
 type G = THREE.BufferGeometry; export type SM = [number, number, number, number?]; type M = SM; type V3 = [number, number, number];
 const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0);
@@ -47,6 +48,8 @@ export const BOSS_STICK: Record<string, { shaft: M; trim: M; wood?: boolean }> =
   drcb: { shaft: [0x6a2010, .3, .45], trim: [0xf0b038, .88, .24] }, phxb: { shaft: [0x8a2408, .3, .45], trim: [0xffb830, .8, .28] }, csmb: { shaft: [0x1c1654, .5, .25], trim: [0xfce8a8, .88, .2] },   // 208 Lv 300~600
 };
 
+/** 239 이름표(id 또는 id~모양) → 색·자루. 모양은 l 짧은 활·가벼운 지팡이, m 보통, h 긴 활·큰 지팡이 */
+export const stickOf = (look: string) => BOSS_STICK[look.split('~')[0]];
 /** 지팡이 머리. y 0 이 자루 위 끝, 앞이 +z */
 function head(id: string, K: Kit): number {
   const S = [1, -1];
@@ -82,8 +85,16 @@ function head(id: string, K: Kit): number {
   }
   return .1;
 }
-export function bossStaff(id: string, dn: number, top: number) {
-  const k = BOSS_STICK[id], K = new Kit(), y = head(id, K), L = top - dn; for (const l of [K.t, K.g]) for (const q of l) { q.rotateY(.35); q.translate(0, top, 0); }
+/** 머리 크기: 타고난 모양이 크거나 작은 지팡이는 거기서부터 셈 */
+const HEAD: Record<string, number> = { light: .78, mid: 1, heavy: 1.24 };
+export function bossStaff(look: string, dn: number, top: number) {
+  const [id, sh] = look.split('~'), k = BOSS_STICK[id], K = new Kit(), kind = shotKind(look, 'bolt'), born = shotKind(id, 'bolt'), q0 = sh ? HEAD[kind] / HEAD[born] : 1; let y = head(id, K);
+  if (sh) {
+    if (kind === 'heavy') for (const s of [1, -1]) { K.spike([[0, -.05, 0], [s * .09, -.02, 0], [s * .15, .06, 0], [s * .135, .17, 0]], .016, false, 12); K.spike([[s * .02, -.09, 0], [s * .075, -.08, 0], [s * .11, -.035, 0]], .011); K.oct([s * .135, .2, 0], .017, 1.9); }   // 큰 지팡이: 머리를 감싸는 날개와 떠 있는 수정 둘
+    if (kind === 'light') { K.hoop([0, -.045, 0], .03, .005, false, false, 16); K.ball([0, -.085, 0], .014); top -= (top - dn) * .1; }   // 가벼운 지팡이: 짧은 자루, 작은 머리
+    for (const l of [K.t, K.g]) for (const q of l) q.scale(q0, q0, q0); y *= q0;
+  }
+  const L = top - dn; for (const l of [K.t, K.g]) for (const q of l) { q.rotateY(.35); q.translate(0, top, 0); }
   const ring = (at: number, r: number, t: number) => K.hoop([0, at, 0], r, t, false, false, 14); ring(dn + .03, .017, .008); for (const d of [.55, .5, .12, .08]) ring(top - d, .02, .006);
   const wild = k.wood ? .009 : 0, w: THREE.Vector3[] = []; for (let i = 0; i <= 10; i++) w.push(V(i && i < 10 ? Math.sin(i * 1.9) * wild : 0, dn + L * i / 10, i && i < 10 ? Math.cos(i * 2.3) * wild : 0));
   const shaft = taper(w, u => .0125 + .004 * u + (k.wood && Math.sin(u * 40) > .85 ? .003 : 0), k.wood ? 70 : 24, 8); shaft.computeVertexNormals();
@@ -92,13 +103,15 @@ export function bossStaff(id: string, dn: number, top: number) {
 
 /** 활대 굽이(깊은 반달은 빠른 짧은 활, 길고 완만하면 느린 긴 활: data/heft SHOTS): std 되말림, deep 깊은 반달, long 길고 완만, step 꺾인 번개꼴 */
 export const BEND: Record<string, 'std' | 'deep' | 'long' | 'step'> = { tide: 'deep', voidb: 'deep', halob: 'deep', silentb: 'long', starb: 'long', noerab: 'long', orwb: 'long', veyb: 'long', stormb: 'step', urvb: 'step', tesb: 'step', hesb: 'deep', glab: 'long', drdb: 'step', drcb: 'deep', phxb: 'deep', csmb: 'long' };
-export function bossBow(id: string, H: number) {
-  const k = BOSS_STICK[id], b = BEND[id] ?? 'std', len = { std: .86, deep: .74, long: 1, step: .86 }[b] * H, K = new Kit(1.35), end = (u: number, q: number) => Math.max(0, (Math.abs(u) - q) / (1 - q)) ** 1.6;
-  const X = (u: number) => { const a = Math.abs(u); return len * (b === 'deep' ? .2 * a ** 1.6 - .02 * end(u, .85) : b === 'long' ? .15 * a ** 2 - .04 * end(u, .78) : b === 'step' ? .15 * a + .02 * (Math.abs(((a * 3.2) % 1) - .5) * 2 - .5) * (1 - end(u, .8)) : .16 * a ** 1.7 + .03 * Math.exp(-((u / .17) ** 2)) - .035 * end(u, .8)) - .03; };
+export function bossBow(look: string, H: number) {
+  const [id, sh] = look.split('~'), k = BOSS_STICK[id], own = BEND[id] ?? 'std', b = sh === 'l' ? 'deep' : sh === 'h' ? 'long' : sh === 'm' && (own === 'deep' || own === 'long') ? 'std' : own, len = { std: .86, deep: .64, long: 1.06, step: .86 }[b] * H /* 239 손에 들었을 때 셋이 한눈에 갈리게(전에는 .74·.86·1 이라 짧은 활과 보통 활이 비슷했음) */, K = new Kit(1.35), end = (u: number, q: number) => Math.max(0, (Math.abs(u) - q) / (1 - q)) ** 1.6;
+  const X = (u: number) => { const a = Math.abs(u); return len * (b === 'deep' ? .27 * a ** 1.6 - .06 * end(u, .8) : b === 'long' ? .15 * a ** 2 - .04 * end(u, .78) : b === 'step' ? .15 * a + .02 * (Math.abs(((a * 3.2) % 1) - .5) * 2 - .5) * (1 - end(u, .8)) : .16 * a ** 1.7 + .03 * Math.exp(-((u / .17) ** 2)) - .035 * end(u, .8)) - .03; };
   const at = (u: number, x = 0, z = 0) => V(X(u) + x, u * len / 2, z), p = (u: number, x = 0, z = 0): V3 => at(u, x * 1.45, z).toArray() as V3, pts: THREE.Vector3[] = []; for (let i = 0; i <= 32; i++) pts.push(at(i / 16 - 1));
   const ring = (u: number, r: number, t: number) => { const q = new THREE.TorusGeometry(r, t, 5, 12); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), at(u + .01).sub(at(u - .01)).normalize())); const c = at(u); q.translate(c.x, c.y, c.z); K.t.push(q.toNonIndexed()); };
   const S = [1, -1]; for (const s of S) { ring(s * .1, .02, .007); ring(s * .74, .013, .005); }
   let orb = .024;
+  if (sh === 'l') for (const s of S) { K.spike([p(s * .9), p(s * 1.02, .012), p(s * 1.1, .05), p(s * 1.1, .085)], .013, false, 14); ring(s * .9, .017, .006); }   // 239 쇼트보우: 시위 쪽으로 되말린 뿔 끝
+  if (sh === 'h') for (const s of S) { K.spike([p(s * .95), p(s * 1.06, -.012), p(s * 1.16, .0)], .011, false, 10); for (const u of [.56, .62, .86]) ring(s * u, .0145, .0045); }   // 롱보우: 곧게 뻗은 끝과 감은 띠
   switch (id) {   // x 가 - 인 쪽이 앞(시위 반대)
     case 'tide': for (const s of S) { [.2, .36, .52, .67].forEach((u, i) => K.spike([p(s * u), p(s * (u + .06), -.05 + i * .006), p(s * (u + .17), -.075 + i * .008)], .017, false, 8, 2, .35)); K.spike([p(s * .97), p(s * 1.03, -.02), p(s * 1.02, -.055), p(s * .97, -.05)], .009); K.ball(p(s * .42, -.012), .012); } break;
     case 'ignw': case 'flameb': for (const s of S) { (id === 'ignw' ? [.18, .32, .46, .6, .74] : [.2, .4, .6]).forEach((u, i) => K.spike([p(s * u, -.004), p(s * (u + .04), -.04 + i * .005), p(s * (u + .13), -.05 + i * .005), p(s * (u + .22), (id === 'ignw' ? -.085 : -.11) + i * .012)], id === 'ignw' ? .0125 : .017, true, 22, 2, .6)); if (id === 'flameb') { K.spike([p(s * .1, -.01), p(s * .22, -.045), p(s * .36, -.02)], .012); K.spike([p(s * .94), p(s * 1.04, -.03), p(s * 1.08, .01)], .012, true); } else K.spike([p(s * .93), p(s * 1.02, -.05), p(s * 1.1, -.05)], .01); } break;
@@ -128,7 +141,7 @@ export function bossBow(id: string, H: number) {
     case 'tesb': for (const s of S) { for (const [u, x, r] of [[.16, -.022, .024], [.21, -.04, .02], [.26, -.018, .024]]) K.ball(p(s * u, x), r, false, 1, .8); K.bolt([p(s * .29, -.03), p(s * .4, -.07), p(s * .43, -.035), p(s * .6, -.075)], .013); K.spike([p(s * .55, -.004), p(s * .72, -.04), p(s * .88, -.008)], .011, false, 8, 2, .6); K.spike([p(s * .93), p(s * 1.03, -.03), p(s * 1.09, -.015)], .01); } break;
   }
   if (id !== 'starb') K.ball([X(0) - .02, 0, 0], orb * .85, true, id === 'sunb' ? 1 : 1.25, .8); else K.ball([X(0) - .02, 0, 0], .018);
-  const r = (a: number) => id === 'silentb' ? .014 - .006 * a : id === 'veyb' || id === 'orwb' ? .018 - .008 * a + (Math.sin(a * 23) > .8 ? .0025 : 0) : .0135 + .01 * Math.sin(Math.min(1, a * 1.5) * PI) * (1 - a) + .004 * (1 - a) - .003 * a, flat = k.wood ? 1 : .72;
-  const limb = taper(pts, u => r(Math.abs(u * 2 - 1)), 64, 7); limb.scale(1, 1, flat);
+  const r = (a: number) => id === 'silentb' ? .014 - .006 * a : id === 'veyb' || id === 'orwb' ? .018 - .008 * a + (Math.sin(a * 23) > .8 ? .0025 : 0) : .0135 + .01 * Math.sin(Math.min(1, a * 1.5) * PI) * (1 - a) + .004 * (1 - a) - .003 * a, thick = b === 'deep' ? 1.22 : b === 'long' ? .94 : 1, flat = k.wood ? 1 : .72;
+  const limb = taper(pts, u => r(Math.abs(u * 2 - 1)) * thick, 64, 7); limb.scale(1, 1, flat);
   return { limb, trim: mergeGeometries(K.t)!, gem: mergeGeometries(K.g)!, glow: undefined as G | undefined, curve: new THREE.CatmullRomCurve3(pts), top: pts[32], bot: pts[0], limbM: k.shaft, trimM: k.trim };
 }

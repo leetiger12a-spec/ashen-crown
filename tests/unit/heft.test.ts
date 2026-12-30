@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WEP, heftOf, natSwingT, TEMPO, wepKind, wepTempo, armMove, armClass, ARM_MOVE, SHOTS, SHOT_TEMPO, shotKind, drawK, SHOT_LEAD, kindName } from '../../src/data/heft.ts';
-import { BEND, BOSS_STICK, bossStaff } from '../../src/render3d/stick3d.ts';
+import { BEND, BOSS_STICK, bossBow, bossStaff } from '../../src/render3d/stick3d.ts';
 import { CLS } from '../../src/data/content.ts';
 import { swingOf, swingTotal } from '../../src/render3d/motion3d.ts';
 
@@ -35,3 +35,14 @@ test('지팡이 빠르기는 머리 크기와 맞음: 가벼운 것은 모두 �
   assert.ok(Math.max(...of('light')) < Math.min(...of('heavy')), `${of('light').map(v => v.toFixed(3))} / ${of('heavy').map(v => v.toFixed(3))}`);
 });
 test('화살은 다음 쏘기 전에 나감, 무거울수록 오래 당김', () => { for (const [c, of] of [['archer', 'arrow'], ['mage', 'bolt']] as const) for (const k of Object.values(SHOT_TEMPO[of])) assert.ok(SHOT_LEAD.T * drawK(k) < CLS[c].cd * k, `${of} ${k}`); assert.ok(drawK(1.5) > drawK(1) && drawK(.7) < 1); });
+import { canShape, shapeName, SHAPES, wepLook, baseId } from '../../src/data/heft.ts'; import { TRAIT, traitOf } from '../../src/data/trait.ts';
+test('239 활·지팡이의 세 모양: 어느 레벨의 무기든 셋 다 되고, 빠르기·특기·이름이 갈리며, 칼에는 뜻이 없음', () => {
+  const ids = Object.keys(BOSS_STICK); assert.ok(ids.length >= 27); for (const id of ids) { assert.ok(canShape(id), id); for (const p of ['arrow', 'bolt'] as const) { const K = SHAPES.map(s => shotKind(`${id}~${s}`, p)); assert.deepEqual(K, ['light', 'mid', 'heavy']); assert.equal(new Set(SHAPES.map(s => traitOf(`${id}~${s}`, p))).size, 3); assert.ok(TRAIT[traitOf(id, p)]); } for (const s of SHAPES) { assert.equal(wepKind(`${id}~${s}`), wepKind(id)); assert.equal(wepTempo(`${id}~${s}`), wepTempo(id)); } }
+  assert.deepEqual([wepLook({ id: 'tide' }), wepLook({ id: 'tide', s: 'h' }), wepLook(null), baseId('tide~h')], ['tide', 'tide~h', undefined, 'tide']); assert.ok(!canShape('sword') && !canShape('none'));
+  assert.deepEqual([shapeName('세르벨 타이드 보우', 'tide', 'arrow'), shapeName('세르벨 타이드 보우', 'tide~h', 'arrow'), shapeName('세르벨 타이드 스태프', 'tide~l', 'bolt'), shapeName('세르벨 타이드 소드', 'tide~h')], ['세르벨 타이드 쇼트보우', '세르벨 타이드 롱보우', '세르벨 타이드 라이트 스태프', '세르벨 타이드 소드']);
+});
+test('239 모양마다 크기가 뚜렷이 다름: 활 길이는 짧음 < 보통 < 긺, 지팡이 머리는 가벼움 < 보통 < 큼', () => {
+  const box = (g: { attributes: { position: { count: number; getX(i: number): number; getY(i: number): number } } }, x0 = -9) => { const p = g.attributes.position; let lo = 9, hi = -9, w = 0; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < x0) continue; lo = Math.min(lo, y); hi = Math.max(hi, y); w = Math.max(w, Math.abs(p.getX(i))); } return { h: hi - lo, w, hi }; };
+  for (const id in BOSS_STICK) { const B = SHAPES.map(s => { const b = bossBow(`${id}~${s}`, 1.8); return box(b.limb as never).h; }); assert.ok(B[1] > B[0] * 1.1 && B[2] > B[1] * 1.1, `${id} 활 ${B}`);
+    const T = SHAPES.map(s => { const a = bossStaff(`${id}~${s}`, -.9, 1), g = box(a.gem as never, .5), t = box(a.trim as never, .5); return Math.max(g.hi, t.hi) - .5 + Math.max(g.w, t.w); }); assert.ok(T[0] < T[1] && T[1] < T[2], `${id} 지팡이 ${T}`); }
+});

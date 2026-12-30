@@ -2,7 +2,7 @@
 // 장검(한손)·단검 = 칼·방패 묶음, 대검(양손) = 대검 묶음. 칼질은 고른 것(장검 2번 mx_atk_1h_a, 대검 4번 mx_atk_2h_c).
 // 동작 JSON 은 public/lab/3d/motion/clips/ (retarget.py 출력), 읽는 법은 lab/3d/motion/lab.js clipOf 와 같다.
 // 칼 길이: 변환한 기사 모델의 칼은 손에서 칼끝이 키의 약 85%라 무기마다 BLADE(키 비율)로 줄인다(lab.js weaponize 와 같은 방법).
-import { BOSS_STICK, bossBow, bossStaff, dressStick, taper, type SM } from './stick3d.ts';
+import { stickOf, bossBow, bossStaff, dressStick, taper, type SM } from './stick3d.ts';
 import * as THREE from 'three';
 import { a3d } from './assets3d.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -269,10 +269,10 @@ export function staffDir(act: string, p: number, contact: number): [number, numb
 }
 /** 지팡이 4종(사용자 12-23 "4종 모양도 각각 다르게"): 견습(dagger) 말린 나무 갈고리, 마력(sword) 금 발톱, 은빛(great) 초승달, 잿불(ember) 탄 자루와 불꽃 뿔. 보스 무기 21종은 stick3d */
 type Base4 = 'novice' | 'mana' | 'silver' | 'ember';
-/** 기본 네 단계 또는 보스 무기 이름(stick3d BOSS_STICK) */
+/** 기본 네 단계 또는 보스 무기 이름(stick3d stickOf) */
 export type StaffKind = Base4 | (string & {});
 const STAFF_OF: Record<string, Base4> = { dagger: 'novice', sword: 'mana', great: 'silver', ember: 'ember' }, GEM: Record<string, number> = { novice: 0x9fe0a0, mana: 0x4aa8ff, silver: 0xd8e8ff, ember: 0xff6a1a };
-export const staffKind = (id?: string): StaffKind => (id ? STAFF_OF[id] ?? (BOSS_STICK[id] ? id : 'silver') : 'novice');
+export const staffKind = (id?: string): StaffKind => (id ? STAFF_OF[id] ?? (stickOf(id) ? id : 'silver') : 'novice');
 /** 수정 색: 기본 4종은 정해진 색, 보스 무기는 그 무기 색 */
 export const staffGem = (id?: string, col?: string): number | string => (id && !STAFF_OF[id] && col ? col : GEM[staffKind(id)] ?? GEM.silver);
 /** 지팡이 모양(자루·장식·수정). y 는 손 기준, dn 끝 ~ top 자루 위 */
@@ -318,7 +318,7 @@ export function staffRig(base: THREE.Object3D, clip: THREE.AnimationClip, kind: 
   const iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert(), H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y;
   const palm = hp.clone().sub(el).normalize().multiplyScalar(.07).applyQuaternion(iq);   // 손뼈는 손목 → 손바닥 가운데로
   const dn = -Math.min(hp.y - .02, .8 * H), top = dn + 1.02 * H, g = new THREE.Group(), std = (color: number, metalness: number, roughness: number) => new THREE.MeshStandardMaterial({ color, metalness, roughness }), body = (k: THREE.BufferGeometry, m: SM) => stickMesh(k, m);
-  const A: ReturnType<typeof staffArt> = BOSS_STICK[kind] ? { glow: undefined, ...bossStaff(kind, dn, top) } : staffArt(kind as Base4, dn, top), cm = std(A.gemC, 0, .2); cm.emissive.setHex(A.gemC); cm.emissiveIntensity = .9;
+  const A: ReturnType<typeof staffArt> = stickOf(kind) ? { glow: undefined, ...bossStaff(kind, dn, top) } : staffArt(kind as Base4, dn, top), cm = std(A.gemC, 0, .2); cm.emissive.setHex(A.gemC); cm.emissiveIntensity = .9;
   g.add(body(A.shaft, A.shaftM), body(A.trim, A.trimM), new THREE.Mesh(A.gem, cm));
   if (A.glow) { const m = std(0x1a0a04, 0, .8); m.emissive.setHex(0xff5a14); m.emissiveIntensity = 1.6; g.add(new THREE.Mesh(A.glow, m)); }   // 잿불 자루의 불씨 금
   const gl = enchGroup(() => ({ line: Array.from({ length: 13 }, (_, i) => new THREE.Vector3(0, A.gemY - .55 + i / 12 * .67, 0)), prof: u => .4 + 1.2 * Math.exp(-(((u - .82) / .17) ** 2)), skin: [A.shaft, A.trim!, A.gem], y: [dn, A.gemY + .15], mode: 1, hw: 0, cut: [new THREE.Vector3(0, A.gemY - .2, 0), new THREE.Vector3(0, A.gemY + .1, 0)] })); g.add(gl);   // 강화 빛: 수정을 감싸 자루로 스러짐
@@ -379,7 +379,7 @@ export function bowArt(kind: Base4, H: number) {
 export function bowRig(base: THREE.Object3D, clip: THREE.AnimationClip, t: number, kind: StaffKind = 'mana') {
   const d = drawPose(base, clip, t), hb = d.o.getObjectByName(SAN('hand.L'))!, iq = hb.getWorldQuaternion(new THREE.Quaternion()).invert();
   const ax = d.axis.clone().applyQuaternion(iq), bk = d.arrow.clone().negate().applyQuaternion(iq), H = new THREE.Box3().setFromObject(base).getSize(new THREE.Vector3()).y, s = hb.getWorldScale(new THREE.Vector3()).x || 1;
-  const A: ReturnType<typeof bowArt> = BOSS_STICK[kind] ? bossBow(kind, H) : bowArt(kind as Base4, H), std = ([color, metalness, roughness]: [number, number, number]) => new THREE.MeshStandardMaterial({ color, metalness, roughness }), g = new THREE.Group(); g.scale.setScalar(1 / s);
+  const A: ReturnType<typeof bowArt> = stickOf(kind) ? bossBow(kind, H) : bowArt(kind as Base4, H), std = ([color, metalness, roughness]: [number, number, number]) => new THREE.MeshStandardMaterial({ color, metalness, roughness }), g = new THREE.Group(); g.scale.setScalar(1 / s);
   g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(bk, ax, bk.clone().cross(ax)));
   const gc = GEM[kind] ?? GEM.silver, cm = std([gc, 0, .2]); cm.emissive.setHex(gc); cm.emissiveIntensity = .9;
   g.add(stickMesh(A.limb, A.limbM));

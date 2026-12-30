@@ -3,10 +3,11 @@ const U = import.meta.glob('../assets/icons/*.webp', { eager: true, query: '?url
 /** 무기·갑옷은 직업에 맞는 그림(엘프 활·경갑, 마법사 지팡이·로브: icons_wep.py·icons_robe.py). 그 앞이름으로 된 파일이 없는 아이템은 원래 그림 */
 const PRE: Record<string, string[]> = { archer: ['bow_', 'lite_'], mage: ['staff_', 'robe_'] };
 const pick = (M: Record<string, string>, dir: string, id: string, c?: string): string | undefined => { for (const p of [...(PRE[c ?? ''] ?? []), '']) { const u = M[`../assets/${dir}/${p}${id}.webp`]; if (u) return u; } return undefined; };
-export const iconUrl = (id: string, c?: string): string | null => pick(U, 'icons', id, c) ?? null;
+/** id 뒤에 ~모양이 붙으면(239 활·지팡이) 그 모양의 그림, 없으면 원래 그림 */
+export const iconUrl = (id: string, c?: string): string | null => pick(U, 'icons', id.replace('~', '-'), c) ?? (id.includes('~') ? pick(U, 'icons', id.split('~')[0], c) : undefined) ?? null;
 // 바닥 드롭용 투명 아이콘: UI 아이콘이 배경 있는 AI 그림으로 바뀐 것만 따로(tools/art/icons_hq.py 렌더), 없으면 UI 아이콘
 const L = import.meta.glob('../assets/loot/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-export const lootUrl = (id: string, c?: string): string | null => pick(L, 'loot', id, c) ?? iconUrl(id, c);   // 바닥 그림: 아이콘마다 배경 지운 짝이 하나씩(12-23)
+export const lootUrl = (id: string, c?: string): string | null => pick(L, 'loot', id.replace('~', '-'), c) ?? iconUrl(id, c);   // 바닥 그림: 아이콘마다 배경 지운 짝이 하나씩(12-23)
 // 스킬·메뉴·공격 단추 그림(tools/art/icons_skill.ts, v86)
 const K = import.meta.glob('../assets/{skill,ui}/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const skillUrl = (id: string): string => K[`../assets/skill/${id}.webp`] ?? '';

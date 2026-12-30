@@ -1,7 +1,7 @@
 // 가족 방 1단계(216): 만나기·서로 보기·인사. 방장에게 모두 이어지는 별 모양. 게임 저장은 각자 폰에 그대로이고, 여기로는 겉모습·자리·인사만 오감.
 // 받은 것은 모두 남의 기기에서 온 값이라 clean* 으로 모양·범위를 고친 뒤에만 씀. 화면에는 글자로만 넣음(HTML 아님).
 import { isSex, type Sex } from '../data/looks.ts';
-export type Gear = { id: string; e: number; g: number };
+export type Gear = { id: string; e: number; g: number; s?: string };
 export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex };
 /** 자리: 게임 칸 좌표, 걷는 중, 쓰러짐, 휘두른 횟수(0~255), 바라보는 각(라디안), 혼자 하는 도전 중 */
 export type Pos = { x: number; y: number; mv: boolean; dead: boolean; sw: number; a: number; solo: boolean };
@@ -20,7 +20,7 @@ export const cleanNick = (v: unknown) => (typeof v === 'string' ? [...v.replace(
 export type Known = { cls: (c: string) => boolean; item: (id: string) => boolean };
 export function cleanWho(o: unknown, k: Known): Who | null {
   if (!o || typeof o !== 'object') return null; const w = o as Record<string, unknown>; if (typeof w.cls !== 'string' || !k.cls(w.cls)) return null;
-  const g = (v: unknown): Gear | null => { const x = v as Gear | null; return x && typeof x === 'object' && typeof x.id === 'string' && k.item(x.id) ? { id: x.id, e: Math.round(num(x.e, 0, 99)), g: Math.round(num(x.g, 0, 9)) } : null; };
+  const g = (v: unknown): Gear | null => { const x = v as Gear | null; return x && typeof x === 'object' && typeof x.id === 'string' && k.item(x.id) ? { id: x.id, e: Math.round(num(x.e, 0, 99)), g: Math.round(num(x.g, 0, 9)), ...(x.s === 'l' || x.s === 'm' || x.s === 'h' ? { s: x.s } : {}) } : null; };
   return { nick: cleanNick(w.nick), cls: w.cls, lv: Math.round(num(w.lv, 1, 999)), pow: Math.round(num(w.pow, 0, 1e12)), wep: g(w.wep), arm: g(w.arm), ...(w.bare === true ? { bare: true } : {}), ...(isSex(w.sex) ? { sex: w.sex } : {}) };
 }
 export const packPos = (p: Pos) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, (p.mv ? 1 : 0) | (p.dead ? 2 : 0) | (p.solo ? 4 : 0), p.sw & 255, Math.round(p.a * 100) / 100];

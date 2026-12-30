@@ -11,7 +11,7 @@ import { ocoin } from './tombgeo3d.ts';
 import { gem, soulGeo } from './soul3d.ts';
 import { swordGeoOf } from './sword3d.ts';
 import { bladeKind, bowArt, staffArt, staffGem, staffKind } from './mx3d.ts';
-import { BOSS_STICK, bossBow, bossStaff, dressStick, gemTone, taper, type SM } from './stick3d.ts';
+import { stickOf, bossBow, bossStaff, dressStick, gemTone, taper, type SM } from './stick3d.ts';
 import { lootBody, type ArmorLook } from './armor3d.ts';
 import { CLOTH, CLOTH_OWN, OUTFITS, outfitGeo, type Anchors } from './outfit3d.ts';
 import { clusterIndex } from './lowdraw.ts';
@@ -32,7 +32,7 @@ export function lootKey(l: { id?: string; gold?: number }, cls: string): string 
   if (id.startsWith('soul')) return 'soul:' + id.slice(4); if (id === 'sshard' || id === 'dkey' || id === 'vscale' || id === 'ocoin' || DEPTH.relic.includes(id)) return 'item:' + id;
   if (POT[id]) return 'pot:' + POT[id]; if (SCR[id]) return 'scr:' + SCR[id]; const it = IT[id]; if (!it) return 'pot:round';
   if (it.k === 'ring' || it.k === 'neck') return `${it.k}:${metalOf(it.col)}${(+id.replace(/\D/g, '') || 0) % 3}`;
-  if (it.k === 'wep') return cls === 'archer' ? 'bow:' + staffKind(id) : cls === 'mage' ? 'stf:' + (BOSS_STICK[id] ? id : staffKind(id)) : 'swd:' + id;
+  if (it.k === 'wep') return cls === 'archer' ? 'bow:' + staffKind(id) : cls === 'mage' ? 'stf:' + (stickOf(id) ? id : staffKind(id)) : 'swd:' + id;
   return it.k === 'arm' ? (cls === 'archer' ? 'lite:' : cls === 'mage' ? 'robe:' : 'plt:') + id : 'pot:round';
 }
 export type Pose = 'lie' | 'stand' | 'lean' | 'flat' | 'spin';
@@ -149,8 +149,8 @@ function robe(id: string) {
   return join([F.done(), ...trims(id, { l: V(.23, 1.2, 0), r: V(-.23, 1.2, 0), c: V(0, 1.0, .165), b: V(0, 1.1, -.17), k: 1.1 })]);
 }
 /** 지팡이·활: 손에 드는 것과 같은 머리·장식, 길이만 줄여 굵게 보임 */
-function staff(k: string, col?: string) { const boss = !!BOSS_STICK[k], dn = -.36, top = .3, A = boss ? { glow: undefined, ...bossStaff(k, dn, top) } : staffArt(k as 'mana', dn, top), c = new THREE.Color(boss ? staffGem(k, col) : A.gemC); return join([...dress(A.shaft, A.shaftM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7])]); }
-function bow(k: string, col?: string) { const boss = !!BOSS_STICK[k], H = .92, A: ReturnType<typeof bowArt> = boss ? bossBow(k, H) : bowArt(k as 'mana', H), c = new THREE.Color(staffGem(boss ? k : { novice: 'dagger', mana: 'sword', silver: 'great', ember: 'ember' }[k], col)); return join([...dress(A.limb, A.limbM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7]), ...dress(taper([A.top, A.top.clone().lerp(A.bot, .5), A.bot], () => .0045, 4, 4), [0xe8e2d4, 0, .8, 3])]); }
+function staff(k: string, col?: string) { const boss = !!stickOf(k), dn = -.36, top = .3, A = boss ? { glow: undefined, ...bossStaff(k, dn, top) } : staffArt(k as 'mana', dn, top), c = new THREE.Color(boss ? staffGem(k, col) : A.gemC); return join([...dress(A.shaft, A.shaftM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7])]); }
+function bow(k: string, col?: string) { const boss = !!stickOf(k), H = .92, A: ReturnType<typeof bowArt> = boss ? bossBow(k, H) : bowArt(k as 'mana', H), c = new THREE.Color(staffGem(boss ? k : { novice: 'dagger', mana: 'sword', silver: 'great', ember: 'ember' }[k], col)); return join([...dress(A.limb, A.limbM), ...dress(A.trim, A.trimM), ...dress(A.gem, GEMM((boss ? gemTone(c) : c).getHex())), ...dress(A.glow, [0xff5a14, 0, .5, 7]), ...dress(taper([A.top, A.top.clone().lerp(A.bot, .5), A.bot], () => .0045, 4, 4), [0xe8e2d4, 0, .8, 3])]); }
 
 /** 면 줄이기(low 는 절약·가볍게 화질): min 보다 많으면 cells 칸으로 나눠 합침(max 아래가 될 때까지 성기게) */
 export const THIN = { min: 1500, max: 5000, cells: [150, 110, 80, 60], low: { min: 250, max: 700, cells: [48, 36, 28] } };

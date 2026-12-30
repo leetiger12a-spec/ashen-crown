@@ -1,6 +1,6 @@
 // 가족 방 2단계(217): 교환·선물. 두 사람이 [확인] → [교환] 두 번 눌러야 이루어짐.
 // [교환]을 누르는 순간 내 물건을 맡김 기록(pend)으로 옮기고 한 번에 저장 → 중간에 끊겨도 물건이 사라지거나 둘이 되지 않고, 다시 만났을 때 서로 기록을 물어 끝냄.
-export type TG = { id: string; e: number; g: number; c?: number; t?: number };
+export type TG = { id: string; e: number; g: number; c?: number; t?: number; s?: string };
 export type Offer = { gear: TG[]; items: [string, number][]; gold: number };
 export type Pend = { tid: string; peer: string; nick: string; give: Offer; get: Offer; at: number };
 /** 저장본에 함께 들어감. log: 끝난 교환(d 이루어짐, v 안 됨) */
@@ -18,7 +18,7 @@ export const isEmpty = (o: Offer) => !o.gear.length && !o.items.length && !o.gol
 export function cleanOffer(v: unknown, ok: Bag['tradable']): Offer | null {
   if (!v || typeof v !== 'object') return null; const o = v as Record<string, unknown>; if (!Array.isArray(o.gear) || !Array.isArray(o.items) || o.gear.length > GEAR_MAX || o.items.length > ITEM_MAX) return null;
   const r = emptyOffer(); r.gold = int(o.gold, 0, 1e12);
-  for (const x of o.gear as TG[]) { if (!x || typeof x.id !== 'string' || !ok(x.id, 'gear')) return null; const g: TG = { id: x.id, e: int(x.e, 0, 15), g: int(x.g, 0, 4) }; if (x.c) g.c = int(x.c, 0, 2); if (x.t) g.t = int(x.t, 0, 999); r.gear.push(g); }
+  for (const x of o.gear as TG[]) { if (!x || typeof x.id !== 'string' || !ok(x.id, 'gear')) return null; const g: TG = { id: x.id, e: int(x.e, 0, 15), g: int(x.g, 0, 4) }; if (x.c) g.c = int(x.c, 0, 2); if (x.t) g.t = int(x.t, 0, 999); if (x.s === 'l' || x.s === 'm' || x.s === 'h') g.s = x.s; r.gear.push(g); }
   for (const x of o.items) { if (!Array.isArray(x) || typeof x[0] !== 'string' || !ok(x[0], 'item') || r.items.some(i => i[0] === x[0])) return null; const n = int(x[1], 0, 9999); if (!n) return null; r.items.push([x[0], n]); }
   return r;
 }
