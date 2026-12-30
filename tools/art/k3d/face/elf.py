@@ -151,7 +151,7 @@ for an_ in j.get('animations',[]):
             s_[kk]=memo[s_[kk]]
 for i_,m_ in enumerate(j['images']): m_['bufferView']=bview(g.bv(m_['bufferView']))
 j['images'].append({'name':'head','mimeType':'image/webp','bufferView':bview(webp(AT,90))}); t0=j['textures'][0]; j['textures'].append({**({'sampler':t0['sampler']} if 'sampler' in t0 else {}),'extensions':{'EXT_texture_webp':{'source':len(j['images'])-1}}})
-j['materials'].append({'name':'head','pbrMetallicRoughness':{'baseColorTexture':{'index':len(j['textures'])-1},'metallicFactor':0,'roughnessFactor':.8}})
+j['materials'].append({'name':'head','doubleSided':True,'pbrMetallicRoughness':{'baseColorTexture':{'index':len(j['textures'])-1},'metallicFactor':0,'roughnessFactor':.8}})   # 두 겹 껍데기 사이 틈(정수리·귀뿌리)으로 뒤가 비치지 않게 안쪽 겹도 그림
 j['meshes'][0]['primitives']=[prim(body,bi,0)]; j['meshes'].append({'name':'head_0','primitives':[prim(head,HI_,len(j['materials'])-1)]}); bnode=next(i for i,n_ in enumerate(j['nodes']) if 'mesh' in n_); nn={'name':'head_0','mesh':len(j['meshes'])-1,'skin':j['nodes'][bnode]['skin'],'extras':{'clean':1}}; nn.update({k:j['nodes'][bnode][k] for k in('scale','translation','rotation','matrix') if k in j['nodes'][bnode]}); j['nodes'].append(nn); nid=len(j['nodes'])-1
 par=next((n_ for n_ in j['nodes'] if bnode in n_.get('children',[])),None); (par['children'] if par else j['scenes'][0]['nodes']).append(nid)
 j['accessors']=acs; j['bufferViews']=bvs
