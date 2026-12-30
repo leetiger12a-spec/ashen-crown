@@ -33,7 +33,7 @@ export const FPR: [number, number][] = [[1.475, .133], [1.51, .141], [1.55, .161
 export const fchest = (th: number, y: number) => 1 + .1 * (bell(th, .5, .4) + bell(th, -.5, .4)) * bell(y, 1.655, .068) + .02 * bell(th, 0, .1) * sm(1.62, 1.54, y);
 /** 촘촘함: 머리카락이 더해진 만큼 몸을 조금 성기게 해 남자 몸보다 무겁지 않게 */
 export const FD = .92;
-export const HAIR = { knight: 0x8a3816, lord: 0x1c1618 } as const;
+export const HAIR = { knight: 0x7c3418, lord: 0x2a2226 } as const;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), up = (y = 0, z = 0) => [V(0, y, z), V(0, y + 1, z)] as const, PI = Math.PI;
 const hairW: W = p => { const t = sm(1.9, 1.74, p.y); return [['head', 1 - t], ['chest', t]]; };
@@ -46,7 +46,7 @@ function mane(F: Forge, P: V3[], w: (u: number) => number, t: (u: number) => num
 }
 /** 투구를 써도 멀리서 여자로 보이게 하는 머리카락(231). 기사: 뒤통수에서 높이 묶어 허리까지 내려오는 구릿빛 말총과 왼 어깨 앞 땋은 머리, 군주: 망토를 덮고 허리 아래까지 퍼지는 검은 물결 머리(금 고리)와 어깨 앞 다발. fat: 목에 두른 것(두건 천)만큼 바깥으로 */
 export function femHair(F: Forge, lord: boolean, fat = 0) {
-  const c = lord ? HAIR.lord : HAIR.knight, m: Mt = [c, .08, .52, 4], hi: Mt = [new THREE.Color(c).multiplyScalar(1.5).getHex(), .08, .5, 4], gold: Mt = [0xd8a03c, .7, .36, 1];
+  const c = lord ? HAIR.lord : HAIR.knight, m: Mt = [c, 0, .84, 4], hi: Mt = [new THREE.Color(c).multiplyScalar(1.45).getHex(), 0, .8, 4], gold: Mt = [0xd8a03c, .7, .36, 1];
   const longW: W = p => { const t = sm(1.98, 1.72, p.y), h = .45 * sm(1.6, 1.1, p.y); return [['head', 1 - t], ['chest', t * (1 - h)], ['hips', t * h]]; };
   const tailW: W = p => { const t = .92 * sm(2.2, 1.3, p.y); return [['head', 1 - t], ['chest', t]]; };   // 고개와 가슴이 서로 다르게 돌아도 꺾이지 않게 길게 나눠 묶음
   if (!lord) {
