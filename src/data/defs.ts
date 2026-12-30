@@ -165,6 +165,7 @@ export const IT: Record<string, ItemDef> = {
   drcb: { n: '드라코닉 소드', k: 'wep', atk: 550, col: '#ffb030', price: 580000 }, drca: { n: '드라코닉 아머', k: 'arm', def: 400, col: '#ffb030', price: 522000 }, drcr: { n: '드라코닉 링', k: 'ring', atk: 245, col: '#ffb030', price: 638000 }, drcn: { n: '드라코닉 펜던트', k: 'neck', def: 122, hp: 3500, col: '#ffb030', price: 580000 },
   phxb: { n: '피닉스 소드', k: 'wep', atk: 620, col: '#ff7a28', price: 640000 }, phxa: { n: '피닉스 아머', k: 'arm', def: 450, col: '#ff7a28', price: 576000 }, phxr: { n: '피닉스 링', k: 'ring', atk: 275, col: '#ff7a28', price: 704000 }, phxn: { n: '피닉스 펜던트', k: 'neck', def: 137, hp: 4000, col: '#ff7a28', price: 640000 },
   csmb: { n: '코스믹 소드', k: 'wep', atk: 690, col: '#f0e4ff', price: 700000 }, csma: { n: '코스믹 아머', k: 'arm', def: 500, col: '#f0e4ff', price: 630000 }, csmr: { n: '코스믹 링', k: 'ring', atk: 305, col: '#f0e4ff', price: 770000 }, csmn: { n: '코스믹 펜던트', k: 'neck', def: 152, hp: 4500, col: '#f0e4ff', price: 700000 },
+  aeob: { n: '에온 소드', k: 'wep', atk: 760, col: '#7ff0d8', price: 760000 }, aeoa: { n: '에온 아머', k: 'arm', def: 550, col: '#7ff0d8', price: 684000 }, aeor: { n: '에온 링', k: 'ring', atk: 335, col: '#7ff0d8', price: 836000 }, aeon: { n: '에온 펜던트', k: 'neck', def: 167, hp: 5000, col: '#7ff0d8', price: 760000 },   // 245 Lv 650
 };
 export const SHOP = ['red', 'blue', 'ret', 'haste', 'haste2', 'fury', 'dew', 'blood', 'calm', 'sw', 'sa', 'tpt', 'poly', 'leather', 'sword', 'chain'];
 /** 직업 2단 물약(14b) */
