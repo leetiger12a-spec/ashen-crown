@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process'; import type { Page } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf, URL, KEY } from '../../tests/e2e/helpers.ts';
 const out = process.argv[2] || 'shots', M = (process.env.MODE || 'body,phone,ms').split(','), on = (k: string) => M.includes(k), log: Record<string, unknown> = { at: new Date().toISOString() }; mkdirSync(out, { recursive: true });
-const ARM: Record<string, [string, string, number, number]> = { leather: ['sword', 'leather', 0, 0], chain: ['sword', 'chain', 0, 0], plate: ['sword', 'plate', 0, 0], late: ['arvb', 'arvp', 7, 7] }, TURN: [string, number][] = [['front', .25], ['side', Math.PI / 2], ['back', Math.PI * .87]];
+const ARM: Record<string, [string, string, number, number]> = { leather: ['sword', 'leather', 0, 0], chain: ['sword', 'chain', 0, 0], plate: ['sword', 'plate', 0, 0], late: ['arvb', 'arvp', 7, 7] }, TURN: [string, number][] = [['front', 1.3], ['side', 2.87], ['back', 4.44]];
 await startServer(); const b = await launch(); const put = (n: string, u: string) => writeFileSync(`${out}/${n}.webp`, Buffer.from(u.split(',')[1], 'base64'));
 const one = async (n: string, f: () => Promise<unknown>) => { const t = Date.now(); try { log[n] = { ok: true, r: await f(), ms: Date.now() - t }; } catch (e) { log[n] = { ok: false, err: String((e as Error).message || e).slice(0, 400), ms: Date.now() - t }; } writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1)); };
 const still = (p: Page, n: string) => p.screenshot({ path: `${out}/${n}.png`, timeout: 180000 });   // 소프트웨어 그리기가 느려 넉넉히 기다림
