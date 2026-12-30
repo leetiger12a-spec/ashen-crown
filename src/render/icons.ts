@@ -12,7 +12,7 @@ const K = import.meta.glob('../assets/{skill,ui}/*.webp', { eager: true, query: 
 export const skillUrl = (id: string): string => K[`../assets/skill/${id}.webp`] ?? '';
 const HA = import.meta.glob('../assets/title/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 /** 직업 선택·캐릭터 선택의 큰 영웅 그림(tools/art/title_heroes) */
-export const heroArt = (cls: string): string => HA[`../assets/title/${cls}.webp`] ?? '';
+export const heroArt = (look: string): string => HA[`../assets/title/${look}.webp`] ?? HA[`../assets/title/${look.split('_')[0]}.webp`] ?? '';
 export const uiUrl = (id: string): string => K[`../assets/ui/${id}.webp`] ?? '';
 /** 아이콘 미리 받기(설치 앱 오프라인용: 서비스 워커가 받은 파일만 캐시). 시작 뒤 한가할 때 한 번 */
 export function preloadIcons() { for (const u of [...Object.values(U), ...Object.values(K), ...Object.values(LK)]) fetch(u).catch(() => { /* 무시 */ }); }

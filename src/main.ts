@@ -22,7 +22,7 @@ import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
 import { cleanNick, EMOTES, MAX, Room, showCode, type Net } from './net/room.ts';
 import { MT } from './net/mates.ts';
-import { hasFace } from './data/faces.ts';
+import { hasFace } from './data/faces.ts'; import { canSex, lookId, SEX_N, SEXES, sexOf, type Sex } from './data/looks.ts';
 import { josa } from './data/josa';
 import { FR, famInv } from './game/fam';
 import { onShare, SH as SHR, shareTick } from './game/share';
@@ -78,7 +78,7 @@ S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
 const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id);
-S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, P.cls); A.sfx(k, v, mk, at); };
+S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, lookId(P.cls, P.sex)); A.sfx(k, v, mk, at); };
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; fitN(el, ZN[z]); el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
 /* ---------- 패널 ---------- */
@@ -109,7 +109,7 @@ const peer = async () => (await import('./net/peer.ts')).peerNet, net: Net = { h
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0 } : null;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
 room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
@@ -418,7 +418,7 @@ function renderPanel() {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
     h = `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}
-      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls)})"></i><button class="hl" data-a="best">최고 장비 장착</button>${hasFace(P.cls) ? `<button class="bare" data-a="helm">${P.opt.bare ? '투구 쓰기' : '투구 벗기'}</button>` : ''}</div>
+      <div class="eq">${(['wep', 'arm', 'ring', 'neck'] as const).map(k => `<div class="slot ${k === 'wep' || k === 'ring' ? 'l' : 'r'}">${slotIco(P[k])}<span><small>${SLOT_NAME[k]}</small>${gline(P[k])}</span></div>`).join('')}<i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><button class="hl" data-a="best">최고 장비 장착</button>${hasFace(lookId(P.cls, P.sex)) ? `<button class="bare" data-a="helm">${P.opt.bare ? '투구 쓰기' : '투구 벗기'}</button>` : ''}</div>
       ${setLine()}${hd('bag', `보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length}</small>`)}
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
       ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
@@ -545,17 +545,17 @@ function renderPanel() {
   }
   if (pmode === 'cls') {
     const c = CLS[clsSel], st = (n: string, v: number) => `<li><span>${n}</span><i style="--v:${Math.round(Math.min(1, v) * 100)}%"></i></li>`;
-    h = `<div class="full cs"><div class="hero" style="background-image:url(${heroArt(clsSel)})"></div>
+    h = `<div class="full cs"><div class="hero" style="background-image:url(${heroArt(lookId(clsSel, sexSel))})"></div>
       <div class="cinfo"><small>${CLS_TAG[clsSel]}</small><h2>${c.n}</h2><p>${c.desc}</p><ul class="cst">${st('체력', c.hp / 1.25)}${st('공격', c.atk / 1.4)}${st('사거리', c.range ? .95 : .3)}</ul>
         <div class="csk">${SK.filter(s => s.cls === clsSel).slice(0, 6).map(s => `<i title="${s.n}" style="background-image:url(${skillUrl(s.id)})"></i>`).join('')}</div></div>
-      <div class="cpick">${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><b>${CLS[id].n}</b></button>`).join('')}</div>
+      <div class="cpick">${Q3D && canSex(clsSel) ? `<div class="sx">${SEXES[clsSel].map(s => `<button data-a="xsel" data-v="${s}" class="${sexOf(clsSel, sexSel) === s ? 'on' : ''}">${SEX_N[s]}</button>`).join('')}</div>` : ''}${(Object.keys(CLS) as ClsId[]).map(id => `<button data-a="csel" data-v="${id}" class="${id === clsSel ? 'on' : ''}" style="--ic:url(${uiUrl('atk_' + id)})"><i></i><b>${CLS[id].n}</b></button>`).join('')}</div>
       <div class="cgo"><button class="go" data-a="cls" data-v="${clsSel}">모험 시작</button><small class="warn">직업은 나중에 바꿀 수 없습니다</small></div><button data-a="cfile" class="cf">저장 파일 불러오기</button></div>`;
   }
   if (pmode === 'sound') {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '같은 와이파이'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}
+      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '같은 와이파이'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}${Q3D && canSex(P.cls) ? `<li><div><b>모습</b><small>${SEX_N[sexOf(P.cls, P.sex)]}</small></div><button data-a="xset">${SEX_N[sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm']}로 바꾸기</button></li>` : ''}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
@@ -600,8 +600,8 @@ ${Q3D ? '' : `
       <h3>불러오기 · 이 브라우저의 슬롯 ${S.slot + 1} 을 덮어씀</h3><ul class="xfer"><li><textarea id="xin" rows="3" placeholder="AC1- 로 시작하는 코드를 붙여 넣기">${xIn.replace(/</g, '&lt;')}</textarea></li><li><div><small>${xMsg || '지금 슬롯의 진행이 사라지고 코드의 캐릭터로 바뀜'}</small></div><button data-a="xopen">파일 열기</button><button data-a="xin" class="${xArm ? 'hl' : ''}">${xArm ? '한 번 더 눌러 덮어쓰기' : '불러오기'}</button></li></ul><input type="file" id="xfilein" accept=".txt,text/plain" hidden>`;
   }
   if (pmode === 'slot') {
-    const at = (i: number) => i === S.slot && clsPicked ? { cls: P.cls, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), o = at(slotSel), cur = slotSel === S.slot, L = slotLook(slotSel), gear = (x: Gear | null | undefined) => x && IT[x.id] ? `<span style="--gc:${GRADE[x.g]?.c ?? '#ddd'}"><i style="background-image:url(${iconUrl(x.id, o?.cls)})"></i>${S.gn(x)}</span>` : '';
-    h = `<div class="full sl${o ? '' : ' none'}"><div class="hero" style="${o ? `background-image:url(${heroArt(o.cls)})` : ''}"></div><div class="fhd"><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}
+    const at = (i: number) => i === S.slot && clsPicked ? { cls: P.cls, sex: P.sex, lv: P.lv, ts: Date.now(), q: P.q.i } : S.slotInfo(i), o = at(slotSel), cur = slotSel === S.slot, L = slotLook(slotSel), gear = (x: Gear | null | undefined) => x && IT[x.id] ? `<span style="--gc:${GRADE[x.g]?.c ?? '#ddd'}"><i style="background-image:url(${iconUrl(x.id, o?.cls)})"></i>${S.gn(x)}</span>` : '';
+    h = `<div class="full sl${o ? '' : ' none'}"><div class="hero" style="${o ? `background-image:url(${heroArt(lookId(o.cls, o.sex))})` : ''}"></div><div class="fhd"><h2>캐릭터 선택</h2></div>${slotPicked ? X : ''}
       <div class="spick">${[0, 1, 2].map(i => { const q = at(i); return `<button data-a="ssel" data-v="${i}" class="${i === slotSel ? 'on' : ''}" style="${q ? `--ic:url(${uiUrl('atk_' + q.cls)})` : ''}"><i>${q ? '' : '<u>+</u>'}</i><span><b>${q ? `Lv ${q.lv} ${CLS[q.cls].n}` : '빈 자리'}</b>${q ? `<small>${i === S.slot ? '접속 중' : agoText(q.ts)}</small>` : ''}</span></button>`; }).join('')}</div>
       <div class="sinfo">${o ? `<small>${CLS_TAG[o.cls]}</small><h3><em>Lv ${o.lv}</em> ${CLS[o.cls].n}</h3><div class="sgear">${gear(L?.wep)}${gear(L?.arm)}</div>` : '<h3>빈 자리</h3>'}
         <button class="go" data-a="slot" data-v="${slotSel}">${!o ? '새 캐릭터' : cur ? '이어서 하기' : '이 캐릭터로 하기'}</button>${o && !cur ? `<button class="del" data-a="sdel" data-v="${slotSel}">${delArm === slotSel ? '한 번 더 누르면 삭제' : '삭제'}</button>` : ''}</div></div>`;
@@ -622,19 +622,19 @@ addEventListener('pointerup', () => { setTimeout(() => { panelPress = false; }, 
 function moreHint() { panel.classList.toggle('more', panel.scrollHeight - panel.scrollTop - panel.clientHeight > 4); }
 let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스킬
 /** 직업 선택 화면(v88)에서 보고 있는 직업, 한 줄 성격 */
-let clsSel: ClsId = 'knight'; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
+let clsSel: ClsId = 'knight', /** 231 직업 고르기에서 누른 남녀(직업을 바꿔도 이어짐) */ sexSel: Sex | '' = ''; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
 /** 205 캐릭터 선택에서 보고 있는 자리와 그 자리의 장비 */
 let slotSel = 0; const slotLook = (i: number) => i === S.slot && clsPicked ? { wep: P.wep, arm: P.arm } : S.slotGear(i);
 const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
 /** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
-type StageApi = { showStage?: (L: { cls: ClsId; wep: Gear | null; arm: Gear | null; key: string; none?: boolean } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
   const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
-  if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + clsSel; L = { cls: clsSel, wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
-  else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o?.cls}`; L = { cls: o?.cls ?? 'lord', wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
+  if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + lookId(clsSel, sexSel); L = { cls: clsSel, sex: sexOf(clsSel, sexSel), wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
+  else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o ? lookId(o.cls, o.sex) : ''}`; L = { cls: o?.cls ?? 'lord', sex: sexOf(o?.cls ?? 'lord', o?.sex), wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
   if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on && s3.stageDrew > 0); panel.classList.toggle('live', on && s3.stageDrew > 1);
 }
 { let id = -1, x = 0; panel.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.full .hero')) return; id = e.pointerId; x = gp(e.clientX, e.clientY).x; }); addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = gp(e.clientX, e.clientY).x; (scene as unknown as StageApi | null)?.stageTurn?.((n - x) * .011); x = n; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { id = -1; }); }   // 밀어서 돌려 보기
@@ -657,7 +657,7 @@ function encView() {
 function closePanel() { if ((pmode === 'cls' && !clsPicked) || (pmode === 'slot' && !slotPicked)) return; if (pmode === 'offline' && off) { G.claimOffline(off, 1); off = null; } pmode = null; panel.hidden = true; A.sfx('close'); game.classList.remove('pop'); fullPane(); const n = queue.shift(); if (n) openPanel(n); }
 function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
-  if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel' && a !== 'cfile') return;
+  if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel' && a !== 'xsel' && a !== 'cfile') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel' && a !== 'ssel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
@@ -709,7 +709,9 @@ function act(a: string, v?: string) {
   else if (a === 'leave') { if (AR.AR.mode) AR.leave(); else { S.toTown(); msg('마을로 돌아왔다. 횃대에서 이어 갈 수 있다.', '#c8a8ff'); } return; }
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
-  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
+  else if (a === 'xsel') { sexSel = v as Sex; A.sfx('open'); }
+  else if (a === 'xset') S.setSex(sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm');
+  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId, canSex(v!) ? sexOf(v!, sexSel) : ''); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
   else if (a === 'helm') { P.opt.bare = !P.opt.bare; S.save(); msg(P.opt.bare ? '투구를 벗었다. 능력치는 그대로다.' : '투구를 썼다.', '#ffd27a'); dirty = true; }
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
@@ -855,7 +857,7 @@ document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProp
 /** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */
 let dollUrl = '', dollKey = '', dollAt = 0;
 function dollTick() {
-  const k = `${P.cls}|${P.wep?.id}|${P.arm?.id}|${!!(scene as unknown as { faceOn?: boolean } | null)?.faceOn}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls)})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
+  const k = `${lookId(P.cls, P.sex)}|${P.wep?.id}|${P.arm?.id}|${!!(scene as unknown as { faceOn?: boolean } | null)?.faceOn}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls, lookId(P.cls, P.sex))})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
   if (!dollAt || performance.now() < dollAt) return;   // 실제 시간으로 잼: 느린 기기에서 화면 수로 세면 몇십 초 걸렸음
   const s3 = scene as unknown as { shot?: (w: number, h: number, bust: boolean) => string | null } | null; if (!s3?.shot) return;
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;

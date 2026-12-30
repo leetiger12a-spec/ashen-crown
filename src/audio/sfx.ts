@@ -16,7 +16,7 @@ const REF: Partial<Record<Fam, number>> = { stone: 58, wood: 60, dragon: 62, wai
 export function sizeOf(mk: string): number { const f = SIZE[mk], r = REF[famOf(mk)], k = f && r ? Math.min(1.18, Math.max(.84, (f / r) ** .3)) : 1; return k * ((MD as Record<string, { boss?: boolean }>)[mk]?.boss ? .9 : 1); }
 const HUMAN = new Set<Fam>(['wail', 'whisper', 'chant', 'knight']);
 /** 주인공 목소리: 녹음 두 사람을 직업마다 다른 높이로 */
-const HERO: Record<string, [string, number]> = { knight: ['m', .94], archer: ['m', 1.1], mage: ['l', 1.06], lord: ['l', .95] };
+const HERO: Record<string, [string, number]> = { knight: ['m', .94], archer: ['m', 1.1], mage: ['l', 1.06], lord: ['l', .95], knight_f: ['m', 1.12], lord_f: ['l', 1.08] };
 const last: Record<string, number> = {};
 /** k 소리 종류, v 등급·지면 등 숫자, mk 몬스터 종류 */
 /** 방금 낸 소리 이름 40개(테스트용) */
