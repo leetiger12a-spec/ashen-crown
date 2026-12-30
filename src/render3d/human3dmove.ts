@@ -6,7 +6,7 @@ import { HB,  } from './human3d.ts';
 import { femBones } from './humansex3d.ts';
 
 /** 이름 뒤 f 는 여자 몸(자세는 같은 이름의 것을 씀) */
-export type HumF = 'apprenf' | 'runesf' | 'arcanf' | 'bloodmf' | 'astrarf';
+export type HumF = `${'scout' | 'sylvan' | 'strider' | 'tempst' | 'silvhi' | 'celest' | 'iron' | 'warden' | 'argent' | 'champ' | 'obsidh' | 'squire' | 'marsh' | 'prince' | 'regent' | 'eternal'}f` | `${'iron' | 'warden' | 'argent' | 'champ' | 'obsidh' | 'squire' | 'marsh' | 'prince' | 'regent' | 'eternal'}f2` | 'apprenf' | 'runesf' | 'arcanf' | 'bloodmf' | 'astrarf';
 export type Hum = HumF | 'scout' | 'sylvan' | 'strider' | 'tempst' | 'silvhi' | 'celest' | 'squire' | 'squire2' | 'marsh' | 'marsh2' | 'prince' | 'prince2' | 'regent' | 'regent2' | 'eternal' | 'eternal2' | 'warden' | 'warden2' | 'champ' | 'champ2' | 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
 /** 자세를 적어 둔 이름(남자 몸이 아직 없는 마법사도 자세는 있음) */
 type Pose = Exclude<Hum, HumF> | 'appren' | 'runes' | 'arcan' | 'bloodm' | 'astrar';
