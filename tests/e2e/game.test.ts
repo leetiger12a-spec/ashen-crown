@@ -2607,7 +2607,7 @@ test('191 휴식 보상 창을 띄운 채 저장되고 닫혀도 다시 열면 �
 });
 test('232 다른 앱을 보다 돌아오면 휴식 보상: 짧으면 한 줄로 바로, 길면 창으로, 가방을 보던 중이면 닫은 뒤에. 한 번씩만', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30, gold: 100 })), gold = () => page.evaluate(() => (window as any).__game.S.P.gold as number), off = page.locator('#panel .off'); await page.keyboard.press('Escape');
-  const away = async (min: number) => { await page.evaluate(m => { const w = window as any, r = w.realNow ??= Date.now.bind(Date); w.skip = (w.skip || 0) + m * 60e3; Date.now = () => r() + w.skip; }, min); await page.waitForTimeout(500); };   // 화면이 멈춘 동안 시계만 간 것과 같음
+  const away = async (min: number) => { await page.evaluate(m => { const w = window as any, r = w.realNow ??= Date.now.bind(Date); w.skip = (w.skip || 0) + m * 60e3; Date.now = () => r() + w.skip; w.t0 = Date.now(); }, min); await page.waitForFunction(() => { const w = window as any; return w.__game.S.RUN.at >= w.t0; }, null, { timeout: 60000 }); await page.waitForTimeout(500); };   // 화면이 멈춘 동안 시계만 간 것과 같음. 다음 장면이 돌아 게임이 알아챌 때까지 기다림(느린 시험 컴퓨터는 한 장면이 0.5초를 넘음)
   await page.evaluate(() => { const P = (window as any).__game.S.P; P.auto = P.qAuto = false; }); await away(.5); assert.equal(await gold(), 100, '30초는 없음');
   await away(5); assert.equal(await off.isVisible(), false, '짧으면 창이 안 뜸'); const g1 = await gold(); assert.ok(g1 > 100); assert.match(await page.locator('.left').innerText(), /휴식 5분: 경험치/);
   await away(180); assert.match(await off.innerText(), /3시간 0분 동안 사냥/); assert.equal(await gold(), g1, '받기 전'); await page.evaluate(() => (window as any).__game.S.save()); await page.click('#panel [data-a=offx]'); const g2 = await gold(); assert.ok(g2 > g1);

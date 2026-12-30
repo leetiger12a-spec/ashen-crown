@@ -27,7 +27,7 @@ import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
 import { envOf, qualityOf, readQ, lightRatio, fastRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
-import { ringOf, pulseK } from '../render/glow'; import { armGlow, enchOf } from './enchtier.ts'; import { ArmFx } from './armglow3d.ts'; import { SetMark } from './setmark3d.ts'; import { setOn } from './setmark.ts'; import { setCounts } from '../data/stats.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
+import { ringOf, pulseK } from '../render/glow'; import { armGlow, enchOf } from './enchtier.ts'; import { ArmFx } from './armglow3d.ts'; import { FormAura, auraOf, formLv } from './formaura3d.ts'; import { armOn } from './humanarm3d.ts'; import { SetMark } from './setmark3d.ts'; import { setOn } from './setmark.ts'; import { setCounts } from '../data/stats.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
@@ -47,7 +47,7 @@ import { dknightBase, dknightGeo, dknightGeoOf, dkSkin, dkOf, type DkU } from '.
 import { impBase, impGeo, impSkin, impOf, type ImpU } from './imp3d';
 import { folkBase, folkSkin } from './folkbody3d';
 import { band, flag, foeOf, type BU } from '../game/band';
-import { MT } from '../net/mates.ts'; import { faceReady, putFace } from './face3d.ts'; import { lookId, type Sex } from '../data/looks.ts';
+import { MT } from '../net/mates.ts'; import { faceReady, putFace } from './face3d.ts'; import { lookId, sexOf, type Sex } from '../data/looks.ts';
 import type { Mate, Who } from '../net/room.ts';
 import { DYES } from '../data/band';
 import { mercBase, mercSc, flagGeo } from './merc3d';
@@ -77,7 +77,7 @@ import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
-import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
+import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, FORM_TRY, bodyBase, finishClip, formDress, formModel, isBody, isHuman, type FormU } from './formbody3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
@@ -95,7 +95,7 @@ import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue
 import { CLS } from '../data/content';
 import { Depth3D } from './depth3d'; import { bare, depthDress } from './depthlook';
 import { MOVE, BOSS, PET } from '../data/balance';
-import { WEP } from '../data/heft';
+import { SHOT_LEAD, WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, runUp, headUp, SHIELD_ACT, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
@@ -117,14 +117,14 @@ import { Land3D } from './land3d'; import { HiLand3D } from './hiland3d';
 import { LAND, isBlock, rockHue } from './lands';
 import { grassHue } from './zonelook';
 import { SNOW, hueOf, snowOf, snowy, wallOf } from './zonelook';
-const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
+const BOW_SHOT = SHOT_LEAD.at / SHOT_LEAD.T;   // 쏘기 시작에서 화살·마력탄까지 비율(state.ts 와 같은 값)
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 /** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
 const ROCK_R = 34;
 /** 변신한 몸의 크기 배율 */
-const formK = (key: string) => { const b = FORM_BODY[key]; return b ? BODIES[b].k : Math.max(.55, Math.min(1.4, MD[key].sz / 22)); };
+const formK = (key: string) => { const b = FORM_TRY[key] ?? FORM_BODY[key]; return b ? BODIES[b].k : Math.max(.55, Math.min(1.4, MD[key].sz / 22)); };
 /** 몸 모양이 도착했는지(코드로 짓는 몸은 처음에 비어 있음) */
 const bodyIn = (o: THREE.Object3D) => { let n = 0; o.traverse(m => { const g = (m as THREE.SkinnedMesh).isSkinnedMesh ? (m as THREE.SkinnedMesh).geometry : null; if (g) n = Math.max(n, (g.index ?? g.attributes.position)?.count ?? 0); }); return n > 300; };
 const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
@@ -141,7 +141,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 197, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 198, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -167,6 +167,7 @@ interface Unit {
   wr?: WraithU;   // 코드 망령(wraith3d)
   dg?: boolean;   // 지하던전 물건을 참(depthlook)
   fz?: boolean;   // 변신한 몸의 크기를 쟀음(199)
+  /** 사람 변신이 쥔 무기와 칼 재질(235) */ fw?: string; fb?: THREE.MeshStandardMaterial;
   dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
   fm?: FormU;    // 변신 전용 몸(formbody3d)
   go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
@@ -245,7 +246,7 @@ export class Scene3D {
     const goStill = holdStill();
     await this.buildWorld();
     new Struct3D(sc); new Dungeon3D(sc, Q); new Cliff3D(sc, Q, this.terr.tex); this.sky = new Sky3D(sc, Q); this.outside = new Outside(sc, this.terr.tex, ANTI_TILE + PAVE); this.water = new Water3D(sc, Q);   // 배경: 다리·울타리·성문, 던전 바닥·천장·계단, 하늘·먼 산, 물면, 숲·바위 언덕과 절벽
-    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.depth = new Depth3D(sc); this.loot = new Loot3D(sc, this.uTime); this.loot.setLow(this.q >= 2); this.castle = new Castle3D(sc, this.uTime); this.tomb = new Tomb3D(sc); this.wx = new Weather3D(sc); this.ench = new EnchFx(sc); this.armFx = new ArmFx(sc); this.setm = new SetMark(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.depth.srcs, ...this.castle.srcs, ...this.tomb.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
+    this.props = new Props3D(sc); this.deco = new Deco3D(sc); this.hall = new Hall3D(sc); this.depth = new Depth3D(sc); this.loot = new Loot3D(sc, this.uTime); this.loot.setLow(this.q >= 2); this.castle = new Castle3D(sc, this.uTime); this.tomb = new Tomb3D(sc); this.wx = new Weather3D(sc); this.ench = new EnchFx(sc); this.armFx = new ArmFx(sc); this.fAura = new FormAura(sc); this.setm = new SetMark(sc); this.glow = new Glow3D(sc, [...this.props.srcs, ...this.hall.srcs], this.deco.srcs); this.light = new Light3D(sc, this.sun, this.hemi, [...this.props.srcs, ...this.hall.srcs, ...this.depth.srcs, ...this.castle.srcs, ...this.tomb.srcs, ...this.deco.srcs, this.petSrc, ...this.mglow, ...this.pglow, { x: NPC.x + .5, y: NPC.y - .2, h: 1.7, c: 0xffd070, r: 5, a: .9, night: false, flick: 1 }]); this.fx = new Fx3D(sc); this.hud = new Hud3D(this.over, (x, h, y) => this.toScreen(x, h, y));
     progress(.4, '기사를 깨우는 중');
     // 시작할 때 받는 것은 뼈대·동작만 든 rig.glb(65KB) 와 저장된 직업의 변환 모델(궁수·마법사)뿐. 몸은 모두 코드(v81, tools/art/k3d/riglite.py)
     const my = heroOf(P.cls, P.sex), first = isCoded(my) ? my : HERO; if (!isCoded(my)) this.model(my);
@@ -719,7 +720,7 @@ export class Scene3D {
     this.props.update(dt, this.time, this.light.nightK, 1 - this.light.nightK * .55, this.fx, P.x, P.y);
     VIEW.set(this.cam, this.camT); this.wallNear.update(P.x, P.y); this.rockNear.update(P.x, P.y); this.pilNear.update(P.x, P.y); this.trees.update(P.x, P.y); this.hiland.update(this.time); this.hall.update(this.time, P.x, P.y); this.depth.update(dt, this.time, this.fx); this.castle.update(dt, this.time, this.fx, this.lite); this.tomb.update(dt, this.time, this.fx, this.lite); this.rim.color.lerp(this.rimC.setHex(HALL[P.zone]?.sky ? 0xb08858 : 0x9fb8ff), Math.min(1, dt * 1.5)); this.updNeb(dt); this.land.near.update(P.x, P.y); this.deco.update(dt, this.time, this.light.nightK, this.fx, P.x, P.y);
     this.wx.update(dt, P.x * TS, P.y * TS, STYLE.dark[P.zone] ? '' : weatherNow(P.zone), !!STYLE.dark[P.zone], 1 - this.light.nightK * .8);   // 89 날씨(지하에 들어서면 바로 그침)
-    this.fx.muzzle = () => { const u = this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
+    this.fx.muzzle = () => { const u = this.formU?.o.visible && (this.formU.bow ?? this.formU.staff) ? this.formU : this.me; if (!u.o.visible) return null; if (u.staff) return u.staff.g.localToWorld(this.mzV.copy(u.staff.tip)); return u.bow ? u.bow.g.getWorldPosition(this.mzV) : null; };   // 마력탄은 수정에서, 화살은 활에서
     this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt || real * CSTOP.fx, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
@@ -751,6 +752,7 @@ export class Scene3D {
   private petU?: Unit; private petKey = ''; private petM?: Mon; private petXY = { x: 0, y: 0 };
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 올 때까지 원래 모습(오래 안 오면 흑기사 대역).
    *  199 변신 순간: 차례는 morph3d 의 Morph 가 세고 여기서는 몸을 바꿔 끼움. formU 지금 모습, formP 바꾸기 전 모습(새 몸이 준비될 때까지 보임) */
+  /** 235 시험작 고르기(촬영용) */ readonly formTry = FORM_TRY;
   private formU?: Unit; private formP?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0; private formW = 0; private formC = 0xffffff; private mph = new Morph(); private formL = new Map<string, MorphLook>();
   private formOff(u?: Unit) { if (!u) return; u.o.removeFromParent(); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).skeleton.dispose(); }); }
   /** 변신할 몸의 빛깔·재질·크기. 빛깔은 몬스터에게 입히는 색(dressAs)을 빈 몸에 입혀 읽으므로 모델을 받기 전에도, 새 변신에도 맞음 */
@@ -766,14 +768,16 @@ export class Scene3D {
     const f = curForm(), key = f && !P.dead ? f.mon : '', d = MD[key], M = this.mph, me = this.me;
     if (P.dead) M.reset();
     if (key) {
-      const want = formModel(key, d, STAND);
+      const want = formModel(key, d, STAND, P.wep?.id, sexOf(P.cls, P.sex) === 'f');
       if (this.formU && (this.formU.key !== key || (this.formU.mid !== want && this.model(want)))) { if (this.formU.o.visible && !this.formP) this.formP = this.formU; else this.formOff(this.formU); this.formU = undefined; }
       if (this.formU?.mid === STAND && !this.formU.dkF && dknightGeo(this.lite).userData.full) { this.formU.dkF = true; this.dress(this.formU, { key, d } as unknown as Mon); }
       if (!this.formU) { const mx = this.model(want), mid = mx ? want : STAND; const u = this.make(mx ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; u.yaw = (this.formP ?? me).yaw; u.o.rotation.y = u.yaw; u.o.visible = false; if (!this.formP) this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); if (mid === want) this.formW = 0; }
-      if (this.formU.mid !== want) this.formW += dt;
+      if (this.formU.mid !== want || (isHuman(this.formU.mid) && BODIES[this.formU.mid].face && !this.formU.fc)) this.formW += dt;
     }
-    const U = this.formU, ready = !!key && !!U && (U.mid === formModel(key, d, STAND) || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
+    const U = this.formU, fc = isHuman(U?.mid) ? BODIES[U.mid].face : undefined, faced = !fc || this.formFaceOk(fc[0]); if (U && fc && faced && !U.fc) this.formFace(U, fc);
+    const ready = !!key && !!U && (faced || this.formW > MORPH.wait) && (U.mid === formModel(key, d, STAND, P.wep?.id, sexOf(P.cls, P.sex) === 'f') || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
     if (ready && !U!.fz) { U!.fz = true; this.formSize(U!); }
+    if (isHuman(U?.mid) && U.fw !== (P.wep?.id ?? '')) { U.fw = P.wep?.id ?? ''; const h = BODIES[U.mid].hold; if (h) this.formStick(U, h); else U.fb = armOn(U.o, U.mid, P.wep?.id, this.lite, this.uTime, U.fb); }   // 낀 무기를 손에
     const p = M.step(dt, ready), old = this.formP ?? (U?.o.visible ? U : me), on = p.who === 'form' ? (M.before ? this.formP : undefined) ?? U ?? me : p.who === 'hero' ? me : p.who === 'old' ? old : ready ? U! : key ? old : me;   // old: 지금까지 보이던 몸
     if (p.beat && (key || U)) this.fx.morph(p.beat, M.how || 'in', P.x * TS, P.y * TS, this.formLook(p.beat === 'shed' ? U?.key || key : key || U!.key));
     if (on !== this.formP && !(p.who === 'old')) { this.formOff(this.formP); this.formP = undefined; }
@@ -783,15 +787,36 @@ export class Scene3D {
     const s = on === me ? 1 : formK(on.key); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1);
     if (key) this.formC = this.formLook(key).glow; if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formC).multiplyScalar(p.heat).getHex());   // 풀린 뒤에도 방금까지의 빛깔로 식음
   }
+  /** 마법사 얼굴은 따로 된 파일이 아니라 주인공 몸(mage_lo) 안의 한 조각('head' 재질)이라, 거기서 떼어 씀 */
+  private mageG?: THREE.Mesh | null;
+  private formFaceOk(cls: string) {
+    if (cls !== 'mage') return faceReady(cls, this.ldr); if (this.mageG !== undefined) return !!this.mageG; const M = this.model('mage'); if (!M) return false; let s: THREE.SkinnedMesh | undefined; M.base.traverse(o => { const q = o as THREE.SkinnedMesh; if (q.isSkinnedMesh && (q.material as THREE.Material).name === 'head') s = q; });
+    if (!s) { this.mageG = null; return false; } const g = s.geometry.clone(), i = s.skeleton.bones.findIndex(b => b.name === 'head'); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); for (const k of ['position', 'normal']) { const a = g.attributes[k]; if (a && !(a.array instanceof Float32Array)) { const f = new Float32Array(a.count * 3); for (let n = 0; n < a.count; n++) { f[n * 3] = a.getX(n); f[n * 3 + 1] = a.getY(n); f[n * 3 + 2] = a.getZ(n); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } } g.applyMatrix4(s.skeleton.boneInverses[i].clone().multiply(s.bindMatrix)); g.userData.keep = true; this.mageG = new THREE.Mesh(g, s.material); return true;
+  }
+  private mageFace(o: THREE.Object3D) { const hd = o.getObjectByName('head'), g = this.mageG; if (!hd || !g) return null; const q = new THREE.Group(), m = new THREE.Mesh(g.geometry, (g.material as THREE.Material).clone()); q.name = 'face'; m.castShadow = true; q.add(m); hd.add(q); return m; }
+  /** 235 드러난 얼굴: 투구를 벗은 주인공 얼굴을 그대로 씌움(관은 몸에 있으므로 이마의 띠는 뗌) */
+  private formFace(u: Unit, [cls, k, y, z]: readonly [string, number, number, number]) {
+    const m = cls === 'mage' ? this.mageFace(u.o) : putFace(u.o, cls); if (!m) return; u.fc = m; for (const c of [...m.children]) if (c.name === 'band') { c.removeFromParent(); ((c as THREE.Mesh).material as THREE.Material).dispose(); } const q = m.parent!; q.scale.multiplyScalar(k); q.position.y += y; q.position.z += z; m.name = 'formface'; Scene3D.mine(m); u.mats = [...u.mats, m.material as THREE.MeshStandardMaterial];
+  }
+  /** 235 활·지팡이를 드는 사람 변신: 주인공과 같은 활(왼손)·지팡이(오른손) */
+  private formStick(u: Unit, h: 'bow' | 'staff') {
+    const id = P.wep?.id, C = this.codedMx.get(u.mid!), base = this.model(u.mid!)?.base; if (!C || !base) return; (u.bow ?? u.staff)?.g.removeFromParent(); u.bow = undefined; u.staff = undefined;
+    if (h === 'bow') { u.bow = bowRig(base, C.atk, (((C.atk.userData.contact as number | undefined) ?? .71) - .04) * C.atk.duration, staffKind(id)); this.stickSkin(u.bow.g, u.bow.cm); u.o.getObjectByName('handL')!.add(u.bow.g); } else { u.staff = staffRig(base, C.idle, staffKind(id)); this.stickSkin(u.staff.g, u.staff.cm); u.o.getObjectByName('handR')!.add(u.staff.g); }
+    const r = (u.bow ?? u.staff)!, gm = r.cm; r.gl.visible = false; r.g.visible = !!P.wep; gm.color.set(staffGem(id, id ? IT[id]?.col : undefined)); if (BOSS_STICK[id ?? '']) gemTone(gm.color); gm.emissive.copy(gm.color);
+  }
   private formMove(u: Unit, dx: number, dy: number, dt: number) {
     const k = formK(u.key); u.o.position.set(P.x * TS, 0, P.y * TS);
-    if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
+    const sk = u.bow ?? u.staff, am = this.codedMx.get(u.mid ?? '')?.atk.userData as { raise?: number; contact?: number } | undefined;
+    if (P.swing > 0 && sk) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') { u.bs = { tc: P.swT * BOW_SHOT, tot: Math.max(P.swT, P.cd) }; u.bt = 0; this.play(u, 'atk', .1, true, 0, 0); } }   // 화살·마력탄이 나가는 순간에 놓음
+    else if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
     else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 마저 */ }
     else if (P.mv) this.stride(u, dx, dy, dt, k);
     else this.play(u, 'idle');
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(u, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(u, dx, dy, dt);
     this.flash(u, P.hitT > 0 ? 0x601010 : 0);
+    if (sk && u.bs && u.cur === 'atk' && u.ac.atk) { u.bt = (u.bt ?? 0) + dt; u.ac.atk.time = bowPhase(u.bt, u.bs.tc, u.bs.tot, am?.raise ?? .3, am?.contact ?? .6) * this.clipLen(u, 'atk'); }
     u.mx.update(dt);
+    if (sk && u.cur) { const q = u.ac[u.cur as Act]!.time / this.clipLen(u, u.cur as Act); u.o.updateMatrixWorld(true); if (u.bow) u.bow.pull(u.o, u.cur === 'atk' && q > .35 && q < (am?.contact ?? .71)); else u.staff!.pose(u.o, u.cur, q, am?.contact ?? .45, dt); }
   }
   private doll!: THREE.Mesh; private dollH!: ReturnType<typeof hideSkin>; private dollCur = '';
   private updDoll() {   // 72 마법인형
@@ -986,6 +1011,8 @@ export class Scene3D {
     { const W = [P.wep, P.arm, P.ring, P.neck], fu = [this.formU, this.formP].find(u => u?.o.visible)?.o, S = this.fx.sh; if (W.some((g, i) => g?.id !== this.setW[i])) { this.setW = W.map(g => g?.id); this.setId = setOn(setCounts(P)); }   // 세트 문양(201)
       if (this.setm.update(dt, this.time, this.setId, !P.dead && !!(this.me?.o.visible || fu), { x: P.x * TS, z: P.y * TS, k: fu ? Math.max(1, Math.min(1.3, fu.scale.x)) : 1, yaw: Math.PI / 4, night: this.light.nightK, low, q: this.q, busy: !!P.mv || !!P.tgt, under: S.covered(P.x, P.y) }, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 16, life: 1.1, size: .055, spark: true }))) {
         const c = this.setm.look!.c, t = this.setm.look!.tier; S.disk('shock', P.x, P.y, c, .2, 1.5 + .25 * t, .7, .8); S.spray('spark', P.x, .1, P.y, 10 + 5 * t, c, { v: .8, up: 2.6 + .4 * t, g: 1.6, life: 1.1, size: .022, sp: .9 }); if (t >= 4) S.pillar(P.x, P.y, c, .8, 2.6 + .3 * t, 1, .5); } }
+    { const fu = P.dead ? undefined : [this.formU, this.formP].find(u => u?.o.visible), b = isHuman(fu?.mid) ? BODIES[fu!.mid as keyof typeof BODIES] : null;   // 변신 아우라(235). 지금은 시험작에만
+      this.fAura.update(dt, this.time, fu?.o, b ? auraOf(formLv(fu!.key!)) : null, this.light.nightK, low, this.q, b?.cape ?? 0, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 24, life: 1.1, size: .06, spark: true })); }
     const rc = P.arm && (this.formU?.o.visible || this.formP?.o.visible) ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }
   }
@@ -1026,7 +1053,7 @@ export class Scene3D {
     } finally { K.forEach((k, i) => { (P as unknown as Record<string, unknown>)[k] = keep[i]; }); }
   }
 
-  private soul?: SoulStone; private ench!: EnchFx; private armFx!: ArmFx;
+  private soul?: SoulStone; private ench!: EnchFx; private armFx!: ArmFx; private fAura!: FormAura;
   /** 세트 문양(201): 네 칸 가운데 바뀐 것이 있을 때만 다시 셈 */ private setm!: SetMark; private setW: unknown[] = []; private setId: string | null = null;
   private foot?: FootShade;
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */

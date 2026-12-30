@@ -69,7 +69,7 @@ function edge(k: SwordLook, v: number): [number, number] {
 const ROWS: Record<BladeForm, number> = { std: 26, clip: 25, saw: 66, swell: 18, flare: 28, saber: 24, thin: 14 };
 const R: W = [['handR', 1]], v3 = (a: V3) => new THREE.Vector3(...a);
 
-export function swordArt(L: number, w: number, k: SwordLook = SWORDS.sword) {
+export function swordArt(L: number, w: number, k: SwordLook = SWORDS.sword, gripL?: number) {
   const F = new Forge(), hw = .064 * w, tk = .0125 * w, ST: Mt = [k.s, .22, (k.r ?? .24) + .06, 0], ME: Mt = [k.m, .45, .36, 1], GEM: Mt = [k.c, .2, .1, 9], thin = k.b === 'thin', G = w * (thin ? .95 : 1.28);
   const T = (P: V3[], r: (u: number) => number, m = ME, n = 10, rs = 6, flat = 1) => F.tube(P.map(v3), r, m, R, n, rs, false, flat);
   const at = (v: number, x: number, z: number) => { const [q, c] = edge(k, v), s = Math.min(1, q); return new THREE.Vector3((x * q + c) * hw, Y0 + v * L, z * tk * (.3 + .7 * s)); };
@@ -91,7 +91,7 @@ export function swordArt(L: number, w: number, k: SwordLook = SWORDS.sword) {
   F.ball([0, YG, 0], [.04 * G, .05 * G, .025], ME, R, { seg: 4 });
   for (const z of [1, -1]) F.ball([0, YG, z * .019], [.018 * G, .024 * G, .01], GEM, R, { seg: 4 });
   // ── 손잡이와 자루끝
-  const gl = .17 + .1 * (w - 1), H: [number, number][] = []; for (let i = 0; i <= 20; i++) H.push([.062 - gl * i / 20, .0145 + (i % 2 ? .0026 : 0)]);
+  const gl = gripL ?? .17 + .1 * (w - 1), H: [number, number][] = []; for (let i = 0; i <= 20; i++) H.push([.062 - gl * i / 20, .0145 + (i % 2 ? .0026 : 0)]);
   F.turn(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), H, [k.grip, 0, .75, 3], R, { seg: 9 });
   const pe = .05 - gl, cap = (Q: [number, number][], seg: number) => F.turn(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), Q, ME, R, { seg });
   if (k.ball) { cap([[pe + .02, .015], [pe + .012, .022], [pe + .004, .016]], 10); F.ball([0, pe - .02, 0], [.034, .034, .034], ME, R, { seg: 12 }); for (const z of [1, -1]) F.ball([0, pe - .02, z * .025], [.017, .017, .012], GEM, R, { seg: 8 }); }
@@ -111,6 +111,6 @@ export function swordArt(L: number, w: number, k: SwordLook = SWORDS.sword) {
 }
 const SG = new Map<string, THREE.BufferGeometry>();
 /** 한 번 만든 검은 다시 씀 */
-export const swordGeoOf = (L: number, w: number, id?: string) => { const key = `${id && SWORDS[id] ? id : 'sword'}:${L.toFixed(3)}:${w}`; let g = SG.get(key); if (!g) { g = swordArt(L, w, swordOf(id)); SG.set(key, g); } return g; };
+export const swordGeoOf = (L: number, w: number, id?: string, /** 손잡이 길이(두 손으로 쥘 때) */ grip?: number) => { const key = `${id && SWORDS[id] ? id : 'sword'}:${L.toFixed(3)}:${w}:${grip ?? ''}`; let g = SG.get(key); if (!g) { g = swordArt(L, w, swordOf(id), grip); SG.set(key, g); } return g; };
 /** 칼날 가운데가 옆으로 밀린 거리(m): 휜 칼만 0 이 아님. 강화 빛이 날을 따라가게 */
 export const swordMid = (id: string | undefined, v: number, w: number) => edge(swordOf(id), v)[1] * .064 * w;

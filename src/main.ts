@@ -4,6 +4,7 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
+import { kindName } from './data/heft';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
@@ -307,7 +308,7 @@ function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
   const eff = (f: ReturnType<typeof S.formList>[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `<span style="white-space:nowrap">${n} ${pc(v as number)}</span>`).join(' ');
   return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${S.formList().map(f => { const lock = P.lv < f.lv, cur = S.curForm()?.id === f.id;
-    return picRow(lookUrl('form_' + f.id), `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
+    return picRow(lookUrl('form_' + f.id + lookId(P.cls, P.sex).slice(P.cls.length)) || lookUrl('form_' + f.id) /* 235 고른 성별의 그림 */, `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
@@ -430,7 +431,7 @@ function renderPanel() {
       ${setLine()}${hd('bag', `보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length}</small>`)}
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
       ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
-      <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
+      <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · ${kindName(P.wep?.id, CLS[P.cls].proj)} ${(CLS[P.cls].cd * S.wepK() / S.spd().as).toFixed(2)}초 · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
       <div class="craft">${encLog()}${engLine()}${craftLine()}${accLine()}</div>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
@@ -548,7 +549,7 @@ function renderPanel() {
     const t = tab || 'buy';
     h = `<div class="ph"><h2>머천트 휴고</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
-    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
+    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk + ' · ' + kindName(k, CLS[P.cls].proj) : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
   }
   if (pmode === 'cls') {

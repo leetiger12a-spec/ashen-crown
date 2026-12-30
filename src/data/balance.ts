@@ -172,28 +172,28 @@ export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => 
 /** 201 레벨이 높은 변신일수록 이동·공속·공격·방어·체력이 같거나 큼(사용자 12-25). 낮추지 않고 높은 쪽을 올림 */
 /** 이름 n 은 여기 한 곳만 고치면 됨(2026-12-25 사용자 "이름 좀 멋있게 지어라", "저런 한국식 이름말고"). id·mon 은 저장과 몸이 쓰는 열쇠라 그대로 */
 export const FORMS = [
-  { id: 'wolf', n: '섀도우 팽', mon: 'wolf', lv: 15, mv: 1.2, as: 1.04, atk: .95, def: 1, hp: 1 },
-  { id: 'guard', n: '드라칸 워리어', mon: 'dknight', lv: 30, mv: 1.21, as: 1.1, atk: 1, def: 1.05, hp: 1 },
-  { id: 'giant', n: '프로스트 타이탄', mon: 'yeti', lv: 55, mv: 1.22, as: 1.11, atk: 1.02, def: 1.08, hp: 1.1 },
-  { id: 'star', n: '아스트랄 레인저', mon: 'starkn', lv: 85, mv: 1.23, as: 1.12, atk: 1.06, def: 1.08, hp: 1.1 },
-  { id: 'flame', n: '인페르노 로드', mon: 'flamek', lv: 117, mv: 1.24, as: 1.13, atk: 1.08, def: 1.08, hp: 1.1 },
-  { id: 'halo', n: '루미너스 세이지', mon: 'halow', lv: 140, mv: 1.25, as: 1.14, atk: 1.1, def: 1.09, hp: 1.11 },   // 77 (다음 10개-7 2번)
-  { id: 'isle', n: '가이아 콜로서스', mon: 'islgol', lv: 165, mv: 1.26, as: 1.15, atk: 1.12, def: 1.1, hp: 1.12 },
-  { id: 'root', n: '와일드 엘더', mon: 'rootk', lv: 180, mv: 1.27, as: 1.16, atk: 1.14, def: 1.12, hp: 1.12 },   // 83 (다음 10개-8 2번)
-  { id: 'seed', n: '로즈 엠프레스', mon: 'seedk', lv: 195, mv: 1.28, as: 1.17, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
-  { id: 'wind', n: '템페스트 호크', mon: 'windk', lv: 205, mv: 1.29, as: 1.18, atk: 1.18, def: 1.15, hp: 1.13 },   // 99 (다음 10개-10 2번)
-  { id: 'storm', n: '어비스 서펀트', mon: 'gustk', lv: 215, mv: 1.3, as: 1.19, atk: 1.2, def: 1.16, hp: 1.14 },   // 108 (다음 10개-11 2번)
-  { id: 'thunder', n: '썬더 워로드', mon: 'thunk', lv: 225, mv: 1.31, as: 1.2, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
-  { id: 'sky', n: '아크엔젤', mon: 'skyk', lv: 235, mv: 1.32, as: 1.21, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
-  { id: 'dusk', n: '블레이즈 나인테일', mon: 'duskf', lv: 245, mv: 1.34, as: 1.23, atk: 1.21, def: 1.19, hp: 1.17 },   // 198 23장
+  { id: 'wolf', n: '우드 스카우트', mon: 'wolf', lv: 15, mv: 1.2, as: 1.04, atk: .95, def: 1, hp: 1 },
+  { id: 'guard', n: '아이언 센티널', mon: 'dknight', lv: 30, mv: 1.21, as: 1.1, atk: 1, def: 1.05, hp: 1 },
+  { id: 'giant', n: '그림 워든', mon: 'yeti', lv: 55, mv: 1.22, as: 1.11, atk: 1.02, def: 1.08, hp: 1.1 },
+  { id: 'star', n: '문라이트 스트라이더', mon: 'starkn', lv: 85, mv: 1.23, as: 1.12, atk: 1.06, def: 1.08, hp: 1.1 },
+  { id: 'flame', n: '로열 스콰이어', mon: 'flamek', lv: 117, mv: 1.24, as: 1.13, atk: 1.08, def: 1.08, hp: 1.1 },
+  { id: 'halo', n: '룬 스콜라', mon: 'halow', lv: 140, mv: 1.25, as: 1.14, atk: 1.1, def: 1.09, hp: 1.11 },   // 77 (다음 10개-7 2번)
+  { id: 'isle', n: '아르젠트 배너렛', mon: 'islgol', lv: 165, mv: 1.26, as: 1.15, atk: 1.12, def: 1.1, hp: 1.12 },
+  { id: 'root', n: '실반 레인저', mon: 'rootk', lv: 180, mv: 1.27, as: 1.16, atk: 1.14, def: 1.12, hp: 1.12 },   // 83 (다음 10개-8 2번)
+  { id: 'seed', n: '어프렌티스 세이지', mon: 'seedk', lv: 195, mv: 1.28, as: 1.17, atk: 1.16, def: 1.14, hp: 1.12 },   // 91 (다음 10개-9 2번)
+  { id: 'wind', n: '스톰 센트리', mon: 'windk', lv: 205, mv: 1.29, as: 1.18, atk: 1.18, def: 1.15, hp: 1.13 },   // 99 (다음 10개-10 2번)
+  { id: 'storm', n: '실버 아케니스트', mon: 'gustk', lv: 215, mv: 1.3, as: 1.19, atk: 1.2, def: 1.16, hp: 1.14 },   // 108 (다음 10개-11 2번)
+  { id: 'thunder', n: '워 마셜', mon: 'thunk', lv: 225, mv: 1.31, as: 1.2, atk: 1.2, def: 1.17, hp: 1.15 },   // 116 (다음 10개-12 3번)
+  { id: 'sky', n: '골든 리젠트', mon: 'skyk', lv: 235, mv: 1.32, as: 1.21, atk: 1.2, def: 1.18, hp: 1.16 },   // 124 (다음 10개-13 2번)
+  { id: 'dusk', n: '실버리프 하이가드', mon: 'duskf', lv: 245, mv: 1.34, as: 1.23, atk: 1.21, def: 1.19, hp: 1.17 },   // 198 23장
   // 208 Lv 300~600: 장비 단계와 같은 이름, 50 레벨마다
-  { id: 'count', n: '크림슨 카운트', mon: 'reedg', lv: 300, mv: 1.36, as: 1.25, atk: 1.22, def: 1.2, hp: 1.18 },
-  { id: 'valk', n: '글레이셜 발키리', mon: 'clrsh', lv: 350, mv: 1.38, as: 1.27, atk: 1.23, def: 1.21, hp: 1.19 },
-  { id: 'reap', n: '팬텀 리퍼', mon: 'lantp', lv: 400, mv: 1.4, as: 1.29, atk: 1.24, def: 1.22, hp: 1.2 },
-  { id: 'shog', n: '드레드 쇼군', mon: 'lantk', lv: 450, mv: 1.43, as: 1.32, atk: 1.26, def: 1.24, hp: 1.22 },
-  { id: 'sovr', n: '드라코닉 소버린', mon: 'meadg', lv: 500, mv: 1.45, as: 1.34, atk: 1.27, def: 1.25, hp: 1.23 },
-  { id: 'phnx', n: '피닉스 모나크', mon: 'skypr', lv: 550, mv: 1.48, as: 1.37, atk: 1.28, def: 1.26, hp: 1.24 },
-  { id: 'cosm', n: '코스믹 오버로드', mon: 'thunsh', lv: 600, mv: 1.5, as: 1.4, atk: 1.3, def: 1.28, hp: 1.26 },
+  { id: 'count', n: '실버 프린스', mon: 'reedg', lv: 300, mv: 1.36, as: 1.25, atk: 1.22, def: 1.2, hp: 1.18 },
+  { id: 'valk', n: '셀레스티얼 하이엘프', mon: 'clrsh', lv: 350, mv: 1.38, as: 1.27, atk: 1.23, def: 1.21, hp: 1.19 },
+  { id: 'reap', n: '블러드문 매거스', mon: 'lantp', lv: 400, mv: 1.4, as: 1.29, atk: 1.24, def: 1.22, hp: 1.2 },
+  { id: 'shog', n: '블러드스틸 챔피언', mon: 'lantk', lv: 450, mv: 1.43, as: 1.32, atk: 1.26, def: 1.24, hp: 1.22 },
+  { id: 'sovr', n: '옵시디언 하이로드', mon: 'meadg', lv: 500, mv: 1.45, as: 1.34, atk: 1.27, def: 1.25, hp: 1.23 },
+  { id: 'phnx', n: '이터널 소버린', mon: 'skypr', lv: 550, mv: 1.48, as: 1.37, atk: 1.28, def: 1.26, hp: 1.24 },
+  { id: 'cosm', n: '아스트랄 아크메이지', mon: 'thunsh', lv: 600, mv: 1.5, as: 1.4, atk: 1.3, def: 1.28, hp: 1.26 },
 ];
 export const FORM = { time: 1800 };
 export const formOf = (id: string) => FORMS.find(f => f.id === id);

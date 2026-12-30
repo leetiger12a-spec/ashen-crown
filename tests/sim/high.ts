@@ -1,16 +1,17 @@
 // 208 고레벨 구간 시뮬레이션(브라우저 없이): 레벨 × 네 직업의 사냥터·보스·지하던전 분당 경험치와 난이도
 // 차림: GEAR=old 헤스린 세트(Lv 250) · fit 그 레벨에서 바로 앞 단계 세트. 무기 +8·갑옷 +6(희귀), 반지·목걸이 고급, 컬렉션 절반, 동료 12단계, 인형 1단계(첨탑 시뮬의 "보통"과 같음)
-// 사용: node tests/sim/high.ts   (WHAT=field,boss,depth,ref · LV=260,300,496 · CLASS=knight · MIN=사냥 분 · N=보스 시행 수 · GEAR=old,fit · NOBOSS=1 보스 없이 · FORM=1 변신 켬)
+// 사용: node tests/sim/high.ts   (KK=1.7 WEP=csmb · WHAT=field,boss,depth,ref · LV=260,300,496 · CLASS=knight · MIN=사냥 분 · N=보스 시행 수 · GEAR=old,fit · NOBOSS=1 보스 없이 · FORM=1 변신 켬)
 import './tshook.mjs';
 const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), A: any = await import('../../src/game/arena.ts'), B: any = await import('../../src/data/balance.ts'), C: any = await import('../../src/data/content.ts'), D: any = await import('../../src/data/defs.ts'), DP: any = await import('../../src/game/depths.ts'), H: any = await import('../../src/data/high.ts').catch(() => null);
 const E = process.env, SD = +(E.SD || 7), WHAT = (E.WHAT || 'field,boss,depth').split(','), LV = (E.LV || '260,300,350,400,450,496,550,600').split(',').map(Number), MIN = +(E.MIN || 6), N = +(E.N || 3), GEAR = (E.GEAR || 'fit').split(','), CL = Object.keys(C.CLS).filter(c => !E.CLASS || E.CLASS.split(',').includes(c));
+if (E.KK) { const Q: any = await import('../../src/data/heft.ts'); for (const T of [Q.TEMPO, Q.SHOT_TEMPO.arrow, Q.SHOT_TEMPO.bolt]) for (const i in T) T[i] = +E.KK; }   // 235 칼 빠르기 배율을 하나로 묶어 견줌(같은 무기로 배율만 바꿈). WEP=무기 id 로 무기를 바꿈
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 let sd = SD; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, T0 = JSON.stringify(P), ALL = [...S.mons];
 const OLD = ['hesb', 'hesa', 'ring25', 'neck25'], setAt = (lv: number, g: string) => g === 'old' || !H || lv < 300 ? OLD : H.tierIds(Math.max(0, H.tierOf(lv) - (lv % 50 === 0 ? 1 : 0))) ?? OLD;   // 단계 레벨에 막 닿았을 때는 앞 단계 차림
 const cols = C.COLS.flatMap((c: any, i: number) => i % 2 === 0 && i < 72 ? c.req.map((_: any, j: number) => `${i}:${j}`) : []);
 const setup = (cls: string, lv: number, g: string) => {
-  if (A.AR.mode) A.leave(); S.mons.length = 0; S.mons.push(...ALL); Object.assign(P, JSON.parse(T0)); const s = setAt(lv, g);
+  if (A.AR.mode) A.leave(); S.mons.length = 0; S.mons.push(...ALL); Object.assign(P, JSON.parse(T0)); const s = [...setAt(lv, g)]; if (E.WEP) s[0] = E.WEP;
   Object.assign(P, { cls, lv, xp: 0, hz: 0, zs: [], qAuto: false, dead: false, tgt: null, path: [], wep: { id: s[0], e: 8, g: 2 }, arm: { id: s[1], e: 6, g: 2 }, ring: { id: s[2], e: 0, g: 1 }, neck: { id: s[3], e: 0, g: 1 }, inv: { red: 9000, blue: 9000 }, col: cols, pet: { lv: 12, on: true }, doll: { lv: { dusk: 1 }, cur: 'dusk' }, bufs: {}, form: '' });
   if (E.FORM) { const f = B.FORMS.filter((x: any) => x.lv <= lv).at(-1); P.form = f.id; P.bufs = { form: 1e6 }; }
   P.opt.hp = .5; P.opt.ret = false; P.x = 15.5; P.y = 42.5; for (let i = 0; i < 60; i++) S.update(.05); P.hp = S.maxHp(); P.mp = S.maxMp(); P.inv.red = 9000; S.hiSync?.();

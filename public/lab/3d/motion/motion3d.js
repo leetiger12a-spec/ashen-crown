@@ -19,7 +19,7 @@ export const WEP                           = {
   stormb: { kg: 1.7, len: 1.08, grip: 1 },
   voidb: { kg: 1.8, len: 1.1, grip: 1 },
   starb: { kg: 1.8, len: 1.12, grip: 1 },
-  originb: { kg: 1.9, len: 1.14, grip: 1 },
+  originb: { kg: 1.9, len: 1.14, grip: 2 },
   silentb: { kg: 1.95, len: 1.16, grip: 1 },
   flameb: { kg: 2, len: 1.18, grip: 1 },
   dawnb: { kg: 2, len: 1.2, grip: 1 },
@@ -34,8 +34,8 @@ export const WEP                           = {
   tesb: { kg: 2.4, len: 1.38, grip: 1 },
   urvb: { kg: 2.45, len: 1.4, grip: 1 },
   arvb: { kg: 2.5, len: 1.42, grip: 1 },
-  hesb: { kg: 2.55, len: 1.44, grip: 1 },
-  crmb: { kg: 2.6, len: 1.45, grip: 1 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 1 }, drcb: { kg: 2.65, len: 1.49, grip: 1 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 1 },   // 205
+  hesb: { kg: 2.55, len: 1.44, grip: 2 },
+  crmb: { kg: 2.6, len: 1.45, grip: 2 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 2 }, drcb: { kg: 2.65, len: 1.49, grip: 2 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 2 },   // 205
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM                           = {
@@ -47,13 +47,29 @@ export const heftOf = (w          ) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7
 /** 무게감 h 인 무기의 칼질 한 번 자연 길이(초) = 들기+내려치기+멈춤+돌아오기 (motion3d.swingOf 합과 같음) */
 export const natSwingT = (h        ) => .332 + .259 * h;
 
-/** 근접 기본 공격 빠르기: 장검 = 1(지금 게임 값 그대로). 자연 길이 비율을 0.7 제곱으로 눌러 차이를 조금 줄임 */
-export const TEMPO = { ref: 'sword', exp: .7 };
-/** 무기 id → 공격 주기 배율 k (재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 지금과 같게 */
-export function wepTempo(id         )         {
-  const w = WEP[id || 'none'] ?? WEP.sword;
-  return Math.pow(natSwingT(heftOf(w)) / natSwingT(heftOf(WEP[TEMPO.ref])), TEMPO.exp);
-}
+/** 칼 종류(2026-12-30 사용자 "각 무기에 따라 칼속도도 달라지게"): 단검, 가는 날·휜 날(세검), 장검, 두 손 대검. 날 모양(sword3d SWORDS)과 같은 구분 */
+                                                           
+const THIN = ['voidb', 'starb', 'silentb', 'phtb'];
+export const wepKind = (id         )          => !id || id === 'none' || id === 'dagger' ? 'dagger' : WEP[id]?.grip === 2 ? 'great' : THIN.includes(id) ? 'thin' : 'long';
+/** 종류 → 공격 주기 배율 k(재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 무기마다 같음.
+ *  예전(235 전)에는 무게로 정해 레벨이 높은 칼일수록 느려졌음(코스믹 소드 1.64배, 두 손 대검 1.33배보다 느림) */
+export const TEMPO                          = { dagger: .5, thin: .68, long: 1, great: 1.7 };
+/** 활·지팡이도 종류마다(2026-12-31 사용자 "활속도 같은건?" → "알아서 좀 해봐"): 활은 활대 굽이(stick3d BEND: 깊은 반달은 짧은 활, 길고 완만하면 긴 활), 지팡이는 머리 크기 */
+                                                                                    
+export const SHOTS                                                                         = {
+  arrow: { light: ['dagger', 'tide', 'voidb', 'halob', 'hesb', 'drcb', 'phxb'], heavy: ['sword', 'silentb', 'starb', 'noerab', 'orwb', 'veyb', 'glab', 'csmb'] },
+  bolt: { light: ['dagger', 'silentb', 'kairb', 'iserb', 'noerab', 'ignw', 'starb', 'originb', 'flameb'], heavy: ['great', 'dawnb', 'veyb', 'arvb', 'phxb', 'drdb', 'drcb', 'csmb'] },
+};
+export const shotKind = (id                    , of        )       => id && SHOTS[of].light.includes(id) ? 'light' : id && SHOTS[of].heavy.includes(id) ? 'heavy' : 'mid';
+/** 주기 배율. 활은 0.7초(짧은 활 0.5 · 긴 활 1.1), 지팡이는 1초(가벼운 0.7 · 큰 1.5)에 곱함. 한 발 피해에도 곱해 초당 피해는 같음 */
+export const SHOT_TEMPO                                       = { arrow: { light: .5 / .7, mid: 1, heavy: 1.1 / .7 }, bolt: { light: .7, mid: 1, heavy: 1.5 } };
+/** 화살·마력탄이 나가기까지(초, 배율 1). 무거울수록 오래 당김: 배율의 제곱 */
+export const SHOT_LEAD = { at: .12, T: .35 }; export const drawK = (k        ) => k > 1 ? k * k : k;
+/** of: 활(arrow)·지팡이(bolt)를 쓰는 직업, 없으면 칼 */
+export const wepTempo = (id         , of         )         => of === 'arrow' || of === 'bolt' ? SHOT_TEMPO[of][shotKind(id, of)] : TEMPO[wepKind(id)];
+const KIND_N = { dagger: '단검', thin: '세검', long: '장검', great: '대검', arrow: { light: '짧은 활', mid: '활', heavy: '긴 활' }, bolt: { light: '가벼운 지팡이', mid: '지팡이', heavy: '큰 지팡이' } }         ;
+/** 화면에 적는 종류 이름 */
+export const kindName = (id         , of         )         => of === 'arrow' || of === 'bolt' ? KIND_N[of][shotKind(id, of)] : KIND_N[wepKind(id)];
 /** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
 export const ARM_MOVE = [1.04, 1.02, 1, .97]         ;
 /** 직업별 갑옷 등급 상한: 같은 칸이라도 궁수는 경갑, 마법사는 로브(content.ts CLS.arm 이름) */
