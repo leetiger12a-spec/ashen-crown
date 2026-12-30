@@ -2,7 +2,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
-import { startServer, stopServer, launch, open, saveOf, URL as BASE } from './helpers.ts';
+import { startServer, stopServer, launch, profile, open, saveOf, URL as BASE } from './helpers.ts';
 import { calcStats } from '../../src/data/stats.ts';
 import { need, BAL_VER } from '../../src/data/balance.ts';
 
@@ -2566,7 +2566,7 @@ test('213 앱으로 설치: 설정 맨 위 단추가 설치 창을 띄우고, �
   await k.evaluate(() => document.querySelector<HTMLElement>('button[data-v=sound]')!.click()); await k.evaluate(() => document.querySelector<HTMLElement>('#panel [data-a=app]')!.click()); assert.match(await k.evaluate(() => (window as any).clip), /^AC1-/); await ctx.close();
 });
 test('214 폰 파일 자동 저장: 파일을 만들면 저장되고, 다시 열어도 이어지며, 브라우저 저장이 지워져도 직업 고르기에서 되살림', async () => {
-  const { page, errs } = await open(b, saveOf({ lv: 31, gold: 777, cls: 'mage' }), true);
+  const { page, errs } = await open(profile(), saveOf({ lv: 31, gold: 777, cls: 'mage' }), true);
   await page.context().addInitScript(() => { const w = window as any, f = async () => (await navigator.storage.getDirectory()).getFileHandle('t.txt', { create: true }); w.showSaveFilePicker = f; w.showOpenFilePicker = async () => [await f()]; });   // 고르는 창 대신 브라우저 안 진짜 파일
   const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }), lv = () => page.evaluate(async () => { const t = await (await (await (await navigator.storage.getDirectory()).getFileHandle('t.txt', { create: true })).getFile()).text(); return t.startsWith('AC1-') ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(13)), c => c.charCodeAt(0)))).lv : 0; });
   const until = async (n: number) => { for (let i = 0; i < 60 && await lv() !== n; i++) await page.waitForTimeout(250); assert.equal(await lv(), n); };
