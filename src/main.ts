@@ -4,7 +4,7 @@ import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
 import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
-import { kindName } from './data/heft';
+import { kindName } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
@@ -106,6 +106,7 @@ const DYN: Record<string, (v: string) => string> = {
   sk: v => { const s = S.mySkills().find(x => x.id === v); return s ? `${s.desc}. 마나 ${s.mp}, 재사용 ${s.cd}초.` : ''; },
   hz: v => S.huntZones().find(x => x.z === +v)?.keys.map(k => MD[k].n).join(' · ') ?? '',
   merc: v => mercOf(v as MercId).skd,
+  trait: () => `${kindName(P.wep?.id, CLS[P.cls].proj)} 「${TRAIT[S.trait()].n}」: ${TRAIT[S.trait()].d} ${TIPS.trait.d}`,
   engr: () => `${P.wep?.c === 1 ? `2단계: ${ENGRAVE2_N[P.cls]}. Lv ${ENGRAVE2.lv}, 무기 +${ENGRAVE2.minE}부터 새길 수 있다.` : `${ENGRAVE_N[P.cls][1]}.`} ${TIPS.engr.d}`,
   ach: () => { const n = achTier(P.ach.length).next; return `${n ? `다음 칭호는 「${n.t}」, 업적 ${n.c}개.` : ''} ${TIPS.ach.d}`; },
   hlog: () => { const h = S.HL; return `${Math.floor(h.t / 60)}분 동안 처치 ${h.kills.toLocaleString()} · 경험치 ${h.xp.toLocaleString()} · 골드 ${h.gold.toLocaleString()}`; },
@@ -203,7 +204,7 @@ const bagInfo = () => {
   const [t, v] = [bagSel[0], bagSel.slice(2)];
   if (t === 'i' && P.inv[v] > 0) return `<ul class="pick">${row(IT[v].col, `<b>${IT[v].n}</b> ×${P.inv[v]}`, encTxt(v) || IT[v].desc!, `<button class="hl" data-a="use" data-v="${v}">사용</button>`, v)}</ul>`;
   const x = t === 'g' ? P.gear[+v] : undefined; if (!x) return '';
-  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>${S.tooLow(x) ? ` <small style="display:inline;color:#ff8a7a">Lv ${x.t}부터</small>` : ''}`, `${gstat(x)} · 분해 애쉬 더스트 ${S.dustOf(x)}<br>${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
+  return `<ul class="pick">${row(GRADE[x.g].c, `${gtag(x.g)} <b>${S.gn(x)}</b>${S.tooLow(x) ? ` <small style="display:inline;color:#ff8a7a">Lv ${x.t}부터</small>` : ''}`, `${gstat(x)} · 분해 애쉬 더스트 ${S.dustOf(x)}<br>${IT[x.id].k === 'wep' ? `${kindName(x.id, CLS[P.cls].proj)} · <b>${TRAIT[traitOf(x.id, CLS[P.cls].proj)].n}</b>: ${TRAIT[traitOf(x.id, CLS[P.cls].proj)].d}<br>` : ''}${gearCompare(x, P[IT[x.id].k as 'wep' | 'arm' | 'ring' | 'neck'])}`, `<button class="hl" data-a="eq" data-v="${v}">장착</button><button data-a="salv" data-v="${v}">분해</button>`, x.id, GRADE[x.g].c)}</ul>`;
 };
 /** 장비 칸 그림 */
 const slotIco = (x: Gear | null) => { const u = x && iconUrl(x.id, P.cls); return x && u ? `<i style="background:url(${u}) center/cover;box-shadow:0 0 0 1px #000,0 0 0 2px ${GRADE[x.g].c}"></i>` : '<i class="none"></i>'; };
@@ -439,7 +440,7 @@ function renderPanel() {
       ${setLine()}${hd('bag', `보관함 <small>소모품 ${st.length} · 장비 ${P.gear.length}</small>`)}
       <div class="cells">${st.map(k => cell('i:' + k, k, '#7d6134', P.inv[k] > 999 ? '999+' : String(P.inv[k]), IT[k].n)).join('')}${gear.map(({ x, i }) => cell('g:' + i, x.id, GRADE[x.g].c, x.e ? '+' + x.e : '', S.gn(x))).join('')}${'<i></i>'.repeat(Math.max(0, 16 - st.length - gear.length))}</div>${bagInfo()}
       ${P.gear.some(x => (x.g || 0) <= 1 && !x.c && !x.e) ? '<button data-a="salvLow">일반·고급 장비 한꺼번에 분해</button>' : ''}
-      <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · ${kindName(P.wep?.id, CLS[P.cls].proj)} ${(CLS[P.cls].cd * S.wepK() / S.spd().as).toFixed(2)}초 · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>
+      <p class="st">${achTier(P.ach.length).t ? `<b style="color:#ffd27a">「${achTier(P.ach.length).t}」</b> · ` : ''}전투력 ${S.power().toLocaleString()} · 공격 ${Math.round(S.atk())} · ${kindName(P.wep?.id, CLS[P.cls].proj)} ${(CLS[P.cls].cd * S.wepK() / S.spd().as).toFixed(2)}초 · 특기 ${TRAIT[S.trait()].n}${qm('trait')} · 방어 ${S.def().toFixed(1)} · 체력 ${S.maxHp()} · ${P.gold.toLocaleString()} 골드</p>${tip('trait')}
       <div class="craft">${encLog()}${engLine()}${craftLine()}${accLine()}</div>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
@@ -557,7 +558,7 @@ function renderPanel() {
     const t = tab || 'buy';
     h = `<div class="ph"><h2>머천트 휴고</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
-    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk + ' · ' + kindName(k, CLS[P.cls].proj) : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
+    if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk + ' · ' + kindName(k, CLS[P.cls].proj) + ' · ' + TRAIT[traitOf(k, CLS[P.cls].proj)].n : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
   }
   if (pmode === 'cls') {
@@ -833,6 +834,7 @@ function fxSound(f: S.Fx) {
   else if (f.k === 'boom' && f.mk && SMK.has(f.mk)) A.sfx(f.mk === 'sward' ? 'zap' : 'hit', 0, 'dknight', f);
   else if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { if (f.mk === 'vfire' && Math.random() < .3) A.sfx('hit', 0, 'imp', f); }   // 180 소리는 몸짓이 맡음
   else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
+  else if (f.k === 'trait') A.sfx('tr_' + f.id, 0, '', f);   // 238 무기 특기
   else if (f.k === 'field') { if (f.id === 'domain') A.sfx('sk_domt', 0, '', f); }
   else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
   else if ((f.k === 'slash' || f.k === 'spin' || f.k === 'lvl') && f.id && skSnd(f.id)) { /* 'skill' 이 냄 */ }

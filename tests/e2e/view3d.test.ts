@@ -204,6 +204,13 @@ test('235 아직 없는 남자 엘프·남자 마법사는 어디서도 고를 �
   assert.deepEqual(L.filter(([n]) => [...F].some(f => n.startsWith(f + '-'))), [], '변신 몸은 변신할 때만 받음(첫 불러오기를 늘리지 않음)');
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('238 무기 특기: 대검은 앞의 셋까지 베고 큰 반원이 보이며, 가방에 종류와 특기가 적힘, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'knight', wep: { id: 'great', e: 5, g: 1 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return;
+  const r = await page.evaluate(() => { const { S } = (window as any).__game, { P } = S, h = S.mons.find((m: any) => m.key === 'leech'), seen: string[] = [], old = S.fx.push.bind(S.fx); P.x = h.sx; P.y = h.sy; P.auto = false; S.mons.length = 0; S.fx.push = (...f: any[]) => { for (const q of f) if (q.k === 'trait') seen.push(q.id); return old(...f); };
+    const L = [0, 1, 2, 3].map(i => S.addInst('leech', { ...h.d, hp: 1e7, atk: 0, spd: 0 }, P.x + .9 + i * .5, P.y + (i % 2 ? .4 : 0))); for (let i = 0; i < 200; i++) { P.hp = S.maxHp(); P.tgt = L[0]; S.update(.05); } return { n: L.filter((m: any) => m.hp < 1e7).length, fx: [...new Set(seen)] }; });
+  assert.ok(r.n >= 2 && r.n <= 3, JSON.stringify(r)); assert.deepEqual(r.fx, ['sweep']);
+  const t = await page.evaluate(() => { const q = (s: string) => document.querySelector<HTMLElement>(s)!; q('[data-a="p"][data-v="inv"]').click(); q('#panel [data-a="tip"][data-v="trait"]').click(); return q('#panel').textContent!; }); assert.ok(/대검 [\d.]+초 · 특기 휩쓸기/.test(t) && /앞에 있는 적을 셋까지/.test(t), t.slice(0, 300)); assert.deepEqual(errs, []); await page.context().close();
+});
 test('236 레전드: 예전 변신 몸으로 나타나고, 이기면 기록·보상·도감 탭에 남으며, 끄면 안 나타나고, 떠날 때는 토벌 알림이 없음, 오류 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 120, cls: 'knight', wep: { id: 'silentb', e: 5, g: 2 }, arm: { id: 'flamep', e: 5, g: 2 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForFunction(() => !!(window as any).__game.scene.MX, null, { timeout: 60000 });
   await page.evaluate(() => { const w = window as any, G = w.__game, { S } = G; setInterval(() => { S.P.hp = S.maxHp(); S.P.dead = 0; }, 30); const h = S.mons.find((m: any) => m.d.z === 1 && !m.d.boss); S.P.x = h.sx; S.P.y = h.sy; S.P.auto = false; w.m = G.LG.legendCome(G.LG_BY.lg_star, { x: h.sx + 2, y: h.sy }); });

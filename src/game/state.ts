@@ -5,6 +5,7 @@ import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는
 import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
 import { SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, drawK, SHOT_LEAD, armMove } from '../data/heft';
+import { TRAIT, traitOf, type TraitId } from '../data/trait';
 import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
@@ -49,8 +50,10 @@ export type Fx =
   | { k: 'area'; x: number; y: number; r: number; st: 'rain' | 'meteor' } | { k: 'warn'; x: number; y: number; r: number; t: number; c: string; mk?: string } | { k: 'flash' } | { k: 'zap'; x: number; y: number; c: string; mk?: string; r?: number }
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
   | { k: 'field'; id: string; x: number; y: number; r: number } | { k: 'ail'; w: 'stun' | 'weak' | 'mark' | 'dot'; x: number; y: number; c: string; h: number }
-  | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number };
-export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string; /** 기본 공격의 무기 빠르기 배율(한 발 피해·크기) */ k?: number; /** 번개 사슬: 3D 는 구슬 대신 번개로 그림 */ chain?: boolean; /** 186 맞을 때 거는 효과 */ sk?: SkillDef }
+  | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number }
+  /** 238 무기 특기: x·y 주인공, tx·ty 맞은 적, r 닿는 거리 */
+  | { k: 'trait'; id: TraitId; x: number; y: number; tx: number; ty: number; r: number };
+export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string; /** 기본 공격의 무기 빠르기 배율(한 발 피해·크기) */ k?: number; /** 238 특기로 더 나간 화살 */ ex?: boolean; /** 번개 사슬: 3D 는 구슬 대신 번개로 그림 */ chain?: boolean; /** 186 맞을 때 거는 효과 */ sk?: SkillDef }
 // 자동 진행 목표(퀘스트가 정함)
 export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: number };
 
@@ -191,7 +194,7 @@ export const roll = (a: number, d: number, cp = .1, cm = 1.6) => { let v = a * (
 /** 178 무기에 깃든 스피릿 스톤 단계(그 빛깔이 아니면 0) */
 export const soulLv = (k: 'r' | 'b' | 'g') => P.wep && P.soul.on === k ? P.soul.lv[k] : 0;
 /** 주인공이 때릴 때: 엠버 스피릿 스톤이 치명을 올림 */
-const proll = (a: number, d: number) => { const l = soulLv('r'); return roll(a, d, .1 + l * SOUL.r.cr, 1.6 + l * SOUL.r.dmg); };
+const proll = (a: number, d: number, cp = 0) => { const l = soulLv('r'); return roll(a, d, .1 + cp + l * SOUL.r.cr, 1.6 + l * SOUL.r.dmg); };
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
 /** 208 고레벨 사냥터: 열두 자리 가운데 다른 몬스터와 가장 먼 곳(한자리에 일곱씩 몰려 둘러싸이던 문제) */
@@ -303,6 +306,33 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false, k0 = 1) {
   fx.push({ k: 'hit', x: m.x, y: m.y, c: r.cr ? '#ffd24a' : '#ffe9c0', mk: m.key, big: mel });
   if (m.hp <= 0) kill(m);
 }
+/** 238 무기 특기의 셈: 몇 번째 공격, 이어 치는 적과 횟수, 쏜 자리 */
+const tr = { n: 0, m: null as Mon | null, c: 0, x: 0, y: 0, at: 0 };
+export const trait = (): TraitId => traitOf(P.wep?.id, cls().proj);
+const trFx = (id: TraitId, m: Mon, r = 0) => fx.push({ k: 'trait', id, x: P.x, y: P.y, tx: m.x, ty: m.y, r });
+/** 기본 공격 한 번이 닿음(칼은 내려친 순간, 화살·마력탄은 맞은 순간). 특기는 여기서만 */
+function strike(m: Mon, k: number, mel: boolean) {
+  const id = trait(), T = TRAIT[id], A = atk(); let mul = 1, cp = 0; tr.n++;
+  if (id === 'keen') { if (tr.m !== m) { tr.m = m; tr.c = 0; } cp = T.step! * tr.c; if (tr.c < T.max! && ++tr.c === T.max) trFx(id, m); }
+  if (id === 'calm') { if (Math.hypot(P.x - tr.x, P.y - tr.y) > .3) { tr.x = P.x; tr.y = P.y; tr.c = 0; } mul += T.step! * tr.c; if (tr.c < T.max! && ++tr.c === T.max) trFx(id, m); }
+  if (T.solo) {
+    const dx = m.x - P.x, dy = m.y - P.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, o = id === 'sweep' ? P : m;
+    const L = mons.filter(q => { if (q === m || q.dead) return false; const x = q.x - o.x, y = q.y - o.y, d = Math.hypot(x, y); if (d > T.r! + q.d.sz / 80) return false; const f = x * ux + y * uy; return id === 'blast' || (id === 'sweep' ? f > d * .1 : f > 0 && Math.abs(x * uy - y * ux) < .75); }).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y)).slice(0, T.more);
+    if (L.length) { trFx(id, m, T.r); for (const q of L) hitMon(q, scaleHit(proll(A, q.d.def), k * T.mul!), mel, k * T.mul!); } else mul += T.solo;
+  }
+  const def = m.d.def; hitMon(m, heavy(m, scaleHit(proll(A, def, cp), k * mul), k), mel, k);
+  if (id === 'flow') for (const s in P.scd) if (P.scd[s] > 0) P.scd[s] = Math.max(0, P.scd[s] - T.step! * k);
+  if (T.every && tr.n % T.every === 0 && !m.dead) {
+    trFx(id, m); const e = k * T.mul!;
+    for (let i = 0; i < (T.more ?? 1); i++) later(id === 'echo' ? .24 : .09 * (i + 1), () => { if (m.dead) return; if (id === 'volley') { shoot(m, 'arrow', 1, 0, undefined, e); proj[proj.length - 1].ex = true; } else hitMon(m, scaleHit(proll(A, m.d.def), e), mel, e); });
+  }
+}
+/** 장검: 가까이서 맞을 때 가끔 쳐내 덜 맞고 되벰 */
+function parry(r: { v: number; cr: boolean }) {
+  if (trait() !== 'parry') return r; const T = TRAIT.parry; if (clock < tr.at || Math.random() >= T.p!) return r; tr.at = clock + .8;
+  const m = P.tgt && !P.tgt.dead && dist(P, P.tgt) < T.r! + P.tgt.d.sz / 40 ? P.tgt : nearestMon(T.r!, x => x.st === 'chase'); if (!m) return r;
+  trFx('parry', m); later(.12, () => { if (!m.dead && !P.dead) { const k = T.mul! * wepK(); hitMon(m, scaleHit(proll(atk(), m.d.def), k), true, k); } }); return { ...r, v: Math.max(1, Math.round(r.v * (1 - T.cut!))) };
+}
 /** 41 사냥 기록판: 이번 접속(또는 초기화 뒤) 처치 경험치·주운 골드·처치 수·장비(등급별). 저장 안 함 */
 export const HL = { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] as number[] };
 export function hlReset() { Object.assign(HL, { t: 0, xp: 0, gold: 0, kills: 0, gear: [0, 0, 0, 0, 0, 0] }); }
@@ -350,6 +380,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   if (P.dead) return;
   if ((P.bufs.blink || 0) > 0) return;   // 순간 이동 직후 무적
   if (src !== 'haz' && src !== 'proj') counter();
+  if (/^(mob|boss|minion)/.test(src)) r = parry(r);
   if (P.cls === 'knight' && engraved() && Math.random() < EG().block.p) { r = { ...r, v: Math.max(1, Math.round(r.v * EG().block.cut)) }; fx.push({ k: 'num', x: P.x, y: P.y - .3, s: '막기', c: '#ffe08a' }); }   // 막기 각인
   if ((P.bufs.grd || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - GUARD))) };   // 기사·군주 수호
   if ((P.bufs.blk || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - BLOCK))) };   // 56 기사 방패 막기
@@ -983,7 +1014,7 @@ function upPlayer(dt: number) {
           const k = wepK();
           P.cd = c.cd * k / sp.as; P.swing = P.swT = (c.proj ? SHOT_LEAD.T * drawK(k) : ATK.T * k) / sp.as;
           if (c.proj) { const pk = c.proj; later(SHOT_LEAD.at * drawK(k) / sp.as, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1, 0, undefined, k); }); }
-          else { later(Math.max(0, ATK.HIT * k - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT * k / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, heavy(m, scaleHit(proll(atk(), m.d.def), k), k), true, k); }); }
+          else { later(Math.max(0, ATK.HIT * k - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT * k / sp.as, () => { if (!m.dead && P.tgt === m) strike(m, k, true); }); }
         }
       }
     }
@@ -1166,7 +1197,7 @@ export function update(dt: number) {
       const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy), s = (p.pk === 'arrow' ? 18 : 13) * dt;
       p.z += (24 - p.z) * Math.min(1, dt * 6);
       if (d <= s + .1) {
-        proj.splice(i, 1); { const r = proll(atk() * (p.mul ?? 1), m.d.def * (p.pk === 'fire' ? .5 : 1)); if (p.k) hitMon(m, heavy(m, scaleHit(r, p.k), p.k), false, p.k); else hitMon(m, r); }
+        proj.splice(i, 1); if (p.k && !p.ex) strike(m, p.k, false); else { const r = proll(atk() * (p.mul ?? 1), m.d.def * (p.pk === 'fire' ? .5 : 1)); if (p.k) hitMon(m, scaleHit(r, p.k), false, p.k); else hitMon(m, r); }
         if (p.slow) m.slow = p.slow; if (p.sk) afflict(m, p.sk);
         if (p.pk === 'fire') fx.push({ k: 'boom', x: m.x, y: m.y }); else if (p.pk !== 'arrow') fx.push({ k: 'zap', x: m.x, y: m.y, c: p.pk === 'frost' ? '#9fe8ff' : p.chain ? '#a8d8ff' : '#c8a0ff' });
       }
