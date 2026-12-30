@@ -597,7 +597,7 @@ function renderPanel() {
       ${opt('orefill', '포션 채우고 사냥터 복귀', 'orefill', P.opt.refill !== false)}
       ${opt('ohaste', '가속 포션 자동', 'ohaste', !!P.opt.haste)}
       ${opt('owake', '화면 켜 두기', 'owake', awake.on, `<small id="awk">${awakeWord(awake.state)}</small>`)}
-      ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `
+      ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `<li><div><b style="flex:none">아우라</b>${qm('oaura')}</div><button data-a="oaura">${['끄기', '약하게', '켜기'][P.opt.aura ?? 2]}</button></li>${tl('oaura')}
       <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
       <li><div><b>끊김 기록</b>${qm('lag')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('lag')}` : ''}</ul>
@@ -762,6 +762,7 @@ function act(a: string, v?: string) {
   else if (a === 'orefill') { P.opt.refill = P.opt.refill === false; S.save(); }
   else if (a === 'ohaste') { P.opt.haste = !P.opt.haste; S.save(); }
   else if (a === 'owake') awake.toggle();
+  else if (a === 'oaura') { P.opt.aura = ((P.opt.aura ?? 2) + 2) % 3; S.save(); }   // 켜기 → 약하게 → 끄기
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
   else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 가장 빠르게 → 자동
