@@ -1,5 +1,5 @@
 // 202 설명 글은 모두 여기에. 창에는 이름·숫자·단추만 두고, 작은 ? 를 누르거나 도움말을 열 때만 보임(docs/design/202-less-text.md)
-import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH } from './balance.ts';
+import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH, OFFLINE } from './balance.ts';
 import { SOUL } from './soul.ts';
 import { TB } from './tomb.ts';
 import { SG } from './siege.ts';
@@ -14,7 +14,7 @@ export const TIPS: Record<string, Tip> = {
   skill: { n: '스킬', d: '공격 단추 둘레의 여섯 칸. 레벨이 오르면 하나씩 열리고, AUTO 중에는 알아서 쓴다.' },
   grade: { n: '장비 등급', d: '일반 → 고급 → 희귀 → 영웅 → 전설. 높을수록 능력치 배율이 크다.' },
   ench: { n: '강화', at: '가방', d: '무기 +6, 갑옷 +4까지는 안전하다. 그 뒤로는 성공률 34%이고, 실패하면 장비가 증발한다. 축복·별빛 주문서는 실패해도 증발하지 않고 한 단계 내려간다.' },
-  offline: { n: '휴식 보상', d: '접속하지 않은 시간에도 최대 8시간까지 사냥 보상이 쌓인다.' },
+  offline: { n: '휴식 보상', d: `게임을 끄거나 다른 앱을 보는 동안에도 사냥의 ${pc(OFFLINE.ratio)}%만큼 경험치와 골드가 쌓인다. 최대 ${OFFLINE.maxMin / 60}시간.` },
   save: { n: '저장', at: '설정', d: '캐릭터는 셋까지 따로 저장된다. 저장은 이 브라우저에만 있으니, 다른 기기에서 하려면 「저장 옮기기」를 쓴다.' },
   keys: { n: 'PC 단축키', d: '1·2 물약 · 3~8 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션 · H 도움말' },
   // 가방

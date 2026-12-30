@@ -37,8 +37,8 @@ export const SIM_FACTOR = 1.66;
 export const hiMul = (lv: number) => Math.max(1, lv / 30) ** .4;
 export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR * hiMul(lv);
 export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR * hiMul(lv);
-/** 휴식 보상: 실사냥의 비율, 최대 분 */
-export const OFFLINE = { ratio: .2, maxMin: 480 };
+/** 휴식 보상: 실사냥의 비율, 최대 분, 이보다 짧게 쉬었으면 창 없이 바로 받는 분. 232: 20%·8시간 → 50%·12시간 */
+export const OFFLINE = { ratio: .5, maxMin: 720, quiet: 10 };
 
 /** 강화 주문서 가격 = 권장 사용 레벨대 사냥 5분 수입 */
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };

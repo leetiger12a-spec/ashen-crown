@@ -6,7 +6,7 @@ import { Scene, CLASSIC_KEY } from './render/scene';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
-import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC } from './data/balance';
+import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
@@ -74,6 +74,12 @@ let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: �
 let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab = 'all', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
+/** 232 쉬다 온 보상: 짧게 쉬었으면 한 줄로 알리고 바로 받음, 길면 창(다른 창이 열려 있으면 닫은 뒤에). 불러올 때는 창을 줄에만 세움 */
+function restBack(o: typeof off, load = false) {
+  if (!o) return; off = o;
+  if (o.min < OFFLINE.quiet) { off = null; msg(`휴식 ${o.min}분: 경험치 ${o.xp.toLocaleString()} · ${o.gold.toLocaleString()} 골드`, '#ffd27a'); G.claimOffline(o, 1); return; }
+  if (pmode === 'offline') renderPanel(); else if (load || pmode) { if (!queue.includes('offline')) queue.push('offline'); } else openPanel('offline');
+}
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
@@ -1047,7 +1053,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   const q = G.quest(); if (q) msg(`퀘스트: ${q.n}`, '#e8d6a8');
   clsPicked = had; if ([0, 1, 2].some(i => i !== S.slot && S.slotInfo(i))) queue.push('slot'); else slotPicked = true;
   if (!had) queue.push('cls', 'help');
-  if (off) queue.push('offline');
+  restBack(off, true);
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);
   if (!BENCH) pf.start(was);
@@ -1060,7 +1066,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   scene.app.ticker.add(t => {
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if ($('again')) return;
-    const dt = Math.min(.05, t.deltaMS / 1000);
+    restBack(G.wake()); const dt = Math.min(.05, t.deltaMS / 1000);
     shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });

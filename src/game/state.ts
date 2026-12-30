@@ -1215,9 +1215,10 @@ export const claimLive = () => { try { localStorage.setItem(LIVE_KEY, liveId); }
 export const isLive = () => { try { return (localStorage.getItem(LIVE_KEY) ?? liveId) === liveId; } catch { return true; } };
 /** 214 지금 이 창이 저장해도 되는지 */ export const canSave = () => !saveLock && isLive();
 /** 214 저장하지 않고, 저장돼 있는 것만 코드로 */ export const storedSave = () => { try { const j = localStorage.getItem(keyNow()); return j ? encodeSave(j) : ''; } catch { return ''; } };
+/** 232 게임이 마지막으로 돈 때(한 장면마다 progress.ts wake 가 적음). 다른 앱·화면 꺼짐 동안은 멈춰 있음. 0 = 아직 안 돎 */ export const RUN = { at: 0 };
 export function save() {
   if (saveLock || !isLive()) return;
-  P.ts = Date.now();
+  P.ts = Date.now(); if (RUN.at) P.ts = Math.min(P.ts, RUN.at);   // 232 가려진 채 자동 저장돼도 쉰 시간이 사라지지 않게
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
   if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
   backup(false);

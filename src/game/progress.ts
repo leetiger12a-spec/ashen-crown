@@ -3,7 +3,7 @@ import { josa } from '../data/josa';
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER } from '../data/balance';
-import { later, P, fx, hooks, mons, gainXp, addGear, save, type Plan } from './state';
+import { later, P, fx, hooks, mons, gainXp, addGear, save, canSave, RUN, type Plan } from './state';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
@@ -150,7 +150,7 @@ export function claimAttend() {
 }
 
 /* ---------- 오프라인 보상 ---------- */
-// 마지막 저장 이후 지난 시간(최대 8시간)만큼 경험치·골드. 1분 미만은 없음
+// 게임이 마지막으로 돈 뒤 지난 시간(최대 OFFLINE.maxMin)만큼 경험치·골드. 1분 미만은 없음
 // 191 받기 전에 저장되면 ts 가 지금으로 바뀌어 보상이 사라졌음 → 받지 않은 시간(분)을 rest 에 옮겨 두고 받을 때 비움
 export function offline(): { min: number; xp: number; gold: number } | null {
   if (!P.ts) return null;
@@ -158,6 +158,12 @@ export function offline(): { min: number; xp: number; gold: number } | null {
   P.rest = min; P.ts = now;
   if (min < 1) return null;
   return { min, xp: Math.round(min * huntXpMin(P.lv) * OFFLINE.ratio), gold: Math.round(min * huntGoldMin(P.lv) * OFFLINE.ratio) };
+}
+/** 232 한 장면마다 부름. 1분 넘게 멈췄다 돌아왔으면(다른 앱·화면 꺼짐·잠자기) 그 시간을 휴식에 더해 돌려줌. 다른 창에 자리를 내준 창은 세지 않음(그 시간은 새 창이 이미 받음) */
+export function wake() {
+  const was = RUN.at, now = Date.now(); RUN.at = now;
+  if (!was || now - was < 60e3 || !canSave()) return null;
+  P.ts = was; return offline();
 }
 /** 받을 시간이 없으면 아무것도 주지 않음. rest 를 먼저 비움: gainXp 가 레벨을 올리며 저장하므로 */
 export function claimOffline(o: { xp: number; gold: number }, mul: number) { if (!P.rest) return; P.rest = 0; P.gold += o.gold * mul; gainXp(o.xp * mul); save(); hooks.dirty(); }

@@ -25,13 +25,32 @@ test('191 보상으로 레벨이 올라 받는 도중에 저장돼도, 그 저�
   try { G.claimOffline({ gold: a.gold, xp: 1e6 }, 1); } finally { localStorage.setItem = set; }
   assert.ok(seen.length >= 2, `도중 저장 ${seen.length}`); for (const o of seen) assert.equal(o.rest || 0, 0);
 });
-test('191 창을 띄운 채 플레이한 시간은 휴식으로 세지 않고, 새로 쉰 시간만 더함(합쳐서 최대 8시간)', () => {
+test('191 창을 띄운 채 플레이한 시간은 휴식으로 세지 않고, 새로 쉰 시간만 더함(합쳐서 최대 12시간)', () => {
   old(60 * MIN); reopen(); for (let i = 0; i < 90; i++) { now += MIN; S.save(); }   // 창 뒤에서 90분 플레이
   now += 30 * MIN; assert.equal(reopen().min, 90, '60분 + 새로 쉰 30분'); S.save();
-  now += 1000 * MIN; assert.equal(reopen().min, 480);
+  now += 1000 * MIN; assert.equal(reopen().min, 720);
 });
 test('191 예전 저장본과 이상한 값: 1분 미만은 없음, 시계가 뒤로 가도 깨지지 않음', () => {
   old(30e3); assert.equal(reopen(), null); old(0, { ts: 0 }); assert.equal(reopen(), null); old(-60 * MIN); assert.equal(reopen(), null);
-  for (const rest of [-50, 'x', null, 1e9]) { old(10 * MIN, { rest }); const r = reopen(); assert.ok(r.min >= 10 && r.min <= 480 && r.gold > 0, String(rest)); }
+  for (const rest of [-50, 'x', null, 1e9]) { old(10 * MIN, { rest }); const r = reopen(); assert.ok(r.min >= 10 && r.min <= 720 && r.gold > 0, String(rest)); }
   old(10 * MIN); const o = reopen(); assert.equal(o.min, 10); assert.equal(G.offline().min, 10, '두 번 계산해도 같음');
+});
+
+// 232 게임을 켜 둔 채 다른 앱을 보거나 화면이 꺼졌다 돌아옴. 화면이 도는 동안 frame, 가려진 동안에는 저장만 돎
+const start = (o: object = {}) => { S.RUN.at = 0; old(0, o); reopen(); G.wake(); }, run = (ms: number) => { for (let t = 0; t < ms; t += 1000) { now += 1000; assert.equal(G.wake(), null); if (t % 8000 === 0) S.save(); } };
+test('232 비율·한도: 실사냥의 50%, 최대 12시간', () => {
+  S.RUN.at = 0; old(3000 * MIN); const o = reopen(); assert.equal(o.min, 720); const base = 720 * 37.3 * 30 ** 1.21 * 1.66; assert.equal(o.xp, Math.round(base * .5)); assert.equal(o.gold, Math.round(720 * 17 * 30 * 1.66 * .5));
+});
+test('232 다른 앱을 보다 돌아오면 그 시간을 쳐 주고, 가려진 동안 저장돼도 사라지지 않고, 한 번만', () => {
+  start(); run(30e3); S.save(); for (let i = 0; i < 45; i++) { now += MIN; S.save(); }   // 휴대폰은 가려지면 1분에 한 번쯤만 저장이 돎
+  const o = G.wake(); assert.equal(o.min, 45); assert.equal(P.gold, 100); G.claimOffline(o, 1); assert.equal(P.gold, 100 + o.gold);
+  assert.equal(G.wake(), null); run(120e3); S.save(); assert.equal(P.gold, 100 + o.gold); assert.equal(reopen(), null, '다시 열어도 또 주지 않음');
+});
+test('232 가려진 채 꺼져도 가려진 때부터 셈. 돌아와서 받지 않고 꺼도 겹치지 않음', () => {
+  start(); run(10e3); for (let i = 0; i < 90; i++) { now += MIN; S.save(); } S.RUN.at = 0; now += 30 * MIN; assert.equal(reopen().min, 120, '가려진 90분 + 꺼진 30분');
+  start(); now += 60 * MIN; assert.equal(G.wake().min, 60); run(300e3); S.save(); S.RUN.at = 0; assert.equal(reopen().min, 60); S.save(); G.wake(); now += 20 * MIN; assert.equal(G.wake().min, 80, '안 받은 60분에 새 20분만'); now += 5000 * MIN; assert.equal(G.wake().min, 720);
+});
+test('232 1분이 안 되면 없음. 시계가 뒤로 가도 그대로. 다른 창이 이어받았으면 이 창은 주지 않음', () => {
+  start(); now += 59e3; assert.equal(G.wake(), null); now -= 600 * MIN; assert.equal(G.wake(), null); S.save(); assert.equal(saved().ts, now); now += 1000; assert.equal(G.wake(), null);
+  start(); mem.set('ashen-crown-live', '다른 창'); now += 60 * MIN; assert.equal(G.wake(), null); assert.equal(P.rest, 0); mem.delete('ashen-crown-live'); S.RUN.at = 0;
 });
