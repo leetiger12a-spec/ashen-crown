@@ -53,6 +53,9 @@ function cue(k: string, v: number, mk: string) {
   switch (k) {
     case 'hit': impact(mk, v, 1); break;
     case 'crit': impact(mk, v, 1); smp('hit_c', .85); break;
+    // 238 무기 특기: 기본 공격 소리 위에 작게 얹음
+    case 'tr_combo': smp('hit_s', .4, 1.35, .08); smp('hit_s', .4, 1.5, .17); break; case 'tr_keen': smp('sk_focus', .3, 1.3); break; case 'tr_parry': smp('sk_block', .7, 1.15); smp('slash', .45, 1.15, .1); break; case 'tr_sweep': smp('slash', .5, .72); break;
+    case 'tr_volley': smp('bow', .5, 1.2, .08); smp('bow', .45, 1.3, .17); break; case 'tr_calm': smp('sk_swift', .3, 1.2); break; case 'tr_pierce': smp('hit_a', .5, .8, .03); break; case 'tr_echo': smp('zap', .45, .8, .2); break; case 'tr_blast': smp('zap', .55, .7); break; case 'tr_flow': break;
     case 'slash': case 'spin': hero('eff', .7, .5); smp(k); break;
     case 'gear': smp(GRADE[Math.min(3, Math.max(0, v))], 1, 1, 0, .02); break;
     case 'heal': case 'lvl': case 'win': case 'quest': case 'enchantOk': smp(k, 1, 1, 0, 0); break;   // 악기 소리는 음이 흔들리지 않게 제 높이로

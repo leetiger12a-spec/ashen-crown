@@ -1,4 +1,4 @@
-# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v200)
+# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v201)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
@@ -7,6 +7,7 @@
 - 이 환경에는 node_modules 가 없음: 로직은 `node tests/sim/*.ts`, 화면 시험은 `tools/fulltest.sh run` → `see`, 사진은 `Screenshots`. PR 은 초안(draft)으로 열어 단위 시험을 돌리고, 전체가 통과하면 병합.
 - **6 레전드(236)**: `src/data/legend.ts` 표, `src/game/legend.ts` 만남·공격·보상. 난이도 `node tests/sim/legend.ts`.
 - **7 변신 등장(237)**: 때 `src/data/arrive.ts`, 그림 `src/render3d/arrive3d.ts`, 소리 `sfx.ts` `arriveCues`. 사진 `Screenshots` `set=morph` `mode=arr`.
+- **8 무기 특기(238)**: 표 `src/data/trait.ts`, 셈 `state.ts` `strike`·`parry`, 그림 `trait3d.ts`. 재기 `node tests/sim/trait.ts`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
 사용자 12-30 "이대로 좋아", "나머지 캐릭터별 변신도 다 만들어", "성별 따라가게 해", "알아서 좀 해봐", 12-31 "한번더 점검하고 올려". 설계·이름·표는 `docs/design/235-human-forms.md`.

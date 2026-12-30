@@ -1,0 +1,15 @@
+// 238 무기 특기의 이득: 같은 배율(그 종류의 빠르기)로 특기를 켠 것과 끈 것의 자동 사냥 처치 수·한 마리(보스처럼 안 죽는 적) 초당 피해. 사용: [CLS=archer] [WEP=무기] [SEED=2] node tests/sim/trait.ts [분] [몬스터,…]
+import './tshook.mjs';
+const [min = '3', only = 'leech,lantk'] = process.argv.slice(2), seeds = +(process.env.SEED || 2), cls = process.env.CLS || 'knight', of = { archer: 'arrow', mage: 'bolt' }[cls];
+const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), H: any = await import('../../src/data/heft.ts'), X: any = await import('../../src/data/trait.ts'), P = S.P; G.initProgress(); S.hooks.shop = () => { };
+const WEPS: Record<string, string[]> = { knight: ['dagger', 'phtb', 'kairb', 'csmb'], archer: ['hesb', 'phtb', 'csmb'], mage: ['starb', 'hesb', 'csmb'] }, GEAR: Record<string, [number, number, string, number, number]> = { wolf: [2, 0, 'leather', 2, 0], leech: [6, 2, 'tidep', 3, 1], reedg: [7, 2, 'hesa', 7, 2], lantk: [9, 2, 'hesa', 9, 2], meadg: [9, 2, 'hesa', 9, 2] };
+const BASE = 'hesb', keep = JSON.parse(JSON.stringify(X.TRAIT)), IT: any = (await import('../../src/data/defs.ts')).IT, seed = (s: number) => { let sd = s * 7919; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; };
+const off = () => { for (const k in X.TRAIT) for (const f of ['mul', 'solo', 'step', 'p', 'more']) if (f in X.TRAIT[k]) X.TRAIT[k][f] = 0; }, on = () => { for (const k in keep) Object.assign(X.TRAIT[k], keep[k]); };
+for (const key of only.split(',')) { const m = S.mons.find((o: any) => o.key === key), [we, wg, a, ae, ag] = GEAR[key] ?? GEAR.lantk, out: Record<string, string> = {};
+  for (const w of process.env.WEP ? [process.env.WEP] : WEPS[cls]) { const v = IT[w].atk; IT[w].atk = IT[key === 'wolf' ? 'sword' : key === 'leech' ? 'ember' : BASE].atk;   // 공격력은 모두 같게
+    const id = X.traitOf(w, of), res: number[][] = []; for (const t of [0, 1]) { t ? on() : off(); let kills = 0, dead = 0, hurt = 0, dps = 0; for (let s = 1; s <= seeds; s++) { seed(s); S.load();
+      Object.assign(P, { cls, sex: '', lv: m.d.lv + 1, kills: 0, path: [], tgt: null, dead: 0, npc: false, auto: false, qAuto: false, wep: { id: w, e: we, g: wg }, arm: { id: a, e: ae, g: ag }, x: m.sx, y: m.sy }); S.applyClass(); P.inv.red = P.inv.blue = 9000; P.hp = S.maxHp(); P.mp = S.maxMp(); for (const k in S.dmgStat) delete S.dmgStat[k]; S.toggleAuto();
+      for (let q = 0; q < +min * 60; q += .05) { S.update(.05); S.fx.length = 0; if (P.dead) { dead++; P.dead = 0; P.hp = S.maxHp(); P.x = m.sx; P.y = m.sy; P.auto = false; S.toggleAuto(); } } kills += P.kills; hurt += Object.values(S.dmgStat as Record<string, number>).reduce((x, y) => x + y, 0); P.auto = false;
+      } res.push([kills / seeds / +min, dead, hurt / seeds / +min / S.maxHp()]); }
+    out[`${X.TRAIT[id].n}(${w})`] = `${res[0][0].toFixed(1)}→${res[1][0].toFixed(1)} (${((res[1][0] / res[0][0] - 1) * 100).toFixed(0)}%) 죽음 ${res[0][1]}→${res[1][1]} 맞은 양 ${res[0][2].toFixed(1)}→${res[1][2].toFixed(1)}`; IT[w].atk = v; }
+  console.log(cls, key, 'Lv' + m.d.lv, JSON.stringify(out, null, 1)); }
