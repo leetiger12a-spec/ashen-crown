@@ -453,7 +453,7 @@ export const ATTEND: Reward[] = [
 ];
 
 // 업적: 평생 누적 기록 기준, 한 번만 받음
-export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'towerT' | 'pet' | 'minE' | 'bty' | 'hard' | 'beacon' | 'dusk' | 'raid' | 'dexc';
+export type AchKey = 'kills' | 'lv' | 'boss' | 'maxE' | 'col' | 'q' | 'bestG' | 'dun' | 'lich' | 'tower' | 'towerT' | 'pet' | 'minE' | 'bty' | 'hard' | 'beacon' | 'dusk' | 'raid' | 'dexc' | 'lgd';
 export interface AchDef { id: string; n: string; k: AchKey; c: number; r: Reward }
 /** 42 업적 단계: 받은 업적 수 c 이상이면 칭호 + 능력치(누적, 소량). 합계 공격 +3% · 방어 +3% · 체력 +3% (93 칭호 하나 추가) */
 export const ACH_TIER: { c: number; t: string; atk?: number; def?: number; hp?: number }[] = [
@@ -469,7 +469,7 @@ export const achTier = (n: number) => { const on = ACH_TIER.filter(x => n >= x.c
 /** 102 업적 창 분류 탭: 업적 종류(k)마다 하나. 'all' = 전체 */
 export const ACH_CATS = [['all', '전체'], ['grow', '성장'], ['hunt', '사냥'], ['cont', '콘텐츠'], ['col', '수집']] as const;
 export type AchCat = typeof ACH_CATS[number][0];
-const ACH_CAT_OF: Record<AchKey, Exclude<AchCat, 'all'>> = { lv: 'grow', maxE: 'grow', minE: 'grow', q: 'grow', kills: 'hunt', boss: 'hunt', lich: 'hunt', dun: 'cont', tower: 'cont', towerT: 'cont', bty: 'cont', hard: 'cont', beacon: 'cont', dusk: 'cont', raid: 'cont', col: 'col', dexc: 'col', pet: 'col', bestG: 'col' };
+const ACH_CAT_OF: Record<AchKey, Exclude<AchCat, 'all'>> = { lv: 'grow', maxE: 'grow', minE: 'grow', q: 'grow', kills: 'hunt', boss: 'hunt', lich: 'hunt', dun: 'cont', tower: 'cont', towerT: 'cont', bty: 'cont', hard: 'cont', beacon: 'cont', dusk: 'cont', raid: 'cont', lgd: 'hunt', col: 'col', dexc: 'col', pet: 'col', bestG: 'col' };
 export const achCat = (a: AchDef) => ACH_CAT_OF[a.k];
 export const ACH: AchDef[] = [
   { id: 'k100', n: '사냥꾼 · 몬스터 100마리', k: 'kills', c: 100, r: { gold: 500, items: { red: 10 } } },
@@ -547,4 +547,7 @@ export const ACH: AchDef[] = [
   { id: 'h6', n: '모든 왕의 위 · 하드 보스 6종 돌파', k: 'hard', c: 6, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },  // ---- 112 첨탑 정상 기록(150층 남긴 초, 104 기록)
   { id: 'tt60', n: '정상의 질주 · 타워 150층을 60초 남기고 돌파', k: 'towerT', c: 60, r: { gold: 600000, items: { bsw: 2, bsa: 2 } } },
   { id: 'tt90', n: '폭풍 같은 등정 · 타워 150층을 90초 남기고 돌파', k: 'towerT', c: 90, r: { gold: 1500000, items: { bsw: 4, bsa: 4 } } },
+  { id: 'lg7', n: '레전드를 만난 자 · 레전드 7종', k: 'lgd', c: 7, r: { gold: 100000, items: { sw: 3, sa: 3 } } },   // 236
+  { id: 'lg14', n: '레전드의 맞수 · 레전드 14종', k: 'lgd', c: 14, r: { gold: 500000, items: { bsw: 1, bsa: 1 } } },
+  { id: 'lg21', n: '레전드 슬레이어 · 레전드 21종', k: 'lgd', c: 21, r: { gold: 3000000, items: { bsw: 3, bsa: 3 } } },
 ];

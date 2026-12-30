@@ -12,6 +12,7 @@ import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
+import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
 import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
@@ -72,7 +73,7 @@ function msg(t: string, c = '#e9e3da') {
 function trimLog() { while (logEl.children.length > 1 && logEl.scrollHeight > logEl.clientHeight + 1) logEl.firstChild!.remove(); }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
-let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab = 'all', resetArm = false, dirty = true, zoneTimer = 0;
+let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab | 'lgd' = 'all', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
 /** 232 쉬다 온 보상: 짧게 쉬었으면 한 줄로 알리고 바로 받음, 길면 창(다른 창이 열려 있으면 닫은 뒤에). 불러올 때는 창을 줄에만 세움 */
@@ -334,6 +335,13 @@ function show(dt: number) {
     else if (e.k === 'elite') banner('엘리트 출현', e.m.d.n, 'elite', 1.5);
   }
 }
+/** 236 도감의 레전드 탭: 다음까지 남은 기척, 단계 보상, 21종 */
+function legendHtml() {
+  const R = P.lgd, w = legendWon(R), st = LG_STEP[R.s], rw = (n: number) => rc('bsw', n) + rc('bsa', n);
+  return `${hd('lgd', `레전드 ${w}/${LEGENDS.length}`)}<ul>${picRow(lookUrl('legend_' + (LEGENDS.find(l => !R.n[l.id] && l.lv <= P.lv) ?? LEGENDS[0]).id), R.off ? '<b>만나지 않음</b>' : `<b>기척 ${Math.floor(LGG.legendNear() * 100)}%</b>`, P.lv < LEGENDS[0].lv ? `Lv ${LEGENDS[0].lv}부터` : '가득 차면 나타남', `<button data-a="lgoff">${R.off ? '켜기' : '끄기'}</button>`)}
+    ${st ? `<li><div><b>${st[0]}종 격파</b> <small style="display:inline">${Math.min(w, st[0])}/${st[0]}</small><small>${rw(st[1])}</small></div>${LGG.legendStep() ? '<button data-a="lgst">받기</button>' : ''}</li>` : ''}</ul>
+    <ul>${LEGENDS.map(l => { const n = R.n[l.id] || 0; return picRow(lookUrl('legend_' + l.id), `<b>${n || l.lv <= P.lv ? l.n : '???'}</b> <small style="display:inline">Lv ${l.lv}부터</small>`, n ? `격파 ${n.toLocaleString()}` : l.lv <= P.lv ? '아직 못 만남' : '', '', n ? false : l.lv <= P.lv ? true : 'hid'); }).join('')}</ul>`;
+}
 /** 197 연속 처치 숫자: 가운데 아래. 바뀔 때만 글자를 고치고, 잡을 때 한 번 톡 커짐(연출 줄이기면 숫자만) */
 let stN = 0, stBar = 0;
 function streakHud(dt: number) {
@@ -437,22 +445,22 @@ function renderPanel() {
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
     <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
-    const dt = COL_TABS.find(x => x[0] === dcat)!, inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
-    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady();
+    const dt = COL_TABS.find(x => x[0] === dcat) ?? COL_TABS[0], inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
+    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
     <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
-    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
-    ${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
+    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}<button data-a="dcat" data-v="lgd" class="${dcat === 'lgd' ? 'on' : ''}">레전드${LGG.legendStep() ? ' <em>1</em>' : ''}</button></div>
+    ${dcat === 'lgd' ? legendHtml() : `${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
       return picRow(lookUrl('mob_' + c.b), `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : '', !P.dex[c.b]); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
       return picRow(lookUrl('mob_' + k), seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '', seen ? false : 'hid');
-    }).join('')}</ul>`;
+    }).join('')}</ul>`}`;
   }
   else if (pmode === 'col') {
-    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady();
+    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady() + LGG.legendStep();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} · <span class="wr">등록한 장비는 사라짐</span> ${qm('col')}</p>${tip('col')}
     <div class="tabs sub">${COL_TABS.map(([v, n, lo, hi]) => { const r = COLS.filter((c, ci) => colCh(ci) >= lo && colCh(ci) <= hi && c.req.some(([id, g], j) => !P.col.includes(`${ci}:${j}`) && G.findFor(id, g) >= 0)).length; return `<button data-a="ccat" data-v="${v}" class="${ccat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
@@ -696,7 +704,7 @@ function act(a: string, v?: string) {
   else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
   else if (a === 'dex') G.claimDex(v!);
-  else if (a === 'dexc') G.claimDexCh(v!);
+  else if (a === 'dexc') G.claimDexCh(v!); else if (a === 'lgst') LGG.claimLegend(); else if (a === 'lgoff') LGG.legendOff(!P.lgd.off);
   else if (a === 'hzgo') { if (S.hzGo(+v!)) { closePanel(); return; } }
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
@@ -1075,5 +1083,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

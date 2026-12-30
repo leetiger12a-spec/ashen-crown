@@ -99,8 +99,9 @@ test('rig.glb(v81): 기사 GLB 에서 몸만 뺀 것 — 뼈 자리·동작 값�
   a.animations.forEach((c, i) => c.tracks.forEach((t, k) => { const u = b.animations[i].tracks[k]; assert.equal(u.name, t.name); assert.deepEqual(u.times, t.times); assert.deepEqual(u.values, t.values); }));
 });
 
+import { LEGENDS } from '../../src/data/legend.ts';
 test('보스 첫 포효(v31): 보스마다 동작이 있고 멈춤 시간 안에 끝나며, 게임은 한 생애 한 번 제자리', () => {
-  const bosses = Object.keys(MD).filter(k => MD[k].boss);
+  const bosses = [...Object.keys(MD).filter(k => MD[k].boss), ...LEGENDS.map(l => l.k) /* 236 레전드 */];
   assert.deepEqual(Object.keys(BOSS_ROAR).sort(), bosses.sort());
   assert.ok(BOSS.roar >= 1 && BOSS.roar <= 3, '멈춤 1~3초');
   for (const n of Object.values(BOSS_ROAR)) { const c = clipOf(J(n)), ts = roarRate(c.duration, BOSS.roar); assert.ok(c.duration / ts <= BOSS.roar * 1.15 + .9, `${n} ${(c.duration / ts).toFixed(2)}초`); assert.ok(ts <= 2.5); }

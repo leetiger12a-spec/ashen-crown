@@ -2,8 +2,9 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 import { AURA, BOSS_FX, auraK, bossIn, bossOut, crackK, goneK, goneSkin, outCamK } from '../../src/render3d/bossfx3d.ts'; import { Shapes } from '../../src/render3d/fxshape3d.ts'; import { BOSS_CAM, bossBack } from '../../src/render3d/cine3d.ts'; import * as BAL from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts';
 const bosses = Object.entries(MD).filter(([, d]) => d.boss);
 
+import { LEGENDS, isLegend } from '../../src/data/legend.ts';
 test('모든 보스에 제 기운이 있고, 이웃한 지역 보스는 기운이나 빛깔이 다름', () => {
-  for (const [k] of bosses) assert.ok(AURA[k], k); assert.deepEqual(Object.keys(AURA).filter(k => k !== 'sgl' /* 181 로웬 성주 */ && k !== 'tbo' /* 182 대사제 오르벤 */ && !MD[k]?.boss && !BAL.DEPTH.boss[+k.slice(1) - 1]), []); assert.equal(new Set(Object.values(AURA)).size, 10);
+  for (const [k] of bosses) assert.ok(AURA[k], k); for (const l of LEGENDS) assert.ok(AURA[l.k], l.k); assert.deepEqual(Object.keys(AURA).filter(k => k !== 'sgl' /* 181 로웬 성주 */ && k !== 'tbo' /* 182 대사제 오르벤 */ && !MD[k]?.boss && !isLegend(k) /* 236 레전드 */ && !BAL.DEPTH.boss[+k.slice(1) - 1]), []); assert.equal(new Set(Object.values(AURA)).size, 10);
   const L = [...bosses].sort((a, b) => a[1].lv - b[1].lv); for (let i = 1; i < L.length; i++) assert.notEqual(AURA[L[i][0]] + L[i][1].col, AURA[L[i - 1][0]] + L[i - 1][1].col, L[i][0]);
 });
 test('시간표: 금이 번지고 → 무너지고 → 흩어진 뒤에 몸을 치움', () => {
