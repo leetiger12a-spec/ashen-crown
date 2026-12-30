@@ -223,6 +223,11 @@ test('241 변신 전용 스킬: 변신하면 단추가 나타나 누르면 나�
     const shown = !b.hidden && Math.min(q.width, q.height); b.click(); for (let i = 0; i < 30; i++) S.update(.05); hud(); const cd = P.scd.cosmic > 50, hit = m.hp < 1e9; P.bufs.form = 0; hud(); return { shown, lap, cd, hit, off: b.hidden }; });
   assert.ok(+r.shown >= 44, JSON.stringify(r)); assert.deepEqual([r.lap, r.cd, r.hit, r.off], [0, true, true, true]); await page.waitForTimeout(1500); assert.deepEqual(errs, []); await page.context().close();
 });
+test('242 아우라 설정: 누를 때마다 약하게 → 끄기 → 켜기, 끄면 변신 아우라가 안 보이고 저장됨, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 620, cls: 'knight', wep: { id: 'csmb', e: 5, g: 2 }, bufs: { form: 900 }, form: 'sovr' }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForFunction(() => (window as any).__game.scene.fAura?.flame.visible, null, { timeout: 120000 });
+  const press = () => page.evaluate(() => { const q = (s: string) => document.querySelector<HTMLElement>(s)!; if (!document.querySelector('#panel [data-a="oaura"]')) q('[data-a="p"][data-v="sound"]').click(); q('#panel [data-a="oaura"]').click(); return q('#panel [data-a="oaura"]').textContent; });
+  assert.equal(await press(), '약하게'); assert.equal(await press(), '끄기'); await page.waitForFunction(() => !(window as any).__game.scene.fAura.flame.visible, null, { timeout: 30000 }); assert.equal(await page.evaluate(() => { (window as any).__game.S.save(); return JSON.parse(localStorage.getItem('ashen-crown-iso-v1')!).opt.aura; }), 0); assert.equal(await press(), '켜기'); assert.deepEqual(errs, []); await page.context().close();
+});
 test('238 무기 특기: 대검은 앞의 셋까지 베고 큰 반원이 보이며, 가방에 종류와 특기가 적힘, 오류 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'knight', wep: { id: 'great', e: 5, g: 1 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return;
   const r = await page.evaluate(() => { const { S } = (window as any).__game, { P } = S, h = S.mons.find((m: any) => m.key === 'leech'), seen: string[] = [], old = S.fx.push.bind(S.fx); P.x = h.sx; P.y = h.sy; P.auto = false; S.mons.length = 0; S.fx.push = (...f: any[]) => { for (const q of f) if (q.k === 'trait') seen.push(q.id); return old(...f); };

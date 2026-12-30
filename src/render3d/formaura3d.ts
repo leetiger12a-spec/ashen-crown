@@ -13,6 +13,12 @@ export function auraOf(lv: number): AuraLook | null {
   if (lv < 100) return null; const t = Math.min(1, (lv - 100) / 500), g = sm(.25, .62, t), p = t ** .85;
   return { core: mix(0xdfeaff, 0xffdc7c, g), rim: mix(0x7f9fd8, 0xf09a14, g), a: .24 + .76 * p, w: .13 + .22 * p, up: .06 + .36 * p, mote: 1.5 + 13 * p, r: .72 + .5 * p, star: sm(.35, .8, t) };
 }
+/** 242 설정의 아우라: 2 켜기(처음), 1 약하게, 0 끄기 */
+export const auraMode = (v: unknown): 0 | 1 | 2 => v === 0 || v === 1 ? v : 2;
+/** 변신 아우라를 설정만큼 줄임. 약하게: 밝기는 절반 아래, 폭과 불꽃은 낮게, 알갱이는 드물게 */
+export const dimAura = (L: AuraLook | null, m: 0 | 1 | 2): AuraLook | null => !L || !m ? null : m === 2 ? L : { ...L, a: L.a * .45, w: L.w * .75, up: L.up * .55, mote: L.mote * .25, star: L.star * .5 };
+/** 갑옷 강화 빛: 끄면 없음, 약하게면 갑옷 가장자리의 빛만 남기고 몸 밖으로 번지는 것은 줄임 */
+export const dimArm = <T extends { rim: number; vein: number; sweep: number; aura: number; w: number; mote: number }>(g: T | null, m: 0 | 1 | 2): T | null => !g || !m ? null : m === 2 ? g : { ...g, rim: g.rim * .6, vein: g.vein * .5, sweep: g.sweep * .4, aura: g.aura * .35, mote: g.mote * .25 };
 /** 변신(FORMS 의 mon)이 열리는 레벨 */
 export const formLv = (mon: string): number => { const id = FORMS.find(f => f.mon === mon)?.id; for (const L of Object.values(FORM_SET)) for (const [lv, i] of L) if (i === id) return lv; return 0; };
 
