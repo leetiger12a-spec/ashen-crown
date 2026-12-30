@@ -409,7 +409,7 @@ export class Scene3D {
     const old = this.me, was = this.heroU.get(want); this.heroU.set(this.heroId, old); if (was) this.me = was; else this.me = this.bodyOf(want, M); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     (old.o.parent ?? this.sc).add(this.me.o); old.o.removeFromParent(); this.heroId = want;
   }
-  private bodyOf(want: string, M: Model): Unit { const u = this.make(M, 1, null, 'hero'), lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of u.mats) if (m.name !== 'head') m.color.multiplyScalar(lit);   // 250 얼굴(따로 된 'head' 재질)은 밝히지 않음 u.ht = isCoded(want) ? this.skin2(u) : heroTint(u.o); if (!isCoded(want)) this.armLight(u.o, false); return u; }
+  private bodyOf(want: string, M: Model): Unit { const u = this.make(M, 1, null, 'hero'), lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of u.mats) if (m.name !== 'head') m.color.multiplyScalar(lit); /* 250 얼굴('head' 재질)은 밝히지 않음 */ u.ht = isCoded(want) ? this.skin2(u) : heroTint(u.o); if (!isCoded(want)) this.armLight(u.o, false); return u; }
   /* ---------- 216 가족 방: 다른 폰의 캐릭터 ---------- */
   private mating = false; private mateU = new Map<number, { u: Unit; hid: string; k: string; x: number; y: number; sw: number; t: number }>(); /** 내가 바라보는 각 */ get yaw() { return this.me?.yaw ?? 0; } /** 투구를 벗은 얼굴이 붙었는지 */ get faceOn() { return !!this.me?.fc; } /** 시험용: 서 있는 가족 수 */ get mateN() { return [...this.mateU.values()].filter(v => v.u.o.visible).length; }
   /** 옷 입히기는 모두 주인공(me·P)을 보고 하므로 한 칸 동안만 바꿔 놓았다가 되돌림(무대 stageTick 과 같은 방법) */
