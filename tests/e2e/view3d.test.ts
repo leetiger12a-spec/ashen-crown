@@ -2,7 +2,7 @@
 // WebGL 이 안 되는 환경이면 건너뜀(이 클라우드 작업 환경). GitHub 밤 전체 시험은 소프트웨어 GPU 로 돈다.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf, URL } from './helpers.ts';
 
@@ -198,7 +198,9 @@ for (const v of V197) test(`235 v197 저장(${v.raw.cls} ${v.raw.sex || '처음 
   const o = await page.evaluate(() => { const { S, scene: s } = (window as any).__game; S.untransform(); for (let i = 0; i < 90; i++) s.update(1 / 60); return { hero: s.me.o.visible, form: !!s.formU }; }); assert.deepEqual(o, { hero: true, form: false }); assert.deepEqual(errs, []); await page.context().close();
 });
 test('235 아직 없는 남자 엘프·남자 마법사는 어디서도 고를 수 없음: 직업 고르기에 단추가 없고, 저장에 적혀 있어도 여자 모습', async () => {
-  const { page, errs } = await open(b, null, false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForSelector('.cpick', { timeout: 60000 });
+  const { page, errs } = await open(b, null, false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForSelector('.cpick', { timeout: 60000 }); const got = () => page.evaluate(() => performance.getEntriesByType('resource').map(r => [r.name.split('/').pop()!, Math.round((r as PerformanceResourceTiming).decodedBodySize / 1024)] as [string, number]));
   for (const [c, n] of [['knight', 2], ['lord', 2], ['archer', 0], ['mage', 0]] as const) { await page.evaluate(k => (document.querySelector(`[data-a="csel"][data-v="${k}"]`) as HTMLElement).click(), c); assert.equal(await page.locator('.cpick .sx button').count(), n, c); }
+  const F = new Set(readdirSync(new globalThis.URL('../../src/assets/forms/', import.meta.url)).map(f => f.replace(/\.bin$/, ''))), L = await got(); console.log('받은 것', L.length, 'KB', L.reduce((n, [, k]) => n + k, 0));
+  assert.deepEqual(L.filter(([n]) => [...F].some(f => n.startsWith(f + '-'))), [], '변신 몸은 변신할 때만 받음(첫 불러오기를 늘리지 않음)');
   assert.deepEqual(errs, []); await page.context().close();
 });
