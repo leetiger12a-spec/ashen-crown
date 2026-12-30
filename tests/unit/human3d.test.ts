@@ -1,0 +1,31 @@
+// 235 사람 같은 기사 변신: 사람 동작을 옮겨 고친 뒤에도 두 손이 무기를 쥐고 발이 땅에 닿으며, 셋이 서 있는 자세의 윤곽이 서로 다름
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { fleshPut } from '../../src/render3d/flesh3d.ts';
+import { BODIES, FORM_TRY, bodyBase, finishClip } from '../../src/render3d/formbody3d.ts';
+import { MOB_SETS, type MobSet } from '../../src/render3d/mob3d.ts';
+import { CODED } from '../../src/render3d/models3d.ts';
+import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
+import { plant } from '../../src/render3d/golem3d.ts';
+import { GRIP } from '../../src/render3d/knight3d.ts';
+import { HJ } from '../../src/render3d/human3d.ts';
+import { upright } from '../../src/render3d/upright.ts';
+(globalThis as { ProgressEvent?: unknown }).ProgressEvent ??= class extends Event { constructor(t: string, o: object) { super(t); Object.assign(this, o); } };
+const IDS = ['iron', 'argent', 'obsidh'] as const, ACTS = ['idle', 'walk', 'run', 'atk', 'die'] as const;
+for (const id of IDS) fleshPut(id, true, readFileSync(`src/assets/forms/${id}_l.bin`));
+const b = readFileSync('public/lab/3d/rig.glb'), KN = (await new Promise<{ scene: THREE.Group }>((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '', g => ok(g as never), no))).scene; upright(KN);
+const C = Object.fromEntries(IDS.map(id => { const base = bodyBase(id), L = MOB_SETS[CODED[id] as MobSet]; return [id, Object.fromEntries(ACTS.map(k => [k, plant(base, finishClip(id, k, retarget(clipOf(JSON.parse(readFileSync(`public/lab/3d/motion/clips/${L[k]}.json`, 'utf8'))), KN, base)), k === 'die')]))]; })) as Record<string, Record<string, THREE.AnimationClip>>;
+const at = (id: typeof IDS[number], k: string, f: number) => { const o = bodyBase(id), m = new THREE.AnimationMixer(o); m.clipAction(C[id][k]).play(); m.setTime(Math.min(.9999, f) * C[id][k].duration); o.updateMatrixWorld(true); return o; };
+test('시험작은 게임에 저절로 나오지 않음(고른 변신이 없음)', () => assert.deepEqual(Object.keys(FORM_TRY), []));
+test('동작 값이 온전하고 서기·걷기·달리기는 처음과 끝이 이어짐', () => { for (const id of IDS) for (const k of ACTS) { const c = C[id][k]; assert.ok(c.duration > .5, `${id} ${k}`); for (const t of c.tracks) { assert.ok(Array.from(t.values).every(Number.isFinite), `${id} ${k} ${t.name}`); if (k !== 'atk' && k !== 'die' && t.name.endsWith('quaternion')) { const n = t.values.length; let d = 0; for (let i = 0; i < 4; i++) d += t.values[i] * t.values[n - 4 + i]; assert.ok(Math.abs(d) > .999, `${id} ${k} ${t.name} ${d}`); } } } });
+test('발이 땅에: 서기·걷기·공격 내내 낮은 발이 땅에서 3cm 안', () => { for (const id of IDS) for (const k of ['idle', 'walk', 'atk']) for (const f of [0, .2, .4, .6, .8]) { const o = at(id, k, f), y = Math.min(...['L', 'R'].flatMap(s => [[0, -.075], [0, id === 'iron' ? .19 : .228]].map(([x, z]) => o.getObjectByName('foot' + s)!.localToWorld(new THREE.Vector3(x, -.11, z)).y))); assert.ok(Math.abs(y) < .03, `${id} ${k} ${f} ${y.toFixed(3)}`); } });
+test('두 손으로 쥐는 무기: 공격 내내 왼손이 자루에서 6cm 안, 서 있는 하이로드의 칼끝은 땅에', () => {
+  const pm = (s: string) => HJ['hand' + s].clone().sub(HJ['farm' + s]).normalize().multiplyScalar(.064);
+  for (const [id, g] of [['argent', -.46], ['obsidh', -.19]] as const) { let bad = 0, n = 0; for (let f = 0; f <= 1; f += .05) { const o = at(id, 'atk', f), R = o.getObjectByName('handR')!, L = o.getObjectByName('handL')!.localToWorld(pm('L')), p = R.localToWorld(pm('R').addScaledVector(GRIP.R, g)); n++; if (L.distanceTo(p) > .06) bad++; } assert.ok(bad / n < .15, `${id} 놓친 칸 ${bad}/${n}`); }
+  const tip = at('obsidh', 'idle', .3).getObjectByName('handR')!.localToWorld(pm('R').addScaledVector(GRIP.R, 1.195)); assert.ok(Math.abs(tip.y) < .05, `칼끝 ${tip.y.toFixed(3)}`);
+});
+test('선 자세의 윤곽: 셋의 앞 또는 옆 그림자가 겹치는 정도 65% 아래', () => {
+  const N = 60, sil = (id: typeof IDS[number], ax: number) => { const o = at(id, 'idle', .1), s = new Set<number>(), k = BODIES[id].k; let m!: THREE.SkinnedMesh; o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) m = n as THREE.SkinnedMesh; }); const P = m.geometry.attributes.position, I = m.geometry.index!, Q = Array.from({ length: P.count }, (_, i) => m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld)); for (let i = 0; i < I.count; i += 3) for (let a = 0; a < 5; a++) for (let c = 0; c < 5 - a; c++) { const u = a / 4, v = c / 4, w = 1 - u - v; if (w < -1e-6) continue; const g = (j: number) => u * Q[I.getX(i)].getComponent(j) + v * Q[I.getX(i + 1)].getComponent(j) + w * Q[I.getX(i + 2)].getComponent(j); s.add(Math.floor((g(ax) * k / 4 + .5) * N) * 100 + Math.floor(g(1) * k / 4 * N)); } return s; };
+  const S = IDS.map(i => [sil(i, 0), sil(i, 2)]); for (let i = 0; i < 3; i++) for (let j = 0; j < i; j++) { const q = [0, 1].map(v => { const A = S[i][v], B = S[j][v], both = [...A].filter(x => B.has(x)).length; return both / (A.size + B.size - both); }); console.log(IDS[i], IDS[j], q.map(x => x.toFixed(2)).join(' ')); assert.ok(Math.min(...q) < .65, `${IDS[i]} ${IDS[j]} ${q}`); }
+});

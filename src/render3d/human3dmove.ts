@@ -9,14 +9,14 @@ type Act = 'idle' | 'walk' | 'run' | 'atk' | 'die'; type Q4 = THREE.Quaternion;
 /** 손에 쥔 것이 놓일 자리: 골반 자리·방향 기준의 손바닥(x 왼쪽 +, y 땅에서, z 앞), 무기 끝 쪽 d, 넓은 면 n, 팔꿈치 쪽 pole */
 interface Hold { p: [number, number, number]; d: [number, number, number]; n?: [number, number, number]; pole?: [number, number, number]; bob?: number; /** 골반 대신 가슴 방향을 따름 */ sway?: number }
 interface Shield { p: [number, number, number]; face: [number, number, number]; pole?: [number, number, number] }
-interface Way { R?: Hold; /** 왼손이 자루를 쥘 자리(오른손에서 무기 끝 쪽이 +) */ grip?: number; S?: Shield; /** 망토가 뒤로 밀리는 각 */ lean?: number; wave?: number; /** 허리를 펴는 정도 */ up?: number; look?: number }
+interface Way { R?: Hold; /** 빈 왼손이 짚을 자리(허리) */ L?: { p: [number, number, number]; pole: [number, number, number] }; /** 왼손이 자루를 쥘 자리(오른손에서 무기 끝 쪽이 +) */ grip?: number; S?: Shield; /** 망토가 뒤로 밀리는 각 */ lean?: number; wave?: number; /** 허리를 펴는 정도 */ up?: number; look?: number }
 const WAY: Record<Hum, Record<Act, Way>> = {
   iron: {
     idle: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: [-.6, 0, -1] }, S: { p: [.16, 1.2, .36], face: [.45, .05, .9], pole: [1, -.3, -.2] }, up: .5 },
     walk: { R: { p: [-.42, 1.02, .2], d: [-.1, .55, .83], n: [1, 0, 0], pole: [-.6, 0, -1], bob: .03 }, S: { p: [.18, 1.2, .35], face: [.55, .05, .85], pole: [1, -.3, -.2] } },
     run: { R: { p: [-.44, 1.08, .16], d: [-.16, .8, .5], n: [1, 0, 0], pole: [-.6, 0, -1], bob: .07 }, S: { p: [.2, 1.2, .34], face: [.6, .05, .8], pole: [1, -.3, -.2] } }, atk: {}, die: {} },
   argent: {
-    idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, lean: .02, up: .8 },
+    idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, L: { p: [.262, 1.2, .055], pole: [1, -.1, -.55] }, lean: .02, up: .8 },
     walk: { R: { p: [-.42, .98, .1], d: [-.04, .34, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .05 }, lean: .12 },
     run: { R: { p: [-.44, 1.02, .06], d: [-.05, .3, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .09 }, lean: .5, wave: 1 }, atk: { grip: -.46, lean: .16 }, die: {} },
   obsidh: {
@@ -50,7 +50,7 @@ const SOLE = [V(0, -.11, -.075), V(0, -.11, .2), V(.04, -.11, .08), V(-.04, -.11
 /** 공격에서 쓰는 구간(앞뒤의 멈춘 자세를 덜어 내 빠른 공격에서도 휘두름이 보이게) */
 const CUT: Partial<Record<Hum, [number, number]>> = { argent: [.1, .84], obsidh: [.04, .92] };
 export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
-  const W = WAY[id][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(64, Math.round(dur * 26))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
+  const W = WAY[id][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(72, Math.round(dur * 32))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
   let last: Record<string, Q4> = {};
   for (let i = 0; i <= n; i++) {
     const t = Math.min(T[i] + c0 * c.duration, c.duration - 1e-4), ph = T[i] / dur * Math.PI * 2;
@@ -67,6 +67,7 @@ export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.Ani
       const Q = frame(GRIP.L, rest, d2, fw), T2 = g.clone().sub(PM.L.clone().applyQuaternion(Q)), pole = P.at.farmL.clone().sub(P.at.uarmL.clone().add(P.at.handL).multiplyScalar(.5)); if (W.R || pole.length() < .02) pole.copy(V(1, -.35, -.1).applyQuaternion(Y)); P.reach('L', T2, pole); P.turn('handL', Q);
     }
     if (W.S) { const s = W.S, F = Y, p = v(s.p).applyQuaternion(F).add(org).add(V(0, dy, 0)); P.reach('L', p, v(s.pole ?? [1, -.3, 0]).applyQuaternion(F)); P.roll('farmL', REST.handL, V(.944, .18, .274), v(s.face).applyQuaternion(F)); P.turn('handL', P.w.farmL.clone()); }
+    if (W.L) { P.reach('L', v(W.L.p).applyQuaternion(Y).add(V(P.at.hips.x, 0, P.at.hips.z)), v(W.L.pole).applyQuaternion(Y)); P.turn('handL', P.w.farmL.clone().slerp(Y.clone().multiply(ry(-1.1)).multiply(rx(-.5)), .55)); }
     // 망토: 가슴이 숙여도 세상의 아래로, 움직이면 뒤로 밀리고 물결침
     if (k !== 'die') { const le = W.lean ?? .06, wv = (W.wave ?? .25), bend = V(0, 1, 0).applyQuaternion(C), pitch = Math.max(-.2, Math.min(.9, Math.atan2(bend.dot(V(0, 0, 1).applyQuaternion(ry(cy))), bend.y))); P.turn('hk1', ry(cy).multiply(rx(le + pitch * .3 + .035 * wv * Math.sin(ph * 2)))); P.q.hk2 = rx(le * .25 + .1 * wv * Math.sin(ph * 2 - 1.1) - pitch * .12); P.q.hk3 = rx(le * .2 + .16 * wv * Math.sin(ph * 2 - 2.1)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), .06 * wv * Math.sin(ph - .8))); }
     else for (const b of ['hk1', 'hk2', 'hk3']) P.q[b] = new THREE.Quaternion();
