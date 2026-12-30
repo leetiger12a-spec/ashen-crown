@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { MD } from '../../src/data/defs.ts';
 import { HI_FLESH, fleshPut, unpack, type HiFlesh } from '../../src/render3d/flesh3d.ts';
 import { BODIES, bodyBase, bodyGeo } from '../../src/render3d/formbody3d.ts';
-import { mobModel } from '../../src/render3d/models3d.ts';
+import { CODED, mobModel } from '../../src/render3d/models3d.ts';
 import { hiStamp } from '../../tools/art/k3d/hiforms.ts';
 // 208 고레벨 사냥터 몬스터 여섯·보스 셋의 몸
 const ids = Object.keys(HI_FLESH) as HiFlesh[], file = (id: string, l: boolean) => `src/assets/hi/${id}_${l ? 'l' : 'h'}.bin`;
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/hiforms.ts)', () => assert.equal(readFileSync('src/assets/hi/stamp.txt', 'utf8').trim(), hiStamp()));
 test('고레벨 몬스터 열셋(208 아홉, 243 넷)은 저마다 새 몸(다른 종의 몸을 빌리지 않음)', () => {
-  const L = Object.entries(MD).filter(([, d]) => d.hi !== undefined), mids = L.map(([k, d]) => mobModel(k, d, '없음')); assert.equal(L.length, 13); assert.deepEqual([...mids].sort(), [...ids].sort());
+  const L = Object.entries(MD).filter(([, d]) => d.hi !== undefined), mids = L.map(([k, d]) => mobModel(k, d, '없음')); assert.equal(L.length, 13); assert.deepEqual([...mids].sort(), [...ids].sort()); for (const id of mids) assert.ok(id in CODED, `${id}: CODED 에 없으면 화면은 예비 몸으로 그림`);
   for (const [k, d] of Object.entries(MD)) if (d.hi === undefined) assert.ok(!(ids as string[]).includes(mobModel(k, d, '없음')), k);
 });
 test('파일 크기와 면 수', () => { for (const id of ids) for (const l of [true, false]) { assert.ok(existsSync(file(id, l))); const b = readFileSync(file(id, l)), n = unpack(b).index!.count / 3; assert.ok(n < (l ? 40000 : 140000), `${id} ${n}면`); assert.ok(b.length < (l ? 220 : 700) * 1024, `${id} ${b.length}`); } });
