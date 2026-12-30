@@ -67,7 +67,9 @@ Vertical full body render of a fictional fantasy game character who does not res
 Square 1:1 studio photograph of a fictional person who does not resemble any real person, a man about 45 years old, a thoughtful wizard with a long narrow face, deep-set pale blue eyes, a straight nose and clean-shaven cheeks. Head and bare neck only, exact front view, camera at eye level, perfectly symmetrical pose, neutral calm expression, eyes open and looking straight at the camera, mouth closed. Silver-white short hair combed flat back against the skull. No loose strands, forehead fully visible, both human ears fully visible. No hat, no helmet, no jewelry, no makeup look, no clothing visible, neck ends in empty background. The whole head fits inside the frame with a small margin and fills about 85 percent of the height. Plain flat light grey background, soft even shadowless lighting from the front, realistic skin texture, sharp focus. Below the neck, separated by a clear empty gap, small plain black label text at the very bottom edge: "6 mage_m head".
 ```
 
-**얼굴 네 장은 끝(12-30)**: 사용자 "얼굴은 허깅페이스로 만들자". Space `mcp-tools/Z-Image-Turbo`(무료 한도, 1024, seed 42). 위 문장의 "옷이 안 보임" 이 안전 거르개에 걸려 **회색 티셔츠를 입은 증명사진**으로 바꿔 받고, 배경과 옷은 여기서 지움. 검은 정사각형으로 만들어 `headprep.py` 점검 합격: `tools/art/k3d/concept/{knight_f,lord_f,archer_m,mage_m}_head_in.png`(main). 점검은 얼굴이 패여도 합격이 나올 수 있으니 꼭 눈으로도 볼 것. 몸 두 장(3·5)은 아직.
+**얼굴 네 장은 끝(12-30)**: 사용자 "얼굴은 허깅페이스로 만들자". Space `mcp-tools/Z-Image-Turbo`(무료 한도, 1024, seed 42). 위 문장의 "옷이 안 보임" 이 안전 거르개에 걸려 **회색 티셔츠를 입은 증명사진**으로 바꿔 받고, 배경과 옷은 여기서 지움. 검은 정사각형으로 만들어 `headprep.py` 점검 합격: `tools/art/k3d/concept/{knight_f,lord_f,archer_m,mage_m}_head_in.png`(main). 점검은 얼굴이 패여도 합격이 나올 수 있으니 꼭 눈으로도 볼 것. 몸 두 장(3·5)은 아직(사용자 12-30 20:01 허락, 12-31 엘프 변환이 성공한 뒤 만듦).
+
+**여자 군주는 다시 고름(12-30 20:05)**: 처음 그림이 어려 보여 후보 2장을 더 만들었고 사용자가 2번(차분한 얼굴, seed 7)을 고름. `lord_f_head_in.png` 는 2번. 처음 그림과 1번(찡그린 얼굴)은 프로젝트 폴더 `ashen-crown/two-genders/faces/` 에 남김.
 
 ## 다음: 변환 차례
 한 번에 하나, 순서대로. 얼굴 값은 지금까지 성공한 seed 42 / 1024 / 100000 / 1024, 몸 값은 `convert-list.json` 의 `trellis`(seed 42 / 1024 / 150000 / 2048). 결과는 아래 가지에 올림. `xfer/glb` 는 `Hookup` 이 도니 쓰지 않음.
