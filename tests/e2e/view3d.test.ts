@@ -2,6 +2,7 @@
 // WebGL 이 안 되는 환경이면 건너뜀(이 클라우드 작업 환경). GitHub 밤 전체 시험은 소프트웨어 GPU 로 돈다.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { Browser } from 'playwright';
 import { startServer, stopServer, launch, open, saveOf, URL } from './helpers.ts';
 
@@ -181,4 +182,23 @@ test('222 투구 벗기: 단추를 누르면 얼굴이 붙고, 능력치는 그�
   await page.waitForFunction(() => document.getElementById('hPor')!.style.backgroundImage.includes('data:'), null, { timeout: 40000 }); const p0 = await por(), w0 = await pw(); await page.keyboard.press('i'); const bt = page.locator('[data-a="helm"]'); assert.equal(await bt.textContent(), '투구 벗기'); assert.ok((await bt.boundingBox())!.height >= 40); await bt.click(); await on();
   await page.waitForFunction(p => { const u = document.getElementById('hPor')!.style.backgroundImage; return u.includes('data:') && u !== p; }, p0, { timeout: 40000 }); assert.equal(await pw(), w0); await page.reload(); await page.waitForFunction(() => (window as any).__game?.scene?.me, null, { timeout: 40000 }); assert.equal(await page.evaluate(() => (window as any).__game.S.P.opt.bare), true); await on();
   await page.evaluate(() => { (window as any).__game.S.P.opt.bare = false; }); await page.waitForFunction(() => !(window as any).__game.scene.faceOn, null, { timeout: 20000 }); assert.deepEqual(errs, []);
+});
+
+/** 235 v197 게임이 남긴 진짜 저장 다섯(변신 중): 직업·성별·레벨·무기가 다름. 남자 엘프는 아직 고를 수 없는 모습 */
+const V197 = JSON.parse(readFileSync(new globalThis.URL('../fixtures/saves-v197.json', import.meta.url), 'utf8')) as { raw: any; mid: string; left: number; mhp: number; atk: number; def: number; mv: number; as: number }[];
+for (const v of V197) test(`235 v197 저장(${v.raw.cls} ${v.raw.sex || '처음 모습'} Lv ${v.raw.lv} ${v.raw.form}): 변신이 사람 몸으로 이어지고, 능력·남은 시간·무기는 그대로, 무기를 바꾸면 손의 것도 바뀌고, 쓰러지면 주인공이 쓰러지고, 풀리면 돌아옴`, async t => {
+  const { page, errs } = await open(b, { ...v.raw, ts: Date.now() }, false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) { t.skip('WebGL 없음'); return; }
+  const a = await page.evaluate(() => { const { S } = (window as any).__game, P = S.P; P.auto = false; return { left: P.bufs.form, mhp: S.maxHp(), atk: S.atk(), def: S.def(), mv: S.spd().mv, as: S.spd().as, wep: P.wep, poly: P.inv.poly }; });
+  assert.ok(v.left - a.left >= 0 && v.left - a.left < 120, `남은 시간 ${a.left}`); assert.equal(a.mhp, v.mhp); for (const k of ['atk', 'def', 'mv', 'as'] as const) assert.ok(Math.abs(a[k] - v[k]) < 1e-3, `${k} ${v[k]} → ${a[k]}`); assert.deepEqual(a.wep, v.raw.wep); assert.equal(a.poly, v.raw.inv.poly);
+  const shown = (mid: string) => page.waitForFunction(m => { const { scene: s, S } = (window as any).__game; for (const o of S.mons) { o.x = o.sx = 4; o.y = o.sy = 4; } s.update(1 / 60); return s.formU?.o.visible && s.formU.mid === m && !s.me.o.visible; }, mid, { timeout: 180000 }); await shown(v.mid);
+  const stick = v.raw.cls === 'archer' || v.raw.cls === 'mage', held = () => page.evaluate(() => { const u = (window as any).__game.scene.formU; return { stick: u.bow ? '활' : u.staff ? '지팡이' : '', wep: u.fw, face: !!u.fc }; }), h = await held(); assert.equal(h.stick, v.raw.cls === 'archer' ? '활' : v.raw.cls === 'mage' ? '지팡이' : ''); assert.equal(h.wep, v.raw.wep.id);
+  await page.evaluate(() => { const { S } = (window as any).__game; S.P.wep = { id: S.P.wep.id === 'great' ? 'dagger' : 'great', e: 0, g: 0 }; }); const w2 = v.raw.wep.id === 'great' ? 'dagger' : 'great', base = v.mid.replace(/2$/, ''); await shown(stick || w2 === 'dagger' ? base : base + '2'); assert.equal((await held()).wep, w2);
+  const nm = await page.evaluate(() => { (document.querySelector('.menu [data-v=skill]') as HTMLElement).click(); const { S } = (window as any).__game, li = [...document.querySelectorAll('#panel li')].filter(e => S.formList().some((f: any) => e.textContent!.includes(f.n))); return { n: li.length, all: S.formList().length, now: S.curForm().n, on: li.find(e => /변신 중/.test(e.textContent!))?.textContent ?? '', pic: li.filter(e => /url\(".+"\)/.test((e.querySelector('i.ic') as HTMLElement)?.style.background)).length }; }); assert.equal(nm.n, nm.all); assert.equal(nm.pic, nm.all); assert.ok(nm.on.includes(nm.now), JSON.stringify(nm));
+  const d = await page.evaluate(() => { const { S, scene: s } = (window as any).__game; S.P.hp = 0; S.P.dead = 5; for (let i = 0; i < 90; i++) s.update(1 / 60); const r = { hero: s.me.o.visible, cur: s.me.cur, form: !!s.formU?.o.visible }; S.P.dead = 0; S.P.hp = S.maxHp(); return r; }); assert.deepEqual(d, { hero: true, cur: 'die', form: false }); await shown(stick || w2 === 'dagger' ? base : base + '2');
+  const o = await page.evaluate(() => { const { S, scene: s } = (window as any).__game; S.untransform(); for (let i = 0; i < 90; i++) s.update(1 / 60); return { hero: s.me.o.visible, form: !!s.formU }; }); assert.deepEqual(o, { hero: true, form: false }); assert.deepEqual(errs, []); await page.context().close();
+});
+test('235 아직 없는 남자 엘프·남자 마법사는 어디서도 고를 수 없음: 직업 고르기에 단추가 없고, 저장에 적혀 있어도 여자 모습', async () => {
+  const { page, errs } = await open(b, null, false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForSelector('.cpick', { timeout: 60000 });
+  for (const [c, n] of [['knight', 2], ['lord', 2], ['archer', 0], ['mage', 0]] as const) { await page.evaluate(k => (document.querySelector(`[data-a="csel"][data-v="${k}"]`) as HTMLElement).click(), c); assert.equal(await page.locator('.cpick .sx button').count(), n, c); }
+  assert.deepEqual(errs, []); await page.context().close();
 });
