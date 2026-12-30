@@ -26,3 +26,11 @@ test('238 적이 하나일 때 특기의 이득은 6~20% 로 서로 비슷함(�
 test('238 휩쓸기·꿰뚫기·번짐만 뒤의 적까지 닿고, 셋을 넘지 않음', () => {
   for (const [c, w, yes] of [['knight', 'great', 1], ['archer', 'csmb', 1], ['mage', 'csmb', 1], ['knight', 'dagger', 0], ['knight', 'sword', 0], ['archer', 'hesb', 0], ['mage', 'hesb', 0]] as const) { const r = duel(c, w, true, 5, 12); assert.equal(r.b > 0, !!yes, `${c} ${w} ${r.b}`); const hit = S.mons.filter((m: any) => m.hp < 1e9).length; if (yes) assert.ok(hit >= 2 && hit <= 3, `${w} ${hit}`); assert.ok(r.fx > 0 || c === 'knight' && w === 'sword', `${w} 그림`); }
 });
+test('238 예약한 스킬을 마나가 모자라 못 쓰면 예약을 풀고 기본 공격으로 이어 침(몬스터 옆에 서 있기만 하던 것)', () => {
+  seed(3); Object.assign(P, { cls: 'knight', lv: 30, dead: 0, auto: false, swing: 0, cd: 0, path: [], bufs: {}, scd: {}, x: spot.x, y: spot.y }); S.applyClass(); P.wep = { id: 'sword', e: 0, g: 0 }; const m = S.addInst('leech', { ...MD.leech, hp: 1e9, atk: 1 }, spot.x + .6, spot.y);
+  const id = S.mySkills().find((s: any) => s.lv <= P.lv && s.mp > 0).id; P.queued = id; P.mp = 0; P.tgt = m; for (let i = 0; i < 40; i++) { P.mp = 0; P.hp = S.maxHp(); P.tgt = m; S.update(.05); } assert.ok(m.hp < m.mhp, '2초 안에 기본 공격이 나감'); assert.equal(P.queued, ''); m.dead = true;
+});
+test('238 벽 너머가 제자리인 몬스터도 돌아가서 다시 싸울 수 있게 됨(영영 "돌아가는 중"으로 굳지 않음)', () => {
+  seed(5); Object.assign(P, { auto: false, dead: 0, x: 40.5, y: 40.5, path: [], tgt: null, hp: 1e6 }); const m = S.addInst('gob', { ...MD.gob, agg: false }, 44.5, 41.9); Object.assign(m, { sx: 44.5, sy: 43.5, st: 'home' });
+  let t = 0; for (; t < 15 && m.st === 'home'; t += .05) S.update(.05); assert.equal(m.st, 'idle', `${t}초 뒤 ${m.x},${m.y}`); assert.ok(Math.hypot(m.x - 44.5, m.y - 43.5) < 1.5); m.dead = true;
+});

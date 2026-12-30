@@ -39,6 +39,7 @@ export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
   /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·경험치를 나눌 사람 수 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; xn?: number; /** 219 가족 레이드 보스 */ fam?: boolean;
+  /** 238 제자리로 돌아가는 길·막혀 있던 초·가장 가까웠던 거리 */ rt?: { x: number; y: number }[]; hw?: number; hb?: number;
   hit: number; die: number; resp: number; br: number; /** 186 기절·약화·표식 남은 초, 나눠 들어가는 피해 */ stun?: number; weak?: number; mk?: number; dot?: { v: number; n: number; t: number; c: string }; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean; /** 179 노리는 용병과 남은 시간 */ foe?: BU; foeT?: number;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
 export interface Loot { x: number; y: number; id?: string; g?: number; gold?: number; t: number; uid: number }
@@ -1009,7 +1010,7 @@ function upPlayer(dt: number) {
       else {
         P.path = []; P.chT = 0; chBest = Infinity; P.dir = dirOf(m.x - P.x, m.y - P.y);
         const c = cls();
-        if (P.queued && skillReady(P.queued)) useSkill(P.queued, true);
+        if (P.queued && skillReady(P.queued)) { if (!useSkill(P.queued, true)) P.queued = ''; }   // 238 닿았는데도 못 쓰면(마나 부족 등) 예약을 풂: 안 풀면 몬스터 옆에 서서 기본 공격도 안 했음
         else if (P.cd <= 0) {
           const k = wepK();
           P.cd = c.cd * k / sp.as; P.swing = P.swT = (c.proj ? SHOT_LEAD.T * drawK(k) : ATK.T * k) / sp.as;
@@ -1135,7 +1136,7 @@ function upMon(m: Mon, dt: number) {
   const d = dist(m, T), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리
   if (m.st === 'chase') {
-    if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) m.st = 'home';
+    if (P.dead || pz === 0 || home > 11.5 || worldOf(m.y) !== worldOf(P.y)) { m.st = 'home'; m.rt = undefined; m.hb = undefined; m.hw = 0; }
     else if (m.d.rng && !m.d.boss && !m.tmp && d < m.d.rng && d > 1.8 && !P.dead) {   // 원거리 몬스터(소환수 제외: 여왕전 균형 유지): 멈춰 서서 물 화살(피해 = 공격력 70%, 방어 절반 적용)
       if (m.cd <= 0) { m.cd = MOB_RNG_CD; m.atkA = MON_ATK_T; proj.push({ x: m.x, y: m.y, z: 40, vx: (T.x - m.x) / d * 6, vy: (T.y - m.y) / d * 6, t: 0, a: matk(m) * .7, enemy: true, pk: SS.on ? 'arrow' : m.key === 'pyre' ? undefined : 'frost', slow: SS.on ? 0 : SLOW.t }); }
     }
@@ -1148,7 +1149,12 @@ function upMon(m: Mon, dt: number) {
     }
   } else if (m.st === 'home') {
     m.hp = Math.min(m.mhp, m.hp + m.mhp * dt * .4);
-    if (mvToward(m, m.sx, m.sy, m.d.spd * 1.6 * dt) || home < .15) { m.st = 'idle'; m.hp = m.mhp; }
+    // 238 벽 너머가 제자리면 그 벽에 붙어 영영 '돌아가는 중'으로 굳고, 자동 사냥은 못 때리는 그 몬스터 앞을 오갔음: 0.6초 동안 가까워지지 않으면 길을 찾아 걸음(길이 없으면 제자리에 다시 섬)
+    const w = m.rt?.[0], sp = m.d.spd * 1.6 * dt;
+    if (w) { if (mvToward(m, w.x, w.y, sp)) m.rt!.shift(); if ((m.hw = (m.hw ?? 0) + dt) > 12) { m.x = m.sx; m.y = m.sy; } }
+    else if (home < (m.hb ?? 99) - .02) { m.hb = home; m.hw = 0; }
+    else if ((m.hw = (m.hw ?? 0) + dt) > .6) { m.rt = findPath(Math.floor(m.x), Math.floor(m.y), Math.floor(m.sx), Math.floor(m.sy))?.map(q => ({ x: q.x, y: q.y })) || []; m.hw = 0; if (!m.rt.length) { m.x = m.sx; m.y = m.sy; } }
+    if (!w && mvToward(m, m.sx, m.sy, sp) || home < .15) { m.st = 'idle'; m.hp = m.mhp; m.rt = undefined; m.hb = undefined; m.hw = 0; }
   } else {
     if (m.d.agg && !P.dead && pz !== 0 && d < 3.8 && worldOf(m.y) === worldOf(P.y)) { m.st = 'chase'; if (m.d.boss) bossRoar(m); return; }
     m.wt -= dt;
