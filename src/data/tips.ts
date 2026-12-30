@@ -9,6 +9,7 @@ import { BAND } from './band.ts';
 import { TR } from './trial.ts';
 import { RU } from './rush.ts';
 import { STEEDS } from './steed.ts';
+import { DL1 } from './duel.ts';
 /** n 이름, lv 열리는 레벨, at 어디서, d 설명 */
 export interface Tip { n: string; lv?: number; at?: string; d: string }
 const pc = (v: number) => Math.round(v * 100);
@@ -55,6 +56,7 @@ export const TIPS: Record<string, Tip> = {
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
   trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
+  duel: { n: '가족 대전', at: '가족 방', d: `가족과 1대1로 겨룬다. 체력은 둘 다 100%에서 시작하고 레벨과 장비 차이는 거의 없앤다. ${DL1.time}초 안에 먼저 0%가 되면 진다. 초록 원에 먼저 들어가면 ${Math.round(DL1.orbHp * 100)}% 회복한다. 물건은 쓸 수 없고 잃는 것도 없다. 하루 ${DL1.daily}번까지 보상을 받는다.` },
   steed: { n: '스티드', lv: STEEDS[0].lv, at: '스킬 → 동료 아래', d: `먼 길을 가면 저절로 올라타 ${Math.round(STEEDS[0].mv * 100)}~${Math.round(STEEDS.at(-1)!.mv * 100)}% 빨라진다. 싸우거나 맞으면 내린다. 도전 전장과 던전에는 들어가지 못한다.` },
   rush: { n: '챔피언 건틀릿', lv: RU.lv, at: '미션 → 도전', d: `보스가 쉬지 않고 하나씩 나온다. 처음 ${RU.start}초에서 시작해 하나 잡을 때마다 ${RU.add}초와 체력 ${Math.round(RU.heal * 100)}%를 얻는다. 뒤로 갈수록 세지고 순서는 날마다 바뀐다. 경험치와 골드는 오늘 새로 늘린 만큼만 받는다.` },
   dusk: { n: '더스크 필드', lv: 40, at: '미션 → 도전', d: `하루 ${DUSK.min}분, 나눠 써도 된다. 내 레벨의 적이 ${DUSK.alive}마리씩 계속 채워지고 경험치·골드가 ${DUSK.xp}배다. 아이템은 떨어지지 않는다. 나가면 남은 시간은 그대로 남는다.` },
@@ -94,4 +96,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'dusk', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'ach', 'set', 'engr', 'craft', 'acc'];
