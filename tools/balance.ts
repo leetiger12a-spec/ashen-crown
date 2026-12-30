@@ -107,7 +107,7 @@ for (const b of BAND) for (const c of Object.keys(CLS) as C[]) {
 }
 
 console.log('\n## 휴식 보상 (분당, 실사냥의 ' + OFFLINE.ratio * 100 + '%)\n\n| Lv | 실사냥 추정 경험치/골드 | 휴식 보상 경험치/골드 | 최대 휴식(' + OFFLINE.maxMin / 60 + '시간) 시 오르는 레벨 |\n|---|---|---|---|');
-for (const lv of [5, 10, 15, 20, 25]) {
+for (const lv of [1, 5, 10, 15, 20, 25, 30, 50, 100, 150, 200, 250, 300, 400, 500, 600]) {
   const x = huntXpMin(lv) * OFFLINE.ratio, gd = huntGoldMin(lv) * OFFLINE.ratio;
   let left = x * OFFLINE.maxMin, l = lv; while (left >= need(l)) { left -= need(l); l++; }
   console.log(`| ${lv} | ${n(huntXpMin(lv))} / ${n(huntGoldMin(lv))} | ${n(x)} / ${n(gd)} | +${(l - lv + left / need(l)).toFixed(1)} |`);

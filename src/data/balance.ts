@@ -24,9 +24,9 @@ export const CHASE = { k: 1.15, norm: .8, fast: .95 };
 
 /** 물약 */
 export const POT = {
-  redCd: 2,        // 붉은 물약 재사용 대기(초)
+  redCd: 2,        // 레드 포션 재사용 대기(초)
   redPct: .25,     // 최대 체력 대비 회복
-  blueCd: 1,       // 푸른 물약 재사용 대기(초)
+  blueCd: 1,       // 블루 포션 재사용 대기(초)
   blueMp: 40,      // 마나 회복
 };
 
@@ -37,25 +37,25 @@ export const SIM_FACTOR = 1.66;
 export const hiMul = (lv: number) => Math.max(1, lv / 30) ** .4;
 export const huntXpMin = (lv: number) => 37.3 * lv ** 1.21 * SIM_FACTOR * hiMul(lv);
 export const huntGoldMin = (lv: number) => 17 * lv * SIM_FACTOR * hiMul(lv);
-/** 휴식 보상: 실사냥의 비율, 최대 분 */
-export const OFFLINE = { ratio: .2, maxMin: 480 };
+/** 휴식 보상: 실사냥의 비율, 최대 분, 이보다 짧게 쉬었으면 창 없이 바로 받는 분. 232: 20%·8시간 → 50%·12시간 */
+export const OFFLINE = { ratio: .5, maxMin: 720, quiet: 10 };
 
-/** 강화 주문서 가격 = 권장 사용 레벨대 사냥 5분 수입 */
+/** 강화 스크롤 가격 = 권장 사용 레벨대 사냥 5분 수입 */
 export const ENCHANT_PRICE = { sw: 1500, sa: 1200 };
 /** 29 몬스터 도감: 종마다 처치 수 단계(일반·보스), 단계 보상 = 골드(몬스터 Lv × gold × 배율) + 물건 */
 export const DEX = { tiers: [50, 300, 1500], boss: [1, 5, 20], gold: 120, mul: [1, 4, 15] };
 /** 43 도감 구간 완성: 보스까지 한 구간의 모든 종이 ★1(1단계) / ★3 이면 보상. 골드 = 보스 레벨 × gold[단계], 주문서 무기·갑옷 1장씩(2단계는 축복) */
 export const DEXC = { gold: [600, 3000] };
-/** 30 장비 분해·제작: 잿가루 = 상점가 ÷ per × 등급 판매 배율, 축복 주문서 제작 = 잿가루 + 골드 */
-/** 52 장신구 강화: 반지·목걸이 +0→+5, 잿가루 + 골드. 실패해도 그대로(재료만 소모). 1단계당 장신구 기본 수치 +8% */
+/** 30 장비 분해·제작: 애쉬 더스트 = 상점가 ÷ per × 등급 판매 배율, 블레스드 스크롤 제작 = 애쉬 더스트 + 골드 */
+/** 52 장신구 강화: 반지·목걸이 +0→+5, 애쉬 더스트 + 골드. 실패해도 그대로(재료만 소모). 1단계당 장신구 기본 수치 +8% */
 export const ACC = { max: 5, dust: [200, 400, 700, 1100, 1600], gold: [20000, 40000, 80000, 150000, 250000], p: [1, .9, .75, .6, .45], per: .08 };
-/** 53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 마을에서 빨간 물약을 사고(골드의 최대 50%, 최대 100개) 귀환 주문서 1장을 챙겨 사냥터로 돌아간다. 10개도 못 사면 멈춤 */
+/** 53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 마을에서 빨간 물약을 사고(골드의 최대 50%, 최대 100개) 리턴 스크롤 1장을 챙겨 사냥터로 돌아간다. 10개도 못 사면 멈춤 */
 /** 184 사냥터 바로 이동 값: base + lv × 그 사냥터 최저 레벨 */
 export const HZGO = { base: 60, lv: 8 };
 export const REFILL = { n: 100, min: 10, budget: .5, ret: 1 };
 export const SALV = { per: 1000, craft: { bsw: { dust: 1500, gold: 100000 }, bsa: { dust: 1500, gold: 100000 }, gsw: { dust: 4000, gold: 300000 }, gsa: { dust: 4000, gold: 300000 } } as Record<string, { dust: number; gold: number }> };
-export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8, star: [.5, .35, .15] };   // 71 star: 별빛 주문서 성공 시 +1·+2·+3 확률   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
-/** 71 별빛 주문서: 성공하면 +1~3 */
+export const ENCH = { safeW: 6, safeA: 4, p: .34, log: 8, star: [.5, .35, .15] };   // 71 star: 스타라이트 스크롤 성공 시 +1·+2·+3 확률   // 강화: 안전 구간(무기 +6·갑옷 +4까지 100%), 그 위 성공률, 27 강화 기록 개수
+/** 71 스타라이트 스크롤: 성공하면 +1~3 */
 export function starRoll(r = Math.random()) { let a = 0; for (let i = 0; i < ENCH.star.length; i++) { a += ENCH.star[i]; if (r < a) return i + 1; } return ENCH.star.length; }
 
 /** 62 원거리 사냥 조정(사용자 12-17 "1"): 엘프·마법사가 일반 몬스터에 주는 피해 배율(보스 제외). 61 재측정 원거리가 근접보다 약 20% 빠름 → 차이 절반 */
@@ -80,19 +80,19 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 180, hi: 150, hiLv: 2, hiHp: 1.8, hiAtk: 1.25, again: .1, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 이동 부적 tpt장, 다시 오른 층은 골드 recl배. 200 hi 층 위: 층마다 hiLv 레벨, 수호자 체력 hiHp·공격 hiAtk 배, 다시 잡은 수호자의 경험치·골드는 again 배
+export const TOWER = { floors: 180, hi: 150, hiLv: 2, hiHp: 1.8, hiAtk: 1.25, again: .1, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 타워 패스 tpt장, 다시 오른 층은 골드 recl배. 200 hi 층 위: 층마다 hiLv 레벨, 수호자 체력 hiHp·공격 hiAtk 배, 다시 잡은 수호자의 경험치·골드는 again 배
 /** 200 hi(150)층까지는 층마다 1.25, 그 위는 hiLv(2)씩: 160층 211 · 170층 231 · 180층 251(23장 끝과 같게) */
 export const towerLv = (f: number) => Math.round(3 + 1.25 * Math.min(f, TOWER.hi) + TOWER.hiLv * Math.max(0, f - TOWER.hi));
 /** 104 첨탑 150층 첫 돌파 보상(한 번), 200 정상(180층)은 따로 */
 export const TOWER_TOP = { gold: 2000000, bsw: 5, bsa: 5 }, TOWER_TOP2 = { gold: 3000000, bsw: 7, bsa: 7 };
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
-/** 5층마다 강화 주문서: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
+/** 5층마다 강화 스크롤: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
 export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만
 /** 18 보스 하드 모드: 잡아 본 보스의 강화판(도전 전장). 레벨 +lv, 체력 ×hp, 공격 ×atk, 방어 ×def, time 초 안에. 보스마다 하루 1번 보상 = 강화판 레벨 사냥 rewMin분어치 + 축복받은 주문서 1장(첫 돌파는 1장 더) */
 export const HARD = { lv: 5, hp: 2.2, atk: 1.25, def: 1.1, time: 360, rewMin: 20 };
-/** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 축복 주문서 무기·갑옷 bs장씩 */
+/** 39 주간 보스 레이드: 잡아 본 보스 중 가장 높은 보스의 레이드판. 주 1번(월요일 시작) 보상 = 레이드 레벨 사냥 rewMin분어치 + 블레스드 스크롤 무기·갑옷 bs장씩 */
 export const RAID = { lv: 6, hp: 3, atk: 1.3, def: 1.12, time: 600, rewMin: 90, bs: 2, tok: 3, fast: .45, tokFast: 2 };   // 59 fast: 남은 시간이 이 비율 이상이면 증표 +tokFast. 78: .5(5분) → .45(5분 30초), 기사 노에라 319초
-/** 49 레이드 보상 상점: 레이드 증표로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
+/** 49 레이드 보상 상점: 레이드 토큰으로 산다. ring/neck = 레이드 보스가 떨구는 반지·목걸이(희귀) */
 /** 69 황혼 사냥터(시간제 특수 사냥터): 하루 min 분(나눠 써도 됨) 동안 도전 전장에 내 레벨 적이 alive 마리씩 계속 채워진다. 처치 경험치·골드 ×xp·×gold, 공격은 그대로 */
 export const DUSK = { min: 30, alive: 8, xp: 2, gold: 2, refill: 1.5 };
 /** 68 봉화 보스: 하루 정해진 시각(현지)에 봉화가 오르면 open 분 동안 도전 전장에 큰 보스가 나온다. 보스 = 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판. 시각마다 보상 1번 */
@@ -116,7 +116,7 @@ export const END6 = { gold: 1300000, bsw: 7, bsa: 7, delay: 4.2 };   // 76 4부 
 export const END7 = { gold: 1400000, bsw: 8, bsa: 8, delay: 4.2 };   // 90 5부 엔딩: 오르윈 첫 처치 보상
 export const END8 = { gold: 1500000, bsw: 9, bsa: 9, delay: 4.2 };   // 122 6부 엔딩: 아르벤 첫 처치 보상
 export const END5 = { gold: 1200000, bsw: 6, bsa: 6, delay: 4.2 };   // 60 4부 1막 엔딩: 노에라 첫 처치 보상   // 48 3부 2막 엔딩: 솔렌 첫 처치 보상   // 36 3부 1차 엔딩: 아샤라 첫 처치 보상   // 25 2부 엔딩: 오르덴 첫 처치 보상, 엔딩 창까지 초
-// 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 무기 강화 주문서). 무기를 바꾸면 새 무기에 다시 각인
+// 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 웨폰 스크롤). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };
 /** 38 각인 2단계: 각인한 +8 이상 무기, Lv 100 이상. 효과는 1단계를 대신함 */
 export const ENGRAVE2 = { gold: 300000, bsw: 2, minE: 8, lv: 100, block: { p: .18, cut: .5 }, elf: { mv: 1.12, as: 1.09 }, mage: { mp: 1.6, cdM: .85 }, lord: { cry: 8, atk: .06 } };
@@ -168,7 +168,7 @@ export const DOLL = { max: 5, min: 20 };   // min: 단계 하나 = 그 인형 �
 export const dollCost = (i: number, l: number) => Math.round(huntGoldMin(DOLLS[i].lv) * DOLL.min * (l + 1));
 export const dollBonus = (id: string, l: number) => { const d = DOLLS.find(x => x.id === id); return d && l > 0 ? { atk: d.atk * l, def: d.def * l, hp: d.hp * l } : { atk: 0, def: 0, hp: 0 }; };
 
-/** 73 변신: 변신 주문서 1장으로 time초 동안 몬스터 모습. mv 이동·as 공격(시전) 속도, atk·def·hp 배율 */
+/** 73 변신: 트랜스폼 스크롤 1장으로 time초 동안 몬스터 모습. mv 이동·as 공격(시전) 속도, atk·def·hp 배율 */
 /** 201 레벨이 높은 변신일수록 이동·공속·공격·방어·체력이 같거나 큼(사용자 12-25). 낮추지 않고 높은 쪽을 올림 */
 /** 이름 n 은 여기 한 곳만 고치면 됨(2026-12-25 사용자 "이름 좀 멋있게 지어라", "저런 한국식 이름말고"). id·mon 은 저장과 몸이 쓰는 열쇠라 그대로 */
 export const FORMS = [

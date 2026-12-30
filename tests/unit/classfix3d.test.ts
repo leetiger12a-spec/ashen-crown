@@ -51,3 +51,9 @@ test('230 마법사 새 얼굴: 머리가 따로 된 메시로 같은 뼈대에 
   const p = j.meshes[hd.mesh].primitives[0], q = j.meshes[body.mesh].primitives[0], A = j.accessors, P = A[p.attributes.POSITION]; assert.ok(A[p.indices].count / 3 < 8500); assert.ok(P.count > 500); assert.notEqual(p.material, q.material);
   assert.ok(P.min[1] > 1.4 && P.max[1] < A[q.attributes.POSITION].max[1], '얼굴과 머리카락은 두건 꼭대기보다 낮음'); assert.ok(!isHead({ name: 'geometry_0' } as any) && isHead({ name: 'head_0' } as any));
 });
+test('234 마법사 치마 뒤: 찢긴 가닥 대신 이어진 천 한 장이고, 가장자리가 겉 한 바퀴뿐(구멍 없음)', () => {
+  const b = readFileSync('public/lab/3d/mage_lo.glb'), L = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + L).toString()), q = j.meshes[0].primitives[0], A = j.accessors[q.indices], v = j.bufferViews[A.bufferView], o = 28 + L + v.byteOffset + (A.byteOffset || 0), big = A.componentType === 5125;
+  const I = Array.from({ length: A.count }, (_, i) => big ? b.readUInt32LE(o + i * 4) : b.readUInt16LE(o + i * 2)), n = 112 * 26 * 2, T = I.slice(-n * 3), E = new Map<string, number>(); assert.ok(A.count / 3 < 30000, `면 ${A.count / 3}`);
+  for (let i = 0; i < T.length; i += 3) for (const [a, c] of [[0, 1], [1, 2], [2, 0]]) { const x = T[i + a], y = T[i + c], k = x < y ? `${x},${y}` : `${y},${x}`; E.set(k, (E.get(k) || 0) + 1); }
+  assert.equal(new Set(T).size, 113 * 27); assert.equal([...E.values()].filter(c => c === 1).length, 2 * (112 + 26), '겉 둘레만 열려 있음');
+});

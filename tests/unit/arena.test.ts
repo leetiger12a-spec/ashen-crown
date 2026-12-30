@@ -58,7 +58,7 @@ test('69 황혼 사냥터: 하루 30분, 처치 보상 2배 — 균열 하루 �
   assert.ok(DUSK.alive > RIFT.alive, '균열(4마리)보다 넓게 사냥');
 });
 
-test('71 별빛 주문서: 성공하면 +1 50% · +2 35% · +3 15%, 제작·레이드 상점에 있음', async () => {
+test('71 스타라이트 스크롤: 성공하면 +1 50% · +2 35% · +3 15%, 제작·레이드 상점에 있음', async () => {
   const { ENCH, starRoll, SALV, RSHOP } = await import('../../src/data/balance.ts');
   assert.deepEqual([0, .49, .5, .84, .85, .999].map(r => starRoll(r)), [1, 1, 2, 2, 3, 3]);
   assert.ok(Math.abs(ENCH.star.reduce((a, b) => a + b, 0) - 1) < 1e-9);

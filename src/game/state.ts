@@ -80,12 +80,12 @@ export const P = {
   vargos: newVargos(),   // 180 잠든 산 바르고스: 주간 보상·격파 수·최고 기록(초)
   trd: newRec(),   // 217 가족 교환: 맡긴 물건과 끝난 교환 기록(가방과 한 번에 저장되어야 함)
   band: newBand(),   // 179 용병단: 등급·동행·인장·깃발
-  soul: newSoul(),   // 178 영혼석: 깃든 돌·단계·이어진 실패
+  soul: newSoul(),   // 178 스피릿 스톤: 깃든 돌·단계·이어진 실패
   end8: 0,   // 122 6부 엔딩: 0 아직 · 1 아르벤 처치(엔딩 창 대기) · 2 엔딩 봄
   end6: 0,   // 76 4부 2막 엔딩: 0 아직 · 1 카이렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end5: 0,   // 60 4부 1막 엔딩: 0 아직 · 1 노에라 처치(엔딩 창 대기) · 2 엔딩 봄
   end3: 0,   // 36 3부 1차 엔딩: 0 아직 · 1 아샤라 처치(엔딩 창 대기) · 2 엔딩 봄
-  dust: 0,   // 30 잿가루(장비 분해 재료)
+  dust: 0,   // 30 애쉬 더스트(장비 분해 재료)
   skOff: [] as string[],   // 185 자동 사냥이 쓰지 않을 스킬
   bar: [] as string[],   // 55 스킬 단축 6칸(스킬 id). 비었거나 직업과 안 맞으면 기본 배치(bar())
   dex: {} as Record<string, number>, dexG: {} as Record<string, number>, dexC: {} as Record<string, number>,   // 29 몬스터 도감: 종별 처치 수·받은 단계
@@ -182,9 +182,9 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 /** 방어를 뺀 뒤 피해에 배율(무기 빠르기 보정) */
 const scaleHit = (r: { v: number; cr: boolean }, k: number) => k === 1 ? r : { v: Math.max(1, Math.round(r.v * k)), cr: r.cr };
 export const roll = (a: number, d: number, cp = .1, cm = 1.6) => { let v = a * (.85 + Math.random() * .3) - d; const cr = Math.random() < cp; if (cr) v *= cm; return { v: Math.max(1, Math.round(v)), cr }; };
-/** 178 무기에 깃든 영혼석 단계(그 빛깔이 아니면 0) */
+/** 178 무기에 깃든 스피릿 스톤 단계(그 빛깔이 아니면 0) */
 export const soulLv = (k: 'r' | 'b' | 'g') => P.wep && P.soul.on === k ? P.soul.lv[k] : 0;
-/** 주인공이 때릴 때: 잿불 영혼석이 치명을 올림 */
+/** 주인공이 때릴 때: 엠버 스피릿 스톤이 치명을 올림 */
 const proll = (a: number, d: number) => { const l = soulLv('r'); return roll(a, d, .1 + l * SOUL.r.cr, 1.6 + l * SOUL.r.dmg); };
 export const dirOf = (dx: number, dy: number) => { const sx = dx - dy, sy = (dx + dy) * .5; return (Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) + 8) % 8; };
 
@@ -321,7 +321,7 @@ function kill(m: Mon) {
   if (m.d.boss && m.look) { depthKill(m); return; }   // 지하던전 층 보스: 몸만 빌리므로 도감·엔딩·의뢰에 세지 않음
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
-  if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 영혼석 조각
+  if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 스피릿 샤드
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(HI_SAY[m.key] ? HI_SAY[m.key] : m.key === 'lich' ? '애쉬 킹 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '타이드 퀸 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '엠버 로드 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '프로스트 킹 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '크라운 로드 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '보이드 드래곤 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '스타 엠프레스 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '오리진 킹 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '선라이즈 로드 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '헤일로 가디언 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '링 메이커 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '게이트 키퍼 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '퍼스트 킹 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'hesrin' ? '선셋 랜턴 헤스린이 마지막 등불을 내려놓았다! 갈대밭 너머로 첫 별이 돋는다. (7부 1막 끝)' : m.key === 'arven' ? '헤븐 브레스 아르벤이 마지막 바람과 함께 하늘로 흩어졌다! 왕좌 위로 끝없이 맑은 하늘이 열린다.' : m.key === 'urva' ? '썬더 보이스 우르바가 마지막 천둥과 함께 잠잠해졌다! 고개 너머로 비 갠 하늘이 펼쳐진다. (6부 3막 끝)' : m.key === 'tesra' ? '사이클론 아이 테스라가 먹구름과 함께 걷혔다! 협곡 너머로 맑은 하늘이 열린다. (6부 2막 끝)' : m.key === 'eil' ? '윈드 윙 에일이 바람 속으로 흩어졌다! 탑 꼭대기 너머로 새 바람이 분다. (6부 1막 끝)' : m.key === 'orwin' ? '시드 킹 오르윈이 씨앗 속으로 잠들었다! 제단 위로 첫 잎이 하늘을 향해 펼쳐진다.' : m.key === 'veyra' ? '루트 마더 베이라가 땅속 깊이 잠들었다! 골짜기의 풀이 바람에 고개를 든다.' : m.key === 'riel' ? '오로라 세인트 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '퍼스트 플레임 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '사일런트 로드 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '엠버 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
   if (m.key === 'orden' && !P.end2) { P.end2 = 1; P.gold += END2.gold; P.inv.bsw = (P.inv.bsw || 0) + END2.bsw; P.inv.bsa = (P.inv.bsa || 0) + END2.bsa; hooks.msg('2부 「왕관 너머」를 마쳤다!', '#ffd27a'); }   // 25 2부 엔딩
   if (m.key === 'ashara' && !P.end3) { P.end3 = 1; P.gold += END3.gold; P.inv.bsw = (P.inv.bsw || 0) + END3.bsw; P.inv.bsa = (P.inv.bsa || 0) + END3.bsa; hooks.msg('3부 1막 「침묵의 바다」를 마쳤다!', '#ffb070'); }   // 36 3부 1차 엔딩 보상(한 번)
@@ -377,10 +377,10 @@ export function useItem(id: string) {
     P.bufs[b] = it.dur!; fx.push({ k: 'num', x: P.x, y: P.y, s: b === 'h1' ? '가속' : b === 'h2c' ? '시전 ↑' : '공속 ↑', c: it.col, big: true }); hooks.event('pot'); hooks.sfx('potion');
   }
   else if (id === 'poly') { transform(myForm()?.id || ''); return; }
-  else if (id === 'sshard') { hooks.msg('가방 창의 영혼석 탭에서 영혼석을 빚거나 키운다.', '#b890ff'); return; }
+  else if (id === 'sshard') { hooks.msg('가방 창의 스피릿 스톤 탭에서 스피릿 스톤을 빚거나 키운다.', '#b890ff'); return; }
   else if (id === 'dkey' || id === 'ocoin' || id === 'vscale' || DEPTH.relic.includes(id)) { hooks.msg(IT[id].desc!, '#a99fae'); return; }   // 175 지하던전 물건: 가지고만 있음
   else if (id === 'tpt') { hooks.msg('도전 탭의 엠버 타워에서 층을 고른다.', '#a99fae'); return; }
-  else if (id === 'ret') { toTown(); hooks.msg('귀환 주문서의 빛이 몸을 감싼다.', '#d8c8a0'); }
+  else if (id === 'ret') { toTown(); hooks.msg('리턴 스크롤의 빛이 몸을 감싼다.', '#d8c8a0'); }
   else if (id === 'sw' || id === 'sa' || id === 'bsw' || id === 'bsa' || id === 'gsw' || id === 'gsa') {
     const bl = id[0] === 'b' || id[0] === 'g', star = id[0] === 'g', slot = id.endsWith('w') ? 'wep' : 'arm', safe = slot === 'wep' ? ENCH.safeW : ENCH.safeA, it = P[slot];
     if (!it) { hooks.msg(`장착한 ${slot === 'wep' ? '무기' : '갑옷'}가 없다.`, '#a99fae'); return; }
@@ -521,19 +521,19 @@ export function buy(id: string) {
 export const dustOf = (x: Gear) => Math.max(1, Math.floor(IT[x.id].price / SALV.per * GRADE[x.g || 0].p));
 export function salvage(i: number) {
   const x = P.gear[i]; if (!x) return;
-  const d = dustOf(x); P.dust += d; P.gear.splice(i, 1); hooks.msg(`${gn(x)} 분해 (+잿가루 ${d})`, '#c8b8a8'); hooks.dirty(); save();
+  const d = dustOf(x); P.dust += d; P.gear.splice(i, 1); hooks.msg(`${gn(x)} 분해 (+애쉬 더스트 ${d})`, '#c8b8a8'); hooks.dirty(); save();
 }
 /** 일반·고급 보관 장비 중 각인·강화 안 한 것을 한 번에 분해 */
 export function salvageLow(): number {
   let d = 0, n = 0; P.gear = P.gear.filter(x => { if ((x.g || 0) <= 1 && !x.c && !x.e) { d += dustOf(x); n++; return false; } return true; });
-  if (n) { P.dust += d; hooks.msg(`${n}개 분해 (+잿가루 ${d})`, '#c8b8a8'); hooks.dirty(); save(); }
+  if (n) { P.dust += d; hooks.msg(`${n}개 분해 (+애쉬 더스트 ${d})`, '#c8b8a8'); hooks.dirty(); save(); }
   return n;
 }
 /** 52 장신구 강화(착용한 반지·목걸이) */
 export function accEnchant(k: 'ring' | 'neck'): boolean {
   const x = P[k]; if (!x) return false; const e = x.e || 0;
   if (e >= ACC.max) { hooks.msg('이미 최대 강화(+5)', '#a99fae'); return false; }
-  if (P.dust < ACC.dust[e] || P.gold < ACC.gold[e]) { hooks.msg(`잿가루 ${ACC.dust[e].toLocaleString()} · ${ACC.gold[e].toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
+  if (P.dust < ACC.dust[e] || P.gold < ACC.gold[e]) { hooks.msg(`애쉬 더스트 ${ACC.dust[e].toLocaleString()} · ${ACC.gold[e].toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
   P.dust -= ACC.dust[e]; P.gold -= ACC.gold[e];
   if (Math.random() < ACC.p[e]) { x.e = e + 1; hooks.msg(`${gn(x)} 강화 성공!`, '#7fd0ff'); hooks.sfx('gear', 2); }
   else hooks.msg(`${IT[x.id].n} +${e + 1} 강화 실패 (장신구는 그대로)`, '#ffcf7a');
@@ -541,7 +541,7 @@ export function accEnchant(k: 'ring' | 'neck'): boolean {
 }
 export function craft(id: string): boolean {
   const c = SALV.craft[id]; if (!c) return false;
-  if (P.dust < c.dust || P.gold < c.gold) { hooks.msg(`잿가루 ${c.dust.toLocaleString()} · ${c.gold.toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
+  if (P.dust < c.dust || P.gold < c.gold) { hooks.msg(`애쉬 더스트 ${c.dust.toLocaleString()} · ${c.gold.toLocaleString()} 골드가 필요하다.`, '#a99fae'); return false; }
   P.dust -= c.dust; P.gold -= c.gold; P.inv[id] = (P.inv[id] || 0) + 1; hooks.msg(`${IT[id].n} 제작!`, '#ffd27a'); hooks.sfx('gear'); hooks.dirty(); save(); return true;
 }
 export function sell(i: number) {
@@ -556,7 +556,7 @@ export function transform(id: string): boolean {
   const f = formFree.on ? formOf(id) : formList().find(x => x.id === id); if (!f) { hooks.msg(formOf(id) ? '내 직업의 모습이 아니다.' : 'Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
   if (P.lv < f.lv) { hooks.msg(`${josa(f.n, '은')} Lv ${f.lv}부터.`, '#a99fae'); return false; }
   if ((P.bufs.form || 0) > 0) { if (curForm()?.id !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
-  if (!((P.inv.poly || 0) > 0)) { hooks.msg('변신 주문서가 없다.', '#a99fae'); return false; }
+  if (!((P.inv.poly || 0) > 0)) { hooks.msg('트랜스폼 스크롤이 없다.', '#a99fae'); return false; }
   P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
   hooks.msg(`${josa(f.n, '으로')} 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
 }
@@ -574,7 +574,7 @@ export function engrave(): boolean {   // 24 직업 각인: 지금 무기에 직
   const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; };
   if (!P.wep) return no('무기가 없다.'); if (P.wep.c) return no('이미 각인한 무기다.');
   if (P.gold < ENGRAVE.gold) return no(`골드가 부족하다 (${ENGRAVE.gold.toLocaleString()}).`);
-  if ((P.inv.sw || 0) < ENGRAVE.sw) return no(`무기 강화 주문서 ${ENGRAVE.sw}장이 필요하다.`);
+  if ((P.inv.sw || 0) < ENGRAVE.sw) return no(`웨폰 스크롤 ${ENGRAVE.sw}장이 필요하다.`);
   P.gold -= ENGRAVE.gold; P.inv.sw -= ENGRAVE.sw; P.wep.c = 1;
   fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); hooks.sfx('gear'); hooks.msg('무기에 직업 각인을 새겼다!', '#ffd27a'); hooks.dirty(); save(); return true;
 }
@@ -584,7 +584,7 @@ export function engrave2(): boolean {   // 38 각인 2단계
   if (P.lv < ENGRAVE2.lv) return no(`Lv ${ENGRAVE2.lv}부터 할 수 있다.`);
   if (P.wep.e < ENGRAVE2.minE) return no(`+${ENGRAVE2.minE} 이상 무기만 할 수 있다.`);
   if (P.gold < ENGRAVE2.gold) return no(`골드가 부족하다 (${ENGRAVE2.gold.toLocaleString()}).`);
-  if ((P.inv.bsw || 0) < ENGRAVE2.bsw) return no(`축복 무기 주문서 ${ENGRAVE2.bsw}장이 필요하다.`);
+  if ((P.inv.bsw || 0) < ENGRAVE2.bsw) return no(`블레스드 웨폰 스크롤 ${ENGRAVE2.bsw}장이 필요하다.`);
   P.gold -= ENGRAVE2.gold; P.inv.bsw -= ENGRAVE2.bsw; P.wep.c = 2;
   fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); hooks.sfx('gear'); hooks.msg('각인이 깊어졌다! (2단계)', '#ffd27a'); hooks.dirty(); save(); return true;
 }
@@ -749,7 +749,7 @@ export function refill(): boolean {
   if ((P.inv.ret || 0) < REFILL.ret && budget >= rp) { rt = REFILL.ret - (P.inv.ret || 0); budget -= rp * rt; }
   const n = Math.min(REFILL.n, Math.floor(budget / pr)); if (n < REFILL.min) return false;
   const hz = P.hz; P.gold -= n * pr + rt * rp; P.inv.red = (P.inv.red || 0) + n; P.inv.ret = (P.inv.ret || 0) + rt;
-  hooks.msg(`물약 ${n}개${rt ? '·귀환 주문서' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); const c = camp; if (hz && !P.qAuto && hzKnown(hz) && P.gold >= hzCost(hz) * 3 && hzGo(hz) && c && zoneOf(c.x, c.y) === hz) camp = c; return true;
+  hooks.msg(`포션 ${n}개${rt ? '·리턴 스크롤' : ''} 보충 (−${(n * pr + rt * rp).toLocaleString()} 골드). 사냥터로 돌아간다`, '#4fd1a5'); hooks.dirty(); save(); const c = camp; if (hz && !P.qAuto && hzKnown(hz) && P.gold >= hzCost(hz) * 3 && hzGo(hz) && c && zoneOf(c.x, c.y) === hz) camp = c; return true;
 }
 // 14b 가속 물약 자동 사용(옵션, 기본 끔): 1단은 진한 것부터, 2단은 자기 직업 물약. 다 떨어지면 알림 1회
 let hasteWarn = false;
@@ -759,7 +759,7 @@ function autoHaste() {
   if (!((P.bufs.h1 || 0) > 0) && !gearHaste()) out = !use(['haste2', 'haste']) || out;
   const c = CPOT[P.cls], b = IT[c].buf!;
   if (!((P.bufs[b] || 0) > 0)) out = !use([c]) || out;
-  if (out && !hasteWarn) { hasteWarn = true; hooks.msg('가속 물약이 떨어졌다. 상인에게서 살 수 있다.', '#ffb070'); }
+  if (out && !hasteWarn) { hasteWarn = true; hooks.msg('가속 포션이 떨어졌다. 상인에게서 살 수 있다.', '#ffb070'); }
   if (!out) hasteWarn = false;
 }
 /* ---------- 221 파티 자동 사냥: 방장을 따라다니며 같은 몬스터를 침 ---------- */
@@ -778,7 +778,7 @@ function followHunt(p: { x: number; y: number; dead: boolean }) {
 }
 function autoHunt(dt: number) {
   if (P.hp < maxHp() * P.opt.hp && (P.inv.red || 0) > 0 && P.potCd <= 0) useItem('red');
-  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('물약이 떨어져 귀환했다. 상인에게 들르자.', '#ffb070'); hooks.dirty(); return; }
+  if (P.opt.ret && !(P.inv.red > 0) && P.hp < maxHp() * .3 && P.inv.ret > 0 && zoneOf(P.x, P.y) > 0) { useItem('ret'); if (refill()) return; P.auto = false; P.qAuto = false; hooks.msg('포션이 떨어져 귀환했다. 상인에게 들르자.', '#ffb070'); hooks.dirty(); return; }
   if (P.mp < 12 && (P.inv.blue || 0) > 0 && P.bpCd <= 0 && P.cT > 0) useItem('blue');
   if (P.opt.haste && zoneOf(P.x, P.y) > 0) autoHaste();
   unstick();
@@ -1215,9 +1215,10 @@ export const claimLive = () => { try { localStorage.setItem(LIVE_KEY, liveId); }
 export const isLive = () => { try { return (localStorage.getItem(LIVE_KEY) ?? liveId) === liveId; } catch { return true; } };
 /** 214 지금 이 창이 저장해도 되는지 */ export const canSave = () => !saveLock && isLive();
 /** 214 저장하지 않고, 저장돼 있는 것만 코드로 */ export const storedSave = () => { try { const j = localStorage.getItem(keyNow()); return j ? encodeSave(j) : ''; } catch { return ''; } };
+/** 232 게임이 마지막으로 돈 때(한 장면마다 progress.ts wake 가 적음). 다른 앱·화면 꺼짐 동안은 멈춰 있음. 0 = 아직 안 돎 */ export const RUN = { at: 0 };
 export function save() {
   if (saveLock || !isLive()) return;
-  P.ts = Date.now();
+  P.ts = Date.now(); if (RUN.at) P.ts = Math.min(P.ts, RUN.at);   // 232 가려진 채 자동 저장돼도 쉰 시간이 사라지지 않게
   const o: Record<string, unknown> = {}; for (const k of SAVE_KEYS) o[k] = P[k];
   if (zoneOf(P.x, P.y) === 8 || zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { o.x = START.x; o.y = START.y; }   // 도전 전장 안에서 끄면 마을에서 시작
   backup(false);

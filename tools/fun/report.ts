@@ -19,7 +19,7 @@ const t0 = Date.now();
 const QMIN = +(process.env.QMIN || 60);
 S.load(); S.setClass('knight'); P.lv = 1; P.q.i = 0; P.q.c = 0; P.kills = 0; P.inv.red = 3000; P.inv.blue = 3000; P.path = []; P.tgt = null; P.dead = 0; P.npc = false; P.auto = false; P.qAuto = false;
 P.x = S.START.x; P.y = S.START.y; P.hp = S.maxHp(); P.mp = S.maxMp();
-let drops = 0; const msg0 = S.hooks.msg; S.hooks.msg = (t: string, c?: string) => { if (/획득/.test(t) && !/물약/.test(t)) drops++; msg0(t, c); };   // 물약 줍기는 보상으로 안 침
+let drops = 0; const msg0 = S.hooks.msg; S.hooks.msg = (t: string, c?: string) => { if (/획득/.test(t) && !/포션/.test(t)) drops++; msg0(t, c); };   // 물약 줍기는 보상으로 안 침
 const byKey: Record<string, number> = {}, seen = new Set<number>([M.zoneOf(P.x, P.y)]);
 let lvUps = 0, zones = 0, lv = P.lv, kills = 0, deaths = 0;
 S.startQuestAuto();

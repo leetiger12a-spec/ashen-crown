@@ -11,7 +11,7 @@ export const PORT: Size[] = [{ n: '세로 384', w: 384, h: 832 }, { n: '세로 4
 /** 걸릴 수 있는 버프를 모두(직업마다): 물약 둘 + 그 직업 기술 + 변신. slow 는 둔화까지 */
 export const BUFS: Record<string, string[]> = { knight: ['h1', 'h2', 'grd', 'blk', 'form', 'ctr'], archer: ['h1', 'h2', 'form', 'fcs'], mage: ['h1', 'h2c', 'msh', 'form'], lord: ['h1', 'h2', 'cry', 'grd', 'form', 'ral'] };
 export interface Hud { bufs?: string[]; slow?: boolean; tgt?: string; zone?: number; mode?: string; band?: number; streak?: number; banner?: [string, string, string]; intro?: string; log?: string[]; quest?: number; gold?: number }
-export const LOGS = ['퀘스트 완료: 들판을 막는 거인 — 경험치 221,120,000 · 무기 강화 주문서 ×3', '새 퀘스트: 왕좌를 지키는 기사', '붉은 물약 획득', '전설 코스믹 소드 획득', '가방이 가득 찼다.'];
+export const LOGS = ['퀘스트 완료: 들판을 막는 거인 — 경험치 221,120,000 · 웨폰 스크롤 ×3', '새 퀘스트: 왕좌를 지키는 기사', '레드 포션 획득', '전설 코스믹 소드 획득', '가방이 가득 찼다.'];
 /** 게임 고리와 그리기를 세워 자리만 재기 좋게 */
 export async function freeze(page: Page) {
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
