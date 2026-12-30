@@ -1,7 +1,7 @@
 // 활·지팡이 세 모양(239) 촬영: 가방 그림(icons, 두 직업 모두), 든 모습(held), 가방 창(bag), 특기 그림(trait, 238)
 // 실행: npm run build && node tools/shots/stick.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=stick, mode=icons,held,bag,trait(비우면 모두). 그림 묶기: python3 tools/art/packicons_wep.py <폴더> shape
 import { mkdirSync, writeFileSync } from 'node:fs'; import { spawnSync } from 'node:child_process';
-import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts'; import { WX } from '../../src/data/balance.ts';
+import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts'; import { WX } from '../../src/data/weather.ts';
 const [out = 'shots', only = process.env.MODE || 'held,bag,trait,icons'] = process.argv.slice(2), on = (k: string) => only.split(',').includes(k); mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1)), save = (n: string, u: string) => writeFileSync(`${out}/${n}.webp`, Buffer.from(u.split(',')[1], 'base64'));
 let B: Awaited<ReturnType<typeof launch>> | null = null;
