@@ -53,7 +53,7 @@ const THIN = ['voidb', 'starb', 'silentb', 'phtb'];
 export const wepKind = (id         )          => !id || id === 'none' || id === 'dagger' ? 'dagger' : WEP[id]?.grip === 2 ? 'great' : THIN.includes(id) ? 'thin' : 'long';
 /** 종류 → 공격 주기 배율 k(재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 무기마다 같음.
  *  예전(235 전)에는 무게로 정해 레벨이 높은 칼일수록 느려졌음(코스믹 소드 1.64배, 두 손 대검 1.33배보다 느림) */
-export const TEMPO                          = { dagger: .62, thin: .8, long: 1, great: 1.35 };
+export const TEMPO                          = { dagger: .5, thin: .68, long: 1, great: 1.7 };
 export const wepTempo = (id         )         => TEMPO[wepKind(id)];
 /** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
 export const ARM_MOVE = [1.04, 1.02, 1, .97]         ;

@@ -32,7 +32,7 @@ export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'd
 /** 235 사람 같은 기사 시험작: 여기 넣은 변신만 새 몸으로 보임(비어 있으면 게임은 그대로). 촬영이 scene.formTry 로 채움 */
 export const FORM_TRY: Record<string, FormFlesh> = {};
 const MAN = (plate: number, trim: number, glow: number, k: number, cape: number): Body => ({ B: HB, look: { plate, trim, glow, self: 0 }, k, foot: [.6, .55], cape });
-const MEN: Record<string, Body> = { iron: MAN(0x9aa1a8, 0xa07a3c, 0xffd890, 1.03, 0), argent: MAN(0xcfd5de, 0xd2a24c, 0xff5a5a, 1.09, .6), obsidh: MAN(0x565659, 0xdca548, 0xffd890, 1.17, 1) };
+const MEN: Record<string, Body> = { squire: MAN(0x74787e, 0x8a744c, 0xcfe0ff, 1.03, 0), marsh: MAN(0x74787c, 0x94733c, 0xffc890, 1.08, 1), prince: MAN(0x9ea2aa, 0xa99565, 0xcfe4ff, 1.07, 1), regent: MAN(0x9a7434, 0xc09a50, 0xffd070, 1.11, 1), eternal: MAN(0xa8a49a, 0xc09040, 0xffe0a0, 1.15, 1), warden: MAN(0x6c7074, 0x7a6748, 0xffd890, 1.06, 0), champ: MAN(0x55161a, 0xa07a3e, 0xffc070, 1.13, 1), iron: MAN(0x9aa1a8, 0xa07a3c, 0xffd890, 1.03, 0), argent: MAN(0xcfd5de, 0xd2a24c, 0xff5a5a, 1.09, .6), obsidh: MAN(0x565659, 0xdca548, 0xffd890, 1.17, 1) };
 /** 두 손 자세(이름 뒤 2)는 같은 몸 */
 const HUMAN = Object.fromEntries(Object.entries(MEN).flatMap(([k, b]) => [[k, b], [k + '2', b]])) as Record<Hum, Body>;
 export const isHuman = (id?: string): id is Hum => !!id && id in HUMAN;

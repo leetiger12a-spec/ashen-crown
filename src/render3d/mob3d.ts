@@ -2,7 +2,7 @@
 // ── 종마다 움직임(2026-12-12, 3D v30): 코드 몸마다 Mixamo 동작 묶음을 옮겨 입힘(어느 묶음인지는 models3d.ts CODED).
 // 동작 JSON 은 기사 뼈로 구워 둔 public/lab/3d/motion/clips/. 코드 몸의 뼈로는 scene3d 가 retarget 으로 한 번 옮김.
 // 네 발·젤리·나는 종은 동작도 코드(beast3d·wolf3d·wyrm3d).
-export type MobSet = 'zom' | 'mut' | 'axe' | 'mag' | '1h' | '2h' | 'h1a' | 'h1b' | 'h1c' | 'h2a' | 'h2b' | 'h2c' | 'hbw' | 'hst';
+export type MobSet = 'zom' | 'mut' | 'axe' | 'mag' | '1h' | '2h' | 'h1a' | 'h1b' | 'h1c' | 'h1e' | 'h2a' | 'h2b' | 'h2c' | 'hbw' | 'hst';
 export type MobAct = 'idle' | 'walk' | 'run' | 'atk' | 'die';
 export const MOB_SETS: Record<MobSet, Record<MobAct, string>> = {
   zom: { idle: 'mx_zom_idle', walk: 'mx_zom_walk', run: 'mx_zom_run', atk: 'mx_zom_atk', die: 'mx_zom_die' },   // 좀비: 비틀걷기·할퀴기
@@ -15,6 +15,7 @@ export const MOB_SETS: Record<MobSet, Record<MobAct, string>> = {
   h1a: { idle: 'mx_mlo_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_1h_a', die: 'mx_die_1h' },
   h1b: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_1h_e', die: 'mx_die_1h' },
   h1c: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_1h_d', die: 'mx_die_1h' },
+  h1e: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_1h_c', die: 'mx_die_1h' },
   h2a: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_2h_a', die: 'mx_die_2h' },
   h2b: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_2h_b', die: 'mx_die_2h' },
   h2c: { idle: 'mx_adv_idle', walk: 'mx_mlo_walk', run: 'mx_mlo_run', atk: 'mx_atk_2h_c', die: 'mx_die_2h' },

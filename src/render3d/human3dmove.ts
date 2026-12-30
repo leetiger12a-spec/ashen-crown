@@ -4,7 +4,7 @@ import { GRIP } from './knight3d.ts';
 import { V, type P3 } from './formkit3d.ts';
 import { HB, HJ } from './human3d.ts';
 
-export type Hum = 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
+export type Hum = 'squire' | 'squire2' | 'marsh' | 'marsh2' | 'prince' | 'prince2' | 'regent' | 'regent2' | 'eternal' | 'eternal2' | 'warden' | 'warden2' | 'champ' | 'champ2' | 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'die'; type Q4 = THREE.Quaternion;
 /** 손에 쥔 것이 놓일 자리: 골반 자리·방향 기준의 손바닥(x 왼쪽 +, y 땅에서, z 앞), 무기 끝 쪽 d, 넓은 면 n, 팔꿈치 쪽 pole */
 interface Hold { p: [number, number, number]; d: [number, number, number]; n?: [number, number, number]; pole?: [number, number, number]; bob?: number; /** 골반 대신 가슴 방향을 따름 */ sway?: number }
@@ -13,8 +13,12 @@ interface Way { R?: Hold; /** 빈 왼손이 짚을 자리(허리) */ L?: { p: [n
 type Ways = Record<Act, Way>;
 const POLE: [number, number, number] = [-.6, 0, -1], HIP: Way['L'] = { p: [.262, 1.2, .055], pole: [1, -.1, -.55] };
 /** 한 손: 칼을 옆으로 내려 들고 섬. 방패가 있으면 앞세우고, 없으면 왼손은 허리에 */
-const one = (cape: number, shield = false): Ways => { const S = (p: Shield['p'], face: Shield['face']): Way => shield ? { S: { p, face, pole: [1, -.3, -.2] } } : {}; return {
-  idle: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: POLE }, ...(shield ? S([.16, 1.2, .36], [.45, .05, .9]) : { L: HIP }), up: shield ? .5 : .8, lean: .02 },
+/** 한 손 서기의 갈래(몸마다 다른 자태): 비스듬히 치켜듦, 얼굴 앞에 세움, 왼손을 가슴에, 왼팔을 벌림, 왼팔을 내림 */
+const LOW: Way['L'] = { p: [.36, .93, .12], pole: [.7, 0, -1] }, STAND: Record<string, Way> = {
+  ready: { R: { p: [-.42, 1.14, .3], d: [-.42, .88, .24], n: [1, 0, 0], pole: [-1, -.5, -.6] }, L: HIP }, salute: { R: { p: [-.27, 1.24, .32], d: [.06, 1, .08], n: [1, 0, 0], pole: [-1, -.7, -.1] }, L: LOW },
+  chest: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: POLE }, L: { p: [.06, 1.44, .27], pole: [1, -.7, .1] } }, open: { R: { p: [-.5, 1.02, .14], d: [-.5, -.5, .7], n: [1, 0, 0], pole: POLE }, L: { p: [.56, 1.12, .24], pole: [.6, -.4, -1] } }, low: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: POLE }, L: LOW } };
+const one = (cape: number, shield = false, st = ''): Ways => { const S = (p: Shield['p'], face: Shield['face']): Way => shield ? { S: { p, face, pole: [1, -.3, -.2] } } : {}; return {
+  idle: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: POLE }, ...STAND[st], ...(st ? {} : shield ? S([.16, 1.2, .36], [.45, .05, .9]) : { L: HIP }), up: shield ? .5 : .8, lean: .02 },
   walk: { R: { p: [-.42, 1.02, .2], d: [-.1, .55, .83], n: [1, 0, 0], pole: POLE, bob: .03 }, ...S([.18, 1.2, .35], [.55, .05, .85]), lean: .12 * cape },
   run: { R: { p: [-.44, 1.08, .16], d: [-.16, .8, .5], n: [1, 0, 0], pole: POLE, bob: .07 }, ...S([.2, 1.2, .34], [.6, .05, .8]), lean: .5 * cape, wave: cape }, atk: { lean: .16 * cape }, die: {} }; };
 /** 두 손: 칼을 앞에 세워 겨눔(guard) 또는 땅에 짚음(rest). 걸을 때는 어깨에 멤 */
@@ -27,9 +31,9 @@ const pole = (cape: number): Ways => ({
   idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, L: HIP, lean: .02, up: .8 },
   walk: { R: { p: [-.42, .98, .1], d: [-.04, .34, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .05 }, lean: .12 * cape },
   run: { R: { p: [-.44, 1.02, .06], d: [-.05, .3, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .09 }, lean: .5 * cape, wave: cape }, atk: { grip: -.46, lean: .16 * cape }, die: {} });
-const WAY: Record<Hum, Ways> = { iron: one(0, true), iron2: two(0), argent: one(1), argent2: pole(1), obsidh: one(1), obsidh2: two(1, true) };
+const WAY: Record<Hum, Ways> = { squire: one(0, false, 'low'), squire2: two(0, true), marsh: one(1), marsh2: two(1), prince: one(1, false, 'salute'), prince2: two(1), regent: one(1, false, 'chest'), regent2: two(1, true), eternal: one(1, false, 'open'), eternal2: two(1), warden: one(0), warden2: two(0, true), champ: one(1, false, 'ready'), champ2: two(1), iron: one(0, true), iron2: two(0), argent: one(1), argent2: pole(1), obsidh: one(1), obsidh2: two(1, true) };
 /** 서 있을 때 무기를 땅에 짚는 몸(손 높이가 몸의 흔들림을 안 따름) */
-const PLANT: Partial<Record<Hum, true>> = { argent2: true, obsidh2: true };
+const PLANT: Partial<Record<Hum, true>> = { argent2: true, obsidh2: true, warden2: true, squire2: true, regent2: true };
 const BN = HB.map(b => b[0]), REST = Object.fromEntries(HB.map(b => [b[0], HJ[b[0]].clone().sub(HJ[b[1]] ?? V(0, 0, 0))])) as Record<string, P3>;
 const palm = (s: 'L' | 'R') => HJ['hand' + s].clone().sub(HJ['farm' + s]).normalize().multiplyScalar(.064), PM = { L: palm('L'), R: palm('R') };
 /** 뼈 세상 방향: 부모부터 곱함 */
@@ -54,7 +58,7 @@ const SOLE = [V(0, -.11, -.075), V(0, -.11, .2), V(.04, -.11, .08), V(-.04, -.11
 
 /** 옮긴 동작 하나를 고침. 한 번만 하면 되므로 몸을 처음 쓸 때 */
 /** 공격에서 쓰는 구간(앞뒤의 멈춘 자세를 덜어 내 빠른 공격에서도 휘두름이 보이게) */
-const CUT: Partial<Record<Hum, [number, number]>> = { argent2: [.1, .84], obsidh2: [.04, .92], iron2: [.04, .92] };
+const CUT: Partial<Record<Hum, [number, number]>> = { argent2: [.1, .84], obsidh2: [.04, .92], iron2: [.04, .92], champ2: [.04, .92], marsh2: [.04, .92], eternal2: [.04, .92] };
 export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
   const W = WAY[id][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(72, Math.round(dur * 32))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
   let last: Record<string, Q4> = {};
