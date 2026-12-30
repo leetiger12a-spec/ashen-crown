@@ -1,7 +1,9 @@
 // 15 설계서: 무기 무게감 → 공격 빠르기, 갑옷 무게 → 이동 빠르기 (게임 규칙)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WEP, heftOf, natSwingT, TEMPO, wepKind, wepTempo, armMove, armClass, ARM_MOVE } from '../../src/data/heft.ts';
+import { WEP, heftOf, natSwingT, TEMPO, wepKind, wepTempo, armMove, armClass, ARM_MOVE, SHOTS, SHOT_TEMPO, shotKind, drawK, SHOT_LEAD, kindName } from '../../src/data/heft.ts';
+import { BEND, BOSS_STICK, bossStaff } from '../../src/render3d/stick3d.ts';
+import { CLS } from '../../src/data/content.ts';
 import { swingOf, swingTotal } from '../../src/render3d/motion3d.ts';
 
 test('칼 종류마다 빠르기가 다름: 단검 < 세검 < 장검 < 대검, 장검은 배율 1', () => {
@@ -21,3 +23,15 @@ test('갑옷이 무거울수록 느림, 궁수·마법사는 이름처럼 가벼
   assert.equal(armMove('chain'), 1); assert.equal(armMove(undefined), ARM_MOVE[0]);
   assert.equal(armClass('plate', 'mage'), 0); assert.equal(armClass('plate', 'archer'), 1); assert.equal(armClass('plate', 'lord'), 3);
 });
+test('활·지팡이도 종류마다 빠르기가 다름: 짧은 활 .5초 · 활 .7초 · 긴 활 1.1초, 가벼운 지팡이 .7초 · 지팡이 1초 · 큰 지팡이 1.5초', () => {
+  const sec = (c: 'archer' | 'mage', id: string) => +(CLS[c].cd * wepTempo(id, CLS[c].proj)).toFixed(2);
+  assert.deepEqual(['dagger', 'great', 'sword'].map(i => sec('archer', i)), [.5, .7, 1.1]); assert.deepEqual(['dagger', 'sword', 'great'].map(i => sec('mage', i)), [.7, 1, 1.5]);
+  assert.equal(kindName('csmb', 'arrow'), '긴 활'); assert.equal(wepTempo('csmb'), TEMPO.great);
+  for (const c of ['arrow', 'bolt'] as const) { const ids = [...SHOTS[c].light, ...SHOTS[c].heavy]; assert.equal(new Set(ids).size, ids.length); for (const id of ids) assert.ok(WEP[id], id); assert.ok(Object.keys(WEP).some(id => shotKind(id, c) === 'mid')); }
+});
+test('활 빠르기는 활 모양과 맞음: 깊은 반달은 짧은 활, 길고 완만하면 긴 활', () => { for (const id in BOSS_STICK) assert.equal(shotKind(id, 'arrow'), ({ deep: 'light', long: 'heavy' } as Record<string, string>)[BEND[id]] ?? 'mid', id); });
+test('지팡이 빠르기는 머리 크기와 맞음: 가벼운 것은 모두 큰 것보다 작음', () => {
+  const size = (id: string) => { const a = bossStaff(id, -1, .6); let x = 0, y = 0; for (const g of [a.trim, a.gem]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .5) { x = Math.max(x, Math.abs(p.getX(i))); y = Math.max(y, p.getY(i) - .6); } } return x * y; }, of = (k: string) => Object.keys(BOSS_STICK).filter(id => shotKind(id, 'bolt') === k).map(size);
+  assert.ok(Math.max(...of('light')) < Math.min(...of('heavy')), `${of('light').map(v => v.toFixed(3))} / ${of('heavy').map(v => v.toFixed(3))}`);
+});
+test('화살은 다음 쏘기 전에 나감, 무거울수록 오래 당김', () => { for (const [c, of] of [['archer', 'arrow'], ['mage', 'bolt']] as const) for (const k of Object.values(SHOT_TEMPO[of])) assert.ok(SHOT_LEAD.T * drawK(k) < CLS[c].cd * k, `${of} ${k}`); assert.ok(drawK(1.5) > drawK(1) && drawK(.7) < 1); });

@@ -51,7 +51,7 @@ function statsOf(c: C, lv: number, eq: Equip, col: string[], noSet = false) {
 }
 function hunt(c: C, key: string, lv: number, eq: Equip, col: string[], noSet = false) {
   const m = MD[key], s = statsOf(c, lv, eq, col, noSet), k = CLS[c], ranged = !!k.range;
-  const t = ranged ? 1 : wepTempo(eq.wep?.id);   // 근접은 무기 빠르기 배율: 주기 ×t, 한 번 피해 ×t (15 설계서)
+  const t = wepTempo(eq.wep?.id, k.proj);   // 무기 빠르기 배율: 주기 ×t, 한 번 피해 ×t (15 설계서)
   const hits = Math.ceil(m.hp / (Math.max(1, s.atk - m.def) * CRIT * t)), ttk = hits * k.cd * t;
   const taken = Math.max(1, m.atk - s.def) * CRIT * (ttk / 1.4) * (ranged ? RANGED_HIT : 1);
   const per = ttk + MOVE;

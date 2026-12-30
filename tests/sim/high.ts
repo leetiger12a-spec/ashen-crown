@@ -4,7 +4,7 @@
 import './tshook.mjs';
 const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), A: any = await import('../../src/game/arena.ts'), B: any = await import('../../src/data/balance.ts'), C: any = await import('../../src/data/content.ts'), D: any = await import('../../src/data/defs.ts'), DP: any = await import('../../src/game/depths.ts'), H: any = await import('../../src/data/high.ts').catch(() => null);
 const E = process.env, SD = +(E.SD || 7), WHAT = (E.WHAT || 'field,boss,depth').split(','), LV = (E.LV || '260,300,350,400,450,496,550,600').split(',').map(Number), MIN = +(E.MIN || 6), N = +(E.N || 3), GEAR = (E.GEAR || 'fit').split(','), CL = Object.keys(C.CLS).filter(c => !E.CLASS || E.CLASS.split(',').includes(c));
-if (E.KK) { const Q: any = await import('../../src/data/heft.ts'); for (const i in Q.TEMPO) Q.TEMPO[i] = +E.KK; }   // 235 칼 빠르기 배율을 하나로 묶어 견줌(같은 무기로 배율만 바꿈). WEP=무기 id 로 무기를 바꿈
+if (E.KK) { const Q: any = await import('../../src/data/heft.ts'); for (const T of [Q.TEMPO, Q.SHOT_TEMPO.arrow, Q.SHOT_TEMPO.bolt]) for (const i in T) T[i] = +E.KK; }   // 235 칼 빠르기 배율을 하나로 묶어 견줌(같은 무기로 배율만 바꿈). WEP=무기 id 로 무기를 바꿈
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 let sd = SD; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, T0 = JSON.stringify(P), ALL = [...S.mons];

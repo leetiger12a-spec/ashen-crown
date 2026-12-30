@@ -95,7 +95,7 @@ import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue
 import { CLS } from '../data/content';
 import { Depth3D } from './depth3d'; import { bare, depthDress } from './depthlook';
 import { MOVE, BOSS, PET } from '../data/balance';
-import { WEP } from '../data/heft';
+import { SHOT_LEAD, WEP } from '../data/heft';
 import { skinFix } from './skinfix';
 import { swingOf, fitSwing, swingPhase, strideRate, fadeOf, type Swing as MSwing, type AtkMarks } from './motion3d';
 import { bladeKind, setOf, MX_SET, SKILL_ACT, skillPlan, CAST_LEAD, RUN_LEGS, runMix, idleLife, idleUndo, runUp, headUp, SHIELD_ACT, HERO_BOW, HERO_OWN, loadMx, weaponGeo, tipIndex, heroBlade, retarget, emptyHandGeo, heldBlade, bowRig, staffRig, bowPhase, staffKind, staffGem, BLADE_STEEL, WEP_MIX, type BladeKind } from './mx3d';
@@ -117,7 +117,7 @@ import { Land3D } from './land3d'; import { HiLand3D } from './hiland3d';
 import { LAND, isBlock, rockHue } from './lands';
 import { grassHue } from './zonelook';
 import { SNOW, hueOf, snowOf, snowy, wallOf } from './zonelook';
-const BOW_SHOT = .12 / .35;   // state.ts 궁수 기본 공격: 쏘기 길이 .35/as, 화살은 .12/as 에 나감 → 쏘기 시작에서 화살까지 비율
+const BOW_SHOT = SHOT_LEAD.at / SHOT_LEAD.T;   // 쏘기 시작에서 화살·마력탄까지 비율(state.ts 와 같은 값)
 
 const MON_HIT = .16;   // 몬스터 근접 판정: 공격 시작 .16초 뒤(state.ts 몬스터 근접 later(.16))
 const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)

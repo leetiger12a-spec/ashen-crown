@@ -90,10 +90,10 @@ export function bossStaff(id: string, dn: number, top: number) {
   return { shaft: shaft as G, shaftM: k.shaft, trim: mergeGeometries(K.t)!, trimM: k.trim, gem: mergeGeometries(K.g)!, gemC: 0xd8e8ff, gemY: top + y };
 }
 
-/** 활대 굽이: std 되말림, deep 깊은 반달, long 길고 완만, step 꺾인 번개꼴 */
-const BEND: Record<string, 'std' | 'deep' | 'long' | 'step'> = { tide: 'deep', voidb: 'deep', halob: 'deep', silentb: 'long', starb: 'long', noerab: 'long', orwb: 'long', veyb: 'long', stormb: 'step', urvb: 'step', tesb: 'step', hesb: 'deep', glab: 'long', drdb: 'step', drcb: 'deep', phxb: 'deep', csmb: 'long' };
+/** 활대 굽이(깊은 반달은 빠른 짧은 활, 길고 완만하면 느린 긴 활: data/heft SHOTS): std 되말림, deep 깊은 반달, long 길고 완만, step 꺾인 번개꼴 */
+export const BEND: Record<string, 'std' | 'deep' | 'long' | 'step'> = { tide: 'deep', voidb: 'deep', halob: 'deep', silentb: 'long', starb: 'long', noerab: 'long', orwb: 'long', veyb: 'long', stormb: 'step', urvb: 'step', tesb: 'step', hesb: 'deep', glab: 'long', drdb: 'step', drcb: 'deep', phxb: 'deep', csmb: 'long' };
 export function bossBow(id: string, H: number) {
-  const k = BOSS_STICK[id], b = BEND[id] ?? 'std', len = { std: .86, deep: .78, long: .92, step: .86 }[b] * H, K = new Kit(1.35), end = (u: number, q: number) => Math.max(0, (Math.abs(u) - q) / (1 - q)) ** 1.6;
+  const k = BOSS_STICK[id], b = BEND[id] ?? 'std', len = { std: .86, deep: .74, long: 1, step: .86 }[b] * H, K = new Kit(1.35), end = (u: number, q: number) => Math.max(0, (Math.abs(u) - q) / (1 - q)) ** 1.6;
   const X = (u: number) => { const a = Math.abs(u); return len * (b === 'deep' ? .2 * a ** 1.6 - .02 * end(u, .85) : b === 'long' ? .15 * a ** 2 - .04 * end(u, .78) : b === 'step' ? .15 * a + .02 * (Math.abs(((a * 3.2) % 1) - .5) * 2 - .5) * (1 - end(u, .8)) : .16 * a ** 1.7 + .03 * Math.exp(-((u / .17) ** 2)) - .035 * end(u, .8)) - .03; };
   const at = (u: number, x = 0, z = 0) => V(X(u) + x, u * len / 2, z), p = (u: number, x = 0, z = 0): V3 => at(u, x * 1.45, z).toArray() as V3, pts: THREE.Vector3[] = []; for (let i = 0; i <= 32; i++) pts.push(at(i / 16 - 1));
   const ring = (u: number, r: number, t: number) => { const q = new THREE.TorusGeometry(r, t, 5, 12); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), at(u + .01).sub(at(u - .01)).normalize())); const c = at(u); q.translate(c.x, c.y, c.z); K.t.push(q.toNonIndexed()); };

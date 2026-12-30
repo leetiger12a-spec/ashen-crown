@@ -54,7 +54,22 @@ export const wepKind = (id?: string): WepKind => !id || id === 'none' || id === 
 /** 종류 → 공격 주기 배율 k(재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 무기마다 같음.
  *  예전(235 전)에는 무게로 정해 레벨이 높은 칼일수록 느려졌음(코스믹 소드 1.64배, 두 손 대검 1.33배보다 느림) */
 export const TEMPO: Record<WepKind, number> = { dagger: .5, thin: .68, long: 1, great: 1.7 };
-export const wepTempo = (id?: string): number => TEMPO[wepKind(id)];
+/** 활·지팡이도 종류마다(2026-12-31 사용자 "활속도 같은건?" → "알아서 좀 해봐"): 활은 활대 굽이(stick3d BEND: 깊은 반달은 짧은 활, 길고 완만하면 긴 활), 지팡이는 머리 크기 */
+export type Shot = 'light' | 'mid' | 'heavy'; export type ShotOf = 'arrow' | 'bolt';
+export const SHOTS: Record<ShotOf, { light: readonly string[]; heavy: readonly string[] }> = {
+  arrow: { light: ['dagger', 'tide', 'voidb', 'halob', 'hesb', 'drcb', 'phxb'], heavy: ['sword', 'silentb', 'starb', 'noerab', 'orwb', 'veyb', 'glab', 'csmb'] },
+  bolt: { light: ['dagger', 'silentb', 'kairb', 'iserb', 'noerab', 'ignw', 'starb', 'originb', 'flameb'], heavy: ['great', 'dawnb', 'veyb', 'arvb', 'phxb', 'drdb', 'drcb', 'csmb'] },
+};
+export const shotKind = (id: string | undefined, of: ShotOf): Shot => id && SHOTS[of].light.includes(id) ? 'light' : id && SHOTS[of].heavy.includes(id) ? 'heavy' : 'mid';
+/** 주기 배율. 활은 0.7초(짧은 활 0.5 · 긴 활 1.1), 지팡이는 1초(가벼운 0.7 · 큰 1.5)에 곱함. 한 발 피해에도 곱해 초당 피해는 같음 */
+export const SHOT_TEMPO: Record<ShotOf, Record<Shot, number>> = { arrow: { light: .5 / .7, mid: 1, heavy: 1.1 / .7 }, bolt: { light: .7, mid: 1, heavy: 1.5 } };
+/** 화살·마력탄이 나가기까지(초, 배율 1). 무거울수록 오래 당김: 배율의 제곱 */
+export const SHOT_LEAD = { at: .12, T: .35 }; export const drawK = (k: number) => k > 1 ? k * k : k;
+/** of: 활(arrow)·지팡이(bolt)를 쓰는 직업, 없으면 칼 */
+export const wepTempo = (id?: string, of?: string): number => of === 'arrow' || of === 'bolt' ? SHOT_TEMPO[of][shotKind(id, of)] : TEMPO[wepKind(id)];
+const KIND_N = { dagger: '단검', thin: '세검', long: '장검', great: '대검', arrow: { light: '짧은 활', mid: '활', heavy: '긴 활' }, bolt: { light: '가벼운 지팡이', mid: '지팡이', heavy: '큰 지팡이' } } as const;
+/** 화면에 적는 종류 이름 */
+export const kindName = (id?: string, of?: string): string => of === 'arrow' || of === 'bolt' ? KIND_N[of][shotKind(id, of)] : KIND_N[wepKind(id)];
 /** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
 export const ARM_MOVE = [1.04, 1.02, 1, .97] as const;
 /** 직업별 갑옷 등급 상한: 같은 칸이라도 궁수는 경갑, 마법사는 로브(content.ts CLS.arm 이름) */

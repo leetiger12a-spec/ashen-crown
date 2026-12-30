@@ -202,15 +202,15 @@ export class Fx3D {
       const X = m.position.x, h = m.position.y, Y = m.position.z, L = this.lastP.get(p), g = L ? now - L.t : 1;
       if (!this.seenP.has(p)) { this.seenP.add(p); if (!p.enemy && pk !== 'arrow') { S.spray('flash', X, h, Y, 1, C, { life: .2, size: .7 }); S.spray('spark', X, h, Y, 7, C, { v: 2.6, up: 1.4, g: 3, life: .3, size: .016 }); } }   // 67 시전 섬광
       const tx = p.m ? p.m.x : p.x + (p.vx || 0), ty = p.m ? p.m.y : p.y + (p.vy || 0), d = Math.hypot(tx - X, ty - Y) || 1, ux = (tx - X) / d, uy = (ty - Y) / d;
-      if (pk === 'arrow') { m.geometry = arrowGeo(); m.material = ARROW; m.scale.setScalar(1); m.lookAt(tx, h, ty); }
+      if (pk === 'arrow') { m.geometry = arrowGeo(); m.material = ARROW; m.scale.setScalar(p.k ?? 1); m.lookAt(tx, h, ty); }
       else if (pk === 'frost') { m.geometry = iceGeo(); m.material = ICE; m.scale.setScalar(1); m.lookAt(tx, h, ty); m.rotateZ(now * 7 + i); }
-      else { m.geometry = this.ball; m.material = pk === 'bolt' ? ORB : FIRE; m.scale.setScalar((pk === 'enemy' ? .2 : pk === 'bolt' ? .16 : .17) * (1 + Math.sin(now * 25 + i) * .1)); m.rotation.set(now * 3, now * 5, 0); }   // 67 마력 탄 크게 + 맥박
+      else { m.geometry = this.ball; m.material = pk === 'bolt' ? ORB : FIRE; m.scale.setScalar((pk === 'enemy' ? .2 : pk === 'bolt' ? .16 * (p.k ?? 1) : .17) * (1 + Math.sin(now * 25 + i) * .1)); m.rotation.set(now * 3, now * 5, 0); }   // 67 마력 탄 크게 + 맥박
       if (g < .016) return; this.lastP.set(p, { t: now, x: X, h, y: Y });   // 꼬리: 지난 자리와 지금 자리 사이를 채움
       const px = L?.x ?? X, py = L?.y ?? Y, ph = L?.h ?? h, n = Math.min(4, Math.max(1, Math.ceil(Math.hypot(X - px, Y - py) / .16)));
       for (let j = 0; j < n; j++) { const q = j / n, x = X + (px - X) * q, y = Y + (py - Y) * q, z = h + (ph - h) * q, r = () => (Math.random() - .5);
-        if (pk === 'arrow') { if (j % 2 === 0) S.shoot('spark', [x, z, y], [ux * 6, 0, uy * 6], .2, p.c ? hex(p.c) : 0xfff0d0, p.c ? .05 : .018, 0, 0, p.c ? 1 : .5); if (p.c && j % 2) S.shoot('spark', [x, z, y], [ux * 2 + r() * 2, r() * 2, uy * 2 + r() * 2], .35, hex(p.c), .014, 2); }   // 75 스킬 화살: 빛깔 꼬리
+        if (pk === 'arrow') { if (j % 2 === 0) S.shoot('spark', [x, z, y], [ux * 6, 0, uy * 6], .2, p.c ? hex(p.c) : 0xfff0d0, p.c ? .05 : .018 * (p.k ?? 1), 0, 0, p.c ? 1 : .5); if (p.c && j % 2) S.shoot('spark', [x, z, y], [ux * 2 + r() * 2, r() * 2, uy * 2 + r() * 2], .35, hex(p.c), .014, 2); }   // 75 스킬 화살: 빛깔 꼬리
         else if (pk === 'frost') { S.shoot('smoke', [x, z, y], [r() * .4, .1, r() * .4], .45, 0xcfeaff, .2, 0, 0, .45); if (j === 0) S.shoot('spark', [x, z, y], [r() * 2, .6, r() * 2], .4, 0xe8f8ff, .012, 4); }   // 67 얼음 조각 꼬리
-        else if (pk === 'bolt') { const a = now * 22 + j * .6; S.shoot('spark', [x - uy * Math.cos(a) * .17, z + Math.sin(a) * .17, y + ux * Math.cos(a) * .17], [ux * 1.5, 0, uy * 1.5], .34, j % 2 ? 0xc8a8ff : 0x7a40ff, .022, 0, 0, .8); if (j === 0) S.shoot('spark', [x, z, y], [ux * 3, 0, uy * 3], .24, 0x8a50ff, .06, 0, 0, .55); }
+        else if (pk === 'bolt') { const a = now * 22 + j * .6; S.shoot('spark', [x - uy * Math.cos(a) * .17, z + Math.sin(a) * .17, y + ux * Math.cos(a) * .17], [ux * 1.5, 0, uy * 1.5], .34, j % 2 ? 0xc8a8ff : 0x7a40ff, .022, 0, 0, .8); if (j === 0) S.shoot('spark', [x, z, y], [ux * 3, 0, uy * 3], .24, 0x8a50ff, .06 * (p.k ?? 1), 0, 0, .55); }
         else { S.shoot('fire', [x + r() * .06, z, y + r() * .06], [r() * .5, .7, r() * .5], .36, C, pk === 'enemy' ? .34 : .27); if (j === 0) S.shoot('spark', [x, z, y], [r() * 2, 1, r() * 2], .4, 0xffc070, .012, 4); } }
     });
   }
