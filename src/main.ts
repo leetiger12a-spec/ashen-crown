@@ -308,7 +308,7 @@ function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
   const eff = (f: ReturnType<typeof S.formList>[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `<span style="white-space:nowrap">${n} ${pc(v as number)}</span>`).join(' ');
   return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${S.formList().map(f => { const lock = P.lv < f.lv, cur = S.curForm()?.id === f.id;
-    return picRow(lookUrl('form_' + f.id), `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
+    return picRow(lookUrl('form_' + f.id + lookId(P.cls, P.sex).slice(P.cls.length)) || lookUrl('form_' + f.id) /* 235 고른 성별의 그림 */, `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
 }
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
