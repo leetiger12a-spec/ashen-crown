@@ -22,7 +22,8 @@ test('210 지나가다 밟은 포털로 다른 지역에 가지 않음', () => {
 });
 test('210 예전에 정한 사냥터가 있어도 오토를 누르면 그 자리에서, 마을에서 누르면 정한 사냥터로', () => {
   const [s] = spots(3); reset('mage', 614, s.x, s.y); P.hz = 1; S.toggleAuto(); let r = run(60, s.x, s.y); assert.ok(r.far < LIM && r.world, JSON.stringify(r)); assert.equal(P.hz, 0);
-  reset('mage', 614, S.START.x, S.START.y); P.hz = 2; S.toggleAuto(); r = run(90, P.x, P.y); assert.equal(P.hz, 2); assert.equal(r.end, 2);
+  // 정한 사냥터로 가서 거기서 사냥하는지: 마지막 한순간이 아니라 30초 뒤부터 내내 잼. 사냥터 2 는 1 과 맞닿아 있어 쫓다가 몇 초 넘어가는 일은 예전(v197)에도 있음(잰 값 72~100%)
+  for (const cls of ['mage', 'knight', 'archer']) for (const seed of [7, 101, 202]) { reset(cls, 614, S.START.x, S.START.y, seed); P.hz = 2; S.toggleAuto(); let n = 0, there = 0; run(90, P.x, P.y, P.lv, t => { if (t >= 30) { n++; if (M.zoneOf(P.x, P.y) === 2) there++; } }); assert.equal(P.hz, 2); assert.ok(there / n > .6, `${cls} ${seed} 정한 사냥터에 ${Math.round(there / n * 100)}%`); }
 });
 test('210 손으로 옮기면 옮긴 자리에서: 땅 누르기·조이스틱, 정한 사냥터에서 걸어 나와도 끌려가지 않음', () => {
   const [a, b] = [spots(3)[0], spots(2)[0]]; reset('knight', 614, a.x, a.y); S.setHunt(3); run(10, a.x, a.y); P.tgt = null; S.clickGround(b.x, b.y); let t = 0; for (; t < 90 && Math.hypot(P.x - b.x, P.y - b.y) > 3; t += .05) { P.hp = S.maxHp(); S.update(.05); if (P.tgt) P.tgt.hp = 0; }
