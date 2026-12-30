@@ -39,7 +39,7 @@ import { Cliff3D } from './cliff3d';
 import { rockSpot, tileH } from './envmap';
 import { STYLE } from '../render/style';
 import { lineRobe } from './lining3d';
-import { heroOf, HERO, HERO_F, isCoded, mobModel, CODED, RIGGED } from './models3d';
+import { poise } from './poise3d'; import { heroOf, HERO, HERO_F, isCoded, mobModel, CODED, RIGGED } from './models3d';
 import { gemSkin, knightSkin, PALM } from './knight3d'; import { knightBase, wear } from './armor3d'; import { BOSS_STICK, gemTone } from './stick3d'; import { CLOTH, CLOTH_OWN, outfitRig } from './outfit3d';
 import { swordGeoOf, swordMid } from './sword3d';
 import { wraithBase, wraithGeo, wraithSkin, wraithOf, type WraithU } from './wraith3d';
@@ -141,7 +141,7 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 194, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 195, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -421,7 +421,7 @@ export class Scene3D {
       const p = m.pos; if (!p) continue; const far = Math.hypot(p.x - P.x, p.y - P.y) > 30, want = heroOf(m.who.cls, m.who.sex); let v = this.mateU.get(m.id); if (far) { if (v) { v.u.o.visible = false; v.x = p.x; v.y = p.y; } continue; }
       if (v && v.hid !== want) { this.dropMate(m.id); v = undefined; }
       if (!v) { const M = this.model(want); if (!M || !this.MX) continue; let u!: Unit; this.asMate(null, want, m.who, () => { u = this.bodyOf(want, M); }); for (const x of u.xr ?? []) x.visible = false; v = { u, hid: want, k: '', x: p.x, y: p.y, sw: p.sw, t: 0 }; u.yaw = p.a; this.mateU.set(m.id, v); }
-      const u = v.u, k = [m.who.cls, m.who.wep?.id, m.who.arm?.id, m.who.bare && faceReady(lookId(m.who.cls, m.who.sex), this.ldr)].join(); if (v.k !== k) { v.k = k; this.asMate(u, want, m.who, () => { this.dressHero(); this.gearTint(); }); }
+      const u = v.u, k = [m.who.cls, m.who.wep?.id, m.who.arm?.id, !!m.who.bare, (m.who.bare || heroOf(m.who.cls, m.who.sex) === HERO_F) && faceReady(lookId(m.who.cls, m.who.sex), this.ldr)].join(); if (v.k !== k) { v.k = k; this.asMate(u, want, m.who, () => { this.dressHero(); this.gearTint(); }); }
       for (const h of [u.held?.o, u.staff?.g, u.bow?.g]) if (h) h.visible = !!m.who.wep; if (u.shd) u.shd.visible = false; u.o.visible = true;
       const jump = Math.hypot(p.x - v.x, p.y - v.y) > 5, e = jump ? 1 : 1 - Math.exp(-dt * 9); v.x += (p.x - v.x) * e; v.y += (p.y - v.y) * e; u.o.position.set(v.x * TS, 0, v.y * TS); { const d = p.a - u.yaw; u.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 12); u.o.rotation.y = u.yaw; }
       v.t -= dt; if (p.dead) { if (u.cur !== 'die') this.play(u, 'die', .1, true); }
@@ -565,14 +565,14 @@ export class Scene3D {
     if (!this.mating && this.xrM) { const x = new THREE.Mesh(m.geometry, this.xrM.hero); x.userData.xr = true; x.renderOrder = 3; x.castShadow = x.receiveShadow = false; x.visible = u.xr?.[0]?.visible ?? true; m.add(x); u.xr = [...u.xr ?? [], x]; }
   }
   private dressHero() {
-    const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (isCoded(hid)) { const lord = P.cls === 'lord', fc = lookId(P.cls, P.sex), bare = !!P.opt.bare && faceReady(fc, this.ldr), k = (a ?? 'none') + (lord ? '@' : '') + (bare ? '!' : ''); if (u.armId !== k) { u.armId = k; wear(u.o, a, lord, bare, hid === HERO_F); this.unhelm(u, bare ? fc : null); } } else if (OUTFIT_BODY[hid] && u.armId !== a) this.outfit(u, hid, a); } if (!MX0) return;
+    const u = this.me, MX0 = this.MX, hid = this.heroId; { const a = P.arm?.id ?? null; if (isCoded(hid)) { const lord = P.cls === 'lord', fc = lookId(P.cls, P.sex), ok = (hid === HERO_F || !!P.opt.bare) && faceReady(fc, this.ldr), bare = !!P.opt.bare && ok, open = ok && !bare, k = (a ?? 'none') + (lord ? '@' : '') + (bare ? '!' : open ? '^' : ''); if (u.armId !== k) { u.armId = k; wear(u.o, a, lord, bare, hid === HERO_F, open); this.unhelm(u, ok ? fc : null); } } else if (OUTFIT_BODY[hid] && u.armId !== a) this.outfit(u, hid, a); } if (!MX0) return;
     { const h = u.staff ?? u.bow; if (h && h.kind !== staffKind(P.wep?.id)) u.wk = undefined; if (u.held && u.heldId !== P.wep?.id) u.wk = undefined; }   // 지팡이·활·검 모양이 바뀌면 다시 쥠
     const knight = hid === 'knight', kind = knight ? bladeKind(P.wep?.id) : HERO_BOW[hid] && CLS[P.cls]?.proj === 'arrow' ? 'bow' : heroBlade(hid, P.wep?.id); if (u.wk === kind) return;   // 활은 화살 쏘는 직업일 때만(겉모습만 궁수인 기사는 칼로 붙어 싸움, 사용자 12-11)
     let MX = MX0;
     if (!knight) {
       const M = this.models.get(hid); if (!M || M === 'loading') return;
       if (!M.base.getObjectByName('handR')) return;   // 뼈 이름이 다른 모델은 옮기지 않음
-      let R = this.MXR.get(hid); if (!R) { R = {}; for (const [n, c] of Object.entries(MX0)) R[n] = retarget(c, this.KN.base, M.base); this.MXR.set(hid, R); }
+      let R = this.MXR.get(hid); if (!R) { R = {}; for (const [n, c] of Object.entries(MX0)) { const r = retarget(c, this.KN.base, M.base); R[n] = hid === HERO_F && (n === MX_SET['1h'].idle || n === MX_SET['2h'].idle) ? poise(r, M.base) : r; } this.MXR.set(hid, R); }
       MX = R;
       const own = !!HERO_OWN[hid] && kind !== 'bow';   // 칼 대신 지팡이(아래 staffRig)
       if (isCoded(hid)) { const s = u.o.getObjectByName('shield')!; s.visible = kind !== 'great'; u.shd = kind === 'great' ? s : undefined; }   // 대검은 두 손
