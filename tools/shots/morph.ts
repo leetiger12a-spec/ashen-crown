@@ -1,8 +1,8 @@
 // 변신 연출 촬영(199): 변신 모습(열) × 지난 시간(행)을 한 장에 모아 찍고, 변신·풀림 순간에 한 장 그리는 시간을 가만히 있을 때와 견줌. 모습 목록은 FORMS 에서 읽어 새 변신도 저절로 찍힘.
-// 실행: npm run build && node tools/shots/morph.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=morph, mode 에 묶음(in·night·swap·out·cls·ms, 쉼표로 여럿. 비우면 in,out,ms)
+// 실행: npm run build && node tools/shots/morph.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=morph, mode 에 묶음(arr 직업마다 등장(237)·in·night·swap·out·cls·ms, 쉼표로 여럿. 비우면 in,out,ms)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
-import { FORMS } from '../../src/data/balance.ts';
+import { FORMS, FORM_SET } from '../../src/data/balance.ts';
 
 const [out = 'shots', only = process.env.MODE || 'in,out,ms'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -45,6 +45,9 @@ const sheet = (page: any, L: string[], how: string, night: boolean, T: number[])
   }); return { u: cv.toDataURL('image/webp', .9), st };
 }, { L, how, night, T });
 try {
+  if (on('arr')) for (const [cls, L] of Object.entries(FORM_SET)) if (!process.env.CLS || process.env.CLS === cls) try {   // 237 직업마다 다섯~여섯 단계의 등장: 판이 모임 → 번쩍 → 떨어짐 → 쿵 → 가라앉음
+    const { page, errs } = await ready(cls, false, L.map(f => f[1]), { width: 500, height: 540 }, 0); for (const night of [false, true]) { const r = await sheet(page, L.map(f => f[1]), 'in', night, night ? [.3, .5] : [.12, .24, .36, .46, .52, .62, .9]); save(`arr_${cls}${night ? '_night' : ''}`, r.u); } log['arr_' + cls] = errs; flush(); await page.context().close();
+  } catch (e) { log['arr_' + cls] = String((e as Error).message || e).slice(0, 300); }
   const S1: [string, string, boolean, number[]][] = [['hold', 'in', false, [.6, 1.2, 1.8, 2.3, 3]], ['in', 'in', false, [.08, .18, .28, .45, .8]], ['night', 'in', true, [.18, .28, .45]], ['swap', 'swap', false, [.08, .18, .3, .6]], ['out', 'out', false, [.06, .14, .25, .45]]];
   if (S1.some(q => on(q[0]))) try {
     const { page, errs } = await ready('knight', false, ids, { width: 500, height: 540 }, 0);

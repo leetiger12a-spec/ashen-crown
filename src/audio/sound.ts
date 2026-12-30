@@ -1,7 +1,7 @@
 // 소리 입구(95-소리): 켜기·음량·구역·녹음 받기. 바탕 synth, 효과음·목소리 sfx, 배경음 music(곡표 mood), 지역 소리 ambient
 // 효과음·지역 소리·배경음 모두 실제 녹음(출처 docs/credits.md, 만드는 법 tools/audio)
 import { boot, bufs, now, room, want, X } from './synth';
-import { ear, groupsOf, play } from './sfx';
+import { ear, formGroups, groupsOf, play } from './sfx';
 import { roomOf } from './kind';
 import { ambTick } from './ambient';
 import * as M from './music';
@@ -36,6 +36,8 @@ function pump() {   // 한 번에 6개씩: 게임 그림 받는 길을 막지 �
 function loadSamples() { want.get = need; for (const g of Object.keys(GROUP)) if (!LATE.test(g)) need(g); for (const g of ['hit_a', 'hit_x', 'hit_c']) need(g); }
 /** 근처 몬스터 소리 미리 받기 */
 export function near(ks: string[]) { if (ac) for (const k of ks) for (const g of groupsOf(k)) need(g); }
+/** 고른 변신의 소리 미리 받기 */
+export function nearForm(mon: string) { if (ac && mon) for (const g of formGroups(mon)) need(g); }
 /** 모든 묶음 이름(테스트용) */
 export const groups = () => Object.keys(GROUP);
 /** 불러온 녹음 묶음 수 (테스트용) */

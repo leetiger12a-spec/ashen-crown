@@ -1,9 +1,12 @@
 import '../sim/tshook.mjs';
 import test from 'node:test'; import assert from 'node:assert/strict'; import { existsSync, statSync } from 'node:fs';
 const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), L = await import('../../src/data/legend.ts'), X: any = await import('../../src/game/legend.ts'), M = await import('../../src/render3d/models3d.ts'), F = await import('../../src/data/aura.ts'), K = await import('../../src/audio/kind.ts'), D = await import('../../src/data/defs.ts'), R = await import('../../src/render3d/mob3d.ts');
+const { solidAt } = await import('../../src/world/map.ts');
 // 236 레전드: 예전 변신 21종이 사냥터의 떠돌이 보스로
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P;
-const field = (lv: number) => { P.lv = lv; S.hiSync(); const m = S.mons.find((m: any) => m.key === 'yeti' && !m.dead); P.x = m.sx; P.y = m.sy; P.dead = 0; P.hp = S.maxHp(); P.auto = false; P.tgt = null; P.path = []; X.LS.m = null; X.LS.soon = 0; for (const b of S.mons) if (b.d.boss) { b.dead = true; b.resp = 1e9; } };
+/** 둘레 네 칸에 바위가 없는 자리: 보스를 벽 속에 놓지 않게 */
+const open = (x: number, y: number) => { for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (solidAt(x + i, y + j)) return false; return true; };
+const field = (lv: number) => { P.lv = lv; S.hiSync(); const m = S.mons.find((m: any) => m.key === 'yeti' && !m.dead && open(m.sx, m.sy)); P.x = m.sx; P.y = m.sy; P.dead = 0; P.hp = S.maxHp(); P.auto = false; P.tgt = null; P.path = []; X.LS.m = null; X.LS.soon = 0; for (const b of S.mons) if (b.d.boss) { b.dead = true; b.resp = 1e9; } };
 test('21종: 레벨 순서, 저마다 다른 몸·간판 공격 묶음, 이야기 몬스터와 섞이지 않음, 소리·기운·포효·그림이 있음', () => {
   assert.equal(L.LEGENDS.length, 21); assert.deepEqual(L.LEGENDS.map(l => l.lv), [...L.LEGENDS.map(l => l.lv)].sort((a, b) => a - b)); assert.equal(new Set(L.LEGENDS.map(l => l.body)).size, 21); assert.equal(new Set(L.LEGENDS.map(l => [...l.mv].sort().join())).size, 21);
   for (const l of L.LEGENDS) { assert.ok(!(l.k in D.MD), l.k); assert.equal(M.mobModel(l.k, undefined, '?'), l.body); assert.ok(F.AURA[l.k] && R.BOSS_ROAR[l.k], l.k); assert.notEqual(K.famOf(l.k) + K.matOf(l.k), 'gruntf', l.k); assert.ok(existsSync(`src/assets/look/legend_${l.id}.webp`) && statSync(`src/assets/look/legend_${l.id}.webp`).size < 2e4, l.id); for (const m of l.mv) assert.ok(X.MOVES[m], m); }
