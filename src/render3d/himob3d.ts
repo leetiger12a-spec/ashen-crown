@@ -10,11 +10,11 @@ import { LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, type Bn, typ
 import { S1, arm, band, beltOf, crystal, eul, faceOf, fistOf, gait, hoofOf, ik, mixA, near, on, ring, rot, shoulder, strike, toRoot, trunk, tuft, wt, type Js } from './formlimb3d.ts';
 
 type Clips = Record<MobAct, THREE.AnimationClip>;
-const chain = (F: Forge, P: P3[], r: (u: number) => number, m: Mt, w: W, n: number, rs: number) => F.tube(P, r, m, w, n, rs);
+export const chain = (F: Forge, P: P3[], r: (u: number) => number, m: Mt, w: W, n: number, rs: number) => F.tube(P, r, m, w, n, rs);
 /** 마디 사이가 부드럽게 이어지는 무게: P 의 i 번째 토막은 b[i] 뼈 */
-const segWt = (P: P3[], b: string[], e = .06): W => p => { let bi = 0, bd = 9, bt = 0; for (let i = 0; i < P.length - 1; i++) { const d = P[i + 1].clone().sub(P[i]), t = Math.min(1, Math.max(0, p.clone().sub(P[i]).dot(d) / d.lengthSq())), q = P[i].clone().addScaledVector(d, t).distanceTo(p); if (q < bd - 1e-6) { bd = q; bi = i; bt = t * d.length(); } } const L = P[bi + 1].distanceTo(P[bi]), o: [string, number][] = [[b[bi], 1]]; if (bi > 0 && bt < e) o.push([b[bi - 1], .5 * (1 - bt / e)]); if (bi < b.length - 1 && L - bt < e) o.push([b[bi + 1], .5 * (1 - (L - bt) / e)]); return wt(o); };
+export const segWt = (P: P3[], b: string[], e = .06): W => p => { let bi = 0, bd = 9, bt = 0; for (let i = 0; i < P.length - 1; i++) { const d = P[i + 1].clone().sub(P[i]), t = Math.min(1, Math.max(0, p.clone().sub(P[i]).dot(d) / d.lengthSq())), q = P[i].clone().addScaledVector(d, t).distanceTo(p); if (q < bd - 1e-6) { bd = q; bi = i; bt = t * d.length(); } } const L = P[bi + 1].distanceTo(P[bi]), o: [string, number][] = [[b[bi], 1]]; if (bi > 0 && bt < e) o.push([b[bi - 1], .5 * (1 - bt / e)]); if (bi < b.length - 1 && L - bt < e) o.push([b[bi + 1], .5 * (1 - (L - bt) / e)]); return wt(o); };
 /** 여러 다리 걸음: 다리마다 [뼈 셋, 위상, 무릎 쪽] */
-function legs(P: Pose, J: Js, L: { n: [string, string, string]; ph: number; pole: P3; k?: number }[], ph: number, st: number, up: number, ex?: (i: number) => [number, number, number]) { L.forEach((l, i) => { const [z, y] = st ? gait(ph + l.ph * T2, st * (l.k ?? 1), up) : [0, 0], e = ex?.(i) ?? [0, 0, 0], T = J[l.n[2]].clone().add(V(e[0], y + e[1], z + e[2])); ik(P, J, l.n, toRoot(P, J, T), l.pole); }); }
+export function legs(P: Pose, J: Js, L: { n: [string, string, string]; ph: number; pole: P3; k?: number }[], ph: number, st: number, up: number, ex?: (i: number) => [number, number, number]) { L.forEach((l, i) => { const [z, y] = st ? gait(ph + l.ph * T2, st * (l.k ?? 1), up) : [0, 0], e = ex?.(i) ?? [0, 0, 0], T = J[l.n[2]].clone().add(V(e[0], y + e[1], z + e[2])); ik(P, J, l.n, toRoot(P, J, T), l.pole); }); }
 
 // ── 이클립스 맨티스: 흑요석 등딱지에 보랏빛 금. 네 다리로 서서 긴 낫 둘을 접어 듦
 export const MTB: Bn = reg([

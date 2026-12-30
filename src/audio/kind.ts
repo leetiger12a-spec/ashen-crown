@@ -10,7 +10,7 @@ export const WOOD = set('ashtr barkg islgol'), BIRD = set('skyhk isleh ashcr'), 
 const SHM: Record<string, Mat> = { skel: 'b', lich: 'b', golem: 's', dknight: 'm', drown: 'm', jelly: 'j', leech: 'j', wraith: 'e' };
 const SHF: Record<string, Fam> = { rat: 'squeak', wolf: 'growl', gob: 'grunt', skel: 'rattle', wraith: 'moan', imp: 'screech', ghoul: 'ghoul', dknight: 'knight', lich: 'whisper', wyrm: 'dragon', leech: 'hiss', golem: 'stone', drown: 'gurgle', priest: 'chant', queen: 'wail', jelly: 'slime' };
 /** 208 고레벨 사냥터: 몸이 새 것이라 [재질, 목소리]를 따로 적음 */
-const HI_SND: Record<string, [Mat, Fam]> = { eclman: ['s', 'bug'], eclmon: ['s', 'stone'], zarveth: ['s', 'stone'], prispi: ['g', 'bug'], prijel: ['g', 'spirit'], bazelas: ['g', 'dragon'], stecen: ['m', 'neigh'], steobs: ['m', 'spirit'], ordion: ['m', 'whisper'],
+const HI_SND: Record<string, [Mat, Fam]> = { eclman: ['s', 'bug'], eclmon: ['s', 'stone'], zarveth: ['s', 'stone'], prispi: ['g', 'bug'], prijel: ['g', 'spirit'], bazelas: ['g', 'dragon'], stecen: ['m', 'neigh'], steobs: ['m', 'spirit'], ordion: ['m', 'whisper'], chrscb: ['m', 'bug'], chrgls: ['g', 'moan'], chrcol: ['m', 'stone'], chronov: ['m', 'chant'],
   /* 236 레전드(예전 변신 몸, 201 의 표) */ lg_wolf: ['f', 'growl'], lg_guard: ['f', 'hiss'], lg_giant: ['g', 'grunt'], lg_star: ['m', 'spirit'], lg_flame: ['s', 'dragon'], lg_halo: ['g', 'spirit'], lg_isle: ['s', 'stone'], lg_root: ['w', 'wood'], lg_seed: ['w', 'spirit'], lg_wind: ['f', 'bird'], lg_storm: ['f', 'gurgle'], lg_thunder: ['m', 'grunt'], lg_sky: ['e', 'spirit'], lg_dusk: ['f', 'growl'], lg_count: ['f', 'screech'], lg_valk: ['g', 'spirit'], lg_reap: ['b', 'moan'], lg_shog: ['m', 'grunt'], lg_sovr: ['s', 'dragon'], lg_phnx: ['e', 'bird'], lg_cosm: ['m', 'chant'],
   /* 224 */ obsid: ['s', 'bug'], duskf: ['f', 'fox'], velas: ['f', 'whisper'], riel: ['f', 'whisper'], seraph: ['f', 'whisper'] };
 const shape = (k: string) => (MD as Record<string, { sh?: string }>)[k]?.sh || k;
@@ -23,7 +23,7 @@ export const dieOf = (k: string): Fam => DIE_SND[k] ?? famOf(k);
 const EL: Partial<Record<Aura, string>> = {
   fire: 'imp pilgr pyre flamek pyrem embrg ashtr cinder emberw lantk lantp lanmo', ice: 'frwolf frost yeti rimek witch crystal',
   storm: 'stgob spark stgol sparkw thunsh passg thunk thunpr', void: 'dknight vhound vwraith vgiant vknight oracle eclman eclmon crownw',
-  star: 'starkn astro ringw weaver apexk farsr prispi prijel stecen steobs', water: 'leech drown priest ashhd saltw reefg squallw', rock: 'obsid crowng seer husk ashgnt gatek cliffg canyg',
+  star: 'starkn astro ringw weaver apexk farsr prispi prijel stecen steobs', water: 'leech drown priest ashhd saltw reefg squallw', rock: 'obsid crowng seer husk ashgnt gatek cliffg canyg chrscb chrgls chrcol',
   holy: 'dawnw dawnk choir lightb sunw dawng sunpr halow crgol halok halopr', root: 'golem sprtw rootw mossg rootk seedp leafw thornw barkg seedk leafpr reedg',
   wind: 'mirage skyhk skygol cloudw clgol mistw isleh driftw islgol windw galew windk windpr stormw gustk gustpr skyw clrsh meadg skyk skypr' };
 const ELEM: Record<string, Aura> = {}; for (const [a, l] of Object.entries(EL)) for (const k of l.split(' ')) ELEM[k] = a as Aura;

@@ -3,7 +3,7 @@ export type Aura = 'fire' | 'ice' | 'holy' | 'void' | 'star' | 'water' | 'root' 
 /** 보스 → 기운 */
 export const AURA: Record<string, Aura> = {
   wyrm: 'fire', lich: 'void', queen: 'water', ignar: 'fire', halv: 'ice', aurel: 'holy', nyx: 'void', elion: 'star', orden: 'rock', velas: 'water', ashara: 'fire', riel: 'holy', solen: 'holy', seraph: 'holy',
-  noera: 'star', iseren: 'root', kairen: 'rock', veyra: 'root', orwin: 'root', eil: 'wind', tesra: 'storm', urva: 'storm', arven: 'wind', hesrin: 'fire', zarveth: 'void', bazelas: 'ice', ordion: 'star',
+  noera: 'star', iseren: 'root', kairen: 'rock', veyra: 'root', orwin: 'root', eil: 'wind', tesra: 'storm', urva: 'storm', arven: 'wind', hesrin: 'fire', zarveth: 'void', bazelas: 'ice', ordion: 'star', chronov: 'holy',
   lg_wolf: 'void', lg_guard: 'fire', lg_giant: 'ice', lg_star: 'star', lg_flame: 'fire', lg_halo: 'holy', lg_isle: 'rock', lg_root: 'root', lg_seed: 'root', lg_wind: 'wind', lg_storm: 'water', lg_thunder: 'storm', lg_sky: 'holy', lg_dusk: 'fire', lg_count: 'void', lg_valk: 'ice', lg_reap: 'void', lg_shog: 'rock', lg_sovr: 'fire', lg_phnx: 'fire', lg_cosm: 'star',   // 236 레전드
   d3: 'water', d5: 'ice', d7: 'void', sgl: 'rock', tbo: 'holy',   // 지하던전 층 보스(balance DEPTH.boss 의 mk)
 };

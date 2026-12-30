@@ -10,7 +10,7 @@ import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
-import { HI, hiSet, isHi } from '../data/high';
+import { HI, hiOpen, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
 import { fixLegend, newLegend } from '../data/legend';
@@ -956,7 +956,7 @@ function hzPlan(): { k: 'zone'; z: number } | { k: 'kill'; key: string } | null 
 }
 /* 184 바로 이동: 뒤쪽 사냥터까지 3분 넘게 걷기만 하던 문제 */
 /** 가 본 사냥터인지(예전 저장본은 도감의 처치 기록으로 앎) */
-export const hzKnown = (z: number) => P.zs.includes(z) || z >= 60 && P.lv >= HI.open || Object.entries(MD).some(([k, d]) => d.z === z && P.dex[k] > 0);
+export const hzKnown = (z: number) => P.zs.includes(z) || z >= 60 && P.lv >= hiOpen(z) || Object.entries(MD).some(([k, d]) => d.z === z && P.dex[k] > 0);
 export const hzCost = (z: number) => { const h = huntZones().find(x => x.z === z); return h ? HZGO.base + HZGO.lv * h.lo : 0; };
 /** 내릴 자리: 사냥감이 가까이 있되 바로 붙지 않는 칸 */
 function hzSpot(z: number): { x: number; y: number } | null {

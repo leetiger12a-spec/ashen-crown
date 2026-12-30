@@ -1,9 +1,10 @@
 // 208 고레벨 보스 셋의 공격. 셋 다 바닥 경고(hazard)를 쓰되 피하는 법이 서로 다름:
+//  243 크로노바스 = 도는 바늘 따라 돌기 · 되감기는 발자국에서 벗어나기 · 홀짝 시각 번갈아 서기 · 모래시계(밖으로 나갔다 안으로)
 //  자르베스 = 안으로 붙기·갈라지는 틈 비켜서기·따라오는 검은 해 끌고 다니기 / 바젤라스 = 부채꼴 숨결을 거슬러 달리기·돌아가는 빛줄기 / 오르디온 = 좁혀 오는 칼 고리의 틈·순간 이동 베기·바둑판
 import { solidAt } from '../world/map.ts';
 import { P, fx, hazard, hooks, later, type Mon } from './state.ts';
 
-export const HI_SAY: Record<string, string> = { zarveth: '둠 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.' };
+export const HI_SAY: Record<string, string> = { zarveth: '둠 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.', chronov: '에온 키퍼 크로노바스의 바늘이 멈췄다! 폐허의 시간이 다시 흐른다.' };
 /** 바닥 공격 피해 배율 */
 const K = 1.35;
 const TAU = Math.PI * 2, put = (m: Mon, x: number, y: number, r: number, t: number, k: number) => { if (!solidAt(x, y) || r > 1.5) hazard(m, x, y, r, t, k * K); };
@@ -31,8 +32,22 @@ function ordion(m: Mon, n: number, a0: number, rg: number) {
   if (n % 3 === 1) { const g = Math.random() * TAU, x = P.x, y = P.y; for (let k = 0; k < 3; k++) { const d = 3.9 - k * 1.45, c = [14, 9, 1][k]; for (let i = 0; i < c; i++) { const a = g + i / c * TAU; if (k < 2 && i < 2) continue; put(m, x + Math.cos(a) * (k < 2 ? d : 0), y + Math.sin(a) * (k < 2 ? d : 0), k < 2 ? .85 : 1.5, 1.2 + k * .5, 1.15); } } return; }   // 칼 고리: 바깥에서 안으로 좁혀 옴. 한쪽 틈으로 빠져나감
   const x = P.x, y = P.y; for (let k = 0; k < 2 + rg; k++) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if ((i + j + k & 1) === 0) put(m, x + i * 1.55, y + j * 1.55, .74, 1.15 + k * .95, 1.1);   // 별자리 바둑판: 흰 칸과 검은 칸이 번갈아 터짐
 }
+function chronov(m: Mon, n: number, a0: number, rg: number) {
+  const q = n % 4;
+  if (q === 0) {   // 시곗바늘: 긴 바늘이 내 뒤쪽에서 출발해 한 바퀴 가까이 돌고(함께 걸어 돌면 안 맞음), 화가 나면 짧은 바늘이 거꾸로 돎
+    const s = Math.random() < .5 ? 1 : -1, c = 11; hooks.msg('시곗바늘이 돈다! 바늘을 따라 돌아라', m.d.col);
+    for (let i = 0; i < c; i++) { for (const d of [1.7, 3.1, 4.6, 6.2]) at(m, a0 + s * (.75 + i * .46), d, .62 + .06 * d, 1.05 + i * .26, 1.2); if (rg) at(m, a0 - s * (1.4 + i * .3), 2.3, .85, 1.05 + i * .26, 1.1); } return;
+  }
+  if (q === 1) {   // 되감기: 지나온 자리를 외워 두었다가 끝에서부터 거꾸로 터뜨림
+    const L: [number, number][] = [], c = 6 + rg * 2; hooks.msg('시간이 되감긴다! 지나온 길에서 벗어나라', m.d.col); for (let i = 0; i < c; i++) later(.02 + i * .3, () => { L.push([P.x, P.y]); });
+    later(.1 + c * .3, alive(m, () => L.reverse().forEach(([x, y], i) => put(m, x, y, 1.2, .95 + i * .17, i ? 1 : 1.4)))); return;
+  }
+  if (q === 2) { for (let k = 0; k < 2 + rg; k++) for (let i = 0; i < 6; i++) for (const d of [2, 3.7, 5.6]) at(m, a0 + (i * 2 + k % 2) / 12 * TAU, d, .5 + .16 * d, 1.25 + k * .95, 1.15); return; }   // 열두 시 종: 홀수 시각과 짝수 시각이 번갈아 울림
+  hooks.msg('모래시계가 뒤집힌다! 밖으로 나갔다가 안으로', m.d.col); hooks.sfx('roar', 0, m.key, m); put(m, m.x, m.y, 3.5, 1.55, 1.7);   // 모래시계: 한가운데가 먼저, 이어서 바깥 고리
+  for (const [d, c] of [[4.9, 15], [6.9, 19]]) for (let i = 0; i < c; i++) at(m, a0 + i / c * TAU, d, 1.2, 2.75 - .2 * rg, 1.5);
+}
 /** 고레벨 보스의 한 번 공격 */
 export function hiSpecial(m: Mon) {
   const n = m.sl = (m.sl || 0) + 1, a0 = Math.atan2(P.y - m.y, P.x - m.x), rg = m.rage ? 1 : 0;
-  ({ zarveth, bazelas, ordion } as Record<string, typeof zarveth>)[m.key](m, n, a0, rg);
+  ({ zarveth, bazelas, ordion, chronov } as Record<string, typeof zarveth>)[m.key](m, n, a0, rg);
 }
