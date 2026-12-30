@@ -47,7 +47,7 @@ export class Hud3D {
     // 체력바: 대상이거나 다친 몬스터만(2D 와 같음)
     let b = 0;
     for (const { m, h } of mons) {
-      if (m.dead || (m !== tg && m.hp >= m.mhp)) continue;
+      if (m.dead || (m !== tg && m.hp >= m.mhp) || (m === tg && m.d.boss)) continue;   // 노리는 보스는 화면 위 막대(#tgt)에 이름·체력이 나옴: 머리 위 표시가 큰 보스의 얼굴을 가려 뺌(237)
       const p = this.scr(m.x, h + .25, m.y); if (p.z > 1) continue;
       if (!this.bars[b]) {
         const o = css(document.createElement('div'), 'position:absolute;left:0;top:0;height:5px;background:#000b;border:1px solid #000;will-change:transform') as HTMLDivElement;
@@ -60,7 +60,7 @@ export class Hud3D {
     for (; b < this.bars.length; b++) this.bars[b].o.style.display = 'none';
     // 대상 이름·레벨(레벨 차이로 색)
     const th = tg && mons.find(q => q.m === tg);
-    if (tg && th) {
+    if (tg && th && !tg.d.boss) {
       const p = this.scr(tg.x, th.h + .25, tg.y), df = tg.d.lv - plv;
       this.tgt.textContent = `${tg.d.n}  Lv${tg.d.lv}`; this.tgt.style.color = df >= 3 ? '#ff7a6a' : df <= -3 ? '#a8a2ae' : '#ffffff';
       this.tgt.style.display = ''; place(this.tgt, p.x, p.y - 10);
