@@ -1381,7 +1381,7 @@ test('41 사냥 기록판: 처치·경험치·골드·장비가 쌓이고 초기
     const { S } = (window as any).__game, P = S.P;
     for (let t = 0; t < .5; t += .05) S.update(.05);
     S.hlReset(); const t0 = S.HL.t;
-    const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss).slice(0, 3); let xp = 0;
+    const mobs = S.mons.filter((m: any) => !m.dead && !m.d.boss && !S.mons.some((o: any) => o !== m && !o.dead && Math.hypot(o.x - m.x, o.y - m.y) < 5)).slice(0, 3); let xp = 0;   // 238 대검은 곁의 적까지 벰: 혼자 있는 것만
     for (const m of mobs) { xp += m.d.xp; P.x = m.x + .8; P.y = m.y; P.path = []; m.hp = 1; P.tgt = m; P.auto = false; for (let t = 0; t < 3 && !m.dead; t += .05) { S.update(.05); P.hp = S.maxHp(); } }
     const a = { kills: S.HL.kills, xp: S.HL.xp, t: S.HL.t - t0 };
     S.hlReset(); return { a, xp, n: mobs.length, after: S.HL.kills + S.HL.xp + S.HL.t };
