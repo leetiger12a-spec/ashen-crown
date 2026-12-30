@@ -51,7 +51,7 @@ export const SK: SkillDef[] = [
   { id: 'frost', cls: 'mage', n: '얼음 창', lv: 3, mp: 12, cd: 6, desc: '공격력 260% + 3초간 둔화', col: '#9fe8ff', kind: 'proj', mul: 2.6, pk: 'frost', slow: 3, cast: true },
   { id: 'meteor', cls: 'mage', n: '유성 낙하', lv: 6, mp: 22, cd: 11, desc: '대상 주변 2.6칸에 공격력 220% 유성', col: '#ff8a3a', kind: 'area', mul: 2.2, r: 2.6, cast: true },
   { id: 'vow', cls: 'mage', n: '생명의 서약', lv: 10, mp: 24, cd: 20, desc: '최대 체력의 40% 회복', col: '#7fffb0', kind: 'heal', mul: .4, cast: true },
-  { id: 'swift', cls: 'mage', n: '바람걸음', lv: 15, mp: 20, cd: 30, desc: '300초간 이동·공격·시전 가속(1단, 가속 물약과 겹치지 않음)', col: '#b8ffd0', kind: 'buff', mul: 0, dur: 300, buf: 'h1' },
+  { id: 'swift', cls: 'mage', n: '바람걸음', lv: 15, mp: 20, cd: 30, desc: '300초간 이동·공격·시전 가속(1단, 가속 포션과 겹치지 않음)', col: '#b8ffd0', kind: 'buff', mul: 0, dur: 300, buf: 'h1' },
   { id: 'nova', cls: 'mage', n: '서리 고리', lv: 20, mp: 20, cd: 14, desc: '주변 2.8칸에 공격력 110% + 1.5초 얼림(보스는 둔화)', col: '#a0e8ff', kind: 'aoe', mul: 1.1, r: 2.8, stun: 1.5, cast: true },
   { id: 'ember', cls: 'mage', n: '타오르는 낙인', lv: 25, mp: 14, cd: 8, desc: '공격력 110% 불꽃 + 6초 동안 화상으로 190%', col: '#ff8a3a', kind: 'proj', mul: 1.1, pk: 'fire', dot: [1.9, 6], cast: true },
   { id: 'chain', cls: 'mage', n: '번개 사슬', lv: 30, mp: 26, cd: 10, desc: '가까운 적 5마리에게 공격력 150% 번개', col: '#a8d8ff', kind: 'multi', mul: 1.5, cnt: 5, pk: 'bolt', cast: true },
@@ -432,7 +432,7 @@ export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: 
 export const MISSIONS: MissionDef[] = [
   { id: 'kill', n: '몬스터 50마리 처치', c: 50, r: { gold: 300, items: { red: 5 } } },
   { id: 'skill', n: '스킬 30회 사용', c: 30, r: { items: { blue: 5 } } },
-  { id: 'pot', n: '물약 10개 사용', c: 10, r: { items: { red: 10 } } },
+  { id: 'pot', n: '포션 10개 사용', c: 10, r: { items: { red: 10 } } },
   { id: 'quest', n: '퀘스트 2개 완료', c: 2, r: { items: { sw: 1 } } },
   { id: 'enchant', n: '강화 1회 시도', c: 1, r: { gold: 200 } },
   // ---- 28 일일 미션 확장: 도전 콘텐츠 연결

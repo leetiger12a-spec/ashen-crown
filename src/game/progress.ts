@@ -218,7 +218,7 @@ function bountyKill(k: string) {
   if (MD[k]?.boss && bossBountyOk(k)) {
     const r = bountyReward(MD[k].lv, BOUNTY.boss); P.bounty.boss[k] = true;
     P.gold += r.gold; P.inv.sw = (P.inv.sw || 0) + 1; P.inv.sa = (P.inv.sa || 0) + 1; gainXp(r.xp);
-    hooks.msg(`보스 현상금: ${MD[k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 강화 주문서 2장`, '#ffb070'); save();
+    hooks.msg(`보스 현상금: ${MD[k].n} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 강화 스크롤 2장`, '#ffb070'); save();
   }
 }
 

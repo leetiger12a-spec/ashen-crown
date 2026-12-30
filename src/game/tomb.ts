@@ -1,4 +1,4 @@
-// 182 일곱 봉인의 지하묘지 규칙: 봉인석 모으기(모든 사냥터) → 열린 주에 켠 봉인의 방만 열림 → 옛 은화 → 떠돌이 상인 네브. 지도 world/tomb.ts, 수치 data/tomb.ts
+// 182 일곱 봉인의 지하묘지 규칙: 봉인석 모으기(모든 사냥터) → 열린 주에 켠 봉인의 방만 열림 → 올드 코인 → 떠돌이 상인 네브. 지도 world/tomb.ts, 수치 data/tomb.ts
 import { josa } from '../data/josa';
 import { MD, type MonDef } from '../data/defs';
 import { bountyReward } from '../data/balance';
@@ -56,8 +56,8 @@ export function stoneKill(m: Mon) {
 /** 묘지 몬스터 처치 */
 export function tombKill(m: Mon) {
   if (minis.includes(m)) return; if (m === TM.orven) {
-    TM.orven = null; for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; for (let i = 0; i < TB.boss.coin; i++) P.inv.ocoin = (P.inv.ocoin || 0) + 1; hooks.msg(`하이 프리스트 오르벤이 다시 잠들었다. 옛 은화 ${TB.boss.coin}개`, '#ffd890'); P.tomb.n++;
-    if (!P.tomb.boss) { P.tomb.boss = true; const r = bountyReward(P.lv, TB.boss.min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + TB.boss.shard; hooks.msg(`첫 승리! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 영혼석 조각 ${TB.boss.shard}개`, '#ffd27a'); hooks.sfx('quest'); } save(); return;
+    TM.orven = null; for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; for (let i = 0; i < TB.boss.coin; i++) P.inv.ocoin = (P.inv.ocoin || 0) + 1; hooks.msg(`하이 프리스트 오르벤이 다시 잠들었다. 올드 코인 ${TB.boss.coin}개`, '#ffd890'); P.tomb.n++;
+    if (!P.tomb.boss) { P.tomb.boss = true; const r = bountyReward(P.lv, TB.boss.min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + TB.boss.shard; hooks.msg(`첫 승리! 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 스피릿 샤드 ${TB.boss.shard}개`, '#ffd27a'); hooks.sfx('quest'); } save(); return;
   }
   if (Math.random() < TB.coin + TB.coinUp * litN(P.tomb)) dropAt(m, 'ocoin');
 }

@@ -66,19 +66,19 @@ export function enterDepth(): boolean {
 export const depthRise = () => inDepth() && P.depth.at >= 0 ? depthHome() : null;
 const elDay = () => { const t = today(); if (P.depth.day !== t) { P.depth.day = t; P.depth.el = 0; P.depth.bs = 0; } };
 const near = (p: { x: number; y: number }, r: number) => Math.hypot(p.x + (Number.isInteger(p.x) ? .5 : 0) - P.x, p.y + (Number.isInteger(p.y) ? .5 : 0) - P.y) < r;
-/** 층 몬스터 처치(state.kill 에서): 유물·영혼석 조각·열쇠 */
+/** 층 몬스터 처치(state.kill 에서): 유물·스피릿 샤드·열쇠 */
 export function depthKill(m: Mon) {
   if (DP.f < 0 || !m.look) return; const f = DP.f, R = DEPTH.relic[f]; if (minis.includes(m)) return;
   if (m.d.boss) {
     for (const o of minis) if (!o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } minis = []; const b = DEPTH.boss[f]; hooks.msg(b.out, b.c); if (R) for (let i = 0; i < DEPTH.bossRelic; i++) dropAt(m, R);
     elDay(); if (!(P.depth.bs & bit(f))) { P.depth.bs |= bit(f); for (let i = 0; i < DEPTH.bossShard; i++) dropAt(m, 'sshard'); }
-    if (f === VG.depth && P.lv >= VG.lv && !(P.inv[VG.token] > 0)) { dropAt(m, VG.token); hooks.msg('산의 비늘을 얻었다. 용병단 탭에서 바르고스에게 도전', '#ffb050'); }
+    if (f === VG.depth && P.lv >= VG.lv && !(P.inv[VG.token] > 0)) { dropAt(m, VG.token); hooks.msg('바르고스 스케일을 얻었다. 용병단 탭에서 바르고스에게 도전', '#ffb050'); }
     if (!(P.depth.bk & bit(f))) { P.depth.bk |= bit(f); dropAt(m, 'bsw'); dropAt(m, 'bsa'); reward(DEPTH.bossMin, DEPTH.floorShard, `지하 ${f + 1}층의 주인을 처음으로 쓰러뜨렸다`); } save(); return;
   }
   if (R && Math.random() < DEPTH.relicP) dropAt(m, R);
   if (m.keyer) {
     elDay(); if (!(P.depth.el & bit(f))) { P.depth.el |= bit(f); for (let i = 0; i < DEPTH.elShard; i++) dropAt(m, 'sshard'); }
-    if (!(P.depth.open & bit(f)) && !(P.inv.dkey > 0) && !loots.some(l => l.id === 'dkey')) { dropAt(m, 'dkey'); hooks.msg('키마스터가 왕릉 열쇠를 떨어뜨렸다!', '#ffd27a'); }
+    if (!(P.depth.open & bit(f)) && !(P.inv.dkey > 0) && !loots.some(l => l.id === 'dkey')) { dropAt(m, 'dkey'); hooks.msg('키마스터가 던전 키를 떨어뜨렸다!', '#ffd27a'); }
   } else if (Math.random() < DEPTH.shardP) dropAt(m, 'sshard');
 }
 /** 가시 높이 0~1: 숨음 → 끝이 보임(경고) → 솟음 */
@@ -87,7 +87,7 @@ export const spikeAt = (o: number, t = DP.t) => { const q = ((t + o) % DEPTH.spi
 export const gasOn = (o: number, t = DP.t) => (t + o) % DEPTH.gas.T < DEPTH.gas.on;
 /** 자동 이동이 이 칸 앞에서 기다려야 하는지: 다음 칸이 솟는 중인 가시 */
 export function trapWait(x: number, y: number) { if (DP.f < 0) return false; const F = DEPTHS[DP.f], tx = Math.floor(x), ty = Math.floor(y); if (peril[ty * W + tx] !== 1 || peril[Math.floor(P.y) * W + Math.floor(P.x)] === 1) return false; const s = F.spikes.find(q => q.x === tx && q.y === ty); if (!s) return false; return [0, .25, .5].some(d => spikeAt(s.o, DP.t + d) > .3); }
-function reward(min: number, shard: number, what: string) { const r = bountyReward(P.lv, min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + shard; hooks.msg(`${what} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 영혼석 조각 ${shard}개`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty(); }
+function reward(min: number, shard: number, what: string) { const r = bountyReward(P.lv, min); P.gold += r.gold; gainXp(r.xp); P.inv.sshard = (P.inv.sshard || 0) + shard; hooks.msg(`${what} — 경험치 ${r.xp.toLocaleString()} · ${r.gold.toLocaleString()} 골드 · 스피릿 샤드 ${shard}개`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty(); }
 function drop(F: Floor) {   // 바닥이 무너져 아래층으로
   const nx = P.x, ny = P.y + 60; if (!DEPTHS[F.n]) return; fx.push({ k: 'crumble', x: P.x, y: P.y, fall: true }); hooks.sfx('plunge'); trapHurt(Math.min(P.hp - 1, Math.round(maxHp() * DEPTH.pit.dmg)));
   let best = DEPTHS[F.n].start, bd = 1e9; for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) { const x = Math.floor(nx) + dx, y = Math.floor(ny) + dy, d = Math.hypot(dx, dy); if (y >= F.y0 + 60 && !blocked(x, y) && !peril[y * W + x] && d < bd) { bd = d; best = { x: x + .5, y: y + .5 }; } }

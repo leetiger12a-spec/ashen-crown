@@ -1,4 +1,4 @@
-// 178 영혼석: 표·성공률·저장본 바로잡기·그림 짝·모양
+// 178 스피릿 스톤: 표·성공률·저장본 바로잡기·그림 짝·모양
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import { existsSync } from 'node:fs';
 import { SOUL, SOUL_KS, soulP, soulStage, soulText, fixSoul, newSoul } from '../../src/data/soul.ts';
 import { soulGeos, chipGeo } from '../../src/render3d/soul3d.ts';

@@ -234,7 +234,7 @@ test('5장: 할바른 공터 포털로 폭풍 절벽에 들어가고, 아우렐 
   await page.context().close();
 });
 
-test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 축복 주문서, 축복 주문서는 실패해도 −1, +15 가 끝', async () => {
+test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 블레스드 스크롤, 블레스드 스크롤은 실패해도 −1, +15 가 끝', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 70, bossK: { halv: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 30, red: 50 } }));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
@@ -246,15 +246,15 @@ test('18 하드 모드: 잡아 본 보스의 강화판을 이기면 하루 1번 
     const won = P.hard.done.halv, sc1 = (P.inv.bsw || 0) + (P.inv.bsa || 0), back = AR.AR.mode;
     AR.enterHard('halv'); const b2 = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'halv'); b2.hp = 1; P.tgt = b2; for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
     const sc2 = (P.inv.bsw || 0) + (P.inv.bsa || 0), tmpLeft = S.mons.filter((m: any) => m.tmp && !m.dead).length;
-    // 축복 주문서: 실패해도 갑옷이 남고, 성공·실패 모두 +15 를 넘지 않음
+    // 블레스드 스크롤: 실패해도 갑옷이 남고, 성공·실패 모두 +15 를 넘지 않음
     let lost = false, max = 0; for (let i = 0; i < 30; i++) { S.useItem('bsa'); if (!P.arm) lost = true; max = Math.max(max, P.arm?.e ?? 0); }
     P.wep.e = 15; const left = P.inv.bsw; S.useItem('bsw');
     return { list, locked, ok, mode, hp, won, sc0, sc1, sc2, back, tmpLeft, lost, max, capped: P.wep.e === 15 && P.inv.bsw === left };
   });
   assert.deepEqual(r.list, ['halv'], '잡아 본 보스만'); assert.equal(r.locked, false, '안 잡은 보스는 못 들어감');
   assert.ok(r.ok && r.mode === 'hard', '입장'); assert.equal(r.hp, 16000 * 2.2, '체력 2.2배');
-  assert.ok(r.won && r.back === '', '이기면 보상 받고 나옴'); assert.equal(r.sc1 - r.sc0, 2, '축복 주문서 1장 + 첫 돌파 1장'); assert.equal(r.sc2, r.sc1, '같은 날 두 번째는 보상 없음');
-  assert.equal(r.tmpLeft, 0, '소환수 정리'); assert.ok(!r.lost, '축복 주문서는 증발 없음'); assert.ok(r.max <= 15, `최대 +15 (${r.max})`); assert.ok(r.capped, '+15 에서는 쓰지 않음');
+  assert.ok(r.won && r.back === '', '이기면 보상 받고 나옴'); assert.equal(r.sc1 - r.sc0, 2, '블레스드 스크롤 1장 + 첫 돌파 1장'); assert.equal(r.sc2, r.sc1, '같은 날 두 번째는 보상 없음');
+  assert.equal(r.tmpLeft, 0, '소환수 정리'); assert.ok(!r.lost, '블레스드 스크롤은 증발 없음'); assert.ok(r.max <= 15, `최대 +15 (${r.max})`); assert.ok(r.capped, '+15 에서는 쓰지 않음');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -374,7 +374,7 @@ test('24 직업 각인: 골드·주문서로 무기에 각인, 직업마다 효�
   }
 });
 
-test('38 각인 2단계: Lv 100·+8 각인 무기에 골드·축복 주문서로 2단계, 엘프 이동 +12%, 조건 미달은 거절', async () => {
+test('38 각인 2단계: Lv 100·+8 각인 무기에 골드·블레스드 스크롤로 2단계, 엘프 이동 +12%, 조건 미달은 거절', async () => {
   const { page, errs } = await open(b, saveOf({ cls: 'archer', lv: 100, gold: 400000, inv: { bsw: 3 }, wep: { id: 'originb', e: 8, g: 2, c: 1 } }));
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
@@ -527,12 +527,12 @@ test('25 2부 엔딩: 오르덴을 처음 잡으면 보상 + 엔딩 창, 두 번
   const end2 = await page.evaluate(() => (window as any).__game.S.P.end2);
   assert.equal(end2, 2, '엔딩 본 뒤 2');
   const r2 = await kill();
-  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);   // 오르덴 자체 드롭(골드·축복 주문서 30%)은 있음
+  assert.ok(r2.gold - r1.gold < 100000, `두 번째는 엔딩 보상 없음(골드 +${r2.gold - r1.gold})`);   // 오르덴 자체 드롭(골드·블레스드 스크롤 30%)은 있음
   assert.deepEqual(errs, []);
   await page.context().close();
 });
 
-test('30 장비 분해·제작: 분해하면 잿가루, 일반·고급 한 번에 분해, 축복 주문서 제작', async () => {
+test('30 장비 분해·제작: 분해하면 애쉬 더스트, 일반·고급 한 번에 분해, 블레스드 스크롤 제작', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, gold: 200000, gear: [{ id: 'voidb', e: 0, g: 0 }, { id: 'voidp', e: 0, g: 1 }, { id: 'stormb', e: 3, g: 0 }, { id: 'starb', e: 0, g: 3 }] }));
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P;
@@ -543,7 +543,7 @@ test('30 장비 분해·제작: 분해하면 잿가루, 일반·고급 한 번�
     return { d1, dust1, n, left, dust2, no, ok, bsw: P.inv.bsw || 0, gold: P.gold, dust: P.dust };
   });
   assert.equal(r.dust1, r.d1); assert.equal(r.n, 2, '일반·고급 2개'); assert.deepEqual(r.left, ['stormb'], '강화한 장비는 남김');
-  assert.ok(r.dust2 > r.dust1, '잿가루 늘어남'); assert.ok(!r.no && r.ok && r.bsw === 1, '모자라면 못 만들고, 채우면 제작');
+  assert.ok(r.dust2 > r.dust1, '애쉬 더스트 늘어남'); assert.ok(!r.no && r.ok && r.bsw === 1, '모자라면 못 만들고, 채우면 제작');
   assert.equal(r.gold, 100000); assert.equal(r.dust, 0);
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -663,7 +663,7 @@ test('36 3부 1막 엔딩: 아샤라를 처음 잡으면 보상 + 엔딩 창, �
     return { dead: q.dead, end3: P.end3, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end3 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 800000, true); assert.ok(r1.bsw >= 4, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('침묵의 바다'), null, { timeout: 15000, polling: 250 }).catch(async e => { const st = await page.evaluate(() => { const p = document.getElementById('panel') as HTMLElement; return { hid: p.hidden, txt: p.textContent!.slice(0, 80), end3: (window as any).__game.S.P.end3 }; }); throw new Error(`엔딩 창 없음 ${JSON.stringify(st)} 오류 ${JSON.stringify(errs)} ${e}`); });
   const end3 = await page.evaluate(() => (window as any).__game.S.P.end3);
   assert.equal(end3, 2, '엔딩 본 뒤 2');
@@ -900,7 +900,7 @@ test('04 잿불 첨탑: 1층 입장 → 모두 처치 → 보상·2층 진행 �
   await page.context().close();
 });
 
-test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부적으로 10층 다시 오르기 · 부적 없으면 거절', async () => {
+test('70 첨탑 확장: 10층 수호자 · 첫 돌파 타워 패스 2장 · 부적으로 10층 다시 오르기 · 부적 없으면 거절', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30, wep: { id: 'sword', e: 5, g: 0 } }));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
@@ -917,7 +917,7 @@ test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부�
   });
   assert.ok(r.a && r.f === 10 && r.t0 === 180, `10층 입장 ${JSON.stringify(r)}`);
   assert.equal(r.n, 1, '수호자 혼자'); assert.ok(r.boss, '타워 수호자');
-  assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 이동 부적 2장');
+  assert.equal(r.best, 10); assert.equal(r.tpt, 2, '첫 돌파 타워 패스 2장');
   assert.equal(r.far, false, '안 오른 층은 거절');
   assert.ok(r.b2 && r.f2 === 10 && r.tpt2 === 1, '부적 1장으로 10층 다시');
   assert.equal(r.best2, 10); assert.ok(r.gain > 0, `다시 오르기 골드 ${r.gain}`);
@@ -926,7 +926,7 @@ test('70 첨탑 확장: 10층 수호자 · 첫 돌파 이동 부적 2장 · 부�
   await page.context().close();
 });
 
-test('71 별빛 주문서: 성공 시 +1~3, 실패해도 증발 없이 −1, 15 넘지 않음', async () => {
+test('71 스타라이트 스크롤: 성공 시 +1~3, 실패해도 증발 없이 −1, 15 넘지 않음', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 40, wep: { id: 'sword', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
     const { S } = (window as any).__game, P = S.P, rnd = Math.random;
@@ -1022,7 +1022,7 @@ test('83 Lv 180 변신·인형(3D 화면): 변신 체력 +12% · 잿풀 인형 2
   await page.context().close();
 });
 
-test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 귀환 주문서로 나가면 종료', async () => {
+test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사냥 30초 처치·정산 · 리턴 스크롤로 나가면 종료', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 14, wep: { id: 'sword', e: 4, g: 0 }, arm: { id: 'chain', e: 2, g: 0 } }));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
@@ -1036,7 +1036,7 @@ test('04 잿불 균열: 하루 2회까지 입장, 3번째 거절 · 자동 사�
   });
   assert.ok(r.a && r.b2, `1·2회 입장 ${JSON.stringify(r)}`); assert.equal(r.c, false, '3회째 거절'); assert.equal(r.n, 2); assert.equal(r.left, 0);
   assert.ok(r.kills >= 3, `30초 처치 ${r.kills}`); assert.ok(r.alive >= 1 && r.alive <= 4, `동시 ${r.alive}`);
-  assert.ok(r.ended, '귀환 주문서로 나가면 리프트 종료'); assert.ok(r.gained, '정산 경험치');
+  assert.ok(r.ended, '리턴 스크롤로 나가면 리프트 종료'); assert.ok(r.gained, '정산 경험치');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1353,7 +1353,7 @@ test('68 봉화 보스: 봉화 시각에만 보상, 내 레벨에 가장 가까�
   await page.context().close();
 });
 
-test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 축복 주문서 2장씩, 다음 주 초기화', async () => {
+test('39 주간 레이드: 가장 높은 보스의 레이드판, 주 1번 블레스드 스크롤 2장씩, 다음 주 초기화', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 80, bossK: { halv: 1, aurel: 1 }, wep: { id: 'rimeb', e: 14, g: 2 }, arm: { id: 'stormp', e: 9, g: 2 }, inv: { bsw: 0, bsa: 0, red: 50 } }));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
@@ -1406,7 +1406,7 @@ test('43 도감 구간 완성: 보스까지 모든 종 ★1 이면 1단계, ★3
   assert.equal(r.b, 'wyrm'); assert.deepEqual(r.keys, ks, '첫 구간 = 비룡까지 8종'); assert.equal(r.n, 27, '보스 27구간(26장까지, 208)');
   assert.equal(r.can0, false, '한 종이라도 ★0 이면 못 받음'); assert.equal(r.can1, true);
   assert.equal(r.s1.gold, 22 * 600); assert.equal(r.s1.sw, 1); assert.equal(r.s1.sa, 1); assert.equal(r.s1.st, 1); assert.equal(r.s1.again, false);
-  assert.equal(r.bsw, 1, '2단계 축복 주문서'); assert.equal(r.st2, 2);
+  assert.equal(r.bsw, 1, '2단계 블레스드 스크롤'); assert.equal(r.st2, 2);
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -1477,7 +1477,7 @@ test('48 3부 2막 엔딩: 솔렌을 처음 잡으면 보상 + 엔딩 창, 두 �
     return { dead: q.dead, end4: P.end4, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end4 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1000000, true); assert.ok(r1.bsw >= 5, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('선라이즈 쓰론'), null, { timeout: 15000, polling: 250 });
   const end4 = await page.evaluate(() => (window as any).__game.S.P.end4);
   assert.equal(end4, 2, '엔딩 본 뒤 2');
@@ -1554,7 +1554,7 @@ test('60 4부 1막 엔딩: 노에라를 처음 잡으면 보상 + 엔딩 창, �
     return { dead: q.dead, end5: P.end5, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end5 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1200000, true); assert.ok(r1.bsw >= 6, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end5 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1200000, true); assert.ok(r1.bsw >= 6, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('빛고리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end5 = await page.evaluate(() => (window as any).__game.S.P.end5);
   assert.equal(end5, 2, '엔딩 본 뒤 2');
@@ -1598,7 +1598,7 @@ test('76 4부 2막 엔딩: 카이렌을 처음 잡으면 보상 + 엔딩 창, �
     return { dead: q.dead, end6: P.end6, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end6 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1300000, true); assert.ok(r1.bsw >= 7, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end6 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1300000, true); assert.ok(r1.bsw >= 7, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('먼 땅」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end6 = await page.evaluate(() => (window as any).__game.S.P.end6);
   assert.equal(end6, 2, '엔딩 본 뒤 2');
@@ -1736,7 +1736,7 @@ test('59 레이드 보상 확장: 5분 넘겨 잡으면 증표 3·빠르면 5, �
     for (let t = 0; t < 1; t += .05) S.update(.05);
     AR.enterRaid(); AR.AR.t = 200; const boss = S.mons.find((m: any) => m.inst && !m.dead && m.key === 'solen'); boss.hp = 1; P.tgt = boss; P.auto = true;
     for (let t = 0; t < 6 && AR.AR.mode; t += .05) { S.update(.05); P.hp = S.maxHp(); }
-    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 8, ai = 9;   // RSHOP 순서: 71 별빛 주문서(gsw·gsa)가 들어가 무기 8·갑옷 9
+    const slow = P.raid.tok, wep = AR.rshopId('wep'), arm = AR.rshopId('arm'), wi = 8, ai = 9;   // RSHOP 순서: 71 스타라이트 스크롤(gsw·gsa)가 들어가 무기 8·갑옷 9
     P.raid.tok = 8; const no = AR.raidBuy(wi); const okA = AR.raidBuy(ai), ga = P.gear.at(-1);
     P.raid.tok = 9; const okW = AR.raidBuy(wi), gw = P.gear.at(-1);
     return { slow, wep, arm, no, okA, ga: ga?.id, gag: ga?.g, okW, gw: gw?.id, gwg: gw?.g, tok: P.raid.tok };
@@ -1821,7 +1821,7 @@ test('52 장신구 강화: 가방 창 버튼, 성공하면 +1·재료 소모, �
     Math.random = () => 0; for (let i = 0; i < 6; i++) S.accEnchant('ring'); Math.random = rnd;
     return { btn, ok, e1, used: d0 - d1, e2, alive, e5: P.ring.e, atkUp: S.atk() > atk0 };
   });
-  assert.ok(r.btn, '가방 창 강화 버튼'); assert.ok(r.ok && r.e1 === 1 && r.used === 200, '첫 강화 100% · 잿가루 200');
+  assert.ok(r.btn, '가방 창 강화 버튼'); assert.ok(r.ok && r.e1 === 1 && r.used === 200, '첫 강화 100% · 애쉬 더스트 200');
   assert.ok(r.e2 === 1 && r.alive, '실패해도 그대로'); assert.equal(r.e5, 5, '+5 최대'); assert.ok(r.atkUp, '공격력 상승');
   assert.deepEqual(errs, []);
   await page.context().close();
@@ -1841,7 +1841,7 @@ test('53 자동 사냥 물약 보충: 물약이 떨어져 귀환하면 사서 �
     return { z, inZ, town, red, ret, spent, auto, back, auto2: P.auto, red2: P.inv.red - r0 };
   });
   assert.ok(r.inZ, `사냥터 도착 ${r.z}`); assert.ok(r.town, '귀환');
-  assert.equal(r.red, 100, '빨간 물약 100개(골드 절반 안)'); assert.equal(r.ret, 1, '귀환 주문서 1장 챙김'); assert.equal(r.spent, 100 * 25 + 60);
+  assert.equal(r.red, 100, '빨간 물약 100개(골드 절반 안)'); assert.equal(r.ret, 1, '리턴 스크롤 1장 챙김'); assert.equal(r.spent, 100 * 25 + 60);
   assert.ok(r.auto && r.back, `자동 유지 · 사냥터 복귀 ${JSON.stringify(r)}`);
   assert.ok(!r.auto2 && r.red2 === 0, '사냥터 없으면 멈춤');
   assert.deepEqual(errs, []);
@@ -2090,7 +2090,7 @@ test('122 6부 엔딩: 아르벤을 처음 잡으면 보상 + 엔딩 창(7부로
     return { dead: q.dead, end8: P.end8, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end8 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1500000, true); assert.ok(r1.bsw >= 9, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end8 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1500000, true); assert.ok(r1.bsw >= 9, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('바람」 — 끝') && document.getElementById('panel')!.textContent!.includes('7부 「밤」이 이어집니다'), null, { timeout: 15000, polling: 250 });
   const end8 = await page.evaluate(() => (window as any).__game.S.P.end8);
   assert.equal(end8, 2, '엔딩 본 뒤 2');
@@ -2118,7 +2118,7 @@ test('90 5부 엔딩: 오르윈을 처음 잡으면 보상 + 엔딩 창, 두 번
     return { dead: q.dead, end7: P.end7, gold: P.gold, bsw: P.inv.bsw || 0 };
   });
   const r1 = await kill();
-  assert.ok(r1.dead && r1.end7 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1400000, true); assert.ok(r1.bsw >= 8, `축복 주문서 ${r1.bsw}`);
+  assert.ok(r1.dead && r1.end7 >= 1, `처치·엔딩 표시 ${JSON.stringify(r1)}`); assert.equal(r1.gold >= 1400000, true); assert.ok(r1.bsw >= 8, `블레스드 스크롤 ${r1.bsw}`);
   await page.waitForFunction(() => !(document.getElementById('panel') as HTMLElement).hidden && document.getElementById('panel')!.textContent!.includes('뿌리」 — 끝'), null, { timeout: 15000, polling: 250 });
   const end7 = await page.evaluate(() => (window as any).__game.S.P.end7);
   assert.equal(end7, 2, '엔딩 본 뒤 2');
@@ -2506,7 +2506,7 @@ test('179 용병단: 셋을 데리고 깃발 임무 → 물결·약탈대장을 
   assert.deepEqual(r, { n: 3, em: 2, flag: true, max: 4, foe: true, done: [3, 3, true, 0, false, false], join: true, full: false, swap: [true, ['dorgan', 'ien', 'kazel']] });
   assert.deepEqual(errs, []); await page.close();
 });
-test('178 영혼석: 빚고 키우고 깃들이면 치명·공격 속도·마나 회복이 오르고, 실패해도 단계가 남는다(보스 조각 포함)', async () => {
+test('178 스피릿 스톤: 빚고 키우고 깃들이면 치명·공격 속도·마나 회복이 오르고, 실패해도 단계가 남는다(보스 조각 포함)', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, gold: 9e6, inv: { sshard: 400, red: 5 } } as any)); await page.keyboard.press('i'); await page.click('[data-a=tab][data-v=soul]');
   await page.click('[data-a=soulg][data-v=g]'); assert.equal(await page.locator('.soul.on').count(), 1);
   const r = await page.evaluate(() => { const { S } = (window as any).__game, P = S.P, R = Math.random, o: any = {}; o.made = [P.soul.on, P.soul.lv.g, P.inv.sshard]; P.soul.on = ''; const a0 = S.spd().as; P.soul.on = 'g'; P.soul.lv.g = 10; o.as = +(S.spd().as / a0).toFixed(3);
