@@ -23,6 +23,11 @@ const T = new THREE.Vector3();
 /** 남자 뼈 자리에 지은 점 → 여자 몸의 점(묶인 뼈의 옮김을 무게만큼 섞음) */
 export function femMap(p: THREE.Vector3, w: [string, number][]) { const o = new THREE.Vector3(); let s = 0; for (const [n, k] of w) { o.addScaledVector(T.copy(p).applyMatrix4(MAPS.get(n)!), k); s += k; } return p.copy(o.multiplyScalar(1 / (s || 1))); }
 
+/** 지은 점을 여자 뼈 자리로 옮기는 틀. Forge(knight3d)는 구워 둔 몬스터 몸의 도장(stamp)에 걸려 있어 고치지 않고 이어받음 */
+export class FemForge extends Forge {
+  grid(f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, wrap: boolean, m: Mt, w: W, o: Parameters<Forge['grid']>[6] = {}) { let ws: [string, number][] = []; return super.grid((u, v) => { const p = f(u, v); ws = typeof w === 'function' ? w(p) : w; return femMap(p, ws); }, nu, nv, wrap, m, () => ws, o); }
+}
+
 /** 가슴판의 본(높이, 반지름)과 볼록함. chestAt(armor3d)도 이것을 써서 무늬가 겉면에 붙음 */
 export const FPR: [number, number][] = [[1.475, .133], [1.51, .141], [1.55, .161], [1.6, .19], [1.65, .207], [1.7, .207], [1.75, .197], [1.795, .175], [1.83, .144]];
 export const fchest = (th: number, y: number) => 1 + .1 * (bell(th, .5, .4) + bell(th, -.5, .4)) * bell(y, 1.655, .068) + .02 * bell(th, 0, .1) * sm(1.62, 1.54, y);
@@ -54,7 +59,7 @@ export function femHair(F: Forge, lord: boolean, fat = 0) {
 
 /** 여자 판금·사슬 몸. plateBody 와 같은 자리에서 같은 차림표(Pal)를 받음 */
 export function femPlate(o: { d?: number; head: (F: Forge) => void; extra?: (F: Forge) => void; pal: Pal; form?: 'plate' | 'mail' | 'leather' }) {
-  const M = o.pal, full = (o.form ?? 'plate') === 'plate', DK = M.dark, GOLD = M.trim, MAIL = M.mail, CREST = M.crest, F = new Forge((o.d ?? 1) * FD); F.gold = GOLD; F.map = femMap;
+  const M = o.pal, full = (o.form ?? 'plate') === 'plate', DK = M.dark, GOLD = M.trim, MAIL = M.mail, CREST = M.crest, F = new FemForge((o.d ?? 1) * FD); F.gold = GOLD;
   const torso: W = p => { const y = p.y; if (y > 1.669) return [['chest', 1]]; if (y > 1.464) { const t = sm(1.464, 1.62, y); return [['chest', t], ['spine', 1 - t]]; } const t = sm(1.32, 1.464, y); return [['spine', t], ['hips', 1 - t]]; };
   /** 치마·골반: 아래로 갈수록 두 허벅지를 따라감 */
   const skirt = (y0: number, y1: number, k: number): W => p => { const t = k * sm(y0, y1, p.y), l = sm(-.12, .12, p.x); return [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; };

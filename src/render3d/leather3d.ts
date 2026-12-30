@@ -1,6 +1,6 @@
 // 가죽 차림(v90): 시작 옷과 가죽 갑옷. 판금 몸(plateBody)을 갈색으로 칠한 것이 아니라 따로 지은 옷: 주름진 천 소매·바지, 징 박은 흉갑, 겹친 가죽 어깨, 가죽 띠 치마, 끈 감은 팔뚝, 목 긴 장화, 쇠 테 두른 투구와 사슬 목가리개.
 import * as THREE from 'three';
-import { bell, fist, Forge, J, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts'; import { FD, fchest, femMap } from './fem3d.ts';
+import { bell, fist, Forge, J, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts'; import { FD, FemForge, fchest } from './fem3d.ts';
 import type { ArmorLook } from './armor3d.ts';
 
 const PI = Math.PI, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), up = (y: number, z = 0) => [V(0, y, z), V(0, y + 1, z)] as const, H: W = [['head', 1]], hc = .022;
@@ -9,7 +9,7 @@ const mul = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHe
 const fold = (n: number, a: number, k = 1.6) => (th: number, t: number) => 1 + a * Math.sin(th * 2 + t * n) + a * .7 * Math.sin(th * 3 * k - t * n * 1.7 + 1);
 const foldS = (n: number, L: number, k = .2) => (u: number, v: number) => 1 - k + k * Math.sin((u * 2 - 1) * PI * 2 + v * L * n);
 export function leatherBody(k: ArmorLook, M: Pal, d = 1, off = false, fem = false) {
-  const F = new Forge(fem ? d * FD : d), bare = !k.mark, L: Mt = [k.c, .02, .62, 3], LD: Mt = [k.sh ?? mul(k.c, .75), .02, .6, 3], DK: Mt = [k.dk ?? 0x2e1c12, 0, .66, 3], IRON: Mt = [k.t, .72, .42, 0], SHIRT: Mt = [bare ? 0x7c7666 : 0xa2957a, 0, .93, 2], PANT: Mt = [bare ? 0x3c3a34 : 0x35302a, 0, .93, 2], COWL: Mt = [k.cape, 0, .93, 2], MAIL: Mt = [0x6c7078, .75, .42, 3]; F.gold = DK; if (fem) F.map = femMap;   // fem: 여자 몸(231). 조인 허리·긴 옆자락·무릎 위까지 오는 장화
+  const F = fem ? new FemForge(d * FD) : new Forge(d), bare = !k.mark, L: Mt = [k.c, .02, .62, 3], LD: Mt = [k.sh ?? mul(k.c, .75), .02, .6, 3], DK: Mt = [k.dk ?? 0x2e1c12, 0, .66, 3], IRON: Mt = [k.t, .72, .42, 0], SHIRT: Mt = [bare ? 0x7c7666 : 0xa2957a, 0, .93, 2], PANT: Mt = [bare ? 0x3c3a34 : 0x35302a, 0, .93, 2], COWL: Mt = [k.cape, 0, .93, 2], MAIL: Mt = [0x6c7078, .75, .42, 3]; F.gold = DK;   // fem: 여자 몸(231). 조인 허리·긴 옆자락·무릎 위까지 오는 장화
   const torso: W = p => { const y = p.y; if (y > 1.669) return [['chest', 1]]; if (y > 1.464) { const t = sm(1.464, 1.62, y); return [['chest', t], ['spine', 1 - t]]; } const t = sm(1.32, 1.464, y); return [['spine', t], ['hips', 1 - t]]; };
   const skirt: W = p => { const sd = sm(.08, .2, Math.abs(p.x)), t = .92 * sm(1.385, 1.14 + .16 * sd, p.y), l = sm(-.07, .07, p.x); return [['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]; };
   // 웃옷과 허리 아래 자락
