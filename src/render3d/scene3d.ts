@@ -77,7 +77,7 @@ import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
-import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
+import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, FORM_TRY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
@@ -124,7 +124,7 @@ const TS = 1;   // 타일 한 칸 = 1m (기사 키 1.86m)
 /** 촘촘한 몸으로 그리는 몬스터: 보스는 늘, 나머지는 당겨 볼 때(zoom 초과)만 가까운 n 마리·표적, r m 안. 기본 거리에서는 가벼운 몸과 구분되지 않음(12-24 견줌: 골렘 19.8만 ↔ 1.7만 면) */
 const ROCK_R = 34;
 /** 변신한 몸의 크기 배율 */
-const formK = (key: string) => { const b = FORM_BODY[key]; return b ? BODIES[b].k : Math.max(.55, Math.min(1.4, MD[key].sz / 22)); };
+const formK = (key: string) => { const b = FORM_TRY[key] ?? FORM_BODY[key]; return b ? BODIES[b].k : Math.max(.55, Math.min(1.4, MD[key].sz / 22)); };
 /** 몸 모양이 도착했는지(코드로 짓는 몸은 처음에 비어 있음) */
 const bodyIn = (o: THREE.Object3D) => { let n = 0; o.traverse(m => { const g = (m as THREE.SkinnedMesh).isSkinnedMesh ? (m as THREE.SkinnedMesh).geometry : null; if (g) n = Math.max(n, (g.index ?? g.attributes.position)?.count ?? 0); }); return n > 300; };
 const BODY_LOD = { n: 5, zoom: 1.3, r: 6 };
@@ -751,6 +751,7 @@ export class Scene3D {
   private petU?: Unit; private petKey = ''; private petM?: Mon; private petXY = { x: 0, y: 0 };
   /** 73 변신: 주인공을 숨기고 그 자리에 몬스터 모델(몬스터와 같은 크기·겉모습)을 그림. 모델이 늦게 오면 올 때까지 원래 모습(오래 안 오면 흑기사 대역).
    *  199 변신 순간: 차례는 morph3d 의 Morph 가 세고 여기서는 몸을 바꿔 끼움. formU 지금 모습, formP 바꾸기 전 모습(새 몸이 준비될 때까지 보임) */
+  /** 235 시험작 고르기(촬영용) */ readonly formTry = FORM_TRY;
   private formU?: Unit; private formP?: Unit; private formXY = { x: 0, y: 0 }; private formSw = 0; private formW = 0; private formC = 0xffffff; private mph = new Morph(); private formL = new Map<string, MorphLook>();
   private formOff(u?: Unit) { if (!u) return; u.o.removeFromParent(); u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh) (n as THREE.SkinnedMesh).skeleton.dispose(); }); }
   /** 변신할 몸의 빛깔·재질·크기. 빛깔은 몬스터에게 입히는 색(dressAs)을 빈 몸에 입혀 읽으므로 모델을 받기 전에도, 새 변신에도 맞음 */
