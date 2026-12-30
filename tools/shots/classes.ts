@@ -18,6 +18,7 @@ const BODY: Record<string, A> = {
   b1_back: { k: 'pose', gear: 'mid', turn: Math.PI }, b2_back_start: { k: 'pose', gear: 'start', turn: Math.PI * .8 }, b3_back_late: { k: 'pose', gear: 'late', turn: Math.PI * .8 },
   b4_walk1: { k: 'pose', gear: 'mid', act: 'walk', t: .5, turn: .9 }, b5_walk2: { k: 'pose', gear: 'mid', act: 'walk', t: .8, turn: .9 },
   b6_atk_raise: { k: 'pose', gear: 'mid', act: 'atk', t: .4, turn: .5 }, b7_atk_hit: { k: 'pose', gear: 'mid', act: 'atk', t: 1, turn: .5 },
+  b8_run_back: { k: 'pose', gear: 'mid', act: 'walk', t: .5, turn: Math.PI * .85 }, b9_atk_back: { k: 'pose', gear: 'mid', act: 'atk', t: 1, turn: Math.PI * .85 },
   g1_town: { k: 'game', gear: 'mid', act: 'town' }, g2_fight: { k: 'game', gear: 'mid', act: 'fight' }, g3_fallen: { k: 'game', gear: 'mid', act: 'die' }, g4_tree_alive: { k: 'game', gear: 'mid', act: 'tree' }, g5_tree_fallen: { k: 'game', gear: 'mid', act: 'treedie' },
 };
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };

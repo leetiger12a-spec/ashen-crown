@@ -2607,10 +2607,10 @@ test('232 다른 앱을 보다 돌아오면 휴식 보상: 짧으면 한 줄로 
   const { page, errs } = await open(b, saveOf({ lv: 30, gold: 100 })), gold = () => page.evaluate(() => (window as any).__game.S.P.gold as number), off = page.locator('#panel .off'); await page.keyboard.press('Escape');
   const away = async (min: number) => { await page.evaluate(m => { const w = window as any, r = w.realNow ??= Date.now.bind(Date); w.skip = (w.skip || 0) + m * 60e3; Date.now = () => r() + w.skip; }, min); await page.waitForTimeout(500); };   // 화면이 멈춘 동안 시계만 간 것과 같음
   await page.evaluate(() => { const P = (window as any).__game.S.P; P.auto = P.qAuto = false; }); await away(.5); assert.equal(await gold(), 100, '30초는 없음');
-  await away(5); assert.equal(await off.count(), 0, '짧으면 창이 안 뜸'); const g1 = await gold(); assert.ok(g1 > 100); assert.match(await page.locator('.left').innerText(), /휴식 5분: 경험치/);
+  await away(5); assert.equal(await off.isVisible(), false, '짧으면 창이 안 뜸'); const g1 = await gold(); assert.ok(g1 > 100); assert.match(await page.locator('.left').innerText(), /휴식 5분: 경험치/);
   await away(180); assert.match(await off.innerText(), /3시간 0분 동안 사냥/); assert.equal(await gold(), g1, '받기 전'); await page.evaluate(() => (window as any).__game.S.save()); await page.click('#panel [data-a=offx]'); const g2 = await gold(); assert.ok(g2 > g1);
-  await page.click('button[data-v=inv]'); await away(60); assert.equal(await off.count(), 0, '가방을 가리지 않음'); await page.keyboard.press('Escape'); assert.match(await off.innerText(), /1시간 0분/); await page.click('#panel [data-a=offx]'); const g3 = await gold(); assert.ok(g3 > g2);
-  await page.waitForTimeout(1500); assert.equal(await off.count(), 0); assert.equal(await gold(), g3, '또 주지 않음'); assert.deepEqual(errs, []);
+  await page.click('button[data-v=inv]'); await away(60); assert.equal(await off.isVisible(), false, '가방을 가리지 않음'); await page.keyboard.press('Escape'); assert.match(await off.innerText(), /1시간 0분/); await page.click('#panel [data-a=offx]'); const g3 = await gold(); assert.ok(g3 > g2);
+  await page.waitForTimeout(1500); assert.equal(await off.isVisible(), false); assert.equal(await gold(), g3, '또 주지 않음'); assert.deepEqual(errs, []);
 });
 test('197 연속 처치 숫자: 3마리부터 보이고 단계가 오르면 이름이 바뀌고, 10초 쉬거나 창을 열면 안 보임. 휴대폰 가로·세로와 PC 에서 단추·창과 안 겹침', async () => {
   for (const [phone, size] of [[true, null], ['portrait', null], [false, { width: 1280, height: 720 }], [false, { width: 1000, height: 640 }]] as const) {
