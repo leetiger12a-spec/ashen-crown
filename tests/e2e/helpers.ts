@@ -1,7 +1,8 @@
 // 브라우저 테스트 공통: 빌드 결과(dist)를 vite preview 로 띄우고 Playwright 로 연다.
 import { FORMS } from '../../src/data/balance.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { chromium, devices, type Browser, type Page } from 'playwright';
 
 export const PORT = +(process.env.PORT || 4179), URL = `http://localhost:${PORT}/`;
@@ -26,7 +27,11 @@ export async function startServer() {
 export function stopServer() { server?.kill(); server = null; }
 
 // WebGL 은 소프트웨어 렌더링(GPU 없는 환경)
-export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+export const launch = () => chromium.launch({ args: ARGS });
+/** 235 보통 창(프로필이 있는 브라우저). launch 의 새 화면은 모두 비밀 창인데, 크롬 153 은 비밀 창에서 IndexedDB 에 둔 파일 표를 꺼내면 브라우저째 꺼짐(게임 없이 빈 화면에서도). 플레이는 보통 창에서 하므로 파일 시험은 이쪽으로. 화면을 닫으면 브라우저도 닫힘(시험이 중간에 떨어지면 closeProfiles 가 닫음) */
+const live = new Set<{ close(): Promise<void> }>(); export const closeProfiles = async () => { for (const c of live) await c.close().catch(() => { }); };
+export const profile = () => ({ newContext: async (o: object) => { const dir = mkdtempSync(`${tmpdir()}/ac-`), c = await chromium.launchPersistentContext(dir, { args: ARGS, ...o }); live.add(c); c.on('close', () => { live.delete(c); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }); return c; } }) as unknown as Browser;
 
 /** 저장본을 심고 게임을 연다. save 가 null 이면 새 게임. errs 에 페이지 오류가 쌓인다 */
 export async function open(b: Browser, save: object | null, phone: boolean | 'portrait' = false, query = ''): Promise<{ page: Page; errs: string[] }> {
