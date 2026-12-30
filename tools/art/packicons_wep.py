@@ -8,7 +8,7 @@ yy, xx = np.mgrid[0:256, 0:256]; r = np.clip(np.hypot(xx - 128, yy - 128) / 181,
 if 'shape' in sys.argv[2:]:   # 239 모양 그림: <t>_<id>-<l|m|h>.png 있는 것만
     C = dict(json.load(open(os.path.join(os.path.dirname(__file__), 'wep/wep.json'))))
     for f in sorted(os.listdir(D)):
-        if not f.endswith('.png') or '-' not in f: continue
+        if not f.endswith('.png') or f[:4] not in ('bow_', 'staf'): continue
         im = Image.open(f'{D}/{f}').convert('RGBA').resize((256, 256), Image.LANCZOS); h = np.array([int(C[f.split('_')[1].split('-')[0]][k:k + 2], 16) for k in (1, 3, 5)], float); col = (h / h.max()) ** 2.6 * 125
         bg = Image.fromarray(np.uint8(np.clip(col * (1.15 - r) + 8, 0, 255))).convert('RGBA'); gl = Image.new('RGBA', im.size, (*[int(v) for v in np.clip(h * .5 + 90, 0, 255)], 0)); gl.putalpha(im.getchannel('A').filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .55)))
         o = Image.alpha_composite(Image.alpha_composite(bg, gl), im).convert('RGB'); q = Image.new('RGB', (256, 256), (6, 5, 5)); q.paste(o.crop((8, 8, 248, 248)), (8, 8))
