@@ -28,8 +28,9 @@
 
 ## 확인
 - 단위 `tests/unit/looks.test.ts`, 3D e2e `231`, 가족 방 e2e.
-- 사진·재기: `Screenshots` `set=genders`, `mode=body,phone,ms`(남녀 나란히, 휴대폰 화면, 받는 양·그리는 시간).
-@@MEASURE@@
+- 사진·재기: `Screenshots` `set=genders`, `mode=body,phone,ms,net,art`(남녀 나란히, 휴대폰 화면, 받는 양·그리는 시간).
+- 잰 값(12-30, GitHub 소프트웨어 그리기, 같은 화면에서 남녀를 번갈아): 한 장 그리는 시간 기사 남 8,421ms·여 8,428ms, 군주 남 8,763ms·여 8,805ms(차이 0.5% 안쪽, 절대값은 실제 휴대폰과 무관). 처음 받는 양은 남녀 모두 5,313KB. 처음 여자로 바꿀 때 몸 짓기 0.2초, 그다음부터 바로.
+- 실제 휴대폰에서는 재지 못함.
 
 ## 다음: 입력 그림 여섯 장
 - 규격: 얼굴은 정사각형, 몸은 세로 640×1152 이상. 배경은 밝은 회색 한 가지. 받은 뒤 배경을 지우고 `headprep.py`(가지 `art/heads`)로 검은 배경 정사각형을 만들어 점검하고, `tools/art/k3d/concept/<이름>_head_in.png`·`<이름>_body_in.png` 로 가지 `art/heads` 에 올림.
