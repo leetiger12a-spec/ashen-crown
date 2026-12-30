@@ -2,7 +2,7 @@
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Browser } from 'playwright';
-import { startServer, stopServer, launch, profile, open, saveOf, URL as BASE } from './helpers.ts';
+import { startServer, stopServer, launch, profile, closeProfiles, open, saveOf, URL as BASE } from './helpers.ts';
 import { calcStats } from '../../src/data/stats.ts';
 import { need, BAL_VER } from '../../src/data/balance.ts';
 
@@ -10,7 +10,7 @@ let b: Browser;
 before(async () => { await startServer(); b = await launch(); });
 after(async () => { await b?.close(); stopServer(); });
 // 실패한 테스트는 마지막 줄(context.close)까지 못 가서 게임 화면이 뒤에서 계속 돈다 → 다음 테스트가 모두 느려지고 줄줄이 시간 초과. 테스트마다 남은 화면을 닫는다
-afterEach(async () => { for (const c of b?.contexts() ?? []) await c.close().catch(() => {}); });
+afterEach(async () => { await closeProfiles(); for (const c of b?.contexts() ?? []) await c.close().catch(() => {}); });
 
 test('새 게임: 3D 기본 화면에서 기사가 걷고 칼질함(서 있는 채 굳지 않음, 사용자 12-12)', async t => {
   const { page, errs } = await open(b, saveOf({ wep: { id: 'sword', e: 0, g: 0 } }), false, '?3d');
@@ -2568,7 +2568,8 @@ test('213 앱으로 설치: 설정 맨 위 단추가 설치 창을 띄우고, �
 test('214 폰 파일 자동 저장: 파일을 만들면 저장되고, 다시 열어도 이어지며, 브라우저 저장이 지워져도 직업 고르기에서 되살림', async () => {
   const { page, errs } = await open(profile(), saveOf({ lv: 31, gold: 777, cls: 'mage' }), true);
   await page.context().addInitScript(() => { const w = window as any, f = async () => (await navigator.storage.getDirectory()).getFileHandle('t.txt', { create: true }); w.showSaveFilePicker = f; w.showOpenFilePicker = async () => [await f()]; });   // 고르는 창 대신 브라우저 안 진짜 파일
-  const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }), lv = () => page.evaluate(async () => { const t = await (await (await (await navigator.storage.getDirectory()).getFileHandle('t.txt', { create: true })).getFile()).text(); return t.startsWith('AC1-') ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(13)), c => c.charCodeAt(0)))).lv : 0; });
+  const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }), lv = () => page.evaluate(async () => { const rd = async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('t.txt')).getFile()).text(); let t = ''; for (let i = 0; ; i++) try { t = await rd(); break; } catch (e) { if ((e as Error).name !== 'NotFoundError' || i > 40) throw e; await new Promise(r => setTimeout(r, 50)); }   /* 235 게임이 새 내용으로 바꿔 끼우는 순간에 읽으면 잠깐 없다고 나옴 */
+    return t.startsWith('AC1-') ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(13)), c => c.charCodeAt(0)))).lv : 0; });
   const until = async (n: number) => { for (let i = 0; i < 60 && await lv() !== n; i++) await page.waitForTimeout(250); assert.equal(await lv(), n); };
   await page.reload(); await ready(); await page.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=sound]')!.click(); document.querySelector<HTMLElement>('#panel [data-a=p][data-v=pfile]')!.click(); }); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/pf.png' });
   await page.click('#panel [data-a=pfnew]'); await until(31); await page.waitForSelector('#panel [data-a=pfoff]'); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/pf2.png' });
