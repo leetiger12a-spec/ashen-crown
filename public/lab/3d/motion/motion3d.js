@@ -47,10 +47,18 @@ export const heftOf = (w          ) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7
 /** 무게감 h 인 무기의 칼질 한 번 자연 길이(초) = 들기+내려치기+멈춤+돌아오기 (motion3d.swingOf 합과 같음) */
 export const natSwingT = (h        ) => .332 + .259 * h;
 
+/** 239 활·지팡이의 모양: l 짧은 활·가벼운 지팡이, m 보통, h 긴 활·큰 지팡이. 장비(Gear.s)에 적고, 없으면 그 무기의 타고난 모양. 칼을 쓰는 직업에게는 뜻이 없음 */
+                                     export const SHAPES                   = ['l', 'm', 'h'];
+/** 무기 이름표: 모양을 바꾼 것은 id~모양. 빠르기·특기·3D 모양·그림이 모두 이것을 받음 */
+export const wepLook = (x                                    )                     => x ? x.s ? `${x.id}~${x.s}` : x.id : undefined;
+export const baseId = (look         ) => look?.split('~')[0];
+/** 모양을 바꿀 수 있는 무기: 기본 네 단계를 뺀 보스·이야기 무기 */
+export const canShape = (id         ) => !!id && id in WEP && !['none', 'dagger', 'sword', 'great', 'ember'].includes(id);
+
 /** 칼 종류(2026-12-30 사용자 "각 무기에 따라 칼속도도 달라지게"): 단검, 가는 날·휜 날(세검), 장검, 두 손 대검. 날 모양(sword3d SWORDS)과 같은 구분 */
                                                            
 const THIN = ['voidb', 'starb', 'silentb', 'phtb'];
-export const wepKind = (id         )          => !id || id === 'none' || id === 'dagger' ? 'dagger' : WEP[id]?.grip === 2 ? 'great' : THIN.includes(id) ? 'thin' : 'long';
+export const wepKind = (look         )          => { const id = baseId(look); return !id || id === 'none' || id === 'dagger' ? 'dagger' : WEP[id]?.grip === 2 ? 'great' : THIN.includes(id) ? 'thin' : 'long'; };
 /** 종류 → 공격 주기 배율 k(재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 무기마다 같음.
  *  예전(235 전)에는 무게로 정해 레벨이 높은 칼일수록 느려졌음(코스믹 소드 1.64배, 두 손 대검 1.33배보다 느림) */
 export const TEMPO                          = { dagger: .5, thin: .68, long: 1, great: 1.7 };
@@ -60,7 +68,9 @@ export const SHOTS                                                              
   arrow: { light: ['dagger', 'tide', 'voidb', 'halob', 'hesb', 'drcb', 'phxb'], heavy: ['sword', 'silentb', 'starb', 'noerab', 'orwb', 'veyb', 'glab', 'csmb'] },
   bolt: { light: ['dagger', 'silentb', 'kairb', 'iserb', 'noerab', 'ignw', 'starb', 'originb', 'flameb'], heavy: ['great', 'dawnb', 'veyb', 'arvb', 'phxb', 'drdb', 'drcb', 'csmb'] },
 };
-export const shotKind = (id                    , of        )       => id && SHOTS[of].light.includes(id) ? 'light' : id && SHOTS[of].heavy.includes(id) ? 'heavy' : 'mid';
+const SHAPE_KIND                       = { l: 'light', m: 'mid', h: 'heavy' };
+export const shotKind = (look                    , of        )       => { const [id, s] = (look ?? '').split('~'); return SHAPE_KIND[s] ?? born(id, of); };
+const born = (id        , of        )       => id && SHOTS[of].light.includes(id) ? 'light' : id && SHOTS[of].heavy.includes(id) ? 'heavy' : 'mid';
 /** 주기 배율. 활은 0.7초(짧은 활 0.5 · 긴 활 1.1), 지팡이는 1초(가벼운 0.7 · 큰 1.5)에 곱함. 한 발 피해에도 곱해 초당 피해는 같음 */
 export const SHOT_TEMPO                                       = { arrow: { light: .5 / .7, mid: 1, heavy: 1.1 / .7 }, bolt: { light: .7, mid: 1, heavy: 1.5 } };
 /** 화살·마력탄이 나가기까지(초, 배율 1). 무거울수록 오래 당김: 배율의 제곱 */
@@ -68,6 +78,9 @@ export const SHOT_LEAD = { at: .12, T: .35 }; export const drawK = (k        ) =
 /** of: 활(arrow)·지팡이(bolt)를 쓰는 직업, 없으면 칼 */
 export const wepTempo = (id         , of         )         => of === 'arrow' || of === 'bolt' ? SHOT_TEMPO[of][shotKind(id, of)] : TEMPO[wepKind(id)];
 const KIND_N = { dagger: '단검', thin: '세검', long: '장검', great: '대검', arrow: { light: '짧은 활', mid: '활', heavy: '긴 활' }, bolt: { light: '가벼운 지팡이', mid: '지팡이', heavy: '큰 지팡이' } }         ;
+/** 모양까지 넣은 이름: 보우 → 쇼트보우·롱보우, 스태프 → 라이트 스태프·그랜드 스태프 */
+const SHAPE_N                                       = { arrow: { light: '쇼트보우', mid: '보우', heavy: '롱보우' }, bolt: { light: '라이트 스태프', mid: '스태프', heavy: '그랜드 스태프' } };
+export const shapeName = (n        , look        , of         )         => (of === 'arrow' || of === 'bolt') && canShape(baseId(look)) ? n.replace(of === 'arrow' ? /보우$/ : /스태프$/, SHAPE_N[of][shotKind(look, of)]) : n;
 /** 화면에 적는 종류 이름 */
 export const kindName = (id         , of         )         => of === 'arrow' || of === 'bolt' ? KIND_N[of][shotKind(id, of)] : KIND_N[wepKind(id)];
 /** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
