@@ -107,7 +107,7 @@ import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
-import { Morph, MORPH, type MorphLook } from './morph3d'; import { arriveOf } from '../data/arrive'; import { formSnd } from '../audio/kind';
+import { Morph, MORPH, type MorphLook } from './morph3d'; import { formSnd } from '../audio/kind';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
 import { VIEW } from './view3d';
@@ -760,7 +760,7 @@ export class Scene3D {
     const d = MD[key], k = formK(key), was = this.formL.get(key); if (was) return was;
     const u = { o: new THREE.Object3D(), mats: [new THREE.MeshStandardMaterial()], mid: formModel(key, d, STAND), key: '' } as unknown as Unit; this.dressAs(u, { key, d } as unknown as Mon);
     const q = Object.assign({}, u.fm, u.wr, u.qu, u.dk, u.hi, u.wi, u.im, u.gl, u.tn, u.sp, u.wy, u.pr, u.je) as Record<string, { value: unknown } | undefined>, hue = (...n: string[]) => { for (const i of n) { const c = q[i]?.value as THREE.Color | undefined; if (c?.isColor) return c.getHex(); } return new THREE.Color(d.col).getHex(); };
-    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: formSnd(key)[0], h: 1.85 * k, r: .45 * k, way: arriveOf(key) }; this.formL.set(key, L); return L;
+    const L: MorphLook = { glow: hue('uGl'), hide: hue('uPl', 'uSt', 'uSk', 'uCl'), sub: hue('uTr', 'uTi', 'uLe', 'uMt', 'uWi', 'uBa', 'uBe'), mat: formSnd(key)[0], h: 1.85 * k, r: .45 * k }; this.formL.set(key, L); return L;
   }
   /** 받은 몸의 진짜 키·몸집으로 고침 */
   private formSize(u: Unit) { const L = this.formLook(u.key), k = formK(u.key); let h = 0, r = 0; u.o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData.xr) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; h = Math.max(h, b.max.y); r = Math.max(r, Math.min(b.max.x - b.min.x, b.max.z - b.min.z) / 2); }); if (h > .3 && h < 6) { L.h = Math.min(3.2, h * k); L.r = Math.max(.35, Math.min(1.1, r * k)); } }
@@ -778,13 +778,13 @@ export class Scene3D {
     const ready = !!key && !!U && (faced || this.formW > MORPH.wait) && (U.mid === formModel(key, d, STAND, P.wep?.id, sexOf(P.cls, P.sex) === 'f') || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
     if (ready && !U!.fz) { U!.fz = true; this.formSize(U!); }
     if (isHuman(U?.mid) && U.fw !== (P.wep?.id ?? '')) { U.fw = P.wep?.id ?? ''; const h = BODIES[U.mid].hold; if (h) this.formStick(U, h); else U.fb = armOn(U.o, U.mid, P.wep?.id, this.lite, this.uTime, U.fb); }   // 낀 무기를 손에
-    if (key) M.way = this.formLook(key).way ?? null; const p = M.step(dt, ready), old = this.formP ?? (U?.o.visible ? U : me), on = p.who === 'form' ? (M.before ? this.formP : undefined) ?? U ?? me : p.who === 'hero' ? me : p.who === 'old' ? old : ready ? U! : key ? old : me;   // old: 지금까지 보이던 몸
+    const p = M.step(dt, ready), old = this.formP ?? (U?.o.visible ? U : me), on = p.who === 'form' ? (M.before ? this.formP : undefined) ?? U ?? me : p.who === 'hero' ? me : p.who === 'old' ? old : ready ? U! : key ? old : me;   // old: 지금까지 보이던 몸
     if (p.beat && (key || U)) this.fx.morph(p.beat, M.how || 'in', P.x * TS, P.y * TS, this.formLook(p.beat === 'shed' ? U?.key || key : key || U!.key));
     if (on !== this.formP && !(p.who === 'old')) { this.formOff(this.formP); this.formP = undefined; }
     if (!key && on !== U) { this.formOff(U); this.formU = undefined; }
     for (const u of [this.formU, this.formP]) if (u) this.formMove(u, dx, dy, dt);
     this.formSw = P.swing; me.o.visible = on === me; if (this.formU) this.formU.o.visible = on === this.formU; if (this.formP) this.formP.o.visible = on === this.formP;
-    const s = on === me ? 1 : formK(on.key); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1); if (p.lift) on.o.position.y += p.lift;
+    const s = on === me ? 1 : formK(on.key); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1);
     if (key) this.formC = this.formLook(key).glow; if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formC).multiplyScalar(p.heat).getHex());   // 풀린 뒤에도 방금까지의 빛깔로 식음
   }
   /** 마법사 얼굴은 따로 된 파일이 아니라 주인공 몸(mage_lo) 안의 한 조각('head' 재질)이라, 거기서 떼어 씀 */
