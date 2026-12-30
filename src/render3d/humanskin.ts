@@ -11,7 +11,8 @@ export function humanSkin(m: THREE.MeshStandardMaterial): FmU {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec4 aM; attribute vec2 aQ; varying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vC = aC; vM = aM; vQ = aQ; vLo = position;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  if (aM.w > .002) transformed += aM.w * vec3(sin(uPt * 1.7 + position.y * 4. + position.x * 5.) * .02, 0., sin(uPt * 2.1 + position.y * 5. + position.x * 7.) * .03);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec4 vM; varying vec2 vQ; varying vec3 vLo; uniform float uPt; vec3 kE = vec3(0.); float gH, kMe, kRo;' + NOISE + `
-float etch(vec2 q) { float a = abs(q.y); if (a > 1.05) return 0.; float w = max(fwidth(q.x), fwidth(q.y)), y0 = .42 * sin(q.x * 3.14159), d = abs(q.y - y0), c = cos(floor(q.x + .5) * 3.14159), l = length(vec2(fract(q.x + .5) - .5, (q.y + sign(c) * .28) / 1.6)); return max(max(1. - smoothstep(.045, .085 + w, d), 1. - smoothstep(.04, .08 + w, abs(l - .13))), smoothstep(.8 - w, .8, a) * (1. - smoothstep(.88, .88 + w, a))); }
+float etch(vec2 q) { float a = abs(q.y); if (a > 1.05) return 0.; float w = max(fwidth(q.x), fwidth(q.y)), y0 = .42 * sin(q.x * 3.14159), d = abs(q.y - y0), c = cos(floor(q.x + .5) * 3.14159), l = length(vec2(fract(q.x + .5) - .5, (q.y + sign(c) * .28) / 1.6)); return max(max(1. - smoothstep(.045, .085 + w, d), 1. - smoothstep(.04, .08 + w, abs(l - .13))), smoothstep(.8 - w, .8, a) * (1. - smoothstep(.88, .88 + w, a))); }`)
+      .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
 vec3 skyIn(vec3 r, float ro) {
   #if NUM_HEMI_LIGHTS > 0
   vec3 sk = hemisphereLights[0].skyColor;
@@ -19,7 +20,7 @@ vec3 skyIn(vec3 r, float ro) {
   vec3 sk = vec3(.5);
   #endif
   float e = .05 + .3 * ro, y = r.y, up = smoothstep(-.02 - e, .5 + e, y), gd = 1. - smoothstep(-.12 - e, .06 + e, y), h1 = (y - .34) / (.12 + .35 * ro), h2 = (y + .02) / (.1 + .2 * ro); vec3 b = sk * .45 + dot(sk, vec3(.333)) * .55;
-  return b * max(vec3(0.), (.36 + .45 * up) * (1. - gd) + vec3(.2, .2, .13) * gd - .2 * exp(-h2 * h2) * (1. - ro) + exp(-h1 * h1) * (1. - ro * .6) * vec3(.84, .776, .688)); }`)
+  return b * max(vec3(0.), (.36 + .45 * up) * (1. - gd) + vec3(.2, .2, .13) * gd - .2 * exp(-h2 * h2) * (1. - ro) + exp(-h1 * h1) * (1. - ro * .6) * vec3(.84, .776, .688)); }`)   // 빛 선언(lights_pars_begin) 뒤라야 하늘빛을 읽음
       .replace('#include <map_fragment>', `
   { vec3 p = vLo, c = vC; float px = length(fwidth(p)), fm = 1. - smoothstep(.005, .018, px), fn = 1. - smoothstep(.0015, .006, px), k = floor(vM.z + .5), a = n3(p * 9.); kMe = vM.x; kRo = vM.y; gH = 0.;
     if (k < 1.5 || (k > 7.5 && k < 8.5)) { float g = fn > .02 ? n3(p * vec3(240., 40., 240.)) : .5, l = abs(n3(vec3(p.x + p.y * .7, p.y - p.x * .5 + p.z * .6, p.z) * vec3(1.6, 62., 1.6) + 40.) - .5), sc = (1. - smoothstep(.02, .06 + px * 30., l)) * smoothstep(.6, .7, n3(p * 11. + 60.)) * fm; c *= .86 + a * .28 + (g - .5) * .12 * fn; c *= 1. - sc * .4; kRo = clamp(kRo + (a - .5) * .18 + (g - .5) * .1 * fn + sc * .2, .12, 1.); gH = (n3(p * 22.) - .5) * .0014 * fm - sc * .0007 * fn;

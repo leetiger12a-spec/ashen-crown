@@ -27,7 +27,7 @@ import { boulderGeo, tuftGeo } from './decogeo3d';
 import { Near3D } from './near3d';
 import { ashlar, courses, kerbGeo, kerbSpots, pillarGeo, wallGeo, WALL_R } from './wall3d';
 import { envOf, qualityOf, readQ, lightRatio, fastRatio, weakGpu, weakOnce, gpuName, AUTO_KEY, frameDue, isJump, isAutoQ, Q3D_KEY, PERF_KEY, Q3D_NAMES, monGlow, emberRate, squashOf, RAGE_TINT, aimYaw, swingPlan, ATK_CONTACT, SWORD_X, lungeOf, LUNGE_M, bladeAxis, bladeTrim, XRAY, xrayPick, type Swing } from './parity3d';
-import { ringOf, pulseK } from '../render/glow'; import { armGlow, enchOf } from './enchtier.ts'; import { ArmFx } from './armglow3d.ts'; import { FormAura, auraOf, formLv } from './formaura3d.ts'; import { SetMark } from './setmark3d.ts'; import { setOn } from './setmark.ts'; import { setCounts } from '../data/stats.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
+import { ringOf, pulseK } from '../render/glow'; import { armGlow, enchOf } from './enchtier.ts'; import { ArmFx } from './armglow3d.ts'; import { FormAura, auraOf, formLv } from './formaura3d.ts'; import { armOn } from './humanarm3d.ts'; import { SetMark } from './setmark3d.ts'; import { setOn } from './setmark.ts'; import { setCounts } from '../data/stats.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
 import { PT, petOn } from '../game/pet';
@@ -77,7 +77,7 @@ import { drownBase, drownGeo, DROWN } from './drown3d';
 import { furDraw } from './lowdraw';
 import { AutoQ } from './autoq3d';
 import { DrawGate } from './drawgate';
-import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, FORM_TRY, bodyBase, finishClip, formDress, formModel, isBody, type FormU } from './formbody3d';
+import { fleshFrom, fleshReady } from './flesh3d'; import { BODIES, FORM_BODY, FORM_TRY, bodyBase, finishClip, formDress, formModel, isBody, isHuman, type FormU } from './formbody3d';
 import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
@@ -167,7 +167,7 @@ interface Unit {
   wr?: WraithU;   // 코드 망령(wraith3d)
   dg?: boolean;   // 지하던전 물건을 참(depthlook)
   fz?: boolean;   // 변신한 몸의 크기를 쟀음(199)
-  dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
+  dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음 /** 사람 변신이 쥔 무기와 칼 재질(235) */ fw?: string; fb?: THREE.MeshStandardMaterial;
   fm?: FormU;    // 변신 전용 몸(formbody3d)
   go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
   im?: ImpU;     // 코드 임프(imp3d)
@@ -767,14 +767,15 @@ export class Scene3D {
     const f = curForm(), key = f && !P.dead ? f.mon : '', d = MD[key], M = this.mph, me = this.me;
     if (P.dead) M.reset();
     if (key) {
-      const want = formModel(key, d, STAND);
+      const want = formModel(key, d, STAND, P.wep?.id);
       if (this.formU && (this.formU.key !== key || (this.formU.mid !== want && this.model(want)))) { if (this.formU.o.visible && !this.formP) this.formP = this.formU; else this.formOff(this.formU); this.formU = undefined; }
       if (this.formU?.mid === STAND && !this.formU.dkF && dknightGeo(this.lite).userData.full) { this.formU.dkF = true; this.dress(this.formU, { key, d } as unknown as Mon); }
       if (!this.formU) { const mx = this.model(want), mid = mx ? want : STAND; const u = this.make(mx ?? this.DK, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); this.formU = u; u.yaw = (this.formP ?? me).yaw; u.o.rotation.y = u.yaw; u.o.visible = false; if (!this.formP) this.formXY = { x: P.x, y: P.y }; this.play(u, 'idle', 0, true); if (mid === want) this.formW = 0; }
       if (this.formU.mid !== want) this.formW += dt;
     }
-    const U = this.formU, ready = !!key && !!U && (U.mid === formModel(key, d, STAND) || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
+    const U = this.formU, ready = !!key && !!U && (U.mid === formModel(key, d, STAND, P.wep?.id) || this.formW > MORPH.wait) && bodyIn(U.o), dx = P.x - this.formXY.x, dy = P.y - this.formXY.y; this.formXY = { x: P.x, y: P.y };
     if (ready && !U!.fz) { U!.fz = true; this.formSize(U!); }
+    if (isHuman(U?.mid) && U.fw !== (P.wep?.id ?? '')) { U.fw = P.wep?.id ?? ''; U.fb = armOn(U.o, U.mid, P.wep?.id, this.lite, this.uTime, U.fb); }   // 낀 무기를 손에
     const p = M.step(dt, ready), old = this.formP ?? (U?.o.visible ? U : me), on = p.who === 'form' ? (M.before ? this.formP : undefined) ?? U ?? me : p.who === 'hero' ? me : p.who === 'old' ? old : ready ? U! : key ? old : me;   // old: 지금까지 보이던 몸
     if (p.beat && (key || U)) this.fx.morph(p.beat, M.how || 'in', P.x * TS, P.y * TS, this.formLook(p.beat === 'shed' ? U?.key || key : key || U!.key));
     if (on !== this.formP && !(p.who === 'old')) { this.formOff(this.formP); this.formP = undefined; }
@@ -987,7 +988,7 @@ export class Scene3D {
     { const W = [P.wep, P.arm, P.ring, P.neck], fu = [this.formU, this.formP].find(u => u?.o.visible)?.o, S = this.fx.sh; if (W.some((g, i) => g?.id !== this.setW[i])) { this.setW = W.map(g => g?.id); this.setId = setOn(setCounts(P)); }   // 세트 문양(201)
       if (this.setm.update(dt, this.time, this.setId, !P.dead && !!(this.me?.o.visible || fu), { x: P.x * TS, z: P.y * TS, k: fu ? Math.max(1, Math.min(1.3, fu.scale.x)) : 1, yaw: Math.PI / 4, night: this.light.nightK, low, q: this.q, busy: !!P.mv || !!P.tgt, under: S.covered(P.x, P.y) }, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 16, life: 1.1, size: .055, spark: true }))) {
         const c = this.setm.look!.c, t = this.setm.look!.tier; S.disk('shock', P.x, P.y, c, .2, 1.5 + .25 * t, .7, .8); S.spray('spark', P.x, .1, P.y, 10 + 5 * t, c, { v: .8, up: 2.6 + .4 * t, g: 1.6, life: 1.1, size: .022, sp: .9 }); if (t >= 4) S.pillar(P.x, P.y, c, .8, 2.6 + .3 * t, 1, .5); } }
-    { const fu = P.dead ? undefined : [this.formU, this.formP].find(u => u?.o.visible), b = fu?.mid && FORM_TRY[fu.key ?? ''] === fu.mid ? BODIES[fu.mid as keyof typeof BODIES] : null;   // 변신 아우라(235). 지금은 시험작에만
+    { const fu = P.dead ? undefined : [this.formU, this.formP].find(u => u?.o.visible), b = isHuman(fu?.mid) ? BODIES[fu!.mid as keyof typeof BODIES] : null;   // 변신 아우라(235). 지금은 시험작에만
       this.fAura.update(dt, this.time, fu?.o, b ? auraOf(formLv(fu!.key!)) : null, this.light.nightK, low, this.q, b?.cape ?? 0, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 24, life: 1.1, size: .06, spark: true })); }
     const rc = P.arm && (this.formU?.o.visible || this.formP?.o.visible) ? ringOf(P.arm.e) : null; this.arm.visible = rc !== null && !P.dead;   // 발밑 고리는 변신해 갑옷이 안 보일 때만
     if (rc !== null) { (this.arm.material as THREE.MeshBasicMaterial).color.setHex(rc); (this.arm.material as THREE.MeshBasicMaterial).opacity = .35 * (low ? 1 : pulseK(this.time, 3)); this.arm.position.x = P.x; this.arm.position.z = P.y; }

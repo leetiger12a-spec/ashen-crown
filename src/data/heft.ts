@@ -19,7 +19,7 @@ export const WEP: Record<string, WepProps> = {
   stormb: { kg: 1.7, len: 1.08, grip: 1 },
   voidb: { kg: 1.8, len: 1.1, grip: 1 },
   starb: { kg: 1.8, len: 1.12, grip: 1 },
-  originb: { kg: 1.9, len: 1.14, grip: 1 },
+  originb: { kg: 1.9, len: 1.14, grip: 2 },
   silentb: { kg: 1.95, len: 1.16, grip: 1 },
   flameb: { kg: 2, len: 1.18, grip: 1 },
   dawnb: { kg: 2, len: 1.2, grip: 1 },
@@ -34,8 +34,8 @@ export const WEP: Record<string, WepProps> = {
   tesb: { kg: 2.4, len: 1.38, grip: 1 },
   urvb: { kg: 2.45, len: 1.4, grip: 1 },
   arvb: { kg: 2.5, len: 1.42, grip: 1 },
-  hesb: { kg: 2.55, len: 1.44, grip: 1 },
-  crmb: { kg: 2.6, len: 1.45, grip: 1 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 1 }, drcb: { kg: 2.65, len: 1.49, grip: 1 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 1 },   // 205
+  hesb: { kg: 2.55, len: 1.44, grip: 2 },
+  crmb: { kg: 2.6, len: 1.45, grip: 2 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 2 }, drcb: { kg: 2.65, len: 1.49, grip: 2 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 2 },   // 205
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM: Record<string, ArmProps> = {
@@ -47,13 +47,14 @@ export const heftOf = (w: WepProps) => w.kg * (.4 + w.len) / (w.grip === 2 ? 1.7
 /** 무게감 h 인 무기의 칼질 한 번 자연 길이(초) = 들기+내려치기+멈춤+돌아오기 (motion3d.swingOf 합과 같음) */
 export const natSwingT = (h: number) => .332 + .259 * h;
 
-/** 근접 기본 공격 빠르기: 장검 = 1(지금 게임 값 그대로). 자연 길이 비율을 0.7 제곱으로 눌러 차이를 조금 줄임 */
-export const TEMPO = { ref: 'sword', exp: .7 };
-/** 무기 id → 공격 주기 배율 k (재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 지금과 같게 */
-export function wepTempo(id?: string): number {
-  const w = WEP[id || 'none'] ?? WEP.sword;
-  return Math.pow(natSwingT(heftOf(w)) / natSwingT(heftOf(WEP[TEMPO.ref])), TEMPO.exp);
-}
+/** 칼 종류(2026-12-30 사용자 "각 무기에 따라 칼속도도 달라지게"): 단검, 가는 날·휜 날(세검), 장검, 두 손 대검. 날 모양(sword3d SWORDS)과 같은 구분 */
+export type WepKind = 'dagger' | 'thin' | 'long' | 'great';
+const THIN = ['voidb', 'starb', 'silentb', 'phtb'];
+export const wepKind = (id?: string): WepKind => !id || id === 'none' || id === 'dagger' ? 'dagger' : WEP[id]?.grip === 2 ? 'great' : THIN.includes(id) ? 'thin' : 'long';
+/** 종류 → 공격 주기 배율 k(재사용·동작 길이·판정 순간에 곱함). 한 번 피해에도 k 를 곱해 초당 피해는 무기마다 같음.
+ *  예전(235 전)에는 무게로 정해 레벨이 높은 칼일수록 느려졌음(코스믹 소드 1.64배, 두 손 대검 1.33배보다 느림) */
+export const TEMPO: Record<WepKind, number> = { dagger: .62, thin: .8, long: 1, great: 1.35 };
+export const wepTempo = (id?: string): number => TEMPO[wepKind(id)];
 /** 갑옷 등급 → 이동 속도 배율(사슬 = 1). 무거울수록 느리고 가벼울수록 빠름 */
 export const ARM_MOVE = [1.04, 1.02, 1, .97] as const;
 /** 직업별 갑옷 등급 상한: 같은 칸이라도 궁수는 경갑, 마법사는 로브(content.ts CLS.arm 이름) */

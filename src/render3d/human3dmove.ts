@@ -4,26 +4,32 @@ import { GRIP } from './knight3d.ts';
 import { V, type P3 } from './formkit3d.ts';
 import { HB, HJ } from './human3d.ts';
 
-export type Hum = 'iron' | 'argent' | 'obsidh';
+export type Hum = 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'die'; type Q4 = THREE.Quaternion;
 /** 손에 쥔 것이 놓일 자리: 골반 자리·방향 기준의 손바닥(x 왼쪽 +, y 땅에서, z 앞), 무기 끝 쪽 d, 넓은 면 n, 팔꿈치 쪽 pole */
 interface Hold { p: [number, number, number]; d: [number, number, number]; n?: [number, number, number]; pole?: [number, number, number]; bob?: number; /** 골반 대신 가슴 방향을 따름 */ sway?: number }
 interface Shield { p: [number, number, number]; face: [number, number, number]; pole?: [number, number, number] }
 interface Way { R?: Hold; /** 빈 왼손이 짚을 자리(허리) */ L?: { p: [number, number, number]; pole: [number, number, number] }; /** 왼손이 자루를 쥘 자리(오른손에서 무기 끝 쪽이 +) */ grip?: number; S?: Shield; /** 망토가 뒤로 밀리는 각 */ lean?: number; wave?: number; /** 허리를 펴는 정도 */ up?: number; look?: number }
-const WAY: Record<Hum, Record<Act, Way>> = {
-  iron: {
-    idle: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: [-.6, 0, -1] }, S: { p: [.16, 1.2, .36], face: [.45, .05, .9], pole: [1, -.3, -.2] }, up: .5 },
-    walk: { R: { p: [-.42, 1.02, .2], d: [-.1, .55, .83], n: [1, 0, 0], pole: [-.6, 0, -1], bob: .03 }, S: { p: [.18, 1.2, .35], face: [.55, .05, .85], pole: [1, -.3, -.2] } },
-    run: { R: { p: [-.44, 1.08, .16], d: [-.16, .8, .5], n: [1, 0, 0], pole: [-.6, 0, -1], bob: .07 }, S: { p: [.2, 1.2, .34], face: [.6, .05, .8], pole: [1, -.3, -.2] } }, atk: {}, die: {} },
-  argent: {
-    idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, L: { p: [.262, 1.2, .055], pole: [1, -.1, -.55] }, lean: .02, up: .8 },
-    walk: { R: { p: [-.42, .98, .1], d: [-.04, .34, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .05 }, lean: .12 },
-    run: { R: { p: [-.44, 1.02, .06], d: [-.05, .3, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .09 }, lean: .5, wave: 1 }, atk: { grip: -.46, lean: .16 }, die: {} },
-  obsidh: {
-    idle: { R: { p: [0, 1.215, .36], d: [0, -1, .03], n: [0, 0, 1], pole: [-1, -.35, -.1] }, grip: -.17, lean: .02, up: .9 },
-    walk: { R: { p: [-.33, 1.24, .33], d: [-.1, .74, -.66], n: [1, 0, 0], pole: [-.8, -1, -.1], bob: .015, sway: 1 }, lean: .12 },
-    run: { R: { p: [-.34, 1.26, .33], d: [-.1, .72, -.69], n: [1, 0, 0], pole: [-.8, -1, -.1], bob: .025, sway: 1 }, lean: .5, wave: 1 }, atk: { grip: -.19, lean: .16 }, die: {} },
-};
+type Ways = Record<Act, Way>;
+const POLE: [number, number, number] = [-.6, 0, -1], HIP: Way['L'] = { p: [.262, 1.2, .055], pole: [1, -.1, -.55] };
+/** 한 손: 칼을 옆으로 내려 들고 섬. 방패가 있으면 앞세우고, 없으면 왼손은 허리에 */
+const one = (cape: number, shield = false): Ways => { const S = (p: Shield['p'], face: Shield['face']): Way => shield ? { S: { p, face, pole: [1, -.3, -.2] } } : {}; return {
+  idle: { R: { p: [-.4, .98, .2], d: [-.12, -.42, .9], n: [1, 0, 0], pole: POLE }, ...(shield ? S([.16, 1.2, .36], [.45, .05, .9]) : { L: HIP }), up: shield ? .5 : .8, lean: .02 },
+  walk: { R: { p: [-.42, 1.02, .2], d: [-.1, .55, .83], n: [1, 0, 0], pole: POLE, bob: .03 }, ...S([.18, 1.2, .35], [.55, .05, .85]), lean: .12 * cape },
+  run: { R: { p: [-.44, 1.08, .16], d: [-.16, .8, .5], n: [1, 0, 0], pole: POLE, bob: .07 }, ...S([.2, 1.2, .34], [.6, .05, .8]), lean: .5 * cape, wave: cape }, atk: { lean: .16 * cape }, die: {} }; };
+/** 두 손: 칼을 앞에 세워 겨눔(guard) 또는 땅에 짚음(rest). 걸을 때는 어깨에 멤 */
+const two = (cape: number, rest = false): Ways => ({
+  idle: rest ? { R: { p: [0, 1.215, .36], d: [0, -1, .03], n: [0, 0, 1], pole: [-1, -.35, -.1] }, grip: -.17, lean: .02, up: .9 } : { R: { p: [-.13, 1.08, .37], d: [.16, .9, .3], n: [1, 0, 0], pole: [-1, -.4, -.2] }, grip: -.17, lean: .02, up: .7 },
+  walk: { R: { p: [-.33, 1.24, .33], d: [-.1, .74, -.66], n: [1, 0, 0], pole: [-.8, -1, -.1], bob: .015, sway: 1 }, lean: .12 * cape },
+  run: { R: { p: [-.34, 1.26, .33], d: [-.1, .72, -.69], n: [1, 0, 0], pole: [-.8, -1, -.1], bob: .025, sway: 1 }, lean: .5 * cape, wave: cape }, atk: { grip: -.19, lean: .16 * cape }, die: {} });
+/** 긴 자루(도끼창): 옆에 세워 짚음 */
+const pole = (cape: number): Ways => ({
+  idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, L: HIP, lean: .02, up: .8 },
+  walk: { R: { p: [-.42, .98, .1], d: [-.04, .34, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .05 }, lean: .12 * cape },
+  run: { R: { p: [-.44, 1.02, .06], d: [-.05, .3, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .09 }, lean: .5 * cape, wave: cape }, atk: { grip: -.46, lean: .16 * cape }, die: {} });
+const WAY: Record<Hum, Ways> = { iron: one(0, true), iron2: two(0), argent: one(1), argent2: pole(1), obsidh: one(1), obsidh2: two(1, true) };
+/** 서 있을 때 무기를 땅에 짚는 몸(손 높이가 몸의 흔들림을 안 따름) */
+const PLANT: Partial<Record<Hum, true>> = { argent2: true, obsidh2: true };
 const BN = HB.map(b => b[0]), REST = Object.fromEntries(HB.map(b => [b[0], HJ[b[0]].clone().sub(HJ[b[1]] ?? V(0, 0, 0))])) as Record<string, P3>;
 const palm = (s: 'L' | 'R') => HJ['hand' + s].clone().sub(HJ['farm' + s]).normalize().multiplyScalar(.064), PM = { L: palm('L'), R: palm('R') };
 /** 뼈 세상 방향: 부모부터 곱함 */
@@ -48,7 +54,7 @@ const SOLE = [V(0, -.11, -.075), V(0, -.11, .2), V(.04, -.11, .08), V(-.04, -.11
 
 /** 옮긴 동작 하나를 고침. 한 번만 하면 되므로 몸을 처음 쓸 때 */
 /** 공격에서 쓰는 구간(앞뒤의 멈춘 자세를 덜어 내 빠른 공격에서도 휘두름이 보이게) */
-const CUT: Partial<Record<Hum, [number, number]>> = { argent: [.1, .84], obsidh: [.04, .92] };
+const CUT: Partial<Record<Hum, [number, number]>> = { argent2: [.1, .84], obsidh2: [.04, .92], iron2: [.04, .92] };
 export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
   const W = WAY[id][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(72, Math.round(dur * 32))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
   let last: Record<string, Q4> = {};
@@ -60,7 +66,7 @@ export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.Ani
     if (k !== 'die') { let lo = 9; for (const s of ['footL', 'footR']) for (const p of SOLE) lo = Math.min(lo, p.clone().applyQuaternion(P.w[s]).add(P.at[s]).y); P.hip.y -= lo; P.solve(); }
     const yaw = yawOf(P.w.hips), Y = ry(yaw), C = P.w.chest, cy = yawOf(C), org = V(P.at.hips.x, 0, P.at.hips.z), dy = P.at.chest.y - HJ.chest.y;
     let D: P3 | null = null, pr: P3 | null = null;
-    if (W.R) { const r = W.R, F = r.sway ? ry(cy) : Y, d = v(r.d).normalize().applyQuaternion(F), nn = v(r.n ?? [1, 0, 0]).applyQuaternion(F), Q = frame(GRIP.R, X1, d, nn), plant = id === 'obsidh' && k === 'idle' || id === 'argent' && k === 'idle', p = v(r.p).applyQuaternion(F).add(r.sway ? V(P.at.chest.x, 0, P.at.chest.z) : org).add(V(0, plant ? 0 : dy + (r.bob ?? 0) * Math.sin(ph * 2), 0)); if (r.bob && !r.sway) p.add(V(0, 0, r.bob * 1.6 * Math.sin(ph)).applyQuaternion(F)); P.reach('R', p.clone().sub(PM.R.clone().applyQuaternion(Q)), v(r.pole ?? [-1, -.5, -.5]).applyQuaternion(F)); P.turn('handR', Q); D = d; pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(Q)); }
+    if (W.R) { const r = W.R, F = r.sway ? ry(cy) : Y, d = v(r.d).normalize().applyQuaternion(F), nn = v(r.n ?? [1, 0, 0]).applyQuaternion(F), Q = frame(GRIP.R, X1, d, nn), plant = k === 'idle' && !!PLANT[id], p = v(r.p).applyQuaternion(F).add(r.sway ? V(P.at.chest.x, 0, P.at.chest.z) : org).add(V(0, plant ? 0 : dy + (r.bob ?? 0) * Math.sin(ph * 2), 0)); if (r.bob && !r.sway) p.add(V(0, 0, r.bob * 1.6 * Math.sin(ph)).applyQuaternion(F)); P.reach('R', p.clone().sub(PM.R.clone().applyQuaternion(Q)), v(r.pole ?? [-1, -.5, -.5]).applyQuaternion(F)); P.turn('handR', Q); D = d; pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(Q)); }
     else if (W.grip !== undefined) { D = GRIP.R.clone().applyQuaternion(P.w.handR); pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(P.w.handR)); }
     if (W.grip !== undefined && D && pr) {   // 왼손을 자루에
       const g = pr.clone().addScaledVector(D, W.grip), sd = GRIP.L.clone().applyQuaternion(P.w.handL).dot(D) < 0 && !W.R ? -1 : W.R ? -1 : 1, d2 = D.clone().multiplyScalar(sd), fw = g.clone().sub(P.at.uarmL).normalize(), rest = HJ.handL.clone().sub(HJ.farmL).normalize();
