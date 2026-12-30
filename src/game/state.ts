@@ -11,6 +11,8 @@ import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
 import { HI, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
+import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
+import { fixLegend, newLegend } from '../data/legend';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
 import { DEPTHS, peril } from '../world/depths';
 import { petTick, petJoin, petOn } from './pet';
@@ -75,6 +77,7 @@ export const P = {
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
+  lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
   siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
   vargos: newVargos(),   // 180 잠든 산 바르고스: 주간 보상·격파 수·최고 기록(초)
@@ -96,7 +99,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -310,6 +313,7 @@ export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: 
 /** 221 이 몬스터에서 내가 받을 경험치: 함께 잡은 사람 수로 나눔 */
 export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1)));
 function kill(m: Mon) {
+  if (isLegend(m.key) && legendRise(m)) return;   // 236 피닉스는 한 번 되살아남
   if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터
   const xp = xpOf(m); HL.xp += xp; HL.kills++;
   m.dead = true; m.die = 0; m.resp = m.tmp || m.inst ? 1e9 : m.d.boss ? 120 : 12; feel.stop = Math.max(feel.stop, .04); if (P.tgt === m) P.tgt = null; gainXp(xp); P.kills++; if (!m.d.boss && !m.tmp && !m.inst && zoneOf(m.x, m.y) > 0 && m.d.lv >= P.lv - 6) anchor = { x: m.x, y: m.y };   // 적정 레벨 몬스터를 잡은 곳만 거점
@@ -318,12 +322,14 @@ function kill(m: Mon) {
   if (m.d.gd[1] > 0) loots.push({ ...sc(), gold: m.d.gd[0] + Math.floor(Math.random() * (m.d.gd[1] - m.d.gd[0] + 1)), t: 0, uid: uid++ });
   if (!m.tmp && !m.inst) for (const [d, p] of DROP[m.key]) if (Math.random() < p) { const id = d === 'cpot' ? CPOT[P.cls] : d; loots.push({ ...sc(), id, g: IT[id].k === 'use' ? 0 : rollGrade(m.d.gb ?? (m.d.boss ? 2 : 0)), t: 0, uid: uid++ }); }
   stoneKill(m); if (m.look?.startsWith('tb:')) { tombKill(m); return; }   // 182 지하묘지
+  if (isLegend(m.key)) { legendKill(m, (id, g) => loots.push({ ...sc(), id: id === 'cpot' ? CPOT[P.cls] : id, g: g ? rollGrade(g) : 0, t: 0, uid: uid++ })); hooks.event('kill'); return; }   // 236 레전드: 도감·엔딩·의뢰와 따로
   if (m.fam) { for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; } arenaKill(); return; }   // 219 가족 레이드: 이야기·도감·처치 수에 세지 않음
   if (m.look?.startsWith('sg:')) { siegeKill(m); return; }   // 181 공성전: 몸만 빌림
   if (m.look === 'vargos') vargosEnd(m);
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
   if (m.d.boss && m.look) { depthKill(m); return; }   // 지하던전 층 보스: 몸만 빌리므로 도감·엔딩·의뢰에 세지 않음
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
+  legendCount(m);
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
   if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 스피릿 샤드
   if (m.d.boss) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; hooks.msg(HI_SAY[m.key] ? HI_SAY[m.key] : m.key === 'lich' ? '애쉬 킹 모르반이 재가 되어 흩어졌다! 지하에 빛이 스민다.' : m.key === 'queen' ? '타이드 퀸 세르벨이 물거품으로 사라졌다! 왕궁의 물이 잔잔해진다.' : m.key === 'ignar' ? '엠버 로드 이그나르가 꺼졌다! 심연의 불길이 잦아든다.' : m.key === 'halv' ? '프로스트 킹 할바른의 왕관이 깨졌다! 왕릉의 얼음이 녹기 시작한다.' : m.key === 'aurel' ? '크라운 로드 아우렐이 무너졌다! 잿빛 왕관이 마침내 주인을 찾는다.' : m.key === 'nyx' ? '보이드 드래곤 녹스가 별빛 속으로 흩어졌다! 해안에 새벽이 밝아 온다.' : m.key === 'elion' ? '스타 엠프레스 엘리온이 빛으로 돌아갔다! 신전의 별자리가 다시 돈다.' : m.key === 'orden' ? '오리진 킹 오르덴이 재로 무너졌다! 잿빛 왕관의 저주가 마침내 풀린다.' : m.key === 'solen' ? '선라이즈 로드 솔렌이 무릎을 꿇었다! 왕좌 너머로 진짜 아침이 밝아 온다.' : m.key === 'seraph' ? '헤일로 가디언 세라핀이 고리 속으로 사라졌다! 성소의 빛이 잠잠해진다.' : m.key === 'noera' ? '링 메이커 노에라의 실이 끊어졌다! 구름바다 위로 고리들이 천천히 흩어진다.' : m.key === 'iseren' ? '게이트 키퍼 이세른이 무릎을 꿇었다! 관문 너머로 처음 보는 바람이 불어온다.' : m.key === 'kairen' ? '퍼스트 킹 카이렌이 재로 흩어졌다! 무덤 위 잿빛 왕관이 마침내 빛을 잃는다.' : m.key === 'hesrin' ? '선셋 랜턴 헤스린이 마지막 등불을 내려놓았다! 갈대밭 너머로 첫 별이 돋는다. (7부 1막 끝)' : m.key === 'arven' ? '헤븐 브레스 아르벤이 마지막 바람과 함께 하늘로 흩어졌다! 왕좌 위로 끝없이 맑은 하늘이 열린다.' : m.key === 'urva' ? '썬더 보이스 우르바가 마지막 천둥과 함께 잠잠해졌다! 고개 너머로 비 갠 하늘이 펼쳐진다. (6부 3막 끝)' : m.key === 'tesra' ? '사이클론 아이 테스라가 먹구름과 함께 걷혔다! 협곡 너머로 맑은 하늘이 열린다. (6부 2막 끝)' : m.key === 'eil' ? '윈드 윙 에일이 바람 속으로 흩어졌다! 탑 꼭대기 너머로 새 바람이 분다. (6부 1막 끝)' : m.key === 'orwin' ? '시드 킹 오르윈이 씨앗 속으로 잠들었다! 제단 위로 첫 잎이 하늘을 향해 펼쳐진다.' : m.key === 'veyra' ? '루트 마더 베이라가 땅속 깊이 잠들었다! 골짜기의 풀이 바람에 고개를 든다.' : m.key === 'riel' ? '오로라 세인트 리엘이 빛 속으로 흩어졌다! 대성당의 종이 처음으로 울린다.' : m.key === 'ashara' ? '퍼스트 플레임 아샤라가 잦아들었다! 하늘길 끝에서 오래된 불씨가 조용히 숨을 쉰다.' : m.key === 'velas' ? '사일런트 로드 벨라스가 쓰러졌다! 탑 꼭대기의 꺼진 등불에 다시 불이 붙는다.' : '엠버 와이번 카르각이 쓰러졌다! 협곡에 고요가 찾아온다.', '#ffb070'); fx.push({ k: 'num', x: m.x, y: m.y, s: '보스 처치', c: '#ffb070', big: true }); }
@@ -694,6 +700,9 @@ let manual = false;   // 지금 가는 길을 손으로 정했는지
 let ride: Portal | null = null;   // 자동으로 타러 가는 포털. 자동 사냥 중에는 이것(또는 손으로 간 것)만 탐: 지나가다 밟은 포털로 다른 지역에 가던 문제
 let hzIn = false;     // 정한 사냥터에 한 번이라도 들어갔는지
 const CAMP_R = [12, 18, 26], freeHunt = () => !AR.mode && !inDepth() && !inTomb() && !SS.on;
+/** 들판을 돌아다니는 중(도전 전장·던전 밖) */ export const wander = () => freeHunt();
+/** 그 레벨에서 나오는 장비 하나(가장 가까운 보스의 전리품에서) */
+export function levelGear(lv: number): string { const k = lv >= HI.open ? 'zarveth' : Object.keys(MD).filter(k => MD[k].boss && MD[k].hi === undefined).sort((a, b) => Math.abs(MD[a].lv - lv) - Math.abs(MD[b].lv - lv))[0], L = [...new Set(DROP[k].map(d => d[0]))].filter(id => IT[id] && IT[id].k !== 'use'); return L[Math.floor(Math.random() * L.length)] || ''; }
 const here = () => { if (zoneOf(P.x, P.y) > 0) camp = { x: P.x, y: P.y }; };
 /** 손으로 정한 길의 끝을 새 사냥 자리로 */
 function steer() { manual = true; const e = P.path.at(-1); if (P.auto && freeHunt() && e && zoneOf(e.x, e.y) > 0) { camp = { x: e.x, y: e.y }; offHz(e); } }
@@ -1049,7 +1058,7 @@ export function addMinion(m: Mon) {
 export function bossSpecial(m: Mon, d: number, dt: number) {
   if (!m.rage && m.hp < m.mhp * BOSS.enrage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); hooks.msg(`${josa(m.d.n, '이')} 격노했다!`, '#ff6a5a'); fx.push({ k: 'num', x: m.x, y: m.y, s: '격노', c: '#ff6a5a', big: true }); }
   m.sp = (m.sp ?? 4) - dt; if (m.sp > 0 || d > 9) return;
-  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; } if (isHi(m.key)) { hiSpecial(m); return; }
+  m.sp = BOSS.special[m.rage ? 1 : 0]; if (m.look?.startsWith('tb:')) { tombSpecial(m); return; } if (m.look) { depthSpecial(m); return; } if (isHi(m.key)) { hiSpecial(m); return; } if (isLegend(m.key)) { legendSpecial(m); return; }
   const lich = m.key === 'lich', c = lich ? '#b48aff' : m.key === 'queen' ? '#6fd6e8' : m.key === 'halv' ? '#9fd8ff' : m.key === 'aurel' ? '#ffe680' : m.key === 'nyx' ? '#c890ff' : m.key === 'elion' ? '#fff0b0' : m.key === 'solen' ? '#ffd060' : m.key === 'seraph' ? '#fff4c8' : m.key === 'noera' ? '#e0f0ff' : m.key === 'iseren' ? '#d8f0e0' : m.key === 'kairen' ? '#e8dcc0' : m.key === 'hesrin' ? '#ffb060' : m.key === 'arven' ? '#a8d8f0' : m.key === 'urva' ? '#e0d890' : m.key === 'tesra' ? '#b8c8e0' : m.key === 'eil' ? '#e0f4fc' : m.key === 'orwin' ? '#d8f0c8' : m.key === 'veyra' ? '#c8e8b0' : m.key === 'riel' ? '#ffe8a8' : m.key === 'ashara' ? '#ffb070' : m.key === 'velas' ? '#a8c0d8' : m.key === 'orden' ? '#ffc890' : '#ff7a3d';
   const sm = SUMMON[m.key];
   if (sm && (m.sum = (m.sum || 0) + 1) % 2 === 1) {
@@ -1133,6 +1142,7 @@ export function pickLoot(i: number) {
   hooks.dirty();
 }
 function shove(k: { x: number; y: number; d: number }) { const dx = P.x - k.x, dy = P.y - k.y, l = Math.hypot(dx, dy) || 1; for (let i = 0; i < 8; i++) { const x = P.x + dx / l * k.d / 8, y = P.y + dy / l * k.d / 8; if (blocked(Math.floor(x), Math.floor(y))) break; P.x = x; P.y = y; } P.path = []; }
+/** 236 레전드의 겹친 바닥 공격은 0.7초에 한 번만 맞음 */ let lgHit = -9;
 export function update(dt: number) {
   hiSync();
   if (feel.stop > 0) { feel.stop -= dt; return; }
@@ -1142,11 +1152,11 @@ export function update(dt: number) {
   const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
-    hazards.splice(i, 1); if (Math.hypot(P.x - h.x, P.y - h.y) < h.r) { hurtP(roll(h.a, def() * .5), 'haz'); if (h.kb) shove(h.kb); } if (band.length) splash(h.x, h.y, h.r, h.a);
+    hazards.splice(i, 1); const lg = !!h.mk && isLegend(h.mk) && h.a > 0; if (Math.hypot(P.x - h.x, P.y - h.y) < h.r && !(lg && clock - lgHit < .7)) { if (lg) lgHit = clock; hurtP(roll(h.a, def() * .5), 'haz'); if (h.kb) shove(h.kb); } if (band.length) splash(h.x, h.y, h.r, h.a);
     if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r }); else fx.push({ k: 'boom', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r });
   }
   for (const m of mons) upMon(m, dt);
-  fieldTick(dt); arenaTick(dt);
+  fieldTick(dt); arenaTick(dt); legendTick(dt);
   depthTick(dt); tombTick(dt);
   petTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
@@ -1240,7 +1250,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

@@ -10,7 +10,7 @@ export function showTick(dt: number): ShowEv[] {
   SH.t += dt; const ev: ShowEv[] = [];
   const b = SH.boss;
   if (b) {
-    if (b.dead) { ev.push({ k: 'kill', m: b }); SH.boss = null; }
+    if (b.dead) { ev.push({ k: b.die >= 9 ? 'end' : 'kill', m: b }); SH.boss = null; }   // 9: 잡은 것이 아니라 치운 것(나가기·레전드가 떠남)
     else if (P.dead || dist(b) > SHOW.far) { ev.push({ k: 'end', m: b }); SH.boss = null; }
   }
   if (!SH.boss && !P.dead) for (const m of mons) {
