@@ -4,7 +4,7 @@ import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
 import { SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
-import { wepTempo, drawK, SHOT_LEAD, armMove } from '../data/heft';
+import { wepTempo, drawK, SHOT_LEAD, armMove, wepLook, canShape, shapeName, shotKind, SHAPES, type Shape, type ShotOf } from '../data/heft';
 import { TRAIT, traitOf, type TraitId } from '../data/trait';
 import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill, AR } from './arena';
@@ -152,22 +152,22 @@ export const spd = () => { const s1 = speedOf(P.bufs, gearHaste(), P.slowT), s0 
 /** 갑옷 무게로 정한 이동 배율(15 설계서 3-3). 가속·둔화(spd().mv)와 곱한다 */
 export const armMv = () => armMove(P.arm?.id, P.cls);
 /** 기본 공격 주기 배율: 단검·짧은 활 빠르게, 대검·긴 활·큰 지팡이 느리게, 한 번 피해에도 같은 배율을 곱해 초당 피해는 그대로(15 설계서 3-2) */
-export const wepK = () => wepTempo(P.wep?.id, cls().proj);
+export const wepK = () => wepTempo(wepLook(P.wep), cls().proj);
 export const def = () => stats().def;
 // 무기 이름을 직업에 맞게(단검 → 단궁/지팡이)
 const BOSS_WEP = Object.keys(IT).filter(k => IT[k].k === 'wep' && !WEP_IDS.includes(k)).map(k => [k, IT[k].n] as const);   // 원래 이름(직업을 바꾸면 되돌림)
 const BOSS_ARM = Object.keys(IT).filter(k => IT[k].k === 'arm' && !ARM_IDS.includes(k)).map(k => [k, IT[k].n] as const);
-export function applyClass() { for (const [k, n] of BOSS_WEP) IT[k].n = bossWepName(n, P.cls); for (const [k, n] of BOSS_ARM) IT[k].n = bossArmName(n, P.cls); WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
+export function applyClass() { for (const [k, n] of BOSS_WEP) IT[k].n = shapeName(bossWepName(n, P.cls), k, cls().proj); for (const [k, n] of BOSS_ARM) IT[k].n = bossArmName(n, P.cls); WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
 /** 231 모습만 바꿈(능력치 그대로) */
 export function setSex(s: Sex) { P.sex = s; save(); hooks.dirty(); }
 export function setClass(c: ClsId, sex: Sex | '' = '') { P.cls = c; P.sex = sex; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
 export const power = () => Math.round(atk() * 12 + def() * 18 + maxHp() * .8 + P.lv * 20);
 /** 216 다른 직업의 장비 이름(가족 방: 이름은 직업마다 다름) */
-export const gnOf = (c: ClsId, x: { id: string; e: number } | null) => {
+export const gnOf = (c: ClsId, x: { id: string; e: number; s?: string } | null) => {
   if (!x) return '없음'; const b = BOSS_WEP.find(q => q[0] === x.id), a = BOSS_ARM.find(q => q[0] === x.id), w = WEP_IDS.indexOf(x.id as never), r = ARM_IDS.indexOf(x.id as never);
-  return `${x.e ? '+' + x.e + ' ' : ''}${b ? bossWepName(b[1], c) : a ? bossArmName(a[1], c) : w >= 0 ? CLS[c].wep[w] : r >= 0 ? CLS[c].arm[r] : IT[x.id].n}`;
+  return `${x.e ? '+' + x.e + ' ' : ''}${b ? shapeName(bossWepName(b[1], c), wepLook(x)!, CLS[c].proj) : a ? bossArmName(a[1], c) : w >= 0 ? CLS[c].wep[w] : r >= 0 ? CLS[c].arm[r] : IT[x.id].n}`;
 };
-export const gn = (x: Gear | null) => x ? `${x.e ? '+' + x.e + ' ' : ''}${IT[x.id].n}` : '없음';
+export const gn = (x: Gear | null) => x ? x.s && cls().proj ? gnOf(P.cls, x) : `${x.e ? '+' + x.e + ' ' : ''}${IT[x.id].n}` : '없음';
 export const gcol = (x: Gear | null) => x ? GRADE[x.g || 0].c : '#a99fae';
 export const sellVal = (x: Gear) => Math.floor(IT[x.id].price * .4 * GRADE[x.g || 0].p * (1 + x.e * .5));
 export const skillReady = (id: string) => (P.scd[id] || 0) <= 0;
@@ -309,7 +309,7 @@ function hitMon(m: Mon, r: { v: number; cr: boolean }, mel = false, k0 = 1) {
 }
 /** 238 무기 특기의 셈: 몇 번째 공격, 이어 치는 적과 횟수, 쏜 자리 */
 const tr = { n: 0, m: null as Mon | null, c: 0, x: 0, y: 0, at: 0 };
-export const trait = (): TraitId => traitOf(P.wep?.id, cls().proj);
+export const trait = (): TraitId => traitOf(wepLook(P.wep), cls().proj);
 const trFx = (id: TraitId, m: Mon, r = 0) => fx.push({ k: 'trait', id, x: P.x, y: P.y, tx: m.x, ty: m.y, r });
 /** 기본 공격 한 번이 닿음(칼은 내려친 순간, 화살·마력탄은 맞은 순간). 특기는 여기서만 */
 function strike(m: Mon, k: number, mel: boolean) {
@@ -403,7 +403,18 @@ export const trapHurt = (v: number) => hurtP({ v: Math.max(1, v), cr: false }, '
 /** 몬스터 자리에 아이템 떨구기 */
 export const dropAt = (m: { x: number; y: number }, id: string) => { let x = m.x + (Math.random() - .5) * .9, y = m.y + (Math.random() - .5) * .9; if (solidAt(x, y)) { x = m.x; y = m.y; } loots.push({ x, y, id, g: 0, t: 0, uid: uid++ }); };
 export function toTown() { fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = START.x; P.y = START.y; P.path = []; P.tgt = null; fx.push({ k: 'warp', x: P.x, y: P.y }); }
-export function addGear(id: string, g: number) { P.gear.push({ id, e: 0, g }); P.bestG = Math.max(P.bestG, g); }
+export function addGear(id: string, g: number): Gear {
+  const x: Gear = { id, e: 0, g }, of = cls().proj as ShotOf | undefined; if (of && canShape(id)) { const s = SHAPES[Math.floor(Math.random() * 3)]; if (shotKind(`${id}~${s}`, of) !== shotKind(id, of)) x.s = s; }   // 239 활·지팡이는 세 모양이 고르게 나옴
+  P.gear.push(x); P.bestG = Math.max(P.bestG, g); return x;
+}
+/** 239 낀 활·지팡이의 모양을 바꿈(능력치·강화·각인은 그대로) */
+export const SHAPE_DUST = 30;
+export function reshape(s: Shape): boolean {
+  const no = (t: string) => { hooks.msg(t, '#a99fae'); return false; }, w = P.wep, of = cls().proj as ShotOf | undefined; if (!w || !of || !canShape(w.id)) return no('모양을 바꿀 수 없는 무기다.');
+  const k = `${w.id}~${s}`; if (shotKind(k, of) === shotKind(wepLook(w), of)) return false; if (P.dust < SHAPE_DUST) return no(`애쉬 더스트가 부족하다 (${SHAPE_DUST}).`);
+  P.dust -= SHAPE_DUST; if (shotKind(k, of) === shotKind(w.id, of)) delete w.s; else w.s = s;
+  fx.push({ k: 'enchant', x: P.x, y: P.y, ok: true }); hooks.sfx('gear'); hooks.msg(`${gn(w)} 완성!`, '#ffd27a'); hooks.dirty(); save(); return true;
+}
 
 export function useItem(id: string) {
   if (P.dead) return;
@@ -1174,7 +1185,7 @@ export function pickLoot(i: number) {
   if (l.gold) { P.gold += l.gold; HL.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
   else if (l.id) {
     if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
-    else { const g = l.g || 0; addGear(l.id, g); HL.gear[g] = (HL.gear[g] || 0) + 1; hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${IT[l.id].n} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
+    else { const g = l.g || 0; const got = addGear(l.id, g); HL.gear[g] = (HL.gear[g] || 0) + 1; hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${gn(got)} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }
   }
   hooks.dirty();
 }
