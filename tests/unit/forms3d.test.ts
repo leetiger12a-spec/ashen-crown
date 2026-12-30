@@ -7,7 +7,7 @@ import { FORM_FLESH, fleshPut, unpack, type FormFlesh } from '../../src/render3d
 import { BODIES, FORM_BODY, bodyGeo, breathe, formModel } from '../../src/render3d/formbody3d.ts';
 import { mobModel } from '../../src/render3d/models3d.ts';
 import { FORMS } from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts'; import { FORM_SND } from '../../src/audio/kind.ts';
-const HUMAN: FormFlesh[] = ['squire', 'marsh', 'prince', 'regent', 'eternal', 'warden', 'champ', 'iron', 'argent', 'obsidh'];
+const HUMAN: FormFlesh[] = ['apprenf', 'runesf', 'arcanf', 'bloodmf', 'astrarf', 'scout', 'sylvan', 'strider', 'tempst', 'silvhi', 'celest', 'squire', 'marsh', 'prince', 'regent', 'eternal', 'warden', 'champ', 'iron', 'argent', 'obsidh'];
 const ids = (Object.keys(FORM_FLESH) as FormFlesh[]).filter(i => !i.endsWith('2')) /* 뒤 2 는 같은 몸의 두 손 자세 */, file = (id: string, l: boolean) => `src/assets/forms/${id}_${l ? 'l' : 'h'}.bin`;
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/forms.ts)', () => assert.equal(readFileSync('src/assets/forms/stamp.txt', 'utf8').trim(), formStamp()));

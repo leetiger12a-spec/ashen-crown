@@ -1,5 +1,6 @@
 // 235 사람 변신, 기사 나머지 둘: 그림 워든(Lv 85)·블러드스틸 챔피언(Lv 350). 앞의 셋(human3d.ts)과 투구·어깨·천의 짜임을 달리함
-import { Forge, type Mt } from './knight3d.ts';
+import { forge } from './humansex3d.ts';
+import { type Mt } from './knight3d.ts';
 import { V, bell, sm } from './formkit3d.ts';
 import { DARK, HJ, belt, burst, cloak, fauld, gorget, hem, mailTorso, pauldron, rivet, skirt, skirtW, tasset, tor, torW, type Sf } from './human3d.ts';
 import { C, HD, LR, ab, belly, cuirass, mantle, neckW, on, plates, sg } from './humankit3d.ts';
@@ -7,7 +8,7 @@ const PI = Math.PI, T2 = PI * 2, H = HJ.head, { sin, cos, abs, min } = Math;
 
 /** Lv 85 그림 워든: 위가 판판한 큰 통투구, 발목까지 오는 먹빛 겉옷과 사슬, 가죽 어깨 두건. 장식은 겉옷의 별과 쇠 테뿐 */
 export function carveWarden(lite: boolean) {
-  const F = new Forge(lite ? .5 : 1), ST: Mt = [0x6c7074, .86, .46, 0], DK: Mt = [0x383b3f, .84, .52, 0], ML: Mt = [0x585c62, .8, .5, 6], CL: Mt = [0x26292e, 0, .9, 2], TR: Mt = [0x6a5f4c, 0, .85, 2], LE: Mt = [0x35231a, 0, .66, 3], BR: Mt = [0x7a6748, .85, .45, 1]; F.gold = BR;
+  const F = forge(lite ? .5 : 1), ST: Mt = [0x6c7074, .86, .46, 0], DK: Mt = [0x383b3f, .84, .52, 0], ML: Mt = [0x585c62, .8, .5, 6], CL: Mt = [0x26292e, 0, .9, 2], TR: Mt = [0x6a5f4c, 0, .85, 2], LE: Mt = [0x35231a, 0, .66, 3], BR: Mt = [0x7a6748, .85, .45, 1]; F.gold = BR;
   mailTorso(F, 1.02, 1.8, .012, ML); skirt(F, ML, { y: 1.13, e: .02, len: a => .56 + .012 * cos(a * 12), fl: .06, n: 7, fd: .006, w: skirtW(.95, 1.15, .85, .075), seg: 56, nv: 8, q: (u, v) => [u * 74, v * 28] });
   // 긴 겉옷: 앞뒤 트임, 허리띠
   const f0: Sf = (u, v) => { const a = u * T2, b = ab(a), y = 1.17 + (1.74 - .16 * bell(b, 1.57, .4) - .05 * bell(b, 0, .4) - 1.17) * v; return tor(a, y, .026 + .007 * abs(sin(a * 7 + 1)) * sm(1.45, 1.2, y)); }; F.grid(f0, 56, 14, true, CL, torW, { shade: (u, v) => 1 - .3 * abs(sin(u * T2 * 7 + 1 + PI / 2)) * sm(.45, .05, v) }); hem(F, f0, { v: 1 }, .006, TR, torW, 56, true);
@@ -27,7 +28,7 @@ export function carveWarden(lite: boolean) {
 
 /** Lv 350 블러드스틸 챔피언: 검붉은 판금에 검은 쇠 테, 어깨마다 위로 솟은 날, 뒤로 넘긴 검은 말총과 양 볏의 투구, 둘로 갈라진 검은 망토 */
 export function carveChampion(lite: boolean) {
-  const F = new Forge(lite ? .4 : 1), RD: Mt = [0x3e1216, .8, .42, 0], R2: Mt = [0x34343a, .9, .4, 0], ET: Mt = [0x3e1216, .8, .42, 8], GD: Mt = [0xa07a3e, .9, .34, 1], ML: Mt = [0x3a3e46, .8, .5, 6], CL: Mt = [0x17161a, 0, .88, 2], WN: Mt = [0x451016, 0, .86, 2], HR: Mt = [0x15131a, 0, .75, 4], LE: Mt = [0x231612, 0, .62, 3]; F.gold = GD;
+  const F = forge(lite ? .4 : 1), RD: Mt = [0x3e1216, .8, .42, 0], R2: Mt = [0x34343a, .9, .4, 0], ET: Mt = [0x3e1216, .8, .42, 8], GD: Mt = [0xa07a3e, .9, .34, 1], ML: Mt = [0x3a3e46, .8, .5, 6], CL: Mt = [0x17161a, 0, .88, 2], WN: Mt = [0x451016, 0, .86, 2], HR: Mt = [0x15131a, 0, .75, 4], LE: Mt = [0x231612, 0, .62, 3]; F.gold = GD;
   mailTorso(F, 1.02, 1.8, .008, ML);
   for (const [a0, a1] of [[.5, PI - .12], [PI + .12, T2 - .5]] as [number, number][]) skirt(F, CL, { y: 1.13, e: .02, len: a => .62 + .12 * sm(.5, 2.6, ab(a)), fl: .19, a0, a1, n: 7, fd: .026, w: skirtW(.92, 1.12, .56), seg: 34, nv: 11, hem: GD, hr: .006, side: GD });
   const cu = cuirass(F, RD, GD, { y0: 1.27, e: .034, ch: .026, rg: .026, n: 5, fl: .006, neck: .04 }); belly(F, i => i % 2 ? RD : R2, GD, 3, 1.3, .056, .036);

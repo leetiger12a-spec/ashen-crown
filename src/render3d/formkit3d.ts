@@ -67,5 +67,5 @@ export function addTracks(c: THREE.AnimationClip, bones: string[], f: (t: number
   return c;
 }
 /** 변신 몸 하나. k 크기, calm 서 있기를 옮긴 동작의 앞쪽 [비율]만 [초] 동안 오감, own 코드 동작, ground 코드 동작의 발을 땅에 붙임, lift 땅에서 띄움 */
-export interface Body { B: Bn; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; roar?: () => THREE.AnimationClip; ground?: boolean; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number]; foot: [number, number]; /** 망토 너비(아우라 윤곽. 1 온 망토) */ cape?: number }
+export interface Body { B: Bn; look: { plate: number; trim: number; glow: number; self: number }; k: number; own?: () => Record<MobAct, THREE.AnimationClip>; roar?: () => THREE.AnimationClip; ground?: boolean; move?: (k: string) => (t: number) => Record<string, [number, number, number]>; up?: (k: string) => Record<string, number>; calm?: [number, number]; foot: [number, number]; /** 망토 너비(아우라 윤곽. 1 온 망토) */ cape?: number; /** 235 손에 드는 것이 칼이 아닌 몸 */ hold?: 'bow' | 'staff'; /** 235 드러난 얼굴: 투구를 벗은 주인공의 얼굴(face3d)을 [직업, 크기 배율, 위아래, 앞뒤]로 씌움 */ face?: [string, number, number, number]; }
 export { sm, bell, KBONES };

@@ -2,9 +2,14 @@
 import * as THREE from 'three';
 import { GRIP } from './knight3d.ts';
 import { V, type P3 } from './formkit3d.ts';
-import { HB, HJ } from './human3d.ts';
+import { HB,  } from './human3d.ts';
+import { femBones } from './humansex3d.ts';
 
-export type Hum = 'squire' | 'squire2' | 'marsh' | 'marsh2' | 'prince' | 'prince2' | 'regent' | 'regent2' | 'eternal' | 'eternal2' | 'warden' | 'warden2' | 'champ' | 'champ2' | 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
+/** 이름 뒤 f 는 여자 몸(자세는 같은 이름의 것을 씀) */
+export type HumF = 'apprenf' | 'runesf' | 'arcanf' | 'bloodmf' | 'astrarf';
+export type Hum = HumF | 'scout' | 'sylvan' | 'strider' | 'tempst' | 'silvhi' | 'celest' | 'squire' | 'squire2' | 'marsh' | 'marsh2' | 'prince' | 'prince2' | 'regent' | 'regent2' | 'eternal' | 'eternal2' | 'warden' | 'warden2' | 'champ' | 'champ2' | 'iron' | 'iron2' | 'argent' | 'argent2' | 'obsidh' | 'obsidh2';
+/** 자세를 적어 둔 이름(남자 몸이 아직 없는 마법사도 자세는 있음) */
+type Pose = Exclude<Hum, HumF> | 'appren' | 'runes' | 'arcan' | 'bloodm' | 'astrar';
 type Act = 'idle' | 'walk' | 'run' | 'atk' | 'die'; type Q4 = THREE.Quaternion;
 /** 손에 쥔 것이 놓일 자리: 골반 자리·방향 기준의 손바닥(x 왼쪽 +, y 땅에서, z 앞), 무기 끝 쪽 d, 넓은 면 n, 팔꿈치 쪽 pole */
 interface Hold { p: [number, number, number]; d: [number, number, number]; n?: [number, number, number]; pole?: [number, number, number]; bob?: number; /** 골반 대신 가슴 방향을 따름 */ sway?: number }
@@ -31,11 +36,14 @@ const pole = (cape: number): Ways => ({
   idle: { R: { p: [-.47, 1.21, .22], d: [-.035, 1, .02], n: [0, 0, 1], pole: [-1, -.5, -.6] }, L: HIP, lean: .02, up: .8 },
   walk: { R: { p: [-.42, .98, .1], d: [-.04, .34, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .05 }, lean: .12 * cape },
   run: { R: { p: [-.44, 1.02, .06], d: [-.05, .3, 1], n: [1, 0, 0], pole: [-.7, .2, -1], bob: .09 }, lean: .5 * cape, wave: cape }, atk: { grip: -.46, lean: .16 * cape }, die: {} });
-const WAY: Record<Hum, Ways> = { squire: one(0, false, 'low'), squire2: two(0, true), marsh: one(1), marsh2: two(1), prince: one(1, false, 'salute'), prince2: two(1), regent: one(1, false, 'chest'), regent2: two(1, true), eternal: one(1, false, 'open'), eternal2: two(1), warden: one(0), warden2: two(0, true), champ: one(1, false, 'ready'), champ2: two(1), iron: one(0, true), iron2: two(0), argent: one(1), argent2: pole(1), obsidh: one(1), obsidh2: two(1, true) };
+/** 활·지팡이: 손은 옮긴 동작 그대로 두고 망토만 */
+const stick = (cape: number, up = 0): Ways => ({ idle: { lean: .02, up }, walk: { lean: .12 * cape, up: up * .5 }, run: { lean: .5 * cape, wave: cape, up: up * .5 }, atk: { lean: .1 * cape }, die: {} });
+const WAY: Record<Pose, Ways> = { scout: stick(0.5), sylvan: stick(1), strider: stick(0.7), tempst: stick(1), silvhi: stick(1), celest: stick(1), appren: stick(0.3, .75), runes: stick(0.6, .75), arcan: stick(1, .75), bloodm: stick(1, .75), astrar: stick(1, .75), squire: one(0, false, 'low'), squire2: two(0, true), marsh: one(1), marsh2: two(1), prince: one(1, false, 'salute'), prince2: two(1), regent: one(1, false, 'chest'), regent2: two(1, true), eternal: one(1, false, 'open'), eternal2: two(1), warden: one(0), warden2: two(0, true), champ: one(1, false, 'ready'), champ2: two(1), iron: one(0, true), iron2: two(0), argent: one(1), argent2: pole(1), obsidh: one(1), obsidh2: two(1, true) };
 /** 서 있을 때 무기를 땅에 짚는 몸(손 높이가 몸의 흔들림을 안 따름) */
-const PLANT: Partial<Record<Hum, true>> = { argent2: true, obsidh2: true, warden2: true, squire2: true, regent2: true };
-const BN = HB.map(b => b[0]), REST = Object.fromEntries(HB.map(b => [b[0], HJ[b[0]].clone().sub(HJ[b[1]] ?? V(0, 0, 0))])) as Record<string, P3>;
-const palm = (s: 'L' | 'R') => HJ['hand' + s].clone().sub(HJ['farm' + s]).normalize().multiplyScalar(.064), PM = { L: palm('L'), R: palm('R') };
+const PLANT: Partial<Record<Pose, true>> = { argent2: true, obsidh2: true, warden2: true, squire2: true, regent2: true };
+const BN = HB.map(b => b[0]), kit = (B: typeof HB) => { const J = Object.fromEntries(B.map(b => [b[0], V(b[2], b[3], b[4])])) as Record<string, P3>, palm = (s: 'L' | 'R') => J['hand' + s].clone().sub(J['farm' + s]).normalize().multiplyScalar(.064); return { HJ: J, REST: Object.fromEntries(B.map(b => [b[0], J[b[0]].clone().sub(J[b[1]] ?? V(0, 0, 0))])) as Record<string, P3>, PM: { L: palm('L'), R: palm('R') } }; };
+/** 지금 고치는 몸의 뼈대(남·여). sz 는 자세에 적은 손 자리의 배율 */
+const MK = kit(HB), FK = kit(femBones(HB) as typeof HB); let { HJ, REST, PM } = MK, sz = 1;
 /** 뼈 세상 방향: 부모부터 곱함 */
 class Pose3 {
   q: Record<string, Q4> = {}; hip = V(0, 0, 0); w: Record<string, Q4> = {}; at: Record<string, P3> = {};
@@ -52,32 +60,33 @@ class Pose3 {
 }
 /** 쉴 때 두 방향(g 자루, x 넓은 면)을 세상의 d, n 으로 보내는 방향 */
 const frame = (g: P3, x: P3, d: P3, n: P3) => { const B = (a: P3, b: P3) => { const y = a.clone().normalize(), z = b.clone().addScaledVector(y, -b.dot(y)).normalize(); return new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z); }; return new THREE.Quaternion().setFromRotationMatrix(B(d, n).multiply(B(g, x).transpose())); };
-const v = (a: [number, number, number]) => V(a[0], a[1], a[2]), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), yawOf = (q: Q4) => { const f = V(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); }, rx = (a: number) => new THREE.Quaternion().setFromAxisAngle(X1, a), ry = (a: number) => new THREE.Quaternion().setFromAxisAngle(Y1, a);
+const vp = (a: [number, number, number]) => V(a[0] * (sz < 1 ? .88 : 1), a[1] * sz, a[2] * sz), v = (a: [number, number, number]) => V(a[0], a[1], a[2]), X1 = V(1, 0, 0), Y1 = V(0, 1, 0), yawOf = (q: Q4) => { const f = V(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); }, rx = (a: number) => new THREE.Quaternion().setFromAxisAngle(X1, a), ry = (a: number) => new THREE.Quaternion().setFromAxisAngle(Y1, a);
 /** 발바닥의 네 점(발목 기준) */
 const SOLE = [V(0, -.11, -.075), V(0, -.11, .2), V(.04, -.11, .08), V(-.04, -.11, .08)];
 
 /** 옮긴 동작 하나를 고침. 한 번만 하면 되므로 몸을 처음 쓸 때 */
 /** 공격에서 쓰는 구간(앞뒤의 멈춘 자세를 덜어 내 빠른 공격에서도 휘두름이 보이게) */
-const CUT: Partial<Record<Hum, [number, number]>> = { argent2: [.1, .84], obsidh2: [.04, .92], iron2: [.04, .92], champ2: [.04, .92], marsh2: [.04, .92], eternal2: [.04, .92] };
+const CUT: Partial<Record<Pose, [number, number]>> = { argent2: [.1, .84], obsidh2: [.04, .92], iron2: [.04, .92], champ2: [.04, .92], marsh2: [.04, .92], eternal2: [.04, .92] };
 export function humanClip(id: Hum, k: string, c: THREE.AnimationClip): THREE.AnimationClip {
-  const W = WAY[id][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(72, Math.round(dur * 32))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
+  const fem = /f2?$/.test(id), id0 = id.replace(/f(2?)$/, '$1') as Pose; ({ HJ, REST, PM } = fem ? FK : MK); sz = fem ? .955 : 1;
+  const W = WAY[id0][k as Act] ?? {}, [c0, c1] = (k === 'atk' && CUT[id0]) || [0, 1], dur = c.duration * (c1 - c0), n = Math.max(24, Math.min(72, Math.round(dur * 32))), T = Array.from({ length: n + 1 }, (_, i) => i / n * dur), it = Object.fromEntries(c.tracks.map(t => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant()])), out: Record<string, number[]> = Object.fromEntries(BN.map(b => [b, []])), H: number[] = [], P = new Pose3(), loop = k === 'idle' || k === 'walk' || k === 'run';
   let last: Record<string, Q4> = {};
   for (let i = 0; i <= n; i++) {
     const t = Math.min(T[i] + c0 * c.duration, c.duration - 1e-4), ph = T[i] / dur * Math.PI * 2;
     for (const b of BN) { const q = it[b + '.quaternion']?.evaluate(t); P.q[b] = q ? new THREE.Quaternion(q[0], q[1], q[2], q[3]) : new THREE.Quaternion(); } const h = it['hips.position']?.evaluate(t); P.hip.set(h ? h[0] : 0, h ? h[1] : HJ.hips.y, h ? h[2] : 0);
     if (W.up) { P.solve(); for (const b of ['spine', 'chest']) { const w = P.w[b], up = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0).applyQuaternion(w), Y1), W.up); P.turn(b, up.multiply(w)); P.solve(); } const hq = P.w.head, y = yawOf(P.w.hips); P.turn('head', hq.clone().slerp(ry(y), W.up * .7)); }
     P.solve();
-    if (k !== 'die') { let lo = 9; for (const s of ['footL', 'footR']) for (const p of SOLE) lo = Math.min(lo, p.clone().applyQuaternion(P.w[s]).add(P.at[s]).y); P.hip.y -= lo; P.solve(); }
+    if (k !== 'die') { let lo = 9; for (const s of ['footL', 'footR']) for (const p of SOLE) lo = Math.min(lo, p.clone().multiplyScalar(sz).applyQuaternion(P.w[s]).add(P.at[s]).y); P.hip.y -= lo; P.solve(); }
     const yaw = yawOf(P.w.hips), Y = ry(yaw), C = P.w.chest, cy = yawOf(C), org = V(P.at.hips.x, 0, P.at.hips.z), dy = P.at.chest.y - HJ.chest.y;
     let D: P3 | null = null, pr: P3 | null = null;
-    if (W.R) { const r = W.R, F = r.sway ? ry(cy) : Y, d = v(r.d).normalize().applyQuaternion(F), nn = v(r.n ?? [1, 0, 0]).applyQuaternion(F), Q = frame(GRIP.R, X1, d, nn), plant = k === 'idle' && !!PLANT[id], p = v(r.p).applyQuaternion(F).add(r.sway ? V(P.at.chest.x, 0, P.at.chest.z) : org).add(V(0, plant ? 0 : dy + (r.bob ?? 0) * Math.sin(ph * 2), 0)); if (r.bob && !r.sway) p.add(V(0, 0, r.bob * 1.6 * Math.sin(ph)).applyQuaternion(F)); P.reach('R', p.clone().sub(PM.R.clone().applyQuaternion(Q)), v(r.pole ?? [-1, -.5, -.5]).applyQuaternion(F)); P.turn('handR', Q); D = d; pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(Q)); }
+    if (W.R) { const r = W.R, F = r.sway ? ry(cy) : Y, d = v(r.d).normalize().applyQuaternion(F), nn = v(r.n ?? [1, 0, 0]).applyQuaternion(F), Q = frame(GRIP.R, X1, d, nn), plant = k === 'idle' && !!PLANT[id0], p = vp(r.p).applyQuaternion(F).add(r.sway ? V(P.at.chest.x, 0, P.at.chest.z) : org).add(V(0, plant ? 0 : dy + (r.bob ?? 0) * Math.sin(ph * 2), 0)); if (r.bob && !r.sway) p.add(V(0, 0, r.bob * 1.6 * Math.sin(ph)).applyQuaternion(F)); P.reach('R', p.clone().sub(PM.R.clone().applyQuaternion(Q)), v(r.pole ?? [-1, -.5, -.5]).applyQuaternion(F)); P.turn('handR', Q); D = d; pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(Q)); }
     else if (W.grip !== undefined) { D = GRIP.R.clone().applyQuaternion(P.w.handR); pr = P.at.handR.clone().add(PM.R.clone().applyQuaternion(P.w.handR)); }
     if (W.grip !== undefined && D && pr) {   // 왼손을 자루에
       const g = pr.clone().addScaledVector(D, W.grip), sd = GRIP.L.clone().applyQuaternion(P.w.handL).dot(D) < 0 && !W.R ? -1 : W.R ? -1 : 1, d2 = D.clone().multiplyScalar(sd), fw = g.clone().sub(P.at.uarmL).normalize(), rest = HJ.handL.clone().sub(HJ.farmL).normalize();
       const Q = frame(GRIP.L, rest, d2, fw), T2 = g.clone().sub(PM.L.clone().applyQuaternion(Q)), pole = P.at.farmL.clone().sub(P.at.uarmL.clone().add(P.at.handL).multiplyScalar(.5)); if (W.R || pole.length() < .02) pole.copy(V(1, -.35, -.1).applyQuaternion(Y)); P.reach('L', T2, pole); P.turn('handL', Q);
     }
-    if (W.S) { const s = W.S, F = Y, p = v(s.p).applyQuaternion(F).add(org).add(V(0, dy, 0)); P.reach('L', p, v(s.pole ?? [1, -.3, 0]).applyQuaternion(F)); P.roll('farmL', REST.handL, V(.944, .18, .274), v(s.face).applyQuaternion(F)); P.turn('handL', P.w.farmL.clone()); }
-    if (W.L) { P.reach('L', v(W.L.p).applyQuaternion(Y).add(V(P.at.hips.x, 0, P.at.hips.z)), v(W.L.pole).applyQuaternion(Y)); P.turn('handL', P.w.farmL.clone().slerp(Y.clone().multiply(ry(-1.1)).multiply(rx(-.5)), .55)); }
+    if (W.S) { const s = W.S, F = Y, p = vp(s.p).applyQuaternion(F).add(org).add(V(0, dy, 0)); P.reach('L', p, v(s.pole ?? [1, -.3, 0]).applyQuaternion(F)); P.roll('farmL', REST.handL, V(.944, .18, .274), v(s.face).applyQuaternion(F)); P.turn('handL', P.w.farmL.clone()); }
+    if (W.L) { P.reach('L', vp(W.L.p).applyQuaternion(Y).add(V(P.at.hips.x, 0, P.at.hips.z)), v(W.L.pole).applyQuaternion(Y)); P.turn('handL', P.w.farmL.clone().slerp(Y.clone().multiply(ry(-1.1)).multiply(rx(-.5)), .55)); }
     // 망토: 가슴이 숙여도 세상의 아래로, 움직이면 뒤로 밀리고 물결침
     if (k !== 'die') { const le = W.lean ?? .06, wv = (W.wave ?? .25), bend = V(0, 1, 0).applyQuaternion(C), pitch = Math.max(-.2, Math.min(.9, Math.atan2(bend.dot(V(0, 0, 1).applyQuaternion(ry(cy))), bend.y))); P.turn('hk1', ry(cy).multiply(rx(le + pitch * .3 + .035 * wv * Math.sin(ph * 2)))); P.q.hk2 = rx(le * .25 + .1 * wv * Math.sin(ph * 2 - 1.1) - pitch * .12); P.q.hk3 = rx(le * .2 + .16 * wv * Math.sin(ph * 2 - 2.1)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), .06 * wv * Math.sin(ph - .8))); }
     else for (const b of ['hk1', 'hk2', 'hk3']) P.q[b] = new THREE.Quaternion();

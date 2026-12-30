@@ -1,5 +1,6 @@
 // 235 사람 같은 기사 변신(2026-12-30 사용자 "리니지1스타일로 … 사람같이 멋있게") 시험작 셋: 아이언 센티널(낮은 레벨)·아르젠트 배너렛(중간)·옵시디언 하이로드(높은 레벨).
 // 사람 비율의 뼈대 하나(HB)에 저마다 다른 투구·어깨·천·무기. 짐승 머리·날개·뿔·온몸 빛 없음, 빛은 눈틈과 검의 새긴 줄에만. 동작은 사람이 직접 한 걸음과 칼질(Mixamo)을 옮기고 human3dmove.ts 가 두 손과 망토를 맞춤.
+import { SEX, curve, femRig, forge } from './humansex3d.ts';
 import * as THREE from 'three';
 import { Forge, GRIP, type Mt, type V3, type W } from './knight3d.ts';
 import { hash } from './cloth3d.ts';
@@ -12,7 +13,7 @@ export const HB: Bn = reg([
   ['hips', 'rig', 0, 1.17, 0], ['spine', 'hips', 0, 1.29, 0], ['chest', 'spine', 0, 1.5, 0], ['head', 'chest', 0, 1.818, .012],
   ...LR.flatMap(s => { const k = sg(s); return [['uarm' + s, 'chest', k * .232, 1.7, -.005], ['farm' + s, 'uarm' + s, k * .305, 1.383, -.005], ['hand' + s, 'farm' + s, k * .345, 1.09, .04], ['thigh' + s, 'hips', k * .1, 1.13, 0], ['shin' + s, 'thigh' + s, k * .143, .61, .035], ['foot' + s, 'shin' + s, k * .172, .115, .028]] as Bn; }),
   ['hk1', 'chest', 0, 1.64, -.17], ['hk2', 'hk1', 0, 1.14, -.25], ['hk3', 'hk2', 0, .64, -.31]] as Bn);
-export const HJ = jOf(HB); const J = HJ;
+femRig(HB); export const HJ = jOf(HB); const J = HJ;
 const on = (b: string): W => [[b, 1]], C = on('chest'), HD = on('head');
 
 /** 종류(manSkin): 0 강철 1 장식 쇠 2 천 3 가죽 4 털·말총 5 어둠 6 사슬(aQ 고리 번호) 7 빛 8 금으로 새긴 강철(aQ 길이·너비) 9 살갗 */
@@ -29,7 +30,7 @@ export const lift = (f: Sf, u: number, v: number, e: number, o: P3): P3 => { con
 /** 몸통 단면: [높이, 반 너비, 앞, 뒤] */
 const TOR = [[.98, .17, .125, .14], [1.06, .183, .135, .15], [1.14, .186, .135, .148], [1.21, .173, .126, .13], [1.28, .158, .122, .115], [1.36, .167, .14, .118], [1.45, .189, .162, .135], [1.54, .204, .17, .152], [1.62, .203, .155, .158], [1.69, .18, .125, .143], [1.75, .125, .092, .11], [1.79, .078, .072, .08], [1.86, .066, .066, .07]];
 /** 몸통 겉에서 e 만큼 뜬 자리. th 0 앞, +는 왼쪽 */
-export const tor = (th: number, y: number, e = 0): P3 => { const [w, f, b] = cat(TOR, y), s = sin(th), c = cos(th), q = (abs(s) ** 2.3 + abs(c) ** 2.3) ** (-1 / 2.3); return V(s * q * (w + e), y, c * q * ((c > 0 ? f : b) + e)); };
+export const tor = (th: number, y: number, e = 0): P3 => { if (SEX.f) e += curve(th, y); const [w, f, b] = cat(TOR, y), s = sin(th), c = cos(th), q = (abs(s) ** 2.3 + abs(c) ** 2.3) ** (-1 / 2.3); return V(s * q * (w + e), y, c * q * ((c > 0 ? f : b) + e)); };
 export const torW: W = p => { const a = sm(1.34, 1.5, p.y), b = 1 - sm(1.17, 1.3, p.y); return wt([['chest', a], ['hips', b], ['spine', max(0, 1 - a - b)]]); };
 /** 자락: 아래로 갈수록 두 허벅지를 따름 */
 export const skirtW = (k = .8, y0 = 1.13, y1 = .72, mid = .13): W => p => { const t = k * sm(y0, y1, p.y), l = sm(-mid, mid, p.x); return wt([['hips', 1 - t], ['thighL', t * l], ['thighR', t * (1 - l)]]); };
@@ -119,7 +120,7 @@ export function legPlates(F: Forge, s: 'L' | 'R', m: Mt, dk: Mt, rim: Mt, sub: M
 
 // ── 하나. 아이언 센티널(낮은 레벨, 가장 소박함): 얼굴만 T 자로 트인 통쇠 투구, 어두운 쇠 가슴판, 사슬 소매와 갈색 자락, 쇠띠 두른 방패와 곧은 검. 장식 없음
 export function carveIron(lite: boolean) {
-  const F = new Forge(lite ? .46 : 1), ST: Mt = [0x606366, .85, .5, 0], DK: Mt = [0x34373a, .82, .55, 0], ML: Mt = [0x64686d, .8, .5, 6], QU: Mt = [0x4c4234, 0, .92, 2], GR: Mt = [0x33302b, 0, .92, 2], CR: Mt = [0x3b2a22, 0, .92, 2], LE: Mt = [0x35231a, 0, .66, 3], HO: Mt = [0x2b221c, 0, .92, 2], BR: Mt = [0x5e5344, .85, .5, 1], H = J.head; F.gold = BR;
+  const F = forge(lite ? .46 : 1), ST: Mt = [0x606366, .85, .5, 0], DK: Mt = [0x34373a, .82, .55, 0], ML: Mt = [0x64686d, .8, .5, 6], QU: Mt = [0x4c4234, 0, .92, 2], GR: Mt = [0x33302b, 0, .92, 2], CR: Mt = [0x3b2a22, 0, .92, 2], LE: Mt = [0x35231a, 0, .66, 3], HO: Mt = [0x2b221c, 0, .92, 2], BR: Mt = [0x5e5344, .85, .5, 1], H = J.head; F.gold = BR;
   mailTorso(F, 1.02, 1.8, .012, ML);
   // 누빈 속옷 자락 → 사슬 자락 → 겉옷
   skirt(F, QU, { y: 1.12, e: .016, len: () => .47, fl: .06, n: 24, fd: .005, w: skirtW(.96, 1.17, .92, .075), seg: 72, nv: 6, hem: LE, hr: .007, shade: .5 });
@@ -177,7 +178,7 @@ export function tasset(F: Forge, s: 'L' | 'R', a: number, w: number, o: { y: num
 
 // ── 둘. 아르젠트 배너렛(중간 레벨): 홈을 낸 묵은 은빛 판금에 가는 놋쇠 테, 꼬리가 긴 투구와 쇠볏, 한쪽이 큰 어깨, 짙은 남빛 한쪽 망토, 자루 긴 도끼창
 export function carveArgent(lite: boolean) {
-  const F = new Forge(lite ? .44 : 1), SV: Mt = [0x7f858d, .9, .37, 0], S2: Mt = [0x4c5158, .9, .43, 0], GD: Mt = [0x7c6541, .9, .4, 1], ML: Mt = [0x43484f, .8, .5, 6], CR: Mt = [0x1f2a3c, 0, .86, 2], WH: Mt = [0x2d3138, 0, .9, 2], LE: Mt = [0x2c1c13, 0, .64, 3], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
+  const F = forge(lite ? .44 : 1), SV: Mt = [0x7f858d, .9, .37, 0], S2: Mt = [0x4c5158, .9, .43, 0], GD: Mt = [0x7c6541, .9, .4, 1], ML: Mt = [0x43484f, .8, .5, 6], CR: Mt = [0x1f2a3c, 0, .86, 2], WH: Mt = [0x2d3138, 0, .9, 2], LE: Mt = [0x2c1c13, 0, .64, 3], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
   mailTorso(F, 1.02, 1.8, .008, ML);
   // 진홍 자락: 앞이 트이고 뒤로 길게, 흰 단
   for (const [a0, a1] of [[.3, PI], [PI, T2 - .3]] as [number, number][]) { skirt(F, CR, { y: 1.14, e: .022, len: a => .5 + .16 * sm(.4, 2.8, ab(a)), fl: .15, a0, a1, n: 8, fd: .024, w: skirtW(.9, 1.1, .66), seg: 44, nv: 12, hem: GD, hr: .0055, side: GD });  }
@@ -208,7 +209,7 @@ export function carveArgent(lite: boolean) {
 
 // ── 셋. 옵시디언 하이로드(높은 레벨, 가장 화려함): 금 무늬를 새긴 검은 판금, 금관을 두른 능선 투구, 다섯 겹 큰 어깨, 털 어깨와 땅에 닿는 진홍 망토, 두 손으로 쥐는 큰 검
 export function carveObsidian(lite: boolean) {
-  const F = new Forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0xe0b060, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
+  const F = forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0xe0b060, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
   mailTorso(F, 1.02, 1.8, .008, ML);
   // 긴 자락: 검은 천 겉, 포도줏빛 속
   for (const [a0, a1] of [[.42, PI], [PI, T2 - .42]] as [number, number][]) skirt(F, WN, { y: 1.13, e: .016, len: a => .78 + .1 * sm(.4, 2.8, ab(a)), fl: .15, a0, a1, n: 8, fd: .02, w: skirtW(.92, 1.1, .5), seg: 40, nv: 12 });
@@ -255,7 +256,7 @@ export function carveObsidian(lite: boolean) {
 /** 몸이 함께 쓰는 재질로 만드는 손의 것: 방패(shield 팔에, back 등에 멤), 도끼창, 금장식 대검. 칼날 빛깔 b·b2 는 낀 무기를 따름 */
 export type OwnArm = 'shield' | 'back' | 'halberd' | 'lordsword';
 export function carveArm(k: OwnArm, lite: boolean, b = 0x8d97a8, b2 = 0xe0b060): THREE.BufferGeometry {
-  const F = new Forge(lite ? .46 : 1);
+  const F = forge(lite ? .46 : 1);
   if (k === 'shield' || k === 'back') { const ST: Mt = [0x606366, .85, .5, 0], DK: Mt = [0x34373a, .82, .55, 0]; heater(F, { w: .25, h: .7, face: [0x3a2a1e, 0, .7, 3], face2: [0x3a2a1e, 0, .7, 3], rim: ST, back: [0x35231a, 0, .66, 3], boss: ST, band: DK }, k === 'back'); }
   else if (k === 'halberd') { const SV: Mt = [b, .9, .32, 0], S2: Mt = [0x4c5158, .9, .43, 0], GD: Mt = [0x7c6541, .9, .4, 1], LE: Mt = [0x2c1c13, 0, .64, 3], WD: Mt = [0x33231a, 0, .64, 3];
     { const pr = J.handR.clone().addScaledVector(J.handR.clone().sub(J.farmR).normalize(), .062), D = GRIP.R, N = V(1, 0, 0).addScaledVector(D, -D.x).normalize(), X = D.clone().cross(N), HW = on('handR'), at = (t: number, x = 0, z = 0) => pr.clone().addScaledVector(D, t).addScaledVector(X, x).addScaledVector(N, z);

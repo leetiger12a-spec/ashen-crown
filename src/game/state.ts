@@ -181,6 +181,9 @@ let uid = 1;
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 /** 방어를 뺀 뒤 피해에 배율(무기 빠르기 보정) */
 const scaleHit = (r: { v: number; cr: boolean }, k: number) => k === 1 ? r : { v: Math.max(1, Math.round(r.v * k)), cr: r.cr };
+/** 235 대검의 남는 힘: 쓰러뜨리고 남은 피해를 다음 한 번에 보탬(한 방이 커서 약한 몬스터에게 버려지던 몫). 6초 안에 이어서 칠 때만, 한 방의 절반까지 */
+let spare = 0, spareT = -9;
+const heavy = (m: Mon, r: { v: number; cr: boolean }, k: number) => { if (k <= 1) { spare = 0; return r; } if (clock - spareT > 6) spare = 0; const v = r.v + Math.min(spare, Math.round(r.v / 2)); spare = v > m.hp ? v - m.hp : 0; spareT = clock; return { v, cr: r.cr }; };
 export const roll = (a: number, d: number, cp = .1, cm = 1.6) => { let v = a * (.85 + Math.random() * .3) - d; const cr = Math.random() < cp; if (cr) v *= cm; return { v: Math.max(1, Math.round(v)), cr }; };
 /** 178 무기에 깃든 스피릿 스톤 단계(그 빛깔이 아니면 0) */
 export const soulLv = (k: 'r' | 'b' | 'g') => P.wep && P.soul.on === k ? P.soul.lv[k] : 0;
@@ -970,7 +973,7 @@ function upPlayer(dt: number) {
           const k = wepK();
           P.cd = c.cd * k / sp.as; P.swing = P.swT = (c.proj ? .35 : ATK.T * k) / sp.as;
           if (c.proj) { const pk = c.proj; later(.12 / sp.as, () => { if (!m.dead && P.tgt === m) shoot(m, pk, 1); }); }
-          else { later(Math.max(0, ATK.HIT * k - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT * k / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, scaleHit(proll(atk(), m.d.def), k), true); }); }
+          else { later(Math.max(0, ATK.HIT * k - .07) / sp.as, () => hooks.sfx('swing')); later(ATK.HIT * k / sp.as, () => { if (!m.dead && P.tgt === m) hitMon(m, heavy(m, scaleHit(proll(atk(), m.d.def), k), k), true); }); }
         }
       }
     }
