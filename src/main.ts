@@ -837,7 +837,7 @@ function fxSound(f: S.Fx) {
   else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
   else if ((f.k === 'slash' || f.k === 'spin' || f.k === 'lvl') && f.id && skSnd(f.id)) { /* 'skill' 이 냄 */ }
   else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
-  else if (f.k === 'form') { if (f.how !== 'out') A.near([f.mon]); A.sfx('form', f.how === 'out' ? 1 : 0, f.mon, f); }   // 199 새 몸의 목소리
+  else if (f.k === 'form') { if (f.how !== 'out') A.nearForm(f.mon); A.sfx('form', f.how === 'out' ? 1 : f.how === 'swap' ? 2 : 0, f.mon, f); }   // 199 새 몸의 목소리
   else if (f.k === 'lvl') A.sfx(f.c ? 'heal' : 'lvl');   // 색이 있으면 용병이 일어남
   else if (f.k === 'enchant') A.sfx(f.ok ? 'enchantOk' : 'enchantNo');
 }
@@ -893,7 +893,7 @@ function hud() {
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
-  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); A.setNight(dayPhase(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
+  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); if (P.lv >= 15) A.nearForm((S.formList().find(f => f.id === P.form && P.lv >= f.lv) ?? S.formList().filter(f => P.lv >= f.lv).at(-1))?.mon ?? ''); A.setNight(dayPhase(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
   dollTick();
   const bar = S.bar(), my = S.mySkills();
   skBtn.forEach((b, i) => { const s = my.find(x => x.id === bar[i]); b.hidden = !s; if (!s) return;
