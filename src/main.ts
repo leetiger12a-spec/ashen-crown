@@ -863,7 +863,7 @@ function dollTick() {
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;
   $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
 }
-/** 215 5분마다 크게 떴다가 위로 올라가며 사라짐. 누르기를 막지 않음 */
+/** 215 10분마다 크게 떴다가 위로 올라가며 사라짐. 누르기를 막지 않음 */
 const playPop = (t: string) => { document.querySelector('.ptpop')?.remove(); const d = document.createElement('div'); d.className = 'ptpop'; d.innerHTML = `<small>게임한 시간</small><b>${t}</b>`; d.onanimationend = e => { if (e.target === d) d.remove(); }; game.append(d); A.sfx('quest'); };
 /** 215 게임 경과 시간 */ const play = new PlayTime(Date.now(), (() => { try { return localStorage; } catch { return undefined; } })());
 function hud() {

@@ -1,6 +1,6 @@
 // 가죽 차림(v90): 시작 옷과 가죽 갑옷. 판금 몸(plateBody)을 갈색으로 칠한 것이 아니라 따로 지은 옷: 주름진 천 소매·바지, 징 박은 흉갑, 겹친 가죽 어깨, 가죽 띠 치마, 끈 감은 팔뚝, 목 긴 장화, 쇠 테 두른 투구와 사슬 목가리개.
 import * as THREE from 'three';
-import { bell, fist, Forge, J, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts'; import { FD, FemForge, fchest, gown } from './fem3d.ts';
+import { bell, fist, Forge, J, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts'; import { FD, FemForge, fchest } from './fem3d.ts';
 import type { ArmorLook } from './armor3d.ts';
 
 const PI = Math.PI, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), up = (y: number, z = 0) => [V(0, y, z), V(0, y + 1, z)] as const, H: W = [['head', 1]], hc = .022;
@@ -31,7 +31,6 @@ export function leatherBody(k: ArmorLook, M: Pal, d = 1, off = false, fem = fals
   F.ball([.196, 1.325, .118], [.043, .052, .032], LD, [['hips', .5], ['thighL', .5]], { seg: 14, rot: [0, .9, 0] }); F.ball([.199, 1.346, .121], [.046, .032, .036], DK, [['hips', .5], ['thighL', .5]], { seg: 14, rot: [0, .9, 0], top: .55 });
   const wide = (v: number) => 1 + .19 * sm(0, .32, v);   // 허벅지가 뚫지 않게 옆이 넓음
   // 가죽 띠 치마: 겹친 두 줄, 띠마다 두께와 징
-  if (fem) gown(F, 1.3, .54, .25);
   for (const [row, n, y0, y1, r0, r1] of [[0, 13, 1.38, 1.12, .176, .232], [1, 13, 1.385, 1.21, .184, .226]]) for (let i = 0; i < n; i++) {
     const a = (i + (row ? .5 : 0)) / n * PI * 2, w = PI / n * .93, m = row ? L : LD, r9 = fem ? r0 - .016 : r0, W0 = (t: number) => r9 + (r1 + (fem ? .028 : 0) - r9) * (fem ? t ** .8 : t), ye = y1 - (fem ? (row ? .05 : .13) * sm(.5, 1.7, Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))) : 0);
     F.grid((u, v) => { const x = u * 2 - 1, th = a + x * w * (v > .93 ? 1 - (v - .93) * 6 : 1), q = W0(v) + .007 * (1 - x ** 4) - .001; return V(Math.sin(th) * q * wide(v), y0 + (ye - y0) * v, Math.cos(th) * q * .88); }, 6, 9, false, m, skirt, { out: V(Math.sin(a), 0, Math.cos(a)), shade: (u, v) => (row ? .86 : .62) - .3 * Math.abs(u * 2 - 1) ** 5 + .1 * sm(0, .4, v) });
