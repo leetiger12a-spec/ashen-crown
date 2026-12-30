@@ -2286,20 +2286,20 @@ test('104 첨탑 150층: 첫 돌파 보상(한 번)·날짜·최고 기록, 다�
   await page.context().close();
 });
 
-test('200 첨탑 180층: 예전 저장본(150층)이 151층부터 이어지고, 180층에서 정상 보상(한 번)·날짜·기록, 휴대폰 창에 넘침 없이 표시', async () => {
+test('200·244 첨탑: 예전 저장본(150층)이 151층부터 이어지고, 180층 보상(한 번)·날짜·기록 뒤 210층 정상까지, 휴대폰 창에 넘침 없이 표시', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 250, gold: 0, tower: { best: 150, top: '2026-12-18', rec: 85 }, inv: { red: 50, tpt: 3 } }), true);
   await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()));
   const panel = async () => { await page.click('button[data-v=mission]'); await page.click('button[data-a=tab][data-v=chal]'); await page.click('#panel button[data-a=tip][data-v=tower]'); const r = await page.evaluate(() => { const pn = document.getElementById('panel')!, q = pn.getBoundingClientRect(); return { txt: pn.innerText, tw: pn.querySelector('li.twr > div')!.getBoundingClientRect().width / pn.querySelector('li.twr')!.getBoundingClientRect().width, over: [...pn.querySelectorAll('*')].filter(e => getComputedStyle(e).overflowX === 'visible' && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0).length, inView: q.left >= -1 && q.right <= innerWidth + 1 }; }); await page.evaluate(() => document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click())); return r; };
   const p0 = await panel();
-  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('엠버 타워 · 150 / 180층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('180층 첫 돌파'), p0.txt.slice(0, 600));
+  assert.ok(p0.txt.includes('다음 151층 · 적 Lv 193') && p0.txt.includes('엠버 타워 · 150 / 210층') && p0.txt.includes('최고 기록 85초') && p0.txt.includes('180층 첫 돌파') && p0.txt.includes('210층 첫 돌파'), p0.txt.slice(0, 600));
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
-    const run = (f?: number) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode; t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === 180) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } return boss; };
-    const boss = run(), g1 = P.gold, w1 = P.inv.bsw, T1 = { ...P.tower }; run(180); return { boss, g1, w1, T1, w2: P.inv.bsw, T2: { ...P.tower } };
+    const run = (f?: number, to = 180) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode && (AR.AR.floor < to || AR.AR.floor === to && AR.AR.next <= 0); t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === to) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } if (AR.AR.mode) AR.leave(); return boss; };
+    const boss = run(), g1 = P.gold, w1 = P.inv.bsw, T1 = { ...P.tower }; run(180); const w2 = P.inv.bsw, T2 = { ...P.tower }, boss3 = run(undefined, 210); return { boss, g1, w1, T1, w2, T2, boss3, T3: { ...P.tower }, g3: P.gold };
   });
   assert.equal(r.boss, '타워 가디언 선셋 랜턴 헤스린'); assert.equal(r.T1.best, 180); assert.ok(r.T1.top2 && r.T1.rec2 > 0, JSON.stringify(r.T1)); assert.equal(r.T1.top, '2026-12-18'); assert.equal(r.T1.rec, 85, '150층 기록 그대로');
-  assert.ok(r.g1 >= 3000000, `정상 골드 ${r.g1}`); assert.equal(r.w1, 8, '정상 7장 + 170층 1장'); assert.equal(r.w2, r.w1, '두 번째는 주문서 없음'); assert.ok(r.T2.rec2 <= r.T1.rec2);
-  const p1 = await panel(); assert.ok(p1.txt.includes('정상 도달') && p1.txt.includes('180층 최고 기록') && p1.txt.includes('150층 도달'), p1.txt.slice(0, 600));
+  assert.ok(r.g1 >= 3000000, `정상 골드 ${r.g1}`); assert.equal(r.w1, 8, '정상 7장 + 170층 1장'); assert.equal(r.w2, r.w1, '두 번째는 주문서 없음'); assert.ok(r.T2.rec2 <= r.T1.rec2); assert.equal(r.boss3, '타워 가디언 에온 키퍼 크로노바스'); assert.equal(r.T3.best, 210); assert.ok(r.T3.top3 && r.T3.rec3 > 0 && r.T3.top2 === r.T1.top2 && r.g3 > r.g1 + 12000000, JSON.stringify(r.T3));
+  const p1 = await panel(); assert.ok(p1.txt.includes('정상 도달') && p1.txt.includes('210층 최고 기록') && p1.txt.includes('150층 도달') && p1.txt.includes('180층 도달'), p1.txt.slice(0, 600));
   for (const p of [p0, p1]) { assert.equal(p.over, 0, '창 넘침'); assert.ok(p.inView, '창이 화면 안'); assert.ok(p.tw > .8, `다시 오르기 글이 단추에 밀리지 않음 ${p.tw}`); }
   assert.deepEqual(errs, []);
   await page.context().close();

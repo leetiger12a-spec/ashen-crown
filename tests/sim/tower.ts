@@ -9,7 +9,7 @@ const FL = (process.env.FLOORS || '150,155,160,165,170,175,180').split(',').map(
 const colOf = (lv: number) => { const have = new Set(Object.keys(D.DROP).filter(k => D.MD[k] && D.MD[k].lv <= lv).flatMap(k => D.DROP[k].map((x: any) => x[0]))); return C.COLS.flatMap((c: any, i: number) => c.req.every((r: any) => have.has(r[0]) || !/\d|[bpa]$/.test(r[0])) ? c.req.map((_: any, j: number) => `${i}:${j}`) : []); };
 const setOf = (k: string, lv: number) => {
   if (k === 'bare') return {}; const F = k === 'full', n = Math.min(24, Math.floor(lv / 10) - 1), d = B.DOLLS.filter((x: any) => x.lv <= lv).at(-1), col = colOf(lv - 5);
-  return { ring: { id: 'ring' + n, e: F ? 3 : 0, g: F ? 2 : 1 }, neck: { id: 'neck' + n, e: F ? 3 : 0, g: F ? 2 : 1 }, col: F ? col : col.filter((c: string) => +c.split(':')[0] % 2 === 0), pet: { lv: F ? 18 : 12, on: true }, doll: { lv: { [d.id]: F ? 2 : 1 }, cur: d.id } };
+  const h = lv >= 300 ? gearOf(lv)[0].slice(0, 3) : ''; return { ring: { id: h ? h + 'r' : 'ring' + n, e: F ? 3 : 0, g: F ? 2 : 1 }, neck: { id: h ? h + 'n' : 'neck' + n, e: F ? 3 : 0, g: F ? 2 : 1 }, col: F ? col : col.filter((c: string) => +c.split(':')[0] % 2 === 0), pet: { lv: F ? 18 : 12, on: true }, doll: { lv: { [d.id]: F ? 2 : 1 }, cur: d.id } };
 }, SETS = (process.env.SET || 'mid').split(','), SN: Record<string, string> = { bare: '맨몸', mid: '보통', full: '다 갖춤' };
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
 let sd = 7; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -19,7 +19,7 @@ for (const set of SETS) for (const f of FL) for (const cls of Object.keys(C.CLS)
   const lv = +(process.env.LV || B.towerLv(f)), g = gearOf(+(process.env.GLV || lv)), R: { t: number; ok: boolean; dead: boolean; pot: number; lo: number }[] = [];
   for (let i = 0; i < N; i++) {
     if (A.AR.mode) A.leave(); Object.assign(P, JSON.parse(T0)); Object.assign(P, { cls, lv, xp: 0, hz: 0, zs: [], qAuto: false, dead: false, tgt: null, path: [], wep: { id: g[0], e: E[0], g: 2 }, arm: { id: g[1], e: E[1], g: 2 }, inv: { red: 500, blue: 500 } }, setOf(set, lv));
-    P.opt.hp = .5; P.opt.ret = false; P.tower.best = f - 1; P.hp = S.maxHp(); P.mp = S.maxMp(); A.enterTower(); P.auto = true; let t = 0, dead = false, lo = 1;
+    P.opt.hp = .5; P.opt.ret = false; P.tower.best = f - 1; S.hiSync(); P.hp = S.maxHp(); P.mp = S.maxMp(); A.enterTower(); P.auto = true; let t = 0, dead = false, lo = 1;
     for (; t < 200; t += .05) { S.update(.05); lo = Math.min(lo, P.hp / S.maxHp()); if (P.dead) { dead = true; break; } if (P.tower.best >= f || !A.AR.mode) break; }
     R.push({ t, ok: P.tower.best >= f, dead, pot: 500 - P.inv.red, lo });
   }
