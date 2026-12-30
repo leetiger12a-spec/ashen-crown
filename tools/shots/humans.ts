@@ -11,6 +11,8 @@ const SETS = {
   archer: { wolf: ['wolf', 'scout'], root: ['rootk', 'sylvan'], star: ['starkn', 'strider'], wind: ['windk', 'tempst'], dusk: ['duskf', 'silvhi'], valk: ['clrsh', 'celest'] },
   mage: { seed: ['seedk', 'apprenf'], halo: ['halow', 'runesf'], storm: ['gustk', 'arcanf'], reap: ['lantp', 'bloodmf'], cosm: ['thunsh', 'astrarf'] },
 } as unknown as Record<string, Record<string, [string, string]>>;
+/** 235 전의 몸(나란히 찍을 때만) */
+const OLD: Record<string, string> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi', reedg: 'countb', clrsh: 'valkyr', lantp: 'reaper', lantk: 'shogun', meadg: 'sovereign', skypr: 'phoenix', thunsh: 'cosmic' };
 const cls = Object.keys(SETS).find(c => on(c) || on(c + '-f')) ?? 'knight', fem = on(cls + '-f') || cls === 'archer' || cls === 'mage', PAIR = SETS[cls], ids = Object.keys(PAIR).filter(i => !Object.keys(PAIR).some(on) || on(i));   // mode 에 변신 id 를 넣으면 그것만
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1)), save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
 await startServer(); const b = await launch();
@@ -18,8 +20,8 @@ async function ready(phone: boolean, neu: boolean, size?: { width: number; heigh
   const { page, errs } = await open(b, saveOf({ lv: 600, cls, sex: fem ? 'f' : 'm', inv: { poly: 999 }, wep: { id: 'sword', e: 0, g: 0 }, arm: { id: 'plate', e: 0, g: 0 } }), phone, '?3d'); if (size) await page.setViewportSize(size);
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 90000 }).catch(e => { throw new Error(`${String(e).slice(0, 80)} · ${errs.join(' / ').slice(0, 900)}`); });
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
-  await page.evaluate(({ PAIR, neu }) => {
-    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; S.formFree.on = true; if (neu) for (const [m, b] of Object.values(PAIR)) s.formTry[m] = b; s.app.ticker.draw = () => { }; s.setQuality(0, true); if (P.pet) P.pet.on = false; s.petOff = true;
+  await page.evaluate(({ PAIR, neu, OLD }) => {
+    const w = window as any, { S, scene: s } = w.__game, P = S.P, D = 1 / 60; S.formFree.on = true; if (!neu) for (const [m] of Object.values(PAIR)) s.formTry[m] = OLD[m]; s.app.ticker.draw = () => { }; s.setQuality(0, true); if (P.pet) P.pet.on = false; s.petOff = true;
     const { map, W: MW, Tl } = w.__game.M; let at = [50.5, 20.5], bd = 1e9;
     for (let y = 8; y < 70; y++) for (let x = 8; x < MW - 8; x++) { const d = Math.hypot(x - 50, y - 20); if (d >= bd || map[y * MW + x] !== Tl.G) continue; let ok = true; for (let j = -5; j <= 7 && ok; j++) for (let i = -5; i <= 7 && ok; i++) { const t = map[(y + j) * MW + x + i]; ok = t !== Tl.TR && (Math.abs(i) > 2 || Math.abs(j) > 2 || t === Tl.G); } if (ok) { bd = d; at = [x + .5, y + .5]; } }
     w.yaw = .35; w.clear = () => { for (const m of S.mons) if (Math.hypot(m.x - at[0], m.y - at[1]) < 24) { m.x = m.sx = 4; m.y = m.sy = 4; m.path = []; } };
@@ -30,7 +32,7 @@ async function ready(phone: boolean, neu: boolean, size?: { width: number; heigh
     w.shot = (W: number, H: number, up: number) => { s.r.render(s.sc, s.cam); const c = s.r.domElement, pr = c.width / innerWidth, v = s.me.o.position.clone(), cv = document.createElement('canvas'); cv.width = W; cv.height = H; v.y += up; v.project(s.cam); cv.getContext('2d')!.drawImage(c, (v.x * .5 + .5) * c.width - W / 2 * pr, (.5 - v.y * .5) * c.height - H / 2 * pr, W * pr, H * pr, 0, 0, W, H); return cv.toDataURL('image/webp', .93); };
     w.be = (id: string) => { S.untransform(); w.step(90); S.transform(id); w.step(150); };
     /** 무기를 바꾸면 자세가 다른 몸을 새로 받음: 다 올 때까지 */ w.full = (two: boolean, stick: boolean) => { w.step(4); return s.formU?.o.visible && !s.me.o.visible && s.formU.mid.endsWith('2') === (two && /^[a-z]+2?$/.test(s.formU.mid) && !stick) && s.models.get(s.formU.mid) !== 'loading'; };
-  }, { PAIR, neu }); await page.waitForTimeout(2500);
+  }, { PAIR, neu, OLD }); await page.waitForTimeout(2500);
   for (const id of ids) { await page.evaluate(i => { const w = window as any; w.still(); w.__game.S.transform(i); }, id); await page.waitForFunction(i => { const w = window as any, s = w.__game.scene; w.step(4); return s.formU?.o.visible && !s.me.o.visible && w.__game.S.curForm()?.id === i && s.models.get(s.formU.mid) !== 'loading'; }, id, { timeout: 90000 }).catch(e => { log[`wait_${neu}_${id}`] = String(e).slice(0, 160); }); await page.waitForTimeout(900); }
   log[`mid_${phone}_${neu}`] = await page.evaluate(L => { const w = window as any; return L.map(i => { w.be(i); const u = w.__game.scene.formU; return [u?.mid, u?.fc ? '얼굴' : '']; }); }, ids); log[`errs_${phone}_${neu}`] = errs; return page;
 }

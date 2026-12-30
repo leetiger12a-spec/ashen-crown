@@ -28,9 +28,9 @@ import { humanClip, type Hum } from './human3dmove.ts';
 import { humanSkin } from './humanskin.ts';
 import { BAZELAS, ORDION, ZARVETH } from './hiboss3d.ts';
 
-/** 변신(FORMS 의 mon) → 전용 몸 */
-export const FORM_BODY: Record<string, FormFlesh> = { wolf: 'lupin', dknight: 'drakon', yeti: 'jotun', starkn: 'astral', flamek: 'infern', halow: 'ophan', islgol: 'terra', rootk: 'cervus', seedk: 'flora', windk: 'falcon', gustk: 'tidal', thunk: 'raijin', skyk: 'angel', duskf: 'kyubi', reedg: 'countb', clrsh: 'valkyr', lantp: 'reaper', lantk: 'shogun', meadg: 'sovereign', skypr: 'phoenix', thunsh: 'cosmic' };
-/** 235 사람 같은 기사 시험작: 여기 넣은 변신만 새 몸으로 보임(비어 있으면 게임은 그대로). 촬영이 scene.formTry 로 채움 */
+/** 변신(FORMS 의 mon) → 사람 몸(235). 여자는 sexBody 가 뒤에 f 를 붙인 몸으로 바꿈 */
+export const FORM_BODY: Record<string, FormFlesh> = { dknight: 'iron', yeti: 'warden', islgol: 'argent', lantk: 'champ', meadg: 'obsidh', flamek: 'squire', thunk: 'marsh', reedg: 'prince', skyk: 'regent', skypr: 'eternal', wolf: 'scout', rootk: 'sylvan', starkn: 'strider', windk: 'tempst', duskf: 'silvhi', clrsh: 'celest', seedk: 'apprenf', halow: 'runesf', gustk: 'arcanf', lantp: 'bloodmf', thunsh: 'astrarf' };
+/** 촬영이 잠시 바꿔 끼우는 몸(scene.formTry): 예전 몸과 나란히 찍을 때. 게임에서는 늘 비어 있음 */
 export const FORM_TRY: Record<string, FormFlesh> = {};
 const MAN = (plate: number, trim: number, glow: number, k: number, cape: number): Body => ({ B: HB, look: { plate, trim, glow, self: 0 }, k, foot: [.6, .55], cape });
 const MEN: Record<string, Body> = { squire: MAN(0x74787e, 0x8a744c, 0xcfe0ff, 1.03, 0), marsh: MAN(0x74787c, 0x94733c, 0xffc890, 1.08, 1), prince: MAN(0x9ea2aa, 0xa99565, 0xcfe4ff, 1.07, 1), regent: MAN(0x9a7434, 0xc09a50, 0xffd070, 1.11, 1), eternal: MAN(0xa8a49a, 0xc09040, 0xffe0a0, 1.15, 1), warden: MAN(0x6c7074, 0x7a6748, 0xffd890, 1.06, 0), champ: MAN(0x55161a, 0xa07a3e, 0xffc070, 1.13, 1), iron: MAN(0x9aa1a8, 0xa07a3c, 0xffd890, 1.03, 0), argent: MAN(0xcfd5de, 0xd2a24c, 0xff5a5a, 1.09, .6), obsidh: MAN(0x565659, 0xdca548, 0xffd890, 1.17, 1) };

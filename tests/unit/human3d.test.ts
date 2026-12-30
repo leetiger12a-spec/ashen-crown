@@ -3,7 +3,7 @@ import { test } from 'node:test'; import assert from 'node:assert/strict'; impor
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { fleshPut } from '../../src/render3d/flesh3d.ts';
-import { BODIES, FORM_TRY, bodyBase, finishClip, formModel } from '../../src/render3d/formbody3d.ts';
+import { BODIES, FORM_BODY, FORM_TRY, isHuman, bodyBase, finishClip, formModel } from '../../src/render3d/formbody3d.ts';
 import { MOB_SETS, type MobSet } from '../../src/render3d/mob3d.ts';
 import { CODED } from '../../src/render3d/models3d.ts';
 import { clipOf, retarget } from '../../src/render3d/mx3d.ts';
@@ -18,7 +18,7 @@ for (const id of new Set(IDS.map(i => baseOf(i)))) fleshPut(id, true, readFileSy
 const b = readFileSync('public/lab/3d/rig.glb'), KN = (await new Promise<{ scene: THREE.Group }>((ok, no) => new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '', g => ok(g as never), no))).scene; upright(KN);
 const C = Object.fromEntries(IDS.map(id => { const base = bodyBase(id), L = MOB_SETS[CODED[id] as MobSet]; return [id, Object.fromEntries(ACTS.map(k => [k, plant(base, finishClip(id, k, retarget(clipOf(JSON.parse(readFileSync(`public/lab/3d/motion/clips/${L[k]}.json`, 'utf8'))), KN, base)), k === 'die')]))]; })) as Record<string, Record<string, THREE.AnimationClip>>;
 const at = (id: typeof IDS[number], k: string, f: number) => { const o = bodyBase(id), m = new THREE.AnimationMixer(o); m.clipAction(C[id][k]).play(); m.setTime(Math.min(.9999, f) * C[id][k].duration); o.updateMatrixWorld(true); return o; };
-test('시험작은 게임에 저절로 나오지 않음(고른 변신이 없음)', () => assert.deepEqual(Object.keys(FORM_TRY), []));
+test('변신 21종이 모두 사람 몸이고, 촬영용 바꿔 끼우기는 게임에서 비어 있음', () => { assert.deepEqual(Object.keys(FORM_TRY), []); assert.equal(Object.values(FORM_BODY).filter(b => isHuman(b)).length, 21); });
 test('동작 값이 온전하고 서기·걷기·달리기는 처음과 끝이 이어짐', () => { for (const id of IDS) for (const k of ACTS) { const c = C[id][k]; assert.ok(c.duration > .5, `${id} ${k}`); for (const t of c.tracks) { assert.ok(Array.from(t.values).every(Number.isFinite), `${id} ${k} ${t.name}`); if (k !== 'atk' && k !== 'die' && t.name.endsWith('quaternion')) { const n = t.values.length; let d = 0; for (let i = 0; i < 4; i++) d += t.values[i] * t.values[n - 4 + i]; assert.ok(Math.abs(d) > .999, `${id} ${k} ${t.name} ${d}`); } } } });
 test('발이 땅에: 서기·걷기·공격 내내 낮은 발이 땅에서 3cm 안', () => { for (const id of IDS) for (const k of ['idle', 'walk', 'atk']) for (const f of [0, .2, .4, .6, .8]) { const o = at(id, k, f), y = Math.min(...['L', 'R'].flatMap(s => [[0, -.075], [0, id.startsWith('iron') || id.startsWith('squire') || id.endsWith('f') ? .19 : .228]].map(([x, z]) => o.getObjectByName('foot' + s)!.localToWorld(new THREE.Vector3(x, -.11, z).multiplyScalar(/f2?$/.test(id) ? .955 : 1)).y))); assert.ok(Math.abs(y) < .03, `${id} ${k} ${f} ${y.toFixed(3)}`); } });
 test('두 손으로 쥐는 무기: 공격 내내 왼손이 자루에서 6cm 안, 서 있는 하이로드의 칼끝은 땅에', () => {
