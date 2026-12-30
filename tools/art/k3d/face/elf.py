@@ -65,7 +65,10 @@ for vi,(R,(cx,cy),half,(tx,ty_,ts)) in enumerate(VIEWS):
         xs=(X[SI]*w_).sum(1); ys=(Y[SI]*w_).sum(1); inn&=(xs>=1)&(xs<ts-1)&(ys>=1)&(ys<ts-1); xi=np.clip(xs.astype(int),0,ts-1); yi=np.clip(ys.astype(int),0,ts-1); p3=(SV[SI]*np.array(w_)[None,:,None]).sum(1); vis&=(zb[yi,xi]>-1e8)&(np.linalg.norm(PT[ty_+yi,tx+xi]-p3,axis=1)<.02)
     VIS.append(vis&inn)
 # 줄이다 뒤집힌 면(앞면만 그리는 게임에서 구멍): 그 면이 보이는 쪽을 향하게 바로잡음
-vote=sum(np.where(V_,np.sign(fN@VIEWS[vi][0][2])*np.maximum(np.abs(fN@VIEWS[vi][0][2]),.05),0) for vi,V_ in enumerate(VIS)); fl=vote<0; SI[fl]=SI[fl][:,::-1]; fN[fl]*=-1; print('뒤집힌 면 바로잡음',fl.sum()); SN=nrm(SV,SI); A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.maximum(np.linalg.norm(SN,axis=1,keepdims=True),1e-12)   # 변환 모델은 면 방향이 섞여 있음: 앞면만 그리는 게임에서 구멍
+vote=sum(np.where(V_,np.sign(fN@VIEWS[vi][0][2])*np.maximum(np.abs(fN@VIEWS[vi][0][2]),.05),0) for vi,V_ in enumerate(VIS)); fl=vote<0; SI[fl]=SI[fl][:,::-1]; fN[fl]*=-1; print('뒤집힌 면 바로잡음',fl.sum())
+for _ in range(3):   # 이웃과 반대로 감긴 외톨이 면(양면 재질에서 검게 보임)
+    SN=nrm(SV,SI); A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.5+SN*.5; q=(fN*SN[SI].sum(1)).sum(1)<0; SI[q]=SI[q][:,::-1]; fN[q]*=-1; print('외톨이 면 바로잡음',q.sum())
+SN=nrm(SV,SI); A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.maximum(np.linalg.norm(SN,axis=1,keepdims=True),1e-12)   # 변환 모델은 면 방향이 섞여 있음: 앞면만 그리는 게임에서 구멍
 best=np.full(len(SI),-1e9); who=np.zeros(len(SI),int)
 for vi,(R,(cx,cy),half,(tx,ty_,ts)) in enumerate(VIEWS):
     vis=VIS[vi]; d=fN@R[2]; sc=np.where(vis&(d>.15),d*ts/half,np.where(vis,1e-3*(d+1),-1e8))
