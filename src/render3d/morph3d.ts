@@ -3,19 +3,20 @@
 // 빛깔·재질·크기는 변신할 몸에서 읽음(scene3d formLook) → 변신을 더해도 여기 적을 것이 없음. 게임은 멈추지 않음: 능력은 누른 순간 바뀌고 그림만 따라옴.
 import type { Mat } from '../audio/kind.ts';
 import type { Shapes } from './fxshape3d.ts';
+import { SWAP_K, type Arrive } from '../data/arrive.ts'; import { arrive } from './arrive3d.ts';
 
 /** 초: 모이는 때(변신·바꾸기·풀림), 바뀐 몸이 튀어 오르는 때, 달아오른 빛이 식는 때. wait: 진짜 몸을 이만큼 못 받으면 대역으로 */
 export const MORPH = { in: .2, swap: .13, out: .09, pop: .3, cool: .36, coolOut: .22, wait: 4, pulse: .17 } as const;
 /** 가장 달아올랐을 때도 몸의 굴곡이 보이게(1 이면 종이처럼 납작해 보임) */
 const HOT = .62;
 export type How = 'in' | 'swap' | 'out';
-export type Beat = '' | 'gather' | 'wait' | 'burst' | 'shed';
-/** who: 보일 몸(old 바뀌기 전 몸), heat: 몸이 빛깔로 달아오른 정도(0~1), xz·y: 몸 크기 배율 */
-export interface Pose { who: 'old' | 'form' | 'hero' | 'any'; heat: number; xz: number; y: number; beat: Beat }
+export type Beat = '' | 'gather' | 'wait' | 'burst' | 'land' | 'shed';
+/** who: 보일 몸(old 바뀌기 전 몸), heat: 몸이 빛깔로 달아오른 정도(0~1), xz·y: 몸 크기 배율, lift: 떠 있는 높이(m, 237) */
+export interface Pose { who: 'old' | 'form' | 'hero' | 'any'; heat: number; xz: number; y: number; beat: Beat; lift?: number }
 
 /** 변신 순간의 차례. 그림을 모르고 시간만 셈(시험에서 그대로 돌려 봄) */
 export class Morph {
-  how: How | '' = ''; private t = 0; private hit = false; private pt = 0; private told = false;
+  how: How | '' = ''; private t = 0; private hit = false; private pt = 0; private told = false; private down = true; /** 237 사람 모습이면 그 등장의 때(모임·떨어짐·높이) */ way: Arrive | null = null;
   /** 바뀌기 전 몸이 아직 보이는 중 */
   get before() { return !!this.how && !this.hit; }
   reset() { this.how = ''; this.t = 0; this.hit = false; }
@@ -28,13 +29,17 @@ export class Morph {
     if (!this.how) return { who: 'any', heat: 0, xz: 1, y: 1, beat: '' };
     this.t += dt; const out = this.how === 'out'; let beat: Beat = '';
     if (!this.hit) {
-      const T = MORPH[this.how];
-      if (this.t >= T && (out || ready)) { this.hit = true; this.t = 0; beat = out ? 'shed' : 'burst'; }
+      const W = out ? null : this.way, T = W ? W.in * (this.how === 'swap' ? SWAP_K : 1) : MORPH[this.how];
+      if (this.t >= T && (out || ready)) { this.hit = true; this.t = 0; this.down = !W; beat = out ? 'shed' : 'burst'; }
       else {
         const e = Math.min(1, this.t / T); if (!this.told) { this.told = true; if (!out) beat = 'gather'; }
         const late = this.t - T; if (late > 0 && (this.pt -= dt) <= 0) { this.pt = MORPH.pulse; beat = 'wait'; }   // 몸이 아직 안 왔으면 원래 몸 둘레로 빛이 잔잔히 돎
         const h = late > 0 ? Math.max(.2 + .08 * Math.sin(late * 9), HOT - late * 3) : e * e * HOT; return { who: out ? 'form' : 'old', heat: h, xz: 1 - .1 * h, y: 1 + .05 * h, beat };
       }
+    }
+    const W = out ? null : this.way; if (W && !this.down) {   // 237 떨어지는 중: 갑옷은 갈수록 빠르게, 마법은 천천히 내려앉음
+      const u = Math.min(1, this.t / (W.fall * (this.how === 'swap' ? .8 : 1))), e = W.kin === 'plate' ? u * u : W.kin === 'leaf' ? u ** 1.4 : u * (2 - u); if (u < 1) return { who: 'form', heat: HOT * (1 - .45 * u), xz: 1, y: 1 + (W.kin === 'plate' ? .03 : 0), beat, lift: W.lift * (this.how === 'swap' ? SWAP_K : 1) * (1 - e) };
+      this.down = true; this.t = 0; beat = 'land';
     }
     const c = out ? MORPH.coolOut : MORPH.cool, q = Math.min(1, this.t / MORPH.pop), w = out ? 0 : Math.exp(-5 * q) * Math.cos(q * 7) * (1 - q); if (this.t >= Math.max(c, out ? 0 : MORPH.pop)) { const p: Pose = { who: out ? 'hero' : 'form', heat: 0, xz: 1, y: 1, beat }; this.reset(); return p; }
     return { who: out ? 'hero' : 'form', heat: HOT * (1 - Math.min(1, this.t / c)) ** 1.6, xz: 1 - .16 * w, y: 1 - .3 * w, beat };   // 낮게 웅크렸다 살짝 넘치게 일어섬
@@ -42,7 +47,7 @@ export class Morph {
 }
 
 /** 변신할 몸에서 읽은 것: glow 빛, hide 겉(갑옷·돌·가죽), sub 장식, mat 재질, h 키·r 반지름(m) */
-export interface MorphLook { glow: number; hide: number; sub: number; mat: Mat; h: number; r: number }
+export interface MorphLook { /** 237 사람 모습 */ way?: Arrive | null; glow: number; hide: number; sub: number; mat: Mat; h: number; r: number }
 export type Air = 'fire' | 'bolt' | 'leaf' | 'wind' | 'shade' | 'light';
 /** 빛깔이 말해 주는 기운: 주황 불 · 노랑 번개 · 풀빛 잎 · 푸른 바람 · 보라 그림자 · 흰빛·금빛 별 */
 export function airOf(c: number): Air {
@@ -58,6 +63,7 @@ const SHAKE: Record<Mat, number> = { s: 5, w: 4, m: 2.5, f: 1.5, b: 1.5, g: 2, j
 
 /** 한 박자를 그림. 화면 흔들림 세기를 돌려줌 */
 export function morphOut(S: Shapes, beat: Beat, how: How, x: number, y: number, L: MorphLook, low: boolean, ring: Ring): number {
+  if (L.way && (beat === 'gather' || beat === 'burst' || beat === 'land')) return arrive(S, beat, how, x, y, L, L.way, low, ring);
   const { glow: c, hide, sub, mat, h, r } = L, q = (low ? .5 : 1) * S.k, n = (v: number) => Math.max(2, Math.round(v * q)), bit = BIT[mat], air = airOf(c), big = Math.min(1.6, r / .45), C = (i: number) => i % 3 ? c : sub;
   if (beat === 'gather') {   // 둘레에서 몸으로 빨려 듦
     const T = MORPH[how] + .03, R0 = 1 + r * 1.6, from = (a: number, d: number, p: number) => [x + Math.cos(a) * d, p, y + Math.sin(a) * d], to = (p: number[], ty: number) => [(x - p[0]) * .86 / T, (ty - p[1]) / T, (y - p[2]) * .86 / T];

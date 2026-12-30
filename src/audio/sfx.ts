@@ -2,7 +2,7 @@
 // 맞는 소리는 몬스터 재질과 무기로, 목소리는 갈래와 몸집으로, 위치가 있으면 방향·거리로 갈림
 import { X, now, place, smp } from './synth';
 import { dieOf, elemOf, famOf, formSnd, groundOf, matOf, type Fam } from './kind';
-import { MD } from '../data/defs'; import { AURA, BOSS_BEAT } from '../data/aura';
+import { arriveOf, SWAP_K, type Arrive } from '../data/arrive'; import { MD } from '../data/defs'; import { AURA, BOSS_BEAT } from '../data/aura';
 /** 듣는 자리(주인공)와 지금 구역·직업 */
 export const ear = { x: 0, y: 0, z: 0, cls: 'knight' };
 /** 울림으로 보내는 양: 없는 것은 .35 */
@@ -33,6 +33,20 @@ function impact(mk: string, w: number, g: number) { smp('hit_' + matOf(mk), (w ?
 function hero(k: 'ouch' | 'fall' | 'eff', g: number, p = 1) { const h = HERO[ear.cls] || HERO.knight; if (Math.random() < p) smp(`${k}_${h[0]}`, g, h[1], 0, .05); }
 /** 224 속성을 얹음 */
 function elem(mk: string, g: number, at: number) { const e = elemOf(mk); if (e) smp('bh_' + e, g, 1.1, at); }
+/** 237 사람 모습 변신의 차례 [소리, 크기, 높이, 초, 흔듦]. 그림(render3d/arrive3d)의 모임 → 번쩍임 → 내려섬과 같은 때. 새 녹음 없이 있는 것을 겹침 */
+export function arriveCues(A: Arrive, swap = false, voice = 'v_knight'): [string, number, number, number, number][] {
+  const D = A.in * (swap ? SWAP_K : 1), L = D + A.fall * (swap ? .8 : 1), T = A.tier, k = swap ? .75 : 1, o: [string, number, number, number, number][] = [];
+  if (A.kin === 'plate') {   // 판이 하나씩 잠기는 쇳소리가 올라가다 → 쿵 → 기합. 높은 단계는 금빛 울림
+    const n = 3 + Math.ceil(T / 2); for (let i = 0; i < n; i++) o.push(['hit_m', (.2 + .22 * i / n) * k, .8 + .34 * i / n, D * (.25 + .75 * i / (n - 1)), .06]);
+    o.push(['equip', .7 * k, .92, Math.max(0, D - .5), .03], ['bfall', (.42 + .06 * T) * k, 1.2 - .07 * T, L, .02], ['hit_m', .62 * k, .62, L, .03], [voice, .7 * k, .94 - .02 * T, L + .16, .05]); if (T >= 3) o.push(['geard', .5 * k, .84, L - .1, 0]); if (T >= 4) o.push(['b_rock', .34 * k, .8, L, .02], ['b_holy', .22 * k, .9, L + .04, 0]);
+  } else if (A.kin === 'leaf') {   // 바람이 감기고 → 시위가 한 번 떨림 → 숲의 기척
+    o.push(['sk_swift', .75 * k, .95, 0, .04], ['b_wind', (.16 + .04 * T) * k, 1.25 - .05 * T, 0, .03], ['bow', .6 * k, .8, L - .02, .04], ['step_g', .7 * k, .8, L, .05], [voice, .7 * k, 1, L + .1, .05]); if (T >= 3) o.push(['geard', .4 * k, 1.12, L - .1, 0]); if (T >= 4) o.push(['b_star', .28 * k, 1.05, L, 0]);
+  } else {   // 문양이 층층이 켜지며 → 주문 → 내려앉는 울림
+    const n = 2 + Math.min(3, T); for (let i = 0; i < n; i++) o.push(['sk_focus', .28 * k, .85 + .12 * i, D * .7 * i / n, 0]); o.push(['cast', .75 * k, .82, D - .1, .03], [voice, .75 * k, .92, D - .05, .04], ['sk_aegis', .7 * k, .95, L - .3, 0]); if (T >= 3) o.push(['geard', .45 * k, .94, L - .15, 0]); if (T >= 4) o.push(['b_star', .34 * k, .84, L, 0]);
+  }
+  return o.map(([g, a, r, t, w]) => [g, a, r, Math.max(0, t), w]);
+}
+const arrive = (A: Arrive, mk: string, swap: boolean) => { for (const [g, a, r, t, w] of arriveCues(A, swap, 'v_' + formSnd(mk)[1])) smp(g, a, r, t, w); };
 function cue(k: string, v: number, mk: string) {
   switch (k) {
     case 'hit': impact(mk, v, 1); break;
@@ -40,7 +54,7 @@ function cue(k: string, v: number, mk: string) {
     case 'slash': case 'spin': hero('eff', .7, .5); smp(k); break;
     case 'gear': smp(GRADE[Math.min(3, Math.max(0, v))], 1, 1, 0, .02); break;
     case 'heal': case 'lvl': case 'win': case 'quest': case 'enchantOk': smp(k, 1, 1, 0, 0); break;   // 악기 소리는 음이 흔들리지 않게 제 높이로
-    case 'form': if (v) smp('warp', .5, 1.3); else { smp('warp', .7, .8); if (mk) { const [m, f] = formSnd(mk); smp('hit_' + m, .5, 1, .19); smp('v_' + f, .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
+    case 'form': if (v === 1) smp('warp', .5, 1.3); else if (mk && arriveOf(mk)) arrive(arriveOf(mk)!, mk, v === 2); else { smp('warp', .7, .8); if (mk) { const [m, f] = formSnd(mk); smp('hit_' + m, .5, 1, .19); smp('v_' + f, .85, sizeOf(mk), .22); } } break;   // 199 변신: 낮게 감기는 소리 → 몸이 바뀌는 순간 새 몸의 재질·목소리. 풀림은 짧고 높게
     case 'death': hero('fall', 1); smp('death', .9, 1, .5, 0); break;
     case 'hurt': smp('hurt', .9); hero('ouch', .8, .4); break;
     case 'die': { const m = matOf(mk); smp('die_' + (mk ? m : 'f'), .95, m === 's' ? sizeOf(mk) : 1, mk ? .75 : 0); if (mk) { smp('x_' + dieOf(mk), 1, sizeOf(mk)); elem(mk, .5, .8); } break; }
