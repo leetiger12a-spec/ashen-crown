@@ -13,6 +13,8 @@ import { soulBoss } from './soul';
 import { MODS } from '../data/trial';
 import { fixRush, newRush } from '../data/rush';
 import { wrongEnds } from '../data/ends';
+import { RIDE, fixSteed, newSteed } from '../data/steed';
+import { steedTick } from './steed';
 import { HI, hiOpen, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
@@ -58,6 +60,7 @@ export type Fx =
   | { k: 'field'; id: string; x: number; y: number; r: number } | { k: 'ail'; w: 'stun' | 'weak' | 'mark' | 'dot'; x: number; y: number; c: string; h: number }
   | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number }
   /** 241 변신 전용 스킬: t 초 뒤 닿음 */
+  | { k: 'ride'; x: number; y: number; on: boolean; c: string }   // 248 타고 내림
   | { k: 'trial'; x: number; y: number; fx: number; fy: number }   // 246 스파크: 나에게서 적에게로 뻗는 번개
   | { k: 'fskill'; id: string; x: number; y: number; r: number; t: number }
   /** 238 무기 특기: x·y 주인공, tx·ty 맞은 적, r 닿는 거리 */
@@ -90,6 +93,7 @@ export const P = {
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
   fdx: newFormDex(),   // 240 변신 도감
+  steed: newSteed(),   // 248 스티드
   rush: newRush(),   // 247 챔피언 건틀릿
   trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
   lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
@@ -114,7 +118,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -1022,7 +1026,7 @@ function upPlayer(dt: number) {
   P.potCd -= dt; P.bpCd -= dt; for (const k in P.scd) P.scd[k] -= dt;
   if (P.dead) { if (P.auto) { if (P.qAuto) hooks.fell(); P.auto = false; P.qAuto = false; hooks.msg('쓰러져서 자동 사냥이 꺼졌다.', '#a99fae'); hooks.dirty(); } P.dead -= dt; if (P.dead <= 0) { P.dead = 0; const rise = depthRise(); if (rise) { P.x = rise.x; P.y = rise.y; P.path = []; P.tgt = null; } else toTown(); P.hp = Math.round(maxHp() * .7); P.mp = maxMp(); } return; }
   P.cd -= dt; for (const k in P.bufs) if ((P.bufs[k] -= dt) <= 0) { if (k === 'form') formEnd(); delete P.bufs[k]; } P.swing = Math.max(0, P.swing - dt); P.hitT -= dt; P.castT -= dt * sp.cs; P.slowT -= dt; P.cT -= dt; P.mv = false;
-  const mvK = sp.mv * armMv(), SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
+  const mvK = sp.mv * armMv() * RIDE.k, SPD = MOVE.base * mvK;   // 걷기 주기 WALK_T 와 보폭이 맞는 속도(기본 3.5), 가속 시 걷기 재생도 같은 배율
   if (input.kx || input.ky) {
     P.path = []; P.tgt = null; P.npc = false;
     let wx = input.kx + input.ky, wy = input.ky - input.kx; const l = Math.hypot(wx, wy); wx /= l; wy /= l;
@@ -1225,7 +1229,7 @@ export function update(dt: number) {
   clock += dt; HL.t += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= clock) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   upPlayer(dt);
-  const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx('step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥
+  const ft = Math.floor(P.walk * 2 / WALK_T + .5); if (P.mv && ft !== stepD) { stepD = ft; const z = zoneOf(P.x, P.y); hooks.sfx(RIDE.on ? 'hoof' : 'step', z === 0 || worldOf(P.y) > 0 ? 1 : 0); }   // 발소리: 발이 땅에 닿는 순간(걷기 주기 1/4·3/4), 마을·성채·왕도는 돌바닥
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i]; h.t -= dt; if (h.t > 0) continue;
     hazards.splice(i, 1); const lg = !!h.mk && isLegend(h.mk) && h.a > 0; if (Math.hypot(P.x - h.x, P.y - h.y) < h.r && !(lg && clock - lgHit < .7)) { if (lg) lgHit = clock; hurtP(roll(h.a, def() * .5), 'haz'); if (h.kb) shove(h.kb); } if (band.length) splash(h.x, h.y, h.r, h.a);
@@ -1234,7 +1238,7 @@ export function update(dt: number) {
   for (const m of mons) upMon(m, dt);
   fieldTick(dt); arenaTick(dt); legendTick(dt);
   depthTick(dt); tombTick(dt);
-  petTick(dt);
+  petTick(dt); steedTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
     const p = proj[i]; p.t += dt;
     if (!p.enemy) {
@@ -1326,7 +1330,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

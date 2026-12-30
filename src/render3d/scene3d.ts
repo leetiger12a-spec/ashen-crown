@@ -107,6 +107,8 @@ import { Glow3D } from './glow3d';
 import { SEE, masonry, seeAt, seeThru } from './see3d';
 import { Outside, bandOf, showBand } from './bands';
 import { vertexMix } from './terrainmix';
+import { RIDE, STEEDS, STEED_BY } from '../data/steed';
+import { sitOn } from './ride3d';
 import { Morph, MORPH, type MorphLook } from './morph3d'; import { arriveOf } from '../data/arrive'; import { formSnd } from '../audio/kind';
 import { Hall3D, isPillar } from './hall3d';
 import { HALL } from './halls';
@@ -417,11 +419,11 @@ export class Scene3D {
     const K = ['cls', 'sex', 'wep', 'arm', 'dead'] as const, keep = K.map(k => P[k]), bare = P.opt.bare, me = this.me, id = this.heroId; this.mating = true; Object.assign(P, { cls: w.cls, sex: w.sex ?? '', wep: w.wep, arm: w.arm, dead: 0 }); P.opt.bare = !!w.bare; if (u) this.me = u; this.heroId = hid;
     try { f(); } finally { this.me = me; this.heroId = id; this.mating = false; P.opt.bare = bare; K.forEach((k, i) => { (P as unknown as Record<string, unknown>)[k] = keep[i]; }); }
   }
-  private dropMate(id: number) { const v = this.mateU.get(id); if (!v) return; v.u.mx.stopAllAction(); v.u.o.removeFromParent(); for (const m of v.u.mats) m.dispose(); this.mateU.delete(id); }
+  private dropMate(id: number) { const v = this.mateU.get(id); if (!v) return; this.mountOf(id, '', v.u, 0, 0, 0); v.u.mx.stopAllAction(); v.u.o.removeFromParent(); for (const m of v.u.mats) m.dispose(); this.mateU.delete(id); }
   private updMates(dt: number) {
     if (!MT.list.length && !this.mateU.size) return; for (const id of this.mateU.keys()) if (!MT.list.some(m => m.id === id)) this.dropMate(id);
     for (const m of MT.list) {
-      const p = m.pos; if (!p) continue; const far = Math.hypot(p.x - P.x, p.y - P.y) > 30, want = heroOf(m.who.cls, m.who.sex); let v = this.mateU.get(m.id); if (far) { if (v) { v.u.o.visible = false; v.x = p.x; v.y = p.y; } continue; }
+      const p = m.pos; if (!p) continue; const far = Math.hypot(p.x - P.x, p.y - P.y) > 30, want = heroOf(m.who.cls, m.who.sex); let v = this.mateU.get(m.id); if (far) { if (v) { v.u.o.visible = false; this.mountOf(m.id, '', v.u, 0, 0, 0); v.x = p.x; v.y = p.y; } continue; }
       if (v && v.hid !== want) { this.dropMate(m.id); v = undefined; }
       if (!v) { const M = this.model(want); if (!M || !this.MX) continue; let u!: Unit; this.asMate(null, want, m.who, () => { u = this.bodyOf(want, M); }); for (const x of u.xr ?? []) x.visible = false; v = { u, hid: want, k: '', x: p.x, y: p.y, sw: p.sw, t: 0 }; u.yaw = p.a; this.mateU.set(m.id, v); }
       const u = v.u, k = [m.who.cls, wepLook(m.who.wep), m.who.arm?.id, !!m.who.bare, (m.who.bare || heroOf(m.who.cls, m.who.sex) === HERO_F) && faceReady(lookId(m.who.cls, m.who.sex), this.ldr)].join(); if (v.k !== k) { v.k = k; this.asMate(u, want, m.who, () => { this.dressHero(); this.gearTint(); }); }
@@ -430,9 +432,9 @@ export class Scene3D {
       v.t -= dt; if (p.dead) { if (u.cur !== 'die') this.play(u, 'die', .1, true); }
       else if (v.sw !== p.sw) { v.t = .75; this.play(u, 'atk', .1, true, this.clipLen(u, 'atk') / .8); }
       else if (v.t > 0 && u.cur === 'atk') { /* 휘두르는 중 */ }
-      else if (p.mv || Math.hypot(p.x - v.x, p.y - v.y) > .25) this.play(u, 'walk', .15, false, u.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * TS, u.wsp))) : 1);
+      else if (!p.rd && (p.mv || Math.hypot(p.x - v.x, p.y - v.y) > .25)) this.play(u, 'walk', .15, false, u.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * TS, u.wsp))) : 1);
       else this.play(u, 'idle', .2);
-      v.sw = p.sw; u.mx.update(dt); u.o.updateMatrixWorld(true); const q = u.cur ? u.ac[u.cur]!.time / this.clipLen(u, u.cur) : 0;
+      v.sw = p.sw; u.mx.update(dt); this.mountOf(m.id, p.rd && !p.dead ? STEEDS[p.rd - 1]?.body ?? '' : '', u, v.x, v.y, dt); u.o.updateMatrixWorld(true); const q = u.cur ? u.ac[u.cur]!.time / this.clipLen(u, u.cur) : 0;
       if (u.bow) u.bow.pull(u.o, u.cur === 'atk' && q > .35 && q < u.mk!.contact); if (u.staff && u.cur) u.staff.pose(u.o, u.cur, q, u.mk?.contact ?? .45, dt);
     }
   }
@@ -641,7 +643,7 @@ export class Scene3D {
     else if (!me.mk && P.castT > 0 && me.ac.cast && !P.mv) { if (P.castT > this.pCast + 1e-4 || me.cur !== 'cast') this.play(me, 'cast', .08, true, this.clipLen(me, 'cast') / Math.max(.2, P.castT)); }   // 주문(치유·강화): 시전 동작이 있는 모델만
     else if (me.cur === 'atk' && !P.mv && me.ac.atk && me.ac.atk.time < this.clipLen(me, 'atk') - .02) { /* 칼질 마무리 */ }
     else if (!P.mv && me.ac.hit && (P.hitT > this.pHit + 1e-4 || (me.cur === 'hit' && me.ac.hit.time < this.clipLen(me, 'hit') - .02))) { if (me.cur !== 'hit' || P.hitT > this.pHit + 1e-4) this.play(me, 'hit', .05, true, 1.4); }   // 맞으면 움찔(서 있을 때)
-    else if (P.mv) this.play(me, 'walk', me.mk ? fadeOf(me.cur || 'idle', 'walk') : .15, false, me.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * spd().mv * armMv() * TS, me.wsp))) : Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv * armMv())));   // 새 동작은 발 속도로 맞춤(15 설계서 3-3)   // 갑옷 무게 이동 배율(15 설계서 3-3)도 곱해 발이 미끄러지지 않게
+    else if (P.mv && !this.rideW) this.play(me, 'walk', me.mk ? fadeOf(me.cur || 'idle', 'walk') : .15, false, me.wsp ? Math.max(.5, Math.min(3, strideRate(MOVE.base * spd().mv * armMv() * TS, me.wsp))) : Math.max(.6, Math.min(2.2, this.clipLen(me, 'walk') / WALK_T * spd().mv * armMv())));   // 새 동작은 발 속도로 맞춤(15 설계서 3-3)   // 갑옷 무게 이동 배율(15 설계서 3-3)도 곱해 발이 미끄러지지 않게
     else this.play(me, 'idle', me.mk ? fadeOf(me.cur || 'idle', 'idle') : .15);
     if (me.ms && me.cur === 'atk' && me.ac.atk) { me.mt = (me.mt ?? 0) + dt; me.ac.atk.time = swingPhase(me.ms, me.mk!, me.mt) * this.clipLen(me, 'atk'); }   // 새 칼질: 천천히 들고·빠르게 내려치고·닿는 순간 멈춤(게임 판정 시각에 닿음)
     if (me.bs && me.cur === 'atk' && me.ac.atk) { me.bt = (me.bt ?? 0) + dt; me.ac.atk.time = bowPhase(me.bt, me.bs.tc, me.bs.tot, me.mk!.raise, me.mk!.contact) * this.clipLen(me, 'atk'); }
@@ -714,7 +716,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; const big = t.d.sz > 60; this.ring.geometry = big ? BIGR : this.ringG; this.ring.scale.setScalar((big ? 4.6 : Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1)) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.min(1.8, Math.max(.8, h.d.sz / 18))); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
+    lowTick(); this.updPet(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); this.updSteed(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -812,7 +814,7 @@ export class Scene3D {
     if (P.swing > 0 && sk) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') { u.bs = { tc: P.swT * BOW_SHOT, tot: Math.max(P.swT, P.cd) }; u.bt = 0; this.play(u, 'atk', .1, true, 0, 0); } }   // 화살·마력탄이 나가는 순간에 놓음
     else if (P.swing > 0) { if (P.swing > this.formSw + 1e-4 || u.cur !== 'atk') this.play(u, 'atk', .1, true, Math.max(.6, this.clipLen(u, 'atk') / Math.max(.25, P.swT))); }
     else if (u.cur === 'atk' && u.ac.atk && u.ac.atk.time < this.clipLen(u, 'atk') - .02) { /* 마저 */ }
-    else if (P.mv) this.stride(u, dx, dy, dt, k);
+    else if (P.mv && !this.rideW) this.stride(u, dx, dy, dt, k);
     else this.play(u, 'idle');
     if (P.tgt && !P.tgt.dead && (P.swing > 0 || !P.mv)) this.aim(u, P.tgt.x - P.x, P.tgt.y - P.y, dt, false); else this.face(u, dx, dy, dt);
     this.flash(u, P.hitT > 0 ? 0x601010 : 0);
@@ -938,6 +940,16 @@ export class Scene3D {
     if (u.bow) { const on = u.cur === 'atk' || u.cur === 'cast', p = on ? u.ac[u.cur as Act]!.time / this.clipLen(u, u.cur as Act) : 0; u.o.updateMatrixWorld(true); u.bow.pull(u.o, on && p > .35 && p < u.hc![0]); }
     if (u.staff && u.cur) { const a = u.ac[u.cur]; u.o.updateMatrixWorld(true); u.staff.pose(u.o, u.cur, a ? a.time / this.clipLen(u, u.cur) : 0, u.hc![u.cur === 'cast' ? 1 : 0], dt); }
   }
+  /** 248 스티드: 가족도 같이 쓰도록 번호마다 말 하나. 몸을 받는 동안에는 그냥 걸음 */
+  private horse = new Map<number, { u: Unit; mid: string; w: number; x: number; y: number }>(); private rideW = 0;
+  private mountOf(id: number, mid: string, rider: Unit, x: number, y: number, dt: number): number {
+    let h = this.horse.get(id); if (!mid || (h && h.mid !== mid)) { if (h) { this.formOff(h.u); this.horse.delete(id); } if (!mid) return 0; h = undefined; }
+    if (!h) { const M = this.model(mid); if (!M) return 0; const u = this.make(M, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key: mid, d: MD.wolf } as unknown as Mon); u.yaw = rider.yaw; u.o.rotation.y = u.yaw; this.play(u, 'idle', 0, true); h = { u, mid, w: 0, x, y }; this.horse.set(id, h); }
+    const u = h.u, dx = x - h.x, dy = y - h.y; h.x = x; h.y = y; h.w = Math.min(1, h.w + dt * 5); u.o.position.set(x * TS, 0, y * TS); u.o.scale.setScalar(Math.max(1, Math.min(1.16, rider.o.scale.y)));
+    if (Math.hypot(dx, dy) > 1e-4 && Math.hypot(dx, dy) < 5) { this.stride(u, dx, dy, dt, u.o.scale.y); this.face(u, dx, dy, dt * .7); } else if (dt) this.play(u, 'idle', .25);
+    u.mx.update(dt); u.o.updateMatrixWorld(true); rider.yaw = u.yaw; rider.o.rotation.y = u.yaw; sitOn(rider.o, u.o.getObjectByName('sad')!, h.w); return h.w;
+  }
+  private updSteed(dt: number) { const r = [this.formU, this.formP, this.me].find(u => u?.o.visible); this.rideW = r ? this.mountOf(0, RIDE.on && !P.dead ? STEED_BY[P.steed.cur]?.body ?? '' : '', r, P.x, P.y, dt) : 0; }
   private updPet(dt: number) {
     const on = petOn() && PT.shown; if (on && !this.petU) { const M = this.model('wolf'); if (M) { const p = this.make(M, PET_LOOK.k, null, ''); p.mid = 'wolf'; this.petU = p; } }   // 늑대 몸(wolf3d, v79)
     const u = this.petU; this.pet.visible = on && !u; if (u) u.o.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
@@ -1079,8 +1091,9 @@ export class Scene3D {
   private foot?: FootShade;
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
   private *feet(): Generator<Foot> {
+    for (const h of this.horse.values()) yield { x: h.u.o.position.x, z: h.u.o.position.z, ry: h.u.o.rotation.y, k: h.u.o.scale.x, mid: h.mid, a: 1 };
     const at = (o: THREE.Object3D, mid?: string, a = 1): Foot => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y, k: o.scale.x, mid, a });
-    if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o);
+    if (!this.rideW) { if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); } if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o);
     for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
   }
   private updHud(dt: number, tg: Mon | null) {

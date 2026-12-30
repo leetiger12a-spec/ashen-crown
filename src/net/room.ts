@@ -4,7 +4,7 @@ import { isSex, type Sex } from '../data/looks.ts';
 export type Gear = { id: string; e: number; g: number; s?: string };
 export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex };
 /** 자리: 게임 칸 좌표, 걷는 중, 쓰러짐, 휘두른 횟수(0~255), 바라보는 각(라디안), 혼자 하는 도전 중 */
-export type Pos = { x: number; y: number; mv: boolean; dead: boolean; sw: number; a: number; solo: boolean };
+export type Pos = { x: number; y: number; mv: boolean; dead: boolean; sw: number; a: number; solo: boolean; /** 248 탄 스티드: 0 없음, 1~ 순서 */ rd?: number };
 export type Mate = { id: number; who: Who; pos: Pos | null; seen: number; em: string; emT: number };
 export interface Link { send(o: unknown): void; close(): void; onMsg: (o: unknown) => void; onClose: () => void }
 /** 이어 주는 길(peer.ts). 시험에서는 가짜 */
@@ -23,10 +23,10 @@ export function cleanWho(o: unknown, k: Known): Who | null {
   const g = (v: unknown): Gear | null => { const x = v as Gear | null; return x && typeof x === 'object' && typeof x.id === 'string' && k.item(x.id) ? { id: x.id, e: Math.round(num(x.e, 0, 99)), g: Math.round(num(x.g, 0, 9)), ...(x.s === 'l' || x.s === 'm' || x.s === 'h' ? { s: x.s } : {}) } : null; };
   return { nick: cleanNick(w.nick), cls: w.cls, lv: Math.round(num(w.lv, 1, 999)), pow: Math.round(num(w.pow, 0, 1e12)), wep: g(w.wep), arm: g(w.arm), ...(w.bare === true ? { bare: true } : {}), ...(isSex(w.sex) ? { sex: w.sex } : {}) };
 }
-export const packPos = (p: Pos) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, (p.mv ? 1 : 0) | (p.dead ? 2 : 0) | (p.solo ? 4 : 0), p.sw & 255, Math.round(p.a * 100) / 100];
+export const packPos = (p: Pos) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, (p.mv ? 1 : 0) | (p.dead ? 2 : 0) | (p.solo ? 4 : 0) | ((p.rd ?? 0) & 7) << 3, p.sw & 255, Math.round(p.a * 100) / 100];
 export function cleanPos(v: unknown): Pos | null {
   if (!Array.isArray(v) || v.length !== 5 || !v.every(n => typeof n === 'number' && Number.isFinite(n))) return null; const [x, y, f, sw, a] = v as number[];
-  return { x: num(x, 0, 4000), y: num(y, 0, 4000), mv: !!(f & 1), dead: !!(f & 2), solo: !!(f & 4), sw: sw & 255, a: num(a, -7, 7, 0) };
+  return { x: num(x, 0, 4000), y: num(y, 0, 4000), mv: !!(f & 1), dead: !!(f & 2), solo: !!(f & 4), sw: sw & 255, a: num(a, -7, 7, 0), ...(f >> 3 & 7 ? { rd: f >> 3 & 7 } : {}) };
 }
 export const newCode = (r: () => number = Math.random) => String(1e7 + Math.floor(r() * 9e7));
 export const showCode = (c: string) => c.slice(0, 4) + ' ' + c.slice(4);

@@ -11,6 +11,8 @@ import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, rif
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
 import { RU, RU_REW } from './data/rush';
+import { RIDE, STEEDS } from './data/steed';
+import * as SE from './game/steed';
 import { RS, rushDay, rushList } from './game/rush';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
@@ -124,7 +126,7 @@ const peer = async () => (await import('./net/peer.ts')).peerNet, net: Net = { h
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0, ...(g.s ? { s: g.s } : {}) } : null;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex) }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, rd: RIDE.on ? 1 + STEEDS.findIndex(s => s.id === P.steed.cur) : 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && AR.AR.mode !== 'fam' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
 room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
@@ -312,6 +314,11 @@ function petCard() {
   return `${hd('pet', '동료')}<ul>${picRow(lookUrl(lv > PET.max ? 'pet_2' : 'pet_1'), `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
     `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
 }
+/** 248 스티드 칸(스킬 창, 동료 아래): 가진 것과 다음 것 하나 */
+function steedCard() {
+  const own = P.steed.own, nx = STEEDS.find(s => !own.includes(s.id)), L = STEEDS.filter(s => own.includes(s.id) || s === nx);
+  return `${hd('steed', '스티드')}<ul>${L.map(s => { const has = own.includes(s.id), cur = has && P.steed.cur === s.id && P.steed.on, c = SE.steedCost(s), low = P.lv < s.lv; return picRow(lookUrl('steed_' + s.id), `<b>${s.n}</b>${cur ? ' <em class="at">함께</em>' : ''}`, `${s.d} · 이동 +${Math.round(s.mv * 100)}%${low ? ` · Lv ${s.lv}부터` : ''}`, has ? `<button data-a="steedSet" data-v="${s.id}">${cur ? '쉬게 하기' : '부르기'}</button>` : low ? '' : `<button data-a="steedBuy" data-v="${s.id}" class="${P.gold >= c ? 'hl' : ''}" ${P.gold < c ? 'disabled' : ''}>${c.toLocaleString()}G</button>`, low); }).join('')}</ul>`;
+}
 /** 72 마법인형 칸(스킬 창, 동료 아래) */
 function dollCard() {
   const pc = (v: number) => `${+(v * 100).toFixed(1)}%`, eff = (d: typeof DOLLS[number], l: number, up: boolean) => [['공격', d.atk], ['방어', d.def], ['체력', d.hp]].filter(([, v]) => v).map(([n, v]) => `${n} +${pc(+v! * l)}${up ? ` → ${pc(+v! * (l + 1))}` : ''}`).join(' · ');
@@ -466,7 +473,7 @@ function renderPanel() {
       <div class="craft">${encLog()}${shapeLine()}${engLine()}${craftLine()}${accLine()}</div>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
-    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
+    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${P.lv >= STEEDS[0].lv - 20 ? steedCard() : ''}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat) ?? COL_TABS[0], inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
@@ -745,6 +752,8 @@ function act(a: string, v?: string) {
   else if (a === 'unform') S.untransform();
   else if (a === 'dollSet') DL.dollSet(v || '');
   else if (a === 'petTog') PE.petToggle();
+  else if (a === 'steedBuy') SE.steedBuy(v || '');
+  else if (a === 'steedSet') SE.steedSet(v || '');
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
   else if (a === 'raid') { if (AR.enterRaid()) { closePanel(); return; } }
   else if (a === 'rpick') AR.raidPick(v || '');
@@ -1126,5 +1135,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { S, G, SE, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

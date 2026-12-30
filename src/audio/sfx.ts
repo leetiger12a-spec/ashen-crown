@@ -74,6 +74,8 @@ function cue(k: string, v: number, mk: string) {
     case 'bossin': smp('bgather', 1, 1, 0, .03); smp('b_' + (AURA[mk] ?? 'void'), 1, 1, BOSS_BEAT.peak - .03, .04); break;
     case 'bossout': smp('bfall', 1, 1, BOSS_BEAT.fall - .05, .03); smp('b_' + (AURA[mk] ?? 'void'), .95, .88, BOSS_BEAT.fall, .04); break;
     case 'bhit': if (v) smp('b_' + (AURA[mk] ?? 'void'), .85, 1.06); else smp('bh_' + (AURA[mk] ?? 'void'), .8, 1, 0, .16); break;
+    case 'hoof': { const n = { stone: 'step_s', snow: 'step_w', ash: 'step_d', wet: 'step_p', grass: 'step_g' }[groundOf(ear.z, !!v)]; smp(n, 1, .72); smp(n, .7, .86, .07); break; }   // 248 말굽: 두 박자
+    case 'mount': smp('x_neigh', .55, 1); smp('step_g', 1, .7, .1); smp('gearc', .6, .8, .08); break; case 'unmount': smp('step_d', 1, .75); smp('gearc', .4, 1.1); break;
     case 'step': { const g = groundOf(ear.z, !!v); smp({ stone: 'step_s', snow: 'step_w', ash: 'step_d', wet: 'step_p', grass: 'step_g' }[g], .9); break; }
     default: smp(k);
   }
