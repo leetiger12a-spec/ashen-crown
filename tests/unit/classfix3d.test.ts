@@ -51,6 +51,12 @@ test('230 마법사 새 얼굴: 머리가 따로 된 메시로 같은 뼈대에 
   const p = j.meshes[hd.mesh].primitives[0], q = j.meshes[body.mesh].primitives[0], A = j.accessors, P = A[p.attributes.POSITION]; assert.ok(A[p.indices].count / 3 < 8500); assert.ok(P.count > 500); assert.notEqual(p.material, q.material);
   assert.ok(P.min[1] > 1.4 && P.max[1] < A[q.attributes.POSITION].max[1], '얼굴과 머리카락은 두건 꼭대기보다 낮음'); assert.ok(!isHead({ name: 'geometry_0' } as any) && isHead({ name: 'head_0' } as any));
 });
+test('250 엘프 새 얼굴: 얼굴·넘긴 머리·꽁지머리가 따로 된 메시로 같은 뼈대에 붙고, 몸 면이 줄고, 갑옷 색·강화 빛에서 빠짐', () => {
+  const b = readFileSync('public/lab/3d/archer_lo.glb'), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), body = j.nodes.find((n: any) => n.name === 'geometry_0'), hd = j.nodes.find((n: any) => n.name === 'head_0');
+  assert.ok(hd, 'head_0'); assert.equal(hd.skin, body.skin); assert.ok(b.length < 4.2e6, `용량 ${b.length}`);
+  const p = j.meshes[hd.mesh].primitives[0], q = j.meshes[body.mesh].primitives[0], A = j.accessors, P = A[p.attributes.POSITION]; assert.ok(A[p.indices].count / 3 < 12000, `머리 면 ${A[p.indices].count / 3}`); assert.ok(A[q.indices].count / 3 + A[p.indices].count / 3 < 45000, '몸+머리 면이 예전 몸(4.5만) 안');
+  assert.notEqual(p.material, q.material); assert.equal(j.materials[p.material].name, 'head'); assert.ok(P.min[1] > 1.35 && P.max[1] < 1.9, `머리 높이 ${P.min[1]}~${P.max[1]}`);
+});
 test('234 마법사 치마 뒤: 찢긴 가닥 대신 이어진 천 한 장이고, 가장자리가 겉 한 바퀴뿐(구멍 없음)', () => {
   const b = readFileSync('public/lab/3d/mage_lo.glb'), L = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + L).toString()), q = j.meshes[0].primitives[0], A = j.accessors[q.indices], v = j.bufferViews[A.bufferView], o = 28 + L + v.byteOffset + (A.byteOffset || 0), big = A.componentType === 5125;
   const I = Array.from({ length: A.count }, (_, i) => big ? b.readUInt32LE(o + i * 4) : b.readUInt16LE(o + i * 2)), n = 112 * 26 * 2, T = I.slice(-n * 3), E = new Map<string, number>(); assert.ok(A.count / 3 < 30000, `면 ${A.count / 3}`);
