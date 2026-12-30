@@ -14,6 +14,7 @@ import { HI, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
 import { fixLegend, newLegend } from '../data/legend';
+import { formSkills, type FormSkill } from '../data/formskill';
 import { fdBonus, fixFormDex, newFormDex } from '../data/formdex';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
 import { DEPTHS, peril } from '../world/depths';
@@ -53,6 +54,8 @@ export type Fx =
   /** 스킬 고유 효과(3D 만 그림): x·y 주인공이 있던 자리, tx·ty 대상 또는 옮겨 간 자리 */
   | { k: 'field'; id: string; x: number; y: number; r: number } | { k: 'ail'; w: 'stun' | 'weak' | 'mark' | 'dot'; x: number; y: number; c: string; h: number }
   | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number }
+  /** 241 변신 전용 스킬: t 초 뒤 닿음 */
+  | { k: 'fskill'; id: string; x: number; y: number; r: number; t: number }
   /** 238 무기 특기: x·y 주인공, tx·ty 맞은 적, r 닿는 거리 */
   | { k: 'trait'; id: TraitId; x: number; y: number; tx: number; ty: number; r: number };
 export interface Proj { x: number; y: number; z: number; m?: Mon; vx?: number; vy?: number; t: number; a?: number; enemy?: boolean; pk?: ProjKind; mul?: number; slow?: number; c?: string; /** 기본 공격의 무기 빠르기 배율(한 발 피해·크기) */ k?: number; /** 238 특기로 더 나간 화살 */ ex?: boolean; /** 번개 사슬: 3D 는 구슬 대신 번개로 그림 */ chain?: boolean; /** 186 맞을 때 거는 효과 */ sk?: SkillDef }
@@ -528,12 +531,24 @@ export function useSkill(id: string, quiet = false): boolean {
   if (sk.cast) P.castT = CAST_T; P.castId = id; P.skN++;   // 실제로 나갔을 때만 시전 동작(대상이 없어 취소되면 안 함, 12-23)
   P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1) * (P.cls === 'mage' && engraved() ? EG().mage.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
 }
+/** 241 변신 전용 스킬: 변신 중이고 레벨이 되면 배운 것들(센 것부터). 단추는 하나 */
+export const formSk = (): FormSkill[] => (P.bufs.form || 0) > 0 && !P.dead ? formSkills(P.cls, P.lv) : [];
+/** 지금 나갈 것: 준비된 것 가운데 센 것, 없으면 먼저 돌아올 것 */
+export const formSkNext = (): FormSkill | undefined => { const L = formSk(); return L.find(s => skillReady(s.id)) ?? [...L].sort((a, b) => P.scd[a.id] - P.scd[b.id])[0]; };
+export function useFormSkill(quiet = false): boolean {
+  const s = formSkNext(), no = (t: string) => { if (!quiet) hooks.msg(t, '#a99fae'); return false; }; if (!s || !skillReady(s.id)) return false; if (P.mp < s.mp) return no('마나가 부족하다.');
+  const m = P.tgt && !P.tgt.dead ? P.tgt : nearestMon(Math.max(6, cls().range + 2.5)); if (!m || dist(P, m) > (s.at === 'me' ? s.r + m.d.sz / 80 : Math.max(6, cls().range + 2.5))) return no(s.at === 'me' ? '주변에 적이 없다.' : '대상이 없다.');
+  P.tgt ??= m; P.dir = dirOf(m.x - P.x, m.y - P.y); P.swing = P.swT = .4; const cx = s.at === 'me' ? P.x : m.x, cy = s.at === 'me' ? P.y : m.y; fx.push({ k: 'fskill', id: s.id, x: cx, y: cy, r: s.r, t: s.lead });
+  later(s.lead, () => { for (const x of mons.filter(q => !q.dead && zoneOf(q.x, q.y) > 0 && Math.hypot(q.x - cx, q.y - cy) < s.r + q.d.sz / 80)) { hitMon(x, proll(atk() * s.mul * (x.d.boss ? HI_SK.boss : 1), x.d.def * .6)); if (s.stun && !x.dead) { if (x.d.boss) x.slow = s.stun; else x.stun = s.stun; } } if (s.heal && !P.dead) { const v = Math.round(maxHp() * s.heal); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7fffb0' }); } });
+  P.mp -= s.mp; P.scd[s.id] = s.cd; hooks.event('skill'); return true;
+}
 // 자동 시전: 회복(체력 50% 미만) → 범위기(적 2마리 이상) → 나머지 공격기(마나 여유 있을 때)
 function autoSkills() {
   if (!P.cT || P.cT <= 0) return;
   const list = mySkills().filter(s => P.lv >= s.lv && !P.skOff.includes(s.id) && skillReady(s.id) && P.mp >= s.mp);
   if (P.hp < maxHp() * .5) for (const h of list.filter(s => s.kind === 'heal' || (s.buf === 'blk' && !((P.bufs.blk || 0) > 0)))) if (useSkill(h.id, true)) return;   // 56 기사는 방패 막기   // 회복 기술이 둘이면(마법사 서약·재생) 쓸 수 있는 쪽
   const m = P.tgt && !P.tgt.dead ? P.tgt : null; if (!m) return;
+  { const f = formSkNext(); if (f && !P.skOff.includes('form') && skillReady(f.id) && P.mp >= f.mp && (m.d.boss ? m.hp > atk() * 3 : inR(f.at === 'me' ? P as unknown as Mon : m, f.r).length > 1) && useFormSkill(true)) return; }   // 241 보스이거나 둘 이상일 때
   const many = inR(m, 2.6).length;
   for (const s of list) {
     if (s.dot && m.dot || s.stun && !m.d.boss && (m.stun || 0) > 0 || s.mark && ((m.mk || 0) > 0 || !m.d.boss && m.hp < atk() * 3) || s.weak && (m.weak || 0) > 0) continue;   // 이미 걸렸거나 금방 쓰러질 적
