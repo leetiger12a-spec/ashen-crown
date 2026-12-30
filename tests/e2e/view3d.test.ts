@@ -205,6 +205,18 @@ test('235 아직 없는 남자 엘프·남자 마법사는 어디서도 고를 �
   assert.deepEqual(L.filter(([n]) => [...F].some(f => n.startsWith(f + '-'))), [], '변신 몸은 변신할 때만 받음(첫 불러오기를 늘리지 않음)');
   assert.deepEqual(errs, []); await page.context().close();
 });
+test('239 활 모양: 엘프가 가방에서 롱보우로 바꾸면 이름·빠르기·든 활이 바뀌고, 더스트가 줆, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'archer', dust: 100, wep: { id: 'rimeb', e: 3, g: 1 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForFunction(() => !!(window as any).__game.scene.me?.bow, null, { timeout: 90000 });
+  const r = await page.evaluate(async () => { const G = (window as any).__game, q = (s: string) => document.querySelector<HTMLElement>(s)!, k0 = G.scene.me.bow.kind; q('[data-a="p"][data-v="inv"]').click(); q('#panel [data-a="shape"][data-v="h"]').click(); return { k0, t: q('#panel').textContent!, dust: G.S.P.dust }; });
+  assert.equal(r.k0, 'rimeb'); assert.equal(r.dust, 70); assert.ok(/할바른 프로스트 롱보우/.test(r.t) && /긴 활 [\d.]+초 · 특기 꿰뚫기/.test(r.t), r.t.slice(0, 400)); await page.waitForFunction(() => (window as any).__game.scene.me?.bow?.kind === 'rimeb~h', null, { timeout: 60000 }); assert.deepEqual(errs, []); await page.context().close();
+});
+test('240 변신 도감: 21종이 보이고, 돌려 보는 창에 변신 몸이 서며, 넘기고 닫으면 들판으로 돌아옴, 오류 0', async () => {
+  const { page, errs } = await open(b, saveOf({ lv: 120, cls: 'knight', wep: { id: 'silentb', e: 5, g: 2 }, fdx: { s: ['guard'], c: [], g: 0 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return; await page.waitForFunction(() => !!(window as any).__game.scene.MX, null, { timeout: 60000 });
+  const t = await page.evaluate(() => { const q = (s: string) => document.querySelector<HTMLElement>(s)!; q('[data-a="p"][data-v="col"]').click(); q('[data-a="tab"][data-v="dex"]').click(); q('[data-a="dcat"][data-v="fdx"]').click(); return { n: document.querySelectorAll('#panel [data-a="fdv"]').length, t: q('#panel').textContent! }; }); assert.equal(t.n, 21); assert.ok(/변신 도감 1\/21/.test(t.t) && /기사 1\/5/.test(t.t), t.t.slice(0, 300));
+  await page.evaluate(() => (document.querySelector('#panel [data-a="fdv"][data-v="1"]') as HTMLElement).click()); await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.stageDrew === 2 && s.stgU?.o.visible; }, null, { timeout: 120000 }); const k = await page.evaluate(() => (window as any).__game.scene.stgU.key);
+  await page.evaluate(() => (document.querySelector('#panel [data-a="fvn"][data-v="1"]') as HTMLElement).click()); await page.waitForFunction(k => { const s = (window as any).__game.scene; return s.stgU?.o.visible && s.stgU.key !== k; }, k, { timeout: 120000 });
+  await page.evaluate(() => (document.querySelector('#panel [data-a="close"]') as HTMLElement).click()); await page.waitForFunction(() => { const s = (window as any).__game.scene; return !s.stage && !s.stgU && s.me.o.visible; }, null, { timeout: 30000 }); assert.deepEqual(errs, []); await page.context().close();
+});
 test('238 무기 특기: 대검은 앞의 셋까지 베고 큰 반원이 보이며, 가방에 종류와 특기가 적힘, 오류 0', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 60, cls: 'knight', wep: { id: 'great', e: 5, g: 1 } }), false, '?3d'); if (!await page.evaluate(() => !!(window as any).__game.scene.r)) return;
   const r = await page.evaluate(() => { const { S } = (window as any).__game, { P } = S, h = S.mons.find((m: any) => m.key === 'leech'), seen: string[] = [], old = S.fx.push.bind(S.fx); P.x = h.sx; P.y = h.sy; P.auto = false; S.mons.length = 0; S.fx.push = (...f: any[]) => { for (const q of f) if (q.k === 'trait') seen.push(q.id); return old(...f); };

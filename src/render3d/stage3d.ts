@@ -41,6 +41,7 @@ function crestTex(bg: string, edge: string, crown: boolean) {
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
 export class Stage3D {
+  /** 240 세운 몸의 키(투구 뿔·어깨 장식까지). 크면 카메라가 물러남 */ top = 0; private fit = 1;
   readonly sc = new THREE.Scene(); readonly cam = new THREE.PerspectiveCamera(24, 2, .1, 120);
   /** 그림이 다 들어왔는지 */ ready = false; private left = 4;
   private key = new THREE.DirectionalLight(0xfff0dc, 2.6); private rim = new THREE.DirectionalLight(0xffffff, 4); private hemi = new THREE.HemisphereLight(0xbfc8ff, 0x2a1c18, .9);
@@ -104,6 +105,6 @@ export class Stage3D {
     if (!this.lite || this.t < .3) for (const c of this.cloth) { if (!c.parent?.parent?.visible) continue; const P = (c.geometry.attributes.position as THREE.BufferAttribute), b = c.userData.b as Float32Array; for (let i = 0; i < P.count; i++) { const x = b[i * 3], y = b[i * 3 + 1]; P.setZ(i, .1 * (-y / 2.1) * Math.sin(t * 1.5 + y * 2.4 + x * 1.8 + c.parent!.position.x) + .03 * Math.sin(t * 2.7 + x * 6)); } P.needsUpdate = true; c.geometry.computeVertexNormals(); }
     this.turnN += (this.turn - this.turnN) * Math.min(1, dt * 10); this.yaw = T.yaw + this.turnN + (1 - e) * -.9 * Math.sign(T.yaw);
     // 카메라: 낮은 자리에서 올려다봄. 직업이 바뀌면 바짝 붙었다 물러남
-    this.cy += (T.cam[0] - this.cy) * k; this.cd += (T.cam[1] - this.cd) * k; const d = 6.35 * this.cd * (.8 + .2 * e), sw = Math.sin(t * .22) * .07, C = this.cam; C.position.set(Math.sin(sw) * d, this.cy + .03 * Math.sin(t * .5) + (1 - e) * .35, Math.cos(sw) * d); C.aspect = w / h; C.lookAt(0, .97 + (1 - e) * .25, 0); this.shift += (side - this.shift) * (this.intro >= 1 || !this.shift ? 1 : k); if (Math.abs(this.shift) > .001) C.setViewOffset(w, h, -this.shift * w, 0, w, h); else C.clearViewOffset(); C.updateProjectionMatrix();
+    this.cy += (T.cam[0] - this.cy) * k; this.cd += (T.cam[1] - this.cd) * k; const fit = this.fit += (Math.min(1.3, Math.max(1, (this.top + .32) / 2.25)) - this.fit) * (this.intro >= 1 ? k : 1), d = 6.35 * this.cd * fit * (.8 + .2 * e), sw = Math.sin(t * .22) * .07, C = this.cam; C.position.set(Math.sin(sw) * d, this.cy + .03 * Math.sin(t * .5) + (1 - e) * .35, Math.cos(sw) * d); C.aspect = w / h; C.lookAt(0, .97 * (.35 + .65 * fit) + (1 - e) * .25, 0); this.shift += (side - this.shift) * (this.intro >= 1 || !this.shift ? 1 : k); if (Math.abs(this.shift) > .001) C.setViewOffset(w, h, -this.shift * w, 0, w, h); else C.clearViewOffset(); C.updateProjectionMatrix();
   }
 }

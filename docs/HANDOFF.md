@@ -1,4 +1,4 @@
-# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v202)
+# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v203)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
@@ -9,6 +9,7 @@
 - **7 변신 등장(237)**: 때 `src/data/arrive.ts`, 그림 `src/render3d/arrive3d.ts`, 소리 `sfx.ts` `arriveCues`. 사진 `Screenshots` `set=morph` `mode=arr`.
 - **8 무기 특기(238)**: 표 `src/data/trait.ts`, 셈 `state.ts` `strike`·`parry`, 그림 `trait3d.ts`. 재기 `node tests/sim/trait.ts`.
 - **9 활·지팡이 세 모양(239)**: 장비의 `s`(l·m·h), 이름표 `heft.ts` `wepLook`(id~모양). 새 무기를 넣으면 `set=stick mode=icons` 로 모양 그림도 구울 것.
+- **10 변신 도감(240)**: 표 `src/data/formdex.ts`, 받기 `src/game/formdex.ts`, 돌려 보기는 `scene3d.ts` `stageForm`(창 `fdv`). 사진 `set=stick` `mode=dex`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
 사용자 12-30 "이대로 좋아", "나머지 캐릭터별 변신도 다 만들어", "성별 따라가게 해", "알아서 좀 해봐", 12-31 "한번더 점검하고 올려". 설계·이름·표는 `docs/design/235-human-forms.md`.
