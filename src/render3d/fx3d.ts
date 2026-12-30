@@ -4,6 +4,7 @@ import { siegeFx, siegeHit } from './siegefx3d.ts';
 import { SMK } from '../data/siege.ts';
 import { vargosFx, vargosHit } from './vargosfx3d.ts';
 import { VMK } from '../data/vargos.ts';
+import { formSkillOut } from './formskill3d.ts';
 import { traitOut } from './trait3d.ts';
 import { mercFx } from './mercfx3d.ts';
 import { SOUL } from '../data/soul.ts';
@@ -20,7 +21,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait'] as const;
+export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait', 'fskill'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -151,6 +152,7 @@ export class Fx3D {
         else if (f.v === 'blades') { S.disk('rune', x, y, 0xc090ff, f.r * .9, f.r * 1.1, .9, .9); S.disk('shock', x, y, 0xe0c8ff, .2, f.r * 1.35, .35, .9); S.spray('rock', x, .1, y, 10, 0x4c4658, { v: 2.2, up: 2.6, g: 9.5, life: .8, size: .055, sp: .3 }); S.spray('spark', x, .3, y, 22, 0xd8b8ff, { v: 1.4, up: 3.4, g: 2.5, life: 1, size: .03, sp: .4 }); this.shake = Math.max(this.shake, 5); }
         else { S.disk('shock', x, y, 0xc0e8ff, .2, f.r * 1.3, .4, .9); S.spray('ice', x, .3, y, 22, 0xc8ecff, { v: 2.6, up: 3.4, g: 9.5, life: 1, size: .12, sp: .3 }); S.spray('smoke', x, .2, y, 9, 0xd4ecf8, { v: 1.5, up: .5, g: 0, life: 1.3, size: .6, sp: .4, a: .45 }); this.shake = Math.max(this.shake, 5); } break;
       case 'merc': mercFx(S, f); break;
+      case 'fskill': { const sh = formSkillOut(S, f.id, x, y, f.r, f.t, this.low, (t, g) => this.after(t, g)); this.after(f.t, () => { this.shake = Math.max(this.shake, this.low ? 0 : sh); }); break; }   // 241
       case 'trait': this.shake = Math.max(this.shake, traitOut(S, f, this.low)); break;   // 238 무기 특기
       case 'soul': { const c = SOUL[f.v].c; if (f.how === 'hit') { if (f.v === 'r') { S.spray('spark', x, 1, y, 16, c, { v: 3.4, up: 2.4, g: 8, life: .5, size: .03, sp: .15 }); S.disk('shock', x, y, c, .1, .9, .25, .5); } else if (f.v === 'b') S.spray('spark', x, .3, y, 9, 0x70b0ff, { v: .5, up: 2.2, g: -.5, life: .9, size: .026, sp: .35 }); else S.spray('spark', x, .9, y, 9, c, { v: 3.8, up: .5, g: 1, life: .35, size: .026, sp: .2 }); }
         else if (f.how === 'fail') { S.spray('smoke', x, 1.1, y, 8, 0x5c5460, { v: .8, up: .9, g: 0, life: 1.4, size: .45, sp: .3, a: .5 }); S.spray('spark', x, 1.3, y, 18, c, { v: 2.2, up: 1.2, g: 7, life: .7, size: .02, sp: .2 }); }

@@ -7,7 +7,7 @@ import { dayPhase } from '../../src/render3d/daynight.ts';
 
 const sample: Record<string, object> = {
   num: { s: '12', c: '#fff' }, hit: { c: '#ffffff', big: true }, die: { c: '#88aa66' }, enchant: { ok: true }, soul: { v: 'g', how: 'grow' }, merc: { v: 'kazel', how: 'sk', tx: 11, ty: 11 }, slash: { dir: 1 }, vargos: { v: 'crack', dir: 1 }, siege: { v: 'gate', tx: 11, ty: 11 },
-  area: { r: 2.5, st: 'meteor' }, warn: { r: 2, t: .8, c: '#ff4040' }, zap: { c: '#c8a0ff' }, skill: { id: 'judge', tx: 11, ty: 11 }, trait: { id: 'sweep', tx: 11, ty: 11, r: 2.3 },
+  area: { r: 2.5, st: 'meteor' }, warn: { r: 2, t: .8, c: '#ff4040' }, zap: { c: '#c8a0ff' }, skill: { id: 'judge', tx: 11, ty: 11 }, fskill: { id: 'cosmic', r: 4, t: .5 }, trait: { id: 'sweep', tx: 11, ty: 11, r: 2.3 },
 };
 
 test('효과 종류마다 3D 에서 보이고 3초 안에 사라짐', () => {

@@ -12,6 +12,7 @@ import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
+import { FORM_SK } from './data/formskill';
 import * as FDG from './game/formdex'; import { FD_LIST, FD_SET, FD_STEP, fdCount, fdHas } from './data/formdex';
 import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
@@ -315,8 +316,9 @@ function formCard() {
   const on = (P.bufs.form || 0) > 0, pc = (v: number) => v === 1 ? '' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
   const eff = (f: ReturnType<typeof S.formList>[number]) => [['이동', f.mv], ['공속', f.as], ['공격', f.atk], ['방어', f.def], ['체력', f.hp]].filter(([, v]) => v !== 1).map(([n, v]) => `<span style="white-space:nowrap">${n} ${pc(v as number)}</span>`).join(' ');
   return `${hd('form', `변신 ${rc('poly', P.inv.poly || 0)}${on ? `남은 ${Math.ceil(P.bufs.form / 60)}분 <button data-a="unform">풀기</button>` : ''}`)}<ul>${S.formList().map(f => { const lock = P.lv < f.lv, cur = S.curForm()?.id === f.id;
-    return picRow(lookUrl('form_' + f.id + lookId(P.cls, P.sex).slice(P.cls.length)) || lookUrl('form_' + f.id) /* 235 고른 성별의 그림 */, `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>`;
+    return picRow(lookUrl('form_' + f.id + lookId(P.cls, P.sex).slice(P.cls.length)) || lookUrl('form_' + f.id) /* 235 고른 성별의 그림 */, `<b>${f.n}</b>${cur ? ' · 변신 중' : ''}`, lock ? `Lv ${f.lv}부터` : eff(f), lock || cur ? '' : `<button data-a="form" data-v="${f.id}" ${!on && !(P.inv.poly > 0) ? 'disabled' : ''}>${on ? '바꾸기' : '변신'}</button>`, lock); }).join('')}</ul>${P.lv >= 340 ? `<h3>변신 전용 스킬 <small>변신 중에만, 단추 하나로</small></h3><ul>${FORM_SK.filter(x => x.cls === P.cls).map(x => picRow(formUrl(formSet350(x.lv), P.cls), `<b>${x.n}</b>`, `${P.lv < x.lv ? `Lv ${x.lv}부터 · ` : ''}${x.d}. 공격력 ${Math.round(x.mul * 100)}% · ${x.cd}초`, '', P.lv < x.lv)).join('')}${P.lv >= 350 ? `<li><div><b>자동으로 쓰기</b><small>보스이거나 적이 둘 이상일 때</small></div><button data-a="skauto" data-v="form">${P.skOff.includes('form') ? '켜기' : '끄기'}</button></li>` : ''}</ul>` : ''}`;
 }
+const formSet350 = (lv: number) => [...FORM_SET[P.cls]].reverse().find(([l]) => l <= lv)![1];
 /** 11 보스 등장·토벌·정예 띠, 검은 막, 흔들림, 보스전 곡 */
 let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
@@ -698,6 +700,7 @@ function act(a: string, v?: string) {
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel' && a !== 'ssel') return;
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
+  else if (a === 'fsk') S.useFormSkill();
   else if (a === 'bag') bagSel = bagSel === v ? '' : v!;   // 가방 칸 고르기
   else if (a === 'pick') { if (v && skPick[0] === '#') { S.setBar(+skPick.slice(1), v); skPick = ''; S.save(); } else skPick = skPick === v ? '' : v!; }
   else if (a === 'barbest') { P.bar = S.bestBar(); S.save(); }   // 187 배운 스킬로 여섯 칸 채우기
@@ -856,6 +859,7 @@ function fxSound(f: S.Fx) {
   else if (f.k === 'boom' && f.mk && SMK.has(f.mk)) A.sfx(f.mk === 'sward' ? 'zap' : 'hit', 0, 'dknight', f);
   else if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { if (f.mk === 'vfire' && Math.random() < .3) A.sfx('hit', 0, 'imp', f); }   // 180 소리는 몸짓이 맡음
   else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
+  else if (f.k === 'fskill') A.sfx('fs_' + f.id, f.t, '', f);   // 241 변신 전용 스킬
   else if (f.k === 'trait') A.sfx('tr_' + f.id, 0, '', f);   // 238 무기 특기
   else if (f.k === 'field') { if (f.id === 'domain') A.sfx('sk_domt', 0, '', f); }
   else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
@@ -928,6 +932,9 @@ function hud() {
     b.querySelector('em')!.textContent = lock ? `Lv${s.lv}` : cd > 0 ? Math.ceil(cd) + '' : '';
     b.title = `${s.n} — ${s.desc} (마나 ${s.mp})`;
   });
+  {   // 241 변신 전용 스킬 단추: 변신 중에만
+    const b = $('bForm') as HTMLButtonElement, s = S.formSkNext(); b.hidden = !s; if (s) { const c = Math.max(0, P.scd[s.id] || 0), k = s.id + P.form; if (b.dataset.id !== k) { b.dataset.id = k; b.title = `${s.n} · ${s.d}`; b.style.setProperty('--sc', s.col); b.style.setProperty('--ic', `url(${formUrl(S.curForm()?.id ?? P.form, P.cls)})`); } b.classList.toggle('nomp', P.mp < s.mp); b.style.setProperty('--c', (c / s.cd * 100).toFixed(1) + '%'); b.querySelector('em')!.textContent = c > 0 ? Math.ceil(c) + '' : ''; }
+  }
   // 퀘스트 카드
   const q = G.quest(), card = $('qCard');
   card.classList.toggle('on', P.qAuto); card.classList.toggle('done', G.questDone());
@@ -1004,6 +1011,7 @@ addEventListener('keydown', e => {
   else if (k === '1') S.useItem('red'); else if (k === '2') S.useItem('blue'); else if (k === 'r') S.useItem('ret');
   else if (k === ' ') { e.preventDefault(); S.attackNearest(); }
   else if (k === 'f') act('auto'); else if (k === 'i') act('p', 'inv'); else if (k === 'k') act('p', 'skill'); else if (k === 'c') act('p', 'col'); else if (k === 'm') act('p', 'mission'); else if (k === 'h') act('p', 'help');
+  else if (k === '9') act('fsk');
   else if (k === 'escape') closePanel(); else if (k === '=' || k === '+') act('zin'); else if (k === '-') act('zout');
 });
 addEventListener('keyup', e => { K[e.key.toLowerCase()] = false; axis(); });

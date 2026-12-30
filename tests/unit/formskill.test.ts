@@ -1,0 +1,12 @@
+// 241 변신 전용 스킬: 변신 중에만, Lv 350·600 에 하나씩, 센 것부터, 자동 사냥도 씀, 보스에게는 절반
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import '../sim/tshook.mjs';
+import { FORM_SK } from '../../src/data/formskill.ts';
+const S: any = await import('../../src/game/state.ts'), P = S.P, spot = (() => { const m = S.mons.find((o: any) => o.key === 'reedg'); return { x: m.sx, y: m.sy, d: m.d }; })();
+const set = (cls: string, lv: number, n = 3, boss = false) => { Object.assign(P, { cls, lv, x: spot.x, y: spot.y, dead: 0, auto: false, qAuto: false, path: [], bufs: { form: 600 }, form: '', scd: {}, skOff: [], wep: { id: 'glab', e: 7, g: 3 }, arm: { id: 'glaa', e: 7, g: 3 }, tgt: null, cd: 9 }); S.applyClass(); P.hp = S.maxHp(); P.mp = S.maxMp(); S.mons.length = 0; S.fx.length = 0; S.proj.length = 0; const L = Array.from({ length: n }, (_, i) => S.addInst('reedg', { ...spot.d, boss, hp: 1e12, atk: 0, spd: 0, def: 0 }, P.x + 1 + i * .5, P.y + i * .3)); P.tgt = L[0]; return L; };
+const run = (t: number) => { for (let i = 0; i < t * 20; i++) { P.cd = 9; S.update(.05); } };
+test('241 직업마다 둘, Lv 350·600, 이름이 모두 다름', () => { assert.equal(FORM_SK.length, 8); assert.equal(new Set(FORM_SK.map(s => s.n)).size, 8); for (const c of ['knight', 'archer', 'mage', 'lord']) assert.deepEqual(FORM_SK.filter(s => s.cls === c).map(s => s.lv), [350, 600]); });
+test('241 변신하지 않았거나 레벨이 모자라면 없음. 600 이 먼저, 그다음 350, 둘 다 쉬면 안 나감', () => {
+  set('knight', 620); P.bufs.form = 0; assert.equal(S.formSkNext(), undefined); assert.ok(!S.useFormSkill(true)); set('knight', 349); assert.equal(S.formSkNext(), undefined);
+  for (const c of ['knight', 'archer', 'mage', 'lord']) { const L = set(c, 620), [a, b] = FORM_SK.filter(s => s.cls === c); P.hp = 50; const mp = P.mp; assert.ok(S.useFormSkill(true)); assert.deepEqual(S.fx.filter((f: any) => f.k === 'fskill').map((f: any) => f.id), [b.id]); assert.equal(P.mp, mp - b.mp); run(1.2); assert.ok(L.every((m: any) => m.hp < 1e12), c); if (b.heal) assert.ok(P.hp > S.maxHp() * b.heal * .9); assert.ok(S.useFormSkill(true)); run(.7); assert.ok(P.scd[a.id] > 20 && !S.useFormSkill(true)); }
+});
+test('241 보스에게는 절반, 기절은 보스에게 안 걸림', () => { const f = (boss: boolean) => { let v = 0; for (let i = 0; i < 12; i++) { const L = set('knight', 400, 1, boss); S.useFormSkill(true); run(.6); v += 1e12 - L[0].hp; if (!i) assert.equal(L[0].stun > 0, !boss); } return v; }; const r = f(true) / f(false); assert.ok(r > .38 && r < .62, String(r)); });
