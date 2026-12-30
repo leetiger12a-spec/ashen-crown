@@ -14,6 +14,7 @@ import { HI, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
 import { fixLegend, newLegend } from '../data/legend';
+import { fdBonus, fixFormDex, newFormDex } from '../data/formdex';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
 import { DEPTHS, peril } from '../world/depths';
 import { petTick, petJoin, petOn } from './pet';
@@ -81,6 +82,7 @@ export const P = {
   end4: 0,   // 48 3부 2막 엔딩: 0 아직 · 1 솔렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
+  fdx: newFormDex(),   // 240 변신 도감
   lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
   siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
@@ -103,12 +105,12 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
 export const setCount = () => setCounts(P);
-const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length), d = dollBonus(P.doll.cur, P.doll.lv[P.doll.cur] || 0), ba = b.t ? b.atk : 0, bd = b.t ? b.def : 0, bh = b.t ? b.hp : 0; const f = curForm(); return { ...s, atk: s.atk * (1 + ba) * (1 + d.atk) * (f?.atk ?? 1), def: s.def * (1 + bd) * (1 + d.def) * (f?.def ?? 1), hp: Math.round(Math.round(s.hp * (1 + bh)) * (1 + d.hp) * (f?.hp ?? 1)) }; };   // 42 업적 단계 보너스, 72 마법인형, 73 변신
+const stats = () => { const s = calcStats(P.lv, P.cls, P, P.col), b = achTier(P.ach.length), d = dollBonus(P.doll.cur, P.doll.lv[P.doll.cur] || 0); let ba = b.t ? b.atk : 0, bd = b.t ? b.def : 0, bh = b.t ? b.hp : 0; const f = curForm(), x = fdBonus(P.fdx); ba += x.atk; bd += x.def; bh += x.hp; return { ...s, atk: s.atk * (1 + ba) * (1 + d.atk) * (f?.atk ?? 1), def: s.def * (1 + bd) * (1 + d.def) * (f?.def ?? 1), hp: Math.round(Math.round(s.hp * (1 + bh)) * (1 + d.hp) * (f?.hp ?? 1)) }; };   // 42 업적 단계 보너스, 72 마법인형, 73 변신
 /** 73 지금 변신한 모습(없으면 undefined) */
 export const curForm = () => (P.bufs.form || 0) > 0 ? myForm() : undefined;
 let fKey = '', fList: ReturnType<typeof formsFor> = [];
@@ -604,13 +606,15 @@ export function sell(i: number) {
 /** 27 강화 창: 주문서 하나를 쓰면 어떻게 되는지 */
 /** 73 쓸 수 있는 가장 높은 모습 */
 export const bestForm = () => formList().filter(f => P.lv >= f.lv).at(-1)?.id || '';
+/** 240 변신해 본 모습을 도감에(내 직업의 모습만) */
+const fdMark = (id: string) => { if (!P.fdx.s.includes(id) && formList().some(f => f.id === id && f.lv <= P.lv)) P.fdx.s.push(id); };
 /** 73 변신: 주문서 1장, FORM.time초. 변신 중 다른 모습을 고르면 남은 시간 그대로 모습만 바꿈 */
 export function transform(id: string): boolean {
   const f = formFree.on ? formOf(id) : formList().find(x => x.id === id); if (!f) { hooks.msg(formOf(id) ? '내 직업의 모습이 아니다.' : 'Lv 15부터 변신할 수 있다.', '#a99fae'); return false; }
   if (P.lv < f.lv) { hooks.msg(`${josa(f.n, '은')} Lv ${f.lv}부터.`, '#a99fae'); return false; }
-  if ((P.bufs.form || 0) > 0) { if (curForm()?.id !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
+  if ((P.bufs.form || 0) > 0) { fdMark(id); if (curForm()?.id !== id) fx.push({ k: 'form', x: P.x, y: P.y, how: 'swap', mon: f.mon }); P.form = id; hooks.msg(`${josa(f.n, '으로')} 바꿨다.`, '#e0a0ff'); hooks.dirty(); save(); return true; }
   if (!((P.inv.poly || 0) > 0)) { hooks.msg('트랜스폼 스크롤이 없다.', '#a99fae'); return false; }
-  P.inv.poly--; P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
+  P.inv.poly--; fdMark(id); P.form = id; P.bufs.form = FORM.time; P.hp = Math.min(P.hp, maxHp());
   hooks.msg(`${josa(f.n, '으로')} 변신했다! (${FORM.time / 60}분)`, '#e0a0ff'); fx.push({ k: 'form', x: P.x, y: P.y, how: 'in', mon: f.mon }); hooks.dirty(); save(); return true;
 }
 /** 199 풀릴 때의 그림(직접 풀기·시간이 다 됨) */
@@ -1298,7 +1302,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

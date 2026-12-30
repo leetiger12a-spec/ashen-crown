@@ -141,12 +141,12 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 202, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 203, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 /** 205 무대에 세울 차림. key 가 바뀌면 자세를 다시 잡음 */
-export interface StageLook { cls: ClsId; sex?: Sex; wep: typeof P.wep; arm: typeof P.arm; key: string; /** 빈 자리: 무대만 */ none?: boolean }
+export interface StageLook { cls: ClsId; sex?: Sex; wep: typeof P.wep; arm: typeof P.arm; key: string; /** 빈 자리: 무대만 */ none?: boolean; /** 240 변신 도감: 이 변신 몸(몬스터 열쇠)을 세움 */ form?: string }
 /** 몬스터 대역: 제 몸의 동작 파일을 받는 동안 보이는 코드 흑기사(v81) */
 const STAND = 'dknight2';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
@@ -1029,17 +1029,35 @@ export class Scene3D {
   /** 무대에 세울 차림(null 이면 무대를 거두고 들판으로). 모델이 늦게 오면 stageOn 이 참이 될 때까지 창의 그림이 대신 보임 */
   async showStage(L: StageLook | null) {
     const was = this.stgL; this.stgL = L; if (!this.me) return;
-    if (!L) { this.stageDrew = 0; if (!this.stg) return; this.stg = null; const u = this.me; this.sc.add(u.o, this.armFx.aura, this.ench.trail); u.mx.stopAllAction(); u.cur = ''; u.wk = undefined; u.o.rotation.y = u.yaw; this.over.style.display = ''; return; }
+    if (!L) { this.stageDrew = 0; if (this.stgU) this.stageFormOff(); if (!this.stg) return; this.stg = null; const u = this.me; this.sc.add(u.o, this.armFx.aura, this.ench.trail); u.mx.stopAllAction(); u.cur = ''; u.wk = undefined; u.o.rotation.y = u.yaw; this.over.style.display = ''; return; }
     if (!this.stg0) { const { Stage3D } = await import('./stage3d'); if (!this.stgL) return; this.stg0 ??= new Stage3D(this.q >= 2, !!P.opt.lowFx || !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, id => { const mt = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); knightSkin(mt, this.uTime, true); const g = swordGeoOf(1.25, 1.25, id), m = new THREE.Mesh(g, mt); g.computeBoundingBox(); m.rotation.x = Math.PI; m.position.y = g.boundingBox!.max.y - .3; m.castShadow = true; return m; }); }
     const S = this.stg = this.stg0; this.over.style.display = 'none'; S.sc.add(this.armFx.aura, this.ench.trail); S.show(this.stgL!.cls); if (!was || was.cls !== L.cls || was.key !== L.key) { this.stgAct = false; this.stgT = 0; this.stgNext = .25; if (this.stageDrew === 2 && was?.cls !== L.cls) this.stageDrew = 1; }
   }
   /** 무대 위 캐릭터가 차려입었는지 */ private stageOn = false; /** 화면에 그린 것: 0 아직 들판, 1 빈 무대, 2 캐릭터까지. 창은 이것을 보고 뒤를 비움(처음 그릴 때 준비가 길어도 들판이 비치지 않게) */ stageDrew = 0;
   /** 시험용: 무대가 있으면 준비됐는지 */ get stage() { return this.stgL ? { ready: this.stageDrew === 2 } : null; }
   /** 끌어서 돌리기(라디안) */ stageTurn(d: number) { if (this.stg) this.stg.turn += d; }
+  /** 240 무대 위의 변신 몸. 들판의 변신(formU)과 따로 세우고, 움직임은 같은 formMove 를 씀 */
+  private stgU?: Unit; private stgA?: FormAura;
+  private stageFormOff() { this.formOff(this.stgU); this.stgU = undefined; this.stgA?.update(0, 0, undefined, null, 0, true, 3, 0, () => { /* 끔 */ }); }
+  private stageForm(dt: number, L: StageLook, S: Stage3D, low: boolean) {
+    const key = L.form!, d = MD[key], want = formModel(key, d, STAND, P.wep?.id, sexOf(P.cls, P.sex) === 'f'), M = this.model(want); this.me.o.visible = false;
+    if (this.stgU && (this.stgU.key !== key || this.stgU.mid !== want)) this.stageFormOff();
+    if (!this.stgU && M) { const u = this.make(M, 1, null, ''); u.mid = want; u.cur = ''; this.dress(u, { key, d } as unknown as Mon); u.fw = undefined; this.stgU = u; S.sc.add(u.o); this.play(u, 'idle', 0, true); this.stgT = 0; this.stgNext = 1.1; }
+    const U = this.stgU, B = isHuman(U?.mid) ? BODIES[U.mid] : undefined; let on = false;
+    if (U) {
+      if (B?.face && !U.fc && this.formFaceOk(B.face[0])) this.formFace(U, B.face); if (B && U.fw !== (wepLook(P.wep) ?? '')) { U.fw = wepLook(P.wep) ?? ''; if (B.hold) this.formStick(U, B.hold); else U.fb = armOn(U.o, U.mid!, P.wep?.id, this.lite, this.uTime, U.fb); }
+      on = S.ready && bodyIn(U.o) && (!B?.face || !!U.fc); for (const x of U.xr ?? []) x.visible = false; this.stgT += dt; const go = on && this.stgT > this.stgNext; if (go) { this.stgT = 0; this.stgNext = 6 + 3 * Math.random(); S.burst(); }
+      Object.assign(P, { x: 0, y: 0, tgt: null, hitT: 0, swT: .9, cd: 1.1, swing: go ? .9 : 0 }); const sw = this.formSw; this.formSw = 0; this.formMove(U, 0, 0, dt); this.formSw = sw; const k = Math.min(formK(key), 1.16); U.o.scale.setScalar(k); U.o.position.set(0, 0, 0); U.o.rotation.y = S.yaw; U.o.visible = on; U.o.updateMatrixWorld(true);
+      this.stgA ??= new FormAura(S.sc); this.stgA.update(dt, this.time, on ? U.o : undefined, B ? auraOf(formLv(key)) : null, .7, low, this.q, B?.cape ?? 0, () => { /* 알갱이는 들판 것 */ });
+    }
+    this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
+  }
   private stageTick(dt: number) {
-    const S = this.stg!, L = this.stgL!, K = ['cls', 'sex', 'wep', 'arm', 'dead', 'mv', 'swing'] as const, keep = K.map(k => P[k]), low = !!P.opt.lowFx; fx.length = 0; this.time += dt; this.uTime.value = this.time; SNOW.value = 0; lowTick();
+    const S = this.stg!, L = this.stgL!, K = ['cls', 'sex', 'wep', 'arm', 'dead', 'mv', 'swing', 'x', 'y', 'tgt', 'hitT', 'swT', 'cd'] as const, keep = K.map(k => P[k]), low = !!P.opt.lowFx; fx.length = 0; this.time += dt; this.uTime.value = this.time; SNOW.value = 0; lowTick();
     Object.assign(P, { cls: L.cls, sex: L.sex ?? '', wep: L.wep, arm: L.arm, dead: 0, mv: false, swing: 0 });   // 입히는 일은 모두 지금 캐릭터(P)를 보고 하므로, 한 칸 동안만 바꿔 놓았다가 되돌림(저장은 이 사이에 일어날 수 없음)
     try {
+      if (L.form) { this.stageForm(dt, L, S, low); S.update(dt, this.vw, this.vh, this.stageSide, this.r.getPixelRatio()); return; }
+      if (this.stgU) this.stageFormOff();
       this.heroModel(); this.dressHero(); const me = this.me, on = !this.dressing() && !!me.wk && S.ready; this.stageOn = on; if (me.o.parent !== S.sc) S.sc.add(me.o); me.o.visible = on && !L.none; me.o.scale.setScalar(1); me.o.position.set(0, 0, 0); for (const x of me.xr ?? []) x.visible = false; for (const h of [me.held?.o, me.staff?.g, me.bow?.g]) if (h) h.visible = !!P.wep; if (me.shd) me.shd.visible = false;
       if (on) {
         this.stgT += dt; if (!this.stgAct && this.stgT > this.stgNext) { this.stgAct = true; this.stgHit = false; this.play(me, 'atk', .18, true, .92, 0); }

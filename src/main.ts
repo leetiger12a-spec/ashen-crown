@@ -7,11 +7,12 @@ import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
-import { TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
+import { FORM_SET, TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
+import * as FDG from './game/formdex'; import { FD_LIST, FD_SET, FD_STEP, fdCount, fdHas } from './data/formdex';
 import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
 import { portrait } from './render/chars';
@@ -73,7 +74,7 @@ function msg(t: string, c = '#e9e3da') {
 function trimLog() { while (logEl.children.length > 1 && logEl.scrollHeight > logEl.clientHeight + 1) logEl.firstChild!.remove(); }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
-let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab | 'lgd' = 'all', resetArm = false, dirty = true, zoneTimer = 0;
+let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab | 'lgd' | 'fdx' = 'all', fdSel = 0, fdSex: Sex | '' = '', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
 /** 232 쉬다 온 보상: 짧게 쉬었으면 한 줄로 알리고 바로 받음, 길면 창(다른 창이 열려 있으면 닫은 뒤에). 불러올 때는 창을 줄에만 세움 */
@@ -341,6 +342,13 @@ function show(dt: number) {
   }
 }
 /** 236 도감의 레전드 탭: 다음까지 남은 기척, 단계 보상, 21종 */
+/** 240 변신 도감: 네 직업의 묶음과 받을 것. 한 줄을 누르면 돌려 보는 창 */
+function formDexHtml() {
+  const R = P.fdx, w = fdCount(R, P.lgd), st = FD_STEP[R.g], bn = (r: { atk?: number; def?: number; hp?: number }) => [r.atk && `공격 +${Math.round(r.atk * 100)}%`, r.def && `방어 +${Math.round(r.def * 100)}%`, r.hp && `체력 +${Math.round(r.hp * 100)}%`].filter(Boolean).join(' ');
+  return `${hd('fdx', `변신 도감 ${w}/${FD_LIST.length}`)}${st ? `<ul><li><div><b>${st[0]}종 등록</b> <small style="display:inline">${Math.min(w, st[0])}/${st[0]}</small><small>${rc('bsw', st[1])}${rc('bsa', st[1])}${rc('poly', st[2])}</small></div>${FDG.fdStepCan() ? '<button data-a="fdg">받기</button>' : ''}</li></ul>` : ''}
+    ${(Object.keys(FORM_SET) as ClsId[]).map(c => { const L = FD_LIST.filter(x => x.cls === c), done = R.c.includes(c); return `<h3>${CLS[c].n} ${fdCount(R, P.lgd, c)}/${L.length} <small>${bn(FD_SET[c])}${done ? ' 받음' : ''}</small></h3><ul>${FDG.fdSetCan(c) ? `<li><div><b>${CLS[c].n}의 모습을 모두 모음</b><small>${bn(FD_SET[c])}</small></div><button data-a="fdc" data-v="${c}">받기</button></li>` : ''}${L.map(x => { const has = fdHas(R, P.lgd, x.id); return picRow(formUrl(x.id, c), `<b>${x.f.n}</b> <small style="display:inline">Lv ${x.lv}</small>`, has ? '등록됨' : c === P.cls ? '한 번 변신하면 등록' : `레전드 「${LG_BY['lg_' + x.id].n}」 격파`, `<button data-a="fdv" data-v="${FD_LIST.indexOf(x)}">보기</button>`, !has); }).join('')}</ul>`; }).join('')}`;
+}
+const formUrl = (id: string, cls: string, sex: string = P.sex) => lookUrl('form_' + id + lookId(cls, sex).slice(cls.length)) || lookUrl('form_' + id);
 function legendHtml() {
   const R = P.lgd, w = legendWon(R), st = LG_STEP[R.s], rw = (n: number) => rc('bsw', n) + rc('bsa', n);
   return `${hd('lgd', `레전드 ${w}/${LEGENDS.length}`)}<ul>${picRow(lookUrl('legend_' + (LEGENDS.find(l => !R.n[l.id] && l.lv <= P.lv) ?? LEGENDS[0]).id), R.off ? '<b>만나지 않음</b>' : `<b>기척 ${Math.floor(LGG.legendNear() * 100)}%</b>`, P.lv < LEGENDS[0].lv ? `Lv ${LEGENDS[0].lv}부터` : '가득 차면 나타남', `<button data-a="lgoff">${R.off ? '켜기' : '끄기'}</button>`)}
@@ -451,12 +459,12 @@ function renderPanel() {
     <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat) ?? COL_TABS[0], inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
-    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep();
+    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
     <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
-    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}<button data-a="dcat" data-v="lgd" class="${dcat === 'lgd' ? 'on' : ''}">레전드${LGG.legendStep() ? ' <em>1</em>' : ''}</button></div>
-    ${dcat === 'lgd' ? legendHtml() : `${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
+    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}<button data-a="dcat" data-v="fdx" class="${dcat === 'fdx' ? 'on' : ''}">변신${FDG.fdReady() ? ` <em>${FDG.fdReady()}</em>` : ''}</button><button data-a="dcat" data-v="lgd" class="${dcat === 'lgd' ? 'on' : ''}">레전드${LGG.legendStep() ? ' <em>1</em>' : ''}</button></div>
+    ${dcat === 'fdx' ? formDexHtml() : dcat === 'lgd' ? legendHtml() : `${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
       return picRow(lookUrl('mob_' + c.b), `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : '', !P.dex[c.b]); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
@@ -465,7 +473,7 @@ function renderPanel() {
     }).join('')}</ul>`}`;
   }
   else if (pmode === 'col') {
-    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady() + LGG.legendStep();
+    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} · <span class="wr">등록한 장비는 사라짐</span> ${qm('col')}</p>${tip('col')}
     <div class="tabs sub">${COL_TABS.map(([v, n, lo, hi]) => { const r = COLS.filter((c, ci) => colCh(ci) >= lo && colCh(ci) <= hi && c.req.some(([id, g], j) => !P.col.includes(`${ci}:${j}`) && G.findFor(id, g) >= 0)).length; return `<button data-a="ccat" data-v="${v}" class="${ccat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
@@ -628,6 +636,12 @@ ${Q3D ? '' : `
       <div class="sinfo">${o ? `<small>${CLS_TAG[o.cls]}</small><h3><em>Lv ${o.lv}</em> ${CLS[o.cls].n}</h3><div class="sgear">${gear(L?.wep)}${gear(L?.arm)}</div>` : '<h3>빈 자리</h3>'}
         <button class="go" data-a="slot" data-v="${slotSel}">${!o ? '새 캐릭터' : cur ? '이어서 하기' : '이 캐릭터로 하기'}</button>${o && !cur ? `<button class="del" data-a="sdel" data-v="${slotSel}">${delArm === slotSel ? '한 번 더 누르면 삭제' : '삭제'}</button>` : ''}</div></div>`;
   }
+  if (pmode === 'fdv') {   // 240 변신 돌려 보기
+    const x = FD_LIST[fdSel], c = x.cls as ClsId, has = fdHas(P.fdx, P.lgd, x.id), sx = sexOf(c, fdSex || P.sex);
+    h = `<div class="full fv"><div class="hero" style="background-image:url(${formUrl(x.id, c, sx)})"></div><div class="fhd"><h2>변신 도감</h2></div>${X}
+      <div class="fvi"><small>${CLS[c].n} · ${fdSel + 1}/${FD_LIST.length}</small><h3>${x.f.n}</h3><p>Lv ${x.lv}부터<br>${has ? '<b class="ok">등록됨</b>' : c === P.cls ? '한 번 변신하면 등록' : `레전드 「${LG_BY['lg_' + x.id].n}」 격파`}</p>${canSex(c) ? `<div class="sx">${SEXES[c].map(s => `<button data-a="fvs" data-v="${s}" class="${sx === s ? 'on' : ''}">${SEX_N[s]}</button>`).join('')}</div>` : ''}</div>
+      <button class="fvp" data-a="fvn" data-v="-1" aria-label="앞 모습">‹</button><button class="fvn" data-a="fvn" data-v="1" aria-label="다음 모습">›</button><div class="fvb"><button data-a="fvl">목록</button></div></div>`;
+  }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
     h = `<div class="off"><i class="moon"></i><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
@@ -651,17 +665,18 @@ const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() -
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
 /** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
-type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
-  const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
+  const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
   if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + lookId(clsSel, sexSel); L = { cls: clsSel, sex: sexOf(clsSel, sexSel), wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
+  else if (on && pmode === 'fdv') { const x = FD_LIST[fdSel], c = x.cls as ClsId, sx = sexOf(c, fdSex || P.sex), wp = c === P.cls && P.wep ? P.wep : { id: x.lv >= 600 ? 'csmb' : x.lv >= 350 ? 'glab' : x.lv >= 240 ? 'hesb' : x.lv >= 150 ? 'orwb' : x.lv >= 80 ? 'voidb' : 'sword', e: 0, g: 3 }; key = `f:${fdSel}:${sx}`; L = { cls: c, sex: sx, wep: wp, arm: null, key, form: x.f.mon }; s3.stageSide = 0; }
   else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o ? lookId(o.cls, o.sex) : ''}`; L = { cls: o?.cls ?? 'lord', sex: sexOf(o?.cls ?? 'lord', o?.sex), wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
   if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on && s3.stageDrew > 0); panel.classList.toggle('live', on && s3.stageDrew > 1);
 }
 { let id = -1, x = 0; panel.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.full .hero')) return; id = e.pointerId; x = gp(e.clientX, e.clientY).x; }); addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = gp(e.clientX, e.clientY).x; (scene as unknown as StageApi | null)?.stageTurn?.((n - x) * .011); x = n; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { id = -1; }); }   // 밀어서 돌려 보기
 /** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
-const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
+const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
 /** 202 컬렉션·도감은 처음 열 때 지금 레벨의 장부터 보임 */
 let catSet = false;
 function myCat() { if (catSet) return; catSet = true; const k = Object.keys(MD).filter(k => MD[k].lv <= P.lv).sort((a, b) => MD[b].lv - MD[a].lv)[0], c = k ? G.mobCh(k) : 1; ccat = dcat = (COL_TABS.slice(1).find(t => c >= t[2] && c <= t[3]) ?? COL_TABS[0])[0]; }
@@ -732,6 +747,8 @@ function act(a: string, v?: string) {
   else if (a === 'leave') { if (AR.AR.mode) AR.leave(); else { S.toTown(); msg('마을로 돌아왔다. 횃대에서 이어 갈 수 있다.', '#c8a8ff'); } return; }
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
+  else if (a === 'fdg') FDG.claimFdStep(); else if (a === 'fdc') FDG.claimFdSet(v!);   // 240 변신 도감
+  else if (a === 'fdv') { fdSel = +v!; fdSex = ''; openPanel('fdv'); return; } else if (a === 'fvn') { fdSel = (fdSel + +v! + FD_LIST.length) % FD_LIST.length; A.sfx('open'); } else if (a === 'fvs') { fdSex = v as Sex; A.sfx('open'); } else if (a === 'fvl') { openPanel('col'); tab = 'dex'; dcat = 'fdx'; renderPanel(); return; }
   else if (a === 'xsel') { sexSel = v as Sex; A.sfx('open'); }
   else if (a === 'xset') S.setSex(sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm');
   else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId, canSex(v!) ? sexOf(v!, sexSel) : ''); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
