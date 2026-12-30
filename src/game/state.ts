@@ -1,5 +1,5 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
-import { josa } from '../data/josa';
+import { josa } from '../data/josa'; import { isSex, type Sex } from '../data/looks';
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
@@ -55,7 +55,7 @@ export type Plan = { k: 'kill'; key: string } | { k: 'talk' } | { k: 'zone'; z: 
 export const START = { x: TC.x + 2.5, y: TC.y + .5 };
 export const NPC = { x: TC.x - 2.5, y: TC.y - 1.5 };
 export const P = {
-  cls: 'knight' as ClsId,
+  cls: 'knight' as ClsId, /** 231 고른 남녀 모습(보이는 것만). '' 이면 그 직업의 처음 모습 */ sex: '' as Sex | '',
   x: START.x, y: START.y, lv: 1, xp: 0, hp: 100, mp: 30, gold: 60,
   wep: { id: 'dagger', e: 0, g: 0 } as Gear | null, arm: null as Gear | null, ring: null as Gear | null, neck: null as Gear | null,
   inv: { red: 5, blue: 2, ret: 1 } as Record<string, number>, gear: [] as Gear[], boss: 0,
@@ -96,7 +96,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -151,7 +151,9 @@ export const def = () => stats().def;
 const BOSS_WEP = Object.keys(IT).filter(k => IT[k].k === 'wep' && !WEP_IDS.includes(k)).map(k => [k, IT[k].n] as const);   // 원래 이름(직업을 바꾸면 되돌림)
 const BOSS_ARM = Object.keys(IT).filter(k => IT[k].k === 'arm' && !ARM_IDS.includes(k)).map(k => [k, IT[k].n] as const);
 export function applyClass() { for (const [k, n] of BOSS_WEP) IT[k].n = bossWepName(n, P.cls); for (const [k, n] of BOSS_ARM) IT[k].n = bossArmName(n, P.cls); WEP_IDS.forEach((id, i) => { IT[id].n = cls().wep[i]; }); ARM_IDS.forEach((id, i) => { IT[id].n = cls().arm[i]; }); }
-export function setClass(c: ClsId) { P.cls = c; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
+/** 231 모습만 바꿈(능력치 그대로) */
+export function setSex(s: Sex) { P.sex = s; save(); hooks.dirty(); }
+export function setClass(c: ClsId, sex: Sex | '' = '') { P.cls = c; P.sex = sex; applyClass(); P.hp = maxHp(); P.mp = maxMp(); save(); hooks.dirty(); }
 export const power = () => Math.round(atk() * 12 + def() * 18 + maxHp() * .8 + P.lv * 20);
 /** 216 다른 직업의 장비 이름(가족 방: 이름은 직업마다 다름) */
 export const gnOf = (c: ClsId, x: { id: string; e: number } | null) => {
@@ -1172,8 +1174,8 @@ export let slot = 0;
 let bakT = -1;   // 103 백업 시각(읽은 값 기억, 슬롯 바꾸면 다시 읽음)
 try { slot = Math.max(0, Math.min(2, +(localStorage.getItem(SLOT_KEY) || 0))); } catch { /* 기본 0 */ }
 export function setSlot(i: number) { slot = i; bakT = -1; try { localStorage.setItem(SLOT_KEY, String(i)); } catch { /* 무시 */ } }
-export function slotInfo(i: number): { cls: ClsId; lv: number; ts: number; q: number } | null {
-  try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
+export function slotInfo(i: number): { cls: ClsId; sex: Sex | ''; lv: number; ts: number; q: number } | null {
+  try { const o = JSON.parse(localStorage.getItem(slotKey(i)) || 'null'); return o && o.lv ? { cls: o.cls || 'knight', sex: isSex(o.sex) ? o.sex : '', lv: o.lv, ts: o.ts || 0, q: o.q?.i || 0 } : null; } catch { return null; }
 }
 /** 205 캐릭터 선택에서 보여 줄 그 자리의 무기·갑옷 */
 export function slotGear(i: number): { wep: Gear | null; arm: Gear | null } | null {
@@ -1230,7 +1232,7 @@ export function load() {
       // 없는 이름의 장비가 섞인 저장은 불러오다 멈췄음(191) → 그 장비만 뺌
       for (const k of ['wep', 'arm', 'ring', 'neck'] as const) if (P[k] && !IT[P[k]!.id]) P[k] = null as never; P.gear = P.gear.filter(x => x && IT[x.id]);
       for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
-      if (!CLS[P.cls]) P.cls = 'knight'; applyClass(); petJoin(true);
+      if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
       P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }

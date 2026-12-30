@@ -26,14 +26,16 @@ export class Forge {
   private d: number;
   /** 테두리 기본 재질 */
   gold: Mt = GOLD;
+  /** 지은 점을 다른 몸으로 옮김(231 여자 몸, fem3d) */
+  map?: (p: THREE.Vector3, w: [string, number][]) => THREE.Vector3;
   constructor(d = 1) { this.d = d; }
   /** 매끈한 곡면(격자) 하나. wrap: 옆으로 이어짐. shade: 겹친 자리 그늘(u 가로, v 세로 0~1) */
   grid(f: (u: number, v: number) => THREE.Vector3, nu: number, nv: number, wrap: boolean, m: Mt, w: W, o: { shade?: (u: number, v: number) => number; sway?: (u: number, v: number) => number; q?: (u: number, v: number) => [number, number]; out?: THREE.Vector3 } = {}) {
     if (this.d < 1) { nu = Math.max(Math.min(nu, wrap ? 5 : 2), Math.round(nu * this.d)); nv = Math.max(Math.min(nv, 3), Math.round(nv * this.d)); }
     const cu = wrap ? nu : nu + 1, P: number[] = [], C: number[] = [], M: number[] = [], Q: number[] = [], SI: number[] = [], SW: number[] = [], I: number[] = [], c = new THREE.Color(m[0]), mid = new THREE.Vector3();
     for (let j = 0; j <= nv; j++) for (let i = 0; i < cu; i++) {
-      const u = i / nu, v = j / nv, p = f(u, v), s = o.shade?.(u, v) ?? 1, q = o.q?.(u, v) ?? [0, 0]; mid.add(p); P.push(p.x, p.y, p.z); C.push(c.r * s, c.g * s, c.b * s); M.push(m[1], m[2], m[3], o.sway?.(u, v) ?? 0); Q.push(...q);
-      const ws = typeof w === 'function' ? w(p) : w; for (let k = 0; k < 4; k++) { SI.push(ws[k] ? bone(ws[k][0]) : 0); SW.push(ws[k]?.[1] ?? 0); }
+      const u = i / nu, v = j / nv, p = f(u, v), s = o.shade?.(u, v) ?? 1, q = o.q?.(u, v) ?? [0, 0], ws = typeof w === 'function' ? w(p) : w; this.map?.(p, ws); mid.add(p); P.push(p.x, p.y, p.z); C.push(c.r * s, c.g * s, c.b * s); M.push(m[1], m[2], m[3], o.sway?.(u, v) ?? 0); Q.push(...q);
+      for (let k = 0; k < 4; k++) { SI.push(ws[k] ? bone(ws[k][0]) : 0); SW.push(ws[k]?.[1] ?? 0); }
     }
     mid.divideScalar(cu * (nv + 1));
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * cu + i, b = j * cu + (i + 1) % cu, d = a + cu, e = b + cu; I.push(a, b, d, b, e, d); }

@@ -18,7 +18,7 @@ test('216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가
     await until(page, '!!window.__game.scene.me && !!window.__game.scene.MX'); await page.evaluate(() => { const S = (window as any).__game.S; S.mons.length = 0; S.P.x = S.START.x; S.P.y = S.START.y; S.P.path = []; (window as any).__game.scene.setQuality(0, false); }); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
     await page.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=sound]')!.click(); }); await act(page, 'p', 'room'); await page.fill('#rnick', nick); await page.evaluate(() => (document.activeElement as HTMLElement).blur()); return { page, errs };
   };
-  const [A, B] = [await mk({ lv: 40, cls: 'mage', wep: { id: 'staff', e: 3, g: 2 } }, '아빠'), await mk({ lv: 8, cls: 'knight' }, '아들')];
+  const [A, B] = [await mk({ lv: 40, cls: 'mage', wep: { id: 'staff', e: 3, g: 2 } }, '아빠'), await mk({ lv: 8, cls: 'knight', sex: 'f' }, '아들')];
   await act(A.page, 'ropen'); await until(A.page, 'window.__game.room.st === "host"'); const code: string = await A.page.evaluate(() => (window as any).__game.room.code);
   if (process.env.SHOT) await B.page.screenshot({ path: process.env.SHOT + '/r0.png' });
   for (const n of code) await act(B.page, 'rkey', n); await act(B.page, 'rjoin'); await until(B.page, 'window.__game.room.st === "wait"'); await until(A.page, 'window.__game.room.asks.length === 1'); await A.page.waitForSelector('#panel [data-a=ryes]');
@@ -32,7 +32,7 @@ test('216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가
   await B.page.waitForSelector('#panel [data-a=rgo]:not([disabled])'); await act(B.page, 'rgo'); await B.page.waitForTimeout(600); const d = await gap(); assert.ok(d < 5, `곁으로 뒤 거리 ${d}`);
   await A.page.evaluate(() => { document.querySelector<HTMLElement>('#panel [data-a=rem][data-v="0"]')!.click(); }); await B.page.waitForFunction(() => (window as any).__game.room.mates[0].em === '안녕!', null, { timeout: 15000 }); await B.page.waitForTimeout(900);
   if (process.env.SHOT) { await B.page.screenshot({ path: process.env.SHOT + '/r2.png' }); await A.page.screenshot({ path: process.env.SHOT + '/r3.png' }); }
-  assert.match(await B.page.evaluate(() => document.body.innerText), /아빠 Lv 40/); assert.deepEqual(await B.page.evaluate(() => { const P = (window as any).__game.S.P; return [P.cls, P.lv, P.wep.id, (window as any).__game.scene.heroId]; }), ['knight', 8, 'sword', 'knight2'], '가족 옷을 입혀도 내 캐릭터는 그대로');
+  assert.match(await B.page.evaluate(() => document.body.innerText), /아빠 Lv 40/); assert.deepEqual(await B.page.evaluate(() => { const P = (window as any).__game.S.P; return [P.cls, P.lv, P.wep.id, (window as any).__game.scene.heroId]; }), ['knight', 8, 'sword', 'knight2f'], '가족 옷을 입혀도 내 캐릭터는 그대로'); assert.deepEqual(await A.page.evaluate(() => { const g = (window as any).__game, v = [...g.scene.mateU.values()][0]; return [g.room.mates[0].who.sex, v.hid, g.scene.heroId]; }), ['f', 'knight2f', 'mage'], '231 여자 기사는 가족에게도 여자 기사로 보임');
   // 217 교환: 아빠가 검을 주고 아들이 골드를 줌
   for (const [x, w] of [[A, 0], [B, 500]] as const) await x.page.evaluate(g => { const { S } = (window as any).__game; S.P.gear.length = 0; S.P.gold = g; if (!g) { S.P.gear.push({ id: 'plate', e: 7, g: 3 }); S.P.inv = { red: 9, dkey: 1 }; } else S.P.gold = 1500; S.P.auto = false; }, w);
   if (await B.page.evaluate(() => (document.querySelector('#panel') as HTMLElement).hidden)) await B.page.evaluate(() => document.getElementById('famB')!.click());

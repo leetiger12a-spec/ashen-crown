@@ -1,3 +1,4 @@
+import { sexOf } from '../data/looks.ts';
 // 변환해 넣은 움직이는 모델(뼈대·동작 GLB: public/lab/3d/<id>_lo.glb·_mid.glb). tools/art/k3d/hookup.sh 가 줄을 더한다.
 // id 는 직업(content.ts CLS)이나 몬스터(defs.ts) 이름. 표에 없으면 직업은 코드 기사, 몬스터는 아래 CODED.
 // h: 모델 키(m, convert-list.json height). 시험 tests/unit/models3d.test.ts
@@ -16,3 +17,7 @@ const BODY: Record<string, string> = { pilgr: 'wraith', mirage: 'wraith', skel: 
 export const mobModel = (key: string, d: { sh?: string } | undefined, fallback: string): string => BODY[key] ?? (key in RIGGED ? key : key === 'dknight' || d?.sh === 'dknight' ? 'dknight2' : key in CODED ? key : d?.sh && d.sh in CODED ? d.sh : fallback);
 /** 이 직업·몬스터가 쓸 모델 파일 이름(없으면 대역) */
 export const modelOf = (id: string, fallback: string) => (id in RIGGED ? id : fallback);
+/** 코드로 만든 주인공 몸: 남자·여자(231, fem3d) */
+export const HERO = 'knight2', HERO_F = 'knight2f', isCoded = (id: string) => id === HERO || id === HERO_F;
+/** 직업과 고른 남녀 모습으로 주인공 몸 이름 */
+export const heroOf = (cls: string, sex?: string | null) => { const m = modelOf(cls, HERO); return m === HERO && sexOf(cls, sex) === 'f' ? HERO_F : m; };

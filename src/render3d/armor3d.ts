@@ -1,7 +1,7 @@
 // 갑옷 겉모습(v84): 입은 갑옷마다 가방 그림(tools/art/ai/<id>.webp)과 같은 색·문장·어깨 장식, 거기에 어울리는 투구와 망토(사용자 12-23 "착용하는 거에 따라서 모양도 바뀌게").
 // 투구 칸이 따로 없어 투구도 갑옷을 따라감. 몸·뼈·동작은 하나(knight3d plateBody)라 갑옷을 갈아입어도 자세는 그대로.
 import * as THREE from 'three';
-import { leatherBody } from './leather3d.ts';
+import { leatherBody } from './leather3d.ts'; import { FBONES, fchest, femHair, femPlate, FPR } from './fem3d.ts';
 import { ashCrown, Forge, PAL, plateBody, plume, rigOf, shieldGeo, visorHelm, J, bell, sm, type Mt, type Pal, type V3, type W } from './knight3d.ts';
 
 type Helm = 'hood' | 'nasal' | 'visor' | 'great' | 'barbute';
@@ -68,7 +68,10 @@ export function palOf(k: ArmorLook): Pal {
 
 /** 가슴판 겉면의 점: x 가로(m), y 높이, 띄움 */
 const PR: [number, number][] = [[1.475, .163], [1.5, .172], [1.55, .19], [1.61, .208], [1.67, .216], [1.73, .212], [1.78, .196], [1.815, .168], [1.835, .14]];
+/** 지금 짓는 몸이 여자인지(231): 가슴 무늬가 그 몸의 겉면에 붙게 */
+let FEM = false;
 export function chestAt(x: number, y: number, off = .003) {
+  if (FEM) { let i = 0; while (i < FPR.length - 2 && y > FPR[i + 1][0]) i++; const t = Math.min(1, Math.max(0, (y - FPR[i][0]) / (FPR[i + 1][0] - FPR[i][0]))), th = x / .19, q = (FPR[i][1] + (FPR[i + 1][1] - FPR[i][1]) * t) * fchest(th, y) + off; return V(Math.sin(th) * q, y, Math.cos(th) * q * .82); }
   let i = 0; while (i < PR.length - 2 && y > PR[i + 1][0]) i++; const t = Math.min(1, Math.max(0, (y - PR[i][0]) / (PR[i + 1][0] - PR[i][0]))), R = PR[i][1] + (PR[i + 1][1] - PR[i][1]) * t, th = x / .2;
   const q = R * (1 + .075 * bell(th, 0, .16) * sm(1.46, 1.6, y) + .05 * (bell(th, .62, .42) + bell(th, -.62, .42)) * bell(y, 1.66, .1)) + off; return V(Math.sin(th) * q, y, Math.cos(th) * q * .8);
 }
@@ -219,10 +222,12 @@ function royalCrown(F: Forge) {
   }
 }
 /** d 는 촘촘함(1 = 입는 몸). 1 보다 작으면 바닥 전리품용: 투구를 만들지 않음 */
-function build(k: ArmorLook, d = 1, bare = false) {
-  if (k.form === 'leather') { const F = leatherBody(k, palOf(k), d, bare); mark(F, k); if (k.royal && !bare) royalCrown(F); return F.done(); }   // 가죽은 따로 지은 옷(v90)
-  const M = palOf(k), P2 = k.top === 'plume' || k.top === 'ash' ? { ...M, trim: M.trim } : M;
-  return plateBody({ d, pal: M, form: k.form, head: F => { if (d < 1 || bare) return; helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); } });
+function build(k: ArmorLook, d = 1, bare = false, fem = false) {
+  FEM = fem; try {
+    if (k.form === 'leather') { const F = leatherBody(k, palOf(k), d, bare, fem); mark(F, k); if (k.royal && !bare) royalCrown(F); if (fem) femHair(F, !!k.royal, .045); return F.done(); }   // 가죽은 따로 지은 옷(v90)
+    const M = palOf(k), P2 = k.top === 'plume' || k.top === 'ash' ? { ...M, trim: M.trim } : M;
+    return (fem ? femPlate : plateBody)({ d, pal: M, form: k.form, head: F => { if (d < 1 || bare) return; helm(F, k, M); crest(F, k, P2); if (k.royal) royalCrown(F); }, extra: F => { mark(F, k); shoulders(F, k); if (fem) femHair(F, !!k.royal, k.helm === 'hood' ? .03 : k.helm === 'nasal' ? .02 : 0); } });
+  } finally { FEM = false; }
 }
 /** 바닥에 떨어진 갑옷의 본(195, lootgeo3d 가 몸통과 어깨만 떼어 씀) */
 export const lootBody = (k: string | ArmorLook) => build(typeof k === 'string' ? armorOf(k) : k, .42);
@@ -235,13 +240,13 @@ function noNeck(g: THREE.BufferGeometry) {
   const P = g.attributes.position, I = g.index!.array, L: number[] = [], on = (i: number) => P.getY(i) > 1.845 && Math.hypot(P.getX(i), P.getZ(i)) < .085; for (let i = 0; i < I.length; i += 3) if (!(on(I[i]) && on(I[i + 1]) && on(I[i + 2]))) L.push(I[i], I[i + 1], I[i + 2]); g.setIndex(L); return g;
 }
 /** 갑옷 몸(최근 네 벌만 기억). 처음 입을 때만 만듦 */
-export const armorGeo = (id?: string | null, lord = false, bare = false) => keep(GA, idOf(id) + (lord ? '@' : '') + (bare ? '!' : ''), () => bare ? noNeck(build(lookOf(id, lord), 1, true)) : build(lookOf(id, lord)));
+export const armorGeo = (id?: string | null, lord = false, bare = false, fem = false) => keep(GA, idOf(id) + (lord ? '@' : '') + (bare ? '!' : '') + (fem ? '~' : ''), () => bare ? noNeck(build(lookOf(id, lord), 1, true, fem)) : build(lookOf(id, lord), 1, false, fem));
 export const armorShield = (id?: string | null, lord = false) => keep(GS, idOf(id) + (lord ? '@' : ''), () => shieldGeo(1, palOf(lookOf(id, lord))));
-export function knightBase(id?: string | null) {
-  const root = rigOf(armorGeo(id), 'knight2'), s = new THREE.Mesh(armorShield(id), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; root.getObjectByName('farmL')!.add(s); return root;
+export function knightBase(id?: string | null, fem = false) {
+  const root = rigOf(armorGeo(id, false, false, fem), 'knight2', fem ? FBONES : undefined), s = new THREE.Mesh(armorShield(id), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide })); s.name = 'shield'; if (fem) s.scale.setScalar(.88); root.getObjectByName('farmL')!.add(s); return root;
 }
 /** 갈아입기: 몸·가림 실루엣·방패 모양만 바꿈 */
 /** bare: 투구를 뺀 몸(222, 얼굴은 face3d) */
-export function wear(o: THREE.Object3D, id?: string | null, lord = false, bare = false) {
-  const g = armorGeo(id, lord, bare), s = armorShield(id, lord); o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.name === 'knight2') { m.geometry = g; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = g; } else if (m.name === 'shield') m.geometry = s; });
+export function wear(o: THREE.Object3D, id?: string | null, lord = false, bare = false, fem = false) {
+  const g = armorGeo(id, lord, bare, fem), s = armorShield(id, lord); o.traverse(n => { const m = n as THREE.SkinnedMesh; if (m.name === 'knight2') { m.geometry = g; for (const c of m.children) if (c.userData.xr) (c as THREE.SkinnedMesh).geometry = g; } else if (m.name === 'shield') m.geometry = s; });
 }
