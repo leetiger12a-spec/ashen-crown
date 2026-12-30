@@ -119,7 +119,7 @@ export function legPlates(F: Forge, s: 'L' | 'R', m: Mt, dk: Mt, rim: Mt, sub: M
 
 // ── 하나. 아이언 센티널(낮은 레벨, 가장 소박함): 얼굴만 T 자로 트인 통쇠 투구, 어두운 쇠 가슴판, 사슬 소매와 갈색 자락, 쇠띠 두른 방패와 곧은 검. 장식 없음
 export function carveIron(lite: boolean) {
-  const F = new Forge(lite ? .46 : 1), ST: Mt = [0x606366, .85, .5, 0], DK: Mt = [0x34373a, .82, .55, 0], ML: Mt = [0x64686d, .8, .5, 6], QU: Mt = [0x4c4234, 0, .92, 2], GR: Mt = [0x33302b, 0, .92, 2], CR: Mt = [0x3b2a22, 0, .92, 2], LE: Mt = [0x35231a, 0, .66, 3], HO: Mt = [0x2b221c, 0, .92, 2], BR: Mt = [0x5e5344, .85, .5, 1], WO: Mt = [0x3a2a1e, 0, .7, 3], H = J.head; F.gold = BR;
+  const F = new Forge(lite ? .46 : 1), ST: Mt = [0x606366, .85, .5, 0], DK: Mt = [0x34373a, .82, .55, 0], ML: Mt = [0x64686d, .8, .5, 6], QU: Mt = [0x4c4234, 0, .92, 2], GR: Mt = [0x33302b, 0, .92, 2], CR: Mt = [0x3b2a22, 0, .92, 2], LE: Mt = [0x35231a, 0, .66, 3], HO: Mt = [0x2b221c, 0, .92, 2], BR: Mt = [0x5e5344, .85, .5, 1], H = J.head; F.gold = BR;
   mailTorso(F, 1.02, 1.8, .012, ML);
   // 누빈 속옷 자락 → 사슬 자락 → 겉옷
   skirt(F, QU, { y: 1.12, e: .016, len: () => .47, fl: .06, n: 24, fd: .005, w: skirtW(.96, 1.17, .92, .075), seg: 72, nv: 6, hem: LE, hr: .007, shade: .5 });
@@ -177,7 +177,7 @@ export function tasset(F: Forge, s: 'L' | 'R', a: number, w: number, o: { y: num
 
 // ── 둘. 아르젠트 배너렛(중간 레벨): 홈을 낸 묵은 은빛 판금에 가는 놋쇠 테, 꼬리가 긴 투구와 쇠볏, 한쪽이 큰 어깨, 짙은 남빛 한쪽 망토, 자루 긴 도끼창
 export function carveArgent(lite: boolean) {
-  const F = new Forge(lite ? .44 : 1), SV: Mt = [0x7f858d, .9, .37, 0], S2: Mt = [0x4c5158, .9, .43, 0], GD: Mt = [0x7c6541, .9, .4, 1], ML: Mt = [0x43484f, .8, .5, 6], CR: Mt = [0x1f2a3c, 0, .86, 2], WH: Mt = [0x2d3138, 0, .9, 2], LE: Mt = [0x2c1c13, 0, .64, 3], WD: Mt = [0x33231a, 0, .64, 3], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
+  const F = new Forge(lite ? .44 : 1), SV: Mt = [0x7f858d, .9, .37, 0], S2: Mt = [0x4c5158, .9, .43, 0], GD: Mt = [0x7c6541, .9, .4, 1], ML: Mt = [0x43484f, .8, .5, 6], CR: Mt = [0x1f2a3c, 0, .86, 2], WH: Mt = [0x2d3138, 0, .9, 2], LE: Mt = [0x2c1c13, 0, .64, 3], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
   mailTorso(F, 1.02, 1.8, .008, ML);
   // 진홍 자락: 앞이 트이고 뒤로 길게, 흰 단
   for (const [a0, a1] of [[.3, PI], [PI, T2 - .3]] as [number, number][]) { skirt(F, CR, { y: 1.14, e: .022, len: a => .5 + .16 * sm(.4, 2.8, ab(a)), fl: .15, a0, a1, n: 8, fd: .024, w: skirtW(.9, 1.1, .66), seg: 44, nv: 12, hem: GD, hr: .0055, side: GD });  }
@@ -208,7 +208,7 @@ export function carveArgent(lite: boolean) {
 
 // ── 셋. 옵시디언 하이로드(높은 레벨, 가장 화려함): 금 무늬를 새긴 검은 판금, 금관을 두른 능선 투구, 다섯 겹 큰 어깨, 털 어깨와 땅에 닿는 진홍 망토, 두 손으로 쥐는 큰 검
 export function carveObsidian(lite: boolean) {
-  const F = new Forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0xe0b060, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], BL: Mt = [0x8d97a8, .92, .2, 0], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
+  const F = new Forge(lite ? .44 : 1), BK: Mt = [0x565659, .9, .27, 0], B2: Mt = [0x37373a, .9, .33, 0], ET: Mt = [0x565659, .9, .27, 8], GD: Mt = [0xcf9b45, .92, .26, 1], BR: Mt = [0x2b0a10, .1, .6, 8], ML: Mt = [0x3a3e46, .8, .45, 6], CL: Mt = [0x5f131d, 0, .84, 2], WN: Mt = [0x1a171c, 0, .86, 2], FU: Mt = [0x57504e, 0, .87, 4], F2: Mt = [0xa39a92, 0, .87, 4], LE: Mt = [0x231612, 0, .6, 3], GL: Mt = [0xe0b060, 0, .4, 7], GM: Mt = [0x8a1020, .3, .16, 1], H = J.head; F.gold = GD; const ab = (a: number) => (a > PI ? T2 - a : a);
   mailTorso(F, 1.02, 1.8, .008, ML);
   // 긴 자락: 검은 천 겉, 포도줏빛 속
   for (const [a0, a1] of [[.42, PI], [PI, T2 - .42]] as [number, number][]) skirt(F, WN, { y: 1.13, e: .016, len: a => .78 + .1 * sm(.4, 2.8, ab(a)), fl: .15, a0, a1, n: 8, fd: .02, w: skirtW(.92, 1.1, .5), seg: 40, nv: 12 });
