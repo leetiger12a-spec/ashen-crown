@@ -22,5 +22,5 @@ export const trialLow = (lv: number) => Math.max(0, Math.min(1, (420 - lv) / 340
 export const TR_REW: { n: number; min?: number; items?: Record<string, number>; tok?: number }[] = [
   { n: 1, min: 20, items: { sshard: 2 } }, { n: 5, min: 20, items: { bsw: 1, bsa: 1, sshard: 3 } }, { n: 10, min: 30, items: { bsw: 2, bsa: 2 }, tok: 2 }, { n: 15, items: { gsw: 1, sshard: 4 } }, { n: 20, items: { gsa: 1 }, tok: 3 }, { n: 25, items: { gsw: 1, gsa: 1 } }, { n: 30, items: { gsw: 1, gsa: 1 }, tok: 5 }];
 /** 도전 중 state.ts 가 읽는 배율. 밖에서는 모두 1 */
-export const MODS = { atk: 1, pot: 1 };
-export const modsOff = () => { MODS.atk = MODS.pot = 1; };
+export const MODS = { atk: 1, pot: 1, hurt: 1 };
+export const modsOff = () => { MODS.atk = MODS.pot = MODS.hurt = 1; };

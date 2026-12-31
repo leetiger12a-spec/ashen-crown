@@ -611,9 +611,9 @@ export const ACH: AchDef[] = [
   { id: 'lg7', n: '레전드를 만난 자 · 레전드 7종', k: 'lgd', c: 7, r: { gold: 100000, items: { sw: 3, sa: 3 } } },   // 236
   { id: 'lg14', n: '레전드의 맞수 · 레전드 14종', k: 'lgd', c: 14, r: { gold: 500000, items: { bsw: 1, bsa: 1 } } },
   { id: 'lg21', n: '레전드 슬레이어 · 레전드 21종', k: 'lgd', c: 21, r: { gold: 3000000, items: { bsw: 3, bsa: 3 } } },
-  { id: 'rm1', n: '달아나는 보물 · 골드 미믹 10마리', k: 'mimic', c: 10, r: { gold: 100000, items: { sw: 3, sa: 3 } } },   // 258
-  { id: 'rm2', n: '금화의 사냥꾼 · 골드 미믹 100마리', k: 'mimic', c: 100, r: { gold: 1000000, items: { bsw: 2, bsa: 2 } } },
-  { id: 'rs1', n: '별을 줍는 자 · 떨어진 별 10개', k: 'fstar', c: 10, r: { gold: 100000, items: { sshard: 10 } } },
-  { id: 'rs2', n: '별자리의 주인 · 떨어진 별 100개', k: 'fstar', c: 100, r: { gold: 1000000, items: { gsw: 1, gsa: 1 } } },
-  { id: 'rp1', n: '단골손님 · 페들러의 물건 10번 사기', k: 'pedl', c: 10, r: { gold: 100000, items: { poly: 10 } } },
+  { id: 'rm1', n: '골드 미믹 10마리', k: 'mimic', c: 10, r: { gold: 100000, items: { sw: 6 } } },   // 258
+  { id: 'rm2', n: '골드 미믹 100마리', k: 'mimic', c: 100, r: { gold: 1000000, items: { bsw: 2, bsa: 2 } } },
+  { id: 'rs1', n: '떨어진 별 10개', k: 'fstar', c: 10, r: { gold: 100000, items: { sshard: 10 } } },
+  { id: 'rs2', n: '떨어진 별 100개', k: 'fstar', c: 100, r: { gold: 1000000, items: { gsw: 1, gsa: 1 } } },
+  { id: 'rp1', n: '페들러와 거래 10번', k: 'pedl', c: 10, r: { items: { poly: 12 } } },
 ];

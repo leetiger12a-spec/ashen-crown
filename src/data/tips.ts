@@ -7,7 +7,7 @@ import { TB } from './tomb.ts';
 import { SG } from './siege.ts';
 import { VG } from './vargos.ts';
 import { BAND } from './band.ts';
-import { TR } from './trial.ts';
+import { TR } from './trial.ts'; import { SE } from './season.ts';
 import { RU } from './rush.ts';
 import { STEEDS } from './steed.ts';
 import { DL1 } from './duel.ts';
@@ -46,7 +46,7 @@ export const TIPS: Record<string, Tip> = {
   roam: { n: '들판에서 만나는 일', lv: RO.lv, d: `사냥터에서 내 레벨에 맞는 몬스터를 ${RO.need}마리쯤 잡을 때마다 셋이 차례로 나타난다. 골드 미믹은 달아나는 보물 상자로, 맞을 때마다 금화를 흘린다. 떨어진 별을 주우면 ${RO.star.dur / 60}분 동안 사냥 경험치 +${Math.round((RO.star.xp - 1) * 100)}%. 떠돌이 페들러는 귀한 물건 셋을 골드로 판다. 자동 사냥은 미믹과 별을 스스로 챙긴다.` },
   lgd: { n: '레전드', lv: 15, at: '컬렉션 → 도감 → 레전드', d: `사냥터에서 내 레벨에 맞는 몬스터를 잡다 보면 기척이 차고, 가득 차면 레전드가 나타난다. 세기는 내 레벨을 따르고, ${LG.stay / 60}분이 지나거나 멀리 가면 떠난다. 쓰러뜨리면 사냥 ${LG.min}분어치, 처음이면 ${LG.first}분어치 골드와 블레스드 스크롤을 더 준다.` },
   fdx: { n: '변신 도감', lv: 15, at: '컬렉션 → 도감 → 변신', d: '변신 21종을 돌려 보고 모은다. 내 직업의 모습은 한 번 변신하면, 다른 직업의 모습은 그 힘의 옛 주인인 레전드를 이기면 등록된다. 한 직업의 모습을 모두 모으면 능력치가 영구히 오른다.' },
-  ach: { n: '업적 · 칭호', at: '미션 → 업적', d: '업적을 모을수록 칭호가 바뀌고 공격·방어·체력이 조금씩 오른다.' },
+  ach: { n: '업적 · 칭호', at: '미션 → 업적', d: '업적을 모을수록 칭호가 바뀌고 공격·방어·체력이 조금씩 오른다. 같은 종류는 다음 단계만 보인다.' },
   mis: { n: '일일 미션 · 출석', at: '미션', d: '매일 자정에 새로 시작한다. 출석 보상은 7일마다 되풀이된다.' },
   // 사냥
   hunt: { n: '사냥터', at: '미션 → 사냥터', d: '내 레벨 −2 ~ +4 몬스터가 알맞다. 「바로 이동」은 가 본 곳만 골드를 내고 즉시 가고, 「걸어가기」는 무료지만 먼 곳은 몇 분 걸린다. 도착하면 자동 사냥을 한다.' },
@@ -59,6 +59,7 @@ export const TIPS: Record<string, Tip> = {
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
   trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
+  season: { n: '시즌 타워', lv: SE.lv, at: '미션 → 도전', d: `1층부터 한 번에 오르는 타워. ${SE.t0}초로 시작해 층을 넘을 때마다 시간이 차고, ${SE.pick}층마다 카드 셋 가운데 하나를 골라 강해진다. 매달 1일에 적의 힘과 더 센 카드가 바뀌고, 경험치와 골드가 든 층 보상은 달마다 다시 받는다. 지난달 기록은 남는다.` },
   duel: { n: '가족 대전', at: '가족 방', d: `가족과 1대1로 겨룬다. 체력은 둘 다 100%에서 시작하고 레벨과 장비 차이는 거의 없앤다. ${DL1.time}초 안에 먼저 0%가 되면 진다. 초록 원에 먼저 들어가면 ${Math.round(DL1.orbHp * 100)}% 회복한다. 물건은 쓸 수 없고 잃는 것도 없다. 하루 ${DL1.daily}번까지 보상을 받는다.` },
   steed: { n: '스티드', lv: STEEDS[0].lv, at: '스킬 → 동료 아래', d: `먼 길을 가면 저절로 올라타 ${Math.round(STEEDS[0].mv * 100)}~${Math.round(STEEDS.at(-1)!.mv * 100)}% 빨라진다. 싸우거나 맞으면 내린다. 도전 전장과 던전에는 들어가지 못한다.` },
   rush: { n: '챔피언 건틀릿', lv: RU.lv, at: '미션 → 도전', d: `보스가 쉬지 않고 하나씩 나온다. 처음 ${RU.start}초에서 시작해 하나 잡을 때마다 ${RU.add}초와 체력 ${Math.round(RU.heal * 100)}%를 얻는다. 뒤로 갈수록 세지고 순서는 날마다 바뀐다. 경험치와 골드는 오늘 새로 늘린 만큼만 받는다.` },
@@ -99,4 +100,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];

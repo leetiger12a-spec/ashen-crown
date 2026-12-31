@@ -16,12 +16,13 @@ import { CASTLE, SIEGE_ZONE, at } from '../world/siege';
 import { VS, vargosOn, vargosOff, nestIn } from './vargos';
 import { TS, trialLose, trialOff, trialOn, trialTick, trialWeek, trialWin } from './trial';
 import { TR } from '../data/trial';
+import { SE } from '../data/season'; import { ST, seasonEnd, seasonMonth, seasonOff, seasonOn, seasonTick } from './season';
 import { RS, rushEnd, rushOff, rushOn, rushTick } from './rush';
 import { RU } from '../data/rush';
 import { DU, duelEnd, duelTick } from './duel';
 import { DL1 } from '../data/duel';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam' | 'trial' | 'rush' | 'duel', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam' | 'trial' | 'season' | 'rush' | 'duel', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -295,6 +296,12 @@ export function enterTrial(): boolean {
   enter(); clearInst(); Object.assign(AR, { mode: 'trial', floor: T.at, t: TR.time, kills: 0, next: 0, lv: P.lv, keys: [] }); trialOn(T.at); return true;
 }
 
+/* ---------- 260 시즌 타워 ---------- */
+export function enterSeason(): boolean {
+  if (inArena() || P.dead) return false; if (P.lv < SE.lv) { hooks.msg(`Lv ${SE.lv}부터 들어갈 수 있다.`, '#a99fae'); return false; }
+  seasonMonth(); enter(); clearInst(); Object.assign(AR, { mode: 'season', floor: 1, t: SE.t0, kills: 0, next: 0, lv: P.lv, keys: [] }); seasonOn(); return true;
+}
+
 /* ---------- 249 가족 대전 ---------- */
 export function enterDuel(side: number) { enter(); clearInst(); P.x = ARENA.x + (side ? 1 : -1) * DL1.side; P.y = ARENA.y; Object.assign(AR, { mode: 'duel', floor: 0, t: DL1.time, kills: 0, next: 0, lv: P.lv, keys: [] }); }
 
@@ -305,7 +312,7 @@ export function enterRush(): boolean {
 }
 
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (RS.on) { rushEnd(); rushOff(); } if (m === 'duel' || DU.ph === 'on') duelEnd(); if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (RS.on) { rushEnd(); rushOff(); } if (m === 'duel' || DU.ph === 'on') duelEnd(); if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } if (ST.on) { seasonEnd(); seasonOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
@@ -321,6 +328,7 @@ export function arenaTick(dt: number) {
     if (P.dead || zoneOf(P.x, P.y) !== 8) { leave(); return; }
     if (AR.next <= 0) AR.t -= dt; rushTick(dt); if (AR.t <= 0) leave(); return;
   }
+  if (AR.mode === 'season') { if (P.dead || zoneOf(P.x, P.y) !== 8 || seasonTick(dt) === 'end' || AR.t <= 0) leave(); return; }
   if (AR.mode === 'trial') {
     if (P.dead || zoneOf(P.x, P.y) !== 8) { trialLose(); leave(); return; }
     AR.t -= dt; if (trialTick(dt) === 'win') { trialWin(); leave(); return; }
