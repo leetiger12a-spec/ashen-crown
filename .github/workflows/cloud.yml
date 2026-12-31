@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/cloud.yml', 'tests/pair/**']
+    paths: ['.github/workflows/cloud.yml']
 permissions:
   contents: read
 jobs:
   cloud:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: node --test tests/pair/probe.test.ts
+      - run: |
+          T=acp$(openssl rand -hex 12)
+          curl -sS -m 10 -i -H 'Origin: https://leetiger12a-spec.github.io' -d hello https://ntfy.sh/$T | sed 's/^/R1 /'
+          echo; curl -sS -m 10 -i -H 'Origin: https://leetiger12a-spec.github.io' -d "$(head -c 4096 /dev/zero | tr '\0' x)" https://ntfy.sh/$T | cut -c1-300 | sed 's/^/R2 /'
+          echo; curl -sS -m 10 -d later "https://ntfy.sh/$T?delay=1h&sequence_id=s2" | sed 's/^/R3 /'; echo; curl -sS -m 10 -d later2 "https://ntfy.sh/$T?delay=1h&sequence_id=s2" | sed 's/^/R4 /'
+          echo; curl -sS -m 10 "https://ntfy.sh/$T/json?poll=1&since=all&scheduled=1" | cut -c1-260 | sed 's/^/R5 /'
