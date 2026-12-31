@@ -11,11 +11,11 @@ test('몬스터가 내 레벨을 따라 세지고, 600 을 넘어도 멈추지 �
 test('레벨이 올라 다시 맞출 때 다친 몬스터는 남은 체력 비율을 지키고, 다른 지역 몬스터는 그대로', () => {
   at(300); const m = S.mons.find((m: any) => m.key === 'eclman' && !m.inst), o = JSON.stringify(D.MD.reedg); m.dead = false; m.hp = m.mhp * .4; const h0 = m.mhp; at(400); assert.ok(m.mhp > h0 && Math.abs(m.hp / m.mhp - .4) < 1e-6); assert.equal(JSON.stringify(D.MD.reedg), o);
 });
-test('Lv 496 은 300·350·400·450 단계를 바로 얻을 수 있고 500 단계는 아직 안 나옴. 600 이상은 600 단계', () => {
-  const ids = () => new Set(H.HI_KEYS.filter(k => !D.MD[k].hiLo /* 243 은 Lv 600 부터라 아래에서 따로 봄 */).flatMap(k => D.DROP[k].map(d => d[0]))); at(496); const a = ids(); for (const [i, t] of H.TIERS.entries()) for (const id of H.tierIds(i)) assert.equal(a.has(id), t <= 450, `${t} ${id}`); at(700); assert.ok(H.tierIds(6).every(id => ids().has(id))); at(260); assert.ok(!H.tierIds(0).some(id => ids().has(id)) && ids().has('hesb'));
+test('Lv 496 은 300·350·400·450 단계를 바로 얻을 수 있고 500 단계는 아직 안 나옴. 600 은 600 단계, 650 부터는 650 단계(245)', () => {
+  const ids = () => new Set(H.HI_KEYS.filter(k => !D.MD[k].hiLo /* 243 은 Lv 600 부터라 아래에서 따로 봄 */).flatMap(k => D.DROP[k].map(d => d[0]))); at(496); const a = ids(); for (const [i, t] of H.TIERS.entries()) for (const id of H.tierIds(i)) assert.equal(a.has(id), t <= 450, `${t} ${id}`); at(640); assert.ok(H.tierIds(6).every(id => ids().has(id)) && !H.tierIds(7).some(id => ids().has(id))); at(700); assert.ok(H.tierIds(7).every(id => ids().has(id)), '245 650 단계'); at(260); assert.ok(!H.tierIds(0).some(id => ids().has(id)) && ids().has('hesb'));
 });
-test('장비 일곱 단계: 네 부위 모두 앞 단계보다 뚜렷이 세고, 네 직업의 이름이 있음', () => {
-  const I = D.IT as Record<string, { atk?: number; def?: number; n: string }>; for (let i = 0; i < 7; i++) { const a = H.tierIds(i - 1), b = H.tierIds(i); for (const j of [0, 1, 2, 3]) { const v = (id: string) => (I[id].atk ?? 0) + (I[id].def ?? 0); assert.ok(v(b[j]) >= v(a[j]) * 1.07 && v(b[j]) - v(a[j]) >= 10, `${a[j]} ${v(a[j])} → ${b[j]} ${v(b[j])}`); } }
+test('장비 여덟 단계: 네 부위 모두 앞 단계보다 뚜렷이 세고, 네 직업의 이름이 있음', () => {
+  const I = D.IT as Record<string, { atk?: number; def?: number; n: string }>; for (let i = 0; i < 8; i++) { const a = H.tierIds(i - 1), b = H.tierIds(i); for (const j of [0, 1, 2, 3]) { const v = (id: string) => (I[id].atk ?? 0) + (I[id].def ?? 0); assert.ok(v(b[j]) >= v(a[j]) * 1.07 && v(b[j]) - v(a[j]) >= 10, `${a[j]} ${v(a[j])} → ${b[j]} ${v(b[j])}`); } }
   assert.ok(C.SETS.length >= 7);
 });
 test('사냥터 셋에 몬스터가 딛는 칸에 놓이고 보스는 제 광장에 있음', () => {

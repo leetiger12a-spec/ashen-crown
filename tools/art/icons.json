@@ -642,5 +642,21 @@
   "csmn": [
     "neck",
     "#f0e4ff"
+  ],
+  "aeob": [
+    "wep",
+    "#7ff0d8"
+  ],
+  "aeoa": [
+    "arm",
+    "#7ff0d8"
+  ],
+  "aeor": [
+    "ring",
+    "#7ff0d8"
+  ],
+  "aeon": [
+    "neck",
+    "#7ff0d8"
   ]
 }
