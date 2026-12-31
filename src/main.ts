@@ -890,6 +890,7 @@ function act(a: string, v?: string) {
   else if (a === 'fdv') { fdSel = +v!; fdSex = ''; openPanel('fdv'); return; } else if (a === 'fvn') { fdSel = (fdSel + +v! + FD_LIST.length) % FD_LIST.length; A.sfx('open'); } else if (a === 'fvs') { fdSex = v as Sex; A.sfx('open'); } else if (a === 'fvl') { openPanel('col'); tab = 'dex'; dcat = 'fdx'; renderPanel(); return; }
   else if (a === 'xsel') { sexSel = v as Sex; A.sfx('open'); }
   else if (a === 'xset') S.setSex(sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm');
+  else if (a === 'nvgo') { openPanel('mission'); return; }
   else if (a === 'cls') { clsPicked = true; const fresh = P.lv === 1 && !P.kills; S.setClass(v as ClsId, canSex(v!) ? sexOf(v!, sexSel) : ''); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); if (fresh) NV.startNove(); closePanel(); return; }
   else if (a === 'helm') { P.opt.bare = !P.opt.bare; S.save(); msg(P.opt.bare ? '투구를 벗었다. 능력치는 그대로다.' : '투구를 썼다.', '#ffd27a'); dirty = true; }
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
