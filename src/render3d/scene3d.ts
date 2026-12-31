@@ -141,7 +141,9 @@ export function cullBox(o: THREE.Object3D) {
   o.traverse(n => { const m = n as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const s = m.getWorldScale(new THREE.Vector3()); m.boundingSphere = new THREE.Sphere(m.worldToLocal(c.clone()), CULL_R * s0 / Math.min(s.x, s.y, s.z)); m.frustumCulled = true; });
 }
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
-const V3D = 206, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+/** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
+const IN_BODY = new Set(['mage', 'archer']);
+const V3D = 207, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -407,7 +409,7 @@ export class Scene3D {
     const old = this.me, was = this.heroU.get(want); this.heroU.set(this.heroId, old); if (was) this.me = was; else this.me = this.bodyOf(want, M); this.me.o.position.copy(old.o.position); this.me.yaw = old.yaw; this.me.o.rotation.y = old.yaw; this.me.px = old.px; this.me.py = old.py;
     (old.o.parent ?? this.sc).add(this.me.o); old.o.removeFromParent(); this.heroId = want;
   }
-  private bodyOf(want: string, M: Model): Unit { const u = this.make(M, 1, null, 'hero'), lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of u.mats) m.color.multiplyScalar(lit); u.ht = isCoded(want) ? this.skin2(u) : heroTint(u.o); if (!isCoded(want)) this.armLight(u.o, false); return u; }
+  private bodyOf(want: string, M: Model): Unit { const u = this.make(M, 1, null, 'hero'), lit = RIGGED[want]?.lit ?? 1; if (lit !== 1) for (const m of u.mats) if (m.name !== 'head') m.color.multiplyScalar(lit); /* 250 얼굴('head' 재질)은 밝히지 않음 */ u.ht = isCoded(want) ? this.skin2(u) : heroTint(u.o); if (!isCoded(want)) this.armLight(u.o, false); return u; }
   /* ---------- 216 가족 방: 다른 폰의 캐릭터 ---------- */
   private mating = false; private mateU = new Map<number, { u: Unit; hid: string; k: string; x: number; y: number; sw: number; t: number }>(); /** 내가 바라보는 각 */ get yaw() { return this.me?.yaw ?? 0; } /** 투구를 벗은 얼굴이 붙었는지 */ get faceOn() { return !!this.me?.fc; } /** 시험용: 서 있는 가족 수 */ get mateN() { return [...this.mateU.values()].filter(v => v.u.o.visible).length; }
   /** 옷 입히기는 모두 주인공(me·P)을 보고 하므로 한 칸 동안만 바꿔 놓았다가 되돌림(무대 stageTick 과 같은 방법) */
@@ -787,16 +789,16 @@ export class Scene3D {
     const s = on === me ? 1 : formK(on.key); on.o.scale.set(s * p.xz, s * p.y, s * p.xz); if (on !== me) me.o.scale.setScalar(1); if (p.lift) on.o.position.y += p.lift;
     if (key) this.formC = this.formLook(key).glow; if (p.heat > .01) this.flash(on, this.tmpC.setHex(this.formC).multiplyScalar(p.heat).getHex());   // 풀린 뒤에도 방금까지의 빛깔로 식음
   }
-  /** 마법사 얼굴은 따로 된 파일이 아니라 주인공 몸(mage_lo) 안의 한 조각('head' 재질)이라, 거기서 떼어 씀 */
-  private mageG?: THREE.Mesh | null;
+  /** 마법사·엘프(250) 얼굴은 따로 된 파일이 아니라 주인공 몸(<직업>_lo) 안의 한 조각('head' 재질)이라, 거기서 떼어 씀 */
+  private bodyFaces = new Map<string, THREE.Mesh | null>();
   private formFaceOk(cls: string) {
-    if (cls !== 'mage') return faceReady(cls, this.ldr); if (this.mageG !== undefined) return !!this.mageG; const M = this.model('mage'); if (!M) return false; let s: THREE.SkinnedMesh | undefined; M.base.traverse(o => { const q = o as THREE.SkinnedMesh; if (q.isSkinnedMesh && (q.material as THREE.Material).name === 'head') s = q; });
-    if (!s) { this.mageG = null; return false; } const g = s.geometry.clone(), i = s.skeleton.bones.findIndex(b => b.name === 'head'); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); for (const k of ['position', 'normal']) { const a = g.attributes[k]; if (a && !(a.array instanceof Float32Array)) { const f = new Float32Array(a.count * 3); for (let n = 0; n < a.count; n++) { f[n * 3] = a.getX(n); f[n * 3 + 1] = a.getY(n); f[n * 3 + 2] = a.getZ(n); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } } g.applyMatrix4(s.skeleton.boneInverses[i].clone().multiply(s.bindMatrix)); g.userData.keep = true; this.mageG = new THREE.Mesh(g, s.material); return true;
+    if (!IN_BODY.has(cls)) return faceReady(cls, this.ldr); const had = this.bodyFaces.get(cls); if (had !== undefined) return !!had; const M = this.model(cls); if (!M) return false; let s: THREE.SkinnedMesh | undefined; M.base.traverse(o => { const q = o as THREE.SkinnedMesh; if (q.isSkinnedMesh && (q.material as THREE.Material).name === 'head') s = q; });
+    if (!s) { this.bodyFaces.set(cls, null); return false; } const g = s.geometry.clone(), i = s.skeleton.bones.findIndex(b => b.name === 'head'); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); for (const k of ['position', 'normal']) { const a = g.attributes[k]; if (a && !(a.array instanceof Float32Array)) { const f = new Float32Array(a.count * 3); for (let n = 0; n < a.count; n++) { f[n * 3] = a.getX(n); f[n * 3 + 1] = a.getY(n); f[n * 3 + 2] = a.getZ(n); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } } g.applyMatrix4(s.skeleton.boneInverses[i].clone().multiply(s.bindMatrix)); g.userData.keep = true; this.bodyFaces.set(cls, new THREE.Mesh(g, s.material)); return true;
   }
-  private mageFace(o: THREE.Object3D) { const hd = o.getObjectByName('head'), g = this.mageG; if (!hd || !g) return null; const q = new THREE.Group(), m = new THREE.Mesh(g.geometry, (g.material as THREE.Material).clone()); q.name = 'face'; m.castShadow = true; q.add(m); hd.add(q); return m; }
+  private bodyFace(o: THREE.Object3D, cls: string) { const hd = o.getObjectByName('head'), g = this.bodyFaces.get(cls); if (!hd || !g) return null; const q = new THREE.Group(), m = new THREE.Mesh(g.geometry, (g.material as THREE.Material).clone()); q.name = 'face'; m.castShadow = true; q.add(m); hd.add(q); return m; }
   /** 235 드러난 얼굴: 투구를 벗은 주인공 얼굴을 그대로 씌움(관은 몸에 있으므로 이마의 띠는 뗌) */
   private formFace(u: Unit, [cls, k, y, z]: readonly [string, number, number, number]) {
-    const m = cls === 'mage' ? this.mageFace(u.o) : putFace(u.o, cls); if (!m) return; u.fc = m; for (const c of [...m.children]) if (c.name === 'band') { c.removeFromParent(); ((c as THREE.Mesh).material as THREE.Material).dispose(); } const q = m.parent!; q.scale.multiplyScalar(k); q.position.y += y; q.position.z += z; m.name = 'formface'; Scene3D.mine(m); u.mats = [...u.mats, m.material as THREE.MeshStandardMaterial];
+    const m = IN_BODY.has(cls) ? this.bodyFace(u.o, cls) : putFace(u.o, cls); if (!m) return; u.fc = m; for (const c of [...m.children]) if (c.name === 'band') { c.removeFromParent(); ((c as THREE.Mesh).material as THREE.Material).dispose(); } const q = m.parent!; q.scale.multiplyScalar(k); q.position.y += y; q.position.z += z; m.name = 'formface'; Scene3D.mine(m); u.mats = [...u.mats, m.material as THREE.MeshStandardMaterial];
   }
   /** 235 활·지팡이를 드는 사람 변신: 주인공과 같은 활(왼손)·지팡이(오른손) */
   private formStick(u: Unit, h: 'bow' | 'staff') {
