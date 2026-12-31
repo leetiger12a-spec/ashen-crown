@@ -54,7 +54,7 @@ ph=np.arctan2(PT[...,0],PT[...,1]+.15); NP=4096; tab=np.zeros(NP)
 for s_,a_ in((1.5,.45),(5,.35),(18,.2)): v=G(rg.standard_normal(NP),s_,mode='wrap'); tab+=a_*v/v.std()
 ln=lambda t:np.interp((t/(2*np.pi)%1)*NP,np.arange(NP+1),np.r_[tab,tab[0]]); along=np.linalg.norm(PT,axis=-1); nz=ln(ph*1.0)*.75+ln(ph*1.0+1.7+.6*along)*.25   # 가닥은 가늘고 불규칙(나뭇결처럼 고르지 않게)
 base=np.array([150,124,86.]); val=np.clip(.92+.13*nz+.10*st(.0,.45,PT[...,1]),.6,1.25); hcol=base*val[...,None]
-yh=.30-1.4*PT[...,0]**2; fw=st(-.02,.16,PT[...,2])*st(.34,.22,np.abs(PT[...,0])); lf=G(rg.standard_normal((1024,1024)),2.5); lf/=lf.std(); edge=st(-.018,.018,PT[...,1]-yh+.012*lf)
+yh=.30-1.4*PT[...,0]**2; fw=st(-.02,.16,PT[...,2])*st(.34,.22,np.abs(PT[...,0])); lf=G(rg.standard_normal((1024,1024)),4); lf/=lf.std(); edge=st(-.012,.008,PT[...,1]-yh+.004*lf)
 hs2=np.where(fw>0,hsT*(1-fw)+edge*fw,hsT)   # 이마 선: 둥근 활 모양, 가장자리에 잔털
 hm=st(.3,.7,hs2)[...,None]; AT=AT*(1-hm)+hcol*hm
 # 머리카락 결 그림(꽁지머리용): 가로 가닥, 세로 뿌리→끝
