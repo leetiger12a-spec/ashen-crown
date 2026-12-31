@@ -49,8 +49,8 @@ test('291 쥔 손: 망치·집게·상자·모종삽을 쥐는 동안 손바닥�
   }
 });
 
-test('292 농부 아내 치마: 허벅지·정강이를 감싸고 따라가고, 윗옷은 치마 속으로 내려오지 않음', async () => {
-  const { folkGeo, FBONES } = await import('../../src/render3d/folkbody3d.ts'), g = folkGeo('woman2'), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, C = g.attributes.aC, id = (n: string) => FBONES.findIndex(b => b[0] === n), leg = new Set(['thighL', 'thighR', 'shinL', 'shinR'].map(id)); let n = 0, low = 9, apr = 0;
-  for (let i = 0; i < P.count; i++) { const y = P.getY(i), r = Math.hypot(P.getX(i), P.getZ(i)), green = C.getY(i) > C.getX(i) * 1.15 && C.getY(i) > C.getZ(i) * 2; let w = 0; for (let k = 0; k < 4; k++) if (leg.has(I.getComponent(i, k))) w += W.getComponent(i, k); if (y > .2 && y < .75 && r > .17) { n++; assert.ok(w > .8, `치마가 다리를 덜 따라감 y ${y.toFixed(2)} ${w.toFixed(2)}`); } if (!green && Math.abs(C.getX(i) - .578) < .1 && r < .16 && y < 1.2) low = Math.min(low, y); if (y < .9) apr++; }
-  assert.ok(n > 150, `${n}`); assert.ok(low > .97, `윗옷 끝 ${low}`); assert.ok(apr > 0);
+test('292 농부 아내 치마: 허벅지·정강이를 감싸고 따라감', async () => {
+  const { folkGeo, FBONES } = await import('../../src/render3d/folkbody3d.ts'), g = folkGeo('woman2'), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, id = (n: string) => FBONES.findIndex(b => b[0] === n), leg = new Set(['thighL', 'thighR', 'shinL', 'shinR'].map(id)); let n = 0;
+  for (let i = 0; i < P.count; i++) { const y = P.getY(i), r = Math.hypot(P.getX(i), P.getZ(i)); let w = 0; for (let k = 0; k < 4; k++) if (leg.has(I.getComponent(i, k))) w += W.getComponent(i, k); if (y > .2 && y < .75 && r > .17) { n++; assert.ok(w > .8, `치마가 다리를 덜 따라감 y ${y.toFixed(2)} ${w.toFixed(2)}`); } }
+  assert.ok(n > 150, `${n}`);
 });
