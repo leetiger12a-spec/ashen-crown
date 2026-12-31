@@ -5,8 +5,8 @@ import { ARENA, zoneOf } from '../world/map';
 import { P, mons, fx, hooks, hazards, addInst, clearInst, gainXp, save, toTown, maxHp, maxMp, addGear } from './state';
 import { today } from './progress';
 import { hiAt, isHi } from '../data/high';
-import { FAM, famOk } from '../data/scale';
-import { FR, famEnd, famStart, famTick } from './fam';
+import { CO, FAM, famOk } from '../data/scale';
+import { FR, coInv, coOn, coStart, famEnd, famStart, famTick, type CoKind } from './fam';
 import { band, bandOn, bandOff, bandTick, flag } from './band';
 import { BAND, MERCS } from '../data/band';
 import { VG } from '../data/vargos';
@@ -296,6 +296,13 @@ export function enterTrial(): boolean {
   enter(); clearInst(); Object.assign(AR, { mode: 'trial', floor: T.at, t: TR.time, kills: 0, next: 0, lv: P.lv, keys: [] }); trialOn(T.at); return true;
 }
 
+/* ---------- 254 가족과 함께 크루서블·건틀릿 ---------- */
+export function enterCo(k: CoKind): boolean {
+  if (inArena() || P.dead) return false; const v = coInv()?.co, C = v?.k === k ? v : null, lv = C ? CO.lv : k === 'trial' ? TR.lv : RU.lv; if (P.lv < lv) { hooks.msg(`Lv ${lv}부터 들어갈 수 있다.`, '#a99fae'); return false; }
+  const n = C?.n || trialWeek().at; enter(); clearInst(); Object.assign(AR, { mode: k, floor: k === 'trial' ? n : 0, t: k === 'trial' ? TR.time : RU.start, kills: 0, next: 0, lv: P.lv, keys: [] }); coStart(k);
+  if (k === 'trial') trialOn(n, C ? { keys: [C.c[0], C.c[1]], boss: C.c[2] } : undefined); else rushOn(C?.c); hooks.dirty(); return true;
+}
+
 /* ---------- 260 시즌 타워 ---------- */
 export function enterSeason(): boolean {
   if (inArena() || P.dead) return false; if (P.lv < SE.lv) { hooks.msg(`Lv ${SE.lv}부터 들어갈 수 있다.`, '#a99fae'); return false; }
@@ -312,7 +319,7 @@ export function enterRush(): boolean {
 }
 
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (RS.on) { rushEnd(); rushOff(); } if (m === 'duel' || DU.ph === 'on') duelEnd(); if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } if (ST.on) { seasonEnd(); seasonOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (RS.on) { rushEnd(); rushOff(); } if (m === 'duel' || DU.ph === 'on') duelEnd(); if (m === 'fam' || FR.co) { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } if (ST.on) { seasonEnd(); seasonOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
@@ -325,12 +332,12 @@ export function arenaTick(dt: number) {
   }
   if (AR.mode === 'duel') { if (zoneOf(P.x, P.y) !== 8) { leave(); return; } duelTick(dt); return; }
   if (AR.mode === 'rush') {
-    if (P.dead || zoneOf(P.x, P.y) !== 8) { leave(); return; }
+    if (P.dead && !coOn() || zoneOf(P.x, P.y) !== 8) { leave(); return; } if (coOn()) { famTick(dt); if (!FR.s) return; }
     if (AR.next <= 0) AR.t -= dt; rushTick(dt); if (AR.t <= 0) leave(); return;
   }
   if (AR.mode === 'season') { if (P.dead || zoneOf(P.x, P.y) !== 8 || seasonTick(dt) === 'end' || AR.t <= 0) leave(); return; }
   if (AR.mode === 'trial') {
-    if (P.dead || zoneOf(P.x, P.y) !== 8) { trialLose(); leave(); return; }
+    if (P.dead && !coOn() || zoneOf(P.x, P.y) !== 8) { trialLose(); leave(); return; } if (coOn()) { famTick(dt); if (!FR.s) return; }
     AR.t -= dt; if (trialTick(dt) === 'win') { trialWin(); leave(); return; }
     if (AR.t <= 0) { trialLose(); leave(); } return;
   }

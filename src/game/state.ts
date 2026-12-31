@@ -44,7 +44,7 @@ import { inTomb, tombTick, tombKill, stoneKill, tombSpecial, tombWait, tombGoal 
 import { TC, W, findPath, solidAt, zoneOf, spawnPos, spawnNear, blocked, portals, worldOf, routeOf, DUNGEON_BOSS, SUNKEN_BOSS, IGNAR_BOSS, HALV_BOSS, AUREL_BOSS, NYX_BOSS, ELION_BOSS, ORDEN_BOSS, VELAS_BOSS, ASHARA_BOSS, RIEL_BOSS, SOLEN_BOSS, SERAPH_BOSS, NOERA_BOSS, ISEREN_BOSS, KAIREN_BOSS, VEYRA_BOSS, ORWIN_BOSS, EIL_BOSS, TESRA_BOSS, URVA_BOSS, ARVEN_BOSS, HESRIN_BOSS, HI_SPOT, type Portal } from '../world/map';
 
 import { encodeSave, decodeSave } from './savecode';
-import { famMon } from './fam';
+import { coMon, famMon } from './fam';
 import { SH, deadWait, lose, palMon, remTick, sharedKill } from './share';
 import { newRec, type Bag } from '../net/trade.ts';
 import { calcStats, colBonusOf, setBonusOf, setCounts, gearValue, speedOf, SLOTS, type Gear, type Bufs } from '../data/stats';
@@ -52,7 +52,7 @@ export type { Gear };
 export interface Mon {
   key: string; d: MonDef; x: number; y: number; sx: number; sy: number; hp: number; mhp: number; dead: boolean;
   st: 'idle' | 'chase' | 'home'; cd: number; wt: number; tx: number | null; ty: number | null; f: number;
-  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·경험치를 나눌 사람 수 */ rem?: number; gx?: number; gy?: number; mt?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; xn?: number; /** 219 가족 레이드 보스 */ fam?: boolean;
+  /** 218 함께 사냥: 다른 폰이 움직임(남은 초)·받은 자리·노리는 가족·모아 둔 피해 비율·때린 가족·내가 때린 때·마지막에 보낸 값·경험치를 나눌 사람 수 */ rem?: number; gx?: number; gy?: number; mt?: number; /** 254 함께 도전에서 두 폰이 같이 쓰는 번호와, 노리는 가족을 다시 고르기까지 */ co?: number; mtT?: number; q?: number; by?: Set<number>; mine?: number; sn?: string; xn?: number; /** 219 가족 레이드 보스 */ fam?: boolean;
   /** 238 제자리로 돌아가는 길·막혀 있던 초·가장 가까웠던 거리 */ rt?: { x: number; y: number }[]; hw?: number; hb?: number;
   hit: number; die: number; resp: number; br: number; /** 186 기절·약화·표식 남은 초, 나눠 들어가는 피해 */ stun?: number; weak?: number; mk?: number; dot?: { v: number; n: number; t: number; c: string }; atkA: number; anim: number; id: number; slow: number; sp?: number; sum?: number; sl?: number; rage?: boolean; roar?: number; rd?: boolean; tmp?: boolean; inst?: boolean; /** 지하던전 겉모습(층:몸, * 열쇠지기) */ look?: string; keyer?: boolean; /** 179 노리는 용병과 남은 시간 */ foe?: BU; foeT?: number;   // inst: 도전 전장 몬스터(퇴장 시 제거)
 }
@@ -1214,7 +1214,7 @@ function upMon(m: Mon, dt: number) {
   if (SS.on && m.look?.startsWith('sg:') && siegeMon(m, dt)) return;
   if (m.key === MIMIC) { mimicHit(m); if (!st) mimicTick(m, dt); return; }
   if (remTick(m, dt)) return; if (st) return;   // 186 기절
-  if (famMon(m, dt) || palMon(m, dt)) return;
+  if (famMon(m, dt) || coMon(m, dt) || palMon(m, dt)) return;
   foeTick(m, dt); const T = foeOf(m), mu = T === P ? null : T as BU;   // 179 용병이 없으면 늘 주인
   const d = dist(m, T), home = Math.hypot(m.x - m.sx, m.y - m.sy), pz = zoneOf(P.x, P.y);
   if (m.st === 'chase' && (m.roar ?? 0) > 0) { m.roar = P.dead ? 0 : m.roar! - dt; return; }   // 포효 중: 제자리
