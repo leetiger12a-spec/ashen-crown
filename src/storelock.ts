@@ -1,0 +1,2 @@
+/** 저장 막기: 이 화면이 이 브라우저에 아무것도 쓰거나 지우지 못하게. (localStorage.setItem = … 은 함수를 바꾸지 않고 'setItem' 이라는 값을 저장해 버림) */
+export function lockStore(st: Storage, proto: Storage) { for (const k of ['setItem', 'removeItem', 'clear'] as const) { const f = proto[k] as (...a: unknown[]) => void; Object.defineProperty(proto, k, { configurable: true, writable: true, value: function (this: Storage, ...a: unknown[]) { if (this !== st) f.apply(this, a); } }); } }
