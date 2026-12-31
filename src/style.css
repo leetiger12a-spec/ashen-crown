@@ -514,3 +514,6 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 .secards i { width: calc(var(--u) * 52px); height: calc(var(--u) * 52px); border: 1px solid #000; border-radius: 4px; background: center/cover } .secards b { font: 700 calc(var(--u) * 15px)/1.2 'Noto Sans KR', sans-serif; color: #ffd27a }
 .secards small { font-size: calc(var(--u) * 12px); line-height: 1.35; min-height: 2.7em; text-align: center; word-break: keep-all } .secards u { text-decoration: none; font-size: calc(var(--u) * 11px); color: #8affc0; letter-spacing: 1px }
 .secards em { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; text-align: center; font: 700 calc(var(--u) * 12px) 'Noto Sans KR', sans-serif; font-style: normal; color: #ffe6b0; text-shadow: 0 1px 3px #000 }
+
+/* 254 함께 도전 단추 둘 */
+.cogo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .cogo .go { margin: 0; width: 100% }

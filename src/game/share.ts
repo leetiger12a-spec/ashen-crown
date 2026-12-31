@@ -5,7 +5,7 @@ import { zoneOf } from '../world/map';
 import { MON_ATK_T } from '../render/dir';
 import { P, mons, fx, proj, hooks, clockNow, def, hurtMe, killMon, gainXp, xpOf, HL, later, matk, maxHp, mobRngCd, place, roll, stepTo, type Mon } from './state';
 import { AR } from './arena';
-import { FR, famSync, onFam } from './fam';
+import { FR, famSync, onFam, teamOn } from './fam';
 import { duelSync, onDuel } from './duel';
 
 export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean; /** 261 몬스터 번호표가 같은 판(아니면 함께 사냥만 쉼) */ same?: boolean };
@@ -15,7 +15,7 @@ let byId: Map<number, Mon> | null = null; const at = (id: unknown) => { byId ??=
 let zl: Mon[] = [], sT = 0, fT = 0, hT = 0, up = 0, upId = 0, lost = 0, inT = -9, said = -99; const seen = new Map<number, [number, number]>();
 const REM = 2.5, RISE = 2, XP_R = 15;
 /** 쓰러진 뒤 마을로 가기까지(가족이 곁에 있으면 일으켜 줄 틈) */
-export const deadWait = (xp: number) => { lost = xp; return (SH.on || AR.mode === 'fam') && SH.pals.some(p => !p.dead) ? 14 : 4; };
+export const deadWait = (xp: number) => { lost = xp; return (SH.on || teamOn()) && SH.pals.some(p => !p.dead) ? 14 : 4; };
 const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo;
 
 function set(on: boolean, z: number) {
@@ -25,7 +25,7 @@ function set(on: boolean, z: number) {
 export function shareTick(dt: number, id: number, pals: Pal[]) {
   duelSync(pals);
   const now = clockNow(), here = zoneOf(P.x, P.y); if (here === SH.z) inT = now; const z = SH.on && here !== SH.z && now - inT < 3 ? SH.z : here;   // 경계를 잠깐 넘는 동안(3초)은 그대로: 풀렸다 붙으면 죽은 몬스터가 일찍 살아남
-  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = p.same === false ? undefined : seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = AR.mode === 'fam' ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; SH.host = id === 1 ? null : pals.find(p => p.id === 1) ?? null; famSync(id, pals);
+  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = p.same === false ? undefined : seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = teamOn() ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; SH.host = id === 1 ? null : pals.find(p => p.id === 1) ?? null; famSync(id, pals);
   if (on !== SH.on || on && z !== SH.z) { const was = SH.on; set(on, z); if (on && !was && now - said > 60) { said = now; hooks.msg(`${g.map(p => p.nick).join('·')}: 함께 사냥 시작!`, '#8fe0ff'); } }
   if (!on) { SH.lead = false; SH.head = 0; return; }
   SH.head = Math.min(id, ...g.map(p => p.id)); const lead = SH.head === id; if (lead && !SH.lead) for (const m of zl) { m.rem = undefined; m.sn = ''; } SH.lead = lead;

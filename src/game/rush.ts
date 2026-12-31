@@ -7,6 +7,7 @@ import { ARENA } from '../world/map';
 import { P, addInst, clearInst, fx, gainXp, hazards, hooks, maxHp, mons, save } from './state';
 import { AR } from './arena';
 import { today } from './progress';
+import { FR, coGuest, coOn, coTag } from './fam';
 
 export const RS = { on: false, i: 0, n: 0, used: 0, was: 0, list: [] as string[] };
 export function rushDay() { const R = P.rush, t = today(); if (R.day !== t) { R.day = t; R.td = 0; } return R; }
@@ -17,12 +18,14 @@ export function rushDef(k: string, i: number): MonDef {
   const d = MD[k], b = Object.values(MD).filter(m => m.boss && (m.hiLo ?? 0) <= P.lv && m !== MD.queen).sort((x, y) => Math.abs(x.lv - P.lv) - Math.abs(y.lv - P.lv))[0], r = P.lv / b.lv, low = trialLow(P.lv);
   return { ...d, lv: P.lv, hp: Math.round(b.hp * r * rushHp(i) * (1 + RU.lowHp * low)), atk: Math.round(b.atk * r * rushAtk(i) * (1 + RU.lowAtk * low)), def: Math.round(b.def * r), xp: 0, gd: [0, 0] };
 }
-function next() { const k = RS.list[RS.i % RS.list.length]; clearInst(); hazards.length = 0; addInst(k, rushDef(k, RS.i), ARENA.x, ARENA.y - ARENA.ry * .45); hooks.msg(`건틀릿 ${RS.i + 1}번째 · ${MD[k].n}`, '#ff9a6a'); hooks.dirty(); }
-export function rushOn() { Object.assign(RS, { on: true, i: 0, n: 0, used: 0, was: rushDay().top, list: rushList() }); next(); }
+function next() { const k = RS.list[RS.i % RS.list.length]; clearInst(); hazards.length = 0; addInst(k, rushDef(k, RS.i), ARENA.x, ARENA.y - ARENA.ry * .45); coTag(RS.i + 1); hooks.msg(`건틀릿 ${RS.i + 1}번째 · ${MD[k].n}`, '#ff9a6a'); hooks.dirty(); }
+/** 254 이끄는 폰이 부른 보스로(1부터) */
+export function rushGo(s: number) { RS.i = s - 1; next(); }
+export function rushOn(list = rushList()) { Object.assign(RS, { on: true, i: 0, n: 0, used: 0, was: rushDay().top, list }); if (!coOn()) next(); }
 export function rushOff() { RS.on = false; hazards.length = 0; }
 /** 보스가 쓰러졌는지 보고 다음을 부름 */
 export function rushTick(dt: number) {
-  RS.used += dt; if (AR.next > 0) { if ((AR.next -= dt) <= 0) { AR.next = 0; RS.i++; next(); } return; }
+  if (coOn() && !FR.s) return; RS.used += dt; if (AR.next > 0) { if (coGuest()) return; if ((AR.next -= dt) <= 0) { AR.next = 0; RS.i++; next(); } return; }
   if (mons.some(m => m.inst && !m.dead && m.d.boss)) return;
   RS.n++; AR.next = RU.gap; AR.t = Math.min(RU.cap, AR.t + RU.add); P.hp = Math.min(maxHp(), P.hp + maxHp() * RU.heal); hazards.length = 0; clearInst();
   if (RS.n === RU.mark && (!P.rush.t10 || RS.used < P.rush.t10)) P.rush.t10 = Math.max(1, Math.round(RS.used));
