@@ -30,6 +30,13 @@ export const FOLK_MIX = .25;
 export const FOLK_FACE = 4;
 /** 이 거리(칸) 밖이면 숨기고 동작 계산도 멈춤 */
 export const FOLK_FAR = 24;
-export const FOLK_ACTS = [...new Set(Object.values(FOLK_LOOK).flatMap(l => [l.act, l.re ?? FOLK_WAVE]))];
+/** 290 마을의 하루: 하는 일 → 동작. home 은 저마다의 동작(FOLK_LOOK.act) */
+export const VIL_ACT: Record<string, string> = { chat: 'mx_npc_talk', look: 'mx_npc_look', think: 'mx_npc_think', sit: 'mx_npc_sit', hammer: 'mx_atk_1h_a', pick: 'mx_farm_pick', plant: 'mx_farm_plant', dig: 'mx_farm_dig', warm: 'mx_farm_hold_idle', box: 'mx_act_pickup' };
+/** 걷기: 보통·여자·경비병·짐을 듦. 값은 동작 파일의 걷는 빠르기(m/s) */
+export const VIL_WALK = { man: ['mx_loc_walk', 2.257], fem: ['mx_fem_walk', 2.201], guard: ['mx_walk_1h', 1.992], carry: ['mx_farm_hold_walk', 1.615] } as const;
+/** 아이: 뛰기·걷기·웃기 */
+export const KID_ACT = { run: ['mx_fem_run', 4.729], walk: ['mx_fem_walk', 2.201], laugh: ['mx_ges_happy', 0] } as const;
+export const vilWalk = (k: string, carry: boolean) => VIL_WALK[carry ? 'carry' : k === 'guard' ? 'guard' : k.startsWith('woman') ? 'fem' : 'man'];
+export const FOLK_ACTS = [...new Set([...Object.values(FOLK_LOOK).flatMap(l => [l.act, l.re ?? FOLK_WAVE]), ...Object.values(VIL_ACT), ...Object.values(VIL_WALK).map(w => w[0]), ...Object.values(KID_ACT).map(w => w[0])])];
 /** 반응이 끝나면 되돌아가는 시간표: 반응 길이에서 섞는 시간을 뺀 뒤 원래 동작으로 */
 export const reactLen = (dur: number) => Math.max(.3, dur - FOLK_MIX);
