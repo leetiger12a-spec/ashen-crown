@@ -9,7 +9,7 @@ import { SH, type Pal } from './share';
 import { today } from './progress';
 import { josa } from '../data/josa';
 
-export const DU = { ph: 'none' as 'none' | 'ask' | 'asked' | 'on', foe: 0, nick: '', cls: 'knight', lv: 1, side: 0, seed: 1, at: 0, wait: 0, hp: 1, eh: 1, res: '' as '' | 'win' | 'lose' | 'draw', end: 0, m: null as Mon | null, seen: 0, n: 0, orb: 0, orbs: [] as { n: number; x: number; y: number; t: number; f: number }[] };
+export const DU = { ph: 'none' as 'none' | 'ask' | 'asked' | 'on', foe: 0, nick: '', cls: 'knight', lv: 1, side: 0, seed: 1, at: 0, wait: 0, hp: 1, eh: 1, res: '' as '' | 'win' | 'lose' | 'draw', end: 0, m: null as Mon | null, seen: 0, n: 0, ko: 0, both: false, orb: 0, orbs: [] as { n: number; x: number; y: number; t: number; f: number }[] };
 let pals: Pal[] = [], out = 0, sT = 0, hT = 0, last = 0, keep = 1; const num = (v: unknown, lo: number, hi: number, d = lo) => typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const say = (o: Record<string, unknown>) => SH.send(DU.foe, o), me = () => ({ c: P.cls, l: P.lv });
 const reset = () => Object.assign(DU, { ph: 'none', foe: 0, m: null, orbs: [], res: '', end: 0 });
@@ -20,7 +20,7 @@ export function duelAsk(id: number, nick: string): boolean { if (AR.mode || P.de
 export function duelYes(): boolean { if (DU.ph !== 'asked' || AR.mode || P.dead) return false; say({ k: 'Dy', ...me() }); start(1); return true; }
 export function duelNo() { if (DU.ph !== 'asked' && DU.ph !== 'ask') return; say({ k: 'Dn' }); reset(); hooks.dirty(); }
 function start(side: number) {
-  const d: MonDef = { ...MD.dknight, n: DU.nick, lv: DU.lv, boss: true, hp: 1e15, atk: 0, def: 0, spd: 0, xp: 0, gd: [0, 0], agg: false, mv: undefined } as MonDef; keep = Math.max(.3, P.hp / maxHp()); enterDuel(side); Object.assign(DU, { ph: 'on', side, wait: DL1.wait, hp: 1, eh: 1, res: '', end: 0, seen: clockNow(), n: 0, orb: DL1.orb, orbs: [] }); out = sT = hT = 0;
+  const d: MonDef = { ...MD.dknight, n: DU.nick, lv: DU.lv, boss: true, hp: 1e15, atk: 0, def: 0, spd: 0, xp: 0, gd: [0, 0], agg: false, mv: undefined } as MonDef; keep = Math.max(.3, P.hp / maxHp()); enterDuel(side); Object.assign(DU, { ph: 'on', side, wait: DL1.wait, hp: 1, eh: 1, res: '', ko: 0, both: false, end: 0, seen: clockNow(), n: 0, orb: DL1.orb, orbs: [] }); out = sT = hT = 0;
   const m = DU.m = addInst('dknight', d, ARENA.x + (side ? -1 : 1) * DL1.side, ARENA.y); m.look = 'duel'; m.st = 'idle'; m.cd = 1e9; last = m.hp; hooks.msg(`${josa(DU.nick, '과')} 대전! 3초 뒤 시작`, '#ff9a6a'); hooks.sfx('roar'); hooks.dirty();
 }
 /** 지금 한 번에 내보내는 피해의 배율: 공격력과 공격 빠르기를 나눠 레벨·장비 차이를 없앰 */
@@ -42,6 +42,8 @@ function finish(r: 'win' | 'lose' | 'draw', why = '') {
   if (r !== 'draw' || AR.t <= 0) { if (r === 'win') D.w++; else if (r === 'lose') D.l++; if (D.n < DL1.daily) { D.n++; const b = bountyReward(P.lv, r === 'win' ? DL1.win : DL1.lose); P.gold += b.gold; gainXp(b.xp); got = ` 경험치 ${b.xp.toLocaleString()} · ${b.gold.toLocaleString()} 골드`; } }
   hooks.msg(`${why ? why + ' ' : ''}${r === 'win' ? `${DU.nick}에게 이겼다!` : r === 'lose' ? `${DU.nick}에게 졌다.` : '비겼다.'}${got}`, r === 'win' ? '#ffd27a' : '#c8b8a0'); fx.push({ k: 'num', x: P.x, y: P.y, s: r === 'win' ? '승리' : r === 'lose' ? '패배' : '무승부', c: r === 'win' ? '#ffd27a' : '#c8c8d8', big: true }); hooks.sfx(r === 'win' ? 'quest' : 'ui'); save(); hooks.dirty();
 }
+/** 말이 오가는 사이 둘 다 쓰러짐(두 폰이 저마다 '졌다'고 함): 덜 깊이 맞은 쪽이 이김. 같으면 도전한 쪽. 두 폰이 같은 답을 냄 */
+function both(foe: number) { DU.both = true; const D = P.duel; if (foe < DU.ko || (foe === DU.ko && DU.side !== 0)) return; DU.res = 'win'; D.l = Math.max(0, D.l - 1); D.w++; hooks.msg(`간발의 차로 ${DU.nick}에게 이겼다!`, '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '승리', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); hooks.dirty(); }
 /** 나갈 때(arena leave): 끝나기 전에 나가면 짐 */
 export function duelEnd() { if (DU.ph === 'on' && !DU.res) { say({ k: 'De', r: 'W' }); finish('lose', '대전을 그만두었다.'); } if (DU.m) DU.m.look = undefined; P.hp = Math.max(1, Math.round(maxHp() * keep)); reset(); }
 /** 가족이 보낸 대전 말. 내 것이면 true */
@@ -51,8 +53,9 @@ export function onDuel(from: number, v: Record<string, unknown>): boolean {
   if (from !== DU.foe) return true;
   if (k === 'Dn') { if (DU.ph === 'ask' || DU.ph === 'asked') { hooks.msg(`${DU.nick}: 지금은 어려움`, '#a99fae'); reset(); hooks.dirty(); } return true; }
   if (k === 'Dy') { if (DU.ph === 'ask') { info(); if (AR.mode || P.dead) { say({ k: 'De', r: 'W' }); reset(); } else start(0); } return true; }
+  if (k === 'De' && v.r === 'W' && DU.ph === 'on' && DU.res === 'lose' && DU.ko && !DU.both) { both(num(v.o, 0, 99)); return true; }
   if (DU.ph !== 'on' || DU.res) return true;
-  if (k === 'Dh') { if (DU.wait > 0 || (P.bufs.blink || 0) > 0) return true; const q = num(v.q, 0, DL1.cap) * (DU_K[P.cls]?.in ?? 1); if (v.s) P.slowT = Math.max(P.slowT, 1.2); if (q > 0) { DU.hp -= q; P.hitT = .15; fx.push({ k: 'num', x: P.x, y: P.y, s: `−${Math.max(1, Math.round(q * 100))}%`, c: '#ff8a7a' }); fx.push({ k: 'hit', x: P.x, y: P.y, c: '#ffb0a0', mk: 'dknight' }); hooks.sfx('hurt'); } if (DU.hp <= 0) { DU.hp = 0; say({ k: 'De', r: 'W' }); finish('lose'); } }
+  if (k === 'Dh') { if (DU.wait > 0 || (P.bufs.blink || 0) > 0) return true; const q = num(v.q, 0, DL1.cap) * (DU_K[P.cls]?.in ?? 1); if (v.s) P.slowT = Math.max(P.slowT, 1.2); if (q > 0) { DU.hp -= q; P.hitT = .15; fx.push({ k: 'num', x: P.x, y: P.y, s: `−${Math.max(1, Math.round(q * 100))}%`, c: '#ff8a7a' }); fx.push({ k: 'hit', x: P.x, y: P.y, c: '#ffb0a0', mk: 'dknight' }); hooks.sfx('hurt'); } if (DU.hp <= 0) { DU.ko = Math.max(1e-6, -DU.hp); DU.hp = 0; say({ k: 'De', r: 'W', o: DU.ko }); finish('lose'); } }
   else if (k === 'Ds') DU.eh = num(v.h, 0, 1); else if (k === 'Do') { const i = DU.orbs.findIndex(o => o.n === v.n); if (i >= 0) { const o = DU.orbs[i]; DU.orbs.splice(i, 1); fx.push({ k: 'heal', x: o.x, y: o.y, c: '#5affa0' }); } }
   else if (k === 'De') finish(v.r === 'W' ? 'win' : v.r === 'L' ? 'lose' : 'draw');
   return true;

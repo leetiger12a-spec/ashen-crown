@@ -17,3 +17,6 @@ test('상대가 끊기면 비기고 기록에 안 남음. 아무도 안 때리�
   const [c, i] = await Promise.all([fight({ cls: 'mage', lv: 200 }, { cls: 'lord', lv: 200 }, 5, { cut: 14 }), fight({ cls: 'mage', lv: 200 }, { cls: 'lord', lv: 200 }, 5, { idle: [true, true] })]); assert.deepEqual(c.fin.map(q => [q.mode, q.w, q.l]), [['', 0, 0], ['', 0, 0]]);
   assert.deepEqual(i.end.map(q => q.res), ['draw', 'draw']); assert.ok(i.sec > DL1.time);
 });
+test('말이 오가는 사이 둘 다 쓰러져도 한쪽만 이김: 덜 깊이 맞은 쪽, 기록도 두 폰이 맞음', async () => {
+  const L = await Promise.all([[.05, .03], [.03, .05], [.04, .04]].map(ko => fight({ cls: 'knight', lv: 200 }, { cls: 'knight', lv: 200 }, 3, { ko: ko as [number, number], idle: [true, true] }))); assert.deepEqual(L.map(r => r.end.map(e => e.res)), [['lose', 'win'], ['win', 'lose'], ['win', 'lose']]); for (const r of L) { const [x, y] = r.fin; assert.deepEqual([x.w + x.l, y.w + y.l, x.w - y.l], [1, 1, 0]); }
+});
