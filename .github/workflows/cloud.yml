@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx -y firebase-tools@16.0.1 emulators:exec --config firebase/firebase.json --project demo-ashen --only auth,firestore "node --test --test-concurrency=1 tests/cloud/rules.test.ts" 2>&1 | tee t.txt; grep -E "^not ok|^# (pass|fail)|error:" t.txt >> "$GITHUB_STEP_SUMMARY"; grep -q "^# pass [1-9]" t.txt && ! grep -q "^# fail [1-9]" t.txt
