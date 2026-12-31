@@ -9,6 +9,8 @@ import { Forge, PALM } from './knight3d.ts';
 import { Body, J, cl, lock, short, W1, type Folk } from './folkbody3d.ts';
 import { ANVIL, BENCH, CRATES, PLOT } from '../world/village.ts';
 import { TC, houses, solidAt } from '../world/map.ts';
+import { ik, eul } from './formlimb3d.ts';
+import type { Pose } from './beast3d';
 import type { Emit } from './fx3d';
 
 type Fx = { emit(x: number, y: number, h: number, o: Emit): void }; type P3 = THREE.Vector3; type Pt = { x: number; y: number };
@@ -47,6 +49,9 @@ export function villageKit(): { kit: THREE.BufferGeometry; leaf: THREE.BufferGeo
 function crateInto(k: Kit, c: P3, h: number, s: number) { const W = C(0x8a643c, .8 + .3 * rnd(s, 2)), D = C(0x6a4828, .9); k.box(WOOD, 0, c.clone().add(V(0, h, 0)), V(h * .94, h * .94, h * .94), W, .01, .12 * s); const R = new THREE.Matrix4().makeRotationY(.12 * s); for (const y of [.1, 1.9]) for (const [x, z, a, b] of [[0, 1, 1, 0], [0, -1, 1, 0], [1, 0, 0, 1], [-1, 0, 0, 1]] as const) k.box(WOOD, a ? 0 : 2, c.clone().add(V(x * h * .96, h * y, z * h * .96).applyMatrix4(R)), V(a ? h : .02, h * .1, b ? h : .02), D, .006, .12 * s); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(WOOD, 1, c.clone().add(V(x * h * .93, h, z * h * .93).applyMatrix4(R)), V(.03, h * .98, .03), D, .006, .12 * s); }
 function mergeAll(L: THREE.BufferGeometry[]) { const g = new THREE.BufferGeometry(), N: Record<string, number> = { position: 3, normal: 3, color: 3, aK: 2 }, I: number[] = []; let o = 0; for (const [n, k] of Object.entries(N)) { const a = new Float32Array(L.reduce((s, q) => s + q.attributes[n].array.length, 0)); let i = 0; for (const q of L) { a.set(q.attributes[n].array as Float32Array, i); i += q.attributes[n].array.length; } g.setAttribute(n, new THREE.BufferAttribute(a, k)); } for (const q of L) { for (const i of q.index!.array) I.push(i + o); o += q.attributes.position.count; q.dispose(); } g.setIndex(I); return g; }
 /** 들고 다니는 상자, 대장장이 망치(손 뼈에 붙임: 자루가 +y) */
+/** 상자를 두 손으로 옆에서 받쳐 든 팔(가슴 뼈 기준, 한 번만 셈) */
+let HOLD: [string, THREE.Quaternion][] | undefined;
+export const holdArms = () => HOLD ??= (() => { const P: Pose = {}; for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; ik(P, J, ['uarm' + s, 'farm' + s, 'hand' + s], V(k * .225, 1.0, .19), V(k * .5, -.4, -1), eul(-1.4, 0, 0)); } return Object.entries(P).map(([n, v]) => [n, v.q!] as [string, THREE.Quaternion]); })();
 export const crateGeo = () => { const k = new Kit(); crateInto(k, V(0, -.2, 0), .2, 0); return k.done(); };
 export const hammerGeo = () => { const k = new Kit(); k.pipe(WOOD, [V(0, -.1, 0), V(0, .12, 0), V(0, .3, 0)], u => .015 + .004 * Math.sin(u * 6), C(0x7a5634), 8, 8); k.box(METAL, 0, V(0, .31, 0), V(.045, .045, .085), C(0x5a5a62), .01); k.box(METAL, 0, V(0, .31, .09), V(.036, .036, .012), C(0x8a8a92), .006); return k.done(); };
 

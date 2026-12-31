@@ -34,3 +34,9 @@ test('모인 사람들의 이름표가 겹치지 않고 위로 비킴', () => {
   const L = [{ x: 100, y: 100, text: '머천트 휴고' }, { x: 110, y: 101, text: '! 파머 한나', up: true }, { x: 95, y: 104, text: '! 셀린', up: true }, { x: 400, y: 100, text: '가드 도윈', up: true }], u = liftLabels(L);
   assert.equal(u[0], 0); assert.equal(u[3], 0); const y = L.map((l, i) => l.y - u[i]).slice(0, 3).sort((a, b) => a - b); assert.ok(y[1] - y[0] >= 15 && y[2] - y[1] >= 15, y.join());
 });
+
+test('짐을 들 때 두 손이 상자 옆에 닿음', async () => {
+  const { holdArms, crateGeo } = await import('../../src/render3d/village3d.ts'), { J } = await import('../../src/render3d/folkbody3d.ts'), Q = Object.fromEntries(holdArms()), g = crateGeo(); g.computeBoundingBox(); const bb = g.boundingBox!;
+  for (const s of ['L', 'R']) { const [a, b, c] = ['uarm', 'farm', 'hand'].map(n => J[n + s]), h = c.clone().sub(b).applyQuaternion(Q['farm' + s]).add(b).sub(a).applyQuaternion(Q['uarm' + s]).add(a);   // 손목 자리
+    const y = h.y - 1.28, z = h.z - .37 - J.chest.z; assert.ok(y > bb.min.y && y < bb.max.y, `높이 ${y}`); assert.ok(z < 0 && z > bb.min.z - .12, `앞뒤 ${z}`); assert.ok(Math.abs(h.x) > bb.max.x && Math.abs(h.x) < bb.max.x + .06, `옆 ${h.x} ${bb.max.x}`); }
+});
