@@ -1117,6 +1117,7 @@ const axis = () => {
   if (joy.on) { S.input.kx = joy.x; S.input.ky = joy.y; return; }
   S.input.kx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0); S.input.ky = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
 };
+FU.fishInit(game, $('fishB'), () => { openPanel('col'); tab = 'dex'; dcat = 'fish'; renderPanel(); });
 addEventListener('keyup', e => { if (e.key === ' ' && FU.FS.ph) fishHold(false); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || /^(TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLInputElement)?.type === 'text') return;   // 190 글자를 치거나 복사(Ctrl+C)할 때 단축키가 먹던 문제
