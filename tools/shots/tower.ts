@@ -1,4 +1,4 @@
-// 첨탑 151~180층 촬영(200): 일반 층·정예 층·수호자 셋, 휴대폰 크기 전투 화면과 도전 창. 게임 고리를 세우고 한 장씩 그려 찍음.
+// 첨탑 181~210층 촬영(200·244): 일반 층·정예 층·수호자 셋, 휴대폰 크기 전투 화면과 도전 창. 게임 고리를 세우고 한 장씩 그려 찍음.
 // 실행: npm run build && node tools/shots/tower.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=tower, mode=floor,boss,phone (비우면 모두)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
@@ -9,7 +9,7 @@ const log: Record<string, unknown> = { at: new Date().toISOString(), sha: proces
 const save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64'));
 await startServer(); const b = await launch();
 async function ready(phone: boolean) {
-  const { page, errs } = await open(b, saveOf({ lv: 250, cls: 'knight', inv: { red: 50, blue: 50, tpt: 9 }, gold: 9e6, wep: { id: 'hesb', e: 7, g: 3 }, arm: { id: 'hesa', e: 7, g: 3 }, tower: { best: 150, top: '2026-12-18', rec: 85 } }), phone, '?3d'); if (!phone) await page.setViewportSize({ width: 960, height: 540 });
+  const { page, errs } = await open(b, saveOf({ lv: 640, cls: 'knight', inv: { red: 50, blue: 50, tpt: 9 }, gold: 9e6, wep: { id: 'hesb', e: 7, g: 3 }, arm: { id: 'hesa', e: 7, g: 3 }, tower: { best: 180, top: '2026-12-18', rec: 85 } }), phone, '?3d'); if (!phone) await page.setViewportSize({ width: 960, height: 540 });
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 }); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(() => {
     const w = window as any, { S, AR, scene: s } = w.__game, P = S.P; s.app.ticker.draw = () => { }; s.app.ticker.fns.length = 0; s.setQuality(0, true);
@@ -23,17 +23,17 @@ const run = async (name: string, f: () => Promise<unknown>) => { const t0 = Date
 try {
   if (on('floor') || on('boss')) await run('desk', async () => {
     const { page, errs } = await ready(false), r: Record<string, unknown> = {};
-    for (const [f, k, z] of [[151, 'floor', 1], [175, 'floor', 1], [160, 'boss', 1], [170, 'boss', 1], [180, 'boss', 1], [180, 'boss', 1.6]] as const) if (on(k)) {
+    for (const [f, k, z] of [[185, 'floor', 1], [195, 'floor', 1], [205, 'floor', 1], [190, 'boss', 1], [200, 'boss', 1], [210, 'boss', 1], [210, 'boss', 1.6]] as const) if (on(k)) {
       const n = `${f}${z > 1 ? '_near' : ''}`; r[n] = await page.evaluate(([f, z]) => (window as any).floor(f, z), [f, z] as const); await page.waitForTimeout(9000); await page.evaluate(() => (window as any).shot()); await page.waitForTimeout(2500); save(`floor_${n}`, await page.evaluate(() => (window as any).shot()));
     }
     await page.context().close(); return { r, errs };
   });
   if (on('phone')) await run('phone', async () => {
     const { page, errs } = await ready(true);
-    await page.evaluate(() => (window as any).floor(180, 1)); await page.waitForTimeout(9000); await page.evaluate(() => { (window as any).shot(); }); await page.waitForTimeout(1500);
-    save('phone_180', await page.evaluate(() => (window as any).shot())); await page.evaluate(() => (window as any).shot()); await page.screenshot({ path: `${out}/phone_180_full.png`, timeout: 120000 });
-    for (const [best, n] of [[150, 'a'], [180, 'b']] as const) {
-      await page.evaluate(best => { const { S, AR } = (window as any).__game, P = S.P; if (AR.AR.mode) AR.leave(); P.tower.best = best; if (best === 180) { P.tower.top2 = '2026-12-25'; P.tower.rec2 = 44; } }, best);
+    await page.evaluate(() => (window as any).floor(210, 1)); await page.waitForTimeout(9000); await page.evaluate(() => { (window as any).shot(); }); await page.waitForTimeout(1500);
+    save('phone_210', await page.evaluate(() => (window as any).shot())); await page.evaluate(() => (window as any).shot()); await page.screenshot({ path: `${out}/phone_210_full.png`, timeout: 120000 });
+    for (const [best, n] of [[180, 'a'], [210, 'b']] as const) {
+      await page.evaluate(best => { const { S, AR } = (window as any).__game, P = S.P; if (AR.AR.mode) AR.leave(); P.tower.best = best; P.tower.top2 = '2026-12-25'; P.tower.rec2 = 44; if (best === 210) { P.tower.top3 = '2026-12-31'; P.tower.rec3 = 51; } }, best);
       await page.evaluate(() => { document.querySelectorAll<HTMLButtonElement>('button[data-a=close]').forEach(x => x.click()); document.querySelector<HTMLButtonElement>('button[data-v=mission]')!.click(); document.querySelector<HTMLButtonElement>('button[data-a=tab][data-v=chal]')!.click(); [...document.querySelectorAll('#panel h3')].find(h => h.textContent!.includes('엠버 타워'))!.scrollIntoView({ block: 'start' }); });
       await page.waitForTimeout(1000); await page.screenshot({ path: `${out}/phone_panel_${n}.png`, timeout: 120000 });
       await page.evaluate(() => document.querySelector('li.twr')!.scrollIntoView({ block: 'center' })); await page.waitForTimeout(800); await page.screenshot({ path: `${out}/phone_panel_${n}2.png`, timeout: 120000 });
