@@ -1,7 +1,7 @@
 // 성장 시스템: 메인 퀘스트 자동 진행, 일일 미션, 출석, 오프라인 보상, 컬렉션
 import { josa } from '../data/josa';
 import { IT, MD } from '../data/defs';
-import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
+import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, ACH_TIER, type Reward, type AchDef } from '../data/content';
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER, END9 } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, canSave, RUN, type Plan } from './state';
 import { nvCheck } from './nove.ts';
@@ -147,7 +147,7 @@ export function achVal(a: AchDef): number {
 export const achReady = () => ACH.filter(a => !P.ach.includes(a.id) && achVal(a) >= a.c).length;
 export function claimAch(id: string) {
   const a = ACH.find(x => x.id === id); if (!a || P.ach.includes(id) || achVal(a) < a.c) return;
-  P.ach.push(id); give(a.r); hooks.msg(`업적 달성 「${a.n}」 ${rewardText(a.r)}`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty();
+  P.ach.push(id); give(a.r); hooks.msg(`업적 달성 「${a.n}」 ${rewardText(a.r)}`, '#ffd27a'); { const t = ACH_TIER.find(x => x.c === P.ach.length); if (t) hooks.msg(`새 칭호 「${t.t}」를 얻었다. 가방의 옷장에서 달 수 있다.`, '#ffe9a0'); } hooks.sfx('quest'); save(); hooks.dirty();
 }
 
 /* ---------- 출석 ---------- */

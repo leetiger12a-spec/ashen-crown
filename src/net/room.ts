@@ -1,8 +1,9 @@
 // 가족 방 1단계(216): 만나기·서로 보기·인사. 방장에게 모두 이어지는 별 모양. 게임 저장은 각자 폰에 그대로이고, 여기로는 겉모습·자리·인사만 오감.
 // 받은 것은 모두 남의 기기에서 온 값이라 clean* 으로 모양·범위를 고친 뒤에만 씀. 화면에는 글자로만 넣음(HTML 아님).
+import { titleAt } from '../data/titles.ts';
 import { isSex, type Sex } from '../data/looks.ts';
 export type Gear = { id: string; e: number; g: number; s?: string };
-export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex; /** 261 게임 판 번호, 몬스터 표의 표시(다르면 함께 사냥만 쉼) */ b?: number; ms?: string };
+export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex; /** 261 게임 판 번호, 몬스터 표의 표시(다르면 함께 사냥만 쉼) */ b?: number; ms?: string; /** 294 머리 위 칭호(없으면 안 보냄) */ ttl?: number };
 /** 자리: 게임 칸 좌표, 걷는 중, 쓰러짐, 휘두른 횟수(0~255), 바라보는 각(라디안), 혼자 하는 도전 중 */
 export type Pos = { x: number; y: number; mv: boolean; dead: boolean; sw: number; a: number; solo: boolean; /** 248 탄 스티드: 0 없음, 1~ 순서 */ rd?: number };
 export type Mate = { id: number; who: Who; pos: Pos | null; seen: number; em: string; emT: number };
@@ -27,7 +28,7 @@ export type Known = { cls: (c: string) => boolean; item: (id: string) => boolean
 export function cleanWho(o: unknown, k: Known): Who | null {
   if (!o || typeof o !== 'object') return null; const w = o as Record<string, unknown>; if (typeof w.cls !== 'string' || !k.cls(w.cls)) return null;
   const g = (v: unknown): Gear | null => { const x = v as Gear | null; return x && typeof x === 'object' && typeof x.id === 'string' && k.item(x.id) ? { id: x.id, e: Math.round(num(x.e, 0, 99)), g: Math.round(num(x.g, 0, 9)), ...(x.s === 'l' || x.s === 'm' || x.s === 'h' ? { s: x.s } : {}) } : null; };
-  return { nick: cleanNick(w.nick), cls: w.cls, lv: Math.round(num(w.lv, 1, 999)), pow: Math.round(num(w.pow, 0, 1e12)), wep: g(w.wep), arm: g(w.arm), ...(w.bare === true ? { bare: true } : {}), ...(isSex(w.sex) ? { sex: w.sex } : {}), ...(typeof w.b === 'number' ? { b: Math.round(num(w.b, 0, 1e6)) } : {}), ...(typeof w.ms === 'string' && /^[a-z0-9]{1,12}$/.test(w.ms) ? { ms: w.ms } : {}) };
+  return { nick: cleanNick(w.nick), cls: w.cls, lv: Math.round(num(w.lv, 1, 999)), pow: Math.round(num(w.pow, 0, 1e12)), wep: g(w.wep), arm: g(w.arm), ...(w.bare === true ? { bare: true } : {}), ...(isSex(w.sex) ? { sex: w.sex } : {}), ...(typeof w.b === 'number' ? { b: Math.round(num(w.b, 0, 1e6)) } : {}), ...(typeof w.ms === 'string' && /^[a-z0-9]{1,12}$/.test(w.ms) ? { ms: w.ms } : {}), ...(titleAt(w.ttl) >= 0 ? { ttl: w.ttl as number } : {}) };
 }
 export const packPos = (p: Pos) => [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, (p.mv ? 1 : 0) | (p.dead ? 2 : 0) | (p.solo ? 4 : 0) | ((p.rd ?? 0) & 7) << 3, p.sw & 255, Math.round(p.a * 100) / 100];
 export function cleanPos(v: unknown): Pos | null {

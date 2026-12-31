@@ -2,6 +2,7 @@
 import { IT } from '../data/defs.ts';
 import { COLS } from '../data/content.ts';
 import { baseId, canShape, SHAPES, wepLook } from '../data/heft.ts';
+import { titleAt, titleOk } from '../data/titles.ts';
 import type { LookRec } from '../data/look.ts';
 import { P, hooks, save, type Gear } from './state.ts';
 
@@ -9,7 +10,9 @@ const kindOf = (id: string) => IT[id]?.k, okCls = (id: string, cls: string) => !
 export function closetSeen(id: string) { const k = kindOf(id); if ((k === 'wep' || k === 'arm') && !P.look.got.includes(id)) P.look.got.push(id); }
 /** 저장을 읽은 뒤: 낀 것·가방·컬렉션에 넣은 것까지 모두 가졌던 것으로 */
 export function closetSync() { for (const g of [P.wep, P.arm, ...P.gear]) if (g) closetSeen(g.id); for (const c of P.col) { const [i, j] = c.split(':').map(Number), r = COLS[i]?.req[j]; if (r) closetSeen(r[0]); } }
-export function fixLook(v?: Partial<LookRec> | null): LookRec { const got = Array.isArray(v?.got) ? [...new Set(v!.got.filter(x => typeof x === 'string' && (kindOf(x) === 'wep' || kindOf(x) === 'arm')))] : [], pick = (x: unknown, k: string) => typeof x === 'string' && kindOf(baseId(x) ?? '') === k && got.includes(baseId(x)!) ? x : ''; return { wep: pick(v?.wep, 'wep'), arm: pick(v?.arm, 'arm'), got }; }
+export function fixLook(v?: Partial<LookRec> | null): LookRec { const got = Array.isArray(v?.got) ? [...new Set(v!.got.filter(x => typeof x === 'string' && (kindOf(x) === 'wep' || kindOf(x) === 'arm')))] : [], pick = (x: unknown, k: string) => typeof x === 'string' && kindOf(baseId(x) ?? '') === k && got.includes(baseId(x)!) ? x : ''; return { wep: pick(v?.wep, 'wep'), arm: pick(v?.arm, 'arm'), got, ttl: titleAt(v?.ttl) >= 0 ? v!.ttl! : 0 }; }
+/** 294 지금 머리 위에 보이는 칭호(얻은 것만). 0 = 없음 */ export const titleOn = () => titleOk(P.look.ttl, P.ach.length);
+/** 칭호 달기. 같은 것을 다시 고르면 뗌 */ export function titlePick(c: number): boolean { if (!titleOk(c, P.ach.length)) return false; P.look.ttl = P.look.ttl === c ? 0 : c; save(); hooks.dirty(); return true; }
 /** 그 직업이 고를 수 있는 모습. 값이 낮은 것부터 */
 export const closetList = (k: 'wep' | 'arm', cls: string = P.cls) => P.look.got.filter(id => kindOf(id) === k && okCls(id, cls)).sort((a, b) => IT[a].price - IT[b].price);
 export const closetAll = (k: 'wep' | 'arm', cls: string = P.cls) => Object.keys(IT).filter(id => kindOf(id) === k && okCls(id, cls)).length;

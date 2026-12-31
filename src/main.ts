@@ -6,12 +6,12 @@ import type { Scene } from './render/scene';
 import { CLASSIC_KEY, nightAt } from './render/dir';
 import { COUNTS, IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
-import { type SkillDef } from './data/content'; import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
+import { type SkillDef } from './data/content'; import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, ACH_TIER, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { WAKE_N, monName } from './game/high'; import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import * as SDE from './game/side'; import { SIDE, SIDE_MAX } from './data/side'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { WAKE_N, monName } from './game/high'; import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import { titlePlate } from './data/titles'; import * as FU from './fishui'; import * as SDE from './game/side'; import { SIDE, SIDE_MAX } from './data/side'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -113,7 +113,7 @@ S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent
 
 /* ---------- 패널 ---------- */
 /** 42 업적 탭 맨 위: 칭호·보너스·다음 칭호 */
-const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st"><b style="color:#ffd27a">${at.t || '칭호 없음'}</b>${qm('ach')}${P.ach.length}/${ACH.length} · 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}%</p>${tip('ach')}`; };
+const achLine = () => { const at = achTier(P.ach.length), pc = (v: number) => Math.round(v * 100); return `<p class="st"><b style="color:#ffd27a">${at.t || '칭호 없음'}</b>${qm('ach')}${P.ach.length}/${ACH.length} · 공격 +${pc(at.atk)}% · 방어 +${pc(at.def)}% · 체력 +${pc(at.hp)}%${Q3D && at.t ? ' <button data-a="ttgo">칭호 달기</button>' : ''}</p>${tip('ach')}`; };
 const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`;
 // id 가 있고 아이콘 파일이 있으면 그림 칸(ring: 등급 색 테두리), 없으면 색 상자
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
@@ -144,11 +144,11 @@ const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a]
 const peer = async () => { try { return (await import('./net/peer.ts')).peerNet; } catch { throw navigator.onLine ? 'stale' : 'server'; } },   // 오래 켜 둔 폰은 새 판이 올라오면 옛 파일이 사라져 못 받음(261)
   net: Net = { host: async (...a) => (await peer()).host(...a), join: async (...a) => (await peer()).join(...a) };
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
-const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
+let nickSet = (() => { try { return !!localStorage.getItem('ac.nick'); } catch { return false; } })(); const setNick = (v: string) => { nick = cleanNick(v); nickSet = true; try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0, ...(g.s ? { s: g.s } : {}) } : null;
 /** 몬스터 번호표가 같은 판인지(다르면 함께 사냥에서 엉뚱한 몬스터를 가리킴) */
 const MONSIG = (() => { let h = 5381; for (const c of JSON.stringify(COUNTS)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); })(), buildNo = () => (scene as unknown as { build?: number })?.build ?? 0;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(LK.wep), arm: gearOf(LK.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex), b: buildNo(), ms: MONSIG }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, rd: RIDE.on ? 1 + STEEDS.findIndex(s => s.id === P.steed.cur) : 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && !teamOn() && AR.AR.mode !== 'duel' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(LK.wep), arm: gearOf(LK.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex), ...(CL.titleOn() ? { ttl: CL.titleOn() } : {}), b: buildNo(), ms: MONSIG }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, rd: RIDE.on ? 1 + STEEDS.findIndex(s => s.id === P.steed.cur) : 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && !teamOn() && AR.AR.mode !== 'duel' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
 room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : DUE.DU.ph === 'asked' ? '대전 신청!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : coInv() && !AR.AR.mode ? '도전 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || DUE.DU.ph === 'asked' || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
@@ -292,7 +292,12 @@ function lookPanel() {
   const X = '<button class="x" data-a="close" aria-label="닫기">✕</button>', of = CLS[P.cls].proj as ShotOf | undefined;
   const part = (k: 'wep' | 'arm') => { const cur = P.look[k], L = CL.closetList(k), worn = P[k], id = baseId(cur);
     return `${hd('look' + k, `${SLOT_NAME[k]} <small>모은 모습 ${L.length} / ${CL.closetAll(k)}</small>`)}<p class="st">${worn ? `낀 장비 <b>${S.gn(worn)}</b> · 보이는 모습 <b class="lkn">${cur ? IT[id!].n : '낀 장비 그대로'}</b>` : `${SLOT_NAME[k]}를 끼면 모습을 입힐 수 있다`}</p><div class="cells lk">${L.map(x => { const u = iconUrl(x === id ? cur : x, P.cls); return `<button data-a="look" data-v="${x}" title="${IT[x].n}" class="${x === id ? 'on' : ''}" style="--gc:${x === id ? '#ffd27a' : '#6d5632'};${u ? `--ic:url(${u})` : `background-color:${IT[x].col}`}"></button>`; }).join('')}</div>${k === 'wep' && of && id && canShape(id) ? `<div class="lks">${SHAPES.map(s => { const v = `${id}~${s}`; return `<button data-a="look" data-v="${v}" class="${cur === v || !cur.includes('~') && shotKind(v, of) === shotKind(id, of) ? 'on' : ''}">${kindName(v, of)}</button>`; }).join('')}</div>` : ''}${cur ? `<button data-a="lookoff" data-v="${k}">낀 장비 그대로 보이기</button>` : ''}`; };
-  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<div class="lkw"><i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><div><p>센 장비를 낀 채 마음에 드는 모습으로 보인다. ${qm('look')}</p><small>능력치·강화 빛·세트 효과는 낀 장비 그대로</small>${Q3D ? '<button data-a="photo">사진 찍기</button>' : ''}</div></div>${tip('look')}${part('wep')}${part('arm')}`;
+  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<div class="lkw"><i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><div><p>센 장비를 낀 채 마음에 드는 모습으로 보인다. ${qm('look')}</p><small>능력치·강화 빛·세트 효과는 낀 장비 그대로</small>${Q3D ? '<button data-a="photo">사진 찍기</button>' : ''}</div></div>${tip('look')}${Q3D ? titlePart() : ''}${part('wep')}${part('arm')}`;
+}
+/** 294 칭호 꾸미기: 얻은 칭호를 골라 머리 위에. 아직 못 얻은 것은 흐리게, 필요한 업적 수와 함께 */
+function titlePart() {
+  const n = P.ach.length, on = CL.titleOn();
+  return `${hd('ttl', `칭호 <small>${ACH_TIER.filter(t => n >= t.c).length} / ${ACH_TIER.length}</small>`)}<div class="tts">${ACH_TIER.map(t => { const ok = n >= t.c; return `<button data-a="ttl" data-v="${t.c}" class="${on === t.c ? 'on' : ''}" ${ok ? '' : 'disabled'}>${titlePlate(t.c).svg}<small>${on === t.c ? '달고 있음 · 누르면 뗌' : ok ? '달기' : `업적 ${n} / ${t.c}`}</small></button>`; }).join('')}</div>`;
 }
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' || tab === 'look' ? '' : 'on'}">가방</button><button data-a="tab" data-v="look" class="${tab === 'look' ? 'on' : ''}">옷장</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">스피릿 스톤 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
@@ -856,6 +861,7 @@ function act(a: string, v?: string) {
   else if (a === 'photo') { void photoOpen(); return; }
   else if (a === 'sdgo') { if (SDE.sideStart(sideWho)) A.sfx('ui'); } else if (a === 'sdtake') SDE.sideTake(sideWho); else if (a === 'sderr') { const s = SDE.errandDone(sideWho); if (s) sideWho = s.who; sideView(); } else if (a === 'sdhunt') { S.setHunt(+v!); closePanel(); return; } else if (a === 'sdsee') { sideWho = v!; openPanel('side'); return; }
   else if (a === 'fish') { FU.startFish(nightAt(scene.time).night > .5); return; } else if (a === 'bank') { if (FU.goBank()) closePanel(); } else if (a === 'fset') fishSet(v as 'ice');
+  else if (a === 'ttl') { if (CL.titlePick(+v!)) A.sfx('equip'); } else if (a === 'ttgo') { openPanel('inv'); tab = 'look'; renderPanel(); return; }
   else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
@@ -1235,7 +1241,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     try { const s3 = new (await load3D!).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
     catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = await new2D(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
   } else { scene = await new2D(); await scene.init(game, prog); }
-  bindCanvas(scene.app.canvas);
+  bindCanvas(scene.app.canvas); if (Q3D) (scene as unknown as { myName: () => string }).myName = () => nickSet ? nick : CLS[P.cls].n;
   const again = (t: string, b: string) => { if ($('again')) return; const d = document.createElement('div'); d.id = 'again'; d.innerHTML = `<p>${t}</p><button>${b}</button>`; d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); };   // 저장하지 않고 다시 읽음: 다른 창에서 더 나아간 저장을 덮지 않게
   // 189 그래픽 장치가 끊기면(메모리 부족 등) 화면이 하얘진 채 남던 문제: 저장하고 가벼운 화질로 다시 엶. 5분에 세 번 넘으면 2D 로
   if (Q3D) (scene as unknown as { onLost: () => void }).onLost = () => {

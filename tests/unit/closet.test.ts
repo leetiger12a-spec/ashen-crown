@@ -18,6 +18,6 @@ test('활·지팡이는 모양까지 고름. 칼은 모양 이름표를 받아�
   P.look.wep = id; P.wep.s = 'h'; assert.equal(C.LK.wep.s, undefined, '낀 활의 모양이 고른 활로 옮지 않음');
 });
 test('옛 저장: 없으면 낀 것과 가방으로 채우고, 이상한 값은 버림', () => {
-  assert.deepEqual(C.fixLook(undefined), newLook()); const f = C.fixLook({ wep: 'zzz', arm: 'plate', got: ['plate', 'nope', 3 as never, 'plate', 'red'] }); assert.deepEqual(f, { wep: '', arm: 'plate', got: ['plate'] });
+  assert.deepEqual(C.fixLook(undefined), newLook()); const f = C.fixLook({ wep: 'zzz', arm: 'plate', got: ['plate', 'nope', 3 as never, 'plate', 'red'] }); assert.deepEqual(f, { wep: '', arm: 'plate', got: ['plate'], ttl: 0 });
   reset(); assert.deepEqual([...P.look.got].sort(), ['great', 'plate']); for (const k of ['wep', 'arm']) assert.ok(C.closetAll(k) >= C.closetList(k).length);
 });

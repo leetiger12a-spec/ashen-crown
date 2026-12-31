@@ -60,7 +60,7 @@ import { tmanBase, tmanSc, TMAN_MX, ORV_MX, TPROP, propGeo, palmR } from './tomb
 import { Tomb3D } from './tomb3d';
 import { TM, inTomb } from '../game/tomb';
 import { TOMB } from '../world/tomb';
-import { SS } from '../game/siege'; import { AR } from '../game/arena'; import { FS as FST, FSP } from '../game/fest'; import type { FestTown } from './fest3d'; import { trialNow } from '../game/trial'; import { LK } from '../game/closet'; import { FS as FIS } from '../game/fish'; import type { FishShow } from './fish3d'; import { seasonNow } from '../game/season'; import { monthKey } from '../data/season';
+import { SS } from '../game/siege'; import { AR } from '../game/arena'; import { FS as FST, FSP } from '../game/fest'; import type { FestTown } from './fest3d'; import { trialNow } from '../game/trial'; import { titleOn, LK } from '../game/closet'; import { FS as FIS } from '../game/fish'; import type { FishShow } from './fish3d'; import { seasonNow } from '../game/season'; import { monthKey } from '../data/season';
 import { SG, type LAct } from '../data/siege';
 import { CASTLE } from '../world/siege';
 import { dollGeo, DOLL_SKIN } from './doll3d';
@@ -148,7 +148,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 233, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 234, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -444,7 +444,7 @@ export class Scene3D {
       if (u.bow) u.bow.pull(u.o, u.cur === 'atk' && q > .35 && q < u.mk!.contact); if (u.staff && u.cur) u.staff.pose(u.o, u.cur, q, u.mk?.contact ?? .45, dt);
     }
   }
-  private mateLabel(m: Mate): Label[] { const v = this.mateU.get(m.id); if (!v?.u.o.visible) return []; const L: Label[] = [{ x: v.x, y: v.y, h: 2.3, text: `${m.who.nick} Lv ${m.who.lv}`, color: '#8fe0ff' }]; if (m.em && Date.now() - m.emT < 4000) L.push({ x: v.x, y: v.y, h: 2.72, text: m.em, color: '#fff2b8' }); return L; }
+  private mateLabel(m: Mate): Label[] { const v = this.mateU.get(m.id); if (!v?.u.o.visible) return []; const L: Label[] = [{ x: v.x, y: v.y, h: 2.3, text: `${m.who.nick} Lv ${m.who.lv}`, color: '#8fe0ff', ttl: m.who.ttl }]; if (m.em && Date.now() - m.emT < 4000) L.push({ x: v.x, y: v.y, h: 2.72, text: m.em, color: '#fff2b8' }); return L; }
   /** 한 번 만든 직업 몸(205 직업 선택에서 바꿔 볼 때 다시 만들지 않게) */ private heroU = new Map<string, Unit>();
 
   /** 모델 하나 복제(뼈대째) + 동작 */
@@ -1183,13 +1183,17 @@ export class Scene3D {
     if (!this.rideW) { if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); } if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); if (this.roamU?.o.visible) yield at(this.roamU.o, this.roamU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o); for (const k of this.kidU) if (k.u.o.visible) yield at(k.u.o);
     for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
   }
+  /** 294 머리 위에 다는 내 이름(별명을 정했으면 별명, 아니면 직업) */ myName = () => '';
+  /** 294 내 머리 꼭대기 높이(m): 변신한 몸·탈것을 따라가고, 숙이거나 뛰는 흔들림은 눅임 */
+  private headY = 2.3; private headV = new THREE.Vector3();
+  private headTop(dt: number) { const o = [this.formU, this.formP, this.me].find(u => u?.o.visible)?.o, b = o && (o.getObjectByName('head') ?? o.getObjectByName('Head')); const y = b ? Math.max(2.2, Math.min(5, b.getWorldPosition(this.headV).y * 1.16 + .42)) : 2.4; this.headY += (y - this.headY) * Math.min(1, dt * (y > this.headY ? 8 : 2)); return this.headY; }
   private updHud(dt: number, tg: Mon | null) {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'vargos' ? 2.45 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
-    const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' }];
+    const L: Label[] = [], ttl = titleOn(); if (ttl) L.push({ x: P.x, y: P.y, h: this.headTop(dt), text: this.myName(), color: '#ffe9b8', ttl, dim: P.cT > 0 }); this.hud.calm = !!P.opt.lowFx || this.q >= 2;
+    for (const m of MT.list) L.push(...this.mateLabel(m)); L.push({ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' });
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) { const q = sideMark(d.n); L.push({ x: d.x, y: d.y, h: 2.2, text: q ? `${q} ${d.n}` : d.n, color: q ? '#ffd24a' : '#cfd8e0', up: true }); } }
     for (const po of portals) if (!AR.mode && Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
-    for (const m of MT.list) L.push(...this.mateLabel(m));
     if (FST.f && Math.abs(FSP.x - P.x) < 14 && Math.abs(FSP.y - P.y) < 14) L.push({ x: FSP.x, y: FSP.y, h: FST.f.id === 'crop' ? 2.7 : 4.5, text: FST.f.n, color: FST.f.col });
     if (RS.k === 'mer' || starDown()) L.push({ x: RS.x, y: RS.y, h: RS.k === 'mer' ? 2.75 : 1.75, text: `${ROAM_N[RS.k!]} ${Math.floor(RS.left / 60)}:${String(Math.floor(RS.left % 60)).padStart(2, '0')}`, color: '#ffd880' });
     this.hud.update(dt, ms, tg, P.lv, L);
