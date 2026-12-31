@@ -25,11 +25,11 @@ export class Op {
   save() { try { this.ls.setItem(OPK, JSON.stringify(this.rec)); } catch { /* 자리 없음 */ } }
   /** 우편함에 이음. watch: 화면을 보는 중이라고 알려 아이 폰이 자주 보내게 함 */
   open(watch: boolean) { if (watch) this.q = this.clock.now(); for (const x of this.rec.kids) this.link(x); }
-  private link(x: OpKid) { let b = this.box.get(x.id); if (!b) { b = new Box(x.k, 'o', () => this.clock.now(), this.urls); b.on = m => { if (m.v.u === 1) { takeStatus(x, m.t, m.v); if (x.bye || x.paired) { this.drop(x); } this.onChange(); return; } takeStatus(x, m.t, m.v); this.save(); this.onChange(); }; b.onNet = () => this.onChange(); this.box.set(x.id, b); b.open(); } else b.wake(); this.send(x, 0); }
+  private link(x: OpKid) { let b = this.box.get(x.id); if (!b) { b = new Box(x.k, 'o', () => this.clock.now(), this.urls); b.sure = () => this.clock.ok; b.on = m0 => { const m = { ...m0, t: Math.min(m0.t, this.clock.now()) }; if (m.v.u === 1) { takeStatus(x, m.t, m.v); if (x.bye || x.paired) { this.drop(x); } this.onChange(); return; } takeStatus(x, m.t, m.v); this.save(); this.onChange(); }; b.onNet = () => this.onChange(); this.box.set(x.id, b); b.open(); } else b.wake(); this.send(x, 0); }
   /** 운영자를 그만둠(짝이 없을 때만) */ quit() { if (this.rec.kids.length) return; this.close(); try { this.ls.removeItem(OPK); } catch { /* 무시 */ } }
   close() { for (const t of this.tm.values()) clearTimeout(t); this.tm.clear(); for (const b of this.box.values()) b.close(); this.box.clear(); }
   net(x: OpKid) { return this.box.get(x.id)?.net ?? 0; }
-  watch() { this.q = this.clock.now(); for (const x of this.rec.kids) this.send(x, 0); }
+  watch() { if (!this.clock.ok) void this.time(); this.q = this.clock.now(); for (const x of this.rec.kids) this.send(x, 0); }
   private send(x: OpKid, ms = GAP) { clearTimeout(this.tm.get(x.id)); this.tm.set(x.id, setTimeout(() => { void this.box.get(x.id)?.put(orderOf(x, this.rec.pw, this.q)); }, ms)); }
   /** 무엇을 바꿨을 때: 적고 보냄. 번호가 오르므로 아이 폰은 앞선 쪽지를 버림 */
   put(x: OpKid) { x.v = Math.max(x.v + 1, Math.floor(this.clock.now() / 1000)); this.save(); if (!this.box.has(x.id)) this.link(x); this.send(x); }
@@ -38,7 +38,7 @@ export class Op {
   async setPw(p: string) { this.rec.pw = await pwNew(p); this.rec.fg = 0; for (const x of this.rec.kids) this.put(x); this.save(); }
   check(p: string) { return pwOk(p, this.rec.pw); }
   /** 진짜 시각(게임을 내려 주는 서버) */
-  async time() { try { const r = await fetch('./manifest.webmanifest?t=' + Math.random().toString(36).slice(2), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }), d = Date.parse(r.headers.get('date') ?? ''); if (d > 1.6e12) this.clock.set(d + 500); } catch { /* 인터넷 없음 */ } }
+  async time() { try { const r = await fetch('./manifest.webmanifest?t=' + Math.random().toString(36).slice(2), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }), d = Date.parse(r.headers.get('date') ?? ''); if (d > 1.6e12) { this.clock.set(d + 500); for (const b of this.box.values()) b.ready(); } } catch { /* 인터넷 없음 */ } }
 }
 /** 부장님이 게임을 켰을 때 잠깐: 우편함이 비워졌어도 정한 것이 다시 올라가고, 아이 기록을 받아 둠 */
 export async function resync(ls: Storage, urls?: string[]) { const o = new Op(ls, new Clock(ls), urls); if (!o.rec.kids.length) return; await o.time(); o.open(false); setTimeout(() => { o.save(); o.close(); }, 20000); }

@@ -30,7 +30,7 @@ const GRACE = 180, SLOW = 300e3, FAST = 30e3;
 export class Kid {
   rec: KidRec; clock: Clock; box: Box; view: View; host: Host | null = null; halted: Halt | null = null; st: State = { ok: true, why: '', left: Infinity, next: -1, day: null };
   private ls: Storage; private lastT = 0; private fresh = true; private grace = 0; private was = Infinity; private sent = 0; private kept = 0; private watch = 0; private gone = false; onChange: () => void = () => { }; private open1: (() => void) | null = null;
-  constructor(rec: KidRec, view: View, ls: Storage, clock: Clock, urls?: string[]) { this.rec = rec; this.view = view; this.ls = ls; this.clock = clock; this.box = new Box(rec.k, 'c', () => clock.now(), urls); this.box.on = x => this.order(x); this.eval(); }
+  constructor(rec: KidRec, view: View, ls: Storage, clock: Clock, urls?: string[]) { this.rec = rec; this.view = view; this.ls = ls; this.clock = clock; this.box = new Box(rec.k, 'c', () => clock.now(), urls); this.box.sure = () => clock.ok; this.box.on = x => this.order(x); this.eval(); }
   private keep() { if (this.gone) return; this.kept = performance.now(); try { this.ls.setItem(KID, JSON.stringify(this.rec)); } catch { /* 자리 없음 */ } }
   /** 오늘 한 초 */ get played() { return this.rec.days[dayId(this.clock.now())]?.s ?? 0; }
   get mails() { return this.rec.mails; } today() { return dayId(this.clock.now()); }
@@ -46,7 +46,7 @@ export class Kid {
   start(h: Host) { this.host = h; this.lastT = performance.now(); this.fresh = true; this.was = Infinity; if (this.mails.length) h.msg(`받을 우편이 ${this.mails.length}통 있다.`, '#ffd27a'); tickDay(this.rec.days, this.clock.now(), 0, true); this.keep(); this.tell(true); }
   private timeAt = -1e9;
   /** 진짜 시각: 게임을 내려 주는 서버의 답에 적힌 시각(폰 시계와 상관없음) */
-  async time(): Promise<boolean> { if (performance.now() - this.timeAt < 5000) return this.clock.ok; this.timeAt = performance.now(); try { const a = performance.now(), r = await fetch('./manifest.webmanifest?t=' + Math.random().toString(36).slice(2), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }), d = Date.parse(r.headers.get('date') ?? ''); if (d > 1.6e12) { this.clock.set(d + 500 + (performance.now() - a) / 2); this.check(); return true; } } catch { /* 인터넷 없음 */ } return false; }
+  async time(): Promise<boolean> { if (performance.now() - this.timeAt < 5000) return this.clock.ok; this.timeAt = performance.now(); try { const a = performance.now(), r = await fetch('./manifest.webmanifest?t=' + Math.random().toString(36).slice(2), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(6000) }), d = Date.parse(r.headers.get('date') ?? ''); if (d > 1.6e12) { this.clock.set(d + 500 + (performance.now() - a) / 2); this.box.ready(); this.check(); return true; } } catch { /* 인터넷 없음 */ } return false; }
   private sec() {
     const t = performance.now(), d = (t - this.lastT) / 1000; this.lastT = t; if (document.hidden || this.gone) return; if (t - this.timeAt > (this.clock.ok ? 600e3 : 20e3)) void this.time();
     const b = boostNow(this.rec.boost, this.clock.now()); OPB.x = b?.x ?? 1; OPB.g = b?.g ?? 1; if (this.halted || !this.host) { this.check(); return; }
