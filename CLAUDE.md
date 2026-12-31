@@ -21,6 +21,7 @@
 - 자동 병합: `.github/workflows/automerge.yml` 이 CI 통과한 PR 을 병합하고 배포(2026-12-09 승인). 멈추려면 PR 에 `hold` 라벨
 - 화면 자동 사진(2026-12-12 사용자 "1부터 해"): main 배포가 끝나면 `.github/workflows/shots.yml` 이 `tools/shots/shots.ts`(마을·숲·칼 확대)를 찍어 `shots` 브랜치에 올림. 확인: `git fetch origin shots && git show FETCH_HEAD:3_blade_e7.png > /tmp/x.png`. 화면을 바꾸면 배포 뒤 이 사진으로 먼저 확인하고 보고
 - 시험 나눔(2026-12-11 사용자 결정): PR·배포는 `test:smoke`(새 게임 1개)까지만, 전체 `test:e2e` 는 `.github/workflows/nightly.yml` 매일 01:00 KST. 게임 로직·UI 를 바꾸면 PR 전에 로컬에서 `test:e2e` 를 돌릴 것
+- 시험 고르기(2026-12-31 사용자 "관련시험만 하고 전체시험만 밤에"): 모양만 바꾸는 작은 수정은 관련 시험만 통과하면 바로 배포, 전체는 밤 시험(31묶음). 저장·전투를 건드리는 일은 배포 전에 `tools/fulltest.sh run` → `see` 로 전체
 
 ## 규칙
 - 덩어리 번호 고정, 실행 순서는 `00-long-term.md`. 설계서 → PR → 개발 → 테스트 → 배포 → 로드맵 갱신

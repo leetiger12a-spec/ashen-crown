@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 작업 가지에서 브라우저 시험 전체를 GitHub 에서 나눠 돌림(여기에는 node_modules 가 없음). 병합 직전에 한 번.
+# 작업 가지에서 브라우저 시험 전체를 GitHub 에서 나눠 돌림(여기에는 node_modules 가 없음). 저장·전투를 건드린 일은 병합 직전에 한 번, 모양만 바꾼 일은 밤 시험(nightly.yml, 같은 묶음)에 맡김.
 # tools/fulltest.sh run [이름 정규식 파일]   묶음을 모두 시작 (정규식과 파일을 주면 그것만)
 # tools/fulltest.sh see                      지금 커밋의 실행 결과와 떨어진 시험 이름
 set -euo pipefail
