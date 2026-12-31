@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -89,7 +89,7 @@ function msg(t: string, c = '#e9e3da') {
 function trimLog() { while (logEl.children.length > 1 && logEl.scrollHeight > logEl.clientHeight + 1) logEl.firstChild!.remove(); }
 let clsPicked = false, slotPicked = false, delArm = -1;
 let xIn = '', xMsg = '', xArm = false, bakArm = false;   // 저장 옮기기: 붙여 넣은 코드·안내·덮어쓰기 확인
-let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab | 'lgd' | 'fdx' = 'all', fdSel = 0, fdSex: Sex | '' = '', resetArm = false, dirty = true, zoneTimer = 0;
+let pmode: string | null = null, tab = '', acat: AchCat = 'all', ccat: ColTab = 'all', dcat: ColTab | 'lgd' | 'fdx' | 'fish' = 'all', fdSel = 0, fdSex: Sex | '' = '', resetArm = false, dirty = true, zoneTimer = 0;
 const queue: string[] = [];
 let off: { min: number; xp: number; gold: number } | null = null;
 /** 232 쉬다 온 보상: 짧게 쉬었으면 한 줄로 알리고 바로 받음, 길면 창(다른 창이 열려 있으면 닫은 뒤에). 불러올 때는 창을 줄에만 세움 */
@@ -527,12 +527,12 @@ function renderPanel() {
     <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${P.lv >= Math.max(BR.lv, s.lv) ? brChip(s) : ''}${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + (brOpen === s.id ? brBox(s) : '') + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${P.lv >= STEEDS[0].lv - 20 ? steedCard() : ''}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat) ?? COL_TABS[0], inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
-    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
+    const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady() + fishReady();
     h = `<div class="ph"><h2>몬스터 도감</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col">컬렉션</button><button data-a="tab" data-v="dex" class="on">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div>
     <p class="st">발견 ${all.filter(k => P.dex[k]).length}/${all.length} ${qm('dex')}</p>${tip('dex')}
-    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}<button data-a="dcat" data-v="fdx" class="${dcat === 'fdx' ? 'on' : ''}">변신${FDG.fdReady() ? ` <em>${FDG.fdReady()}</em>` : ''}</button><button data-a="dcat" data-v="lgd" class="${dcat === 'lgd' ? 'on' : ''}">레전드${LGG.legendStep() ? ' <em>1</em>' : ''}</button></div>
-    ${dcat === 'fdx' ? formDexHtml() : dcat === 'lgd' ? legendHtml() : `${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
+    <div class="tabs sub">${COL_TABS.map(t => { const r = all.filter(k => inT(k, t) && G.dexCan(k)).length + G.dexChapters().filter(c => inT(c.b, t) && G.dexChCan(c.b, c.keys)).length; return `<button data-a="dcat" data-v="${t[0]}" class="${dcat === t[0] ? 'on' : ''}">${t[1]}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}<button data-a="dcat" data-v="fdx" class="${dcat === 'fdx' ? 'on' : ''}">변신${FDG.fdReady() ? ` <em>${FDG.fdReady()}</em>` : ''}</button><button data-a="dcat" data-v="lgd" class="${dcat === 'lgd' ? 'on' : ''}">레전드${LGG.legendStep() ? ' <em>1</em>' : ''}</button><button data-a="dcat" data-v="fish" class="${dcat === 'fish' ? 'on' : ''}">낚시${fishReady() ? ` <em>${fishReady()}</em>` : ''}</button></div>
+    ${dcat === 'fish' ? FU.fishDex(hd, tip) : dcat === 'fdx' ? formDexHtml() : dcat === 'lgd' ? legendHtml() : `${hd('dexch', '구간 완성')}<ul>${G.dexChapters().filter(c => inT(c.b)).map(c => { const g = P.dexC[c.b] || 0, can = G.dexChCan(c.b, c.keys), lo = Math.min(...c.keys.map(k => P.dexG[k] || 0)), r = G.dexChReward(c.b, Math.min(g, 1));
       return picRow(lookUrl('mob_' + c.b), `<b>${MD[c.b].n} 구간</b> <small style="display:inline">${c.keys.length}종 · 최저 ★${lo}</small>`, g >= 2 ? '완전 완성' : `★${g ? 3 : 1} ${rwt(r)}`, can ? `<button data-a="dexc" data-v="${c.b}">받기</button>` : '', !P.dex[c.b]); }).join('')}</ul>
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
@@ -541,7 +541,7 @@ function renderPanel() {
     }).join('')}</ul>`}`;
   }
   else if (pmode === 'col') {
-    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
+    const b = S.colBonus(), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady() + fishReady();
     h = `<div class="ph"><h2>컬렉션</h2>${X}</div>
     <div class="tabs"><button data-a="tab" data-v="col" class="on">컬렉션</button><button data-a="tab" data-v="dex">도감 ${dr ? `<em>${dr}</em>` : ''}</button></div><p class="st">공격 +${b.atk} · 방어 +${b.def} · 체력 +${b.hp} · <span class="wr">등록한 장비는 사라짐</span> ${qm('col')}</p>${tip('col')}
     <div class="tabs sub">${COL_TABS.map(([v, n, lo, hi]) => { const r = COLS.filter((c, ci) => colCh(ci) >= lo && colCh(ci) <= hi && c.req.some(([id, g], j) => !P.col.includes(`${ci}:${j}`) && G.findFor(id, g) >= 0)).length; return `<button data-a="ccat" data-v="${v}" class="${ccat === v ? 'on' : ''}">${n}${r ? ` <em>${r}</em>` : ''}</button>`; }).join('')}</div>
@@ -822,6 +822,7 @@ function act(a: string, v?: string) {
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'shape') S.reshape(v as 'l');
   else if (a === 'photo') { void photoOpen(); return; }
+  else if (a === 'fish') { FU.startFish(nightAt(scene.time).night > .5); return; } else if (a === 'bank') { if (FU.goBank()) closePanel(); } else if (a === 'fset') fishSet(v as 'ice');
   else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
@@ -1116,6 +1117,7 @@ const axis = () => {
   if (joy.on) { S.input.kx = joy.x; S.input.ky = joy.y; return; }
   S.input.kx = (K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0); S.input.ky = (K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0);
 };
+addEventListener('keyup', e => { if (e.key === ' ' && FU.FS.ph) fishHold(false); });
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || /^(TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '') || (e.target as HTMLInputElement)?.type === 'text') return;   // 190 글자를 치거나 복사(Ctrl+C)할 때 단축키가 먹던 문제
   const k = e.key.toLowerCase();
@@ -1123,7 +1125,7 @@ addEventListener('keydown', e => {
   const sk = ['3', '4', '5', '6', '7', '8'].indexOf(k);
   if (sk >= 0) { const id = S.bar()[sk]; if (id) S.useSkill(id); }
   else if (k === '1') S.useItem('red'); else if (k === '2') S.useItem('blue'); else if (k === 'r') S.useItem('ret');
-  else if (k === ' ') { e.preventDefault(); S.attackNearest(); }
+  else if (k === ' ') { e.preventDefault(); if (FU.FS.ph) { if (!e.repeat) fishHold(true); } else S.attackNearest(); }
   else if (k === 'f') act('auto'); else if (k === 'i') act('p', 'inv'); else if (k === 'k') act('p', 'skill'); else if (k === 'c') act('p', 'col'); else if (k === 'm') act('p', 'mission'); else if (k === 'h') act('p', 'help');
   else if (k === '9') act('fsk');
   else if (k === 'escape') closePanel(); else if (k === '=' || k === '+') act('zin'); else if (k === '-') act('zout');
@@ -1230,10 +1232,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if (!!kid?.halted !== wasHalt) A.pause(wasHalt = !wasHalt); if ($('again') || wasHalt) return;
     restBack(G.wake()); const dt = Math.min(.05, t.deltaMS / 1000);
     if (photoOn) { roomTick(); scene.update(dt); return; }   // 284 사진 모드: 게임은 멈춤
-    shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead, same: sameMon(m.who) }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
-    acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
+    shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead, same: sameMon(m.who) }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); FU.fishFrame(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
+    acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); FU.fishBtn(!panel.hidden || S.P.dead > 0); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, FU, fishBy: FISH_BY, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

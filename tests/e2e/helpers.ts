@@ -46,7 +46,7 @@ export async function open(b: Browser, save: object | null, phone: boolean | 'po
   page.on('console', m => { if (/WebGLProgram: Shader Error/.test(m.text())) errs.push(m.text().slice(0, 500)); });   // 재질 코드가 틀리면 그 물체만 조용히 안 보임
   // 기본 화면이 3D 로 바뀜(12-11). 3D 를 고른 시험이 아니면 2D(?2d)로 연다
   const q = /[?&]3d(&|$)/.test(query) ? query : query ? query + '&2d' : '?2d';
-  await page.goto(URL + q);
+  await page.goto(URL + q, { waitUntil: 'domcontentloaded' });   // 바깥 글꼴 서버가 느리면 load 가 30초를 넘김(12-31). 준비는 아래에서 게임이 뜰 때까지 기다려 봄
   await page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 });
   // 주인공 3D 시트는 로딩 화면이 끝난 뒤 따로 불러 굽는다. CI 는 소프트웨어 GPU 라 굽는 동안 화면이 수십 초 멈춰 버튼 누르기가 시간 초과 → 다 구울 때까지 기다린다(저장본이 있을 때만: 새 게임은 직업 고르기 전)
   if (save) await page.waitForFunction(() => !!(window as any).__game.scene.hero, null, { timeout: 120000 });

@@ -58,7 +58,7 @@ import { tmanBase, tmanSc, TMAN_MX, ORV_MX, TPROP, propGeo, palmR } from './tomb
 import { Tomb3D } from './tomb3d';
 import { TM, inTomb } from '../game/tomb';
 import { TOMB } from '../world/tomb';
-import { SS } from '../game/siege'; import { AR } from '../game/arena'; import { FS as FST, FSP } from '../game/fest'; import type { FestTown } from './fest3d'; import { trialNow } from '../game/trial'; import { LK } from '../game/closet'; import { seasonNow } from '../game/season'; import { monthKey } from '../data/season';
+import { SS } from '../game/siege'; import { AR } from '../game/arena'; import { FS as FST, FSP } from '../game/fest'; import type { FestTown } from './fest3d'; import { trialNow } from '../game/trial'; import { LK } from '../game/closet'; import { FS as FIS } from '../game/fish'; import type { FishShow } from './fish3d'; import { seasonNow } from '../game/season'; import { monthKey } from '../data/season';
 import { SG, type LAct } from '../data/siege';
 import { CASTLE } from '../world/siege';
 import { dollGeo, DOLL_SKIN } from './doll3d';
@@ -146,7 +146,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 225, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 226, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -721,7 +721,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; const big = t.d.sz > 60; this.ring.geometry = big ? BIGR : this.ringG; this.ring.scale.setScalar((big ? 4.6 : Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1)) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.min(1.8, Math.max(.8, h.d.sz / 18))); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updFest(dt); this.updRoam(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); this.updSteed(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
+    lowTick(); this.updPet(dt); this.updFest(dt); this.updFish(dt); this.updRoam(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); this.updSteed(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -734,6 +734,7 @@ export class Scene3D {
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
     if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else { this.vK = 0; /* 180 큰 용: 둘을 함께 비춤 */ const m = P.tgt; if (m && !m.dead && !P.dead && m.d.boss && (m.d.hi !== undefined || AR.mode === 'rush' || AR.mode === 'trial' || AR.mode === 'season')) { const k = tallBack(m.x - P.x, m.y - P.y); tx += (m.x * TS - tx) * .25 * k; tz += (m.y * TS - tz) * .25 * k; back = 1 + .24 * k; } }   // 244 키 큰 고레벨 보스가 위쪽에 서면 머리가 화면 밖으로 나가던 것: 조금 물러나 함께 비춤
+    if (FIS.ph) { tx += (FIS.x * TS - x) * .42; tz += (FIS.y * TS - z) * .42; back = .7; }   // 286 낚시: 다가가 물을 함께 비춤
     if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + bossBack(Math.hypot(b.m.x - P.x, b.m.y - P.y)) * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
     if (this.bo) { const b = this.bo; b.t += dt; if (b.t >= BOSS_FX.camOut || !b.m.dead || P.dead) this.bo = null; else if (!this.bc) { const k = outCamK(b.t) * Math.max(0, 1 - Math.hypot(b.m.x - P.x, b.m.y - P.y) / BOSS_CAM.near); tx += (b.m.x * TS - x) * BOSS_FX.pullOut * k; tz += (b.m.y * TS - z) * BOSS_FX.pullOut * k; } }   // 쓰러짐: 무너지는 보스 쪽을 잠깐 봄
     this.bk += (back - this.bk) * Math.min(1, dt * 5);
@@ -963,6 +964,12 @@ export class Scene3D {
     const u = this.roamU, k = Math.min(1, (this.roamT += dt) / .35), s = want === 'fallstar' ? 1.1 : 1; u.o.visible = true; u.o.position.set(RS.x * TS, 0, RS.y * TS); u.o.scale.setScalar(s * (.4 + .6 * (1 - (1 - k) ** 3)));
     if (want === 'peddler') { if (Math.hypot(P.x - RS.x, P.y - RS.y) < 7) this.face(u, P.x - RS.x, P.y - RS.y, dt * .5); } else if (Math.random() < dt * 14) this.fx.emit(RS.x, RS.y, .5 + Math.random() * .6, { c: Math.random() < .5 ? 0xffe6a0 : 0xffffff, spd: 14, up: 26, life: 1, size: .1, spark: true, spread: 14 });
     this.play(u, 'idle'); u.mx.update(dt);
+  }
+  /** 286 낚시: 낚싯대·찌·물고기. 하는 동안 무기를 치우고 물을 봄 */
+  private fishS?: FishShow; private fishL = false; private fishV = new THREE.Vector3();
+  private updFish(dt: number) {
+    const on = !!FIS.ph; if (!on && !this.fishS?.g.visible) return; if (!this.fishS) { if (!this.fishL) { this.fishL = true; void import('./fish3d').then(m => { this.fishS = new m.FishShow(this.sc, TS); }).catch(() => { setTimeout(() => { this.fishL = false; }, 8000); }); } }
+    const u = this.formU?.o.visible ? this.formU : this.me; if (on) { u.yaw = Math.atan2(FIS.x - P.x, FIS.y - P.y); u.o.rotation.y = u.yaw; u.o.updateMatrixWorld(true); } for (const h of [this.me.held?.o, this.me.staff?.g, this.me.bow?.g]) if (h) h.visible = !on && !!LK.wep; const hd = u.o.getObjectByName('handR'); if (hd) hd.getWorldPosition(this.fishV); else this.fishV.set(P.x * TS, 1, P.y * TS); this.fishS?.update(dt, this.fishV, u.yaw, this.fx);
   }
   /** 281 계절 축제: 마을에 다가갈 때 받아 세움 */
   private festT?: FestTown; private festL = false; private festM?: typeof import('./fest3d');

@@ -58,6 +58,8 @@ function cue(k: string, v: number, mk: string) {
     case 'fs_tempest': smp('sk_swift', .9, .8); smp('b_wind', .95, 1, v * .5); break; case 'fs_valkyrie': smp('sk_aegis', .8, 1); smp('b_holy', .95, 1, v); smp('rain', .6, 1.2, v * .4); break;
     case 'fs_harvest': smp('v_wail', .5, .8); smp('b_void', .9, 1.1, v); break; case 'fs_cosmic': smp('bgather', .8, 1.1); smp('b_star', .95, .9, v); smp('b_void', .5, .9, v); break;
     case 'fs_judgment': smp('sk_awe', .7, 1); smp('b_storm', .95, 1, v * .6); break; case 'fs_phoenix': smp('v_bird', .7, .7); smp('b_fire', .9, 1.1, v); smp('b_holy', .5, 1.1, v); break;
+    // 286 낚시: 줄 날아가는 소리, 풍덩, 입질, 챔, 놓침, 낚음
+    case 'fs_cast': smp('sk_swift', .45, 1.5); smp('slash', .3, 1.6, .38); break; case 'fs_plop': smp('splash', .35, 1.5); break; case 'fs_bite': smp('splash', .55, 1.3); smp('hit_m', .35, 2.4, .05); break; case 'fs_hook': smp('bow', .5, 1.2); smp('splash', .6, 1, .06); break; case 'fs_miss': smp('splash', .4, .8); break; case 'fs_land': smp('splash', .9, .9); smp('coin', .7, 1, .25); break;
     // 284 사진 찍는 소리: 짧은 쇳소리 둘
     case 'photo': smp('hit_m', .3, 2.1); smp('hit_m', .22, 1.7, .09); break;
     // 255 동료의 공격
