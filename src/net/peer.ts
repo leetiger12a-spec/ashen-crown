@@ -35,7 +35,7 @@ function joinDirect(code: string, step: Step): { done: Promise<Got>; stop: () =>
     p.on('error', e => fail(errOf(e.type)));
     p.on('open', () => { if (over || c) return; step({ srv: 'ok', room: 'go' }); c = p.connect(PRE + code, { reliable: true, serialization: 'json' }); const my = c; my.on('open', () => { if (over) return; note(); end(); ok({ link: wrap(my), stop: () => p.destroy() }); }); my.on('error', () => fail('far')); my.on('iceStateChanged', s => { if (s === 'failed') fail('far'); }); });
   });
-  return { done, stop: () => { if (!over) { end(); p.destroy(); } } };
+  return { done, stop: () => { if (!over) { note(); end(); p.destroy(); } } };
 }
 /** 지난번에 중계로 이어진 폰은 다시 이을 때 기다리지 않고 둘 다 시작 */
 let lastRelay = '';

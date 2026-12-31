@@ -144,7 +144,7 @@ const inRaid = (m: { pos: { x: number; y: number } | null }) => !!m.pos && zoneO
 const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n} Lv ${AR.raidDef(k).lv}</button>`; };
 /** 251 이음 단계 표: 이 화면 사진 한 장으로 어디서 막혔는지 알 수 있게 */
 const sameMon = (w: { ms?: string }) => !w.ms || w.ms === MONSIG;
-const wayHtml = () => { const d = room.diag, W: [string, Go][] = [['안내 서버', d.srv], ['방 찾기', d.room], ['직접 연결', d.dir], ['중계 연결', d.rel], ['방장 수락', d.ok], ['게임 판', d.ver]], L = W.filter(w => w[1]); return L.length ? `<p class="rway">${L.map(([n, g]) => `<span class="${g}">${g === 'ok' ? '✓' : g === 'no' ? '✗' : '…'} ${n}</span>`).join('')}<small>v${buildNo()}${d.ice ? ' · ' + d.ice : ''}</small></p>` : ''; };
+const wayHtml = () => { const d = room.diag, W: [string, Go][] = [['안내 서버', d.srv], ['방 찾기', d.room], ['직접 연결', d.dir], ['중계 연결', d.rel], ['방장 수락', d.ok], ['게임 판', d.ver]], L = W.filter(w => w[1]); return L.length ? `<p class="rway">${L.map(([n, g]) => `<span class="${g}">${g === 'ok' ? '✓' : g === 'no' ? '✗' : '…'} ${n}</span>`).join('')}<small>${[buildNo() ? 'v' + buildNo() : '', d.ice].filter(Boolean).join(' · ')}</small></p>` : ''; };
 const roomHtml = () => {
   const st = room.st, busy = st === 'opening' || st === 'joining' || st === 'wait';
   let h = `<div class="ph"><h2>가족 방</h2>${X}</div>${room.why ? `<p class="rwhy">${room.why}</p>${room.on ? '' : wayHtml()}` : ''}`;
