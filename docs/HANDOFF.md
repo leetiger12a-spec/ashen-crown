@@ -21,6 +21,7 @@
 - **251 첫 화면 가볍게**: `main.ts` 가 2D 엔진을 바로 묶지 않음. `render/scene`·`art`·`hero` 를 첫 화면 쪽에서 `import` 하지 말 것(`firstload.test.ts`).
 - **252 직업 새 스킬 12개**: Lv 200·400·600. 표 `content.ts` `SK`(새 칸 own·follow·chase·pull 등), 재기 `node tests/sim/skill.ts`, 사진 `Screenshots` `set=skills`(`mode=icons` 는 그림 굽기).
 - **255 새 동료 셋**: 값 `src/data/pets.ts`, 몸 `src/render3d/pets3d.ts`(고치면 `hiforms.ts` 다시 굽기), 그림 `look/pet_<id>.webp`(사진 `set=pets`, `mode=pic` 을 받아 512 webp 로). 저장 `P.pet.own/cur`.
+- **260 시즌 타워**: 달마다 적의 힘·더 센 카드가 바뀌는 한 번에 오르는 타워. 표 `data/season.ts`, 진행 `game/season.ts`, 창 `main.ts` `seasonCard`·`seasonHud`. 시뮬 `tests/sim/season.ts`, 사진 `set=chal mode=season`.
 - **259 스킬 갈래**: 스킬마다 둘 중 하나, 쓸수록 숙련 5단계. 표 `data/branch.ts`, 입히기 `state.ts` `mySkills`, 창 `main.ts` `brBox`. 사진 `set=branch`.
 - **258 들판에서 만나는 일**: 골드 미믹·떨어진 별·떠돌이 페들러. 수치 `data/roam.ts`, 진행 `game/roam.ts`, 몸 `render3d/roam3d.ts`(고치면 다시 굽기). 사진 `set=roam`.
 - **257 이모탈 장비**: Lv 700 단계(`imm*`). 고칠 곳 목록은 `git show --stat` 이 커밋. 그림은 set=bake mode=gear-imm → `hiicons.py`, 활·지팡이는 set=stick mode=icons,only-immb → `packicons_wep.py`.

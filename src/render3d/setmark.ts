@@ -1,6 +1,7 @@
 // 세트 문양의 모양(3D 201): 세트 4개를 맞추면 발밑에 뜨는 문양. three 없이 점과 줄만(시험에서 바로 부름). 그리기는 setmark3d.ts
 // 세트마다 이름·지역에 맞는 다른 그림(M). 표에 없는 새 세트는 갑옷 문장(armor3d mark)에서, 그것도 없거나 이미 쓰였으면 세트 이름에서 저절로 지음 → 세트를 더해도 여기 적을 것이 없음
 import { SETS, type SetDef } from '../data/content.ts';
+import { SEASONS } from '../data/season.ts';
 import { ARMORS } from './armor3d.ts';
 
 export type P2 = [number, number];
@@ -109,8 +110,8 @@ export function setLook(id: string, all: SetDef[] = SETS): SetLook | null {
 }
 
 /** 246 도전 전장 바닥의 큰 문양. 크루서블은 이번 주 짐이 그림을, 은총이 색을 정함(주마다 다른 바닥). '@trial:짐:은총' · '@rush' · '@duel' */
-const AR_MARK: Record<string, Mark> = { swift: 'gale', iron: 'scales', fury: 'blaze', burst: 'bolt', rain: 'eclipse', dry: 'skullveil', split: 'shardring', mend: 'roots', rush: 'crown', duel: 'star' }, AR_COL: Record<string, number> = { chain: 0xffb040, leech: 0xff5468, spark: 0x7cc8ff, focus: 0xb488ff, might: 0xff7a30, rush: 0xffd060, duel: 0x6cb8ff };
-export function arenaLook(id: string): SetLook { const [m, b, g] = id.slice(1).split(':'), k = AR_MARK[b ?? m] ?? 'rune', c = AR_COL[g ?? m] ?? 0xffb040; return { id, k, c, tier: 4, strokes: [...M[k](), ln(cir(1.12, 0, 0, 72), .022), ln(cir(1.2, 0, 0, 72), .01), ...rep(12, [fl([[-.03, 1.12], [.03, 1.12], [0, 1.3]])])] }; }
+const AR_MARK: Record<string, Mark> = { swift: 'gale', iron: 'scales', fury: 'blaze', burst: 'bolt', rain: 'eclipse', dry: 'skullveil', split: 'shardring', mend: 'roots', horde: 'talon', hour: 'clock', giant: 'horn', kings: 'crown', rush: 'crown', duel: 'star' }, AR_COL: Record<string, number> = { chain: 0xffb040, leech: 0xff5468, spark: 0x7cc8ff, focus: 0xb488ff, might: 0xff7a30, rush: 0xffd060, duel: 0x6cb8ff };
+export function arenaLook(id: string): SetLook { const [m, b, g] = id.slice(1).split(':'), k = AR_MARK[b ?? m] ?? 'rune', c = AR_COL[g ?? m] ?? (m === 'season' ? SEASONS[+g - 1]?.col : 0) ?? 0xffb040; return { id, k, c, tier: 4, strokes: [...M[k](), ln(cir(1.12, 0, 0, 72), .022), ln(cir(1.2, 0, 0, 72), .01), ...rep(12, [fl([[-.03, 1.12], [.03, 1.12], [0, 1.3]])])] }; }
 
 /** 판 한 변의 반(문양 반지름 1 기준), 글자처럼 또렷하게 남길 거리 범위 */
 export const HALF = 1.42, FAR = .16;
