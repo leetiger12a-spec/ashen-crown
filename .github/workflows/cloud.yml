@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['firebase/**', 'public/setup/**', 'src/cloud/**', 'tests/cloud/**', '.github/workflows/cloud.yml']
+    paths: ['firebase.json', 'public/setup/**', 'src/cloud/**', 'tests/cloud/**', '.github/workflows/cloud.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/cloud/setup.test.ts
-      - run: npx -y firebase-tools@16.0.1 emulators:exec --config firebase/firebase.json --project demo-ashen --only auth,firestore "node --test --test-concurrency=1 tests/cloud/rules.test.ts" 2>&1 | tee t.txt; grep -E "^not ok|^# (pass|fail)|error:" t.txt >> "$GITHUB_STEP_SUMMARY"; grep -q "^# pass [1-9]" t.txt && ! grep -q "^# fail [1-9]" t.txt
+      - run: npx -y firebase-tools@16.0.1 emulators:exec --config firebase.json --project demo-ashen --only auth,firestore "node --test --test-concurrency=1 tests/cloud/rules.test.ts" 2>&1 | tee t.txt; grep -E "^not ok|^# (pass|fail)|error:" t.txt >> "$GITHUB_STEP_SUMMARY"; grep -q "^# pass [1-9]" t.txt && ! grep -q "^# fail [1-9]" t.txt
       # 화면 사진: 결과물 내려받기가 막힌 작업 환경에서도 보게 로그에 글자로 남김(tools/cloud.sh 옆 cloudpics.py 가 되돌림)
       - if: always()
         run: for f in /tmp/cs/*.jpg; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done; true
