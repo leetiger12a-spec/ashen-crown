@@ -91,7 +91,7 @@ import { golemBase, golemGeoOf, golemSkin, plant, skinOf, type GolemU } from './
 import { MOB_SETS, strideOf, dieOf, BOSS_ROAR, roarRate, PET_LOOK, type MobSet, type MobAct } from './mob3d';
 import { Warm } from './warm3d';
 import { BOSS_FX, bossIn, bossOut, auraK, crackK, goneK, goneSkin, outCamK, type Gone } from './bossfx3d';
-import { riseRate, RISE_T, BOSS_CAM, bossBack, bossCamK, bossFocus, bossIntroDue } from './cine3d';
+import { riseRate, RISE_T, BOSS_CAM, bossBack, tallBack, bossCamK, bossFocus, bossIntroDue } from './cine3d';
 import { CLS } from '../data/content';
 import { Depth3D } from './depth3d'; import { bare, depthDress } from './depthlook';
 import { MOVE, BOSS, PET } from '../data/balance';
@@ -724,7 +724,7 @@ export class Scene3D {
     this.fx.low = !!P.opt.lowFx; this.fx.hero = () => P; this.fx.sh.k = this.lite ? .55 : 1; this.fx.update(dt || real * CSTOP.fx, proj); this.shake = Math.max(this.shake, this.fx.shake); this.fx.shake = 0;
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
-    if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else this.vK = 0;   // 180 큰 용: 둘을 함께 비춤
+    if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else { this.vK = 0; /* 180 큰 용: 둘을 함께 비춤 */ const m = P.tgt; if (m && !m.dead && !P.dead && m.d.boss && m.d.hi !== undefined) { const k = tallBack(m.x - P.x, m.y - P.y); tx += (m.x * TS - tx) * .25 * k; tz += (m.y * TS - tz) * .25 * k; back = 1 + .24 * k; } }   // 244 키 큰 고레벨 보스가 위쪽에 서면 머리가 화면 밖으로 나가던 것: 조금 물러나 함께 비춤
     if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + bossBack(Math.hypot(b.m.x - P.x, b.m.y - P.y)) * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
     if (this.bo) { const b = this.bo; b.t += dt; if (b.t >= BOSS_FX.camOut || !b.m.dead || P.dead) this.bo = null; else if (!this.bc) { const k = outCamK(b.t) * Math.max(0, 1 - Math.hypot(b.m.x - P.x, b.m.y - P.y) / BOSS_CAM.near); tx += (b.m.x * TS - x) * BOSS_FX.pullOut * k; tz += (b.m.y * TS - z) * BOSS_FX.pullOut * k; } }   // 쓰러짐: 무너지는 보스 쪽을 잠깐 봄
     this.bk += (back - this.bk) * Math.min(1, dt * 5);
