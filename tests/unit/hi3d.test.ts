@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { PETS } from '../../src/data/pets.ts'; import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { MD } from '../../src/data/defs.ts';
 import { HI_FLESH, fleshPut, unpack, type HiFlesh } from '../../src/render3d/flesh3d.ts';
@@ -9,7 +9,7 @@ import { CODED, mobModel } from '../../src/render3d/models3d.ts';
 import { hiStamp } from '../../tools/art/k3d/hiforms.ts';
 // 208 고레벨 사냥터 몬스터 여섯·보스 셋의 몸
 const ids = Object.keys(HI_FLESH) as HiFlesh[], file = (id: string, l: boolean) => `src/assets/hi/${id}_${l ? 'l' : 'h'}.bin`;
-const steeds = ids.filter(i => i.startsWith('horse')), mobs = ids.filter(i => !steeds.includes(i));   // 248 탈것 넷은 몬스터가 아님
+const steeds = ids.filter(i => i.startsWith('horse')), pets = PETS.map(p => p.body as HiFlesh).filter(i => ids.includes(i)), mobs = ids.filter(i => !steeds.includes(i) && !pets.includes(i));   // 248 탈것 넷과 255 동료 셋은 몬스터가 아님
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/hiforms.ts)', () => assert.equal(readFileSync('src/assets/hi/stamp.txt', 'utf8').trim(), hiStamp()));
 test('고레벨 몬스터 열셋(208 아홉, 243 넷)은 저마다 새 몸(다른 종의 몸을 빌리지 않음)', () => {
@@ -29,3 +29,7 @@ test('땅을 딛는 몸은 걸을 때 발이 땅에 붙어 있음', () => {
   for (const [id, feet] of [['mantid', ['mt3L', 'mt6R']], ['centaur', ['footL', 'cn3R']], ['hydra', ['hycL', 'hyfR']], ['scarab', ['gsc0L', 'gsc2R']], ['colossus', ['footL', 'footR']]] as [HiFlesh, string[]][]) { const o = bodyBase(id), mx = new THREE.AnimationMixer(o), c = BODIES[id].own!().walk, a = mx.clipAction(c); a.play(); const y0 = feet.map(n => BODIES[id].B.find(b => b[0] === n)![3]); for (const [i, n] of feet.entries()) { let lo = 9; for (let k = 0; k < 24; k++) { a.time = c.duration * k / 24; mx.update(0); o.updateMatrixWorld(true); lo = Math.min(lo, new THREE.Vector3().setFromMatrixPosition(o.getObjectByName(n)!.matrixWorld).y); } assert.ok(Math.abs(lo - y0[i]) < .04, `${id} ${n} ${lo.toFixed(3)} / ${y0[i]}`); } }
 });
 test('보스 셋의 포효는 제 몸의 뼈로 만든 동작', () => { for (const [k, d] of Object.entries(MD)) if (d.hi !== undefined && d.boss) { const id = mobModel(k, d, '') as HiFlesh, c = BODIES[id].roar!(), names = new Set(BODIES[id].B.map(b => b[0])); assert.ok(c.duration >= 1.5 && c.duration <= 2.5); for (const t of c.tracks) assert.ok(names.has(t.name.split('.')[0]), t.name); } });
+test('255 동료 셋의 겉모습도 서로 다르고(그림자만 견줌), 몬스터에 섞이지 않음', () => {
+  assert.equal(pets.length, 3); const N = 40, sil = (id: HiFlesh, ax: number) => { const P = bodyGeo(id, false).attributes.position.array, s = new Set<number>(); let m = 0; for (let i = 1; i < P.length; i += 3) m = Math.max(m, P[i]); for (let i = 0; i < P.length; i += 3) { const x = Math.floor((P[i + ax] / m / 3 + .5) * N), y = Math.floor(P[i + 1] / m * N); s.add(y * N + x); } return s; };
+  for (let a = 0; a < 3; a++) for (let b = 0; b < a; b++) { const io = [0, 2].map(ax => { const A = sil(pets[a], ax), B = sil(pets[b], ax); let n = 0; for (const v of A) if (B.has(v)) n++; return n / (A.size + B.size - n); }); assert.ok(Math.min(...io) < .6, `${pets[a]}·${pets[b]} ${io}`); }
+});

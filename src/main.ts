@@ -321,10 +321,11 @@ const helpZones = () => `<ul class="help">${G.dexChapters().map(({ b, keys }) =>
 const zoneMob = (z: number) => Object.keys(MD).filter(k => MD[k].z === z && !MD[k].boss).sort((a, b) => MD[b].lv - MD[a].lv)[0];
 /** 05 동료 칸(스킬 창 아래) */
 function petCard() {
-  const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), nm = lv > PET.max ? '엠버 울프' : '리틀 엠버 울프', grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
+  const lv = P.pet.lv, top = lv >= petTop(P.lv), c = petCost(lv), grow = lv === PET.max && P.lv < PET.growLv ? ` · Lv ${PET.growLv}에 2단계 성장` : '';
   if (lv < 1) return `${hd('pet', '동료')}<ul>${picRow(lookUrl('pet_1'), '<b>리틀 엠버 울프</b>', `Lv ${PET.joinLv}부터`, '', true)}</ul>`;
-  return `${hd('pet', '동료')}<ul>${picRow(lookUrl(lv > PET.max ? 'pet_2' : 'pet_1'), `<b>${nm}</b> ${lv}단계`, `피해 ${Math.round(petMul(lv) * 100)}%${top ? '' : ` → ${Math.round(petMul(lv + 1) * 100)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
-    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}</ul>`;
+  const L = PE.PETS, own = P.pet.own, nx = L.find(d => !own.includes(d.id)), D = PE.petDef(), dmg = (l: number) => Math.round(petMul(l) * D.dmg * 100), pic = (d: typeof D) => lookUrl(d.id === 'wolf' ? lv > PET.max ? 'pet_2' : 'pet_1' : 'pet_' + d.id), nm = (d: typeof D) => d.id === 'wolf' && lv <= PET.max ? '리틀 엠버 울프' : d.n;
+  return `${hd('pet', '동료')}<ul>${picRow(pic(D), `<b>${nm(D)}</b> ${lv}단계`, `피해 ${dmg(lv)}%${top ? '' : ` → ${dmg(lv + 1)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
+    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}${L.filter(d => d !== D && (own.includes(d.id) || d === nx)).map(d => { const has = own.includes(d.id), low = P.lv < d.lv && !has, g = has ? 0 : PE.petPrice(d); return picRow(pic(d), `<b>${nm(d)}</b>`, `${d.d}${low ? ` · Lv ${d.lv}부터` : ''}`, has ? `<button data-a="petSet" data-v="${d.id}">함께하기</button>` : low ? '' : `<button data-a="petBuy" data-v="${d.id}" class="${P.gold >= g ? 'hl' : ''}" ${P.gold < g ? 'disabled' : ''}>${g.toLocaleString()}G</button>`, low); }).join('')}</ul>`;
 }
 /** 248 스티드 칸(스킬 창, 동료 아래): 가진 것과 다음 것 하나 */
 function steedCard() {
@@ -777,6 +778,8 @@ function act(a: string, v?: string) {
   else if (a === 'unform') S.untransform();
   else if (a === 'dollSet') DL.dollSet(v || '');
   else if (a === 'petTog') PE.petToggle();
+  else if (a === 'petBuy') PE.petBuy(v || '');
+  else if (a === 'petSet') PE.petSet(v || '');
   else if (a === 'steedBuy') SE.steedBuy(v || '');
   else if (a === 'steedSet') SE.steedSet(v || '');
   else if (a === 'hard') { if (AR.enterHard(v!)) { closePanel(); return; } }
@@ -905,6 +908,7 @@ function fxSound(f: S.Fx) {
   else if (f.k === 'boom' && f.mk && SMK.has(f.mk)) A.sfx(f.mk === 'sward' ? 'zap' : 'hit', 0, 'dknight', f);
   else if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { if (f.mk === 'vfire' && Math.random() < .3) A.sfx('hit', 0, 'imp', f); }   // 180 소리는 몸짓이 맡음
   else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember', 'cage', 'gravity', 'skyfall', 'hawk', 'reckon'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
+  else if (f.k === 'pet') A.sfx('pt_' + f.id, 0, '', f);   // 255
   else if (f.k === 'fskill') A.sfx('fs_' + f.id, f.t, '', f);   // 241 변신 전용 스킬
   else if (f.k === 'trait') A.sfx('tr_' + f.id, 0, '', f);   // 238 무기 특기
   else if (f.k === 'field') { if (f.id !== 'firewall') A.sfx('sk_domt', 0, '', f); }

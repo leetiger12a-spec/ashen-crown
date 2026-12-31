@@ -1101,7 +1101,7 @@ test('05 동료: Lv 5 합류 · 따라가기·순간이동 · 대상 공격 · �
   assert.ok(r.petHit, '동료가 대상 공격');
   assert.ok(r.picked && r.gGain >= 77, `동료가 줍기 ${r.gGain} ${r.dbg}`);
   assert.ok(r.up && r.lv2 === 2 && r.cost === 300, `강화 ${r.lv2} ${r.cost}`);
-  assert.ok(r.off, '쉬게 하기'); assert.deepEqual(r.sv, { lv: 2, on: false }, '저장');
+  assert.ok(r.off, '쉬게 하기'); assert.deepEqual(r.sv, { lv: 2, on: false, own: ['wolf'], cur: 'wolf' }, '저장');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
@@ -2568,7 +2568,7 @@ test('213 앱으로 설치: 설정 맨 위 단추가 설치 창을 띄우고, �
 test('214 폰 파일 자동 저장: 파일을 만들면 저장되고, 다시 열어도 이어지며, 브라우저 저장이 지워져도 직업 고르기에서 되살림', async () => {
   const { page, errs } = await open(profile(), saveOf({ lv: 31, gold: 777, cls: 'mage' }), true);
   await page.context().addInitScript(() => { const w = window as any, f = async () => (await navigator.storage.getDirectory()).getFileHandle('t.txt', { create: true }); w.showSaveFilePicker = f; w.showOpenFilePicker = async () => [await f()]; });   // 고르는 창 대신 브라우저 안 진짜 파일
-  const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }), lv = () => page.evaluate(async () => { const rd = async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('t.txt')).getFile()).text(); let t = ''; for (let i = 0; ; i++) try { t = await rd(); break; } catch (e) { if ((e as Error).name !== 'NotFoundError' || i > 40) throw e; await new Promise(r => setTimeout(r, 50)); }   /* 235 게임이 새 내용으로 바꿔 끼우는 순간에 읽으면 잠깐 없다고 나옴 */
+  const ready = () => page.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }), lv = () => page.evaluate(async () => { const rd = async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('t.txt')).getFile()).text(); let t = ''; for (let i = 0; ; i++) try { t = await rd(); break; } catch (e) { if (!/^Not(Found|Readable)Error$/.test((e as Error).name) || i > 40) throw e; await new Promise(r => setTimeout(r, 50)); }   /* 235 게임이 새 내용으로 바꿔 끼우는 순간에 읽으면 잠깐 없거나 못 읽는다고 나옴 */
     return t.startsWith('AC1-') ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(13)), c => c.charCodeAt(0)))).lv : 0; });
   const until = async (n: number) => { for (let i = 0; i < 60 && await lv() !== n; i++) await page.waitForTimeout(250); assert.equal(await lv(), n); };
   await page.reload(); await ready(); await page.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=sound]')!.click(); document.querySelector<HTMLElement>('#panel [data-a=p][data-v=pfile]')!.click(); }); if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/pf.png' });

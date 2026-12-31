@@ -55,5 +55,5 @@ test('224 속성 소리: 보스가 아닌 몬스터에게만, 녹음이 있는 �
 
 test('226·228 변신·마법인형·펫·몬스터마다 그림이 있음', async () => {
   const { existsSync } = await import('node:fs'), { FORMS, DOLLS } = await import('../../src/data/balance.ts'), { MD } = await import('../../src/data/defs.ts');
-  for (const k of [...FORMS.map(f => 'form_' + f.id), ...DOLLS.map(d => 'doll_' + d.id), 'pet_1', 'pet_2', ...Object.keys(MD).map(k => 'mob_' + k)]) assert.ok(existsSync(`src/assets/look/${k}.webp`), k);
+  for (const k of [...FORMS.map(f => 'form_' + f.id), ...DOLLS.map(d => 'doll_' + d.id), 'pet_1', 'pet_2', 'pet_drake', 'pet_owl', 'pet_tort', ...Object.keys(MD).map(k => 'mob_' + k)]) assert.ok(existsSync(`src/assets/look/${k}.webp`), k);
 });

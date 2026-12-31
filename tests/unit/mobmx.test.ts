@@ -116,7 +116,7 @@ test('동료 새끼늑대(v79): 코드 늑대 몸을 작게 쓰고, 빛 구슬�
   const { PET_LOOK } = mobPet; assert.ok(PET_LOOK.k > .4 && PET_LOOK.k < 1 && PET_LOOK.head > 1, `크기 ${PET_LOOK.k}`);
   assert.deepEqual([wolfOf(PET_LOOK.key).geo, wolfOf(PET_LOOK.key2).geo], [0, 1]); assert.notEqual(wolfOf(PET_LOOK.key).skin, wolfOf('wolf').skin);
   const s = readFileSync('src/render3d/scene3d.ts', 'utf8');
-  assert.match(s, /this\.make\(M, PET_LOOK\.k, null, ''\)/, '이름표가 비어 있어야 첫 dress 가 색을 입힘'); assert.match(s, /this\.pet\.visible = on && !u/, '몸이 있으면 빛 구슬은 숨김'); assert.match(s, /if \(u\) u\.o\.visible = on/);
+  assert.match(s, /this\.make\(M, (?:wolf \? )?PET_LOOK\.k(?: : 1)?, null, ''\)/, '이름표가 비어 있어야 첫 dress 가 색을 입힘'); assert.match(s, /this\.pet\.visible = on && !u/, '몸이 있으면 빛 구슬은 숨김'); assert.match(s, /if \(u\) u\.o\.visible = on/);
 });
 test('마법인형(v79): 인형마다 자기 모양과 색이 있음', () => {
   assert.deepEqual(DOLLS.map(d => d.id).filter(id => !(id in DOLL_SKIN) || !(DOLL_IDS as readonly string[]).includes(id)), []);
