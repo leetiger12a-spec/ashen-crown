@@ -28,3 +28,4 @@ test('물가 하나를 다 모으면 한 번 받음. 옛 저장·이상한 값',
   go(); for (const f of D.FISH) if (f.w === 'ice') P.fish.n[f.id] = [1, f.cm[0]]; const b = P.inv.bsw || 0; assert.equal(F.fishReady(), 1); assert.ok(F.setTake('ice')); assert.ok(!F.setTake('ice')); assert.equal(P.inv.bsw, b + D.FI.set); assert.ok(!F.setTake('sea'));
   assert.deepEqual(D.fixFish(undefined), D.newFish()); assert.deepEqual(D.fixFish({ n: { dace: [2, 999], zzz: [1, 1], carp: 3 as never }, set: ['ice', 'x'] as never }), { n: { dace: [2, 24] }, day: '', got: 0, set: ['ice'] });
 });
+test('강가로 가기: 마을 광장에서 길이 이어짐', () => { go(); P.x = S.START.x; P.y = S.START.y; for (let y = 43, ok = false; y < 53 && !ok; y++) for (let x = 24; x > 15 && !ok; x--) if (!M.solidAt(x + .5, y + .5) && F.waterNear(x + .5, y + .5)) { ok = true; S.setPath(x + .5, y + .5); const e = P.path.at(-1); assert.ok(e && F.waterNear(e.x, e.y), `길 끝 ${JSON.stringify(e)}`); } });
