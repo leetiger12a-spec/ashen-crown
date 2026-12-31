@@ -1,7 +1,7 @@
 import { askInstall, chromeUrl, how, watchInstall } from './install.ts';
 import { AURA } from './data/aura';
 import { weatherText } from './data/weather';
-import { BENCH, startBench } from './bench';
+import { BENCH, SPEED, SPEED_BACK, SPEED_GO, startBench } from './bench';
 import type { Scene } from './render/scene';
 import { CLASSIC_KEY, nightAt } from './render/dir';
 import { COUNTS, IT, SHOP, ZN, ZC, MD } from './data/defs';
@@ -681,7 +681,7 @@ function renderPanel() {
       ${opt('olow', '연출 줄이기', 'olow', !!P.opt.lowFx)}${Q3D ? `<li><div><b style="flex:none">아우라</b>${qm('oaura')}</div><button data-a="oaura">${['끄기', '약하게', '켜기'][P.opt.aura ?? 2]}</button></li>${tl('oaura')}
       <li><div><b style="flex:none">3D 화질</b>${qm('oq3d')}</div><button data-a="oq3d">${isAutoQ(localStorage) ? `자동(${Q3D_NAMES[(scene as unknown as { q?: number } | null)?.q ?? 0]})` : Q3D_NAMES[readQ(localStorage)]}</button></li>
       ${tl('oq3d')}${opt('operf', '성능 표시', 'operf', localStorage.getItem(PERF_KEY) === '1')}
-      <li><div><b>끊김 기록</b>${qm('lag')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('lag')}` : ''}</ul>
+      <li><div><b>속도 재기</b><small>마을·사냥터·보스를 1분 반쯤 돌며 잼</small></div><button data-a="speed">시작</button></li><li><div><b>끊김 기록</b>${qm('lag')}<small>${stallWord(plog().stall)}</small></div><button data-a="p" data-v="stall">열기</button></li>${tl('lag')}` : ''}</ul>
 ${Q3D ? '' : `
       <h3>화면</h3><ul class="snd">${opt('ocls', '고전 도트 화면', 'ocls', classicNow())}</ul>`}`;
   }
@@ -768,6 +768,13 @@ function stageSync() {
 /** 283 3D 도감: 보고 있는 것과 넘겨 볼 목록(발견한 몬스터, 또는 동료) */
 let photoOn = false;
 /** 284 사진 모드 열기(창 코드는 그때 받음). 가족 대전·쓰러져 있을 때는 안 됨 */
+/** 293 휴대폰 속도 재기: 저장하고, 저장이 잠긴 채로 다시 엶. 끝나면 보통 게임으로 */
+function speedGo() {
+  if (AR.AR.mode) { msg('도전이 끝난 뒤에 잴 수 있다.', '#a99fae'); return; }
+  try { sessionStorage.setItem(SPEED_GO, '1'); } catch { msg('이 브라우저에서는 잴 수 없다.', '#ff8a7a'); return; }
+  S.save(); plogSave(); location.href = `${location.pathname}?speed`;
+}
+function speedBack() { try { sessionStorage.removeItem(SPEED_GO); sessionStorage.setItem(SPEED_BACK, String(Date.now())); } catch { /* 무시 */ } location.href = location.pathname; }
 async function photoOpen() {
   if (photoOn || !Q3D) return; if (AR.AR.mode === 'duel' || P.dead > 0) { S.hooks.msg('지금은 사진을 찍을 수 없습니다.', '#ff9a8a'); return; }
   try { const m = await import('./photo'); closePanel(); const s3 = scene as unknown as Parameters<typeof m.openPhoto>[0]; photoOn = m.openPhoto(s3, game, { name: () => `${CLS[P.cls].n} Lv ${P.lv}`, place: () => ZN[Math.max(0, P.zone)] ?? '', sfx: k => A.sfx(k as 'ui'), done: () => { photoOn = false; } }); } catch { S.hooks.msg('사진 모드를 받지 못했습니다. 다시 눌러 주세요.', '#ff9a8a'); }
@@ -901,6 +908,7 @@ function act(a: string, v?: string) {
   else if (a === 'owake') awake.toggle();
   else if (a === 'oaura') { P.opt.aura = ((P.opt.aura ?? 2) + 2) % 3; S.save(); }   // 켜기 → 약하게 → 끄기
   else if (a === 'olow') { P.opt.lowFx = !P.opt.lowFx; S.save(); }
+  else if (a === 'speed') { speedGo(); return; }
   else if (a === 'operf') { const on = localStorage.getItem(PERF_KEY) !== '1', s3 = scene as unknown as { setPerf?: (b: boolean) => void }; if (s3.setPerf) s3.setPerf(on); else localStorage.setItem(PERF_KEY, on ? '1' : '0'); }
   else if (a === 'oq3d') {   // 자동 → 높음 → 보통 → 절약 → 가볍게 → 가장 빠르게 → 자동
     const s3 = scene as unknown as { setQuality?: (q: number) => void; setAutoQ?: () => void }, q = isAutoQ(localStorage) ? 0 : readQ(localStorage) + 1;
@@ -1029,7 +1037,7 @@ let fullOff = false, fullAt = -1e9;
 /** 189 터치 기기: 설치한 앱은 켜자마자 전체화면(manifest), 브라우저는 첫 터치에. 손을 뗄 때만 허락되므로 pointerup 이며(댈 때 요청해 늘 거절되던 문제), 거절되거나 앱을 오가며 풀리면 다음 터치에 다시 */
 addEventListener('pointerup', () => {
   const covers = Math.min(innerWidth, innerHeight) >= Math.min(screen.width, screen.height) - 2, typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
-  if (!touchDev || fullOff || covers || typing || document.fullscreenElement || (document as FsDoc).webkitFullscreenElement || performance.now() - fullAt < 3000) return;
+  if (SPEED || !touchDev || fullOff || covers || typing || document.fullscreenElement || (document as FsDoc).webkitFullscreenElement || performance.now() - fullAt < 3000) return;
   fullAt = performance.now(); goFull(false);
 }, { capture: true });
 
@@ -1216,9 +1224,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
 (async () => {
   try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }
   if (OPS) { $('loading').remove(); await (await pairUi()).ops(() => { location.href = location.pathname; }); return; }
-  if (isKid()) kid = await (await pairUi()).gate(() => { const s = S.slotInfo(S.slot); return { lv: s?.lv ?? 0, cls: s?.cls ?? '', z: 0 }; });   // 270 짝지은 아이 폰: 지금 해도 되는 때인지 먼저 봄
+  if (!SPEED && isKid()) kid = await (await pairUi()).gate(() => { const s = S.slotInfo(S.slot); return { lv: s?.lv ?? 0, cls: s?.cls ?? '', z: 0 }; });   // 270 짝지은 아이 폰: 지금 해도 되는 때인지 먼저 봄
   if (!BENCH) S.claimLive();   // 저장을 읽기 전에(190): 읽은 뒤 알리면, 불러오는 동안 먼저 연 창이 얻은 것을 이 창이 덮어 버림
   const was = S.storedSave(), had = S.load();
+  if (!SPEED) try { if (Date.now() - Number(sessionStorage.getItem(SPEED_BACK) || 0) < 6e5) P.ts = Date.now(); sessionStorage.removeItem(SPEED_BACK); sessionStorage.removeItem(SPEED_GO); } catch { /* 무시 */ }   // 293 속도를 재고 온 시간은 휴식 보상으로 치지 않음(재기 전과 똑같게)
   off = had ? G.offline() : null;
   G.initProgress();
   const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
@@ -1245,7 +1254,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (!had) queue.push('cls', 'help');
   restBack(off, true);
   if (G.attendReady()) queue.push('mission');
-  const first = queue.shift(); if (first) openPanel(first);
+  const first = SPEED ? undefined : queue.shift(); if (first) openPanel(first);
   if (!BENCH) pf.start(was);
   setInterval(() => { pf.save(); }, 20000); setInterval(NV.nvCheck, 1000); addEventListener('visibilitychange', () => { if (document.hidden) pf.save(); });
   // 허용이 풀렸으면 한 번만, 다음에 누를 때 물어봄(브라우저는 손으로 누른 순간에만 물을 수 있음)
@@ -1254,7 +1263,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   addEventListener('pagehide', () => { room.leave(); S.save(); plogQuit(P.zone ?? 0, P.lv); });
   if (kid) { kid.onGone = () => { kid = null; dirty = true; }; kid.start({ msg, save: S.save, look: () => ({ lv: P.lv, cls: P.cls, z: Math.max(0, Math.floor(P.zone ?? 0)) }), dirty: () => { dirty = true; }, warn: m => { playPop(`${m}분`, '남은 게임 시간'); msg(`게임 시간이 ${m}분 남았다. 끝나면 저장하고 멈춘다.`, '#ffd27a'); A.sfx('quest'); },
     busy: () => !!AR.AR.mode || S.mons.some(m => !m.dead && m.d.boss && m.st === 'chase'), give: g => { S.tradeBag.give({ gold: g.gold, items: g.items.filter(([k]) => Object.hasOwn(IT, k)), gear: g.gear.filter(x => Object.hasOwn(IT, x.id)) } as Offer, true); A.sfx('quest'); } }); }
-  else if (isOp()) setTimeout(() => void pairUi().then(u => u.sync()).catch(() => { /* 다음에 */ }), 20000);
+  else if (!SPEED && isOp()) setTimeout(() => void pairUi().then(u => u.sync()).catch(() => { /* 다음에 */ }), 20000);
   let acc = 0, liveT = 1500, wasHalt = false;
   scene.app.ticker.add(t => {
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
@@ -1264,7 +1273,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead, same: sameMon(m.who) }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); FU.fishFrame(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); FU.fishBtn(!panel.hidden || S.P.dead > 0); }
   });
-  if (BENCH) startBench(scene.app.ticker);
+  if (SPEED) void import('./speed').then(m => m.runSpeed(scene, { open: openPanel, close: closePanel, back: speedBack }));
+  else if (BENCH) startBench(scene.app.ticker);
   hud();
   (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, FU, folk, fishBy: FISH_BY, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

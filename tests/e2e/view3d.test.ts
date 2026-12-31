@@ -258,3 +258,11 @@ test('290 살아 움직이는 마을: 시각에 따라 자리를 옮기고, 말�
     w.go(.077, .1); for (let i = 0; i < 70; i++) { w.go(-1, .1); b.po.o.updateMatrixWorld(true); if (b.l >= 1) { o.up++; const d = b.po.palm('L').c.distanceTo(b.po.palm('R').c); o.keeper = Math.max(o.keeper, Math.abs(d - .49)); } } return o; });
   assert.ok(g, '일하는 세 사람'); assert.ok(g!.n > 40 && g!.up > 10, `망치질 ${g!.n} 나르기 ${g!.up}`); assert.ok(g!.smith < .02 && g!.farm < .02 && g!.keeper < .02, `손과 물건 사이 ${JSON.stringify(g)}`); assert.deepEqual(errs, []); await p.context().close();
 });
+test('293 휴대폰 속도 재기: 설정에서 누르면 장면 열 곳을 재고, 저장·골드·경험치·물건이 그대로임', { timeout: 15 * 60e3 }, async t => {
+  const { page: p, errs } = await open(b, saveOf({ lv: 60, xp: 5, gold: 777, x: 17.5, y: 41.5 } as never), true, '?3d'); if (!(await p.evaluate(() => !!document.createElement('canvas').getContext('webgl2')))) { t.skip('WebGL 없음'); return; }
+  const up = () => p.waitForFunction(() => { const s = (window as any).__game?.scene; return s?.me && !s.dressing(); }, null, { timeout: 180000 }), bag = () => p.evaluate(() => { const P = (window as any).__game.S.P; return JSON.stringify([P.gold, P.xp, P.lv, P.kills, P.inv, P.gear, P.wep, P.arm]); });
+  await up(); await p.evaluate(() => { (window as any).__game.S.P.auto = false; const b = document.createElement('button'); b.dataset.a = 'speed'; document.body.append(b); }); const g0 = await bag(); await p.evaluate(() => { sessionStorage.setItem('ac.t', '1'); (document.querySelector('body > [data-a=speed]') as HTMLElement).click(); });
+  await p.waitForFunction(() => location.search.includes('speed') && !!document.getElementById('speed'), null, { timeout: 180000 }); const all = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), s0 = await all(); assert.ok(s0.includes('777'));
+  await p.waitForSelector('#speed.done', { timeout: 12 * 60e3 }); assert.equal(await p.locator('#speed tr').count(), 11, '장면 열 줄'); assert.equal(await all(), s0, '재는 동안 저장소가 그대로'); assert.match(await p.locator('#speed textarea').inputValue(), /화질 자동\(.+\)[\s\S]*마을 [\s\S]*보스/);
+  await p.click('#speed [data-k=back]'); await p.waitForFunction(() => !location.search.includes('speed'), null, { timeout: 60000 }); await up(); assert.equal(await bag(), g0, '골드·경험치·물건 그대로'); assert.deepEqual(errs, []); await p.context().close();
+});
