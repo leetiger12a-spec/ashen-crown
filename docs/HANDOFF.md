@@ -24,6 +24,7 @@
 ## 그다음 10개 (281~290, 하는 중)
 목록 `docs/design/00-next10-281.md`.
 - **281 계절 축제**: 날짜로 열림. 표 `data/fest.ts`, 진행 `game/fest.ts`, 모양 `render3d/festgeo3d.ts`, 장면 `fest3d.ts`. 사진 `set=fest`.
+- **282 옷장**: 장면은 `P.wep·P.arm` 대신 `LK`(`game/closet.ts`, 보이는 장비)를 봄. 사진 `set=closet`.
 
 ## 다음 10개 (251~260, 끝)
 목록과 고른 까닭 `docs/design/00-next10-251.md`. 하나 = 설계 문서 = PR. 음악은 사용자가 12-31 "음악은 됐고" 라 뺌.

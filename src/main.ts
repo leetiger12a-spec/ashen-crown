@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -146,7 +146,7 @@ const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem
 const gearOf = (g: Gear | null) => g ? { id: g.id, e: g.e || 0, g: g.g || 0, ...(g.s ? { s: g.s } : {}) } : null;
 /** 몬스터 번호표가 같은 판인지(다르면 함께 사냥에서 엉뚱한 몬스터를 가리킴) */
 const MONSIG = (() => { let h = 5381; for (const c of JSON.stringify(COUNTS)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); })(), buildNo = () => (scene as unknown as { build?: number })?.build ?? 0;
-const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(P.wep), arm: gearOf(P.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex), b: buildNo(), ms: MONSIG }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, rd: RIDE.on ? 1 + STEEDS.findIndex(s => s.id === P.steed.cur) : 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && !teamOn() && AR.AR.mode !== 'duel' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
+const room = new Room(net, { who: () => ({ nick, cls: P.cls, lv: P.lv, pow: S.power(), wep: gearOf(LK.wep), arm: gearOf(LK.arm), bare: !!P.opt.bare, sex: sexOf(P.cls, P.sex), b: buildNo(), ms: MONSIG }), pos: () => ({ x: P.x, y: P.y, mv: !!P.mv, dead: P.dead > 0, rd: RIDE.on ? 1 + STEEDS.findIndex(s => s.id === P.steed.cur) : 0, sw: swN, a: (scene as unknown as { yaw?: number }).yaw ?? 0, solo: !!AR.AR.mode && !teamOn() && AR.AR.mode !== 'duel' }) }, { cls: c => Object.hasOwn(CLS, c), item: i => Object.hasOwn(IT, i) });
 room.onChange = () => { dirty = true; const b = $('famB'), n = room.asks.length; b.hidden = !room.on; b.textContent = n ? '가족이 기다림!' : DUE.DU.ph === 'asked' ? '대전 신청!' : famInv() && !AR.AR.mode ? '보스 레이드 초대!' : coInv() && !AR.AR.mode ? '도전 초대!' : room.st === 'lost' ? '가족 방 · 다시 잇는 중' : `가족 방 · ${room.mates.length + 1}명`; b.classList.toggle('ask', n > 0 || DUE.DU.ph === 'asked' || !!famInv() && !AR.AR.mode); if (trade.ph !== 'none') { b.dataset.v = 'trade'; if (!n) b.textContent = `${josa(trade.nick, '과')} 교환 중`; } else b.dataset.v = 'room'; };
 room.onSay = (k, n, t) => {
   if (k === 'ask') { msg(`${n}: 가족 방에 들어오려고 한다.`, '#ffd27a'); A.sfx('quest'); if (panel.hidden) openPanel('room'); } else if (k === 'in') { msg(room.host ? `${n}: 가족 방에 들어왔다.` : `${n}의 방에 들어왔다.`, '#8fe0ff'); A.sfx('quest'); }
@@ -285,7 +285,14 @@ function engLine() {   // 24 직업 각인
   const E = c ? { g: ENGRAVE2.gold, id: 'bsw', n: ENGRAVE2.bsw, a: 'engr2', b: '2단계', t: `${n} · ${d}` } : { g: ENGRAVE.gold, id: 'sw', n: ENGRAVE.sw, a: 'engr', b: '각인', t: d };
   return `${hd('engr', '무기 각인')}<ul><li><div><b>${E.t}</b><small>${c ? `II · Lv ${ENGRAVE2.lv} · 무기 +${ENGRAVE2.minE}부터 ` : ''}${rc('gold', E.g)}${rc(E.id, E.n)}</small></div><button data-a="${E.a}">${E.b}</button></li></ul>`;
 }
-const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' ? '' : 'on'}">가방</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">스피릿 스톤 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
+/** 282 옷장: 가졌던 장비의 모습 고르기. 인형 그림은 화면의 캐릭터를 찍은 것이라 고르면 바로 바뀜 */
+function lookPanel() {
+  const X = '<button class="x" data-a="close" aria-label="닫기">✕</button>', of = CLS[P.cls].proj as ShotOf | undefined;
+  const part = (k: 'wep' | 'arm') => { const cur = P.look[k], L = CL.closetList(k), worn = P[k], id = baseId(cur);
+    return `${hd('look' + k, `${SLOT_NAME[k]} <small>모은 모습 ${L.length} / ${CL.closetAll(k)}</small>`)}<p class="st">${worn ? `낀 장비 <b>${S.gn(worn)}</b> · 보이는 모습 <b class="lkn">${cur ? IT[id!].n : '낀 장비 그대로'}</b>` : `${SLOT_NAME[k]}를 끼면 모습을 입힐 수 있다`}</p><div class="cells lk">${L.map(x => { const u = iconUrl(x === id ? cur : x, P.cls); return `<button data-a="look" data-v="${x}" title="${IT[x].n}" class="${x === id ? 'on' : ''}" style="--gc:${x === id ? '#ffd27a' : '#6d5632'};${u ? `--ic:url(${u})` : `background-color:${IT[x].col}`}"></button>`; }).join('')}</div>${k === 'wep' && of && id && canShape(id) ? `<div class="lks">${SHAPES.map(s => { const v = `${id}~${s}`; return `<button data-a="look" data-v="${v}" class="${cur === v || !cur.includes('~') && shotKind(v, of) === shotKind(id, of) ? 'on' : ''}">${kindName(v, of)}</button>`; }).join('')}</div>` : ''}${cur ? `<button data-a="lookoff" data-v="${k}">낀 장비 그대로 보이기</button>` : ''}`; };
+  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<div class="lkw"><i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><div><p>센 장비를 낀 채 마음에 드는 모습으로 보인다. ${qm('look')}</p><small>능력치·강화 빛·세트 효과는 낀 장비 그대로</small></div></div>${tip('look')}${part('wep')}${part('arm')}`;
+}
+const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' || tab === 'look' ? '' : 'on'}">가방</button><button data-a="tab" data-v="look" class="${tab === 'look' ? 'on' : ''}">옷장</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">스피릿 스톤 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
 const EM_SVG = ['M12 2c1 5 6 7 6 13a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-3 2-7 1-11z', 'M3 8l4 4 5-8 5 8 4-4-2 11H5z', 'M11 2h2v12h4v2h-4v4h2v2H9v-2h2v-4H7v-2h4z', 'M15 3a9 9 0 1 0 5 13A8 8 0 0 1 15 3z', 'M5 9l5-6 1 3 6-2-3 3c3 2 4 5 3 8-1 4-5 6-10 6 3-1 5-2 6-4-3 1-5 0-6-2l3-1c1 0 2-1 1-2-1-2-3-2-6-3zM17 9l4-1-2 3 2 2-4 1z'];
 /** 182 일곱 봉인의 지하묘지: 봉인 일곱과 상인 */
@@ -504,7 +511,7 @@ function renderPanel() {
     ${helpList(HELP_BASIC)}
     <div class="lgd">${['bsw', 'bsa', 'sw', 'sa', 'sshard', 'poly', 'tpt', 'ret'].map(k => `<span>${rc(k, '')}${IT[k].n}</span>`).join('')}<span>${sealc('')}배너 씰</span></div>
     <button class="go" data-a="close">모험 시작</button>`;
-  if (pmode === 'inv' && tab === 'soul') h = soulPanel();
+  if (pmode === 'inv' && tab === 'soul') h = soulPanel(); else if (pmode === 'inv' && tab === 'look') h = lookPanel();
   else if (pmode === 'inv') {
     const st = Object.keys(P.inv).filter(k => P.inv[k] > 0);
     const gear = P.gear.map((x, i) => ({ x, i })).sort((a, b) => b.x.g - a.x.g || IT[b.x.id].price - IT[a.x.id].price);
@@ -733,7 +740,7 @@ let skPick = '';   // 55 스킬 창에서 단축 칸에 넣으려고 고른 스�
 /** 직업 선택 화면(v88)에서 보고 있는 직업, 한 줄 성격 */
 let clsSel: ClsId = 'knight', /** 231 직업 고르기에서 누른 남녀(직업을 바꿔도 이어짐) */ sexSel: Sex | '' = ''; const CLS_TAG: Record<ClsId, string> = { knight: '방패의 전사', archer: '숲의 명사수', mage: '원소의 지배자', lord: '왕관의 지휘관' };
 /** 205 캐릭터 선택에서 보고 있는 자리와 그 자리의 장비 */
-let slotSel = 0; const slotLook = (i: number) => i === S.slot && clsPicked ? { wep: P.wep, arm: P.arm } : S.slotGear(i);
+let slotSel = 0; const slotLook = (i: number) => i === S.slot && clsPicked ? { wep: LK.wep, arm: LK.arm } : S.slotGear(i);
 const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
@@ -760,7 +767,7 @@ panel.addEventListener('scroll', moreHint, { passive: true });
 /** 194 강화 스크롤을 고르면 주인공이 창 옆에 보이게: 3D 화면을 옆으로 밀고, 창이 가운데를 다 가리는 화면에서는 창을 오른쪽에 붙임. 마지막 장을 쓴 뒤에도 연출이 끝날 때까지 */
 let encKey = '', encAt = -1e9;
 function encView() {
-  const id = bagSel.slice(2), open = !panel.hidden && pmode === 'inv' && tab !== 'soul', on = Q3D && open && (/^i:[bg]?s[wa]$/.test(bagSel) && P.inv[id] > 0 || encKey !== '' && performance.now() - encAt < 1500), key = on ? `${innerWidth}x${innerHeight}` : ''; if (key === encKey) return; encKey = key;
+  const id = bagSel.slice(2), open = !panel.hidden && pmode === 'inv' && tab !== 'soul' && tab !== 'look', on = Q3D && open && (/^i:[bg]?s[wa]$/.test(bagSel) && P.inv[id] > 0 || encKey !== '' && performance.now() - encAt < 1500), key = on ? `${innerWidth}x${innerHeight}` : ''; if (key === encKey) return; encKey = key;
   const s3 = scene as unknown as { side: number }; panel.classList.remove('ench'); if (!on) { s3.side = 0; return; }
   const g = grect(game), free = () => grect(panel).left - g.left; if (free() < 200 && g.width >= 600) panel.classList.add('ench'); const f = free(); s3.side = f >= 180 ? Math.round((g.width - f) / 2) : 0; moreHint();
 }
@@ -796,6 +803,7 @@ function act(a: string, v?: string) {
   else if (a === 'bsel') bandSel = v as MercId; else if (a === 'bpick') { BD.mercPick(v as MercId); bandSel = v as MercId; } else if (a === 'bup') { BD.mercUp(v as MercId); bandSel = v as MercId; } else if (a === 'bem') BD.flagSet('em', +v!); else if (a === 'bdye') BD.flagSet('dye', +v!); else if (a === 'vgo') { if (AR.enterVargos()) { closePanel(); return; } } else if (a === 'sgo') { if (AR.enterSiege()) { closePanel(); return; } } else if (a === 'stax') AR.siegeTax(); else if (a === 'bgo') { if (AR.enterBand()) { closePanel(); return; } }
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'shape') S.reshape(v as 'l');
+  else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
@@ -987,7 +995,7 @@ document.querySelectorAll<HTMLElement>('[data-ui]').forEach(e => e.style.setProp
 /** 지금 입은 모습 사진(v86): 직업·무기·갑옷이 바뀌면 조금 뒤(3D 가 새 모양을 입은 다음) 다시 찍어 초상·가방·캐릭터 선택에 씀. 2D 화면은 그림 초상 */
 let dollUrl = '', dollKey = '', dollAt = 0;
 function dollTick() {
-  const k = `${lookId(P.cls, P.sex)}|${wepLook(P.wep)}|${P.arm?.id}|${!!(scene as unknown as { faceOn?: boolean } | null)?.faceOn}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls, lookId(P.cls, P.sex))})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
+  const k = `${lookId(P.cls, P.sex)}|${wepLook(LK.wep)}|${LK.arm?.id}|${!!(scene as unknown as { faceOn?: boolean } | null)?.faceOn}`; if (k !== dollKey) { dollKey = k; dollAt = performance.now() + 700; dollUrl = ''; $('hPor').style.backgroundImage = `url(${portrait(P.cls, lookId(P.cls, P.sex))})`; document.querySelector<HTMLElement>('.atk')!.style.setProperty('--ic', `url(${uiUrl('atk_' + P.cls)})`); }
   if (!dollAt || performance.now() < dollAt) return;   // 실제 시간으로 잼: 느린 기기에서 화면 수로 세면 몇십 초 걸렸음
   const s3 = scene as unknown as { shot?: (w: number, h: number, bust: boolean) => string | null } | null; if (!s3?.shot) return;
   const b = s3.shot(96, 96, true); if (!b) { dollAt = performance.now() + 500; return; } dollAt = 0;
@@ -1206,5 +1214,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
