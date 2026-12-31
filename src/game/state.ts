@@ -1,4 +1,5 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
+import { OPB } from '../cloud/on';
 import { josa } from '../data/josa'; import { isSex, type Sex } from '../data/looks';
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
@@ -359,7 +360,7 @@ export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: matk(m) * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 /** 221 이 몬스터에서 내가 받을 경험치: 함께 잡은 사람 수로 나눔 */
-export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1)));
+export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1) * OPB.x));
 function kill(m: Mon) {
   if (isLegend(m.key) && legendRise(m)) return;   // 236 피닉스는 한 번 되살아남
   if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터
@@ -1217,7 +1218,7 @@ export function later(sec: number, fn: () => void) { timers.push({ t: clock + se
 export function pickLoot(i: number) {
   const l = loots[i]; if (!l) return;
   loots.splice(i, 1);
-  if (l.gold) { P.gold += l.gold; HL.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
+  if (l.gold) { l.gold = Math.round(l.gold * OPB.g); P.gold += l.gold; HL.gold += l.gold; hooks.sfx('coin'); fx.push({ k: 'num', x: l.x, y: l.y, s: '+' + l.gold + 'G', c: '#e8c15a' }); }
   else if (l.id) {
     if (IT[l.id].k === 'use') { P.inv[l.id] = (P.inv[l.id] || 0) + 1; hooks.msg(`${IT[l.id].n} 획득`); hooks.sfx('pick'); }
     else { const g = l.g || 0; const got = addGear(l.id, g); HL.gear[g] = (HL.gear[g] || 0) + 1; hooks.sfx('gear', g); hooks.msg(`[${GRADE[g].n}] ${gn(got)} 획득`, GRADE[g].c); if (g >= 3) fx.push({ k: 'num', x: P.x, y: P.y, s: GRADE[g].n + '!', c: GRADE[g].c, big: true }); }

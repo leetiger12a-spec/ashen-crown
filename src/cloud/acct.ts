@@ -75,6 +75,14 @@ export class Cloud {
   /** 남겨 둔 저장(고르지 않은 쪽·지운 캐릭터) */
   async spare() { return (await this.fb.get(SLOTS.map(i => this.p(`/saves/k${i}`)))).map((d, i) => ({ i, d: d ? str(d.d.d, 1e6) : '' })).filter(x => saveOk(x.d)); }
 
+  /** 남겨 둔 저장과 지금 저장을 맞바꿈(지금 것이 남겨 둔 자리로 감) */
+  async swapSpare(i: number, d: string): Promise<string> {
+    if (this.live && !this.halted) this.host.save(); const cur = ls.getItem(slotKey(i)); try { if (saveOk(cur)) await this.fb.commit([{ path: this.p(`/saves/k${i}`), d: this.sdoc(cur!), now: ['at'] }]); else await this.fb.commit([{ path: this.p(`/saves/k${i}`), del: true }]); } catch { return '지금은 바꿀 수 없어요. 잠시 뒤 다시 눌러 주세요.'; }
+    this.lock(); if (saveOk(cur)) ls.setItem(slotKey(i) + '-bak', cur!); ls.setItem(slotKey(i), d); location.reload(); return '';
+  }
+  /** 다시 열기 전까지 게임이 저장하지 못하게(main 이 채움) */ lock: () => void = () => { };
+  today() { return dayId(this.clock.now()); }
+
   /* ---------- 하는 동안 ---------- */
   start(h: Host) {
     this.host = h; this.live = true; this.lastT = performance.now(); this.wasLeft = Infinity; void this.beat(); setInterval(() => this.sec(), 1000);
