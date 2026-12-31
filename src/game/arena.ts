@@ -16,8 +16,10 @@ import { CASTLE, SIEGE_ZONE, at } from '../world/siege';
 import { VS, vargosOn, vargosOff, nestIn } from './vargos';
 import { TS, trialLose, trialOff, trialOn, trialTick, trialWeek, trialWin } from './trial';
 import { TR } from '../data/trial';
+import { RS, rushEnd, rushOff, rushOn, rushTick } from './rush';
+import { RU } from '../data/rush';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam' | 'trial', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam' | 'trial' | 'rush', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -291,8 +293,14 @@ export function enterTrial(): boolean {
   enter(); clearInst(); Object.assign(AR, { mode: 'trial', floor: T.at, t: TR.time, kills: 0, next: 0, lv: P.lv, keys: [] }); trialOn(T.at); return true;
 }
 
+/* ---------- 247 챔피언 건틀릿 ---------- */
+export function enterRush(): boolean {
+  if (inArena() || P.dead) return false; if (P.lv < RU.lv) { hooks.msg(`Lv ${RU.lv}부터 들어갈 수 있다.`, '#a99fae'); return false; }
+  enter(); clearInst(); Object.assign(AR, { mode: 'rush', floor: 0, t: RU.start, kills: 0, next: 0, lv: P.lv, keys: [] }); rushOn(); return true;
+}
+
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (RS.on) { rushEnd(); rushOff(); } if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
@@ -302,6 +310,10 @@ export function arenaTick(dt: number) {
     famTick(dt); if (zoneOf(P.x, P.y) !== 8) { hooks.msg('가족 레이드에서 물러났다', '#ff8080'); leave(); return; }
     if (FR.m!.dead) { if ((AR.next += dt) > 1.2) { P.dead = 0; if (P.hp <= 0) P.hp = Math.round(maxHp() * .4); famWin(); } return; }   // 쓰러지는 모습을 보고 나감. 쓰러져 있어도 함께 이김
     if (!FR.m!.rem) AR.t -= dt; if (AR.t <= 0) { hooks.msg('시간 초과 — 가족 레이드 실패', '#ff8080'); leave(); } return;
+  }
+  if (AR.mode === 'rush') {
+    if (P.dead || zoneOf(P.x, P.y) !== 8) { leave(); return; }
+    if (AR.next <= 0) AR.t -= dt; rushTick(dt); if (AR.t <= 0) leave(); return;
   }
   if (AR.mode === 'trial') {
     if (P.dead || zoneOf(P.x, P.y) !== 8) { trialLose(); leave(); return; }
