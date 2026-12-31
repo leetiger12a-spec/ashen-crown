@@ -1,4 +1,5 @@
 // 202 설명 글은 모두 여기에. 창에는 이름·숫자·단추만 두고, 작은 ? 를 누르거나 도움말을 열 때만 보임(docs/design/202-less-text.md)
+import { SIDE_MAX } from './side';
 import { RO } from './roam.ts';
 import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH, OFFLINE } from './balance.ts';
 import { LG } from './legend.ts';
@@ -61,6 +62,7 @@ export const TIPS: Record<string, Tip> = {
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
   trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
+  side: { n: '마을 사람 이야기', lv: 3, at: '마을', d: `이름 옆에 !가 뜬 마을 사람을 누르면 이야기를 들려준다. 부탁을 들어주면 ?로 바뀌고, 다시 누르면 보상을 받는다. 한 사람에 세 장씩 모두 ${SIDE_MAX}장이고, 잡은 수는 이야기를 들은 뒤부터 센다. 보상은 받을 때의 내 레벨에 맞춘다.` },
   fish: { n: '낚시', lv: 5, at: '마을 동쪽 강, 블랙 포레스트, 그 밖의 물가', d: '물가에 멈춰 서서 「낚시」를 누른다. 찌가 쑥 들어가는 순간 누르고, 누르고 떼며 초록 칸 안에 물고기를 두면 끌려 온다. 밤에만 나오는 것도 있다. 자동은 흔한 물고기만 낚는다. 하루 40마리까지 제값이고 그 뒤로는 적게 받는다.' },
   look: { n: '옷장', lv: 0, at: '가방 → 옷장', d: '한 번이라도 가졌던 무기와 갑옷의 모습이 모인다. 고르면 낀 장비는 그대로 두고 보이는 모습만 바뀐다. 활과 지팡이는 모양도 고른다. 함께하는 가족에게도 고른 모습으로 보인다.' },
   fest: { n: '계절 축제', lv: FE.lv, at: '미션 → 미션, 마을 광장', d: `봄·여름·가을·겨울에 한 번씩 마을 광장에서 열린다. 사냥하면 축제 조각이 가끔 나오고 하루 ${FE.cap}개까지 모은다. 하루 한 번 선물을 받고, 조각은 스크롤이나 동료 모자와 바꾼다. 모자는 축제가 끝나도 쓸 수 있다.` },
@@ -106,4 +108,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['fish', 'mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['side', 'fish', 'mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];

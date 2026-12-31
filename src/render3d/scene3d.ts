@@ -11,7 +11,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ARENA, map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
-import { monName } from '../game/high'; import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
+import { monName } from '../game/high'; import { sideLater, sideMark } from '../game/side'; import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -146,7 +146,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 227, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 228, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -735,6 +735,7 @@ export class Scene3D {
     // 카메라: 2D 와 같은 방향(화면 오른쪽 = x-y, 아래 = x+y)에서 내려다봄
     this.clk += dt; let tx = x, tz = z, back = 1;
     if (VS.m && !P.dead) { const k = this.vK = Math.min(1, this.vK + dt * .8); tx += (VS.m.x * TS - tx) * .42 * k; tz += ((VS.m.y + .6) * TS - tz) * .42 * k; back = 1 + .3 * k; } else { this.vK = 0; /* 180 큰 용: 둘을 함께 비춤 */ const m = P.tgt; if (m && !m.dead && !P.dead && m.d.boss && (m.d.hi !== undefined || AR.mode === 'rush' || AR.mode === 'trial' || AR.mode === 'season')) { const k = tallBack(m.x - P.x, m.y - P.y); tx += (m.x * TS - tx) * .25 * k; tz += (m.y * TS - tz) * .25 * k; back = 1 + .24 * k; } }   // 244 키 큰 고레벨 보스가 위쪽에 서면 머리가 화면 밖으로 나가던 것: 조금 물러나 함께 비춤
+    if (this.talkAt && !P.dead) { const k = this.tkK = Math.min(1, this.tkK + dt * 2.2); tx += (this.talkAt.x * TS - x + .75) * k; tz += (this.talkAt.y * TS - z + .75) * k; back = 1 - .5 * k; } else this.tkK = 0;   // 288 마을 사람과 말할 때: 그 사람에게 다가감(아래 창에 안 가리게 조금 위로)
     if (FIS.ph) { tx += (FIS.x * TS - x) * .42; tz += (FIS.y * TS - z) * .42; back = .7; }   // 286 낚시: 다가가 물을 함께 비춤
     if (this.bc) { const b = this.bc; b.t += dt; if (b.t >= BOSS_CAM.t || b.m.dead || P.dead) this.bc = null; else { const k = bossCamK(b.t), f = bossFocus(x, z, b.m.x * TS, b.m.y * TS, k); tx = f.x; tz = f.z; back = 1 + bossBack(Math.hypot(b.m.x - P.x, b.m.y - P.y)) * k; } this.banner.style.opacity = this.bc ? String(bossCamK(b.t)) : '0'; }   // 보스 등장: 주인공과 보스 사이를 보며 살짝 물러남
     if (this.bo) { const b = this.bo; b.t += dt; if (b.t >= BOSS_FX.camOut || !b.m.dead || P.dead) this.bo = null; else if (!this.bc) { const k = outCamK(b.t) * Math.max(0, 1 - Math.hypot(b.m.x - P.x, b.m.y - P.y) / BOSS_CAM.near); tx += (b.m.x * TS - x) * BOSS_FX.pullOut * k; tz += (b.m.y * TS - z) * BOSS_FX.pullOut * k; } }   // 쓰러짐: 무너지는 보스 쪽을 잠깐 봄
@@ -966,6 +967,7 @@ export class Scene3D {
     u.wkx ??= new this.wakeM.WakeFx(u.o, u.mid); const on = !!m.ph2; if (on !== !!u.wk2) { u.wk2 = on; if (on && !m.dead) { bossIn(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 14; }); const n = monName(m); this.bc = { m, t: 0 }; this.bcLast = this.clk; this.banner.textContent = n; this.banner.style.setProperty('--n', String([...n].length * 1.07)); } }
     u.wkx.update(dt, this.time, on, m.dead); if (on && !m.dead) u.wkx.ground(dt, this.fx.sh, hexOf(m.d.col), m.x, m.y, 2.1 * bodyK(m)); u.wkK = (u.wkK ?? 1) + ((on ? 1.14 : 1) - (u.wkK ?? 1)) * Math.min(1, dt * 2.5); return u.wkK;
   }
+  /** 288 말하는 마을 사람의 자리 */ talkAt: { x: number; y: number } | null = null; private tkK = 0;
   private updRoam(dt: number) {
     const want = RS.k === 'mer' ? 'peddler' : starDown() ? 'fallstar' : '', u0 = this.roamU; if (u0 && u0.mid !== want) { this.formOff(u0); this.roamU = undefined; } if (!want) return;
     if (!this.roamU) { const M = this.model(want); if (!M) return; const n = this.roamU = this.make(M, 1, null, ''); n.mid = want; n.cur = ''; this.dress(n, { key: want, d: MD.wolf } as unknown as Mon); this.roamT = 0; n.yaw = Math.atan2(P.x - RS.x, P.y - RS.y); n.o.rotation.y = n.yaw; }
@@ -1181,7 +1183,7 @@ export class Scene3D {
     const ms: { m: Mon; h: number }[] = [];
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'vargos' ? 2.45 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' }];
-    for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
+    for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) { const q = sideMark(d.n); L.push({ x: d.x, y: d.y, h: 2.2, text: q ? `${q} ${d.n}` : d.n, color: q ? '#ffd24a' : '#cfd8e0' }); } }
     for (const po of portals) if (!AR.mode && Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
     for (const m of MT.list) L.push(...this.mateLabel(m));
     if (FST.f && Math.abs(FSP.x - P.x) < 14 && Math.abs(FSP.y - P.y) < 14) L.push({ x: FSP.x, y: FSP.y, h: FST.f.id === 'crop' ? 2.7 : 4.5, text: FST.f.n, color: FST.f.col });
@@ -1294,7 +1296,7 @@ export class Scene3D {
   }
 
   /** 마을 사람 말 걸기: 머리 위 말풍선 4초(2D 와 같은 대사 고르기) */
-  talk(i: number) { const d = folk[i]; if (d) this.hud.say(d.x, d.y, 2.5, d.say[Math.floor(this.time) % d.say.length]); const f = this.folkU.find(q => q.i === i); if (f) this.folkReact(f); }
+  talk(i: number) { const d = folk[i]; if (d) { const L = [...d.say, ...sideLater(d.n)]; this.hud.say(d.x, d.y, 2.5, L[Math.floor(this.time) % L.length]); } const f = this.folkU.find(q => q.i === i); if (f) this.folkReact(f); }
 
   pick(clientX: number, clientY: number, touch = false) {
     const r = grect(this.app.canvas), q = gp(clientX, clientY), sx = q.x - r.left, sy = q.y - r.top;

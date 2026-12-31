@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { WAKE_N, monName } from './game/high'; import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { WAKE_N, monName } from './game/high'; import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import * as SDE from './game/side'; import { SIDE, SIDE_MAX } from './data/side'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -28,7 +28,7 @@ import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/stre
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { portrait, lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
-import { map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, G31, G32, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { folk, map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, G31, G32, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
@@ -633,7 +633,7 @@ function renderPanel() {
       const v = Math.min(m.c, P.daily.prog[m.id] || 0), got = P.daily.got[m.id];
       return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${rwt(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul></div></div>`;
-    if (t === 'mis') { const L = G.tales(); if (L.length) h += `<p>${fold('tales', `7부 이야기 다시 보기 ${L.length}`)}</p>${tipK === 'tales' ? `<div class="story">${L.map(q => `<p><b>${q.n}</b></p>${q.say.map(([w, x]) => `<p><small>${w}</small><br>${x}</p>`).join('')}`).join('')}</div>` : ''}`; }
+    if (t === 'mis') h += sideList(); if (t === 'mis') { const L = G.tales(); if (L.length) h += `<p>${fold('tales', `7부 이야기 다시 보기 ${L.length}`)}</p>${tipK === 'tales' ? `<div class="story">${L.map(q => `<p><b>${q.n}</b></p>${q.say.map(([w, x]) => `<p><small>${w}</small><br>${x}</p>`).join('')}`).join('')}</div>` : ''}`; }
   }
   if (pmode === 'shop') {
     const t = tab || 'buy';
@@ -642,6 +642,7 @@ function renderPanel() {
     if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk + ' · ' + kindName(k, CLS[P.cls].proj) + ' · ' + TRAIT[traitOf(k, CLS[P.cls].proj)].n : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
   }
+  if (pmode === 'side') h = sideHtml();
   if (pmode === 'fest') {   // 281 계절 축제
     const f = FE3.FS.f, R = P.fest, hat = (id: FestId) => FESTS.find(x => x.id === id)!; h = `<div class="ph"><h2>${f ? f.n : '축제'}</h2>${X}</div>`;
     if (f) { const got = FE3.festGot(), own = R.hats.includes(f.id), cost = (n: number) => `<span class="rc" style="color:${f.col}">${f.tok} ${n}</span>`;
@@ -774,9 +775,25 @@ const tallText = (m: number) => `키 <b>${m < 10 ? m.toFixed(1) : Math.round(m)}
 const dxList = () => dxPet ? PE.PETS.filter(d => P.pet.own.includes(d.id)).map(d => d.id) : Object.keys(MD).filter(k => P.dex[k]).sort((a, b) => MD[a].lv - MD[b].lv);
 { let id = -1, x = 0; panel.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.full .hero')) return; id = e.pointerId; x = gp(e.clientX, e.clientY).x; }); addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = gp(e.clientX, e.clientY).x; (scene as unknown as StageApi | null)?.stageTurn?.((n - x) * .011); x = n; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { id = -1; }); }   // 밀어서 돌려 보기
 /** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
-const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
+const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); sideView(); };
 /** 202 컬렉션·도감은 처음 열 때 지금 레벨의 장부터 보임 */
 let catSet = false;
+/** 288 마을 사람 이야기 창 */
+let sideWho = '';
+/** 그 사람 곁이면 카메라가 다가가고 창은 아래로 내려감 */
+function sideView() { const f = pmode === 'side' && !panel.hidden ? folk.find(f => f.n === sideWho) : undefined, near = f && Math.hypot(f.x - P.x, f.y - P.y) < 12 ? f : null; (scene as unknown as { talkAt: { x: number; y: number } | null }).talkAt = near; panel.classList.toggle('tk', !!near); }
+function sideHtml(): string {
+  const er = SDE.errandFor(sideWho), q = SDE.sideOf(sideWho); if (!q) return ''; const s = q.s, c = q.c, head = `<div class="ph"><h2>${sideWho}</h2>${qm('side')}${X}</div>${tip('side')}`, dots = `<em class="sdd">${s.ch.map((_, i) => `<i class="${i < q.i || q.st === 'end' ? 'ok' : i === q.i ? 'on' : ''}"></i>`).join('')}</em>`;
+  const box = (t: string, L: string[], rest: string) => `${head}<div class="sd"><h3>${t}</h3>${L.map(x => `<p>${x}</p>`).join('')}${rest}</div>`;
+  if (er) { const ec = er.ch[SDE.doneOf(er)]; return box(`${er.who}의 부탁`, ['…이 글씨. 잠깐, 잠깐만 앉겠소.', '이건 내 형이 쓴 거요. 십 년 전에.'], `<button class="go" data-a="sderr">「${ec.n}」 전하기</button>`); }
+  if (!c) return box(`「${s.title}」 끝`, s.later, dots); const t = `${dots}<small>${s.title}</small>${c.n}`, r = SDE.sideReward(q.i), rew = `<p class="sdr">${xg(r)}${Object.entries(r.items).map(([k, n]) => rc(k, n)).join('')}</p>`, z = SDE.goalZone(c), bar = `<div class="sdg"><b>${SDE.goalText(c)}</b> <em>${q.n} / ${c.g.c}</em><div class="pbar"><i style="width:${q.n / c.g.c * 100}%"></i></div></div>`;
+  if (q.st === 'wait') return box(t, ['지금은 할 이야기가 없는 듯하다.'], `<p class="no">${q.why}</p>`); if (q.st === 'ok') return box(t, c.end, `${rew}<button class="go" data-a="sdtake">보상 받기</button>`);
+  return box(t, c.ask, `${bar}${rew}${q.st === 'new' ? '<button class="go" data-a="sdgo">부탁 들어주기</button>' : z > 0 ? `<button class="go" data-a="sdhunt" data-v="${z}">사냥터로 가기</button>` : c.g.k === 'fish' ? '<button class="go" data-a="bank">물가로 가기</button>' : z < 0 ? `<p class="no">${ZN[-z]}에 먼저 가 봐야 한다</p>` : ''}`);
+}
+/** 미션 창의 이야기 목록 */
+function sideList(): string {
+  const n = SDE.sideDone(), L = SIDE.map(s => ({ s, q: SDE.sideOf(s.who)! })), hot = L.filter(x => x.q.st === 'ok').length; return `<p>${fold('sides', `마을 사람 이야기 ${n} / ${SIDE_MAX}${hot ? ` <em>${hot}</em>` : ''}`)}</p>${tipK === 'sides' ? `<ul class="sdl">${L.map(({ s, q }) => `<li><div><b>${s.who}</b><small>${q.st === 'end' ? `「${s.title}」 끝` : q.st === 'wait' ? q.why : q.st === 'new' ? '새 이야기' : `${q.c!.n} ${q.n} / ${q.c!.g.c}`}</small></div>${q.st === 'on' || q.st === 'ok' || q.st === 'end' ? `<button data-a="sdsee" data-v="${s.who}" class="${q.st === 'ok' ? 'hl' : ''}">${q.st === 'ok' ? '받기' : '보기'}</button>` : ''}</li>`).join('')}</ul>` : ''}`;
+}
 function myCat() { if (catSet) return; catSet = true; const k = Object.keys(MD).filter(k => MD[k].lv <= P.lv).sort((a, b) => MD[b].lv - MD[a].lv)[0], c = k ? G.mobCh(k) : 1; ccat = dcat = (COL_TABS.slice(1).find(t => c >= t[2] && c <= t[3]) ?? COL_TABS[0])[0]; }
 function openPanel(m: string) { if (m === 'col') myCat(); if (m === 'cls' && !Q3D) for (const id of Object.keys(CLS)) new Image().src = heroArt(id);   // 직업을 바꿔 볼 때 깜박이지 않게(3D 는 무대가 보이므로 미리 안 받음)
   if (m === 'slot') { slotSel = S.slot; delArm = -1; }
@@ -822,6 +839,7 @@ function act(a: string, v?: string) {
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'shape') S.reshape(v as 'l');
   else if (a === 'photo') { void photoOpen(); return; }
+  else if (a === 'sdgo') { if (SDE.sideStart(sideWho)) A.sfx('ui'); } else if (a === 'sdtake') SDE.sideTake(sideWho); else if (a === 'sderr') { const s = SDE.errandDone(sideWho); if (s) sideWho = s.who; sideView(); } else if (a === 'sdhunt') { S.setHunt(+v!); closePanel(); return; } else if (a === 'sdsee') { sideWho = v!; openPanel('side'); return; }
   else if (a === 'fish') { FU.startFish(nightAt(scene.time).night > .5); return; } else if (a === 'bank') { if (FU.goBank()) closePanel(); } else if (a === 'fset') fishSet(v as 'ice');
   else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
@@ -1167,7 +1185,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     if (P.qAuto) { P.qAuto = false; dirty = true; }       // 직접 조작하면 퀘스트 자동 진행만 멈춤
     if (pk.mon) { S.tapMon(pk.mon); return; }
     if ('roam' in pk && pk.roam) { RO3.tapRoam(); return; } if ('fest' in pk && pk.fest && !pk.mon) { FE3.tapFest(); return; } if (pk.npc) { S.clickNpc(); return; }
-    if (pk.folk >= 0) { scene.talk(pk.folk); A.sfx('talk'); return; }
+    if (pk.folk >= 0) { const who = folk[pk.folk].n, st = SDE.sideOf(who)?.st; scene.talk(pk.folk); A.sfx('talk'); if (st && st !== 'end' && st !== 'wait' || SDE.errandFor(who)) { sideWho = who; openPanel('side'); } return; }
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
   cv.addEventListener('pointermove', e => {
@@ -1238,5 +1256,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, FU, fishBy: FISH_BY, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, FU, folk, fishBy: FISH_BY, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
