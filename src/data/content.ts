@@ -19,6 +19,7 @@ export const WEP_IDS = ['dagger', 'sword', 'great', 'ember'], ARM_IDS = ['leathe
 
 // 스킬 종류: melee 근접 일격 · proj 투사체 · aoe 내 주변 · area 대상 주변 · multi 여러 대상 · heal 회복
 export interface SkillDef {
+  /** 259 갈래를 입힌 것이면 원래 스킬 */ base?: SkillDef;
   id: string; cls: ClsId; n: string; lv: number; mp: number; cd: number; desc: string; col: string;
   kind: 'melee' | 'dash' | 'proj' | 'aoe' | 'area' | 'multi' | 'heal' | 'buff' | 'blink' | 'mark' | 'field' | 'line'; mul: number; dur?: number; r?: number; cnt?: number; pk?: ProjKind; slow?: number; cast?: boolean; buf?: string; /** 186 기절(초, 보스는 둔화) */ stun?: number; /** 나눠 들어가는 피해 [공격력 배수 합, 초] */ dot?: [number, number]; /** 적의 공격 약화(초) */ weak?: number; /** 받는 피해 증가(초) */ mark?: number; /** 이 체력 비율 아래면 두 배 */ exec?: number; /** 되찾는 최대 마나 비율 */ drain?: number; /** 252 장판이 선 자리에 깔림 · 나를 따라다님 · 대상을 쫓아다님 */ own?: boolean; follow?: boolean; chase?: boolean; /** 장판이 닿는 사이(초, 없으면 1) */ tick?: number; /** 가운데로 끌어당김(칸, 보스는 안 끌림) */ pull?: number; /** 장판이 닿을 때마다 되찾는 최대 체력 비율 */ regen?: number; /** 이어 떨어지는 수 */ hits?: number; /** 맞은 적 둘레도 [칸, 배율] */ spl?: [number, number]; /** 함께 걸리는 버프 [이름, 초] */ also?: [string, number]; /** 곧은 줄의 길이(칸, r 은 반폭) */ len?: number;   // buf: 버프가 거는 버프 id(없으면 스킬 id), cast: 시전 동작(시전 칸이 있는 직업만)
 }

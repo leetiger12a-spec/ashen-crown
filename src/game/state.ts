@@ -24,6 +24,7 @@ import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTic
 import { fixLegend, newLegend } from '../data/legend';
 import { MIMIC, mimicHit, mimicKill, mimicTick, roamCount, roamHold, roamTick, starXp } from './roam';
 import { fixRoam, newRoam } from '../data/roam';
+import { BR, branched, brTier, fixBranch, type BrRec } from '../data/branch';
 import { formSkills, type FormSkill } from '../data/formskill';
 import { fdBonus, fixFormDex, newFormDex } from '../data/formdex';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
@@ -105,6 +106,7 @@ export const P = {
   steed: newSteed(),   // 248 스티드
   rush: newRush(),   // 247 챔피언 건틀릿
   trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
+  skb: {} as BrRec,   // 259 스킬 갈래: 고른 것과 두 갈래의 숙련
   roam: newRoam(),   // 258 들판에서 만나는 일: 잡은 수·차례·횟수
   lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
@@ -129,7 +131,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['skb', 'roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -143,7 +145,13 @@ export const formList = () => { const k = P.cls + P.lv; if (k !== fKey) { fKey =
 /** 고른 모습. 다른 직업의 모습(예전 저장)이거나 아직 못 쓰면 내 직업에서 쓸 수 있는 가장 높은 모습 */
 const myForm = () => formFree.on ? formOf(P.form) : formList().find(f => f.id === P.form && P.lv >= f.lv) ?? formList().filter(f => P.lv >= f.lv).at(-1);
 export const cls = () => CLS[P.cls] || CLS.knight;
-export const mySkills = () => SK.filter(s => s.cls === P.cls);
+/** 259 내 스킬(고른 갈래를 입힌 것). 고르거나 단계가 오르거나 불러올 때만 다시 만듦 */
+let brVer = 0, brKey = ''; let brL: SkillDef[] = [], brRef: unknown;
+export function mySkills(): SkillDef[] { const k = P.cls + brVer; if (k !== brKey || brRef !== P.skb) { brKey = k; brRef = P.skb; brL = SK.filter(s => s.cls === P.cls).map(s => branched(s, P.skb[s.id])); } return brL; }
+/** 갈래 고르기(0 이면 원래대로). 언제든 공짜로 바꿀 수 있고, 숙련은 갈래마다 따로 남음 */
+export function setBranch(id: string, b: 0 | 1 | 2): boolean { const s = SK.find(x => x.id === id && x.cls === P.cls); if (!s || P.lv < Math.max(BR.lv, s.lv)) return false; const r = P.skb[id] ??= [0, 0, 0]; r[0] = r[0] === b ? 0 : b; brVer++; hooks.sfx('ui'); save(); hooks.dirty(); return true; }
+/** 쓸 때마다 고른 갈래의 숙련이 오름 */
+function brGain(sk: SkillDef) { const r = P.skb[sk.id], b = r?.[0]; if (!b) return; const t = brTier(r[b]); r[b] = Math.round((r[b] + (sk.base ?? sk).cd) * 10) / 10; if (brTier(r[b]) > t) { brVer++; hooks.msg(`${sk.n} 갈래 숙련 ${brTier(r[b]) + 1}단계!`, '#ffd27a'); hooks.sfx('quest'); fx.push({ k: 'lvl', x: P.x, y: P.y, c: sk.col }); hooks.dirty(); } }
 /** 55 스킬 단축 칸 수와 지금 배치(기본: Lv 1~10 스킬 4개 + Lv 30 + Lv 90) */
 export const BAR_N = 6;
 export function bar(): string[] {
@@ -279,7 +287,7 @@ export function hitPet(m: Mon, v: number) {
 }
 /* ---------- 186 새 스킬 효과 ---------- */
 /** 보스에게 절반만 들어가는 스킬: Lv 30 이상과 186 새 스킬 모두 */
-const hiSk = (sk: SkillDef) => sk.lv >= HI_SK.lv || !!(sk.stun || sk.dot || sk.weak || sk.exec);
+const hiSk = (s: SkillDef) => { const sk = s.base ?? s; return sk.lv >= HI_SK.lv || !!(sk.stun || sk.dot || sk.weak || sk.exec); };   // 259 갈래로 붙은 효과는 보스 배율을 낮추지 않음
 /** 스킬이 거는 효과(맞은 뒤). 보스는 기절 대신 둔화 */
 function afflict(m: Mon, sk: SkillDef) {
   if (sk.drain) { const v = Math.round(maxMp() * sk.drain); P.mp = Math.min(maxMp(), P.mp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#8ab8ff' }); }
@@ -287,7 +295,7 @@ function afflict(m: Mon, sk: SkillDef) {
   if (sk.stun) { if (m.d.boss || m.look?.startsWith('sg:')) m.slow = Math.max(m.slow, sk.stun); else { m.stun = Math.max(was, sk.stun); m.cd = Math.max(m.cd, .3); ail(m, 'stun', sk.col); } }
   if (sk.weak) { m.weak = sk.weak; ail(m, 'weak', sk.col); }
   if (sk.mark) { m.mk = sk.mark; ail(m, 'mark', sk.col); }
-  if (sk.dot) { m.dot = { v: atk() * sk.dot[0] / sk.dot[1] * (m.d.boss && hiSk(sk) ? HI_SK.boss : 1), n: sk.dot[1], t: 1, c: sk.col }; ail(m, 'dot', sk.col); }
+  if (sk.dot && !(sk.base && !sk.base.dot && m.dot && m.dot.v * m.dot.n > atk() * sk.dot[0])) { m.dot = { v: atk() * sk.dot[0] / sk.dot[1] * (m.d.boss && hiSk(sk) ? HI_SK.boss : 1), n: sk.dot[1], t: 1, c: sk.col }; ail(m, 'dot', sk.col); }
 }
 const ail = (m: Mon, w: 'stun' | 'weak' | 'mark' | 'dot', c: string) => fx.push({ k: 'ail', w, x: m.x, y: m.y, c, h: Math.min(3.2, .9 + m.d.sz / 40) });
 /** 걸린 효과가 흐름. 기절이면 true */
@@ -502,7 +510,7 @@ const inR = (m: Mon, r: number) => mons.filter(x => !x.dead && zoneOf(x.x, x.y) 
 // quiet: 자동 시전일 때 실패 메시지 생략
 export function useSkill(id: string, quiet = false): boolean {
   if (P.dead) return false;
-  const sk = SK.find(s => s.id === id && s.cls === P.cls); if (!sk) return false;
+  const sk = mySkills().find(s => s.id === id); if (!sk) return false;
   const no = (t: string) => { if (!quiet) hooks.msg(t, '#a99fae'); return false; };
   if (P.lv < sk.lv) return no(`${sk.n}은(는) Lv ${sk.lv}부터 쓸 수 있다.`);
   if (!skillReady(id)) return false;
@@ -556,7 +564,7 @@ export function useSkill(id: string, quiet = false): boolean {
     } else {
       if (dist(P, m) > range) return no('대상이 너무 멀다.');
       P.swing = .3; P.swT = .35; P.dir = dirOf(m.x - P.x, m.y - P.y);
-      if (sk.kind === 'proj') { shoot(m, sk.pk!, sk.mul * bm(m), sk.slow, sk.col); if (sk.dot || sk.drain) proj[proj.length - 1].sk = sk; }
+      if (sk.kind === 'proj') { shoot(m, sk.pk!, sk.mul * bm(m), sk.slow, sk.col); if (sk.dot || sk.drain || sk.stun || sk.weak) proj[proj.length - 1].sk = sk; }
       else if (sk.kind === 'mark') { afflict(m, sk); wake(m); P.cT = 6; }
       else if (sk.kind === 'field') { fields.push({ x: m.x, y: m.y, r: sk.r!, t: .45, n: sk.dur!, sk }); }
       else {   // area: 대상 주변에 잠시 뒤 피해
@@ -568,7 +576,7 @@ export function useSkill(id: string, quiet = false): boolean {
   }
   if (sk.kind !== 'melee' && id !== 'chain') { const q = ['dash', 'proj', 'area', 'mark', 'field'].includes(sk.kind) && !sk.own ? m ?? P : P; fx.push({ k: 'skill', id, x: x0, y: y0, tx: lx || q.x, ty: ly || q.y, r: sk.r }); }   // 스킬마다의 고유 효과(근접은 닿는 순간, 번개 사슬은 대상마다)
   if (sk.cast) P.castT = CAST_T; P.castId = id; P.skN++;   // 실제로 나갔을 때만 시전 동작(대상이 없어 취소되면 안 함, 12-23)
-  P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1) * (P.cls === 'mage' && engraved() ? EG().mage.cdM : 1); P.queued = ''; hooks.event('skill'); return true;
+  P.mp -= sk.mp; P.scd[id] = sk.cd * ((P.bufs.h2c || 0) > 0 ? HASTE.cdM : 1) * (P.cls === 'mage' && engraved() ? EG().mage.cdM : 1); P.queued = ''; hooks.event('skill'); brGain(sk); return true;
 }
 /** 241 변신 전용 스킬: 변신 중이고 레벨이 되면 배운 것들(센 것부터). 단추는 하나 */
 export const formSk = (): FormSkill[] => (P.bufs.form || 0) > 0 && !P.dead ? formSkills(P.cls, P.lv) : [];
@@ -1360,7 +1368,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); P.pet = fixPet(P.pet); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); P.skb = fixBranch(P.skb); brVer++; if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }
