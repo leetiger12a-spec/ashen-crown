@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>잿빛 왕관 로그인 준비</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#100c13;color:#f1e9dc;font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;word-break:keep-all}
+main{max-width:640px;margin:0 auto;padding:20px 16px 80px}h1{font-size:22px;margin:0 0 4px;color:#f2d27a}header p{margin:0 0 14px;color:#b9aebd}
+section{margin:14px 0;padding:14px 16px;border:1px solid #4a3a52;border-radius:12px;background:#1a151e}section.ok{opacity:.55}h2{margin:0 0 8px;font-size:18px;display:flex;gap:10px;align-items:center}h2 i{flex:none;width:28px;height:28px;border-radius:50%;background:#c8963c;color:#1a1005;font-style:normal;font-size:15px;display:grid;place-items:center}
+ol{margin:0;padding-left:20px}li{margin:6px 0}b{color:#ffe3a0}small{color:#a99fae;font-size:14px}
+a.go,button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:10px 14px;border-radius:10px;border:0;font:700 16px/1.4 inherit;font-family:inherit;text-align:center;text-decoration:none;cursor:pointer;background:linear-gradient(#f2d27a,#b8862a);color:#241505}
+button.sub{background:#352c3b;color:#f1e9dc;border:1px solid #5d4a68;font-weight:500}button:disabled{opacity:.4}input{width:100%;min-height:48px;margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid #6a5530;background:#0c090e;color:#fff;font-size:17px}
+#say{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#4fd1a5;color:#06281c;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}#say.on{opacity:1}
+</style></head><body><main>
+<header><h1>로그인 준비 순서</h1><p>위에서부터 하나씩 하시면 돼요. 돈은 들지 않고, 카드도 묻지 않아요. 화면이 영어면 괄호 안의 이름을 찾으세요.</p></header>
+<section><h2><i>1</i>프로젝트 만들기</h2><ol>
+<li><b>프로젝트 만들기</b>(Get started by setting up a Firebase project 또는 Create a project)를 눌러요.</li>
+<li>이름에 <b>ashen-crown</b> 을 적어요. 약관은 읽어 보고 직접 체크하시면 돼요.</li>
+<li><b>Google Developer Program</b> 은 끄고 <b>계속</b>(Continue).</li>
+<li><b>Gemini</b> 는 끄고 <b>계속</b>.</li><li><b>Google 애널리틱스</b>(Google Analytics)도 끄고 <b>계속</b>.</li>
+<li>다 만들어졌다고 나오면 <b>계속</b>.</li></ol>
+<a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/">파이어베이스 열기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>2</i>로그인 방법 켜기</h2><ol>
+<li>아래 단추를 누르고, 방금 만든 프로젝트를 골라요.</li><li><b>시작하기</b>(Get started)가 보이면 눌러요.</li>
+<li><b>이메일/비밀번호</b>(Email/Password)를 눌러 맨 위 스위치만 켜고 <b>저장</b>(Save).</li>
+<li><b>새 제공업체 추가</b>(Add new provider) → <b>Google</b> 을 켜고, 지원 이메일에 부장님 메일을 고른 뒤 <b>저장</b>.</li></ol>
+<a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/_/authentication/providers">로그인 방법 열기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>3</i>게임 주소 넣기</h2><ol>
+<li>먼저 게임 주소를 복사해요.</li><li>설정 화면에서 <b>승인된 도메인</b>(Authorized domains) → <b>도메인 추가</b>(Add domain)에 붙여 넣고 추가해요.</li></ol>
+<button data-copy="leetiger12a-spec.github.io">게임 주소 복사</button><a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/_/authentication/settings">승인된 도메인 열기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>4</i>저장 창고 만들기</h2><ol>
+<li><b>데이터베이스 만들기</b>(Create database)를 눌러요.</li><li><b>Standard</b> 그대로 <b>다음</b>(Next).</li>
+<li>이름은 <b>(default)</b> 그대로 두고, 위치는 <b>asia-northeast3 (Seoul)</b> 을 고른 뒤 <b>다음</b>. <small>위치는 나중에 못 바꿔요.</small></li>
+<li><b>프로덕션 모드</b>(Production mode) 그대로 <b>만들기</b>(Create).</li></ol>
+<a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/_/firestore">저장 창고 열기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>5</i>운영자 정하기와 잠금</h2><ol>
+<li>운영자로 쓸 부장님 지메일을 아래에 적어요. <small>이 페이지는 메일을 어디에도 보내지 않아요.</small></li><li><b>잠금 규칙 복사</b>를 눌러요.</li>
+<li>저장 창고의 <b>규칙</b>(Rules) 탭에서 있던 글을 모두 지우고 붙여 넣은 뒤 <b>게시</b>(Publish).</li></ol>
+<input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="운영자 지메일" aria-label="운영자 지메일"><button id="rules" disabled>잠금 규칙 복사</button><a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/_/firestore/rules">규칙 열기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>6</i>게임에 연결하기</h2><ol>
+<li>프로젝트 설정의 <b>내 앱</b>(Your apps)에서 <b>&lt;/&gt;</b> 모양을 눌러요.</li><li>닉네임에 <b>game</b>. 호스팅(Firebase Hosting)은 체크하지 않고 <b>앱 등록</b>(Register app).</li>
+<li><b>Config</b>(구성)를 고르고, <b>const firebaseConfig</b> 로 시작하는 글 전체를 복사해요.</li>
+<li>깃허브 화면에서 이름(Name)에 <b>FIREBASE_CONFIG</b>, 비밀(Secret)에 복사한 글을 붙여 넣고 <b>Add secret</b>.</li></ol>
+<a class="go" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/_/settings/general">프로젝트 설정 열기</a><button data-copy="FIREBASE_CONFIG">이름 복사</button><a class="go" target="_blank" rel="noopener" href="https://github.com/leetiger12a-spec/ashen-crown/settings/secrets/actions/new">깃허브에 넣기</a><button class="sub" data-ok>했어요</button></section>
+<section><h2><i>7</i>알려 주기</h2><ol><li>잿빛왕관 대화에 <b>「다 했어」</b> 라고만 적어 주세요. 복사한 글은 대화에 붙이지 않으셔도 돼요.</li></ol></section>
+</main><div id="say" role="status"></div>
+<script>
+const say = t => { const s = document.getElementById('say'); s.textContent = t; s.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => s.classList.remove('on'), 1800); };
+const copy = async t => { try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } say('복사했어요'); };
+const mail = document.getElementById('mail'), btn = document.getElementById('rules'), ok = () => /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(mail.value.trim()); let rules = '';
+fetch('./firestore.rules', { cache: 'no-cache' }).then(r => r.ok ? r.text() : Promise.reject()).then(t => { rules = t; btn.disabled = !ok(); }).catch(() => say('규칙을 못 받았어요. 새로 고쳐 주세요'));
+mail.oninput = () => { btn.disabled = !ok() || !rules; }; btn.onclick = () => copy(rules.replace('OPERATOR_EMAIL', mail.value.trim().toLowerCase()));
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+let done = []; try { done = JSON.parse(localStorage.getItem('ac.setup') || '[]'); } catch { }
+document.querySelectorAll('[data-ok]').forEach((b, i) => { const s = b.closest('section'), set = v => { s.classList.toggle('ok', v); b.textContent = v ? '✓ 끝' : '했어요'; }; set(done.includes(i)); b.onclick = () => { const v = !s.classList.contains('ok'); set(v); done = v ? [...done, i] : done.filter(x => x !== i); try { localStorage.setItem('ac.setup', JSON.stringify(done)); } catch { } }; });
+</script></body></html>

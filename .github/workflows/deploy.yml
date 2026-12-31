@@ -30,6 +30,12 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+      # 270 로그인 연결 값이 저장소 비밀에 있으면 그것으로 한 번 더 묶어 내보냄(시험은 값 없이 묶은 것으로 이미 봄). 없으면 위에서 묶은 그대로
+      - name: 로그인 켜서 묶기
+        if: github.event_name != 'pull_request'
+        env:
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: if [ -n "$FIREBASE_CONFIG" ]; then npm run build; else echo "연결 값 없음. 로그인 없이 내보냄"; fi
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

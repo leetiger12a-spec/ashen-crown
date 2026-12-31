@@ -1,5 +1,5 @@
 rules_version = '2';
-// 잿빛 왕관 가족 계정 규칙(270). 운영자 메일은 설정 도우미(setup.html)가 부장님 폰 안에서만 채움. 저장소에는 넣지 않음
+// 잿빛 왕관 가족 계정 규칙(270). 운영자 메일은 설정 도우미(setup/index.html)가 부장님 폰 안에서만 채움. 저장소에는 넣지 않음
 service cloud.firestore {
   match /databases/{db}/documents {
     // 운영자 = 정해 둔 지메일로 구글 로그인한 사람 하나
