@@ -2295,7 +2295,7 @@ test('200·244 첨탑: 예전 저장본(150층)이 151층부터 이어지고, 18
   const r = await page.evaluate(() => {
     const { S, AR } = (window as any).__game, P = S.P;
     const run = (f?: number, to = 180) => { AR.enterTower(f); P.auto = true; let boss = ''; for (let t = 0; t < 400 && AR.AR.mode && (AR.AR.floor < to || AR.AR.floor === to && AR.AR.next <= 0); t += .05) { const L = S.mons.filter((m: any) => m.inst && !m.dead); for (const m of L) { if (m.d.boss && AR.AR.floor === to) boss = m.d.n; m.hp = 1; } S.update(.05); P.hp = S.maxHp(); } if (AR.AR.mode) AR.leave(); return boss; };
-    const boss = run(), g1 = P.gold, w1 = P.inv.bsw, T1 = { ...P.tower }; run(180); const w2 = P.inv.bsw, T2 = { ...P.tower }, boss3 = run(undefined, 210); return { boss, g1, w1, T1, w2, T2, boss3, T3: { ...P.tower }, g3: P.gold };
+    const boss = run(), g1 = P.gold, w1 = P.inv.bsw, T1 = { ...P.tower }; run(180); const w2 = P.inv.bsw, T2 = { ...P.tower }; P.lv = 640; /* Lv 250 이면 200층 위의 한 방에 쓰러질 때가 있음 */ const boss3 = run(undefined, 210); return { boss, g1, w1, T1, w2, T2, boss3, T3: { ...P.tower }, g3: P.gold };
   });
   assert.equal(r.boss, '타워 가디언 선셋 랜턴 헤스린'); assert.equal(r.T1.best, 180); assert.ok(r.T1.top2 && r.T1.rec2 > 0, JSON.stringify(r.T1)); assert.equal(r.T1.top, '2026-12-18'); assert.equal(r.T1.rec, 85, '150층 기록 그대로');
   assert.ok(r.g1 >= 3000000, `정상 골드 ${r.g1}`); assert.equal(r.w1, 8, '정상 7장 + 170층 1장'); assert.equal(r.w2, r.w1, '두 번째는 주문서 없음'); assert.ok(r.T2.rec2 <= r.T1.rec2); assert.equal(r.boss3, '타워 가디언 에온 키퍼 크로노바스'); assert.equal(r.T3.best, 210); assert.ok(r.T3.top3 && r.T3.rec3 > 0 && r.T3.top2 === r.T1.top2 && r.g3 > r.g1 + 12000000, JSON.stringify(r.T3));
