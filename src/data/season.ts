@@ -13,9 +13,9 @@ export const CARDS: Record<Card, { ic: string; n: string; d: string; k: number }
 export const SE = { lv: 60, max: 99, t0: 90, cap: 120, gain: 10, bossGain: 27, hour: .72, gap: 1, mobs: 4, boss: 5, kings: 4, pick: 3, stack: 3, wait: 8, waitAuto: 3, hp: .66, eliteHp: 1.8, bossHp: .74, grow: 1.075, atk: .62, atkUp: .034, rest: .12, xp: .35, keep: 12, boost: 1.6 };
 /** 달마다 이름·적의 힘·이달에 더 센 카드. 한 해에 한 번씩 돎 */
 export const SEASONS: { n: string; r: SeasonRule; c: Card; col: number }[] = [
-  { n: '프로스트 시즌', r: 'iron', c: 'spark', col: 0x8fd8ff }, { n: '울프 시즌', r: 'swift', c: 'guard', col: 0xb8c4d8 }, { n: '스톰 시즌', r: 'burst', c: 'focus', col: 0x7ca8ff }, { n: '블룸 시즌', r: 'mend', c: 'might', col: 0xff9ac8 },
-  { n: '호드 시즌', r: 'horde', c: 'blast', col: 0x9ae06a }, { n: '샌드 시즌', r: 'hour', c: 'sand', col: 0xffc860 }, { n: '메테오 시즌', r: 'rain', c: 'leech', col: 0xff7040 }, { n: '블레이즈 시즌', r: 'fury', c: 'rest', col: 0xff5a48 },
-  { n: '자이언트 시즌', r: 'giant', c: 'frost', col: 0x58d8c0 }, { n: '섀도 시즌', r: 'split', c: 'blast', col: 0xb488ff }, { n: '드라이 시즌', r: 'dry', c: 'leech', col: 0xd8a868 }, { n: '크라운 시즌', r: 'kings', c: 'hunter', col: 0xffd060 }];
+  { n: '프로스트', r: 'iron', c: 'spark', col: 0x8fd8ff }, { n: '울프', r: 'swift', c: 'guard', col: 0xb8c4d8 }, { n: '스톰', r: 'burst', c: 'focus', col: 0x7ca8ff }, { n: '블룸', r: 'mend', c: 'might', col: 0xff9ac8 },
+  { n: '호드', r: 'horde', c: 'blast', col: 0x9ae06a }, { n: '샌드', r: 'hour', c: 'sand', col: 0xffc860 }, { n: '메테오', r: 'rain', c: 'leech', col: 0xff7040 }, { n: '블레이즈', r: 'fury', c: 'rest', col: 0xff5a48 },
+  { n: '자이언트', r: 'giant', c: 'frost', col: 0x58d8c0 }, { n: '섀도', r: 'split', c: 'blast', col: 0xb488ff }, { n: '드라이', r: 'dry', c: 'leech', col: 0xd8a868 }, { n: '크라운', r: 'kings', c: 'hunter', col: 0xffd060 }];
 /** 달 열쇠 'YYYY-MM' */
 export const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const seasonOf = (key: string) => SEASONS[(+key.slice(5) - 1 + 12) % 12];
