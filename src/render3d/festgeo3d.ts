@@ -105,3 +105,5 @@ export function petHat(k: FestId): FestGeo {
   else { pumpkin(m, L, V(0, .55, 0), .95, true); }
   return { kit: m.done(), leaf: L.done() };
 }
+/** 동료 머리에 씌우는 모자. 몸마다 머리뼈 이름과 자리·크기가 다름: [뼈, 앞뒤, 위, 크기, 숙임] (머리뼈 기준 m) */
+export const HEAD: Record<string, [string, number, number, number, number]> = { wolf: ['head', .15, .165, .1, .12], drakeling: ['dkh', 0, .125, .125, .05], runeowl: ['own', .01, .15, .15, 0], irontort: ['tth', .01, .125, .095, .1] };

@@ -21,3 +21,7 @@ test('옛 저장본은 처음 값, 이상한 값은 버림', () => { P.fest = un
 test('장식 모양: 넷 모두 면 수가 정해 둔 안쪽이고 값이 성하며, 큰 장식 자리는 마을 안 막히지 않은 곳', () => {
   assert.equal(zoneOf(F.FSP.x, F.FSP.y), 0); assert.ok(!solidAt(F.FSP.x, F.FSP.y)); for (const f of D.FESTS) { const n = (g: any) => (g.kit.index.count + g.leaf.index.count) / 3, c = M.festCenter(f.id), l = M.festLines(f.id), h = M.petHat(f.id); assert.ok(n(c) + n(l) < 70000, `${f.id} ${n(c) + n(l)}`); assert.ok(n(h) < 5200 && n(h) > 300, `${f.id} ${n(h)}`); for (const g of [c, l, h]) for (const q of [g.kit, g.leaf]) assert.ok(q.attributes.position.array.every(Number.isFinite)); }
 });
+test('모자: 동료마다 머리뼈가 있어 네 모자가 모두 씌워짐', async () => {
+  const { HEAD } = await import('../../src/render3d/festgeo3d.ts') as any, T: any = await import('../../src/render3d/pets3d.ts'), { WBONES } = await import('../../src/render3d/wolf3d.ts'), { PETS } = await import('../../src/data/pets.ts');
+  const B: Record<string, readonly any[]> = { wolf: WBONES, drakeling: T.DLB, runeowl: T.OWB, irontort: T.TTB }; for (const p of PETS as any[]) assert.ok(B[p.body].some(b => b[0] === HEAD[p.body][0]), p.id);
+});

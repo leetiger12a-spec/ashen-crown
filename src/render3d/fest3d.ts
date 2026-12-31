@@ -1,6 +1,6 @@
 // 281 계절 축제의 마을 장식을 장면에 세움(축제 때, 마을 가까이에서만 받아 만듦): 큰 장식·줄 장식·불빛·불꽃놀이·날리는 꽃잎, 동료 모자. 모양은 festgeo3d.ts
 import * as THREE from 'three';
-import { festCenter, festLines, petHat, type FestGeo } from './festgeo3d';
+import { festCenter, festLines, HEAD, petHat, type FestGeo } from './festgeo3d';
 import { hallSkin } from './hall3d';
 import { seeThru } from './see3d';
 import type { FestId } from '../data/fest';
@@ -36,10 +36,8 @@ export class FestTown {
     fx.after(1.25, () => fx.emit(x, y, H + .1, { n: n * 2, c: 0xffffff, spd: 120, up: 20, life: .5, size: .1, g: -60, spark: true }));
   }
 }
-/** 동료 머리에 씌우는 모자. 몸마다 자리·크기가 다름: [앞뒤, 위, 크기, 숙임] (머리뼈 기준 m) */
-const HEAD: Record<string, [number, number, number, number]> = { wolf: [.02, .17, .105, .1], drakeling: [.02, .16, .1, .1], runeowl: [0, .2, .15, 0], irontort: [.05, .12, .1, .1] };
 export function hatOn(o: THREE.Object3D, body: string, id: FestId | '') {
-  const hd = o.getObjectByName('head'); if (!hd) return; const old = hd.getObjectByName('festhat'); if ((old?.userData.id ?? '') === id) return; if (old) { hd.remove(old); old.traverse(m => (m as THREE.Mesh).geometry?.dispose()); } if (!id) return;
-  const [z, y, k, rx] = HEAD[body] ?? HEAD.wolf, g = new THREE.Group(), q = petHat(id); g.name = 'festhat'; g.userData.id = id; for (const [geo, mat] of [[q.kit, hallSkin()], [q.leaf, leafMat()]] as const) { if (!geo.index?.count) continue; const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
+  const [bone, z, y, k, rx] = HEAD[body] ?? HEAD.wolf, hd = o.getObjectByName(bone); if (!hd) return; const old = hd.getObjectByName('festhat'); if ((old?.userData.id ?? '') === id) return; if (old) { hd.remove(old); old.traverse(m => (m as THREE.Mesh).geometry?.dispose()); } if (!id) return;
+  const g = new THREE.Group(), q = petHat(id); g.name = 'festhat'; g.userData.id = id; for (const [geo, mat] of [[q.kit, hallSkin()], [q.leaf, leafMat()]] as const) { if (!geo.index?.count) continue; const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
   hd.updateWorldMatrix(true, false); g.position.set(0, y, z); g.rotation.x = rx; g.scale.setScalar(k); hd.add(g);
 }
