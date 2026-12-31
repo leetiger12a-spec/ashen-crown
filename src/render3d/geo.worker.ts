@@ -5,11 +5,13 @@ import { treantGeoOf } from './treant3d';
 import { spriteGeoOf } from './sprite3d';
 import { birdGeoOf } from './wing3d';
 import { lootGeo } from './lootgeo3d';
+import { slimReady, slimRun } from './slim3d';
 import { dump, type Job } from './geowork';
 
 const got = async (u: string) => { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return new Uint8Array(await r.arrayBuffer()); };
 const spirit = new Map<boolean, Promise<void>>();
 async function run(j: Job): Promise<THREE.BufferGeometry> {
+  if (j.k === 'slim') { await slimReady; const g = new THREE.BufferGeometry(), ix = slimRun(j.idx, j.pos, j.nor, j.target, j.kind); if (ix) g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; }   // 가벼운 화질의 면 줄이기(296)
   if (j.k === 'loot') return lootGeo(j.key, j.low);
   if (j.k === 'flesh') return fleshOf(await got(j.url), j.lite);
   if (j.k === 'sprite') {   // 정령은 구운 옷·손·가면 조각을 함께 씀

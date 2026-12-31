@@ -1,9 +1,10 @@
 // 몬스터 몸 준비를 별도 스레드에서(3D v136): 받은 몸 파일을 풀고 털을 기르는 일(최대 0.14초)과 새·나무 거인·정령을 짓는 일(최대 0.26초)이
 // 화면을 멈추던 것을 geo.worker.ts 로 옮김. 여기서는 빈 껍데기를 먼저 주고, 다 되면 그 안을 채움. 스레드를 못 쓰는 곳(시험·옛 기기)은 예전처럼 바로 지음.
 import * as THREE from 'three';
+import type { SlimKind } from './slim3d';
 
 export type Kind = 'treant' | 'sprite' | 'bird';
-export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string } | { k: 'loot'; key: string; low: boolean; url?: undefined };
+export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string } | { k: 'loot'; key: string; low: boolean; url?: undefined } | { k: 'slim'; idx: Uint32Array; pos: Float32Array; nor: Float32Array; target: number; kind: SlimKind; url?: undefined };
 export interface Packed { at: [string, THREE.TypedArray, number, boolean][]; ix: Uint16Array | Uint32Array | null; fur?: unknown }
 type Geo = THREE.BufferGeometry;
 
@@ -31,9 +32,9 @@ function worker() {
   } catch { w = null; } return w;
 }
 export const canWork = () => !!worker();
-export function ask(j: Job): Promise<Packed> {
+export function ask(j: Job, move: ArrayBuffer[] = []): Promise<Packed> {
   const k = worker(); if (!k) return Promise.reject(new Error('no worker')); const id = ++seq;
-  return new Promise((ok, no) => { wait.set(id, { ok, no }); k.postMessage({ id, j: j.url ? { ...j, url: new URL(j.url, document.baseURI).href } : j }); });
+  return new Promise((ok, no) => { wait.set(id, { ok, no }); k.postMessage({ id, j: j.url ? { ...j, url: new URL(j.url, document.baseURI).href } : j }, move); });
 }
 
 const empty = () => { const g = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['aC', 3], ['aM', 4], ['aQ', 2], ['skinWeight', 4]] as const) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * s), s)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(12), 4)); g.setIndex([0, 1, 2]); return g; };

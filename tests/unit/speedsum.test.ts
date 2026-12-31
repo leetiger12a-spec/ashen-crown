@@ -10,7 +10,7 @@ test('293 장면 셈: 평균 장수, 느린 5%, 가장 긴 멈춤, 계산 시간
 });
 test('293 판정: 30장 제한 화질은 30장이 기준, 까닭은 해상도를 반으로 줄여 가름', () => {
   assert.deepEqual([58, 40, 20].map(fps => grade({ fps }, 0)), [0, 1, 2]); assert.deepEqual([29, 20, 10].map(fps => grade({ fps }, 30)), [0, 1, 2]);
-  const s = rowOf(shot('보스', Array(50).fill(50), 40)); assert.match(whyOf(s, 40, 0), /^그래픽/); assert.match(whyOf(s, 21, 0), /^계산/); assert.match(whyOf({ ...s, cpu: 5 }, 21, 0), /^해상도와 상관없음/); assert.equal(whyOf({ ...s, fps: 60 }, 0, 0), '느린 장면 없음');
+  const s = rowOf(shot('보스', Array(50).fill(50), 40)); assert.match(whyOf(s, 40, 0), /^그래픽/); assert.match(whyOf(s, 21, 0), /^계산/); assert.match(whyOf({ ...s, cpu: 5 }, 21, 0), /^해상도와 상관없음/); assert.equal(whyOf({ ...s, fps: 60 }, 0, 0), '느린 장면 없음'); assert.match(whyOf(s, 60, 0, { ...s, fps: 58 }), /^처음 들어갈 때/); assert.match(whyOf({ ...s, fps: 10 }, 21, 0, s), /^계산/);
   assert.ok(hotWord({ ...s, fps: 60 }, { ...s, fps: 40 })); assert.equal(hotWord({ ...s, fps: 60 }, { ...s, fps: 58 }), ''); assert.ok(saverWord(30)); assert.equal(saverWord(60), '');
 });
 test('293 보낼 글: 장면·화질·기기가 들어가고 짧음', () => {
