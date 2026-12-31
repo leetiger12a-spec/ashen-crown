@@ -1,5 +1,5 @@
 // 202 설명 글은 모두 여기에. 창에는 이름·숫자·단추만 두고, 작은 ? 를 누르거나 도움말을 열 때만 보임(docs/design/202-less-text.md)
-import { SIDE_MAX } from './side';
+import { SIDE_MAX } from './side.ts';
 import { RO } from './roam.ts';
 import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH, OFFLINE } from './balance.ts';
 import { LG } from './legend.ts';
