@@ -58,6 +58,8 @@ function cue(k: string, v: number, mk: string) {
     case 'fs_tempest': smp('sk_swift', .9, .8); smp('b_wind', .95, 1, v * .5); break; case 'fs_valkyrie': smp('sk_aegis', .8, 1); smp('b_holy', .95, 1, v); smp('rain', .6, 1.2, v * .4); break;
     case 'fs_harvest': smp('v_wail', .5, .8); smp('b_void', .9, 1.1, v); break; case 'fs_cosmic': smp('bgather', .8, 1.1); smp('b_star', .95, .9, v); smp('b_void', .5, .9, v); break;
     case 'fs_judgment': smp('sk_awe', .7, 1); smp('b_storm', .95, 1, v * .6); break; case 'fs_phoenix': smp('v_bird', .7, .7); smp('b_fire', .9, 1.1, v); smp('b_holy', .5, 1.1, v); break;
+    // 255 동료의 공격
+    case 'pt_drake': smp('b_fire', .4, 1.35); break; case 'pt_owl': smp('zap', .4, 1.4); break; case 'pt_tort': smp('sk_bash', .4, .85); break;
     // 252 Lv 200·400·600 스킬: 있는 소리를 겹쳐 만듦
     case 'sk_shbreak': smp('sk_bash', .9, .9, .3); smp('b_rock', .7, 1.2, .36); break; case 'sk_bstorm': smp('sk_swift', .8, .8); smp('b_wind', .8, 1.1, .1); smp('slash', .6, .9, .25); break; case 'sk_lionheart': smp('v_growl', .95, .75); smp('b_holy', .8, .85, .12); smp('boom', .5, .8, .15); break;
     case 'sk_split': smp('bow', .8, .85); for (let i = 0; i < 3; i++) smp('bow', .4, 1.3 + i * .12, .06 + i * .05); break; case 'sk_hawk': smp('v_bird', .85, 1.1); smp('b_wind', .8, 1.2, .1); break; case 'sk_starpierce': smp('sk_focus', .4, 1.2); smp('bow', .9, .7, .14); smp('b_star', .9, 1.15, .18); break;

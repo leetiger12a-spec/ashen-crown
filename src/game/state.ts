@@ -26,7 +26,8 @@ import { formSkills, type FormSkill } from '../data/formskill';
 import { fdBonus, fixFormDex, newFormDex } from '../data/formdex';
 import { depthTick, depthKill, depthSpecial, depthRise, depthSync, inDepth, trapWait } from './depths';
 import { DEPTHS, peril } from '../world/depths';
-import { petTick, petJoin, petOn } from './pet';
+import { petTick, petJoin, petOn, petGuard } from './pet';
+import { fixPet, newPet } from '../data/pets.ts';
 import { band, foeOf, foeTick, hurtMerc, splash, catchShot, type BU } from './band';
 import { newBand, fixBand } from '../data/band';
 import { newVargos, fixVargos, type VAct } from '../data/vargos';
@@ -64,6 +65,7 @@ export type Fx =
   | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number }
   /** 241 변신 전용 스킬: t 초 뒤 닿음 */
   | { k: 'ride'; x: number; y: number; on: boolean; c: string }   // 248 타고 내림
+  | { k: 'pet'; id: string; x: number; y: number; tx: number; ty: number }   // 255 새 동료의 공격(불·룬·박치기)
   | { k: 'trial'; x: number; y: number; fx: number; fy: number }   // 246 스파크: 나에게서 적에게로 뻗는 번개
   | { k: 'fskill'; id: string; x: number; y: number; r: number; t: number }
   /** 238 무기 특기: x·y 주인공, tx·ty 맞은 적, r 닿는 거리 */
@@ -86,7 +88,7 @@ export const P = {
   opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true, /** 221 자동 사냥 때 방장 따라가기 */ fol: true, /** 222 투구를 벗은 모습(기사·군주, 보이는 것만) */ bare: false, /** 242 아우라: 2 켜기 · 1 약하게 · 0 끄기 */ aura: 2 },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
   ach: [] as string[], bossK: {} as Record<string, number>, maxE: 0, bestG: 0, dun: false,
   tower: { best: 0, top: '', rec: 0 } as { best: number; top: string; rec: number; top2?: string; rec2?: number; /** 244 210층 */ top3?: string; rec3?: number },   // 104 top: 150층 첫 도달 날짜, rec: 150층 최고 기록(초) · 200 top2·rec2: 정상(180층). 예전 저장본에는 없음
-  rift: { date: '', n: 0 }, pet: { lv: 0, on: true },
+  rift: { date: '', n: 0 }, pet: newPet(),
   hard: { date: '', done: {} as Record<string, boolean>, clr: {} as Record<string, boolean> },
   raid: { wk: '', done: false, n: 0, tok: 0, pick: '', fam: '' }, beacon: { key: '', n: 0 }, dusk: { date: '', used: 0, tot: 0 }, doll: { lv: {} as Record<string, number>, cur: '' }, form: '',   // 69 황혼 사냥터: 오늘 쓴 초   // 68 봉화 보스: 보상 받은 시각 키·누적 격파   // 39 주간 레이드: 주 번호·이번 주 보상 받음·누적 격파   // 18 보스 하드 모드: 오늘 받은 보스·처음 돌파한 보스
   zs: [] as number[],   // 184 가 본 구역: 사냥터 탭의 바로 이동은 가 본 곳만
@@ -411,6 +413,7 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
   if (/^(mob|boss|minion)/.test(src)) r = parry(r);
   if (P.cls === 'knight' && engraved() && Math.random() < EG().block.p) { r = { ...r, v: Math.max(1, Math.round(r.v * EG().block.cut)) }; fx.push({ k: 'num', x: P.x, y: P.y - .3, s: '막기', c: '#ffe08a' }); }   // 막기 각인
   if ((P.bufs.grd || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - GUARD))) };   // 기사·군주 수호
+  if (petGuard() < 1) r = { ...r, v: Math.max(1, Math.round(r.v * petGuard())) };   // 255 아이언 토터스
   if ((P.bufs.blk || 0) > 0) r = { ...r, v: Math.max(1, Math.round(r.v * (1 - BLOCK))) };   // 56 기사 방패 막기
   if ((P.bufs.msh || 0) > 0) { const c = Math.min(Math.round(r.v * MSHIELD), Math.floor(P.mp)); P.mp -= c; r = { ...r, v: r.v - c }; }   // 마나 보호막
   hooks.sfx('hurt'); P.hp -= r.v; P.hitT = .15; P.cT = 6; fx.push({ k: 'num', x: P.x, y: P.y, s: '-' + r.v, c: '#ff6b6b', big: r.cr });
@@ -1345,7 +1348,7 @@ export function load() {
       // 없는 이름의 장비가 섞인 저장은 불러오다 멈췄음(191) → 그 장비만 뺌
       for (const k of ['wep', 'arm', 'ring', 'neck'] as const) if (P[k] && !IT[P[k]!.id]) P[k] = null as never; P.gear = P.gear.filter(x => x && IT[x.id]);
       for (const x of [P.wep, P.arm, P.ring, P.neck, ...P.gear]) if (x && x.g === undefined) x.g = 0;
-      if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
+      if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); P.pet = fixPet(P.pet); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
       P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }

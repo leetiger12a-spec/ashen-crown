@@ -30,7 +30,7 @@ import { envOf, qualityOf, readQ, lightRatio, fastRatio, weakGpu, weakOnce, gpuN
 import { ringOf, pulseK } from '../render/glow'; import { armGlow, enchOf } from './enchtier.ts'; import { ArmFx } from './armglow3d.ts'; import { FormAura, auraMode, auraOf, dimArm, dimAura, formLv } from './formaura3d.ts'; import { armOn } from './humanarm3d.ts'; import { SetMark } from './setmark3d.ts'; import { setOn } from './setmark.ts'; import { setCounts } from '../data/stats.ts'; import { EnchFx, enchGroup } from './enchant3d.ts'; import { wepAt } from './enchfx3d.ts';
 import { slot, cells, a3d, holdStill } from './assets3d';
 import type { Src } from './light3d';
-import { PT, petOn } from '../game/pet';
+import { PT, petDef, petOn } from '../game/pet';
 import { Sky3D, camPitch } from './sky3d';
 import { Struct3D } from './struct3d';
 import { Dungeon3D } from './dungeon3d';
@@ -951,16 +951,16 @@ export class Scene3D {
   }
   private updSteed(dt: number) { const r = [this.formU, this.formP, this.me].find(u => u?.o.visible); this.rideW = r ? this.mountOf(0, RIDE.on && !P.dead ? STEED_BY[P.steed.cur]?.body ?? '' : '', r, P.x, P.y, dt) : 0; }
   private updPet(dt: number) {
-    const on = petOn() && PT.shown; if (on && !this.petU) { const M = this.model('wolf'); if (M) { const p = this.make(M, PET_LOOK.k, null, ''); p.mid = 'wolf'; this.petU = p; } }   // 늑대 몸(wolf3d, v79)
+    const D = petDef(), wolf = D.id === 'wolf', on = petOn() && PT.shown; if (this.petU && this.petU.mid !== D.body) { this.formOff(this.petU); this.petU = undefined; this.petKey = ''; } if (on && !this.petU) { const M = this.model(D.body); if (M) { const p = this.make(M, wolf ? PET_LOOK.k : 1, null, ''); p.mid = D.body; if (!wolf) { p.cur = ''; this.petM = { key: D.body, d: MD.wolf } as unknown as Mon; this.dress(p, this.petM); } this.petU = p; } }   // 늑대 몸(wolf3d, v79)
     const u = this.petU; this.pet.visible = on && !u; if (u) u.o.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
-    const bob = u ? .45 : .9 + Math.sin(this.time * 3) * .12 + PT.atkA * .3;
+    const bob = u ? D.id === 'drake' || D.id === 'owl' ? 1.1 : .45 : .9 + Math.sin(this.time * 3) * .12 + PT.atkA * .3;
     this.pet.position.set(PT.x * TS, bob, PT.y * TS); this.petSrc.x = PT.x; this.petSrc.y = PT.y;
-    this.petAcc += dt; if (this.petAcc > .07) { this.petAcc = 0; this.fx.emit(PT.x, PT.y, bob - .1, { c: Math.random() < .5 ? 0xffb070 : 0xffe0a0, spd: 8, up: 30, life: .6, size: .12, spark: true, spread: 6 }); }
+    this.petAcc += dt; if (this.petAcc > .07) { this.petAcc = 0; this.fx.emit(PT.x, PT.y, bob - .1, { c: wolf ? Math.random() < .5 ? 0xffb070 : 0xffe0a0 : parseInt(D.col.slice(1), 16), spd: 8, up: 30, life: .6, size: .12, spark: true, spread: 6 }); }
     if (!u) return;
     // 걸으면 빠르기에 맞춰 걷거나 달리고, 물면 공격 한 번, 아니면 서기
     const dx = PT.x - this.petXY.x, dy = PT.y - this.petXY.y; this.petXY.x = PT.x; this.petXY.y = PT.y;
-    u.o.position.set(PT.x * TS, 0, PT.y * TS); const big = P.pet.lv > PET.max, pk = PET_LOOK.k * (big ? PET.sz : 1), key = big ? PET_LOOK.key2 : PET_LOOK.key; u.o.scale.setScalar(pk);   // 86 2단계 몸 ×1.3
-    if (this.petKey !== key) { this.petKey = key; this.petM = { key, d: MD.wolf } as unknown as Mon; this.dressLod(u, this.petM, false); this.flash(u, 0); u.o.getObjectByName('head')!.scale.setScalar(big ? 1 : PET_LOOK.head); }
+    u.o.position.set(PT.x * TS, 0, PT.y * TS); const big = P.pet.lv > PET.max, pk = (wolf ? PET_LOOK.k : .92) * (big ? wolf ? PET.sz : 1.18 : 1), key = big ? PET_LOOK.key2 : PET_LOOK.key; u.o.scale.setScalar(pk);   // 86 2단계 몸 ×1.3
+    if (wolf && this.petKey !== key) { this.petKey = key; this.petM = { key, d: MD.wolf } as unknown as Mon; this.dressLod(u, this.petM, false); this.flash(u, 0); u.o.getObjectByName('head')!.scale.setScalar(big ? 1 : PET_LOOK.head); }
     if (PT.atkA > 0) { if (u.cur !== 'atk') this.play(u, 'atk', .1, true); }
     else if (PT.mv && Math.hypot(dx, dy) > 1e-4) { this.stride(u, dx, dy, dt, pk); this.face(u, dx, dy, dt); }
     else this.play(u, 'idle');
