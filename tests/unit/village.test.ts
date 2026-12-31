@@ -1,12 +1,12 @@
 import '../sim/tshook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const V = await import('../../src/world/village.ts'), { TC, folk, solidAt } = await import('../../src/world/map.ts'), { FOLK_LOOK, FOLK_ACTS, VIL_ACT, vilWalk } = await import('../../src/render3d/folk3d.ts'), G = await import('../../src/render3d/village3d.ts');
+const V = await import('../../src/world/village.ts'), { TC, folk, houses, solidAt } = await import('../../src/world/map.ts'), { FOLK_LOOK, FOLK_ACTS, VIL_ACT, vilWalk } = await import('../../src/render3d/folk3d.ts'), G = await import('../../src/render3d/village3d.ts');
 // 290 살아 움직이는 마을
 const home = folk.map(f => ({ x: f.x, y: f.y })), DAY = 240, run = (v: InstanceType<typeof V.Village>, t0: number, sec: number, p: { x: number; y: number }, say = '', each?: (t: number) => void) => { for (let t = t0; t < t0 + sec; t += 1 / 30) { v.step(1 / 30, t, (t / DAY) % 1, p, say); each?.(t); } return t0 + sec; }, far = { x: 40, y: 60 };
 test('하루 일과: 아홉 사람 모두 있고, 자리는 걸을 수 있는 곳이며, 다음 자리까지 길이 있고 늦지 않음', () => {
   assert.deepEqual(Object.keys(V.DAY).sort(), folk.map(f => f.n).sort());
-  for (const [n, L] of Object.entries(V.DAY)) { const S = [...L].sort((a, b) => a.at - b.at); assert.ok(S.length >= 4, n); S.forEach((s, i) => { const q = S[(i + 1) % S.length], r = S[(i + 2) % S.length], a = { x: TC.x + s.x, y: TC.y + s.y }, b = { x: TC.x + q.x, y: TC.y + q.y }; assert.ok(s.at >= 0 && s.at < 1 && !solidAt(a.x, a.y), `${n} ${s.at}`); assert.ok(s.act === 'home' || VIL_ACT[s.act], s.act); const p = V.walkPath(a, b); assert.ok(p, `${n} ${s.at} → ${q.at} 길 없음`); let len = 0, c = a; for (const z of p!) { len += Math.hypot(z.x - c.x, z.y - c.y); c = z; } assert.ok(len / V.V_WALK < ((r.at - q.at + 1) % 1) * DAY * .75, `${n} ${s.at} → ${q.at} ${len.toFixed(1)}칸`); }); }
+  for (const [n, L] of Object.entries(V.DAY)) { const S = [...L].sort((a, b) => a.at - b.at); assert.ok(S.length >= 4, n); S.forEach((s, i) => { const q = S[(i + 1) % S.length], r = S[(i + 2) % S.length], a = { x: TC.x + s.x, y: TC.y + s.y }, b = { x: TC.x + q.x, y: TC.y + q.y }; assert.ok(s.at >= 0 && s.at < 1 && !solidAt(a.x, a.y), `${n} ${s.at}`); for (const h of houses) for (const [bx, by] of [[h.x + (h.v % 2 ? 2.3 : -.3), h.y + 1.6], [h.x + (h.v % 2 ? -.25 : 2.25), h.y + 1.7]]) assert.ok(Math.hypot(bx - a.x, by - a.y) > .6, `${n} ${s.at} 통·상자와 겹침`); assert.ok(s.act === 'home' || VIL_ACT[s.act], s.act); const p = V.walkPath(a, b); assert.ok(p, `${n} ${s.at} → ${q.at} 길 없음`); let len = 0, c = a; for (const z of p!) { len += Math.hypot(z.x - c.x, z.y - c.y); c = z; } assert.ok(len / V.V_WALK < ((r.at - q.at + 1) % 1) * DAY * .75, `${n} ${s.at} → ${q.at} ${len.toFixed(1)}칸`); }); }
   for (const f of folk) for (const c of [false, true]) assert.ok(FOLK_ACTS.includes(vilWalk(f.k, c)[0])); assert.ok(FOLK_LOOK.keeper);
 });
 test('하루를 돌려 보면: 걷는 동안 벽·분수를 지나지 않고, 저마다 네 자리 넘게 다니며, 밤에는 불 곁에 있음', () => {

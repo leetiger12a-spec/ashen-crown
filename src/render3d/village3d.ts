@@ -101,7 +101,7 @@ void pose(inout vec3 p, inout vec3 n) {
   const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = s => { put(s); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 fN = vec3(0., 1., 0.), transformed = position; pose(transformed, fN); vFw = position;'); }; d.customProgramCacheKey = () => 'fowld' + u.wy;
   return { m, d };
 }
-export const HEN: Fowl = { body: 0xc07a3c, back: 0x9a4c20, wing: 0x8a4218, head: 0xa8501c, beak: 0xe0a83c, leg: 0xd89a34, tail: 0x3a2418 }, DOVE: Fowl = { body: 0x9aa2b0, back: 0x828a9a, wing: 0x8c94a4, head: 0x5a6a84, beak: 0x3c3a3c, leg: 0xc85a50, tail: 0x3c424e };
+export const HEN: Fowl = { body: 0xe0a868, back: 0xc87a3c, wing: 0xb4622c, head: 0xc87034, beak: 0xe0a83c, leg: 0xd89a34, tail: 0x3a2418 }, DOVE: Fowl = { body: 0x9aa2b0, back: 0x828a9a, wing: 0x8c94a4, head: 0x5a6a84, beak: 0x3c3a3c, leg: 0xc85a50, tail: 0x3c424e };
 interface Bird { x: number; y: number; h: number; yaw: number; tx: number; ty: number; t: number; peck: number; ph: number; fl: number; fp: number; sc: number; vx: number; vy: number; home: number; show: boolean }
 /** 닭: 자리 안을 돌아다니며 쪼고, 곁에 오면 푸드덕 달아나고, 밤에는 모여 웅크림. 비둘기: 떼로 내려앉아 쪼다가 가까이 오면 날아올라 분수 위를 돌고 다시 앉음 */
 export const HENS = [{ x: .4, y: 4.0, w: 1.5, h: .75, n: 5 }, { x: -5.5, y: -3.6, w: 1.1, h: .8, n: 3 }], DOVES = { x: 1.2, y: -2.9, r: 1.15, n: 8, scare: 1.9 };
