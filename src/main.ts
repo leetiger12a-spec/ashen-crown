@@ -29,6 +29,8 @@ import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, sou
 import { portrait, lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { folk, map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, G31, G32, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
+import { NOVE } from './data/nove.ts';
+import * as NV from './game/nove.ts';
 import * as S from './game/state';
 import { decodeSave } from './game/savecode';
 import { PlayTime, playWord } from './game/playtime.ts';
@@ -625,7 +627,7 @@ function renderPanel() {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${rwt(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }, later = (a: typeof L[number]) => G.achVal(a) < a.c && ACH.some(b => b.k === a.k && b.c < a.c && !P.ach.includes(b.id) && G.achVal(b) < b.c); return `<ul>${L.filter(a => !old.includes(a) && !later(a)).map(li).join('')}</ul>${old.length ? `<p>${fold('oldach', `받은 업적 ${old.length}`)}</p>${tipK === 'oldach' ? `<ul>${old.map(li).join('')}</ul>` : ''}` : ''}`; })()}`;
-    else if (t === 'mis') h += `${FE3.FS.f ? `<button class="go fest" data-a="p" data-v="fest" style="--fc:${FE3.FS.f.col}">${FE3.FS.f.n} · ${festDays(FE3.FS.f)}일 남음${FE3.giftReady() ? ' · <b>선물</b>' : ''}</button>` : ''}<div class="mcol"><div>
+    else if (t === 'mis') h += `${nvPanel()}${FE3.FS.f ? `<button class="go fest" data-a="p" data-v="fest" style="--fc:${FE3.FS.f.col}">${FE3.FS.f.n} · ${festDays(FE3.FS.f)}일 남음${FE3.giftReady() ? ' · <b>선물</b>' : ''}</button>` : ''}<div class="mcol"><div>
     ${hd('mis', `출석 · 누적 ${P.att.day}일`)}
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${rwt(r)}</div>`).join('')}</div>
     <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 받기` : '오늘 출석 완료'}</button></div><div>
@@ -782,6 +784,12 @@ let catSet = false;
 let sideWho = '';
 /** 그 사람 곁이면 카메라가 다가가고 창은 아래로 내려감 */
 function sideView() { const f = pmode === 'side' && !panel.hidden ? folk.find(f => f.n === sideWho) : undefined, near = f && Math.hypot(f.x - P.x, f.y - P.y) < 12 ? f : null; (scene as unknown as { talkAt: { x: number; y: number } | null }).talkAt = near; panel.classList.toggle('tk', !!near); }
+let nvH = '';
+/** 289 미션 창 안의 첫걸음 목록: 새로 시작한 캐릭터만, 다 채우면 사라짐 */
+function nvPanel(): string {
+  const L = NV.nvList(), nx = P.nv ? NOVE.find(g => g.lv > P.lv) : null; if (!L.length && !nx) return '';
+  return `<div id="nvL">${hd('nove', `첫걸음 ${NV.nvDone()}/${NOVE.length}`)}</div><ul>${L.map(g => { const v = NV.nvN(g); return `<li><div><b>${g.n}</b> ${g.c > 1 ? `<small style="display:inline">${v}/${g.c}</small>` : ''}<div class="pbar"><i style="width:${v / g.c * 100}%"></i></div><small>${g.how}</small><small>${NV.nvReward(g).t}</small></div>${g.go && g.go !== 'mission' ? `<button data-a="p" data-v="${g.go}" class="hl">열기</button>` : ''}</li>`; }).join('')}</ul>${nx ? `<p><small>다음 첫걸음은 Lv ${nx.lv}에 열린다.</small></p>` : ''}`;
+}
 function sideHtml(): string {
   const er = SDE.errandFor(sideWho), q = SDE.sideOf(sideWho); if (!q) return ''; const s = q.s, c = q.c, head = `<div class="ph"><h2>${sideWho}</h2>${qm('side')}${X}</div>${tip('side')}`, dots = `<em class="sdd">${s.ch.map((_, i) => `<i class="${i < q.i || q.st === 'end' ? 'ok' : i === q.i ? 'on' : ''}"></i>`).join('')}</em>`;
   const box = (t: string, L: string[], rest: string) => `${head}<div class="sd"><div><h3>${t}</h3>${L.map(x => `<p>${x}</p>`).join('')}</div><div class="sdk">${rest}</div></div>`;
@@ -882,7 +890,7 @@ function act(a: string, v?: string) {
   else if (a === 'fdv') { fdSel = +v!; fdSex = ''; openPanel('fdv'); return; } else if (a === 'fvn') { fdSel = (fdSel + +v! + FD_LIST.length) % FD_LIST.length; A.sfx('open'); } else if (a === 'fvs') { fdSex = v as Sex; A.sfx('open'); } else if (a === 'fvl') { openPanel('col'); tab = 'dex'; dcat = 'fdx'; renderPanel(); return; }
   else if (a === 'xsel') { sexSel = v as Sex; A.sfx('open'); }
   else if (a === 'xset') S.setSex(sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm');
-  else if (a === 'cls') { clsPicked = true; S.setClass(v as ClsId, canSex(v!) ? sexOf(v!, sexSel) : ''); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); closePanel(); return; }
+  else if (a === 'cls') { clsPicked = true; const fresh = P.lv === 1 && !P.kills; S.setClass(v as ClsId, canSex(v!) ? sexOf(v!, sexSel) : ''); msg(`${CLS[v as ClsId].n}로 모험을 시작한다.`, '#ffd27a'); if (fresh) NV.startNove(); closePanel(); return; }
   else if (a === 'helm') { P.opt.bare = !P.opt.bare; S.save(); msg(P.opt.bare ? '투구를 벗었다. 능력치는 그대로다.' : '투구를 썼다.', '#ffd27a'); dirty = true; }
   else if (a === 'best') S.equipBest(); else if (a === 'bulk') S.sellBulk(+v!);
   else if (a === 'ach') G.claimAch(v!);
@@ -1077,6 +1085,7 @@ function hud() {
     : (bk = G.bossNext()) ? `보스 현상금: ${MD[bk].n}|오늘의 의뢰 끝|`
     : '모든 퀘스트 완료|내일 새 의뢰|');
   if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; trimLog(); }
+  { const b = $('nvB'), a = NV.nvNow(), y = NV.nvTry(), k = !a && !y ? '' : `<small>첫걸음 ${NV.nvDone()}/${NOVE.length}</small>${[y !== a ? y : null, a].map(g => g ? `<b>${g.n}${g.c > 1 ? `<i>${NV.nvN(g)}/${g.c}</i>` : ''}</b>` : '').join('')}`; b.hidden = !k; if (nvH !== k) { nvH = k; b.innerHTML = k; } }   // 289 첫걸음
   // 알림 배지
   const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady() + (FE3.giftReady() ? 1 : 0), col = G.colReady();
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);
@@ -1237,7 +1246,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (G.attendReady()) queue.push('mission');
   const first = queue.shift(); if (first) openPanel(first);
   if (!BENCH) pf.start(was);
-  setInterval(() => { pf.save(); }, 20000); addEventListener('visibilitychange', () => { if (document.hidden) pf.save(); });
+  setInterval(() => { pf.save(); }, 20000); setInterval(NV.nvCheck, 1000); addEventListener('visibilitychange', () => { if (document.hidden) pf.save(); });
   // 허용이 풀렸으면 한 번만, 다음에 누를 때 물어봄(브라우저는 손으로 누른 순간에만 물을 수 있음)
   document.addEventListener('click', () => { if (pfAsked || pf.st !== 'ask' || !navigator.userActivation?.isActive) return; pfAsked = true; pf.resume(); });
   setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });

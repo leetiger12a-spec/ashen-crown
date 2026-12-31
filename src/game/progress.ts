@@ -4,6 +4,7 @@ import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
 import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER, END9 } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, canSave, RUN, type Plan } from './state';
+import { nvCheck } from './nove.ts';
 import { questN, skipOld } from '../data/questfix.ts';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -130,7 +131,7 @@ export const missionReady = () => { dailyReset(); return missionOpen().filter(m 
 export function claimMission(id: string) {
   dailyReset(); const m = MISSIONS.find(x => x.id === id)!;
   if ((P.daily.prog[id] || 0) < m.c || P.daily.got[id]) return;
-  P.daily.got[id] = true; give(m.r); hooks.msg(`미션 보상: ${rewardText(m.r)}`, '#9fe8ff'); save(); hooks.dirty();
+  P.daily.got[id] = true; if (P.nv) P.nv.m = 1; give(m.r); hooks.msg(`미션 보상: ${rewardText(m.r)}`, '#9fe8ff'); save(); hooks.dirty();
 }
 
 /* ---------- 업적 ---------- */
@@ -240,6 +241,7 @@ export function initProgress() {
     if (k === 'kill' || k === 'skill' || k === 'pot' || k === 'enchant' || k === 'tower' || k === 'rift' || k === 'hard' || k === 'beacon' || k === 'dusk' || k === 'raid') mission(k);
     if (k === 'kill' && key) bountyKill(key.replace('@', ''));
     if (questDone()) later(.4, claimQuest);   // 자동 완료
+    nvCheck();   // 289 첫걸음
     hooks.dirty();
   };
   if (questDone()) claimQuest();

@@ -26,6 +26,7 @@ export const TIPS: Record<string, Tip> = {
   shape: { n: '활·지팡이 모양', at: '가방', d: '활은 쇼트보우·보우·롱보우, 지팡이는 라이트·보통·그랜드 셋 가운데 고른다. 빠르기와 특기만 바뀌고 능력치·강화·각인은 그대로다. 주운 것은 셋 가운데 하나로 나온다.' },
   ench: { n: '강화', at: '가방', d: '무기 +6, 갑옷 +4까지는 안전하다. 그 뒤로는 성공률 34%이고, 실패하면 장비가 증발한다. 블레스드·스타라이트 스크롤은 실패해도 증발하지 않고 한 단계 내려간다.' },
   offline: { n: '휴식 보상', d: `게임을 끄거나 다른 앱을 보는 동안에도 사냥의 ${pc(OFFLINE.ratio)}%만큼 경험치와 골드가 쌓인다. 최대 ${OFFLINE.maxMin / 60}시간.` },
+  nove: { n: '첫걸음', at: '미션', d: '새로 시작한 캐릭터에게 작은 목표가 차례로 열린다. 화면 왼쪽 파란 줄에 지금 목표가 보이고, 채우면 보상이 저절로 들어온다. Lv 20 전에는 사냥 경험치를 조금 더 받고, 더 좋은 장비를 얻으면 자동 사냥 중에 저절로 입는다.' },
   save: { n: '저장', at: '설정', d: '캐릭터는 셋까지 따로 저장된다. 저장은 이 브라우저에만 있으니, 다른 기기에서 하려면 「저장 옮기기」를 쓴다.' },
   keys: { n: 'PC 단축키', d: '1·2 포션 · 3~8 스킬 · Space 공격 · R 귀환 · F 자동 · I 가방 · K 스킬 · C 컬렉션 · M 미션 · H 도움말' },
   // 가방
@@ -107,5 +108,5 @@ export const TIPS: Record<string, Tip> = {
   credit: { n: '녹음 출처', at: '설정', d: '효과음·지역 소리: "Oculus Audio Pack 01" by Oculus VR, LLC (CC BY 4.0, 편집함) · Kenney · 그 밖의 CC0 녹음. 배경음 악기: VSCO 2 Community Edition · Versilian Community Sample Library (CC0).' },
 };
 /** 도움말 탭에 보일 차례 */
-export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
+export const HELP_BASIC = ['move', 'nove', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
 export const HELP_CONT = ['side', 'fish', 'mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
