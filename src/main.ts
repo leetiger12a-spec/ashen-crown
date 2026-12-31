@@ -94,7 +94,7 @@ function restBack(o: typeof off, load = false) {
 S.hooks.msg = msg;
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
-const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id);
+const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id) || SK.some(s => s.id === id && s.lv >= 200);
 S.hooks.sfx = (k, v, mk, at) => { A.setEar(P.x, P.y, lookId(P.cls, P.sex)); A.sfx(k, v, mk, at); };
 S.hooks.zone = z => { A.setZone(z); const el = $('zone'); $('zoneT').textContent = ZN[z]; fitN(el, ZN[z]); el.style.color = ZC[z]; el.classList.add('on'); clearTimeout(zoneTimer); zoneTimer = window.setTimeout(() => el.classList.remove('on'), 2800); };
 
@@ -881,10 +881,10 @@ function fxSound(f: S.Fx) {
   else if ((f.k === 'boom' || f.k === 'zap') && f.mk && AURA[f.mk]) A.sfx('bhit', (f.r ?? 0) > 2 ? 1 : 0, f.mk, f);
   else if (f.k === 'boom' && f.mk && SMK.has(f.mk)) A.sfx(f.mk === 'sward' ? 'zap' : 'hit', 0, 'dknight', f);
   else if (f.k === 'boom' && f.mk && VMK.has(f.mk)) { if (f.mk === 'vfire' && Math.random() < .3) A.sfx('hit', 0, 'imp', f); }   // 180 소리는 몸짓이 맡음
-  else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
+  else if (f.k === 'skill') { if (skSnd(f.id)) A.sfx('sk_' + f.id, 0, '', ['firewall', 'trap', 'venom', 'prey', 'ember', 'cage', 'gravity', 'skyfall', 'hawk', 'reckon'].includes(f.id) ? { x: f.tx, y: f.ty } : f); }   // 187 스킬마다 제 소리
   else if (f.k === 'fskill') A.sfx('fs_' + f.id, f.t, '', f);   // 241 변신 전용 스킬
   else if (f.k === 'trait') A.sfx('tr_' + f.id, 0, '', f);   // 238 무기 특기
-  else if (f.k === 'field') { if (f.id === 'domain') A.sfx('sk_domt', 0, '', f); }
+  else if (f.k === 'field') { if (f.id !== 'firewall') A.sfx('sk_domt', 0, '', f); }
   else if (f.k === 'slash' && f.id === 'ctr') A.sfx('sk_ctr', 0, '', f);
   else if ((f.k === 'slash' || f.k === 'spin' || f.k === 'lvl') && f.id && skSnd(f.id)) { /* 'skill' 이 냄 */ }
   else if (f.k === 'boom' || f.k === 'slash' || f.k === 'spin' || f.k === 'heal' || f.k === 'quest' || f.k === 'warp') A.sfx(f.k, 0, '', f);
