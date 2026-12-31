@@ -35,8 +35,16 @@ test('모인 사람들의 이름표가 겹치지 않고 위로 비킴', () => {
   assert.equal(u[0], 0); assert.equal(u[3], 0); const y = L.map((l, i) => l.y - u[i]).slice(0, 3).sort((a, b) => a - b); assert.ok(y[1] - y[0] >= 15 && y[2] - y[1] >= 15, y.join());
 });
 
-test('짐을 들 때 두 손이 상자 옆에 닿음', async () => {
-  const { holdArms, crateGeo } = await import('../../src/render3d/village3d.ts'), { J } = await import('../../src/render3d/folkbody3d.ts'), Q = Object.fromEntries(holdArms()), g = crateGeo(); g.computeBoundingBox(); const bb = g.boundingBox!;
-  for (const s of ['L', 'R']) { const [a, b, c] = ['uarm', 'farm', 'hand'].map(n => J[n + s]), h = c.clone().sub(b).applyQuaternion(Q['farm' + s]).add(b).sub(a).applyQuaternion(Q['uarm' + s]).add(a);   // 손목 자리
-    const y = h.y - 1.28 + .2, z = h.z - .37 - J.chest.z; assert.ok(y > bb.min.y && y < bb.max.y, `높이 ${y}`); assert.ok(z < 0 && z > bb.min.z - .12, `앞뒤 ${z}`); assert.ok(Math.abs(h.x) > bb.max.x && Math.abs(h.x) < bb.max.x + .06, `옆 ${h.x} ${bb.max.x}`); }
+test('291 쥔 손: 망치·집게·상자·모종삽을 쥐는 동안 손바닥이 손잡이에서 떨어지지 않음', async () => {
+  const THREE = await import('three'), M = await import('../../src/render3d/village3d.ts'), { folkBase, folkGrab, folkGeo } = await import('../../src/render3d/folkbody3d.ts'), { FOLK_K, VIL_ACT, VIL_WALK, digTime } = await import('../../src/render3d/folk3d.ts'), { rigScene, mxClip } = await import('../sim/rig.ts'), { retarget } = await import('../../src/render3d/mx3d.ts'), rig = rigScene();
+  const set = { g: new THREE.Group(), kit: new THREE.MeshBasicMaterial() } as never, day = (n: string) => V.DAY[n];
+  for (const [k, n, sc] of [['smith', '블랙스미스 브론', 1.04], ['keeper', '스토어키퍼 오스윈', 1], ['woman2', '파머 한나', .92]] as const) {
+    const root = folkBase(k), s = day(n)[0], mx = new THREE.AnimationMixer(root), clip = mx.clipAction(retarget(mxClip(k === 'smith' ? VIL_ACT.hammer : k === 'keeper' ? VIL_ACT.box : VIL_ACT.plant), rig, root)).play(), walk = retarget(mxClip(VIL_WALK.carry[0]), rig, folkBase(k)); root.scale.setScalar(sc * FOLK_K); const w = new M.Worker(k, root, set), stop = k === 'keeper' ? day(n).find(q => q.box === 1 && q.carry)! : s;
+    root.position.set(TC.x + stop.x, 0, TC.y + stop.y); const yaw = Math.atan2(stop.to[0] - stop.x, stop.to[1] - stop.y); root.rotation.y = yaw; const v = { i: 0, n, day: day(n), stop, path: [], yaw, walk: false, act: stop.act, carry: false, hold: 0, tired: 0, busy: false, leave: false, next: stop, jump: true };
+    if (k === 'keeper') { v.leave = true; v.next = day(n).find(q => q.box === 0 && q.carry)!; } let far = 0, seen = 0, slip = 0; const prev: Record<string, InstanceType<typeof THREE.Vector3>> = {};
+    for (let i = 0; i < 160; i++) { if (k === 'keeper' && i === 90) { v.walk = v.carry = true; w.po.undo(); mx.stopAllAction(); mx.clipAction(walk).play(); prev.L = prev.R = undefined as never; } w.po.undo(); if (k === 'woman2') { clip.timeScale = 0; clip.time = digTime(i / 30); } mx.update(1 / 30); w.step(1 / 30, v, .05, true); if (k === 'smith' ? w.w < .5 : k === 'keeper' ? w.l < .37 : w.w < .5) continue; seen++; root.updateMatrixWorld(true);
+      for (const h of k === 'woman2' ? ['R'] as const : ['L', 'R'] as const) { const m = w.M[k === 'smith' && h === 'L' ? 1 : 0], c = k === 'keeper' ? new THREE.Vector3((h === 'L' ? 1 : -1) * M.CRATE.bar, .02, M.CRATE.back) : new THREE.Vector3(), g = c.clone().applyQuaternion(m.quaternion).add(m.position), p = w.po.palm(h), d = p.c.distanceTo(g); if (process.env.SHOW && d > .01 && i % 6 === 0) console.log(k, h, w.l.toFixed(2), d.toFixed(3)); if (d > far) far = d; const ax = new THREE.Vector3(...(k === 'keeper' ? [0, 0, 1] : [0, 1, 0]) as [number, number, number]).applyQuaternion(m.quaternion); slip = Math.max(slip, p.d.angleTo(ax)); const q = prev[h]; if (q) assert.ok(q.distanceTo(p.c) < .3, `${k} ${h} 손이 튐 ${q.distanceTo(p.c).toFixed(2)} (${i})`); prev[h] = p.c.clone(); } }
+    if (process.env.SHOW) console.log(k, seen, far, slip);
+    assert.ok(seen > 40, `${k} ${seen}`); if (!process.env.SHOW) assert.ok(far < .012, `${k} 손과 손잡이 사이 ${(far * 100).toFixed(1)}cm`); assert.ok(slip < .05, `${k} 손잡이 기울기 ${slip}`); assert.ok(folkGrab(k, 'R') !== folkGeo(k));
+  }
 });

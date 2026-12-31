@@ -1,4 +1,4 @@
-# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v230)
+# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v231)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
@@ -20,7 +20,9 @@
 사용자 12-31 18:31 "1번 시작해" = 281~288 을 올림(v228). 19:56 "다음1개진행" = **289 처음 한 시간** 을 마무리해 올림(v229). 21:37 "다음 1개 진행" = **290 살아 움직이는 마을** 을 올림(v230). 여기서 멈춤: 직업 사진과 새 목록은 다시 하라는 말이 있을 때만.
 - **289 처음 한 시간**: 새로 시작한 캐릭터만 `P.nv` 를 가짐(직업을 고를 때 `startNove()`). 목표·배율 표 `src/data/nove.ts`, 진행 `src/game/nove.ts`, 재기 `tests/sim/first.ts`, 시험 `tests/unit/nove.test.ts`·`tests/e2e/first.test.ts`, 사진 `set=nove`. 숫자는 `docs/design/289-first-hour.md`.
 - **290 살아 움직이는 마을**: 일과 표 `src/world/village.ts` `DAY`, 그림 `src/render3d/village3d.ts`, 저장 없음. `folk[i].x/y` 가 움직이므로 마을 사람 자리는 늘 그 값을 읽을 것. 사진 `set=village`(`cam:이름+이름`), 시험 `tests/unit/village.test.ts`. 숫자는 `docs/design/290-living-village.md`.
-- 합치기 전에 PR 의 `build` 와 `tools/fulltest.sh see` 를 끝까지 볼 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
+- **291 마을 사람 손**(v231): 쥔 손 모양 `folkbody3d.ts` `grab`·`gripAt`, 팔 맞추기 `render3d/villhand3d.ts`(물건이 먼저 움직이고 손이 손잡이를 따라감), 사람마다의 일 `village3d.ts` `Worker`. 새 물건을 쥐게 하려면 손잡이 가운데를 원점, 방향을 +y 로 만들고 `Poser.hold` 에 넘김. 사진 `set=village` `mode=hand`(한 사람 여섯 순간), 시험 `tests/unit/village.test.ts` `291`.
+- **시험 고르기**(12-31 사용자 "관련시험만 하고 전체시험만 밤에"): 모양만 바꾸는 작은 수정은 관련 시험만 통과하면 바로 배포. 저장·전투를 건드리면 배포 전에 전체 시험. 밤 시험은 main 에서 01:17 KST 예약(GitHub 사정으로 04~09시에 시작하기도 함). 지난 네 밤 모두 끝까지 통과하지 못해(한 묶음이 45분을 넘김) `fulltest.sh` 와 같은 31묶음으로 나눔.
+- 전체 시험을 하는 일이면 합치기 전에 PR 의 `build` 와 `tools/fulltest.sh see` 를 끝까지 볼 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
 - 여덟 가지를 눌러 보는 시험 `tests/e2e/extras.test.ts`(옛 저장으로 시작 → 다시 켜기). 촬영은 `tools/shots/still.ts`(그리기를 멈추고 찍음). 색을 게임 그림과 섞는 층(`mix-blend-mode`)은 z-index 있는 창 안에 넣지 말 것(그림을 덮음, 사진 모드에서 고침).
 목록 `docs/design/00-next10-281.md`.
 - **281 계절 축제**: 날짜로 열림. 표 `data/fest.ts`, 진행 `game/fest.ts`, 모양 `render3d/festgeo3d.ts`, 장면 `fest3d.ts`. 사진 `set=fest`.

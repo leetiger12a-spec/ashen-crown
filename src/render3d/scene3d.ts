@@ -9,8 +9,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ARENA, map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
-import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, VIL_ACT, KID_ACT, vilWalk, reactLen, type FolkLook } from './folk3d';
-import { Village, Kids, V_WALK, ANVIL } from '../world/village';
+import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, VIL_ACT, digTime, KID_ACT, vilWalk, reactLen, type FolkLook } from './folk3d';
+import { Village, Kids, V_WALK } from '../world/village';
 import { nightAt } from '../render/dir';
 import { IT, MD } from '../data/defs';
 import { monName } from '../game/high'; import { sideLater, sideMark } from '../game/side'; import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
@@ -85,7 +85,7 @@ import { Slim3D } from './slim3d';
 import { installLite } from './lite3d';
 import { installHole, holeAt, HOLE } from './hole3d';
 import { ask, canWork, made } from './geowork';
-import { rigOf, GRIP } from './knight3d';
+import { rigOf } from './knight3d';
 import { ghoulBase, leechBase, bogGeoOf, hideOf, hideSkin, type HideU } from './bog3d';
 import { lichBase, lichOf, lichGeoOf } from './lich3d';
 import { queenBase, queenSkin, queenOf, queenGeoOf, type QueenU } from './queen3d';
@@ -148,7 +148,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 230, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 231, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -670,11 +670,11 @@ export class Scene3D {
     this.updVillage(dt);
     for (const f of this.folkU) {
       const v = this.vilOf(f.i); if (v) this.vilMove(f, v, dt);
-      const dx = P.x - f.x, dy = P.y - f.y, r = Math.hypot(dx, dy); f.u.o.visible = r < FOLK_FAR; if (!f.u.o.visible) continue;
-      if (v ? v.act !== 'sit' && (v.hold > 0 || !v.walk && v.act === 'home' && r < FOLK_FACE) : r < FOLK_FACE) this.face(f.u, dx, dy, dt); else { const w = v ? v.yaw : f.yaw; this.face(f.u, Math.sin(w), Math.cos(w), v?.walk ? dt * .7 : dt * .3); }
+      const dx = P.x - f.x, dy = P.y - f.y, r = Math.hypot(dx, dy); f.u.o.visible = r < FOLK_FAR; if (!f.u.o.visible) { if (v) { v.busy = false; v.jump = true; } continue; }
+      if (v ? v.act !== 'sit' && !v.busy && (v.hold > 0 || !v.walk && v.act === 'home' && r < FOLK_FACE) : r < FOLK_FACE) this.face(f.u, dx, dy, dt); else { const w = v ? v.yaw : f.yaw; this.face(f.u, Math.sin(w), Math.cos(w), v?.walk ? dt * .7 : dt * .3); }
       if (f.i < 0) { if (r < FOLK_FACE && !f.near) { f.near = true; this.folkReact(f); } else if (r > FOLK_FACE * 2) f.near = false; }   // 상인: 다가오면 손 흔들기
       if (f.rt > 0 && (f.rt -= dt) <= 0) { f.loop.reset().fadeIn(FOLK_MIX).play(); f.re?.fadeOut(FOLK_MIX); }
-      f.u.mx.update(dt); if (v) this.vilWork(f, v);
+      f.wk?.po.undo(); f.u.mx.update(dt); if (v) this.vilWork(f, v, dt);
     }
     // 몬스터: 가까운 것만 3D 로(멀어지면 되돌려 다시 씀)
     for (const [m, u] of this.mu) if ((m.dead && m.die > dieStay(m)) || Math.hypot(m.x - P.x, m.y - P.y) > NEAR + 2 || bandOf(m.y) !== bandOf(P.y) || !mons.includes(m)) { u.o.visible = false; this.mu.delete(m); const f = this.free.get(u.mid!) ?? []; f.push(u); this.free.set(u.mid!, f); }
@@ -1197,7 +1197,7 @@ export class Scene3D {
 
   /** 대역 흑기사를 몬스터 종류마다 다르게(mob3d 표): 색·무기·스스로 빛·조각. 몸 비율·숙임은 매 칸. 전용 모델은 제 모습 그대로 */
   /** 마을 사람 3D(folk3d FOLK_LOOK, v33): 코드로 만든 사람 몸(folkbody3d, v80)이 마을 동작을 되풀이. 동작을 못 받으면 2D 그림 판 그대로 */
-  private folkU: { u: Unit; i: number; x: number; y: number; yaw: number; loop: THREE.AnimationAction; re?: THREE.AnimationAction; rt: number; near?: boolean; cur?: string; sh?: THREE.Object3D; it?: THREE.Mesh; hit?: number }[] = [];
+  private folkU: { u: Unit; i: number; x: number; y: number; yaw: number; loop: THREE.AnimationAction; re?: THREE.AnimationAction; rt: number; near?: boolean; cur?: string; sh?: THREE.Object3D; wk?: import('./village3d').Worker }[] = [];
   /** 290 살아 움직이는 마을: 자리와 일과는 world/village.ts, 아이·닭·비둘기·세간은 village3d.ts(마을에 다가갈 때 받음) */
   private vil = new Village(); private kidS = new Kids(); private kidU: { u: Unit; cur: string; a?: THREE.AnimationAction }[] = []; private vilS?: import('./village3d').VillageSet; private vilM?: typeof import('./village3d'); private vilL = false; private vilP: { x: number; y: number }[] = [];
   private folkClip: (n: string) => THREE.AnimationClip | undefined = () => undefined;
@@ -1219,13 +1219,12 @@ export class Scene3D {
     const d = folk[f.i]; void dt; f.x = d.x; f.y = d.y; f.u.o.position.set(d.x * TS, 0, d.y * TS); const sh = (f.sh ??= this.props.folk.find(p => p.i === f.i)?.sh); sh?.position.set(d.x, .02, d.y);
     const go = v.walk && v.hold <= 0, w = vilWalk(d.k, v.carry), n = go ? w[0] : v.hold > 0 && v.act !== 'sit' || v.act === 'home' ? FOLK_LOOK[d.k].act : VIL_ACT[v.act] ?? FOLK_LOOK[d.k].act;
     if (f.cur !== n && (f.rt <= 0 || go)) { const c = this.folkClip(n); if (c) { if (f.rt > 0) { f.rt = 0; f.re?.fadeOut(FOLK_MIX); } const a = f.u.mx.clipAction(c); a.reset().fadeIn(.3).play(); if (f.loop !== a) f.loop.fadeOut(.3); f.loop = a; f.cur = n; } }
-    f.loop.timeScale = go ? V_WALK * (v.carry ? .8 : 1) * TS / (w[1] * f.u.o.scale.y) : n === VIL_ACT.hammer ? .85 : 1;
+    f.loop.timeScale = go ? V_WALK * (v.carry ? .8 : 1) * TS / (w[1] * f.u.o.scale.y) : 1; if (d.k === 'woman2' && n === VIL_ACT.plant && f.rt <= 0) { f.loop.timeScale = 0; f.loop.time = digTime(this.time); }
   }
-  /** 드는 것(상자·망치)과 모루의 불똥 */
-  private vilWork(f: (typeof this.folkU)[number], v: Village['L'][number]) {
-    const M = this.vilM, d = folk[f.i]; if (!M || !this.vilS) return; if (d.k === 'keeper' && !f.it) { f.it = new THREE.Mesh(M.crateGeo(), this.vilS.kit); f.it.position.set(0, -.2, .37); f.it.castShadow = true; f.u.o.getObjectByName('chest')?.add(f.it); } if (d.k === 'smith' && !f.it) { f.it = new THREE.Mesh(M.hammerGeo(), this.vilS.kit); f.it.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), GRIP.R); f.it.position.copy(M.PALM_AT); f.it.castShadow = true; f.u.o.getObjectByName('handR')?.add(f.it); }
-    if (!f.it) return; f.it.visible = d.k === 'keeper' ? v.walk && v.carry : v.act === 'hammer' && !v.walk && v.hold <= 0 && f.rt <= 0; if (d.k === 'keeper' && f.it.visible) for (const [n, q] of M.holdArms()) f.u.o.getObjectByName(n)?.quaternion.copy(q); if (d.k !== 'smith' || !f.it.visible) { f.hit = 0; return; }
-    const p = f.loop.time / f.loop.getClip().duration, was = f.hit ?? 0; f.hit = p; if (was < .43 && p >= .43 && p < .6) this.fx.emit(TC.x + ANVIL.x, TC.y + ANVIL.y, .83, { n: 9, c: 0xffb040, spd: 46, up: 60, g: 190, life: .5, size: .07, spark: true });
+  /** 일하는 손(291 villhand3d): 망치·집게·상자·모종삽을 쥠. 망치가 닿으면 불똥 */
+  private vilWork(f: (typeof this.folkU)[number], v: Village['L'][number], dt: number) {
+    const M = this.vilM, k = folk[f.i].k; if (!M || !this.vilS || !M.WORKERS.includes(k)) return; const w = f.wk ??= new M.Worker(k, f.u.o, this.vilS);
+    if (w.step(dt, v, nightAt(this.time).ph, f.rt <= 0)) this.fx.emit(M.IRON_AT.x, M.IRON_AT.z, M.IRON_AT.y, { n: 9, c: 0xffb040, spd: 46, up: 60, g: 190, life: .5, size: .07, spark: true });
   }
   private npcF = false;   // 상인이 마을 동작으로 바뀌었는지
   private folkMake(k: string): Unit { const base = folkBase(k); base.traverse(o => { o.castShadow = true; }); const u = this.make({ base, clips: { idle: retarget(this.KN.clips.idle!, this.KN.base, base) } }, FOLK_LOOK[k].sc * FOLK_K, null, 'folk'); folkSkin(u.mats[0], this.uTime); const w = FOLK_LOOK[k].wide ?? 1; u.o.scale.x *= w; u.o.scale.z *= w; return u; }

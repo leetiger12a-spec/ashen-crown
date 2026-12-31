@@ -1,9 +1,9 @@
-# 전체 브라우저 테스트: 매일 밤 01:00(한국 시각) main 에서. 낮 배포(deploy.yml)는 빠른 점검만 한다 (사용자 결정 2026-12-11)
+# 전체 브라우저 테스트: 매일 밤 01:17(한국 시각, GitHub 사정으로 몇 시간 늦을 수 있음) main 에서. 낮 배포(deploy.yml)는 빠른 점검만 한다 (사용자 결정 2026-12-11)
 # 실패하면 다음 날 고치는 PR 을 올리거나 깨뜨린 변경을 되돌린다. 손으로 돌리기: Actions → Nightly full test → Run workflow
 name: Nightly full test
 on:
   schedule:
-    - cron: '0 16 * * *'
+    - cron: '17 16 * * *'   # 정각은 GitHub 이 붐벼 몇 시간씩 늦게 시작함
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,8 +16,39 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix:   # 시험이 107개로 늘어 한 작업 60분을 넘겨 4묶음(2026-12-18), 45분을 넘기는 묶음이 생겨 7묶음(12-23). 글자 묶음은 '^[^0-9]' 대신 한글·영문으로(부정 묶음은 전부 맞음)
-        part: ['^[02]', '^1[01]', '^1[^01]', '^[3-5]', '^[67]', '^[89]', '^[가-힣A-Za-z]']
+      matrix:   # 묶음마다 45분을 넘기거나 앞 시험이 뒤 시험을 막아 밤마다 끝까지 통과하지 못해, tools/fulltest.sh 와 같은 31묶음으로 나눔(2026-12-31). 시험 파일을 새로 만들면 두 곳에 같이 넣을 것
+        include:
+          - { part: '^0', file: game }
+          - { part: '^20', file: game }
+          - { part: '^2[^0]', file: game }
+          - { part: '^10', file: game }
+          - { part: '^11', file: game }
+          - { part: '^1[2-6]', file: game }
+          - { part: '^1[7-9]', file: game }
+          - { part: '^[3-4]', file: game }
+          - { part: '^5', file: game }
+          - { part: '^6', file: game }
+          - { part: '^7', file: game }
+          - { part: '^8', file: game }
+          - { part: '^9', file: game }
+          - { part: '^[가-힣A-Za-z]', file: game }
+          - { part: '^19', file: view3d }
+          - { part: '^(1[^9]|[03-9])', file: view3d }
+          - { part: '^2[01]', file: view3d }
+          - { part: '^2[^0-13]', file: view3d }
+          - { part: '^23', file: view3d }
+          - { part: '.', file: first }
+          - { part: '.', file: extras }
+          - { part: '.', file: hunt }
+          - { part: '.', file: playlog }
+          - { part: '.', file: raid }
+          - { part: '.', file: room }
+          - { part: '.', file: way }
+          - { part: '.', file: coop }
+          - { part: '.', file: hunt-relay }
+          - { part: '.', file: raid-relay }
+          - { part: '.', file: room-relay }
+          - { part: '.', file: pair }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,4 +63,5 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - env:
           PATTERN: ${{ matrix.part }}
-        run: node --test --test-concurrency=1 --test-name-pattern="$PATTERN" tests/e2e/*.test.ts
+          FILE: ${{ matrix.file }}
+        run: node --test --test-concurrency=1 --test-name-pattern="$PATTERN" "tests/e2e/$FILE.test.ts"
