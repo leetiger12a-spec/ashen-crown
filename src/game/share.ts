@@ -6,6 +6,7 @@ import { MON_ATK_T } from '../render/dir';
 import { P, mons, fx, proj, hooks, clockNow, def, hurtMe, killMon, gainXp, xpOf, HL, later, matk, maxHp, mobRngCd, place, roll, stepTo, type Mon } from './state';
 import { AR } from './arena';
 import { FR, famSync, onFam } from './fam';
+import { duelSync, onDuel } from './duel';
 
 export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean };
 export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], /** 방장(내가 방장이거나 안 보이면 null) */ host: null as Pal | null, send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ } };
@@ -22,6 +23,7 @@ function set(on: boolean, z: number) {
 }
 /** 매 칸(게임 진행 앞). pals: 같은 방에서 자리가 보이는 가족 모두 */
 export function shareTick(dt: number, id: number, pals: Pal[]) {
+  duelSync(pals);
   const now = clockNow(), here = zoneOf(P.x, P.y); if (here === SH.z) inT = now; const z = SH.on && here !== SH.z && now - inT < 3 ? SH.z : here;   // 경계를 잠깐 넘는 동안(3초)은 그대로: 풀렸다 붙으면 죽은 몬스터가 일찍 살아남
   for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = AR.mode === 'fam' ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; SH.host = id === 1 ? null : pals.find(p => p.id === 1) ?? null; famSync(id, pals);
   if (on !== SH.on || on && z !== SH.z) { const was = SH.on; set(on, z); if (on && !was && now - said > 60) { said = now; hooks.msg(`${g.map(p => p.nick).join('·')}: 함께 사냥 시작!`, '#8fe0ff'); } }
@@ -69,7 +71,7 @@ export function palMon(m: Mon, dt: number): boolean {
 }
 /** 가족이 보낸 말. 남의 값이라 모두 모양·범위를 봄 */
 export function onShare(from: number, v: Record<string, unknown>) {
-  if (onFam(from, v)) return;   // 219 가족 레이드
+  if (onDuel(from, v)) return; if (onFam(from, v)) return;   // 219 가족 레이드
   if (v.k === 'r') { if (P.dead > 0 && SH.pals.some(p => p.id === from)) { P.dead = 0; P.hp = Math.round(maxHp() * .4); P.xp += lost; lost = 0; fx.push({ k: 'heal', x: P.x, y: P.y, c: '#8fe0ff' }); hooks.sfx('heal'); hooks.msg('가족이 일으켜 주었다! 잃은 경험치도 돌아왔다.', '#8fe0ff'); hooks.dirty(); } return; }
   if (!SH.on) return;
   if (v.k === 'z') {

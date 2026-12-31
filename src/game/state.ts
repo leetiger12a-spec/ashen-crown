@@ -15,6 +15,7 @@ import { fixRush, newRush } from '../data/rush';
 import { wrongEnds } from '../data/ends';
 import { RIDE, fixSteed, newSteed } from '../data/steed';
 import { steedTick } from './steed';
+import { fixDuel, newDuel } from '../data/duel';
 import { HI, hiOpen, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
@@ -93,6 +94,7 @@ export const P = {
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
   fdx: newFormDex(),   // 240 변신 도감
+  duel: newDuel(),   // 249 가족 대전: 이기고 진 수, 오늘 보상 받은 수
   steed: newSteed(),   // 248 스티드
   rush: newRush(),   // 247 챔피언 건틀릿
   trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
@@ -118,7 +120,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -436,6 +438,7 @@ export function reshape(s: Shape): boolean {
 
 export function useItem(id: string) {
   if (P.dead) return;
+  if (AR.mode === 'duel') { if (!P.auto) hooks.msg('대전에서는 물건을 쓸 수 없다.', '#a99fae'); return; }
   if (!(P.inv[id] > 0)) { hooks.msg(`${IT[id].n}이(가) 없다.`, '#a99fae'); return; }
   if ((id === 'red' && P.potCd > 0) || (id === 'blue' && P.bpCd > 0)) return;
   if (id === 'red') { if (P.hp >= maxHp()) return; P.potCd = POT.redCd; const v = Math.round(maxHp() * POT.redPct * MODS.pot); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
@@ -1171,7 +1174,7 @@ function upMon(m: Mon, dt: number) {
   if (m.dead) { m.die += dt; m.resp -= dt; if (m.resp <= 0 && !(SH.on && !SH.lead && m.resp > -6 && m.d.z === SH.z)) place(m, nearCamp(m) ? spawnNear(m.d.z, m.sx, m.sy, 10, (x, y) => dist(P, { x, y }) > 7 && dist(camp!, { x, y }) < CAMP_R[2]) : null); return; }
   const st = ailTick(m, dt); if (m.dead) return;
   m.cd -= dt; m.slow = Math.max(0, m.slow - dt); m.hit = Math.max(0, m.hit - dt); m.atkA = Math.max(0, m.atkA - dt);
-  if (m.look === 'vargos') { vargosTick(m, dt); return; }
+  if (m.look === 'vargos') { vargosTick(m, dt); return; } if (m.look === 'duel') return;
   if (SS.on && m.look?.startsWith('sg:') && siegeMon(m, dt)) return;
   if (remTick(m, dt)) return; if (st) return;   // 186 기절
   if (famMon(m, dt) || palMon(m, dt)) return;
@@ -1330,7 +1333,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

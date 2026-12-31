@@ -24,6 +24,7 @@
 - **16 엠버 크루서블(246)**: 표 `src/data/trial.ts`(짐·은총), 진행 `src/game/trial.ts`. 재기 `node tests/sim/trial.ts`. 사진 `set=chal mode=trial`.
 - **17 챔피언 건틀릿(247)**: 표 `src/data/rush.ts`, 진행 `src/game/rush.ts`. 재기 `node tests/sim/rush.ts`. 사진 `set=chal mode=rush`.
 - **18 스티드(248)**: 표 `src/data/steed.ts`, 몸 `steed3d.ts`(코드로 깎음), 앉기 `ride3d.ts`. 사진 `set=steed`.
+- **19 가족 대전(249)**: 표 `src/data/duel.ts`(직업 보정), 진행·말 `src/game/duel.ts`. 재기 `node tests/sim/duel.ts`. 사진 `set=chal mode=duel`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
 사용자 12-30 "이대로 좋아", "나머지 캐릭터별 변신도 다 만들어", "성별 따라가게 해", "알아서 좀 해봐", 12-31 "한번더 점검하고 올려". 설계·이름·표는 `docs/design/235-human-forms.md`.
