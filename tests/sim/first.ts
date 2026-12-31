@@ -1,13 +1,13 @@
 // 289 처음 한 시간(브라우저 없이, 게임 시간): 새 게임을 시작해 [자동 진행]만 켠 아이(easy)와, 장비 바꾸기·미션 받기까지 누르는 아이(care)의 60분.
 // 분마다 레벨·퀘스트·죽음을 적고, 새 일(레벨·퀘스트·새 스킬·새 장비·새 콘텐츠)이 하나도 없던 가장 긴 동안을 잼
-// 사용: node tests/sim/first.ts   (MIN=60 CLASS=knight,archer,mage,lord WHO=easy,care SEED=3 LOG=1)
+// 사용: node tests/sim/first.ts   (MIN=60 CLASS=knight,archer,mage,lord WHO=easy,care SEED=3 LOG=1 · FROM=15 Q=9 그 레벨·퀘스트부터)
 import './tshook.mjs';
 const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), M: any = await import('../../src/world/map.ts'), C: any = await import('../../src/data/content.ts'), T: any = await import('../../src/data/tips.ts'), N: any = await import('../../src/game/nove.ts').catch(() => null);
 const E = process.env, MIN = +(E.MIN || 60), WHO = (E.WHO || 'easy,care').split(','), CL = (E.CLASS || 'knight,archer,mage,lord').split(','); let sd = +(E.SEED || 3); Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, T0 = JSON.stringify(P), M0 = S.mons.map((m: any) => ({ ...m }));
 export interface First { who: string; cls: string; at: Record<number, number>; d15: number; dull: number; dullAt: number; dead: number; quests: number; lv: number; log: string[]; bored: string }
 export function first(cls: string, who: string, seed: number): First {
-  sd = seed; Object.assign(P, JSON.parse(T0)); S.mons.length = 0; S.mons.push(...M0.map((m: any) => ({ ...m }))); P.cls = cls; const w0 = C.CLS[cls].start?.[0] ?? P.wep?.id; if (w0 && P.wep) P.wep = { ...P.wep, id: w0 }; P.hp = S.maxHp(); P.mp = S.maxMp(); P.x = S.START.x; P.y = S.START.y; N?.startNove(); let nd = 0; S.startQuestAuto();
+  sd = seed; Object.assign(P, JSON.parse(T0)); S.mons.length = 0; S.mons.push(...M0.map((m: any) => ({ ...m }))); P.cls = cls; const w0 = C.CLS[cls].start?.[0] ?? P.wep?.id; if (w0 && P.wep) P.wep = { ...P.wep, id: w0 }; P.hp = S.maxHp(); P.mp = S.maxMp(); P.x = S.START.x; P.y = S.START.y; N?.startNove(); let nd = 0; if (E.FROM) { P.lv = +E.FROM; P.q.i = +(E.Q || 9); P.wep = { ...P.wep, id: 'great' }; P.arm = { id: 'chain', e: 0, g: 2 }; } S.startQuestAuto();
   const at: Record<number, number> = {}, log: string[] = []; let d15 = 0, last = 0, dull = 0, dullAt = 0, dead = 0, bored = '', lv = P.lv, qi = P.q.i, bw = '', now = ''; const news = (t: number, s: string) => { if (last < (at[15] ?? 1e9) * 60) d15 = Math.max(d15, t - last); if (t - last > dull) { dull = t - last; dullAt = last; bored = `${now} → ${s}`; } last = t; now = s; log.push(`${(t / 60).toFixed(1)}분 Lv ${P.lv} ${s}`); };
   const open = (l: number) => Object.values(T.TIPS as Record<string, { n: string; lv?: number }>).filter(x => x.lv === l).map(x => x.n), skill = (l: number) => (C.CLS[cls].sk as string[] ?? []).filter((k: string) => (C.SK[k]?.lv ?? 0) === l).map((k: string) => C.SK[k].n);
   for (let t = 0; t < MIN * 60; t += .05) {

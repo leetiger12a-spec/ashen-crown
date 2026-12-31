@@ -787,8 +787,8 @@ function sideView() { const f = pmode === 'side' && !panel.hidden ? folk.find(f 
 let nvH = '';
 /** 289 미션 창 안의 첫걸음 목록: 새로 시작한 캐릭터만, 다 채우면 사라짐 */
 function nvPanel(): string {
-  const L = NV.nvList(), nx = P.nv ? NOVE.find(g => g.lv > P.lv) : null; if (!L.length && !nx) return '';
-  return `<div id="nvL">${hd('nove', `첫걸음 ${NV.nvDone()}/${NOVE.length}`)}</div><ul>${L.map(g => { const v = NV.nvN(g); return `<li><div><b>${g.n}</b> ${g.c > 1 ? `<small style="display:inline">${v}/${g.c}</small>` : ''}<div class="pbar"><i style="width:${v / g.c * 100}%"></i></div><small>${g.how}</small><small>${NV.nvReward(g).t}</small></div>${g.go && g.go !== 'mission' ? `<button data-a="p" data-v="${g.go}" class="hl">열기</button>` : ''}</li>`; }).join('')}</ul>${nx ? `<p><small>다음 첫걸음은 Lv ${nx.lv}에 열린다.</small></p>` : ''}`;
+  const L = NV.nvList().filter((g, i, A) => g.k !== 'kill' || A.find(x => x.k === 'kill') === g).sort((a, b) => +(b.k === 'kill') - +(a.k === 'kill')), nx = P.nv ? NOVE.find(g => g.lv > P.lv) : null; if (!L.length && !nx) return '';
+  return `<div id="nvL">${hd('nove', `첫걸음 ${NV.nvDone()}/${NOVE.length}`)}</div><ul>${L.map(g => { const v = NV.nvN(g); return `<li><div><b>${g.n}</b> ${g.c > 1 ? `<small style="display:inline">${v}/${g.c}</small>` : ''}${g.c > 1 ? `<div class="pbar"><i style="width:${v / g.c * 100}%"></i></div>` : ''}<small>${g.how}</small><small>${NV.nvReward(g).t}</small></div>${g.go && g.go !== 'mission' ? `<button data-a="p" data-v="${g.go}" class="hl">열기</button>` : ''}</li>`; }).join('')}</ul>${nx ? `<p><small>다음 첫걸음은 Lv ${nx.lv}에 열린다.</small></p>` : ''}`;
 }
 function sideHtml(): string {
   const er = SDE.errandFor(sideWho), q = SDE.sideOf(sideWho); if (!q) return ''; const s = q.s, c = q.c, head = `<div class="ph"><h2>${sideWho}</h2>${qm('side')}${X}</div>${tip('side')}`, dots = `<em class="sdd">${s.ch.map((_, i) => `<i class="${i < q.i || q.st === 'end' ? 'ok' : i === q.i ? 'on' : ''}"></i>`).join('')}</em>`;

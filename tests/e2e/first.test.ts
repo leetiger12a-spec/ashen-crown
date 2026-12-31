@@ -19,6 +19,6 @@ test('289 새 캐릭터: 직업을 고르면 첫걸음 시작 → 왼쪽 줄 →
   await p.evaluate(() => (window as any).__game.S.save()); const nv = await get(p, '__game.S.P.nv'); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => (window as any).__game && !document.getElementById('loading'), null, { timeout: 120000 }); assert.deepEqual(await get(p, '__game.S.P.nv'), nv); assert.deepEqual(errs, []); await p.context().close();
 });
 test('289 하던 캐릭터: 첫걸음이 없고 레벨·경험치·퀘스트가 그대로', async () => {
-  const { page: p, errs } = await open(b, saveOf({ lv: 12, xp: 345, q: { i: 8, c: 3 }, kills: 700 } as never), true); await p.waitForTimeout(2500);
+  const { page: p, errs } = await open(b, saveOf({ lv: 12, xp: 345, q: { i: 8, c: 3 }, kills: 700, bv: 3 } as never), true); await p.waitForTimeout(2500);
   assert.deepEqual(await get(p, '(() => { const P = __game.S.P; return [P.lv, P.xp, P.q.i, P.q.c, P.nv, P.kills]; })()'), [12, 345, 8, 3, null, 700]); assert.ok(await get(p, 'document.getElementById("nvB").hidden')); await p.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=mission]')?.click(); }); assert.equal(await p.locator('#nvL').count(), 0); assert.deepEqual(errs, []); await p.context().close();
 });
