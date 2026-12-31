@@ -3,7 +3,7 @@ import { P, mons, type Mon } from './state';
 
 export const SHOW = { near: 9, far: 20, again: 60 };
 export type ShowEv = { k: 'boss' | 'kill' | 'end' | 'elite'; m: Mon };
-export const SH = { boss: null as Mon | null, t: 0, seen: new Map<Mon, number>(), elite: new Set<Mon>() };
+export const SH = { boss: null as Mon | null, t: 0, seen: new Map<Mon, { t: number; d: Mon['d'] }>(), elite: new Set<Mon>() };
 const dist = (m: Mon) => Math.hypot(m.x - P.x, m.y - P.y);
 
 export function showTick(dt: number): ShowEv[] {
@@ -15,11 +15,11 @@ export function showTick(dt: number): ShowEv[] {
   }
   if (!SH.boss && !P.dead) for (const m of mons) {
     if (m.dead || !m.d.boss || dist(m) > SHOW.near) continue;
-    const last = SH.seen.get(m); if (last !== undefined && SH.t - last < SHOW.again) continue;
-    SH.seen.set(m, SH.t); SH.boss = m; ev.push({ k: 'boss', m }); break;
+    const last = SH.seen.get(m); if (last && last.d === m.d && SH.t - last.t < SHOW.again) continue;   // 247 전장의 몬스터 칸은 다음 보스가 이어 쓰므로 정의까지 같을 때만 같은 보스
+    SH.seen.set(m, { t: SH.t, d: m.d }); SH.boss = m; ev.push({ k: 'boss', m }); break;
   }
   for (const m of mons) {
-    if (!(m.inst && m.rage)) continue;
+    if (!(m.inst && m.rage) || m.d.boss) continue;   // 247 격노한 보스는 엘리트가 아님
     if (m.dead) SH.elite.delete(m); else if (!SH.elite.has(m)) { SH.elite.add(m); ev.push({ k: 'elite', m }); }
   }
   return ev;

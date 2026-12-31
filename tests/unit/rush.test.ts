@@ -27,3 +27,8 @@ test('시간이 다 되거나 쓰러지면 끝나고 잡은 만큼은 남음. �
 test('건틀릿의 보스는 몸만 빌림: 이야기 엔딩·보스 처치 수·도감이 그대로', () => {
   for (const k of Object.keys(MD).filter(x => MD[x].boss)) { ready(620); const E = () => JSON.stringify([P.boss, P.bossK, P.dex, ...[2, 3, 4, 5, 6, 7, 8].map(i => P['end' + i])]), e0 = E(); A.enterRush(); R.RS.list[1] = k; beat(1); assert.equal(bosses()[0].key, k); beat(1); assert.equal(E(), e0, k); assert.equal(R.RS.n, 2); A.leave(); }
 });
+test('보스마다 이름이 뜨고(같은 칸을 이어 써도), 격노한 보스를 엘리트라 하지 않음', async () => {
+  const F: any = await import('../../src/game/showfx.ts'); ready(300); A.enterRush(); const seen: string[] = [], bad: string[] = [];
+  for (let k = 0; k < 4; k++) { const b = bosses()[0]; P.x = b.x; P.y = b.y + 2; const E = () => { for (const e of F.showTick(.05)) { if (e.k === 'boss') seen.push(e.m.key); if (e.k === 'elite') bad.push(e.m.key); } }; E(); b.rage = true; E(); for (let i = 0; i < 4 && !b.dead; i++) S.testHit(b, 1e15); E(); for (let t = 0; t < D.RU.gap + .3; t += .05) { P.hp = S.maxHp(); S.update(.05); E(); } }
+  assert.deepEqual(seen.slice(0, 4), R.RS.list.slice(0, 4)); assert.deepEqual(bad, []); A.leave();
+});
