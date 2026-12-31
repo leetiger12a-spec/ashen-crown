@@ -6,7 +6,7 @@ import { SWORDS, swordGeoOf } from '../../../src/render3d/sword3d.ts';
 import { bossBow, bossStaff, Kit } from '../../../src/render3d/stick3d.ts';
 import { armorGeo, ARMORS } from '../../../src/render3d/armor3d.ts';
 
-const OUT = process.argv[2] || '/tmp/hiicons', IDS = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo'], ONLY = (process.env.ONLY || '').split(',').filter(Boolean), N = 256; mkdirSync(OUT, { recursive: true });
+const OUT = process.argv[2] || '/tmp/hiicons', IDS = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo', 'imm'], ONLY = (process.env.ONLY || '').split(',').filter(Boolean), N = 256; mkdirSync(OUT, { recursive: true });
 type M3 = readonly [number, number, number, ...number[]];
 const mesh = (g: THREE.BufferGeometry, m: M3 | null, c?: number) => { const n = g.attributes.position.count, C = new Float32Array(n * 3), M = new Float32Array(n * 4), q = new THREE.Color(c ?? m![0]); for (let i = 0; i < n; i++) { C.set([q.r, q.g, q.b], i * 3); M.set([m?.[1] ?? 0, m?.[2] ?? .5, m ? 0 : 8, 0], i * 4); } g.setAttribute('aC', new THREE.BufferAttribute(C, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4)); return new THREE.Mesh(g); };
 const save = (n: string, o: THREE.Object3D[], s: Omit<Shot, 'w' | 'h' | 'bg'>) => writeFileSync(`${OUT}/${n}.png`, png(peek(o, { w: N, h: N, ss: 2, bg: null, ...s }), N, N));

@@ -195,6 +195,7 @@ export const COLS: ColDef[] = [
   { n: '피닉스 주얼', req: [['phxr', 0], ['phxn', 0]], b: { atk: 48, hp: 800 } }, { n: '피닉스 레거시', req: [['phxb', 0], ['phxa', 0]], b: { atk: 82, def: 41, hp: 820 } },
   { n: '코스믹 주얼', req: [['csmr', 0], ['csmn', 0]], b: { atk: 52, hp: 860 } }, { n: '코스믹 레거시', req: [['csmb', 0], ['csma', 0]], b: { atk: 88, def: 44, hp: 880 } },
   { n: '에온 주얼', req: [['aeor', 0], ['aeon', 0]], b: { atk: 56, hp: 920 } }, { n: '에온 레거시', req: [['aeob', 0], ['aeoa', 0]], b: { atk: 94, def: 47, hp: 940 } },   // 245
+  { n: '이모탈 주얼', req: [['immr', 0], ['immn', 0]], b: { atk: 60, hp: 1000 } }, { n: '이모탈 레거시', req: [['immb', 0], ['imma', 0]], b: { atk: 100, def: 50, hp: 1000 } },   // 257
 ];
 
 // 106 컬렉션 장별 묶음 탭: 번호 → 장 (0~13 1장, 14~15 2장, 16~17 3장, 18부터 장마다 2개씩)
@@ -237,6 +238,7 @@ export const SETS: SetDef[] = [
   { id: 'phx', n: '피닉스', pieces: ['phxb', 'phxa', 'phxr', 'phxn'], b2: { atk: 170, def: 84, hp: 1700 }, b4: { atk: 340, def: 168, hp: 3400 } },
   { id: 'csm', n: '코스믹', pieces: ['csmb', 'csma', 'csmr', 'csmn'], b2: { atk: 190, def: 94, hp: 1900 }, b4: { atk: 380, def: 188, hp: 3800 } },
   { id: 'aeo', n: '에온', pieces: ['aeob', 'aeoa', 'aeor', 'aeon'], b2: { atk: 210, def: 104, hp: 2100 }, b4: { atk: 420, def: 208, hp: 4200 } },
+  { id: 'imm', n: '이모탈', pieces: ['immb', 'imma', 'immr', 'immn'], b2: { atk: 230, def: 114, hp: 2300 }, b4: { atk: 460, def: 228, hp: 4600 } },
   { id: 'ignis', n: '마그마', pieces: ['ignw', 'obsp', 'ring5', 'neck5'], b2: { atk: 10, def: 4, hp: 80 }, b4: { atk: 20, def: 9, hp: 180 } },
 ];
 

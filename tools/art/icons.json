@@ -658,5 +658,21 @@
   "aeon": [
     "neck",
     "#7ff0d8"
+  ],
+  "immb": [
+    "wep",
+    "#8affb8"
+  ],
+  "imma": [
+    "arm",
+    "#8affb8"
+  ],
+  "immr": [
+    "ring",
+    "#8affb8"
+  ],
+  "immn": [
+    "neck",
+    "#8affb8"
   ]
 }

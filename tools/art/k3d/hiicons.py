@@ -2,8 +2,8 @@
 # 사용: python3 tools/art/k3d/hiicons.py <hiicons.ts 결과 폴더> [단계…] (비우면 모두)
 import sys, colorsys, numpy as np
 from PIL import Image, ImageFilter
-D = sys.argv[1]; T = {'crm': (200, 24, 44), 'gla': (90, 170, 230), 'pht': (30, 170, 120), 'drd': (120, 50, 210), 'drc': (220, 140, 30), 'phx': (240, 90, 20), 'csm': (90, 80, 220), 'aeo': (24, 150, 136)}
-BASE = {'crm': 'obsp', 'gla': 'rimep', 'pht': 'silentp', 'drd': 'voidp', 'drc': 'sunp', 'phx': 'flamep', 'csm': 'starp', 'aeo': 'sunp'}
+D = sys.argv[1]; T = {'crm': (200, 24, 44), 'gla': (90, 170, 230), 'pht': (30, 170, 120), 'drd': (120, 50, 210), 'drc': (220, 140, 30), 'phx': (240, 90, 20), 'csm': (90, 80, 220), 'aeo': (24, 150, 136), 'imm': (20, 130, 74)}
+BASE = {'crm': 'obsp', 'gla': 'rimep', 'pht': 'silentp', 'drd': 'voidp', 'drc': 'sunp', 'phx': 'flamep', 'csm': 'starp', 'aeo': 'sunp', 'imm': 'obsp'}
 def bg(c, k=1.):
     y, x = np.mgrid[0:64, 0:64]; r = np.hypot(x - 31.5, y - 28) / 44; v = np.clip(1.05 - r, .12, 1)[..., None] * np.array(c) * .62 * k; e = np.minimum.reduce([x, y, 63 - x, 63 - y])[..., None]; v = np.where(e < 1, 8, v); return Image.fromarray(np.clip(v, 0, 255).astype('uint8')).convert('RGBA')
 def out(n, im, c):

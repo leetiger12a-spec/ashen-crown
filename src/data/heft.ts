@@ -35,11 +35,11 @@ export const WEP: Record<string, WepProps> = {
   urvb: { kg: 2.45, len: 1.4, grip: 1 },
   arvb: { kg: 2.5, len: 1.42, grip: 1 },
   hesb: { kg: 2.55, len: 1.44, grip: 2 },
-  crmb: { kg: 2.6, len: 1.45, grip: 2 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 2 }, drcb: { kg: 2.65, len: 1.49, grip: 2 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 2 }, aeob: { kg: 2.7, len: 1.5, grip: 1 },   // 205
+  crmb: { kg: 2.6, len: 1.45, grip: 2 }, glab: { kg: 2.6, len: 1.46, grip: 1 }, phtb: { kg: 2.6, len: 1.47, grip: 1 }, drdb: { kg: 2.65, len: 1.48, grip: 2 }, drcb: { kg: 2.65, len: 1.49, grip: 2 }, phxb: { kg: 2.7, len: 1.5, grip: 1 }, csmb: { kg: 2.7, len: 1.5, grip: 2 }, aeob: { kg: 2.7, len: 1.5, grip: 1 }, immb: { kg: 2.75, len: 1.5, grip: 2 },   // 205
 };
 /** defs.ts 갑옷 id → 등급 */
 export const ARM: Record<string, ArmProps> = {
-  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 }, isera: { cls: 3 }, kaira: { cls: 3 }, veya: { cls: 3 }, orwa: { cls: 3 }, eila: { cls: 3 }, tesa: { cls: 3 }, urvp: { cls: 3 }, arvp: { cls: 3 }, hesa: { cls: 3 }, crma: { cls: 3 }, glaa: { cls: 3 }, phta: { cls: 3 }, drda: { cls: 3 }, drca: { cls: 3 }, phxa: { cls: 3 }, csma: { cls: 3 }, aeoa: { cls: 3 },
+  none: { cls: 0 }, leather: { cls: 1 }, chain: { cls: 2 }, plate: { cls: 3 }, ashen: { cls: 3 }, tidep: { cls: 3 }, obsp: { cls: 3 }, rimep: { cls: 3 }, stormp: { cls: 3 }, voidp: { cls: 3 }, starp: { cls: 3 }, originp: { cls: 3 }, silentp: { cls: 3 }, flamep: { cls: 3 }, dawnp: { cls: 3 }, sunp: { cls: 3 }, haloa: { cls: 3 }, noeraa: { cls: 3 }, isera: { cls: 3 }, kaira: { cls: 3 }, veya: { cls: 3 }, orwa: { cls: 3 }, eila: { cls: 3 }, tesa: { cls: 3 }, urvp: { cls: 3 }, arvp: { cls: 3 }, hesa: { cls: 3 }, crma: { cls: 3 }, glaa: { cls: 3 }, phta: { cls: 3 }, drda: { cls: 3 }, drca: { cls: 3 }, phxa: { cls: 3 }, csma: { cls: 3 }, aeoa: { cls: 3 }, imma: { cls: 3 },
 };
 
 /** 무게감(휘두르기 어려움): 무게 × (손에서 무게중심까지 길이 근사), 양손이면 두 팔이 나눠 듦 */
@@ -65,8 +65,8 @@ export const TEMPO: Record<WepKind, number> = { dagger: .5, thin: .68, long: 1, 
 /** 활·지팡이도 종류마다(2026-12-31 사용자 "활속도 같은건?" → "알아서 좀 해봐"): 활은 활대 굽이(stick3d BEND: 깊은 반달은 짧은 활, 길고 완만하면 긴 활), 지팡이는 머리 크기 */
 export type Shot = 'light' | 'mid' | 'heavy'; export type ShotOf = 'arrow' | 'bolt';
 export const SHOTS: Record<ShotOf, { light: readonly string[]; heavy: readonly string[] }> = {
-  arrow: { light: ['dagger', 'tide', 'voidb', 'halob', 'hesb', 'drcb', 'phxb'], heavy: ['sword', 'silentb', 'starb', 'noerab', 'orwb', 'veyb', 'glab', 'csmb'] },
-  bolt: { light: ['dagger', 'silentb', 'kairb', 'iserb', 'noerab', 'ignw', 'starb', 'originb', 'flameb'], heavy: ['great', 'dawnb', 'veyb', 'arvb', 'phxb', 'drdb', 'drcb', 'csmb'] },
+  arrow: { light: ['dagger', 'tide', 'voidb', 'halob', 'hesb', 'drcb', 'phxb', 'immb'], heavy: ['sword', 'silentb', 'starb', 'noerab', 'orwb', 'veyb', 'glab', 'csmb'] },
+  bolt: { light: ['dagger', 'silentb', 'kairb', 'iserb', 'noerab', 'ignw', 'starb', 'originb', 'flameb'], heavy: ['great', 'dawnb', 'veyb', 'arvb', 'phxb', 'drdb', 'drcb', 'csmb', 'immb'] },
 };
 const SHAPE_KIND: Record<string, Shot> = { l: 'light', m: 'mid', h: 'heavy' };
 export const shotKind = (look: string | undefined, of: ShotOf): Shot => { const [id, s] = (look ?? '').split('~'); return SHAPE_KIND[s] ?? born(id, of); };

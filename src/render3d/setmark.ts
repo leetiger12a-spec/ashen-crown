@@ -60,6 +60,7 @@ export const M = {
   plumes: () => [...rep(4, [...[-.62, -.32, 0, .32, .62].map(a => ln(sm([[0, .22], [Math.sin(a) * .34, .22 + Math.cos(a) * .34], [Math.sin(a * 1.25) * .74, .2 + Math.cos(a * 1.25) * .76]], 6), .012, .05)), dot(0, .22, .06)])],
   galaxy: () => [...rep(2, [arm(.16, 1.02, .5, .1, .012), ...[.34, .52, .7, .86].map((r2, i) => dot(Math.sin(1.1 + i * .55) * r2, Math.cos(1.1 + i * .55) * r2, .036 - .004 * i))]), dot(0, 0, .13), ln(cir(.24), .014)],
   clock: () => [ln(cir(.8), .03), ln(cir(.66, 0, 0, 44), .012), ...rep(12, [fl([[-.07, .82], [.07, .82], [.045, .96], [-.045, .96]])]), ...rep(12, [ln([[0, .56], [0, .63]], .02)]), ...rep(4, [fl(lens(.4, .62, .045))]), kite(-.1, .5, .06, .7), fl([[-.08, -.03], [-.36, .1], [-.02, .08]]), dot(0, 0, .07)],   // 245
+  wyrm: () => [...[1, -1].flatMap(k => [fl(sm([[k * .2, .3], [k * .46, .52], [k * .5, .82], [k * .34, .98], [k * .66, .84], [k * .7, .5], [k * .44, .2]], 5)), fl([[k * .42, .06], [k * .84, .2], [k * .46, -.1]]), fl([[k * .1, .12], [k * .34, .24], [k * .3, .06]]), fl([[k * .16, -.62], [k * .24, -.62], [k * .18, -.9]]), ln([[k * .1, -.36], [k * .13, -.46]], .03)]), ln(sm([[0, .46], [.24, .36], [.4, .1], [.3, -.16], [.24, -.56], [0, -.66], [-.24, -.56], [-.3, -.16], [-.4, .1], [-.24, .36], [0, .46]], 5), .04), kite(0, .24, .05, .4)],   // 257 용 머리뼈
 } satisfies Record<string, () => Stroke[]>;
 export type Mark = keyof typeof M;
 
@@ -68,7 +69,7 @@ const LOOK: Record<string, [Mark, number]> = {
   guard: ['shield', 0xb9c4d4], silver: ['oath', 0xd4dcec], ashen: ['ember', 0xff8a4a], tide: ['wave', 0x4fd0b8], ignis: ['horn', 0xf0483a], rime: ['frost', 0xa8dcff], storm: ['gale', 0xf2dc6a], void: ['eclipse', 0xa878ff], star: ['star', 0xdce8ff],
   origin: ['rune', 0x3fe0d0], silent: ['hush', 0xa9b6cc], flame: ['blaze', 0xff8438], dawn: ['dawn', 0xffcf8a], sun: ['sun', 0xffcf50], halo: ['halo', 0xfff0c0], noera: ['cloud', 0xc4e2ff], iser: ['gate', 0x3cc8b4], kair: ['crown', 0xf0b848],
   veyr: ['roots', 0x74dc68], orw: ['leaf', 0xb4e86c], eil: ['wind', 0x8cecc8], tes: ['vortex', 0x6aa8ff], urv: ['bolt', 0x58c4ff], arv: ['wheel', 0xffe690], hes: ['lamp', 0xff9668],
-  crm: ['rose', 0xff4458], gla: ['shardring', 0x9ceaff], pht: ['skullveil', 0x58ffb8], drd: ['talon', 0xb868ff], drc: ['scales', 0xffc040], phx: ['plumes', 0xff8c38], csm: ['galaxy', 0xd8d0ff], aeo: ['clock', 0x7cffe4],
+  crm: ['rose', 0xff4458], gla: ['shardring', 0x9ceaff], pht: ['skullveil', 0x58ffb8], drd: ['talon', 0xb868ff], drc: ['scales', 0xffc040], phx: ['plumes', 0xff8c38], csm: ['galaxy', 0xd8d0ff], aeo: ['clock', 0x7cffe4], imm: ['wyrm', 0x8affb8],
 };
 /** 갑옷 문장(armor3d) → 비슷한 문양. 표에 없는 세트가 씀 */
 const FROM: Record<string, Mark> = { lace: 'oath', wave: 'wave', stars: 'star', rune: 'rune', flame: 'blaze', sun: 'sun', filigree: 'halo', cloud: 'cloud', gate: 'gate', crown: 'crown', roots: 'roots', wind: 'wind', vine: 'leaf', storm: 'vortex', rain: 'bolt', wheel: 'wheel', ice: 'frost', lamp: 'lamp' };

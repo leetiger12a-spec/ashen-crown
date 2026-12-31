@@ -6,8 +6,8 @@ import { DROP, MD, type MonDef } from './defs.ts';
 export const HI = { base: 260, open: 250, hp: 1.12, atk: 1, def: 1, xp: 1.6, gd: 1.4 };
 /** 그 구역에 들어갈 수 있는 레벨(243 크로노 루인스만 600) */
 export const hiOpen = (z: number) => Math.max(HI.open, ...Object.values(MD).filter(d => d.z === z).map(d => d.hiLo ?? 0));
-export const TIERS = [300, 350, 400, 450, 500, 550, 600, 650];
-const IDS = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo'];
+export const TIERS = [300, 350, 400, 450, 500, 550, 600, 650, 700];
+const IDS = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo', 'imm'];
 /** 그 레벨에서 나오는 가장 높은 장비 단계(Lv 300 미만은 -1) */
 export const tierOf = (lv: number) => TIERS.filter(t => lv >= t).length - 1;
 /** 단계의 무기·갑옷·반지·목걸이. -1 은 헤스린 세트 */
