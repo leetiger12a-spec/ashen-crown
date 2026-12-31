@@ -1101,7 +1101,7 @@ test('05 동료: Lv 5 합류 · 따라가기·순간이동 · 대상 공격 · �
   assert.ok(r.petHit, '동료가 대상 공격');
   assert.ok(r.picked && r.gGain >= 77, `동료가 줍기 ${r.gGain} ${r.dbg}`);
   assert.ok(r.up && r.lv2 === 2 && r.cost === 300, `강화 ${r.lv2} ${r.cost}`);
-  assert.ok(r.off, '쉬게 하기'); assert.deepEqual(r.sv, { lv: 2, on: false }, '저장');
+  assert.ok(r.off, '쉬게 하기'); assert.deepEqual(r.sv, { lv: 2, on: false, own: ['wolf'], cur: 'wolf' }, '저장');
   assert.deepEqual(errs, []);
   await page.context().close();
 });
