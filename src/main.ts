@@ -6,7 +6,7 @@ import type { Scene } from './render/scene';
 import { CLASSIC_KEY, nightAt } from './render/dir';
 import { COUNTS, IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
-import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
+import { type SkillDef } from './data/content'; import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
@@ -22,7 +22,7 @@ import * as DL from './game/doll';
 import { showTick, SH } from './game/showfx';
 import { FORM_SK } from './data/formskill';
 import * as FDG from './game/formdex'; import { FD_LIST, FD_SET, FD_STEP, fdCount, fdHas } from './data/formdex';
-import * as RO3 from './game/roam'; import { ROAM_N } from './data/roam'; import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
+import { BR, BRANCH, brTier, brText } from './data/branch'; import * as RO3 from './game/roam'; import { ROAM_N } from './data/roam'; import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
 import { portrait, lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
@@ -116,6 +116,10 @@ const gtag = (g: number) => `<b style="color:${GRADE[g].c}">[${GRADE[g].n}]</b>`
 const ico = (col: string, id?: string, ring?: string) => { const u = id && iconUrl(id, P.cls); return u ? `<i class="ic" style="background:#1d1915 url(${u}) center/contain no-repeat${ring ? `;box-shadow:0 0 0 2px ${ring}` : ''}"></i>` : `<i style="background:${col}"></i>`; };
 const row = (col: string, name: string, desc: string, btn: string, id?: string, ring?: string) => `<li>${ico(col, id, ring)}<div>${name}<small>${desc}</small></div>${btn}</li>`;
 const picRow = (url: string, name: string, desc: string, btn: string, lk: boolean | 'hid' = false) => `<li><i class="ic${lk ? lk === 'hid' ? ' hid' : ' lk' : ''}" style="background:#1d1915 url(${url}) center/cover"></i><div>${name}<small>${desc}</small></div>${btn}</li>`;
+/** 259 스킬 갈래: 이름 옆 단추와 펼친 칸 */
+let brOpen = '';
+const brChip = (s: SkillDef) => { const r = P.skb[s.id], b = r?.[0] || 0; return `<button data-a="brop" data-v="${s.id}" class="brt${b ? ' on' : ''}">${b ? `${BRANCH[s.id][b - 1][0]} ${brTier(r[b]) + 1}` : '갈래'}</button>`; };
+const brBox = (s: SkillDef) => { const o = s.base ?? s, r = P.skb[s.id] ?? [0, 0, 0]; return `<li class="brb">${([0, 1] as const).map(i => { const pts = r[i + 1], t = brTier(pts), top = t >= BR.step.length - 1, w = top ? 100 : Math.floor((pts - BR.step[t]) / (BR.step[t + 1] - BR.step[t]) * 100); return `<button data-a="brpk" data-v="${s.id}:${i + 1}" class="${r[0] === i + 1 ? 'on' : ''}"><b>${BRANCH[s.id][i][0]}</b><small>${brText(o, i, t)}</small><i style="--v:${w}%"></i><em>숙련 ${t + 1}/${BR.step.length}${top ? '' : ` · 끝까지 키우면 ${brText(o, i, BR.step.length - 1)}`}</em></button>`; }).join('')}</li>`; };
 const skRow = (id: string, name: string, desc: string, btn: string) => picRow(skillUrl(id), name, desc, btn);
 const gstat = gearText;
 /* ---- 202 글 줄이기: 설명은 data/tips.ts 에 모으고, 작은 ? 를 누르면 바로 아래에 펼침(다시 누르거나 창을 바꾸면 접힘) ---- */
@@ -504,7 +508,7 @@ function renderPanel() {
       <div class="craft">${encLog()}${shapeLine()}${engLine()}${craftLine()}${accLine()}</div>`;
   }
   if (pmode === 'skill') h = `<div class="ph"><h2>스킬</h2>${X}</div><div class="skTop${skPick ? ' pick' : ''}"><p><span>${skPick ? (skPick[0] === '#' ? `<b>${+skPick.slice(1) + 3}번 칸</b> 바꿀 칸이나 「넣기」를 누르세요` : `<b>${S.mySkills().find(s => s.id === skPick)?.n}</b> 넣을 칸을 누르세요`) : `스킬 칸 ${qm('skbar')}`}</span>${skPick ? '<button data-a="pick" data-v="">취소</button>' : `<button data-a="barbest">${S.bestBar().join() === S.bar().join() ? '추천 배치 중' : '추천 배치'}</button>`}</p>${tip('skbar')}<div class="bar6">${S.bar().map((id, i) => `<button data-a="bar" data-v="${i}" class="${skPick === '#' + i || skPick === id ? 'on' : ''}" style="--ic:url(${skillUrl(id)})"><em>${i + 3}</em><span>${S.mySkills().find(x => x.id === id)?.n ?? '비어 있음'}</span></button>`).join('')}</div></div>
-    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${P.lv >= STEEDS[0].lv - 20 ? steedCard() : ''}${dollCard()}${formCard()}`;
+    <ul class="skl">${S.mySkills().map(s => { const at = S.bar().indexOf(s.id), off = P.skOff.includes(s.id), lk = P.lv < s.lv; return skRow(s.id, `<b>${s.n}</b>${qm('sk:' + s.id)}${at >= 0 ? ` <em class="at">${at + 3}번 칸</em>` : ''} ${P.lv >= Math.max(BR.lv, s.lv) ? brChip(s) : ''}${lk ? `<small style="display:inline;color:#ff8a7a">Lv ${s.lv} 필요</small>` : ''}`, `${skShort(s)} · 마나 ${s.mp} · ${s.cd}초`, `<button data-a="pick" data-v="${s.id}" class="${skPick === s.id ? 'on' : skPick[0] === '#' ? 'hl' : ''}">${skPick[0] === '#' ? '넣기' : '칸 지정'}</button><button data-a="skauto" data-v="${s.id}" class="${off ? '' : 'on'}">자동 ${off ? '끔' : '켬'}</button>`) + (brOpen === s.id ? brBox(s) : '') + tl('sk:' + s.id); }).join('')}</ul><p class="st">자동 스킬 ${qm('skauto')}</p>${tip('skauto')}<p class="st" style="color:${P.lv >= PASSIVE.lv ? '#ffd27a' : '#a99fae'}">패시브 · ${PASSIVE[P.cls].n}: ${PASSIVE[P.cls].d}${P.lv >= PASSIVE.lv ? '' : ` <small>Lv ${PASSIVE.lv}</small>`}</p>${petCard()}${P.lv >= STEEDS[0].lv - 20 ? steedCard() : ''}${dollCard()}${formCard()}`;
   if (pmode === 'col' && tab === 'dex') {   // 29 몬스터 도감
     const dt = COL_TABS.find(x => x[0] === dcat) ?? COL_TABS[0], inT = (k: string, t: readonly [string, string, number, number] = dt) => G.mobCh(k) >= t[2] && G.mobCh(k) <= t[3];   // 120 장별 탭
     const all = Object.keys(MD).sort((x, y) => MD[x].lv - MD[y].lv), ks = all.filter(k => inT(k)), dr = G.dexReady() + G.dexChReady() + LGG.legendStep() + FDG.fdReady();
@@ -779,7 +783,7 @@ function act(a: string, v?: string) {
   else if (a === 'engr2') S.engrave2();
   else if (a === 'salv') { S.salvage(+v!); bagSel = ''; } else if (a === 'salvLow') { S.salvageLow(); bagSel = ''; } else if (a === 'craft') S.craft(v!); else if (a === 'acc') S.accEnchant(v as 'ring' | 'neck');
   else if (a === 'dex') G.claimDex(v!);
-  else if (a === 'dexc') G.claimDexCh(v!); else if (a === 'lgst') LGG.claimLegend(); else if (a === 'rmbuy') RO3.buyRoam(+v!); else if (a === 'lgoff') LGG.legendOff(!P.lgd.off);
+  else if (a === 'dexc') G.claimDexCh(v!); else if (a === 'lgst') LGG.claimLegend(); else if (a === 'rmbuy') RO3.buyRoam(+v!); else if (a === 'brop') { brOpen = brOpen === v ? '' : v!; dirty = true; } else if (a === 'brpk') { const [id, b] = v!.split(':'); S.setBranch(id, +b as 1 | 2); } else if (a === 'lgoff') LGG.legendOff(!P.lgd.off);
   else if (a === 'hzgo') { if (S.hzGo(+v!)) { closePanel(); return; } }
   else if (a === 'hz') { S.setHunt(+v!); if (+v!) { closePanel(); return; } }
   else if (a === 'petUp') PE.petUp();
