@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -751,13 +751,13 @@ const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() -
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
 /** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
-type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string; mon?: string } | null) => Promise<void>; stageAct: (a: string) => void; stageTall: number; stageRoar: boolean; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string; mon?: string; pet?: boolean } | null) => Promise<void>; stageAct: (a: string) => void; stageTall: number; stageRoar: boolean; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
   const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
   if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + lookId(clsSel, sexSel); L = { cls: clsSel, sex: sexOf(clsSel, sexSel), wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
   else if (on && pmode === 'fdv') { const x = FD_LIST[fdSel], c = x.cls as ClsId, sx = sexOf(c, fdSex || P.sex), wp = c === P.cls && P.wep ? P.wep : { id: x.lv >= 600 ? 'csmb' : x.lv >= 350 ? 'glab' : x.lv >= 240 ? 'hesb' : x.lv >= 150 ? 'orwb' : x.lv >= 80 ? 'voidb' : 'sword', e: 0, g: 3 }; key = `f:${fdSel}:${sx}`; L = { cls: c, sex: sx, wep: wp, arm: null, key, form: x.f.mon }; s3.stageSide = 0; }
-  else if (on && pmode === 'dxv') { key = 'd:' + dxSel; L = { cls: P.cls, sex: sexOf(P.cls, P.sex), wep: null, arm: null, key, mon: dxPet ? PE.PET_BY[dxSel].body : dxSel }; s3.stageSide = 0; }
+  else if (on && pmode === 'dxv') { key = `d:${dxPet}:${dxSel}`; L = { cls: P.cls, sex: sexOf(P.cls, P.sex), wep: null, arm: null, key, mon: dxPet ? PE.PET_BY[dxSel].body : dxSel, pet: dxPet }; s3.stageSide = 0; }
   else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o ? lookId(o.cls, o.sex) : ''}`; L = { cls: o?.cls ?? 'lord', sex: sexOf(o?.cls ?? 'lord', o?.sex), wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
   if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on && s3.stageDrew > 0); panel.classList.toggle('live', on && s3.stageDrew > 1);
   if (on && pmode === 'dxv') { const e = document.getElementById('dxh'), t = s3.stageTall > 0 && s3.stageDrew > 1 ? tallText(s3.stageTall) : ''; if (e && e.innerHTML !== t) e.innerHTML = t; const r = document.getElementById('dxr'); if (r && r.hidden === s3.stageRoar) r.hidden = !s3.stageRoar; }
@@ -1030,7 +1030,7 @@ function hud() {
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
   $('bHp').style.width = P.hp / mh * 100 + '%'; $('tHp').textContent = `${Math.ceil(P.hp)} / ${mh}`;
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
-  $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%  ·  플레이 ${playWord(play.ms)}${kid && kid.st.left < Infinity ? `  ·  ${Math.max(0, Math.ceil(kid.st.left / 60))}분 남음` : ''}`; $('mailB').hidden = !kid?.mails.length;
+  paceTick(); const pw = P.auto ? paceWord(paceMin()) : ''; $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%  ·  ${pw ? `다음 레벨 ${pw}  ·  ` : ''}플레이 ${playWord(play.ms)}${kid && kid.st.left < Infinity ? `  ·  ${Math.max(0, Math.ceil(kid.st.left / 60))}분 남음` : ''}`; $('mailB').hidden = !kid?.mails.length;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
