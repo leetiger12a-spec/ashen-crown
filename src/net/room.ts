@@ -2,13 +2,13 @@
 // 받은 것은 모두 남의 기기에서 온 값이라 clean* 으로 모양·범위를 고친 뒤에만 씀. 화면에는 글자로만 넣음(HTML 아님).
 import { isSex, type Sex } from '../data/looks.ts';
 export type Gear = { id: string; e: number; g: number; s?: string };
-export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex; /** 252 게임 판 번호, 몬스터 표의 표시(다르면 함께 사냥만 쉼) */ b?: number; ms?: string };
+export type Who = { nick: string; cls: string; lv: number; pow: number; wep: Gear | null; arm: Gear | null; /** 투구를 벗은 모습 */ bare?: boolean; /** 231 남녀 모습(예전 판은 안 보냄 → 처음 모습) */ sex?: Sex; /** 261 게임 판 번호, 몬스터 표의 표시(다르면 함께 사냥만 쉼) */ b?: number; ms?: string };
 /** 자리: 게임 칸 좌표, 걷는 중, 쓰러짐, 휘두른 횟수(0~255), 바라보는 각(라디안), 혼자 하는 도전 중 */
 export type Pos = { x: number; y: number; mv: boolean; dead: boolean; sw: number; a: number; solo: boolean; /** 248 탄 스티드: 0 없음, 1~ 순서 */ rd?: number };
 export type Mate = { id: number; who: Who; pos: Pos | null; seen: number; em: string; emT: number };
 /** 어디까지 됐나: go 하는 중, ok 됨, no 안 됨 */
 export type Go = '' | 'go' | 'ok' | 'no';
-/** 252 이음 단계(화면 사진만으로 막힌 곳을 알 수 있게): 안내 서버, 방 찾기, 직접, 중계, 수락, 판. ice: 나/상대가 알려 준 주소 수 */
+/** 261 이음 단계(화면 사진만으로 막힌 곳을 알 수 있게): 안내 서버, 방 찾기, 직접, 중계, 수락, 판. ice: 나/상대가 알려 준 주소 수 */
 export type Diag = { srv: Go; room: Go; dir: Go; rel: Go; ok: Go; ver: Go; ice: string };
 export type Step = (d: Partial<Diag>) => void;
 export const noDiag = (): Diag => ({ srv: '', room: '', dir: '', rel: '', ok: '', ver: '', ice: '' });
@@ -42,7 +42,7 @@ type In = { l: Link; id: number; key: string; who: Who; ok: boolean; t: number }
 export type Ask = { id: number; who: Who };
 export type Me = { who(): Who; pos(): Pos };
 export class Room {
-  /** 예전 방식의 버전 표시와 방 안의 내 번호 */ ver: string | number = VER; id = 1; /** 252 주고받는 규칙의 판. 이것만 같으면 게임 판이 달라도 들어옴 */ proto = 0; /** 화면에 보이는 게임 판(v…) */ build: () => number = () => 0; diag = noDiag();
+  /** 예전 방식의 버전 표시와 방 안의 내 번호 */ ver: string | number = VER; id = 1; /** 261 주고받는 규칙의 판. 이것만 같으면 게임 판이 달라도 들어옴 */ proto = 0; /** 화면에 보이는 게임 판(v…) */ build: () => number = () => 0; diag = noDiag();
   st: St = 'off'; code = ''; why = ''; mates: Mate[] = []; asks: Ask[] = [];
   onChange: () => void = () => { }; onSay: (kind: 'in' | 'out' | 'ask' | 'em' | 'lost' | 'back' | 'end' | 'no' | 'ver', nick: string, text?: string) => void = () => { };
   /** 217 한 사람에게만 가는 말(교환) */ onTo: (from: number, m: unknown) => void = () => { };

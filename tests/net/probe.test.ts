@@ -1,4 +1,4 @@
-// 252 바깥 길 재기: 무료 안내 서버·중계 서버가 살아 있고 정말 이어 주는지(시험 컴퓨터에서 진짜 인터넷으로). 병합 시험에는 안 넣음: 남의 서버라 가끔 떨어질 수 있음
+// 261 바깥 길 재기: 무료 안내 서버·중계 서버가 살아 있고 정말 이어 주는지(시험 컴퓨터에서 진짜 인터넷으로). 병합 시험에는 안 넣음: 남의 서버라 가끔 떨어질 수 있음
 import { test } from 'node:test';
 import { chromium } from 'playwright';
 const PJ = { username: 'peerjs', credential: 'peerjsp' }, OR = { username: 'openrelayproject', credential: 'openrelayproject' };

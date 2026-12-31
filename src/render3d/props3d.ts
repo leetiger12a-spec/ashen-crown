@@ -2,7 +2,7 @@
 // 모양은 고유(오마쥬 원칙). 마을 사람은 3단계 모델 전까지 2D 그림을 세운 판(늘 카메라를 봄).
 import * as THREE from 'three';
 import { map, W, Tl, houses, lamps, folk, townProps, torches, portals, hash, solidAt } from '../world/map';
-import { HERO } from '../render/hero';
+import { HERO } from '../render/dir';
 import { PX, type Fx3D } from './fx3d';
 import type { Src } from './light3d';
 import { seeThru, stucco, timbered } from './see3d.ts';

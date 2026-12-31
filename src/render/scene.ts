@@ -20,12 +20,12 @@ import { PT, petOn } from '../game/pet';
 const PET_SHEET = 'wolf', PET_SCALE = .55, PET_TINT = 0xffb070;
 import * as A from './art';
 import { bakeHero, releaseHero, heroCol, heroDir, heroLayers, HERO, type HeroLayers, type HeroBake } from './hero';
-import { atkProg } from './dir';
+import { CLASSIC_KEY, atkProg } from './dir';
 import { glowOf, ringOf, pulseK, type Glow } from './glow'; import { burstOf } from '../render3d/enchtier';
 import { bakeKnight, bakeMonster, merchant, mirrorOf, type KnightSet, type KnightLook } from './chars';
 import { paintBake } from './paint';
 // 고전 도트 화면(2026-12-10부터 기본 끔: 3D 고해상 그림이 계단식 확대로 뭉개짐): 화면 1px = 그림 1px 해상도로 그리고 계단식 확대 → 옛 PC 게임 질감 + 고해상도 폰에서 가벼움. ?px=0.75 등으로 시험
-export const CLASSIC_KEY = 'ashen-classic';
+export { CLASSIC_KEY };
 let classicOn = false; try { classicOn = localStorage.getItem(CLASSIC_KEY) === '1'; } catch { /* 기본 끔 */ }
 const qpx = new URLSearchParams(location.search).get('px');
 const PX = qpx !== null ? +qpx : classicOn ? 1 : 0;

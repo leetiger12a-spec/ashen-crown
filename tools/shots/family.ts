@@ -1,4 +1,4 @@
-// 가족 방 화면 촬영(252): 방장이 기다림, 손님이 중계로 이어져 수락을 기다림, 막혔을 때, 말 탄 가족·남녀 가족 셋과 함께.
+// 가족 방 화면 촬영(261): 방장이 기다림, 손님이 중계로 이어져 수락을 기다림, 막혔을 때, 말 탄 가족·남녀 가족 셋과 함께.
 // 실행: npm run build && node tools/shots/family.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=family
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf, PORT } from '../../tests/e2e/helpers.ts';

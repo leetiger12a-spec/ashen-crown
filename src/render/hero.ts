@@ -1,12 +1,12 @@
 // 주인공 렌더 시트(tools/art/hero.py): 겹(몸·갑옷·무기) 3장을 장비 색으로 물들여 한 장의 그림 모음(아틀라스)으로 굽는다
 // 시트가 없거나 불러오기 실패면 null → 기존 코드 그림(bakeKnight) 사용
-import { wepLayer, tileAt, MAX_TEX, TILE } from './dir';
+import { HERO, wepLayer, tileAt, MAX_TEX, TILE } from './dir';
 export { heroCol, heroDir } from './dir';
 import { Assets, Container, Rectangle, Sprite, Texture, type Renderer } from 'pixi.js';
 
 const URLS = import.meta.glob('../assets/hero/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const BASE = 128, COLS = 12, XCOLS = 4, CCOLS = 6, HI_OS = 3.7;   // HI_OS: 3D 주인공 렌더 카메라 폭(tools/art/k3d rig.py OS, 옛 렌더 2.9)   // 덧붙임 시트(x겹): 피격 1 + 사망 3, 시전 시트(c겹, 마법사·궁수만): 6
-export const HERO = { ax: .5, ay: .7837, scale: .84 };
+export { HERO };
 export type HeroLayers = Record<string, Texture>;   // body, armor, w0..w3
 export interface HeroLook { cls: string; armor: string; weapon: string; wlen: number; glow: string | null }
 
