@@ -23,7 +23,7 @@ import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
 import { fixLegend, newLegend } from '../data/legend';
 import { MIMIC, mimicHit, mimicKill, mimicTick, roamCount, roamHold, roamTick, starXp } from './roam';
-import { fixRoam, newRoam } from '../data/roam'; import { fixSeason, newSeason } from '../data/season';
+import { fixRoam, newRoam } from '../data/roam'; import { fixFest, newFest } from '../data/fest'; import { festKill, festTick } from './fest'; import { fixSeason, newSeason } from '../data/season';
 import { BR, branched, brTier, fixBranch, type BrRec } from '../data/branch';
 import { formSkills, type FormSkill } from '../data/formskill';
 import { fdBonus, fixFormDex, newFormDex } from '../data/formdex';
@@ -108,6 +108,7 @@ export const P = {
   trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
   season: newSeason(),   // 260 시즌 타워: 달, 이달 최고 층과 걸린 초, 역대 최고, 지난달들
   skb: {} as BrRec,   // 259 스킬 갈래: 고른 것과 두 갈래의 숙련
+  fest: newFest(),   // 281 계절 축제: 이번 축제·조각·선물·교환·동료 모자
   roam: newRoam(),   // 258 들판에서 만나는 일: 잡은 수·차례·횟수
   lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
@@ -132,7 +133,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['season', 'skb', 'roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['fest', 'season', 'skb', 'roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -217,7 +218,7 @@ export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
   event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string, _at?: { x: number; y: number }) => { }, plan: (): Plan | null => null, fell: () => { }, short: (_lv: number) => { },
-  /** 258 떠돌이 페들러의 창 */ roam: () => { },
+  /** 258 떠돌이 페들러의 창 */ roam: () => { }, /** 281 축제 창 */ fest: () => { },
   /** 253 이야기 한 토막 */ tale: (_s: [string, string][]) => { },
 };
 export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | null, holdT: 0 };
@@ -404,7 +405,7 @@ function kill(m: Mon) {
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
   if (m.d.boss && m.look) { depthKill(m); return; }   // 지하던전 층 보스: 몸만 빌리므로 도감·엔딩·의뢰에 세지 않음
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
-  legendCount(m); roamCount(m);
+  legendCount(m); roamCount(m); festKill(m);
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
   if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 스피릿 샤드
   if (m.d.boss && m.inst) { const own = AR.mode !== 'rush' && AR.mode !== 'trial' && AR.mode !== 'season'; if (own) { P.boss++; P.bossK[m.key] = (P.bossK[m.key] || 0) + 1; } arenaKill(); depthKill(m); hooks.event('kill', own ? '@' + m.key : undefined); return; }   // 247 전장의 보스는 몸만 빌림: 엔딩·메인 퀘스트에 세지 않음(@: 현상금만). 건틀릿·크루서블은 처치 수·현상금에도 세지 않음
@@ -1276,7 +1277,7 @@ export function update(dt: number) {
     if (h.c === '#b48aff') fx.push({ k: 'zap', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r }); else fx.push({ k: 'boom', x: h.x, y: h.y, c: h.c, mk: h.mk, r: h.r });
   }
   for (const m of mons) upMon(m, dt);
-  fieldTick(dt); arenaTick(dt); legendTick(dt); roamTick(dt);
+  fieldTick(dt); arenaTick(dt); legendTick(dt); roamTick(dt); festTick(dt);
   depthTick(dt); tombTick(dt);
   petTick(dt); steedTick(dt);
   for (let i = proj.length - 1; i >= 0; i--) {
@@ -1370,7 +1371,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); P.pet = fixPet(P.pet); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.season = fixSeason(P.season); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); P.skb = fixBranch(P.skb); brVer++; if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.season = fixSeason(P.season); P.fest = fixFest(P.fest); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); P.skb = fixBranch(P.skb); brVer++; if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

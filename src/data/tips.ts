@@ -10,6 +10,7 @@ import { BAND } from './band.ts';
 import { TR } from './trial.ts'; import { SE } from './season.ts';
 import { RU } from './rush.ts';
 import { CO } from './scale.ts';
+import { FE } from './fest.ts';
 import { STEEDS } from './steed.ts';
 import { DL1 } from './duel.ts';
 /** n 이름, lv 열리는 레벨, at 어디서, d 설명 */
@@ -60,6 +61,7 @@ export const TIPS: Record<string, Tip> = {
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
   trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
+  fest: { n: '계절 축제', lv: FE.lv, at: '미션 → 미션, 마을 광장', d: `봄·여름·가을·겨울에 한 번씩 마을 광장에서 열린다. 사냥하면 축제 조각이 가끔 나오고 하루 ${FE.cap}개까지 모은다. 하루 한 번 선물을 받고, 조각은 스크롤이나 동료 모자와 바꾼다. 모자는 축제가 끝나도 쓸 수 있다.` },
   season: { n: '시즌 타워', lv: SE.lv, at: '미션 → 도전', d: `1층부터 한 번에 오르는 타워. ${SE.t0}초로 시작해 층을 넘을 때마다 시간이 차고, ${SE.pick}층마다 카드 셋 가운데 하나를 골라 강해진다. 매달 1일에 적의 힘과 더 센 카드가 바뀌고, 경험치와 골드가 든 층 보상은 달마다 다시 받는다. 지난달 기록은 남는다.` },
   duel: { n: '가족 대전', at: '가족 방', d: `가족과 1대1로 겨룬다. 체력은 둘 다 100%에서 시작하고 레벨과 장비 차이는 거의 없앤다. ${DL1.time}초 안에 먼저 0%가 되면 진다. 초록 원에 먼저 들어가면 ${Math.round(DL1.orbHp * 100)}% 회복한다. 물건은 쓸 수 없고 잃는 것도 없다. 하루 ${DL1.daily}번까지 보상을 받는다.` },
   steed: { n: '스티드', lv: STEEDS[0].lv, at: '스킬 → 동료 아래', d: `먼 길을 가면 저절로 올라타 ${Math.round(STEEDS[0].mv * 100)}~${Math.round(STEEDS.at(-1)!.mv * 100)}% 빨라진다. 싸우거나 맞으면 내린다. 도전 전장과 던전에는 들어가지 못한다.` },
@@ -102,4 +104,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];

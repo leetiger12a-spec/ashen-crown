@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -102,7 +102,7 @@ S.hooks.msg = msg;
 /** 253 이야기 한 토막: 한 줄씩 저절로 넘어가고(글 길이만큼), 누르면 바로 다음 줄. 싸움과 자동 진행을 멈추지 않음 */
 const talk: [string, string][] = []; let talkT = 0;
 function talkNext() { clearTimeout(talkT); talkT = 0; const l = talk.shift(), el = $('tale'); el.classList.toggle('on', !!l); if (!l) return; $('tlW').textContent = l[0]; $('tlS').textContent = l[1]; talkT = window.setTimeout(talkNext, 2200 + l[1].length * 75); }
-S.hooks.roam = () => openPanel('roam'); S.hooks.tale = s => { talk.push(...s); if (!talkT) talkNext(); }; $('tale').addEventListener('click', e => { e.stopPropagation(); talkNext(); });
+S.hooks.roam = () => openPanel('roam'); S.hooks.fest = () => openPanel('fest'); S.hooks.tale = s => { talk.push(...s); if (!talkT) talkNext(); }; $('tale').addEventListener('click', e => { e.stopPropagation(); talkNext(); });
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
 const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id) || SK.some(s => s.id === id && s.lv >= 200);
@@ -618,7 +618,7 @@ function renderPanel() {
       const v = Math.min(a.c, G.achVal(a)), got = P.ach.includes(a.id), ok = v >= a.c && !got;
       return `<li class="${got ? 'got' : ''}"><div><b>${a.n}</b> <small style="display:inline">${v.toLocaleString()}/${a.c.toLocaleString()}</small><div class="pbar"><i style="width:${v / a.c * 100}%"></i></div><small>${rwt(a.r)}</small></div><button data-a="ach" data-v="${a.id}" class="${ok ? 'hl' : ''}" ${ok ? '' : 'disabled'}>${got ? '완료' : '받기'}</button></li>`;
     }, later = (a: typeof L[number]) => G.achVal(a) < a.c && ACH.some(b => b.k === a.k && b.c < a.c && !P.ach.includes(b.id) && G.achVal(b) < b.c); return `<ul>${L.filter(a => !old.includes(a) && !later(a)).map(li).join('')}</ul>${old.length ? `<p>${fold('oldach', `받은 업적 ${old.length}`)}</p>${tipK === 'oldach' ? `<ul>${old.map(li).join('')}</ul>` : ''}` : ''}`; })()}`;
-    else if (t === 'mis') h += `<div class="mcol"><div>
+    else if (t === 'mis') h += `${FE3.FS.f ? `<button class="go fest" data-a="p" data-v="fest" style="--fc:${FE3.FS.f.col}">${FE3.FS.f.n} · ${festDays(FE3.FS.f)}일 남음${FE3.giftReady() ? ' · <b>선물</b>' : ''}</button>` : ''}<div class="mcol"><div>
     ${hd('mis', `출석 · 누적 ${P.att.day}일`)}
     <div class="att">${ATTEND.map((r, i) => `<div class="${i < day || (!ar && i === day - 1) ? 'got' : ''} ${ar && i === day ? 'now' : ''}"><b>${i + 1}일</b>${rwt(r)}</div>`).join('')}</div>
     <button class="go" data-a="att" ${ar ? '' : 'disabled'}>${ar ? `${day + 1}일째 받기` : '오늘 출석 완료'}</button></div><div>
@@ -634,6 +634,14 @@ function renderPanel() {
     <div class="tabs"><button data-a="tab" data-v="buy" class="${t === 'buy' ? 'on' : ''}">구입</button><button data-a="tab" data-v="sell" class="${t === 'sell' ? 'on' : ''}">장비 판매</button></div>`;
     if (t === 'buy') h += `<ul>${SHOP.filter(k => !IT[k].cls || IT[k].cls === P.cls).map(k => { const it = IT[k]; return row(it.col, it.n, `${rc('gold', it.price)}${it.desc || (it.k === 'wep' ? '공격 +' + it.atk + ' · ' + kindName(k, CLS[P.cls].proj) + ' · ' + TRAIT[traitOf(k, CLS[P.cls].proj)].n : '방어 +' + it.def)}`, `<button data-a="buy" data-v="${k}" ${P.gold < it.price ? 'disabled' : ''}>구입</button>`, k); }).join('')}</ul>`;
     else h += `<div class="bulk"><span>일괄 판매 ${qm('bulk')}</span>${[0, 1, 2].map(g => `<button data-a="bulk" data-v="${g}" style="color:${GRADE[g].c}">${GRADE[g].n}${g ? ' 이하' : ''}</button>`).join('')}</div>${tip('bulk')}<ul>${P.gear.map((x, i) => row(GRADE[x.g].c, `${gtag(x.g)} ${S.gn(x)}`, `${rc('gold', S.sellVal(x))}${S.colNeed(x) ? '<b style="color:#9fe8ff">컬렉션 필요</b>' : ''}`, `<button data-a="sell" data-v="${i}">판매</button>`)).join('') || '<li><small>판매할 장비 없음</small></li>'}</ul>`;
+  }
+  if (pmode === 'fest') {   // 281 계절 축제
+    const f = FE3.FS.f, R = P.fest, hat = (id: FestId) => FESTS.find(x => x.id === id)!; h = `<div class="ph"><h2>${f ? f.n : '축제'}</h2>${X}</div>`;
+    if (f) { const got = FE3.festGot(), own = R.hats.includes(f.id), cost = (n: number) => `<span class="rc" style="color:${f.col}">${f.tok} ${n}</span>`;
+      h += `<p class="st">${f.d}</p><div class="mcol"><div><h3 class="hq"><span>${f.tok} ${R.tok}</span>${qm('fest')}</h3>${tip('fest')}<ul><li><div><b>오늘 모은 수 ${got} / ${FE.cap}</b><div class="pbar"><i style="width:${got / FE.cap * 100}%"></i></div></div></li><li><div><b>오늘의 선물</b><small>${xg(bountyReward(P.lv, FE.gift))}${cost(FE.giftTok)}</small></div><button data-a="fgift" class="${FE3.giftReady() ? 'hl' : ''}" ${FE3.giftReady() ? '' : 'disabled'}>${P.lv < FE.lv ? `Lv ${FE.lv}` : FE3.giftReady() ? '받기' : '받음'}</button></li>
+      <li><div><b>${f.hat}</b><small>동료가 쓰는 모자 · 보이는 모습만${own ? '' : `<br>${cost(FE.hat)}`}</small></div><button data-a="fbuy" data-v="hat" class="${!own && R.tok >= FE.hat ? 'hl' : ''}" ${own || R.tok < FE.hat ? 'disabled' : ''}>${own ? '가짐' : '교환'}</button></li></ul></div>
+      <div><h3>교환</h3><ul>${FE_SHOP.map(s => { const n = R.buy[s.id] ?? 0, out = n >= s.max; return `<li><div><small>${s.item ? rc(s.item, s.n!) : xg(bountyReward(P.lv, s.min!))}<br>${cost(s.cost)} ${n} / ${s.max}</small></div><button data-a="fbuy" data-v="${s.id}" ${out || R.tok < s.cost ? 'disabled' : ''}>${out ? '다 바꿈' : '교환'}</button></li>`; }).join('')}</ul></div></div><p class="st">${festDays(f)}일 남음. 끝나면 남은 조각은 골드가 된다.</p>`; } else h += '<p class="st">지금은 열린 축제가 없다.</p>';
+    if (R.hats.length) h += `<h3>동료 모자</h3><div class="hats">${R.hats.map(id => `<button data-a="fhat" data-v="${id}" class="${R.hat === id ? 'hl' : ''}">${hat(id).hat}${R.hat === id ? ' · 쓰는 중' : ''}</button>`).join('')}</div>`;
   }
   if (pmode === 'roam') {   // 258 떠돌이 페들러
     const R = RO3.RS, on = R.k === 'mer'; h = `<div class="ph"><h2>${ROAM_N.mer}</h2>${X}</div><p class="st">${rc('gold', P.gold)}</p>${on ? `<p class="st">먼 길에서 가져온 물건 셋. 하나씩만 판다.</p><ul>${R.goods.map((g, i) => { const it = IT[g.id], use = it.k === 'use'; return row(use ? it.col : GRADE[g.g].c, use ? `${it.n} ×${g.n}` : `${gtag(g.g)} ${it.n}`, `${rc('gold', g.cost)}${use ? it.desc : it.atk ? '공격 +' + it.atk : '방어 +' + (it.def || 0)}`, `<button data-a="rmbuy" data-v="${i}" ${g.sold || P.gold < g.cost ? 'disabled' : ''}>${g.sold ? '팔림' : '구입'}</button>`, g.id); }).join('')}</ul>` : '<p class="st">페들러는 길을 떠났다.</p>'}`;
@@ -809,6 +817,7 @@ function act(a: string, v?: string) {
   else if (a === 'raid') { if (AR.enterRaid()) { closePanel(); return; } }
   else if (a === 'rpick') AR.raidPick(v || '');
   else if (a === 'rush') { if (AR.enterRush()) { closePanel(); return; } }
+  else if (a === 'fgift') FE3.festGift(); else if (a === 'fbuy') FE3.festBuy(v!); else if (a === 'fhat') FE3.festHat(v as FestId);
   else if (a === 'season') { if (AR.enterSeason()) { closePanel(); return; } }
   else if (a === 'secard') { pickCard(v as Card); seasonHud(); return; }
   else if (a === 'trial') { if (AR.enterTrial()) { closePanel(); return; } }
@@ -1022,7 +1031,7 @@ function hud() {
     : '모든 퀘스트 완료|내일 새 의뢰|');
   if (qs !== lastQ) { lastQ = qs; const [c, n, d, p] = qs.split('|'); $('qC').textContent = c; $('qN').textContent = n; $('qD').textContent = d; $('qP').textContent = p; trimLog(); }
   // 알림 배지
-  const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady(), col = G.colReady();
+  const mis = G.missionReady() + (G.attendReady() ? 1 : 0) + G.achReady() + G.bountyReady() + (FE3.giftReady() ? 1 : 0), col = G.colReady();
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
@@ -1126,7 +1135,7 @@ function bindCanvas(cv: HTMLCanvasElement) {
     const pk = scene.pick(e.clientX, e.clientY, e.pointerType === 'touch');
     if (P.qAuto) { P.qAuto = false; dirty = true; }       // 직접 조작하면 퀘스트 자동 진행만 멈춤
     if (pk.mon) { S.tapMon(pk.mon); return; }
-    if ('roam' in pk && pk.roam) { RO3.tapRoam(); return; } if (pk.npc) { S.clickNpc(); return; }
+    if ('roam' in pk && pk.roam) { RO3.tapRoam(); return; } if ('fest' in pk && pk.fest && !pk.mon) { FE3.tapFest(); return; } if (pk.npc) { S.clickNpc(); return; }
     if (pk.folk >= 0) { scene.talk(pk.folk); A.sfx('talk'); return; }
     S.clickGround(pk.tile.x, pk.tile.y); S.input.hold = pk.tile; S.input.holdT = .3;
   });
@@ -1197,5 +1206,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

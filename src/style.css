@@ -517,3 +517,7 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 
 /* 254 함께 도전 단추 둘 */
 .cogo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px } .cogo .go { margin: 0; width: 100% }
+
+/* 281 계절 축제 */
+.panel .go.fest { margin: 0 0 8px; background: linear-gradient(90deg, #2a1a3a, color-mix(in srgb, var(--fc) 45%, #2a1a20), #2a1a3a); color: #fff6e0; border-color: var(--fc); text-shadow: 0 1px 2px #000 } .panel .go.fest b { color: #ffe070 }
+.hats { display: flex; flex-wrap: wrap; gap: 8px } .hats button { min-height: 40px }
