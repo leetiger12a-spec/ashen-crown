@@ -945,7 +945,7 @@ export class Scene3D {
   private mountOf(id: number, mid: string, rider: Unit, x: number, y: number, dt: number): number {
     let h = this.horse.get(id); if (!mid || (h && h.mid !== mid)) { if (h) { this.formOff(h.u); this.horse.delete(id); } if (!mid) return 0; h = undefined; }
     if (!h) { const M = this.model(mid); if (!M) return 0; const u = this.make(M, 1, null, ''); u.mid = mid; u.cur = ''; this.dress(u, { key: mid, d: MD.wolf } as unknown as Mon); u.yaw = rider.yaw; u.o.rotation.y = u.yaw; this.play(u, 'idle', 0, true); h = { u, mid, w: 0, x, y }; this.horse.set(id, h); }
-    const u = h.u, dx = x - h.x, dy = y - h.y; h.x = x; h.y = y; h.w = Math.min(1, h.w + dt * 5); u.o.position.set(x * TS, 0, y * TS); u.o.scale.setScalar(Math.max(1, Math.min(1.16, rider.o.scale.y)));
+    const u = h.u, dx = x - h.x, dy = y - h.y; h.x = x; h.y = y; h.w = Math.min(1, h.w + dt * 5); u.o.position.set(x * TS, 0, y * TS); u.o.scale.setScalar(Math.max(1.16, Math.min(1.32, rider.o.scale.y * 1.16)));
     if (Math.hypot(dx, dy) > 1e-4 && Math.hypot(dx, dy) < 5) { this.stride(u, dx, dy, dt, u.o.scale.y); this.face(u, dx, dy, dt * .7); } else if (dt) this.play(u, 'idle', .25);
     u.mx.update(dt); u.o.updateMatrixWorld(true); rider.yaw = u.yaw; rider.o.rotation.y = u.yaw; sitOn(rider.o, u.o.getObjectByName('sad')!, h.w); return h.w;
   }
