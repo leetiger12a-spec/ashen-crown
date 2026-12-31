@@ -18,6 +18,7 @@
 v222~v234 는 사용자가 아직 유지·고침·빼기를 말하지 않음(재촉하지 않음). 293·294 는 실제 휴대폰에서 본 기록이 없음.
 
 **남은 일** (한 번에 하나, 사용자 말이 있을 때 시작)
+0. **밤 시험 고치기**(시험 파일만, 작은 일): 아래 "밤 전체 시험"에 까닭과 고치는 법. 사용자에게 이 결과를 알렸음.
 1. **휴대폰 속도**: 사용자가 설정 → 속도 재기의 결과(사진이나 「글로 복사」)를 보내면 가장 느린 장면부터 고침. 아직 안 옴. 결과 읽는 법 `docs/design/293-speed-check.md`.
 2. **치마**: 농부 아내 치맛단 뒤쪽이 들쭉날쭉함. 셀린 치마와 스콜라 옷 밖으로 다리가 조금 나옴. 292 와 같은 방법(`drape: true`)으로.
 3. **변환 파일 여섯 개 끼우기**(남녀 8종): 클로드 코드 세션 "작업완료"에 예약돼 있음. 하루 하나, 1-1 부터 1-6 까지. 가지는 차례로 `xfer/knight-f-head` · `xfer/lord-f-head` · `xfer/archer-m-body` · `xfer/archer-m-head` · `xfer/mage-m-body` · `xfer/mage-m-head`. 실패하면 하루씩 밀림. 입력 그림 여섯 장은 모두 main `tools/art/k3d/concept/` 에 있음. 끼우는 순서는 `docs/design/231-two-genders.md` "파일이 온 뒤", 여자 기사·군주 얼굴은 변신에도 씀(아래 235 절의 `MF`). 1-1 06:45 에는 하나도 오지 않았음.
@@ -42,8 +43,12 @@ v222~v234 는 사용자가 아직 유지·고침·빼기를 말하지 않음(재
 
 **밤 전체 시험** (`.github/workflows/nightly.yml`)
 - 지난 닷새(12-27 ~ 12-31 새벽) 한 번도 통과하지 못함: 네 번 실패, 마지막은 시간 초과로 취소. 큰 묶음이 45분을 넘기거나 앞 시험이 뒤를 막은 탓이라 `tools/fulltest.sh` 와 같은 **31묶음**으로 나눔(12-31, PR 497). 시험 파일을 새로 만들면 두 곳에 같이 넣을 것.
-- **나눈 뒤 첫 밤 결과는 아직 없음**(1-1 06:45 확인, 예약 01:17 이지만 GitHub 이 04~09시에 시작하기도 함). 보기: `gh api "repos/leetiger12a-spec/ashen-crown/actions/workflows/nightly.yml/runs?per_page=3" --jq '.workflow_runs[]|[.created_at,.status,.conclusion]|@tsv'`
-- 같은 31묶음을 v234 코드로 손으로 돌린 것은 1-1 새벽 모두 통과.
+- **나눈 뒤 첫 밤(1-1 06:53 시작, v234 코드): 통과 못 함. 31묶음 가운데 28 통과, 셋 실패.** 떨어진 묶음은 `game ^1[7-9]` · `game ^5` · `view3d ^19`. 셋 다 브라우저 시험까지 가지 못하고 앞의 단위 시험에서 멈춤.
+  - 까닭: `tests/unit/roam.test.ts` 와 `legend.test.ts` 의 `field()` 가 둘레가 트인 `yeti` 를 찾는데, 몬스터 자리가 시작할 때마다 무작위라 가끔 하나도 없음(`Cannot read properties of undefined (reading 'sx')`). 게임이 아니라 시험의 문제. 여기서 40번씩 돌려 roam 네 번, legend 한 번 다시 나옴.
+  - 밤 시험은 묶음마다 단위 시험을 다시 돌려 이 우연에 31번 걸림. `tools/fulltest.sh` 는 단위 시험을 안 돌려 안 걸림. PR 의 `build` 도 가끔 이 탓에 떨어져 배포가 막힐 수 있음.
+  - **아직 안 고침**(인계만 하기로 해서). 고치는 법: 두 `field()` 에서 트인 자리가 없으면 `yeti` 를 트인 칸으로 옮겨 세우고, `nightly.yml` 은 단위 시험을 묶음 밖에서 한 번만.
+- 밤 결과 보기: `gh api "repos/leetiger12a-spec/ashen-crown/actions/workflows/nightly.yml/runs?per_page=3" --jq '.workflow_runs[]|[.created_at,.status,.conclusion]|@tsv'`
+- 브라우저 시험 31묶음을 같은 코드로 손으로 돌린 것은 1-1 05:30 에 모두 통과.
 - 가끔 떨어지는 시험: `hunt-relay` 218(예전에 네 번에 한 번쯤, 293 에서 218·221 을 덜 떨어지게 고침), `hunt` 249, `view3d` 194. 다시 돌려 통과하면 그 탓, 두 번 떨어지면 진짜 실패로 볼 것.
 
 **열린 것** (1-1 06:45 확인)
