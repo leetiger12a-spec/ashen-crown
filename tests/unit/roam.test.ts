@@ -5,7 +5,9 @@ const { solidAt } = await import('../../src/world/map.ts');
 // 258 들판에서 만나는 일
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, RS = R.RS, RO = D.RO;
 const open = (x: number, y: number) => { for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) if (solidAt(x + i, y + j)) return false; return true; };
-const field = (lv = 57) => { P.lv = lv; S.hiSync(); const m = S.mons.find((m: any) => m.key === 'yeti' && open(m.sx, m.sy)); for (const o of S.mons) if (!o.inst) Object.assign(o, { dead: true, die: 9, resp: 1e9 }); Object.assign(P, { x: m.sx, y: m.sy, dead: 0, hp: S.maxHp(), auto: false, tgt: null, path: [], bufs: {} }); P.lgd.off = true; X.LS.m = null; X.LS.soon = 0; RS.k = null; RS.m = null; P.roam = D.newRoam(); };
+/** 예티 자리는 켤 때마다 달라, 둘레가 트인 예티가 하나도 없는 날이 있음(295): 그때는 예티 둘레에서 트인 자리를 찾음 */
+const spot = () => { const L = S.mons.filter((m: any) => m.key === 'yeti'); for (let r = 0; r < 30; r++) for (const m of L) for (const [i, j] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (open(m.sx + i * r, m.sy + j * r)) return { sx: m.sx + i * r, sy: m.sy + j * r }; throw new Error('트인 자리가 없음'); };
+const field = (lv = 57) => { P.lv = lv; S.hiSync(); const m = spot(); for (const o of S.mons) if (!o.inst) Object.assign(o, { dead: true, die: 9, resp: 1e9 }); Object.assign(P, { x: m.sx, y: m.sy, dead: 0, hp: S.maxHp(), auto: false, tgt: null, path: [], bufs: {} }); P.lgd.off = true; X.LS.m = null; X.LS.soon = 0; RS.k = null; RS.m = null; P.roam = D.newRoam(); };
 const run = (s: number, f = () => false) => { for (let t = 0; t < s && !f(); t += .05) { P.hp = S.maxHp(); S.update(.05); } };
 test('차례: 내 레벨에 맞는 몬스터를 정한 수만큼 잡으면 미믹 → 별 → 상인이 돌아가며 나타남', () => {
   field(); const mob = (lv: number, o = {}) => ({ d: { lv, boss: false }, ...o }); R.roamCount(mob(57)); R.roamCount(mob(40)); R.roamCount(mob(57, { inst: true })); assert.equal(P.roam.m, 1); P.lv = 10; R.roamCount(mob(10)); assert.equal(P.roam.m, 1); P.lv = 57;
