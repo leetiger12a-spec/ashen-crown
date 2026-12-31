@@ -4,6 +4,8 @@ import { DROP, MD, type MonDef } from './defs.ts';
 
 /** base: 표 수치의 기준 레벨(그 아래로는 안 내려감) · open: 들어갈 수 있는 레벨 · 나머지: 레벨 비율에 거는 지수 */
 export const HI = { base: 260, open: 250, hp: 1.12, atk: 1, def: 1, xp: 1.6, gd: 1.4 };
+/** 그 구역에 들어갈 수 있는 레벨(243 크로노 루인스만 600) */
+export const hiOpen = (z: number) => Math.max(HI.open, ...Object.values(MD).filter(d => d.z === z).map(d => d.hiLo ?? 0));
 export const TIERS = [300, 350, 400, 450, 500, 550, 600];
 const IDS = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm'];
 /** 그 레벨에서 나오는 가장 높은 장비 단계(Lv 300 미만은 -1) */
@@ -24,8 +26,8 @@ function dropsOf(k: string, lv: number): [string, number][] {
 let now = 0;
 /** 표를 레벨 lv 에 맞춤. 바뀌었으면 true */
 export function hiSet(lv: number): boolean {
-  const L = Math.max(HI.base, lv); if (L === now && DROP[HI_KEYS[0]].length) return false; now = L; const r = L / HI.base, up = (v: number, e: number) => Math.round(v * r ** e);
-  for (const k of HI_KEYS) { const b = BASE[k]; Object.assign(MD[k], { lv: L + b.hi!, hp: up(b.hp, HI.hp), atk: up(b.atk, HI.atk), def: up(b.def, HI.def), xp: up(b.xp, HI.xp), gd: [up(b.gd[0], HI.gd), up(b.gd[1], HI.gd)] }); DROP[k] = dropsOf(k, L < TIERS[0] ? lv : L); }
+  const L = Math.max(HI.base, lv); if (L === now && DROP[HI_KEYS[0]].length) return false; now = L;
+  for (const k of HI_KEYS) { const b = BASE[k], l = Math.max(L, b.hiLo ?? 0), r = l / HI.base, up = (v: number, e: number) => Math.round(v * r ** e); Object.assign(MD[k], { lv: l + b.hi!, hp: up(b.hp, HI.hp), atk: up(b.atk, HI.atk), def: up(b.def, HI.def), xp: up(b.xp, HI.xp), gd: [up(b.gd[0], HI.gd), up(b.gd[1], HI.gd)] }); DROP[k] = dropsOf(k, b.hiLo ? l : L < TIERS[0] ? lv : L); }
   return true;
 }
 hiSet(HI.base);

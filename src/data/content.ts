@@ -426,6 +426,10 @@ export const QUESTS: QuestDef[] = [
   { n: '세 갈래 빛', k: 'kill', t: 'bazelas', c: 1, d: '프리즘 하이드라 바젤라스 처치', r: { xp: 46000000, gear: { id: 'crma', g: 1 } } },
   { n: '별의 기병대', k: 'kill', t: 'stecen', c: 20, d: '스텔라 시타델의 스텔라 센타우르 처치', r: { xp: 36000000, items: { bsw: 3, bsa: 3 } } },
   { n: '별을 거느린 황제', k: 'kill', t: 'ordion', c: 1, d: '스텔라 엠퍼러 오르디온 처치', r: { xp: 50000000, gear: { id: 'crmb', g: 2 } } },
+  // ---- 243 크로노 루인스(27장, Lv 600 부터)
+  { n: '멈춘 시계의 문', k: 'level', c: 600, d: '레벨 600 달성', r: { xp: 60000000, items: { bsw: 3, bsa: 3 } } },
+  { n: '태엽 벌레', k: 'kill', t: 'chrscb', c: 20, d: '크로노 루인스의 기어 스캐럽 처치', r: { xp: 90000000, items: { bsw: 4, bsa: 4 } } },
+  { n: '시간의 파수꾼', k: 'kill', t: 'chronov', c: 1, d: '에온 키퍼 크로노바스 처치', r: { xp: 140000000, gear: { id: 'csmr', g: 2 } } },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)

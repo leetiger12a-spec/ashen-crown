@@ -24,7 +24,7 @@ test('코드 망령: 가벼운 몸이 한도 안이고, 값과 정점 묶음이 
 });
 test('망령 몸을 쓰는 종: sh 로 빌린 종 모두, 종마다 빛깔이 다름', () => {
   const L = Object.entries(MD).filter(([k, d]) => mobModel(k, d, 'dknight') === 'wraith').map(x => x[0]);
-  assert.equal(CODED.wraith, 'mag'); assert.equal(L.length, Object.entries(MD).filter(([k, d]) => (k === 'wraith' || d.sh === 'wraith' || k === 'pilgr' || k === 'mirage') && !(k in RIGGED)).length); assert.ok(L.length >= 18, String(L.length));
+  assert.equal(CODED.wraith, 'mag'); assert.equal(L.length, Object.entries(MD).filter(([k, d]) => (k === 'wraith' || d.sh === 'wraith' || k === 'pilgr' || k === 'mirage') && !(k in RIGGED) && k !== 'chrgls' /* 243 제 몸 */).length); assert.ok(L.length >= 18, String(L.length));
   assert.equal(new Set(L.map(k => JSON.stringify(wraithOf(k, MD[k])))).size, L.length);
 });
 test('코드 사제: 가벼운 몸이 한도 안이고, 값과 묶음이 맞고, 몸을 쓰는 종마다 빛깔이 다름', () => {

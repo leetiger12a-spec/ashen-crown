@@ -1,8 +1,8 @@
-# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v206)
+# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v207)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
-## 엘프 얼굴 (250, 3D v206, 끝)
+## 엘프 얼굴 (250, 3D v207, 끝)
 네 직업 얼굴 끝(기사 222 · 군주 229 · 마법사 230 · 엘프 250). 설계 `docs/design/250-elf-face.md`, 도구 `tools/art/k3d/face/elf.py`(변환 머리 → `archer_lo.glb`, 파이썬만).
 - 얼굴이 몸 파일 안에 있는 직업은 `scene3d.ts` `IN_BODY`(마법사·엘프): 변신에 씌울 때 거기서 떼어 씀. 여자 엘프 변신 6종 = 엘프 얼굴(`formbody3d.ts` `AF`), 긴 머리 금발.
 - 여자 기사·군주 얼굴이 오면(1-1·1-2 변환) 같은 자리 `MF` 를 바꿈. 변신 몸 머리카락 색만 바꿀 때는 `formhair.py`(npm 없이).
@@ -17,6 +17,7 @@
 - **10 변신 도감(240)**: 표 `src/data/formdex.ts`, 받기 `src/game/formdex.ts`, 돌려 보기는 `scene3d.ts` `stageForm`(창 `fdv`). 사진 `set=stick` `mode=dex`.
 - **11 변신 전용 스킬(241)**: 표 `src/data/formskill.ts`, `state.ts` `useFormSkill`, 그림 `formskill3d.ts`, 단추 `#bForm`. 사진 `set=stick` `mode=fsk`.
 - **12 아우라 설정(242)**: `P.opt.aura` 2·1·0, `formaura3d.ts` `dimAura`·`dimArm`.
+- **13 크로노 루인스(243)**: Lv 600~700 사냥터(구역 63·보스 크로노바스), 정의 `src/data/high.ts`·`defs.ts`. 사진 `set=high`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
 사용자 12-30 "이대로 좋아", "나머지 캐릭터별 변신도 다 만들어", "성별 따라가게 해", "알아서 좀 해봐", 12-31 "한번더 점검하고 올려". 설계·이름·표는 `docs/design/235-human-forms.md`.
