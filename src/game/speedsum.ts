@@ -14,7 +14,7 @@ export const slowest = (R: Row[]) => R.reduce((a, b) => b.fps < a.fps ? b : a);
 /** 가장 느린 장면을 해상도 절반으로 다시 재어 까닭을 가름. 반으로 줄여 크게 빨라지면 그래픽, 아니면 계산 */
 export function whyOf(slow: Row, half: number, cap: number): string {
   if (!grade(slow, cap)) return '느린 장면 없음';
-  if (half >= slow.fps * 1.25) return `그래픽 쪽(해상도를 반으로 줄이면 ${half}장)`;
+  if (half >= Math.max(1, slow.fps) * 1.25) return `그래픽 쪽(해상도를 반으로 줄이면 ${half}장)`;
   return slow.cpu >= 1000 / Math.max(1, slow.fps) * .6 ? `계산 쪽(한 장에 ${slow.cpu}ms, 해상도를 줄여도 ${half}장)` : `해상도와 상관없음(줄여도 ${half}장)`;
 }
 /** 첫 장면(마을)을 끝에 다시 재어 뜨거워져 느려졌는지 */
