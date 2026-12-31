@@ -10,6 +10,8 @@ import { wepTempo, drawK, SHOT_LEAD, armMove, wepLook, canShape, shapeName, shot
 import { TRAIT, traitOf, type TraitId } from '../data/trait';
 import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill, AR } from './arena';
+import { earlyK } from '../data/nove.ts';
+import type { NoveSave } from './nove.ts';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
 import { MODS } from '../data/trial';
@@ -108,6 +110,7 @@ export const P = {
   trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
   season: newSeason(),   // 260 시즌 타워: 달, 이달 최고 층과 걸린 초, 역대 최고, 지난달들
   skb: {} as BrRec,   // 259 스킬 갈래: 고른 것과 두 갈래의 숙련
+  nv: null as NoveSave | null,   // 289 첫걸음: 새로 시작한 캐릭터만. 옛 저장은 null 그대로
   side: {} as SideSave,   // 288 마을 사람 이야기
   fish: newFish(),   // 286 낚시: 종마다 마리·크기, 오늘 수, 다 모은 물가
   look: newLook(),   // 282 옷장: 고른 모습과 가졌던 장비
@@ -136,7 +139,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['side', 'fish', 'look', 'fest', 'season', 'skb', 'roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['nv', 'side', 'fish', 'look', 'fest', 'season', 'skb', 'roam', 'duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -391,7 +394,7 @@ export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: matk(m) * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 /** 221 이 몬스터에서 내가 받을 경험치: 함께 잡은 사람 수로 나눔 */
-export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1) * OPB.x));
+export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1) * OPB.x * (P.nv ? earlyK(P.lv) : 1)));
 function kill(m: Mon) {
   if (isLegend(m.key) && legendRise(m)) return;   // 236 피닉스는 한 번 되살아남
   if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터
@@ -1378,7 +1381,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); P.pet = fixPet(P.pet); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.season = fixSeason(P.season); P.fest = fixFest(P.fest); P.look = fixLook(P.look); P.fish = fixFish(P.fish); P.side = fixSide(P.side); closetSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); P.skb = fixBranch(P.skb); brVer++; if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.season = fixSeason(P.season); P.fest = fixFest(P.fest); P.look = fixLook(P.look); P.fish = fixFish(P.fish); P.side = fixSide(P.side); if (P.nv && !Array.isArray(P.nv.d)) P.nv = { d: [] }; closetSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); P.roam = fixRoam(P.roam); P.skb = fixBranch(P.skb); brVer++; if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

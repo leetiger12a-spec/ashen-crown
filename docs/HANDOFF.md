@@ -17,8 +17,8 @@
 직접 길이 막히면 공개 MQTT 서버로 잠근 채 중계. 설계·잰 값 `docs/design/261-family-relay.md`. **가족 방으로 주고받는 말의 모양을 바꾸면 `main.ts` 의 `room.proto` 를 올릴 것.** 진짜 인터넷 시험은 `tests/net/far.test.ts`(방장·손님을 함께 시작), 사진 `Screenshots` `set=family`.
 
 ## 그다음 10개 (281~288 올림, 3D v228)
-사용자 12-31 18:31 "1번 시작해" = 만들어 둔 281~288 만 시험해서 올림. 여기서 멈춤: 289·290·직업 사진은 다시 하라는 말이 있을 때만.
-- **289 처음 한 시간**은 재기와 첫 고침까지 하고 뺐음(이 가지 기록의 커밋 `4f177fc6`, 되돌린 커밋을 다시 되돌리면 살아남. 숫자와 남은 일은 그 안의 `docs/design/289-first-hour.md`). 290 은 시작 안 함.
+사용자 12-31 18:31 "1번 시작해" = 281~288 을 올림(v228). 19:56 "다음1개진행" = **289 처음 한 시간** 을 마무리해 올림(v229). 여기서 멈춤: 290·직업 사진은 다시 하라는 말이 있을 때만.
+- **289 처음 한 시간**: 새로 시작한 캐릭터만 `P.nv` 를 가짐(직업을 고를 때 `startNove()`). 목표·배율 표 `src/data/nove.ts`, 진행 `src/game/nove.ts`, 재기 `tests/sim/first.ts`, 시험 `tests/unit/nove.test.ts`·`tests/e2e/first.test.ts`, 사진 `set=nove`. 숫자는 `docs/design/289-first-hour.md`. 290 은 시작 안 함.
 - 합치기 전에 PR 의 `build` 와 `tools/fulltest.sh see` 를 끝까지 볼 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
 - 여덟 가지를 눌러 보는 시험 `tests/e2e/extras.test.ts`(옛 저장으로 시작 → 다시 켜기). 촬영은 `tools/shots/still.ts`(그리기를 멈추고 찍음). 색을 게임 그림과 섞는 층(`mix-blend-mode`)은 z-index 있는 창 안에 넣지 말 것(그림을 덮음, 사진 모드에서 고침).
 목록 `docs/design/00-next10-281.md`.
