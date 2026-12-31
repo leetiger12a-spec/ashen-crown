@@ -9,7 +9,7 @@ case "${1:-}" in
   run) if [ -n "${2:-}" ]; then go "$2" "${3:-view3d.test.ts}"; exit; fi
        for p in '^0' '^20' '^2[^0]' '^10' '^11' '^1[2-6]' '^1[7-9]' '^[3-4]' '^5' '^6' '^7' '^8' '^9' '^[가-힣A-Za-z]'; do go "$p" game.test.ts; done
        for p in '^19' '^(1[^9]|[03-9])' '^2[01]' '^2[^0-13]' '^23'; do go "$p" view3d.test.ts; done
-       for f in hunt playlog raid room; do go '.' $f.test.ts; done ;;
+       for f in hunt playlog raid room way hunt-relay raid-relay room-relay; do go '.' $f.test.ts; done ;;
   see) gh api "repos/$R/actions/runs?branch=$B&head_sha=$SHA&per_page=60" --jq '.workflow_runs[]|"\(.id) \(.name) \(.status) \(.conclusion)"' | sort | while read -r id rest; do echo "$id $rest"; case "$rest" in *failure*) J=$(gh api repos/$R/actions/runs/$id/jobs --jq '.jobs[]|select(.conclusion=="failure")|.id' | head -1); gh api repos/$R/actions/jobs/$J/logs 2>/dev/null | grep -E "not ok|# (pass|fail)|error:|npm error" | sed -E 's/^[^ ]+ //' | head -12 | sed 's/^/    /' ;; esac; done ;;
   *) sed -n 2,5p "$0"; exit 1 ;;
 esac

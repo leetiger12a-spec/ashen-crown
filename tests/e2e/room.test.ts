@@ -2,14 +2,14 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, type Browser, type Page } from 'playwright';
-import { PeerServer } from 'peer';
+import { startNet, stopNet, T, useNet } from './family.ts';
 import { startServer, stopServer, open, saveOf, PORT } from './helpers.ts';
-const PP = PORT + 700; let b: Browser, srv: { close(): void } | null = null;
+const PP = PORT + 700; let b: Browser;
 before(async () => {
-  await startServer(); PeerServer({ host: '127.0.0.1', port: PP, path: '/' }, s => { srv = s as unknown as { close(): void }; });
+  await startServer(); await startNet(PP);
   b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=WebRtcHideLocalIpsWithMdns'] });   // 시험 컴퓨터에는 같은 망 이름 찾기(mDNS)가 없음
 });
-after(async () => { await b?.close(); srv?.close(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
+after(async () => { await b?.close(); stopNet(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
 /** 235 시험 컴퓨터는 그래픽 칩이 없어 CPU 로 그림. 두 화면이 같이 그리면 처음 재질을 만들 때 한 장에 16~59초가 걸리는 것을 재서(그동안 상대는 '자리 비움'), 그림은 thin 으로 덜 그리고 기다림은 2분. 놀이 계산·주고받기는 그대로 매번 돎 */
 const SLOW = 120000;
 /** 그림만 2초에 한 장(hold 면 멈춤) */
@@ -18,9 +18,9 @@ const hold = (p: Page, on: boolean) => p.evaluate(v => { (window as any).__hold 
 /** 사람처럼 누름: 단추가 그려지고 켜질 때까지 기다림. 꺼진 단추를 누르면 아무 일도 없이 지나가서, 느린 화면에서 다음 칸이 끝없이 기다렸음(235) */
 const act = async (p: Page, a: string, v?: string) => { const q = `#panel [data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`; await p.waitForFunction(q => { const e = document.querySelector<HTMLButtonElement>(q); if (!e || e.disabled) return false; e.click(); return true; }, q, { timeout: SLOW }); };
 const until = (p: Page, f: string, ms = SLOW) => p.waitForFunction(f, null, { timeout: ms });
-test('216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가 보이고, 인사·곁으로·나가기가 됨', async () => {
+test(T + '216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가 보이고, 인사·곁으로·나가기가 됨', async () => {
   const mk = async (o: object, nick: string) => {
-    const { page, errs } = await open(b, saveOf(o), true, '?3d'); await page.evaluate(v => { localStorage.setItem('ac.peer', v); }, String(PP));
+    const { page, errs } = await open(b, saveOf(o), true, '?3d'); await useNet(page);
     page.setDefaultTimeout(SLOW); await until(page, '!!window.__game.scene.me && !!window.__game.scene.MX'); await page.evaluate(() => { const S = (window as any).__game.S; S.mons.length = 0; S.P.x = S.START.x; S.P.y = S.START.y; S.P.path = []; (window as any).__game.scene.setQuality(3, false); }); await thin(page); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
     await page.evaluate(() => { document.querySelector<HTMLElement>('button[data-v=sound]')!.click(); }); await act(page, 'p', 'room'); await page.fill('#rnick', nick); await page.evaluate(() => (document.activeElement as HTMLElement).blur()); return { page, errs };
   };
