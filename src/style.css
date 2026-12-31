@@ -358,6 +358,12 @@ body { font-weight: 500 }
 /* 191 휴대폰 가로 창: 누르는 단추는 40px 아래로 줄이지 않고, 긴 제목은 잘리지 않게 두 줄로 */
 @media (pointer: coarse) and (max-height: 500px) { .panel button, .mcol li button, .panel .ph button, .tabs button { min-height: 40px } .panel .ph button { min-width: 44px } .panel h3 { white-space: normal; overflow: visible } }
 /* 197 연속 처치: 가운데 아래 빈자리(왼쪽 조이스틱과 오른쪽 물약·스킬 사이, 경험치 줄 위). 창이 열리면 숨김 */
+/* 253 이야기 한 토막: 싸우는 동안에도 흐르고, 누르면 다음 줄 */
+.tale { left: 50%; bottom: calc(26px + var(--u) * 62px + var(--sb)); transform: translate(-50%, 8px); width: min(48vw, calc(var(--u) * 430px)); padding: calc(var(--u) * 7px) calc(var(--u) * 14px) calc(var(--u) * 9px); text-align: left; border: 1px solid #c9a25a66; border-left: 3px solid #e0b060; background: linear-gradient(90deg, #120c08e8, #120c08b0); color: #f2e8d0; opacity: 0; visibility: hidden; transition: opacity .3s, transform .3s, visibility 0s .3s; pointer-events: none }
+.tale.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; pointer-events: auto }
+.tale b { display: block; font: 700 calc(var(--u) * 11.5px)/1.4 'Noto Serif KR', serif; color: #ffcf7a }
+.tale span { display: block; font: 500 calc(var(--u) * 13px)/1.5 'Noto Sans KR', sans-serif; word-break: keep-all; text-shadow: 0 1px 2px #000 }
+#game.pop .tale { visibility: hidden; pointer-events: none }
 .streak { left: 50%; bottom: calc(22px + var(--u) * 6px + var(--sb)); transform: translateX(-50%); display: grid; justify-items: center; opacity: 0; transition: opacity .5s; --k: #e8dcc0; text-shadow: 0 1px 3px #000, 0 0 5px #000 }
 .streak.on { opacity: .95; transition-duration: .12s }
 .streak b { font: 900 calc(var(--u) * 27px)/1 'Noto Serif KR', serif; color: var(--k) } .streak[data-k="3"] b, .streak[data-k="4"] b, .streak[data-k="5"] b { font-size: calc(var(--u) * 32px) }
