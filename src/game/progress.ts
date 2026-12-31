@@ -2,8 +2,9 @@
 import { josa } from '../data/josa';
 import { IT, MD } from '../data/defs';
 import { QUESTS, MISSIONS, ATTEND, COLS, GRADE, ACH, type Reward, type AchDef } from '../data/content';
-import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER } from '../data/balance';
+import { xpMul, OFFLINE, huntXpMin, huntGoldMin, BOUNTY, bountyReward, DEX, DEXC, TOWER, END9 } from '../data/balance';
 import { later, P, fx, hooks, mons, gainXp, addGear, save, canSave, RUN, type Plan } from './state';
+import { questN, skipOld } from '../data/questfix.ts';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 export const quest = () => QUESTS[P.q.i] || null;
@@ -20,7 +21,7 @@ export const questDone = () => { const q = quest(); return !!q && (q.k === 'leve
 
 export function rewardText(r: Reward) {
   const a: string[] = [];
-  if (r.xp) a.push(`경험치 ${qxp(r.xp).toLocaleString()}`);
+  if (r.xp) a.push(`경험치 ${qxp(r.xp).toLocaleString()}`); if (r.min) a.push(`경험치 ${minXp(r.min).toLocaleString()}`);
   if (r.gold) a.push(`${r.gold.toLocaleString()} 골드`);
   for (const k in r.items || {}) a.push(`${IT[k].n} ×${r.items![k]}`);
   if (r.gear) a.push(`[${GRADE[r.gear.g].n}] ${IT[r.gear.id].n}`);
@@ -30,17 +31,24 @@ export function give(r: Reward) {
   if (r.gold) P.gold += r.gold;
   for (const k in r.items || {}) P.inv[k] = (P.inv[k] || 0) + r.items![k];
   if (r.gear) addGear(r.gear.id, r.gear.g);
-  if (r.xp) gainXp(qxp(r.xp));
+  if (r.xp) gainXp(qxp(r.xp)); if (r.min) gainXp(minXp(r.min));
 }
 // 보상 경험치는 경험치 곡선 배율만큼 늘려 준다 (곡선이 바뀌어도 체감 유지)
 export const qxp = (v: number) => Math.round(v * xpMul(P.lv));
 
+/** 253 내 레벨에서 사냥 m 분어치 경험치 */
+export const minXp = (m: number) => Math.round(huntXpMin(P.lv) * m);
+
 /* ---------- 퀘스트 ---------- */
+/** 253 7부 엔딩: 마지막 퀘스트를 마치면 한 번 */
+function ending(e: 'end9') { if (P[e]) return; P[e] = 1; P.gold += END9.gold; P.inv.bsw = (P.inv.bsw || 0) + END9.bsw; P.inv.bsa = (P.inv.bsa || 0) + END9.bsa; hooks.msg('7부 「밤」을 마쳤다!', '#ffe0a8'); }
+/** 253 지금까지 들은 7부 이야기(다시 보기) */
+export const tales = () => { const n = QUESTS.slice(0, P.q.i); return n.filter(q => q.say).map(q => ({ n: q.n, say: q.say! })); };
 function claimQuest() {
   const q = quest(); if (!q || !questDone()) return;
   give(q.r); hooks.msg(`퀘스트 완료: ${q.n} — ${rewardText(q.r)}`, '#ffd27a');
   fx.push({ k: 'quest', x: P.x, y: P.y }); fx.push({ k: 'num', x: P.x, y: P.y, s: '퀘스트 완료', c: '#ffd27a', big: true });
-  P.q.i++; P.q.c = 0; mission('quest');
+  P.q.i++; P.q.c = 0; skipOld(P.q, QUESTS); mission('quest'); if (q.say) hooks.tale(q.say); if (q.end) ending(q.end);
   const n = quest(); if (n) hooks.msg(`새 퀘스트: ${n.n}`, '#e8d6a8'); else { hooks.msg('모든 메인 퀘스트를 마쳤다. 잿빛 왕관의 주인이 되었다!', '#ffb070'); P.qAuto = false; }
   save(); hooks.dirty();
   if (questDone()) later(.9, claimQuest);
@@ -129,7 +137,7 @@ export function claimMission(id: string) {
 export function achVal(a: AchDef): number {
   switch (a.k) {
     case 'kills': return P.kills; case 'lv': return P.lv; case 'boss': return P.boss; case 'maxE': return P.maxE;
-    case 'col': return P.col.length; case 'q': return P.q.i; case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
+    case 'col': return P.col.length; case 'q': return questN(P.q, QUESTS); case 'bestG': return Math.max(P.bestG, P.wep?.g || 0, P.arm?.g || 0);
     case 'dun': return P.dun ? 1 : 0; case 'lich': return P.bossK.lich || 0; case 'tower': return P.tower.best; case 'towerT': return P.tower.rec ? Math.max(0, TOWER.bossTime - P.tower.rec) : 0; case 'pet': return P.pet.lv;   // 112 towerT: 정상(150층) 남긴 초
     case 'minE': return Math.min(P.wep?.e || 0, P.arm?.e || 0); case 'bty': return P.bounty.n; case 'hard': return Object.keys(P.hard.clr || {}).length;
     case 'beacon': return P.beacon.n || 0; case 'dusk': return Math.floor((P.dusk.tot || 0) / 60); case 'raid': return P.raid.n || 0; case 'lgd': return Object.keys(P.lgd.n).length; case 'dexc': return Object.values(P.dexC).filter(v => v > 0).length;   // 93

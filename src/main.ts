@@ -8,7 +8,7 @@ import { COUNTS, IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
-import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
+import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
 import { RU, RU_REW } from './data/rush';
@@ -98,6 +98,10 @@ function restBack(o: typeof off, load = false) {
   if (pmode === 'offline') renderPanel(); else if (load || pmode) { if (!queue.includes('offline')) queue.push('offline'); } else openPanel('offline');
 }
 S.hooks.msg = msg;
+/** 253 이야기 한 토막: 한 줄씩 저절로 넘어가고(글 길이만큼), 누르면 바로 다음 줄. 싸움과 자동 진행을 멈추지 않음 */
+const talk: [string, string][] = []; let talkT = 0;
+function talkNext() { clearTimeout(talkT); talkT = 0; const l = talk.shift(), el = $('tale'); el.classList.toggle('on', !!l); if (!l) return; $('tlW').textContent = l[0]; $('tlS').textContent = l[1]; talkT = window.setTimeout(talkNext, 2200 + l[1].length * 75); }
+S.hooks.tale = s => { talk.push(...s); if (!talkT) talkNext(); }; $('tale').addEventListener('click', e => { e.stopPropagation(); talkNext(); });
 S.hooks.dirty = () => { dirty = true; };
 S.hooks.shop = () => openPanel('shop');
 const SKS = new Set(A.groups()), skSnd = (id: string) => SKS.has('sk_' + id) || SK.some(s => s.id === id && s.lv >= 200);
@@ -353,11 +357,12 @@ let bossT = 0, lboxT = 0;
 function banner(name: string, sub: string, kind: '' | 'kill' | 'elite', sec: number) {
   const el = $('bossB'); el.className = 'bossB on ' + kind; $('bossN').textContent = name; fitN(el, name, .07); $('bossS').textContent = sub; clearTimeout(bossT); bossT = window.setTimeout(() => el.classList.remove('on'), sec * 1000);
 }
-let end2Q = false, end3Q = false, end4Q = false, end5Q = false, end6Q = false, end7Q = false, end8Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
+let end2Q = false, end3Q = false, end4Q = false, end5Q = false, end6Q = false, end7Q = false, end8Q = false, end9Q = false;   // 25 2부 엔딩 창 예약(오르덴 처치 뒤, 다시 접속해도)
 function show(dt: number) {
   if (P.end5 === 1 && !end5Q) { end5Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end5'); else queue.push('end5'); }, END5.delay * 1000); }
   if (P.end6 === 1 && !end6Q) { end6Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end6'); else queue.push('end6'); }, END6.delay * 1000); }
   if (P.end7 === 1 && !end7Q) { end7Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end7'); else queue.push('end7'); }, END7.delay * 1000); }
+  if (P.end9 === 1 && !end9Q) { end9Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end9'); else queue.push('end9'); }, END9.delay * 1000); }
   if (P.end8 === 1 && !end8Q) { end8Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end8'); else queue.push('end8'); }, END8.delay * 1000); }
   if (P.end4 === 1 && !end4Q) { end4Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end4'); else queue.push('end4'); }, END4.delay * 1000); }
   if (P.end3 === 1 && !end3Q) { end3Q = true; window.setTimeout(() => { if (panel.hidden) openPanel('end3'); else queue.push('end3'); }, END3.delay * 1000); }
@@ -406,6 +411,17 @@ function renderPanel() {
       <p>그러나 갈라진 하늘 너머, 아무도 건너 보지 못한 바다 저편에서 낯선 종소리가 울린다…</p>
       <p class="st" style="color:#ffd27a">2부 완료 보상: ${END2.gold.toLocaleString()} 골드 · 블레스드 웨폰 스크롤 ${END2.bsw} · 블레스드 아머 스크롤 ${END2.bsa}</p>
       <p><small>3부 「침묵의 바다」: 오르덴 공터 동쪽 포털 "코랄 베이로"(Lv 100)에서 이어집니다.</small></p></div>
+      <button class="go" data-a="close">계속</button>`;
+  }
+  if (pmode === 'end9') {   // 253 7부 엔딩
+    P.end9 = 2; S.save();
+    h = `<div class="ph"><h2>7부 「밤」 — 끝</h2>${X}</div><div class="story">
+      <p>에온 키퍼 크로노바스가 초침을 놓자, 멈춰 있던 시계가 네 번째 시각을 울렸다. 갈대밭 끝이 붉어지더니, 해가 떠올랐다.</p>
+      <p>해를 가린 자르베스도, 빛을 나눈 바젤라스도, 별을 모은 오르디온도 — 모두 왕관이 다시 태어날 아침이 두려워 밤을 붙잡고 있었다.</p>
+      <p>아침이 왔지만 왕관은 만들어지지 않았다. 아무도 그것을 원하지 않았기 때문이다.</p>
+      <p>이벤은 언니의 등불을 껐다. 그리고 웃으며 말했다. “이제 밤에만 켜면 되겠다.”</p>
+      <p class="st" style="color:#ffe0a8">7부 완료 보상: ${END9.gold.toLocaleString()} 골드 · 블레스드 웨폰 스크롤 ${END9.bsw} · 블레스드 아머 스크롤 ${END9.bsa}</p>
+      <p><small>지난 이야기는 미션 창 아래 「7부 이야기 다시 보기」에서 볼 수 있어요.</small></p></div>
       <button class="go" data-a="close">계속</button>`;
   }
   if (pmode === 'end8') {   // 122 6부 엔딩
@@ -596,6 +612,7 @@ function renderPanel() {
       const v = Math.min(m.c, P.daily.prog[m.id] || 0), got = P.daily.got[m.id];
       return `<li><div><b>${m.n}</b> <small style="display:inline">${v}/${m.c}</small><div class="pbar"><i style="width:${v / m.c * 100}%"></i></div><small>${rwt(m.r)}</small></div><button data-a="mis" data-v="${m.id}" class="${v >= m.c && !got ? 'hl' : ''}" ${v < m.c || got ? 'disabled' : ''}>${got ? '완료' : '받기'}</button></li>`;
     }).join('')}</ul></div></div>`;
+    if (t === 'mis') { const L = G.tales(); if (L.length) h += `<p>${fold('tales', `7부 이야기 다시 보기 ${L.length}`)}</p>${tipK === 'tales' ? `<div class="story">${L.map(q => `<p><b>${q.n}</b></p>${q.say.map(([w, x]) => `<p><small>${w}</small><br>${x}</p>`).join('')}`).join('')}</div>` : ''}`; }
   }
   if (pmode === 'shop') {
     const t = tab || 'buy';
