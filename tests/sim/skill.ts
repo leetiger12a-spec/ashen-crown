@@ -1,0 +1,13 @@
+// 252 새 직업 스킬 재기: 직업·레벨마다 새 스킬(Lv 200·400·600)을 켰을 때와 껐을 때의 초당 피해. 무리(졸개 8)와 보스 하나. LV=220,420,620 T=60
+import './tshook.mjs';
+import { gearOf } from './towergear.ts';
+const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), { SK, CLS } = await import('../../src/data/content.ts'), { MD, IT } = await import('../../src/data/defs.ts'), { ARENA } = await import('../../src/world/map.ts'), { AR }: any = await import('../../src/game/arena.ts');
+const E = process.env, LV = (E.LV || '220,420,620').split(',').map(Number), T = +(E.T || 60), N = +(E.N || 3); let sd = 7; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, T0 = JSON.stringify(P), NEW = SK.filter(s => s.lv >= 200).map(s => s.id);
+const run = (cls: string, lv: number, boss: boolean, on: boolean) => {
+  Object.assign(P, JSON.parse(T0)); const g = gearOf(lv), h = g[0].slice(0, 3); Object.assign(P, { cls, lv, dead: 0, tgt: null, path: [], wep: { id: g[0], e: 9, g: 2 }, arm: { id: g[1], e: 7, g: 2 }, ring: IT[h + 'r'] ? { id: h + 'r', e: 1, g: 1 } : null, neck: IT[h + 'n'] ? { id: h + 'n', e: 1, g: 1 } : null, inv: { red: 0, blue: 9999 }, skOff: on ? [] : NEW, qAuto: false }); S.applyClass(); S.hiSync(); for (const k in P.scd) P.scd[k] = 0; P.mp = S.maxMp();
+  S.mons.length = 0; P.x = ARENA.x; P.y = ARENA.y; S.clickGround(P.x, P.y); for (let i = 0; i < 40; i++) S.update(.05); S.fields.length = 0; P.x = ARENA.x; P.y = ARENA.y; let sum = 0; const d = { ...MD[boss ? 'zarveth' : 'eclman'], hp: 1e12, atk: 0, lv } as any, L: any[] = []; for (let i = 0; i < (boss ? 1 : 8); i++) { const a = i / 8 * 6.283; L.push(S.addInst(boss ? 'zarveth' : 'eclman', { ...d, def: Math.round(MD.zarveth.def * lv / MD.zarveth.lv) }, P.x + Math.cos(a) * 1.8, P.y + Math.sin(a) * 1.8)); }
+  P.auto = true; for (let t = 0; t < T; t += .05) { P.hp = S.maxHp(); P.mp = Math.max(P.mp, S.maxMp() * .5); S.update(.05); S.fx.length = 0; for (const m of L) { sum += m.mhp - m.hp; m.hp = m.mhp; m.dead = false; } } if (E.DBG) console.error(cls, lv, boss, AR.mode, P.x - ARENA.x, P.y - ARENA.y, P.tgt?.key, L.length, S.mons.length); AR.mode = ''; return sum / T;
+};
+const avg = (f: () => number) => { let s = 0; for (let i = 0; i < N; i++) s += f(); return s / N; };
+for (const lv of LV) for (const cls of ['knight', 'archer', 'mage', 'lord']) { const r = [false, true].map(b => { const o = avg(() => run(cls, lv, b, false)), n = avg(() => run(cls, lv, b, true)); return `${b ? '보스' : '무리'} ${Math.round(o)} → ${Math.round(n)} (+${((n / o - 1) * 100).toFixed(0)}%)`; }); console.log(`Lv ${lv} ${CLS[cls as 'knight'].n}: ${r.join(' · ')}`); }
