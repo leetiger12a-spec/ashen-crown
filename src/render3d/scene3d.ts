@@ -146,12 +146,14 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 223, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 224, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
 /** 205 무대에 세울 차림. key 가 바뀌면 자세를 다시 잡음 */
-export interface StageLook { cls: ClsId; sex?: Sex; wep: typeof P.wep; arm: typeof P.arm; key: string; /** 빈 자리: 무대만 */ none?: boolean; /** 240 변신 도감: 이 변신 몸(몬스터 열쇠)을 세움 */ form?: string }
+/** 무대에서는 옷장(282)을 끔: 세울 차림이 이미 정해져 옴 */
+const NOLOOK = { wep: '', arm: '', got: [] };
+export interface StageLook { cls: ClsId; sex?: Sex; wep: typeof P.wep; arm: typeof P.arm; key: string; /** 빈 자리: 무대만 */ none?: boolean; /** 240 변신 도감: 이 변신 몸(몬스터 열쇠)을 세움 */ form?: string; /** 283 3D 도감: 이 몬스터(동료는 몸 이름)를 세움 */ mon?: string }
 /** 몬스터 대역: 제 몸의 동작 파일을 받는 동안 보이는 코드 흑기사(v81) */
 const STAND = 'dknight2';
 /** 모델 미리 보기: ?3d&hero=archer → 직업·저장본은 그대로 두고 주인공 모습만 그 모델로(사용자 12-11 "캐릭터 변경 쉽게") */
@@ -173,7 +175,7 @@ interface Unit {
   dg?: boolean;   // 지하던전 물건을 참(depthlook)
   fz?: boolean;   // 변신한 몸의 크기를 쟀음(199)
   /** 사람 변신이 쥔 무기와 칼 재질(235) */ fw?: string; fb?: THREE.MeshStandardMaterial;
-  dk?: DkU; dkF?: boolean; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
+  dk?: DkU; dkF?: boolean; /** 283 도감 무대에 세운 것 */ tkey?: string; lo?: boolean; lw?: boolean;      // 코드 흑기사(dknight3d). dkF 몸을 다 받은 뒤 입혔음
   fm?: FormU;    // 변신 전용 몸(formbody3d)
   go?: Gone;     // 보스 몸 흩어짐(bossfx3d)
   im?: ImpU;     // 코드 임프(imp3d)
@@ -1083,10 +1085,29 @@ export class Scene3D {
     }
     this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
   }
+  /** 283 3D 도감: 몬스터·동료를 세움. 크기가 0.5~20 m 로 제각각이라 무대에 맞게 줄이고 진짜 키는 stageTall 로 알림 */
+  stageTall = 0; private stgM?: { m: Mon; k: number; y: number; wait: number; act: 'idle' | 'walk' | 'atk' | 'roar' | 'die'; t: number }; private stgWant = '';
+  /** 도감 단추: 걷기(다시 누르면 멈춤)·공격·포효·쓰러짐 */ stageAct(a: string) { this.stgWant = a; }
+  /** 이 몸에 포효 동작이 있는지 */ get stageRoar() { return !!this.stgU?.ac.roar; }
+  private stageMon(dt: number, L: StageLook, S: Stage3D, low: boolean) {
+    const key = L.mon!, d = MD[key] ?? MD.wolf, id = 'm:' + key; this.me.o.visible = false; if (this.stgU && this.stgU.tkey !== id) this.stageFormOff();
+    if (!this.stgU) { const mid = MD[key] ? mobModel(key, d, STAND) : key, M = this.model(mid); if (M) { const u = this.make(M, 1, null, ''), m = { key, d, id: 1, x: 0, y: 0, hp: 1, hit: 0, slow: 0, dead: false, die: 0, atkA: 0 } as unknown as Mon; u.mid = mid; u.cur = ''; u.tkey = id; this.dress(u, m); this.stgU = u; S.sc.add(u.o); this.play(u, 'idle', 0, true); this.stgM = { m, k: 0, y: 0, wait: .5, act: 'idle', t: 0 }; this.stageTall = 0; this.stgWant = ''; } }
+    const u = this.stgU, q = this.stgM; let on = false;
+    if (u && q) {
+      if (u.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; u.key = ''; this.dress(u, q.m); } this.mobMotion(u, q.m); if (d.boss) this.mobRoar(u, q.m); if (!u.cur) this.play(u, 'idle', 0, true); on = S.ready && bodyIn(u.o); for (const x of u.xr ?? []) x.visible = false;
+      if (this.stgWant) { const a = this.stgWant as typeof q.act; this.stgWant = ''; q.act = a === q.act && a === 'walk' ? 'idle' : a === 'roar' && !u.ac.roar ? 'atk' : a; q.t = 0; if (u.wr) u.wr.uDie.value = 0; if (u.sp) u.sp.uDie.value = 0; if (q.act === 'atk') this.swing(u, MON_HIT, d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); else if (q.act === 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); else if (q.act === 'die') this.play(u, 'die', .1, true, u.dp?.ts ?? 1, u.dp?.at ?? 0); else if (q.act === 'walk') this.play(u, 'walk', .2, false, 1); else this.play(u, 'idle', .25); }
+      q.t += dt; if (q.act === 'atk' || q.act === 'roar') { const c = u.ac[q.act]; if (!c || q.t > .2 && c.time >= this.clipLen(u, q.act) - .04 || q.t > 6) { q.act = 'idle'; this.play(u, 'idle', .25); } } else if (q.act === 'die') { if (u.wr) u.wr.uDie.value = Math.min(1, Math.max(0, q.t - .25) / 1.1); if (u.sp) u.sp.uDie.value = Math.min(1, Math.max(0, q.t - .4) / 1.05); if (q.t > 3.2) { this.stgWant = 'idle'; } }
+      this.slowTail(u); this.flash(u, 0); u.mx.update(dt);
+      if (on && !q.k) { u.o.scale.setScalar(1); u.o.position.set(0, 0, 0); u.o.rotation.y = 0; u.o.updateMatrixWorld(true); if ((q.wait -= dt) <= 0) { const b = new THREE.Box3().setFromObject(u.o, true), h = Math.max(.2, b.max.y - Math.max(-.2, b.min.y)), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), pet = !MD[key]; q.k = Math.min(1.95 / h, 3.3 / w); q.y = (d.fly && !pet ? .22 : 0) - Math.min(0, b.min.y) * q.k; S.top = h * q.k + q.y; this.stageTall = h * (pet ? 1 : Math.max(.55, Math.min(2.2, d.sz / 22))); } }
+      on &&= q.k > 0; const k = q.k || 1; u.o.scale.setScalar(k); u.o.position.set(0, q.y + (d.fly && MD[key] && q.act !== 'die' ? Math.sin(this.time * 2.4) * .04 : 0), 0); u.o.rotation.y = S.yaw; u.o.visible = on; u.o.updateMatrixWorld(true);
+    }
+    this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
+  }
   private stageTick(dt: number) {
-    const S = this.stg!, L = this.stgL!, K = ['cls', 'sex', 'wep', 'arm', 'dead', 'mv', 'swing', 'x', 'y', 'tgt', 'hitT', 'swT', 'cd'] as const, keep = K.map(k => P[k]), low = !!P.opt.lowFx; fx.length = 0; this.time += dt; this.uTime.value = this.time; SNOW.value = 0; lowTick();
-    Object.assign(P, { cls: L.cls, sex: L.sex ?? '', wep: L.wep, arm: L.arm, dead: 0, mv: false, swing: 0 });   // 입히는 일은 모두 지금 캐릭터(P)를 보고 하므로, 한 칸 동안만 바꿔 놓았다가 되돌림(저장은 이 사이에 일어날 수 없음)
+    const S = this.stg!, L = this.stgL!, K = ['cls', 'sex', 'wep', 'arm', 'look', 'dead', 'mv', 'swing', 'x', 'y', 'tgt', 'hitT', 'swT', 'cd'] as const, keep = K.map(k => P[k]), low = !!P.opt.lowFx; fx.length = 0; this.time += dt; this.uTime.value = this.time; SNOW.value = 0; lowTick();
+    Object.assign(P, { cls: L.cls, sex: L.sex ?? '', wep: L.wep, arm: L.arm, look: NOLOOK, dead: 0, mv: false, swing: 0 });   // 입히는 일은 모두 지금 캐릭터(P)를 보고 하므로, 한 칸 동안만 바꿔 놓았다가 되돌림(저장은 이 사이에 일어날 수 없음)
     try {
+      if (L.mon) { this.stageMon(dt, L, S, low); S.update(dt, this.vw, this.vh, this.stageSide, this.r.getPixelRatio()); return; }
       if (L.form) { this.stageForm(dt, L, S, low); S.update(dt, this.vw, this.vh, this.stageSide, this.r.getPixelRatio()); return; }
       if (this.stgU) this.stageFormOff();
       this.heroModel(); this.dressHero(); const me = this.me, on = !this.dressing() && !!me.wk && S.ready; this.stageOn = on; if (me.o.parent !== S.sc) S.sc.add(me.o); me.o.visible = on && !L.none; me.o.scale.setScalar(1); me.o.position.set(0, 0, 0); for (const x of me.xr ?? []) x.visible = false; for (const h of [me.held?.o, me.staff?.g, me.bow?.g]) if (h) h.visible = !!LK.wep; if (me.shd) me.shd.visible = false;

@@ -351,7 +351,7 @@ function petCard() {
   if (lv < 1) return `${hd('pet', '동료')}<ul>${picRow(lookUrl('pet_1'), '<b>리틀 엠버 울프</b>', `Lv ${PET.joinLv}부터`, '', true)}</ul>`;
   const L = PE.PETS, own = P.pet.own, nx = L.find(d => !own.includes(d.id)), D = PE.petDef(), dmg = (l: number) => Math.round(petMul(l) * D.dmg * 100), pic = (d: typeof D) => lookUrl(d.id === 'wolf' ? lv > PET.max ? 'pet_2' : 'pet_1' : 'pet_' + d.id), nm = (d: typeof D) => d.id === 'wolf' && lv <= PET.max ? '리틀 엠버 울프' : d.n;
   return `${hd('pet', '동료')}<ul>${picRow(pic(D), `<b>${nm(D)}</b> ${lv}단계`, `피해 ${dmg(lv)}%${top ? '' : ` → ${dmg(lv + 1)}%`} · 줍기 ${petPick(lv)}칸${top ? (grow || ' · 최고 단계') : ''}`,
-    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>`)}${L.filter(d => d !== D && (own.includes(d.id) || d === nx)).map(d => { const has = own.includes(d.id), low = P.lv < d.lv && !has, g = has ? 0 : PE.petPrice(d); return picRow(pic(d), `<b>${nm(d)}</b>`, `${d.d}${low ? ` · Lv ${d.lv}부터` : ''}`, has ? `<button data-a="petSet" data-v="${d.id}">함께하기</button>` : low ? '' : `<button data-a="petBuy" data-v="${d.id}" class="${P.gold >= g ? 'hl' : ''}" ${P.gold < g ? 'disabled' : ''}>${g.toLocaleString()}G</button>`, low); }).join('')}</ul>`;
+    `${top ? '' : `<button data-a="petUp" ${P.gold < c ? 'disabled' : ''}>${lv === PET.max ? '성장' : '강화'} ${c.toLocaleString()}G</button>`}<button data-a="petTog">${P.pet.on ? '쉬게 하기' : '부르기'}</button>${Q3D ? `<button data-a="dxp" data-v="${D.id}">보기</button>` : ''}`)}${L.filter(d => d !== D && (own.includes(d.id) || d === nx)).map(d => { const has = own.includes(d.id), low = P.lv < d.lv && !has, g = has ? 0 : PE.petPrice(d); return picRow(pic(d), `<b>${nm(d)}</b>`, `${d.d}${low ? ` · Lv ${d.lv}부터` : ''}`, has ? `<button data-a="petSet" data-v="${d.id}">함께하기</button>` : low ? '' : `<button data-a="petBuy" data-v="${d.id}" class="${P.gold >= g ? 'hl' : ''}" ${P.gold < g ? 'disabled' : ''}>${g.toLocaleString()}G</button>`, low); }).join('')}</ul>`;
 }
 /** 248 스티드 칸(스킬 창, 동료 아래): 가진 것과 다음 것 하나 */
 function steedCard() {
@@ -537,7 +537,7 @@ function renderPanel() {
     <h3>종별</h3><ul>${ks.map(k => {
       const n = P.dex[k] || 0, t = P.dexG[k] || 0, tiers = G.dexTiers(k), seen = n > 0, d = MD[k];
       const goal = t < 3 ? tiers[t] : tiers[2], can = G.dexCan(k);
-      return picRow(lookUrl('mob_' + k), seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, can ? `<button data-a="dex" data-v="${k}">받기</button>` : '', seen ? false : 'hid');
+      return picRow(lookUrl('mob_' + k), seen ? `<b>${d.n}</b> <small style="display:inline">Lv ${d.lv}${d.boss ? ' · 보스' : ''}</small>` : `<b>???</b> <small style="display:inline">Lv ${d.lv}</small>`, `${'★'.repeat(t)}${'☆'.repeat(3 - t)} 처치 ${n.toLocaleString()}${t < 3 ? ` / ${goal.toLocaleString()}` : ' · 완료'}`, `${can ? `<button data-a="dex" data-v="${k}">받기</button>` : ''}${seen && Q3D ? `<button data-a="dxv" data-v="${k}">보기</button>` : ''}`, seen ? false : 'hid');
     }).join('')}</ul>`}`;
   }
   else if (pmode === 'col') {
@@ -722,6 +722,12 @@ ${Q3D ? '' : `
       <div class="fvi"><small>${CLS[c].n} · ${fdSel + 1}/${FD_LIST.length}</small><h3>${x.f.n}</h3><p>Lv ${x.lv}부터<br>${has ? '<b class="ok">등록됨</b>' : c === P.cls ? '한 번 변신하면 등록' : `레전드 「${LG_BY['lg_' + x.id].n}」 격파`}</p>${canSex(c) ? `<div class="sx">${SEXES[c].map(s => `<button data-a="fvs" data-v="${s}" class="${sx === s ? 'on' : ''}">${SEX_N[s]}</button>`).join('')}</div>` : ''}</div>
       <button class="fvp" data-a="fvn" data-v="-1" aria-label="앞 모습">‹</button><button class="fvn" data-a="fvn" data-v="1" aria-label="다음 모습">›</button><div class="fvb"><button data-a="fvl">목록</button></div></div>`;
   }
+  if (pmode === 'dxv') {   // 283 몬스터·보스·동료 돌려 보기
+    const L = dxList(), i = Math.max(0, L.indexOf(dxSel)), pet = dxPet ? PE.PET_BY[dxSel] : null, d = MD[dxSel], n = P.dex[dxSel] || 0, st = P.dexG[dxSel] || 0;
+    h = `<div class="full fv dx"><div class="hero" style="background-image:url(${lookUrl(pet ? pet.id === 'wolf' ? 'pet_2' : 'pet_' + pet.id : 'mob_' + dxSel)})"></div><div class="fhd"><h2>${pet ? '동료' : '3D 도감'}</h2></div>${X}
+      <div class="fvi"><small>${pet ? '동료' : d.boss ? '보스' : '몬스터'} · ${i + 1}/${L.length}</small><h3>${pet ? pet.n : d.n}</h3><p>${pet ? pet.d : `Lv ${d.lv} · 체력 ${d.hp.toLocaleString()}<br>처치 ${n.toLocaleString()} <b class="ok">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</b>`}<br><span id="dxh"></span></p><div class="sx">${[['walk', '걷기'], ['atk', '공격'], ['roar', '포효'], ['die', '쓰러짐']].map(([a, t]) => `<button data-a="dxa" data-v="${a}"${a === 'roar' ? ' id="dxr" hidden' : ''}>${t}</button>`).join('')}</div></div>
+      <button class="fvp" data-a="dxn" data-v="-1" aria-label="앞">‹</button><button class="fvn" data-a="dxn" data-v="1" aria-label="다음">›</button><div class="fvb"><button data-a="dxl">목록</button></div></div>`;
+  }
   if (pmode === 'offline' && off) {
     const hh = Math.floor(off.min / 60), mm = off.min % 60;
     h = `<div class="off"><i class="moon"></i><h2>휴식 보상</h2><p>${hh ? hh + '시간 ' : ''}${mm}분 동안 사냥</p>
@@ -745,18 +751,24 @@ const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() -
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
 /** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
-type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string } | null) => Promise<void>; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string; mon?: string } | null) => Promise<void>; stageAct: (a: string) => void; stageTall: number; stageRoar: boolean; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
-  const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
+  const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
   if (on && pmode === 'cls') { const [w, a] = SHOW[clsSel]; key = 'c:' + lookId(clsSel, sexSel); L = { cls: clsSel, sex: sexOf(clsSel, sexSel), wep: { id: w, e: 0, g: 4 }, arm: { id: a, e: 0, g: 4 }, key }; s3.stageSide = .06; }
   else if (on && pmode === 'fdv') { const x = FD_LIST[fdSel], c = x.cls as ClsId, sx = sexOf(c, fdSex || P.sex), wp = c === P.cls && P.wep ? P.wep : { id: x.lv >= 600 ? 'csmb' : x.lv >= 350 ? 'glab' : x.lv >= 240 ? 'hesb' : x.lv >= 150 ? 'orwb' : x.lv >= 80 ? 'voidb' : 'sword', e: 0, g: 3 }; key = `f:${fdSel}:${sx}`; L = { cls: c, sex: sx, wep: wp, arm: null, key, form: x.f.mon }; s3.stageSide = 0; }
+  else if (on && pmode === 'dxv') { key = 'd:' + dxSel; L = { cls: P.cls, sex: sexOf(P.cls, P.sex), wep: null, arm: null, key, mon: dxPet ? PE.PET_BY[dxSel].body : dxSel }; s3.stageSide = 0; }
   else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o ? lookId(o.cls, o.sex) : ''}`; L = { cls: o?.cls ?? 'lord', sex: sexOf(o?.cls ?? 'lord', o?.sex), wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
   if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on && s3.stageDrew > 0); panel.classList.toggle('live', on && s3.stageDrew > 1);
+  if (on && pmode === 'dxv') { const e = document.getElementById('dxh'), t = s3.stageTall > 0 && s3.stageDrew > 1 ? tallText(s3.stageTall) : ''; if (e && e.innerHTML !== t) e.innerHTML = t; const r = document.getElementById('dxr'); if (r && r.hidden === s3.stageRoar) r.hidden = !s3.stageRoar; }
 }
+/** 283 3D 도감: 보고 있는 것과 넘겨 볼 목록(발견한 몬스터, 또는 동료) */
+let dxSel = 'wolf', dxPet = false; const MAN = 1.8;
+const tallText = (m: number) => `키 <b>${m < 10 ? m.toFixed(1) : Math.round(m)} m</b><br>${m >= MAN * 1.25 ? `사람의 ${(m / MAN).toFixed(1)}배` : m <= MAN * .8 ? `사람의 ${Math.round(m / MAN * 100)}%` : '사람만 함'}`;
+const dxList = () => dxPet ? PE.PETS.filter(d => P.pet.own.includes(d.id)).map(d => d.id) : Object.keys(MD).filter(k => P.dex[k]).sort((a, b) => MD[a].lv - MD[b].lv);
 { let id = -1, x = 0; panel.addEventListener('pointerdown', e => { if (!(e.target as HTMLElement).closest('.full .hero')) return; id = e.pointerId; x = gp(e.clientX, e.clientY).x; }); addEventListener('pointermove', e => { if (e.pointerId !== id) return; const n = gp(e.clientX, e.clientY).x; (scene as unknown as StageApi | null)?.stageTurn?.((n - x) * .011); x = n; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { id = -1; }); }   // 밀어서 돌려 보기
 /** 전체 화면 창(직업·캐릭터 선택): 뒤의 게임 단추를 숨김 */
-const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
+const fullPane = () => { const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); game.classList.toggle('fullp', on); panel.classList.toggle('fp', on); stageSync(); };
 /** 202 컬렉션·도감은 처음 열 때 지금 레벨의 장부터 보임 */
 let catSet = false;
 function myCat() { if (catSet) return; catSet = true; const k = Object.keys(MD).filter(k => MD[k].lv <= P.lv).sort((a, b) => MD[b].lv - MD[a].lv)[0], c = k ? G.mobCh(k) : 1; ccat = dcat = (COL_TABS.slice(1).find(t => c >= t[2] && c <= t[3]) ?? COL_TABS[0])[0]; }
@@ -840,6 +852,7 @@ function act(a: string, v?: string) {
   else if (a === 'offx') { closePanel(); return; }
   else if (a === 'csel') { clsSel = v as ClsId; A.sfx('open'); }
   else if (a === 'fdg') FDG.claimFdStep(); else if (a === 'fdc') FDG.claimFdSet(v!);   // 240 변신 도감
+  else if (a === 'dxv' || a === 'dxp') { dxPet = a === 'dxp'; dxSel = v!; openPanel('dxv'); return; } else if (a === 'dxn') { const L = dxList(); dxSel = L[(L.indexOf(dxSel) + +v! + L.length) % L.length]; A.sfx('open'); } else if (a === 'dxa') (scene as unknown as StageApi | null)?.stageAct?.(v!); else if (a === 'dxl') { openPanel(dxPet ? 'skill' : 'col'); if (!dxPet) tab = 'dex'; renderPanel(); return; }
   else if (a === 'fdv') { fdSel = +v!; fdSex = ''; openPanel('fdv'); return; } else if (a === 'fvn') { fdSel = (fdSel + +v! + FD_LIST.length) % FD_LIST.length; A.sfx('open'); } else if (a === 'fvs') { fdSex = v as Sex; A.sfx('open'); } else if (a === 'fvl') { openPanel('col'); tab = 'dex'; dcat = 'fdx'; renderPanel(); return; }
   else if (a === 'xsel') { sexSel = v as Sex; A.sfx('open'); }
   else if (a === 'xset') S.setSex(sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm');
@@ -1214,5 +1227,5 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, RO3, FE3, CL, dxAll: () => Object.keys(MD), LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();

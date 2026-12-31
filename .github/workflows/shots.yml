@@ -17,7 +17,7 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak' || inputs.set == 'title' || inputs.set == 'high' || inputs.set == 'bake' || inputs.set == 'forms' || inputs.set == 'hud' || inputs.set == 'genders' || inputs.set == 'humans' || inputs.set == 'formpics' || inputs.set == 'legend' || inputs.set == 'stick' || inputs.set == 'steed' || inputs.set == 'chal' || inputs.set == 'loadab' || inputs.set == 'skills' || inputs.set == 'story' || inputs.set == 'pets' || inputs.set == 'roam' || inputs.set == 'fest' || inputs.set == 'closet') && 60 || 20 }}
+    timeout-minutes: ${{ (inputs.set == 'classes' || inputs.set == 'enchant' || inputs.set == 'armor' || inputs.set == 'streak' || inputs.set == 'setmark' || inputs.set == 'soak' || inputs.set == 'title' || inputs.set == 'high' || inputs.set == 'bake' || inputs.set == 'forms' || inputs.set == 'hud' || inputs.set == 'genders' || inputs.set == 'humans' || inputs.set == 'formpics' || inputs.set == 'legend' || inputs.set == 'stick' || inputs.set == 'steed' || inputs.set == 'chal' || inputs.set == 'loadab' || inputs.set == 'skills' || inputs.set == 'story' || inputs.set == 'pets' || inputs.set == 'roam' || inputs.set == 'fest' || inputs.set == 'closet' || inputs.set == 'dex3d') && 60 || 20 }}
     steps:
       - uses: actions/checkout@v4
         with:
