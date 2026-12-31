@@ -1,3 +1,4 @@
+import { liftLabels } from '../../src/render3d/hud3d.ts';
 import '../sim/tshook.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,3 +29,8 @@ test('닭·비둘기: 부위마다 번호가 있고 무겁지 않으며, 가까�
   const b = h.B[0], p = { x: b.x + .3, y: b.y }; go(1, 0, [p]); assert.ok(Math.hypot(b.x - p.x, b.y - p.y) > .7, '달아남'); assert.ok(h.B.every(q => !solidAt(q.x, q.y)));
 });
 test('한 묶음 세간은 가볍고, 옛 자리(folk)는 표 그대로 돌려놓을 수 있음', () => { const { kit, leaf } = G.villageKit(); assert.ok(kit.index!.count / 3 < 12000 && leaf.index!.count / 3 < 3000); folk.forEach((f, i) => { f.x = home[i].x; f.y = home[i].y; }); });
+
+test('모인 사람들의 이름표가 겹치지 않고 위로 비킴', () => {
+  const L = [{ x: 100, y: 100, text: '머천트 휴고' }, { x: 110, y: 101, text: '! 파머 한나', up: true }, { x: 95, y: 104, text: '! 셀린', up: true }, { x: 400, y: 100, text: '가드 도윈', up: true }], u = liftLabels(L);
+  assert.equal(u[0], 0); assert.equal(u[3], 0); const y = L.map((l, i) => l.y - u[i]).slice(0, 3).sort((a, b) => a - b); assert.ok(y[1] - y[0] >= 15 && y[2] - y[1] >= 15, y.join());
+});
