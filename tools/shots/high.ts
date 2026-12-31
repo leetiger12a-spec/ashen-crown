@@ -7,7 +7,7 @@ const [out = 'shots', only = process.env.MODE || 'land,mobs,boss,gear,phone'] = 
 mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
 const save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64')), flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
-const TIER = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo'], NEW = on('new'), BOSS = NEW ? ['mordrx'] : ['zarveth', 'bazelas', 'ordion', 'chronov', 'mordrx'], MOBS = NEW ? ['drkrap', 'drkvip', 'drktth'] : ['eclman', 'eclmon', 'prispi', 'prijel', 'stecen', 'steobs', 'chrscb', 'chrgls', 'chrcol', 'drkrap', 'drkvip', 'drktth'];   // new: 가장 새 사냥터(256 드래곤 본야드)만
+const TIER = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm', 'aeo', 'imm'], NEW = on('new'), BOSS = NEW ? ['mordrx'] : ['zarveth', 'bazelas', 'ordion', 'chronov', 'mordrx'], MOBS = NEW ? ['drkrap', 'drkvip', 'drktth'] : ['eclman', 'eclmon', 'prispi', 'prijel', 'stecen', 'steobs', 'chrscb', 'chrgls', 'chrcol', 'drkrap', 'drkvip', 'drktth'];   // new: 가장 새 사냥터(256 드래곤 본야드)만
 await startServer(); const b = await launch();
 async function ready(cls: string, size: { width: number; height: number } | null, phone = false) {
   const { page, errs } = await open(b, saveOf({ lv: 620, cls, inv: { red: 999, blue: 999, poly: 9 }, gold: 1234567890, wep: { id: 'drdb', e: 7, g: 3 }, arm: { id: 'drda', e: 7, g: 3 } }), phone, '?3d'); if (size) await page.setViewportSize(size); page.on('console', m => { const t = m.text(); if (/shader|WebGL|GLSL|ERROR: 0/i.test(t)) ((log as any).gl ??= []).push(t.slice(0, 900)); });
