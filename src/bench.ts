@@ -1,13 +1,12 @@
 // 성능 점검 모드: 주소 뒤에 ?bench 를 붙이면 해골 병사 20마리를 플레이어 주변에 모으고 FPS를 표시한다.
 // 저장은 하지 않는다(실제 저장본 보호). 휴대폰 속도 재기(293, ?speed)도 같은 잠금을 쓴다.
 import * as S from './game/state';
+import { lockStore } from './storelock';
 
 const has = (k: string) => new URLSearchParams(location.search).has(k);
 /** 293 속도 재기를 누르고 다시 연 때만(주소만 남아 있으면 보통 게임으로 열림) */ export const SPEED_GO = 'ac.spdgo', SPEED_BACK = 'ac.spd';
 export const SPEED = has('speed') && (() => { try { return !!sessionStorage.getItem(SPEED_GO); } catch { return false; } })();
 export const BENCH = has('bench') || SPEED;
-/** 저장 막기: 이 화면이 이 브라우저에 아무것도 쓰거나 지우지 못하게. (localStorage.setItem = … 은 함수를 바꾸지 않고 'setItem' 이라는 값을 저장해 버림) */
-export function lockStore(st: Storage, proto: Storage) { for (const k of ['setItem', 'removeItem', 'clear'] as const) { const f = proto[k] as (...a: unknown[]) => void; Object.defineProperty(proto, k, { configurable: true, writable: true, value: function (this: Storage, ...a: unknown[]) { if (this !== st) f.apply(this, a); } }); } }
 if (BENCH) { try { lockStore(localStorage, Storage.prototype); } catch { /* 저장소 없음 */ } S.lockSave(); }
 
 export function startBench(ticker: { add(fn: (t: { deltaMS: number }) => void): void }) {
