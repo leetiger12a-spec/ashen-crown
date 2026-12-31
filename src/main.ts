@@ -7,7 +7,7 @@ import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
 import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
-import { FORM_SET, TOWER, TOWER_TOP, TOWER_TOP2, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
+import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TIPS, HELP_BASIC, HELP_CONT } from './data/tips';
 import * as PE from './game/pet';
 import * as DL from './game/doll';
@@ -112,7 +112,7 @@ const DYN: Record<string, (v: string) => string> = {
   engr: () => `${P.wep?.c === 1 ? `2단계: ${ENGRAVE2_N[P.cls]}. Lv ${ENGRAVE2.lv}, 무기 +${ENGRAVE2.minE}부터 새길 수 있다.` : `${ENGRAVE_N[P.cls][1]}.`} ${TIPS.engr.d}`,
   ach: () => { const n = achTier(P.ach.length).next; return `${n ? `다음 칭호는 「${n.t}」, 업적 ${n.c}개.` : ''} ${TIPS.ach.d}`; },
   hlog: () => { const h = S.HL; return `${Math.floor(h.t / 60)}분 동안 처치 ${h.kills.toLocaleString()} · 경험치 ${h.xp.toLocaleString()} · 골드 ${h.gold.toLocaleString()}`; },
-  tower: () => { const T = P.tower; return `${TIPS.tower.d}${T.top ? `<br>${TOWER.hi}층 도달 · ${T.top}${T.rec ? ` · 최고 기록 ${T.rec}초` : ''}` : ''}${T.top2 ? `<br>${TOWER.floors}층 도달 · ${T.top2}${T.rec2 ? ` · 최고 기록 ${T.rec2}초` : ''}` : ''}`; },
+  tower: () => TIPS.tower.d + TOWER_TOPS.filter(([, d]) => P.tower[d]).map(([f, d, r]) => `<br>${f}층 도달 · ${P.tower[d]}${P.tower[r] ? ` · 최고 기록 ${P.tower[r]}초` : ''}`).join(''),
 };
 const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
 /* ---------- 216 가족 방 ---------- */
@@ -517,10 +517,10 @@ function renderPanel() {
       h += tombCard(busy);
       h += `<div class="mcol"><div>
       ${hd('tower', `엠버 타워 · ${P.tower.best} / ${TOWER.floors}층`)}
-      <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? (P.tower.rec2 ? `${TOWER.floors}층 최고 기록 ${P.tower.rec2}초` : '') : `첫 돌파 ${rc('gold', towerGold(f))}${sc ? rc(sc, 1) : ''}`}</small></div>
+      <ul><li><div><b>${top ? '정상 도달' : `다음 ${f}층 · 적 Lv ${towerLv(f)}`}</b><small>${top ? (P.tower.rec3 ? `${TOWER.floors}층 최고 기록 ${P.tower.rec3}초` : '') : `첫 돌파 ${rc('gold', towerGold(f))}${sc ? rc(sc, 1) : ''}`}</small></div>
       <button data-a="tower" class="${!top && !busy ? 'hl' : ''}" ${top || busy ? 'disabled' : ''}>도전</button></li>${P.tower.best >= TOWER.bossEvery ? `
       <li class="twr"><div><b>다시 오르기 ${rc('tpt', P.inv.tpt || 0)}</b>${qm('again')}</div>
-      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>${tl('again')}` : ''}</ul>${!top ? `<p><small>${[[TOWER.hi, P.tower.top, TOWER_TOP], [TOWER.floors, P.tower.top2, TOWER_TOP2]].filter(x => !x[1]).map(x => { const R = x[2] as typeof TOWER_TOP; return `${x[0]}층 첫 돌파 ${rc('gold', R.gold)}${both(R.bsw)}`; }).join('<br>')}</small></p>` : ''}</div><div>
+      <span>${AR.towerStarts().filter(x => x > 1).slice(-4).map(x => `<button data-a="twf" data-v="${x}" ${busy || !(P.inv.tpt > 0) ? 'disabled' : ''}>${x}층</button>`).join('')}</span></li>${tl('again')}` : ''}</ul>${!top ? `<p><small>${TOWER_TOPS.filter(x => !P.tower[x[1]]).map(([f, , , R]) => `${f}층 첫 돌파 ${rc('gold', R.gold)}${both(R.bsw)}`).join('<br>')}</small></p>` : ''}</div><div>
       ${hd('rift', `엠버 리프트 · 오늘 ${rl} / ${RIFT.perDay}회`)}
       <ul><li><div><b>${riftPar(P.lv)}마리면 최대 보상</b><small>${xg(rr)}</small></div>
       <button data-a="rift" class="${rl && !busy ? 'hl' : ''}" ${!rl || busy ? 'disabled' : ''}>입장</button></li></ul>

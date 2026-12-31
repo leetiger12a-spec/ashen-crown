@@ -1,5 +1,5 @@
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three'; import { readFileSync } from 'node:fs';
-import { AURA, BOSS_FX, auraK, bossIn, bossOut, crackK, goneK, goneSkin, outCamK } from '../../src/render3d/bossfx3d.ts'; import { Shapes } from '../../src/render3d/fxshape3d.ts'; import { BOSS_CAM, bossBack } from '../../src/render3d/cine3d.ts'; import * as BAL from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts';
+import { AURA, BOSS_FX, auraK, bossIn, bossOut, crackK, goneK, goneSkin, outCamK } from '../../src/render3d/bossfx3d.ts'; import { Shapes } from '../../src/render3d/fxshape3d.ts'; import { BOSS_CAM, bossBack, tallBack } from '../../src/render3d/cine3d.ts'; import * as BAL from '../../src/data/balance.ts'; import { MD } from '../../src/data/defs.ts';
 const bosses = Object.entries(MD).filter(([, d]) => d.boss);
 
 import { LEGENDS, isLegend } from '../../src/data/legend.ts';
@@ -22,3 +22,4 @@ test('몸 흩어짐 셰이더: 제자리에 끼워지고 다른 조각을 지우
   assert.equal(sh.uniforms.uGone, u.uGone); assert.match(sh.fragmentShader, /if \(uGone > 0\.\)/); assert.match(sh.vertexShader, /vGo = position;/); assert.match(sh.fragmentShader, /#include <dithering_fragment>/);
   const s = readFileSync('src/render3d/scene3d.ts', 'utf8'); assert.match(s, /bossIn\(/); assert.match(s, /bossOut\(/); assert.equal(s.match(/m\.die > dieStay\(m\)/g)?.length, 2);
 });
+test('244 키 큰 보스가 화면 위쪽이면 물러나고, 아래쪽이거나 멀면 그대로', () => { assert.equal(tallBack(-3, -3), 1); assert.ok(tallBack(-1, -1) > .4 && tallBack(-1, -1) < 1); assert.equal(tallBack(2, 2), 0); assert.equal(tallBack(-9, -9), 0); });

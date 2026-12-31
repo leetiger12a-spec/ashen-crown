@@ -23,6 +23,8 @@ function dropsOf(k: string, lv: number): [string, number][] {
   if (d.boss) return [...at(t, P_BOSS, 1), ['sw', 1], ['sw', 1], ['sa', 1], ['sa', 1], ['bsw', .7], ['bsa', .7], ...(old >= 0 ? at(old, P_BOSS, .5) : [])];
   return [['red', .6], ['blue', .45], ['sw', .13], ['sa', .13], ...at(t, P_MOB, 1), ...(old >= 0 ? at(old, P_MOB, .6) : []), ['haste2', .004], ['cpot', .006]];
 }
+/** 244 레벨과 상관없이 lv 로 맞춘 능력치(첨탑 181층 위) */
+export function hiAt(k: string, lv: number): MonDef { const b = BASE[k], r = lv / HI.base, up = (v: number, e: number) => Math.round(v * r ** e); return { ...MD[k], lv, hp: up(b.hp, HI.hp), atk: up(b.atk, HI.atk), def: up(b.def, HI.def), xp: up(b.xp, HI.xp), gd: [up(b.gd[0], HI.gd), up(b.gd[1], HI.gd)] }; }
 let now = 0;
 /** 표를 레벨 lv 에 맞춤. 바뀌었으면 true */
 export function hiSet(lv: number): boolean {

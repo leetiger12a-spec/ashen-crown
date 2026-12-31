@@ -543,7 +543,9 @@ export const ACH: AchDef[] = [
   { id: 'dx5', n: '도감 편찬자 · 도감 구간 5개 완성', k: 'dexc', c: 5, r: { gold: 80000, items: { sw: 3, sa: 3 } } },
   { id: 'dx19', n: '도감의 끝 · 도감 구간 19개 완성', k: 'dexc', c: 19, r: { gold: 600000, items: { bsw: 4, bsa: 4 } } },
   { id: 't150', n: '타워의 옛 정상 · 엠버 타워 150층', k: 'tower', c: 150, r: { gold: 800000, items: { bsw: 4, bsa: 4 } } },
-  { id: 't180', n: '타워의 정상 · 엠버 타워 180층', k: 'tower', c: 180, r: { gold: 1200000, items: { bsw: 6, bsa: 6 } } },   // 200
+  { id: 't180', n: '타워의 구름 문 · 엠버 타워 180층', k: 'tower', c: 180, r: { gold: 1200000, items: { bsw: 6, bsa: 6 } } },   // 200
+  { id: 't195', n: '별빛 계단 · 엠버 타워 195층', k: 'tower', c: 195, r: { gold: 4000000, items: { bsw: 8, bsa: 8 } } },   // 244
+  { id: 't210', n: '타워의 정상 · 엠버 타워 210층', k: 'tower', c: 210, r: { gold: 8000000, items: { bsw: 12, bsa: 12 } } },
   // ---- 18 하드 모드·강화 확장
   { id: 'e12', n: '축복의 대장장이 · +12 강화', k: 'maxE', c: 12, r: { gold: 40000, items: { bsw: 1, bsa: 1 } } },
   { id: 'e15', n: '빛의 끝 · +15 강화', k: 'maxE', c: 15, r: { gold: 100000, items: { bsw: 2, bsa: 2 } } },

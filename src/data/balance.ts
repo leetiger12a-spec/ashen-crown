@@ -80,11 +80,16 @@ export const BOSS = {
 };
 
 /** 04 반복 콘텐츠: 잿불 첨탑(층 오르기) */
-export const TOWER = { floors: 180, hi: 150, hiLv: 2, hiHp: 1.8, hiAtk: 1.25, again: .1, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 타워 패스 tpt장, 다시 오른 층은 골드 recl배. 200 hi 층 위: 층마다 hiLv 레벨, 수호자 체력 hiHp·공격 hiAtk 배, 다시 잡은 수호자의 경험치·골드는 again 배
-/** 200 hi(150)층까지는 층마다 1.25, 그 위는 hiLv(2)씩: 160층 211 · 170층 231 · 180층 251(23장 끝과 같게) */
-export const towerLv = (f: number) => Math.round(3 + 1.25 * Math.min(f, TOWER.hi) + TOWER.hiLv * Math.max(0, f - TOWER.hi));
+export const TOWER = { floors: 210, hi: 150, hiLv: 2, mid: 180, midLv: 13, hiHp: 1.8, hiAtk: 1.25, again: .1, time: 90, mobs: 4, eliteMobs: 3, mobHp: 1.6, eliteHp: 3, eliteAtk: 1.1, goldMin: 2, next: 3, bossEvery: 10, bossTime: 180, bossMobs: 0, bossHp: .6, tpt: 2, recl: .25, star: 50 };   // 70 첨탑 확장: 120층, 10층마다 수호자(보스), 수호자 첫 돌파 시 타워 패스 tpt장, 다시 오른 층은 골드 recl배. 200 hi 층 위: 층마다 hiLv 레벨, 수호자 체력 hiHp·공격 hiAtk 배, 다시 잡은 수호자의 경험치·골드는 again 배
+/** 200 hi(150)층까지는 층마다 1.25, 그 위는 hiLv(2)씩: 160층 211 · 170층 231 · 180층 251(23장 끝과 같게). 244 mid(180)층 위는 midLv(13)씩: 190층 381 · 200층 511 · 210층 641(고레벨 사냥터의 레벨 폭 전체) */
+export const towerLv = (f: number) => Math.round(3 + 1.25 * Math.min(f, TOWER.hi) + TOWER.hiLv * Math.max(0, Math.min(f, TOWER.mid) - TOWER.hi) + TOWER.midLv * Math.max(0, f - TOWER.mid));
+/** 244 180층 위: 열 층마다 [몬스터 둘, 수호자]. 고레벨 사냥터 식구를 층 레벨로 맞춤 */
+export const TOWER_HI: [string, string, string][] = [['eclman', 'eclmon', 'zarveth'], ['stecen', 'prijel', 'ordion'], ['chrscb', 'chrgls', 'chronov']];
+export const towerHi = (f: number) => f > TOWER.mid ? TOWER_HI[Math.min(TOWER_HI.length - 1, Math.ceil((f - TOWER.mid) / 10) - 1)] : null;
 /** 104 첨탑 150층 첫 돌파 보상(한 번), 200 정상(180층)은 따로 */
-export const TOWER_TOP = { gold: 2000000, bsw: 5, bsa: 5 }, TOWER_TOP2 = { gold: 3000000, bsw: 7, bsa: 7 };
+export const TOWER_TOP = { gold: 2000000, bsw: 5, bsa: 5 }, TOWER_TOP2 = { gold: 3000000, bsw: 7, bsa: 7 }, TOWER_TOP3 = { gold: 12000000, bsw: 12, bsa: 12 };
+/** 첫 도달 보상을 주는 층: [층, 날짜 칸, 기록 칸, 보상] */
+export const TOWER_TOPS = [[TOWER.hi, 'top', 'rec', TOWER_TOP], [TOWER.mid, 'top2', 'rec2', TOWER_TOP2], [TOWER.floors, 'top3', 'rec3', TOWER_TOP3]] as const;
 export const towerGold = (f: number) => Math.round(huntGoldMin(towerLv(f)) * TOWER.goldMin);
 /** 5층마다 강화 스크롤: 5·15·25층 무기, 10·20·30층 갑옷, 35층부터(18 확장)는 축복받은 주문서 */
 export const towerScroll = (f: number) => f % (f > 50 ? 10 : 5) ? null : (f > 30 ? 'b' : '') + ((f / (f > 50 ? 10 : 5)) % 2 ? 'sw' : 'sa');   // 70: 51층부터는 수호자 층(10층마다)만

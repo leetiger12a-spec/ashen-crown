@@ -30,7 +30,7 @@ test('216 가족 방: 번호로 들어가 수락하면 서로의 3D 캐릭터가
   for (const n of code) await act(B.page, 'rkey', n); await act(B.page, 'rjoin'); await until(B.page, 'window.__game.room.st === "wait"'); await until(A.page, 'window.__game.room.asks.length === 1'); await A.page.waitForSelector('#panel [data-a=ryes]');
   if (process.env.SHOT) await A.page.screenshot({ path: process.env.SHOT + '/r1.png' }); assert.match((await A.page.textContent('#panel'))!, /아들.*기사 Lv 8/s);
   const own = await B.page.evaluate(() => { const S = (window as any).__game.S; return S.gn(S.P.wep); });
-  await act(A.page, 'ryes'); for (const x of [A, B]) await until(x.page, 'window.__game.room.mates.length === 1 && window.__game.scene.mateN === 1');
+  await act(A.page, 'ryes'); for (const [x, y] of [[A, B], [B, A]]) { await hold(y.page, true); await until(x.page, 'window.__game.room.mates.length === 1 && window.__game.scene.mateN === 1'); await hold(y.page, false); }   // 244 가족 몸을 처음 만들 때가 가장 무거워, 한 화면씩 그리게 함(둘이 같이 그리면 2분을 넘길 때가 있었음)
   await A.page.waitForSelector('#panel [data-a=rgo]'); assert.ok((await A.page.textContent('#panel'))!.includes('무기 ' + own), '가족 장비 이름은 그 가족의 직업 이름');
   const gap = () => B.page.evaluate(() => { const g = (window as any).__game, m = g.room.mates[0].pos; return Math.hypot(m.x - g.S.P.x, m.y - g.S.P.y); });
   assert.match(await B.page.evaluate(() => { const S = (window as any).__game.S; return S.warpTo(S.mons[0]?.sx ?? 100, 1000); }), /./, '걸어서만 갈 곳은 까닭을 알려 줌');
