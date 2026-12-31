@@ -58,6 +58,8 @@ function cue(k: string, v: number, mk: string) {
     case 'fs_tempest': smp('sk_swift', .9, .8); smp('b_wind', .95, 1, v * .5); break; case 'fs_valkyrie': smp('sk_aegis', .8, 1); smp('b_holy', .95, 1, v); smp('rain', .6, 1.2, v * .4); break;
     case 'fs_harvest': smp('v_wail', .5, .8); smp('b_void', .9, 1.1, v); break; case 'fs_cosmic': smp('bgather', .8, 1.1); smp('b_star', .95, .9, v); smp('b_void', .5, .9, v); break;
     case 'fs_judgment': smp('sk_awe', .7, 1); smp('b_storm', .95, 1, v * .6); break; case 'fs_phoenix': smp('v_bird', .7, .7); smp('b_fire', .9, 1.1, v); smp('b_holy', .5, 1.1, v); break;
+    // 284 사진 찍는 소리: 짧은 쇳소리 둘
+    case 'photo': smp('hit_m', .3, 2.1); smp('hit_m', .22, 1.7, .09); break;
     // 255 동료의 공격
     case 'pt_drake': smp('b_fire', .4, 1.35); break; case 'pt_owl': smp('zap', .4, 1.4); break; case 'pt_tort': smp('sk_bash', .4, .85); break;
     // 252 Lv 200·400·600 스킬: 있는 소리를 겹쳐 만듦

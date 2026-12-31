@@ -26,6 +26,7 @@
 - **281 계절 축제**: 날짜로 열림. 표 `data/fest.ts`, 진행 `game/fest.ts`, 모양 `render3d/festgeo3d.ts`, 장면 `fest3d.ts`. 사진 `set=fest`.
 - **282 옷장**: 장면은 `P.wep·P.arm` 대신 `LK`(`game/closet.ts`, 보이는 장비)를 봄. 사진 `set=closet`.
 - **283 3D 도감**: `stageMon`. 새 몬스터를 넣으면 `set=dex3d mode=sweep` 으로 모두 서는지 확인.
+- **284 사진 모드**: `scene3d.ts` `photo*`, 창 `src/photo.ts`. 켜져 있는 동안 `S.update` 를 부르지 않음. 사진 `set=photo`.
 
 ## 다음 10개 (251~260, 끝)
 목록과 고른 까닭 `docs/design/00-next10-251.md`. 하나 = 설계 문서 = PR. 음악은 사용자가 12-31 "음악은 됐고" 라 뺌.

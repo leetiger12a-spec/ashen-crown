@@ -146,7 +146,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 224, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 225, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -627,6 +627,7 @@ export class Scene3D {
 
   update(dt: number) {
     if (!this.me) { fx.length = 0; return; }   // 불러오는 중 쌓인 효과는 버림(한꺼번에 터지지 않게)
+    if (this.ph) { dt = 0; fx.length = 0; }   // 284 사진 모드: 그림이 그 순간에 멈춤
     if (this.stg) { this.stageTick(dt); return; }   // 205 캐릭터·직업 선택 무대
     this.warmDt += dt; const real = dt, crit = fx.some(f => f.k === 'hit' && f.c === CRIT);
     if (fx.length) { for (const f of fx) this.handleFx(f); fx.length = 0; }   // 게임 효과 대기열 → 피해 숫자·타격·스킬·보스 경고 고리·소리(main.ts 가 handleFx 에 소리를 붙임). 2D render/scene.ts 와 같은 자리
@@ -636,7 +637,8 @@ export class Scene3D {
     const me = this.me, x = P.x * TS, z = P.y * TS;
     const mdx = x - me.px, mdz = z - me.py; me.px = x; me.py = z; me.o.position.set(x, 0, z);
     { const a = me.ac.atk, tg = P.tgt; if (!me.mk && !me.bow && me.cur === 'atk' && a && tg && !tg.dead && !P.dead) { const l = lungeOf(a.time / this.clipLen(me, 'atk')) * LUNGE_M, dx = tg.x - P.x, dz = tg.y - P.y, d = Math.hypot(dx, dz); if (d > .5) me.o.position.set(x + dx / d * l, 0, z + dz / d * l); } }   // 공격 때 앞으로 내딛기
-    if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }   // 사망: Mixamo 사망 동작으로 쓰러져 누운 채 머묾
+    if (this.ph?.pose) this.phPose(me);
+    else if (P.dead > 0) { if (!this.pDead) this.play(me, 'die', .1, true); }   // 사망: Mixamo 사망 동작으로 쓰러져 누운 채 머묾
     else if (this.pDead > 0 && me.ac.die) { const L = this.clipLen(me, 'die'); this.play(me, 'die', 0, true, riseRate(L), L); this.rise = RISE_T; this.fx.rise(P.x, P.y); }   // 부활: 같은 동작을 거꾸로 재생해 일어섬 + 빛기둥
     else if (this.rise > 0 && me.cur === 'die' && !P.mv && !(P.swing > 0) && !(P.castT > 0)) this.rise -= dt;   // 일어서는 중(움직이거나 공격하면 바로 끊음)
     else if (this.skillAct(me, dt)) { if (P.tgt && !P.tgt.dead && P.castId !== 'evade') this.aim(me, P.tgt.x - P.x, P.tgt.y - P.y, dt, true); }   // 스킬마다 다른 동작
@@ -742,7 +744,7 @@ export class Scene3D {
     // 지상에서 확대하면 카메라를 낮춰 하늘·먼 산이 보이게(zoom≤1 은 예전 45° 그대로)
     const outdoor = !STYLE.dark[P.zone], pa = camPitch(this.zoom, outdoor), hz = Math.cos(pa) * dist * .782, vt = Math.sin(pa) * dist * 1.105;
     this.cam.position.set(this.camT.x + hz + (Math.random() - .5) * s, this.camT.y + vt, this.camT.z + hz + (Math.random() - .5) * s);
-    this.cam.lookAt(this.camT);
+    this.cam.lookAt(this.camT); if (this.ph) this.phCam();
     { const d = this.side - this.sideN; this.sideN = Math.abs(d) < .5 ? this.side : this.sideN + d * Math.min(1, dt * 9); if (this.sideN) this.cam.setViewOffset(this.vw, this.vh, this.sideN, 0, this.vw, this.vh); else if (this.cam.view?.enabled) this.cam.clearViewOffset(); }
     { const f = this.sc.fog as THREE.Fog; f.near = dist * 1.1 + 6; f.far = f.near + 26; this.sky.update(this.time, this.cam, f.color, this.light.nightK, outdoor); this.water.update(this.time, f.color, this.light.nightK); }
     this.sun.position.set(x + 6, 14, z - 3); this.sun.target.position.set(x, 0, z);
@@ -1084,6 +1086,30 @@ export class Scene3D {
       this.stgA ??= new FormAura(S.sc); this.stgA.update(dt, this.time, on ? U.o : undefined, B ? auraOf(formLv(key)) : null, .7, low, this.q, B?.cape ?? 0, () => { /* 알갱이는 들판 것 */ });
     }
     this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
+  }
+  /** 284 사진 모드. az 도는 각(45° 가 평소 카메라), up 올려다보는 각, d 거리(m), y 보는 높이(키의 비율), pose 고른 자세 */
+  private ph: { az: number; up: number; d: number; y: number; tall: number; pose: '' | 'idle' | 'walk' | 'atk' | 'cast'; face: number | null } | null = null;
+  private phU() { return this.formU?.o.visible ? this.formU : this.me; }
+  photo(on: boolean): boolean {
+    if (on === !!this.ph) return on; if (on) { if (!this.me || this.stg || this.dressing()) return false; const o = this.phU().o, h = o.getObjectByName('head') ?? o.getObjectByName('Head'); o.updateMatrixWorld(true); const tall = h ? (h.getWorldPosition(new THREE.Vector3()).y - o.position.y) * 1.14 : 1.8; this.ph = { az: Math.PI / 4, up: .26, d: 7, y: .62, tall: Math.max(1, Math.min(4, tall)), pose: '', face: null }; this.over.style.display = 'none'; return true; }
+    for (const u of [this.me, this.formU]) if (u && this.ph!.pose) { u.mx.stopAllAction(); u.cur = ''; } this.ph = null; this.over.style.display = ''; return false;
+  }
+  /** 끌기(화면 너비 비율)·확대(배)·보는 높이 */
+  photoMove(dx: number, dy: number, k = 1, lift = 0) { const p = this.ph; if (!p) return; p.az -= dx * 3.4; p.up = Math.max(-.06, Math.min(1.15, p.up + dy * 2)); p.d = Math.max(2.2, Math.min(16, p.d / k)); p.y = Math.max(.15, Math.min(1.5, p.y + lift)); }
+  /** 자세. 고르면 카메라를 봄('' 은 멈춘 순간 그대로) */
+  photoPose(k: string) { const p = this.ph; if (!p) return; p.pose = k as typeof p.pose; p.face = k ? p.az - .3 : null; if (!k) for (const u of [this.me, this.formU]) if (u) { u.mx.stopAllAction(); u.cur = ''; } }
+  /** 고를 수 있는 자세(몸마다 있는 동작만) */ get photoPoses() { const a = this.phU().ac; return (['idle', 'walk', 'atk', 'cast'] as const).filter(k => a[k]); }
+  private phPose(u: Unit) {
+    const k = this.ph!.pose as Act, a = u.ac[k]; if (!a) return; u.ms = u.bs = undefined; u.mx.stopAllAction(); a.reset().setEffectiveWeight(1).play(); u.cur = k; const c = u.mk?.contact ?? u.mc ?? .45, f = k === 'atk' ? c * (u.bow ? .97 : .8) : k === 'cast' ? .5 : k === 'walk' ? .3 : .1; a.time = f * this.clipLen(u, k); u.mx.update(0);
+    if (this.ph!.face !== null) { u.yaw = this.ph!.face; u.o.rotation.y = u.yaw; } u.o.updateMatrixWorld(true); if (u.bow) u.bow.pull(u.o, k === 'atk'); if (u.staff) u.staff.pose(u.o, k, f, c, 0);
+  }
+  private phCam() {
+    const p = this.ph!, u = this.phU(), o = u.o.position, y = o.y + p.tall * p.y, c = Math.cos(p.up) * p.d, cy = Math.max(.18, y + Math.sin(p.up) * p.d); if (p.pose && u !== this.me) this.phPose(u);
+    this.cam.position.set(o.x + Math.sin(p.az) * c, cy, o.z + Math.cos(p.az) * c); this.cam.lookAt(this.v.set(o.x, y, o.z)); this.ring.visible = this.hring.visible = false; for (const q of [this.me, this.formU, ...this.mu.values()]) for (const x of q?.xr ?? []) x.visible = false;
+  }
+  /** 지금 화면을 크게 다시 그려 그림으로 */
+  photoShot(max = 2200): HTMLCanvasElement {
+    const r = this.r, pr = r.getPixelRatio(), k = Math.max(pr, Math.min(3, max / Math.max(this.vw, this.vh))), c = document.createElement('canvas'); r.setPixelRatio(k); r.render(this.sc, this.cam); const s = r.domElement; c.width = s.width; c.height = s.height; c.getContext('2d')!.drawImage(s, 0, 0); r.setPixelRatio(pr); r.render(this.sc, this.cam); return c;
   }
   /** 283 3D 도감: 몬스터·동료를 세움. 크기가 0.5~20 m 로 제각각이라 무대에 맞게 줄이고 진짜 키는 stageTall 로 알림 */
   stageTall = 0; private stgM?: { m: Mon; k: number; y: number; wait: number; act: 'idle' | 'walk' | 'atk' | 'roar' | 'die'; t: number }; private stgWant = '';

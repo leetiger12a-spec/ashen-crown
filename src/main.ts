@@ -290,7 +290,7 @@ function lookPanel() {
   const X = '<button class="x" data-a="close" aria-label="닫기">✕</button>', of = CLS[P.cls].proj as ShotOf | undefined;
   const part = (k: 'wep' | 'arm') => { const cur = P.look[k], L = CL.closetList(k), worn = P[k], id = baseId(cur);
     return `${hd('look' + k, `${SLOT_NAME[k]} <small>모은 모습 ${L.length} / ${CL.closetAll(k)}</small>`)}<p class="st">${worn ? `낀 장비 <b>${S.gn(worn)}</b> · 보이는 모습 <b class="lkn">${cur ? IT[id!].n : '낀 장비 그대로'}</b>` : `${SLOT_NAME[k]}를 끼면 모습을 입힐 수 있다`}</p><div class="cells lk">${L.map(x => { const u = iconUrl(x === id ? cur : x, P.cls); return `<button data-a="look" data-v="${x}" title="${IT[x].n}" class="${x === id ? 'on' : ''}" style="--gc:${x === id ? '#ffd27a' : '#6d5632'};${u ? `--ic:url(${u})` : `background-color:${IT[x].col}`}"></button>`; }).join('')}</div>${k === 'wep' && of && id && canShape(id) ? `<div class="lks">${SHAPES.map(s => { const v = `${id}~${s}`; return `<button data-a="look" data-v="${v}" class="${cur === v || !cur.includes('~') && shotKind(v, of) === shotKind(id, of) ? 'on' : ''}">${kindName(v, of)}</button>`; }).join('')}</div>` : ''}${cur ? `<button data-a="lookoff" data-v="${k}">낀 장비 그대로 보이기</button>` : ''}`; };
-  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<div class="lkw"><i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><div><p>센 장비를 낀 채 마음에 드는 모습으로 보인다. ${qm('look')}</p><small>능력치·강화 빛·세트 효과는 낀 장비 그대로</small></div></div>${tip('look')}${part('wep')}${part('arm')}`;
+  return `<div class="ph"><h2>가방</h2>${X}</div>${invTabs()}<div class="lkw"><i class="doll" style="background-image:url(${dollUrl || portrait(P.cls, lookId(P.cls, P.sex))})"></i><div><p>센 장비를 낀 채 마음에 드는 모습으로 보인다. ${qm('look')}</p><small>능력치·강화 빛·세트 효과는 낀 장비 그대로</small>${Q3D ? '<button data-a="photo">사진 찍기</button>' : ''}</div></div>${tip('look')}${part('wep')}${part('arm')}`;
 }
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' || tab === 'look' ? '' : 'on'}">가방</button><button data-a="tab" data-v="look" class="${tab === 'look' ? 'on' : ''}">옷장</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">스피릿 스톤 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
@@ -666,7 +666,7 @@ function renderPanel() {
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
       <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '번호로 만나기'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}${pairRow()}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}${Q3D && canSex(P.cls) ? `<li><div><b>모습</b><small>${SEX_N[sexOf(P.cls, P.sex)]}</small></div><button data-a="xset">${SEX_N[sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm']}로 바꾸기</button></li>` : ''}
-      <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
+      ${Q3D ? '<li><div><b>사진 모드</b></div><button data-a="photo">열기</button></li>' : ''}<li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
       <h3>소리</h3><ul class="snd">${sl('bgm', '배경음')}${sl('sfx', '효과음')}${sl('amb', '지역 소리')}</ul><p class="st">녹음 출처 ${qm('credit')}</p>${tip('credit')}
@@ -763,6 +763,12 @@ function stageSync() {
   if (on && pmode === 'dxv') { const e = document.getElementById('dxh'), t = s3.stageTall > 0 && s3.stageDrew > 1 ? tallText(s3.stageTall) : ''; if (e && e.innerHTML !== t) e.innerHTML = t; const r = document.getElementById('dxr'); if (r && r.hidden === s3.stageRoar) r.hidden = !s3.stageRoar; }
 }
 /** 283 3D 도감: 보고 있는 것과 넘겨 볼 목록(발견한 몬스터, 또는 동료) */
+let photoOn = false;
+/** 284 사진 모드 열기(창 코드는 그때 받음). 가족 대전·쓰러져 있을 때는 안 됨 */
+async function photoOpen() {
+  if (photoOn || !Q3D) return; if (AR.AR.mode === 'duel' || P.dead > 0) { S.hooks.msg('지금은 사진을 찍을 수 없습니다.', '#ff9a8a'); return; }
+  try { const m = await import('./photo'); closePanel(); const s3 = scene as unknown as Parameters<typeof m.openPhoto>[0]; photoOn = m.openPhoto(s3, game, { name: () => `${CLS[P.cls].n} Lv ${P.lv}`, place: () => ZN[Math.max(0, P.zone)] ?? '', sfx: k => A.sfx(k as 'ui'), done: () => { photoOn = false; } }); } catch { S.hooks.msg('사진 모드를 받지 못했습니다. 다시 눌러 주세요.', '#ff9a8a'); }
+}
 let dxSel = 'wolf', dxPet = false; const MAN = 1.8;
 const tallText = (m: number) => `키 <b>${m < 10 ? m.toFixed(1) : Math.round(m)} m</b><br>${m >= MAN * 1.25 ? `사람의 ${(m / MAN).toFixed(1)}배` : m <= MAN * .8 ? `사람의 ${Math.round(m / MAN * 100)}%` : '사람만 함'}`;
 const dxList = () => dxPet ? PE.PETS.filter(d => P.pet.own.includes(d.id)).map(d => d.id) : Object.keys(MD).filter(k => P.dex[k]).sort((a, b) => MD[a].lv - MD[b].lv);
@@ -815,6 +821,7 @@ function act(a: string, v?: string) {
   else if (a === 'bsel') bandSel = v as MercId; else if (a === 'bpick') { BD.mercPick(v as MercId); bandSel = v as MercId; } else if (a === 'bup') { BD.mercUp(v as MercId); bandSel = v as MercId; } else if (a === 'bem') BD.flagSet('em', +v!); else if (a === 'bdye') BD.flagSet('dye', +v!); else if (a === 'vgo') { if (AR.enterVargos()) { closePanel(); return; } } else if (a === 'sgo') { if (AR.enterSiege()) { closePanel(); return; } } else if (a === 'stax') AR.siegeTax(); else if (a === 'bgo') { if (AR.enterBand()) { closePanel(); return; } }
   else if (a === 'soulg') SO.soulGrow(v as SoulK); else if (a === 'souls') SO.soulSet(v as SoulK);
   else if (a === 'shape') S.reshape(v as 'l');
+  else if (a === 'photo') { void photoOpen(); return; }
   else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
@@ -1222,6 +1229,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
     if (!!kid?.halted !== wasHalt) A.pause(wasHalt = !wasHalt); if ($('again') || wasHalt) return;
     restBack(G.wake()); const dt = Math.min(.05, t.deltaMS / 1000);
+    if (photoOn) { roomTick(); scene.update(dt); return; }   // 284 사진 모드: 게임은 멈춤
     shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead, same: sameMon(m.who) }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
