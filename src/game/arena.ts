@@ -14,8 +14,10 @@ import { SG, siegeKind, siegeHeld } from '../data/siege';
 import { SS, siegeOn, siegeOff, siegeTick } from './siege';
 import { CASTLE, SIEGE_ZONE, at } from '../world/siege';
 import { VS, vargosOn, vargosOff, nestIn } from './vargos';
+import { TS, trialLose, trialOff, trialOn, trialTick, trialWeek, trialWin } from './trial';
+import { TR } from '../data/trial';
 
-export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
+export const AR = { mode: '' as '' | 'tower' | 'rift' | 'hard' | 'raid' | 'beacon' | 'dusk' | 'band' | 'vargos' | 'siege' | 'fam' | 'trial', floor: 0, t: 0, kills: 0, next: 0, refill: 0, keys: [] as string[], lv: 0 };
 const ENTRY = { x: ARENA.x, y: ARENA.y + ARENA.ry - 1.6 };
 const POOL = Object.keys(MD).filter(k => !MD[k].boss);
 /** 레벨 lv 에 가장 가까운 일반 몬스터 2종 */
@@ -25,7 +27,7 @@ export function scaled(k: string, lv: number, elite = false): MonDef {
   const t = AR.mode === 'tower' && isHi(k), d = t ? hiAt(k, lv) : MD[k], r = lv / d.lv;   // 244 첨탑의 고레벨 식구는 내 레벨이 아니라 층 레벨로
   return { ...d, lv, hp: Math.round(d.hp * r * (elite ? TOWER.eliteHp : AR.mode === 'tower' ? TOWER.mobHp : 1)), atk: Math.round(d.atk * r * (elite ? TOWER.eliteAtk : AR.mode === 'rift' ? RIFT.atk : 1)), def: Math.round(d.def * r), agg: true, sz: elite ? Math.round(d.sz * 1.25) : d.sz, n: (elite ? '엘리트 ' : '') + d.n };
 }
-const spot = () => { for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .8, x = ARENA.x + Math.cos(a) * ARENA.rx * r, y = ARENA.y - ARENA.ry * .25 + Math.sin(a) * ARENA.ry * .55 * r; if (Math.hypot(x - ENTRY.x, y - ENTRY.y) > 4) return { x, y }; } return { x: ARENA.x, y: ARENA.y - 2 }; };
+export const spot = () => { for (let i = 0; i < 40; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * .8, x = ARENA.x + Math.cos(a) * ARENA.rx * r, y = ARENA.y - ARENA.ry * .25 + Math.sin(a) * ARENA.ry * .55 * r; if (Math.hypot(x - ENTRY.x, y - ENTRY.y) > 4) return { x, y }; } return { x: ARENA.x, y: ARENA.y - 2 }; };
 const alive = () => mons.filter(m => m.inst && !m.dead).length;
 const inArena = () => AR.mode !== '';
 function enter() { P.path = []; P.tgt = null; P.npc = false; P.qAuto = false; fx.push({ k: 'warp', x: P.x, y: P.y }); P.x = ENTRY.x; P.y = ENTRY.y; fx.push({ k: 'warp', x: P.x, y: P.y }); P.hp = maxHp(); P.mp = maxMp(); }
@@ -283,8 +285,14 @@ function famWin() {
   hooks.msg(`가족이 함께 ${MD[k].n} 격파! ${s}`, '#ffd27a'); fx.push({ k: 'num', x: P.x, y: P.y, s: '레이드 격파', c: '#ffd27a', big: true }); hooks.sfx('quest'); save(); leave();
 }
 
+/* ---------- 246 크루서블 ---------- */
+export function enterTrial(): boolean {
+  if (inArena() || P.dead) return false; if (P.lv < TR.lv) { hooks.msg(`Lv ${TR.lv}부터 들어갈 수 있다.`, '#a99fae'); return false; } const T = trialWeek(); if (T.wb >= TR.max) { hooks.msg('이번 주 크루서블은 끝까지 넘었다. 월요일에 새 조건이 온다.', '#a99fae'); return false; }
+  enter(); clearInst(); Object.assign(AR, { mode: 'trial', floor: T.at, t: TR.time, kills: 0, next: 0, lv: P.lv, keys: [] }); trialOn(T.at); return true;
+}
+
 /* ---------- 공통 ---------- */
-export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
+export function leave() { if (!inArena()) return; const m = AR.mode; if (m === 'fam') { famEnd(); hazards.length = 0; } if (m === 'dusk') duskEnd(); if (band.length) bandOff(); if (VS.m) vargosOff(); if (SS.on) siegeOff(); if (TS.on) { trialOff(); hazards.length = 0; } clearInst(); clearTmp(); AR.mode = ''; if (!P.dead) toTown(); hooks.dirty(); if (m) save(); }
 /** 전장 몬스터 처치 알림(state.kill 에서 호출) */
 export function arenaKill() { if (inArena()) { AR.kills++; if (AR.mode === 'dusk') hooks.event('dusk'); } }   // 85 황혼 미션
 export function arenaTick(dt: number) {
@@ -294,6 +302,11 @@ export function arenaTick(dt: number) {
     famTick(dt); if (zoneOf(P.x, P.y) !== 8) { hooks.msg('가족 레이드에서 물러났다', '#ff8080'); leave(); return; }
     if (FR.m!.dead) { if ((AR.next += dt) > 1.2) { P.dead = 0; if (P.hp <= 0) P.hp = Math.round(maxHp() * .4); famWin(); } return; }   // 쓰러지는 모습을 보고 나감. 쓰러져 있어도 함께 이김
     if (!FR.m!.rem) AR.t -= dt; if (AR.t <= 0) { hooks.msg('시간 초과 — 가족 레이드 실패', '#ff8080'); leave(); } return;
+  }
+  if (AR.mode === 'trial') {
+    if (P.dead || zoneOf(P.x, P.y) !== 8) { trialLose(); leave(); return; }
+    AR.t -= dt; if (trialTick(dt) === 'win') { trialWin(); leave(); return; }
+    if (AR.t <= 0) { trialLose(); leave(); } return;
   }
   if (P.dead || zoneOf(P.x, P.y) !== (AR.mode === 'siege' ? SIEGE_ZONE : 8)) { if (AR.mode === 'rift') riftEnd(); else if (AR.mode === 'dusk') duskEnd(); else hooks.msg(AR.mode === 'hard' ? `강화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'beacon' ? `봉화 ${MD[AR.keys[0]].n} 도전 실패` : AR.mode === 'band' ? '깃발 임무 실패' : AR.mode === 'vargos' ? '바르고스가 다시 잠든다. 바르고스 스케일은 남았다' : AR.mode === 'siege' ? (SS.def ? '성을 빼앗겼다. 이번 주 안에 다시 지킬 수 있다' : '공성전 실패 — 성문은 다시 닫혔다') : AR.mode === 'raid' ? `레이드 ${MD[AR.keys[0]].n} 도전 실패` : `타워 ${AR.floor}층 도전 실패`, '#ff8080'); if (SS.on) siegeOff(); clearInst(); clearTmp(); AR.mode = ''; hooks.dirty(); return; }
   if (AR.mode === 'band') {

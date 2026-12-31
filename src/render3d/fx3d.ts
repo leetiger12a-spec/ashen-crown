@@ -21,7 +21,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait', 'fskill'] as const;
+export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait', 'fskill', 'trial'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -161,6 +161,7 @@ export class Fx3D {
       case 'gate': for (let i = 0; i < 3; i++) this.after(i * .3, () => S.spray('smoke', x, .15, y, 6, 0x9a8c78, { v: 1.3, up: .5, g: 0, life: 1.3, size: .5, sp: 1.3, a: .55 })); S.disk('rune', x, y, 0x70c8ff, .2, 1.7, 1.2, .8); S.spray('spark', x, 2.2, y, 18, 0x9ad8ff, { v: 1.4, up: .8, g: 4, life: .9, size: .02, sp: .3 }); this.shake = Math.max(this.shake, 5); break;
       case 'chest': S.pillar(x, y, 0xffd070, .5, 2.2, 1.1, .8); S.spray('spark', x, .6, y, 30, 0xffe090, { v: 1.2, up: 3.4, g: 4, life: 1.1, size: .022, sp: .35 }); break;
       case 'form': { const d = (MD as Record<string, { col: string } | undefined>)[f.mon], c = hex(d?.col ?? '#e0a0ff'); this.morph(f.how === 'out' ? 'shed' : 'burst', f.how, x, y, { glow: c, hide: c, sub: c, mat: matOf(f.mon ?? ''), h: 1.8, r: .45 }); break; }   // 3D 화면은 scene3d 가 몸을 보고 박자마다 morph 를 부름
+      case 'trial': chainTo(S, f.fx, f.fy, x, y); break;   // 246 크루서블의 번개
       case 'warp': S.pillar(x, y, 0x9fd0ff, .7, 3.6, 1); S.disk('rune', x, y, 0xbfe4ff, 0, 1.5, 1.1, 1); for (let i = 0; i < 3; i++) S.arc(x, .4 + i * .6, y, .85 - i * .12, i * 2, .1, 5.6, .6, 0xbfe4ff, .7, .3, i * .08); S.spray('spark', x, .2, y, 22, 0xdff0ff, { v: .8, up: 4.2, g: 1, life: .9, size: .02, sp: .6 }); break;
     }
   }

@@ -6,6 +6,7 @@ import { TB } from './tomb.ts';
 import { SG } from './siege.ts';
 import { VG } from './vargos.ts';
 import { BAND } from './band.ts';
+import { TR } from './trial.ts';
 /** n 이름, lv 열리는 레벨, at 어디서, d 설명 */
 export interface Tip { n: string; lv?: number; at?: string; d: string }
 const pc = (v: number) => Math.round(v * 100);
@@ -51,6 +52,7 @@ export const TIPS: Record<string, Tip> = {
   tower: { n: '엠버 타워', lv: 15, at: '미션 → 도전', d: `층마다 ${TOWER.time}초 안에 모든 적을 쓰러뜨리면 다음 층. 5층마다 엘리트, ${TOWER.bossEvery}층마다 타워 가디언(${TOWER.bossTime}초). 가디언을 처음 이기면 타워 패스 ${TOWER.tpt}장.` },
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
+  trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
   dusk: { n: '더스크 필드', lv: 40, at: '미션 → 도전', d: `하루 ${DUSK.min}분, 나눠 써도 된다. 내 레벨의 적이 ${DUSK.alive}마리씩 계속 채워지고 경험치·골드가 ${DUSK.xp}배다. 아이템은 떨어지지 않는다. 나가면 남은 시간은 그대로 남는다.` },
   bounty: { n: '토벌 의뢰', lv: 20, at: '미션 → 도전', d: `매일 내 레벨 근처 몬스터 ${BOUNTY.c}마리 의뢰 ${BOUNTY.n}개. 보상은 사냥 ${BOUNTY.min}분어치.` },
   bossb: { n: '보스 현상금', lv: 20, at: '미션 → 도전', d: `보스마다 하루 1번, 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치와 강화 스크롤 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없다.` },
@@ -88,4 +90,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'dusk', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'dusk', 'trial', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'ach', 'set', 'engr', 'craft', 'acc'];

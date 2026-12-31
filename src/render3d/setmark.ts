@@ -107,6 +107,10 @@ export function setLook(id: string, all: SetDef[] = SETS): SetLook | null {
   const r: SetLook = { id, k, c, tier, strokes: [...(k === 'seal' ? seal(id, nth) : M[k]()), ...frame(id, tier)] }; if (all === SETS) memo.set(id, r); return r;
 }
 
+/** 246 도전 전장 바닥의 큰 문양. 크루서블은 이번 주 짐이 그림을, 은총이 색을 정함(주마다 다른 바닥). '@trial:짐:은총' · '@rush' · '@duel' */
+const AR_MARK: Record<string, Mark> = { swift: 'gale', iron: 'scales', fury: 'blaze', burst: 'bolt', rain: 'eclipse', dry: 'skullveil', split: 'shardring', mend: 'roots', rush: 'crown', duel: 'star' }, AR_COL: Record<string, number> = { chain: 0xffb040, leech: 0xff5468, spark: 0x7cc8ff, focus: 0xb488ff, might: 0xff7a30, rush: 0xffd060, duel: 0x6cb8ff };
+export function arenaLook(id: string): SetLook { const [m, b, g] = id.slice(1).split(':'), k = AR_MARK[b ?? m] ?? 'rune', c = AR_COL[g ?? m] ?? 0xffb040; return { id, k, c, tier: 4, strokes: [...M[k](), ln(cir(1.12, 0, 0, 72), .022), ln(cir(1.2, 0, 0, 72), .01), ...rep(12, [fl([[-.03, 1.12], [.03, 1.12], [0, 1.3]])])] }; }
+
 /** 판 한 변의 반(문양 반지름 1 기준), 글자처럼 또렷하게 남길 거리 범위 */
 export const HALF = 1.42, FAR = .16;
 /** 획들까지의 거리를 N×N 그림 둘(문양·테)로. 값 0~255: 255 = 획 속, 128 = 가장자리, 0 = 멀리. 획 둘레만 채워 가벼움 */
