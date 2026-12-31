@@ -15,7 +15,7 @@
 | 293 | v233 | 설정 → 속도 재기 | `src/speed.ts` · `src/bench.ts` · `src/storelock.ts` · `game/speedsum.ts` · `tools/shots/speed.ts` |
 | 294 | v234 | 칭호 꾸미기(가방 → 옷장) | `data/titles.ts` · `game/closet.ts` · `render3d/hud3d.ts` · `tools/shots/titles.ts` |
 
-291~294 와 그 앞 것들은 사용자가 아직 유지·고침·빼기를 말하지 않음. 실제 휴대폰에서 본 기록도 없음.
+v222~v234 는 사용자가 아직 유지·고침·빼기를 말하지 않음(재촉하지 않음). 293·294 는 실제 휴대폰에서 본 기록이 없음.
 
 **남은 일** (한 번에 하나, 사용자 말이 있을 때 시작)
 1. **휴대폰 속도**: 사용자가 설정 → 속도 재기의 결과(사진이나 「글로 복사」)를 보내면 가장 느린 장면부터 고침. 아직 안 옴. 결과 읽는 법 `docs/design/293-speed-check.md`.
