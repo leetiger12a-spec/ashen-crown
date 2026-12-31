@@ -1,7 +1,10 @@
-# 270 두 폰 사이 우편함 재기(손으로·이 파일을 바꿔 밀 때). 병합과 따로
+# 270 두 폰 사이 우편함 재기: 넣기(put) 뒤 몇 시간·며칠 지나 꺼내기(get)로 얼마나 남아 있는지 봄. 병합과 따로
 name: Cloud test
 on:
   workflow_dispatch:
+    inputs:
+      mode: { default: get }
+      seed: { default: a1 }
   push:
     branches: ['claude/**']
     paths: ['.github/workflows/cloud.yml']
@@ -12,9 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: |
-          T=acp$(openssl rand -hex 12)
-          curl -sS -m 10 -i -H 'Origin: https://leetiger12a-spec.github.io' -d hello https://ntfy.sh/$T | sed 's/^/R1 /'
-          echo; curl -sS -m 10 -i -H 'Origin: https://leetiger12a-spec.github.io' -d "$(head -c 4096 /dev/zero | tr '\0' x)" https://ntfy.sh/$T | cut -c1-300 | sed 's/^/R2 /'
-          echo; curl -sS -m 10 -d later "https://ntfy.sh/$T?delay=1h&sequence_id=s2" | sed 's/^/R3 /'; echo; curl -sS -m 10 -d later2 "https://ntfy.sh/$T?delay=1h&sequence_id=s2" | sed 's/^/R4 /'
-          echo; curl -sS -m 10 "https://ntfy.sh/$T/json?poll=1&since=all&scheduled=1" | cut -c1-260 | sed 's/^/R5 /'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { MODE: "${{ inputs.mode || 'put' }}", SEED: "${{ inputs.seed || 'a1' }}" }
+        run: node tests/pair/probe.ts "$MODE" "$SEED"
