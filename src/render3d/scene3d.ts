@@ -1088,7 +1088,7 @@ export class Scene3D {
     for (const [m, u] of this.mu) if (u.o.visible) ms.push({ m, h: u.o.position.y + (u.mid === 'jelly' || u.mid === 'rat' ? 1.35 : u.mid === 'wolf' ? 1.6 : u.mid === 'bird' || u.mid === 'bat' || u.mid === 'scorp' ? 1.85 : u.mid === 'gob' ? 1.85 : u.mid === 'treant' ? 2.65 : u.mid === 'vargos' ? 2.45 : u.mid === 'sprite' ? 2.2 : u.mid === 'wyrm' || u.mid === 'wyrmf' ? 2.25 : 1.95) * u.o.scale.y });
     const L: Label[] = [{ x: NPC.x, y: NPC.y, h: 2.25, text: '머천트 휴고', color: '#e8c15a' }];
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
-    for (const po of portals) if (Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
+    for (const po of portals) if (!AR.mode && Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
     for (const m of MT.list) L.push(...this.mateLabel(m));
     this.hud.update(dt, ms, tg, P.lv, L);
   }
