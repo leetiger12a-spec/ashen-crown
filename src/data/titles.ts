@@ -44,7 +44,7 @@ let seq = 0;
 export function titlePlate(c: number, scale = 1): { svg: string; w: number; h: number } {
   const i = titleAt(c), a = ART[Math.min(ART.length - 1, i)]; if (!a) return { svg: '', w: 0, h: 0 };
   const t = ACH_TIER[i].t, u = `tt${++seq}`, h = wide(t) / 2 + 7, [px, up, dn] = a.box, W = Math.ceil((h + px) * 2), H = up + dn;
-  return { w: W * scale, h: H * scale, svg: `<svg class="ttl t${i}" xmlns="http://www.w3.org/2000/svg" width="${n1(W * scale)}" height="${n1(H * scale)}" viewBox="${n1(-W / 2)} ${-up} ${W} ${H}" aria-label="${t}"><defs>${a.defs(u)}</defs>${a.back(h, u)}${a.front?.(h, u) ?? ''}<text y="4.6" text-anchor="middle" font-family="'Noto Serif KR',serif" font-weight="700" font-size="13" fill="${a.ink}" stroke="${a.edge}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">${t}</text></svg>` };
+  return { w: W * scale, h: H * scale, svg: `<svg class="ttp" xmlns="http://www.w3.org/2000/svg" width="${n1(W * scale)}" height="${n1(H * scale)}" viewBox="${n1(-W / 2)} ${-up} ${W} ${H}" aria-label="${t}"><defs>${a.defs(u)}</defs>${a.back(h, u)}${a.front?.(h, u) ?? ''}<text y="4.6" text-anchor="middle" font-family="'Noto Serif KR',serif" font-weight="700" font-size="13" fill="${a.ink}" stroke="${a.edge}" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke">${t}</text></svg>` };
 }
 export const TITLE_N = ART.length;
 /** 머리 위에 달 때의 크기 */ export const TITLE_K = .86;
