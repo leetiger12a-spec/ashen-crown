@@ -1,0 +1,25 @@
+# 270 가족 계정 시험: 파이어베이스 에뮬레이터(시험용 흉내, 진짜 계정·비용 없음)에서 보안 규칙과 로그인·운영자 화면을 봄
+name: Cloud test
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['firebase/**', 'src/cloud/**', 'tests/cloud/**', '.github/workflows/cloud.yml']
+permissions:
+  contents: read
+concurrency:
+  group: cloud-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx -y firebase-tools@16.0.1 emulators:exec --config firebase/firebase.json --project demo-ashen --only auth,firestore "node --test --test-concurrency=1 tests/cloud/rules.test.ts" 2>&1 | tee t.txt; grep -E "^not ok|^# (pass|fail)|error:" t.txt >> "$GITHUB_STEP_SUMMARY"; grep -q "^# pass [1-9]" t.txt && ! grep -q "^# fail [1-9]" t.txt

@@ -1,0 +1,83 @@
+rules_version = '2';
+// 잿빛 왕관 가족 계정 규칙(270). 운영자 메일은 설정 도우미(setup.html)가 부장님 폰 안에서만 채움. 저장소에는 넣지 않음
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // 운영자 = 정해 둔 지메일로 구글 로그인한 사람 하나
+    function op() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true && request.auth.token.email.lower() == 'OPERATOR_EMAIL';
+    }
+    function me() { return get(/databases/$(db)/documents/links/$(request.auth.uid)).data.m; }
+    // 운영자가 이어 준 그 가족 본인
+    function own(m) { return request.auth != null && me() == m; }
+    function dayNo(t) { return (t + duration.value(9, 'h')).year() * 10000 + (t + duration.value(9, 'h')).month() * 100 + (t + duration.value(9, 'h')).day(); }
+
+    // 로그인 계정 → 가족. 운영자가 만들거나, 구글 계정이 초대 번호로 한 번만
+    match /links/{uid} {
+      allow get: if op() || (request.auth != null && request.auth.uid == uid);
+      allow list, update, delete: if op();
+      allow create: if op() || (request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.resource.data.keys().hasOnly(['m', 'code'])
+        && request.resource.data.code is string && request.resource.data.code.size() == 8
+        && get(/databases/$(db)/documents/invites/$(request.resource.data.code)).data.m == request.resource.data.m
+        && get(/databases/$(db)/documents/invites/$(request.resource.data.code)).data.exp > request.time
+        && !existsAfter(/databases/$(db)/documents/invites/$(request.resource.data.code)));
+    }
+    match /invites/{code} {
+      allow get: if op() || (request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com' && code.size() == 8);
+      allow list, create, update: if op();
+      allow delete: if op() || (request.auth != null && getAfter(/databases/$(db)/documents/links/$(request.auth.uid)).data.code == code);
+    }
+
+    // 가족 한 사람: 별명·시간 제한·혜택. 쓰는 것은 운영자만, 보는 것은 본인과 운영자만
+    match /members/{m} {
+      allow get: if op() || own(m);
+      allow list, write: if op();
+
+      match /saves/{s} {
+        allow read, delete: if op() || own(m);
+        allow create, update: if (op() || own(m)) && s in ['0', '1', '2', 'k0', 'k1', 'k2']
+          && request.resource.data.keys().hasOnly(['d', 'lv', 'cls', 'ts', 'dev', 'at'])
+          && request.resource.data.d is string && request.resource.data.d.size() < 700000
+          && request.resource.data.lv is int && request.resource.data.at == request.time;
+      }
+
+      // 날마다 접속 기록. 본인도 지우거나 줄이거나 지난 날을 고칠 수 없음. 시각은 서버가 적음
+      match /days/{d} {
+        function n() { return request.resource.data; }
+        function o() { return resource.data; }
+        function today() { return int(d) == dayNo(request.time) || int(d) == dayNo(request.time - duration.value(1, 'd')); }
+        function shape() {
+          return n().keys().hasOnly(['sec', 'cur', 'dev', 'up', 'r', 'lv', 'cls', 'z', 'off'])
+            && n().sec is int && n().sec >= 0 && n().sec <= 90000 && n().up == request.time
+            && n().cur is string && n().cur.size() < 24 && n().dev is string && n().dev.size() < 40
+            && n().r.size() <= 120 && n().r[n().cur].b == request.time;
+        }
+        allow read: if op() || own(m);
+        allow delete: if op();
+        allow create: if (op() || own(m)) && today() && shape() && n().r.keys().hasOnly([n().cur]) && n().r[n().cur].a == request.time;
+        allow update: if (op() || own(m)) && today() && shape() && n().sec >= o().sec
+          && n().r.diff(o().r).affectedKeys().hasOnly([n().cur])
+          && n().r[n().cur].a == (n().cur in o().r ? o().r[n().cur].a : request.time);
+      }
+
+      // 우편: 보내는 것은 운영자만, 본인은 '받음' 표시 한 번만
+      match /mail/{id} {
+        allow read: if op() || own(m);
+        allow create, delete: if op();
+        allow update: if op() || (own(m) && !('got' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['got']) && request.resource.data.got == request.time);
+      }
+    }
+
+    // 나중에 쓸 자리: 방 번호 없이 가족 부르기. 이어진 가족끼리만 봄
+    match /fam/{m} {
+      allow read: if op() || (request.auth != null && exists(/databases/$(db)/documents/links/$(request.auth.uid)));
+      allow create, update: if (op() || own(m)) && request.resource.data.keys().hasOnly(['nick', 'room', 'at'])
+        && request.resource.data.nick is string && request.resource.data.nick.size() <= 12
+        && request.resource.data.room is string && request.resource.data.room.size() <= 12 && request.resource.data.at == request.time;
+      allow delete: if op() || own(m);
+    }
+  }
+}
