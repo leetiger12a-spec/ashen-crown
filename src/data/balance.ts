@@ -120,6 +120,7 @@ export const END4 = { gold: 1000000, bsw: 5, bsa: 5, delay: 4.2 };
 export const END6 = { gold: 1300000, bsw: 7, bsa: 7, delay: 4.2 };   // 76 4부 2막 엔딩: 카이렌 첫 처치 보상
 export const END7 = { gold: 1400000, bsw: 8, bsa: 8, delay: 4.2 };   // 90 5부 엔딩: 오르윈 첫 처치 보상
 export const END8 = { gold: 1500000, bsw: 9, bsa: 9, delay: 4.2 };   // 122 6부 엔딩: 아르벤 첫 처치 보상
+export const END9 = { gold: 12000000, bsw: 14, bsa: 14, delay: 4.2 };   // 253 7부 엔딩: 마지막 메인 퀘스트 보상
 export const END5 = { gold: 1200000, bsw: 6, bsa: 6, delay: 4.2 };   // 60 4부 1막 엔딩: 노에라 첫 처치 보상   // 48 3부 2막 엔딩: 솔렌 첫 처치 보상   // 36 3부 1차 엔딩: 아샤라 첫 처치 보상   // 25 2부 엔딩: 오르덴 첫 처치 보상, 엔딩 창까지 초
 // 24 직업 각인: 무기 1개에 직업 전용 옵션(골드 + 웨폰 스크롤). 무기를 바꾸면 새 무기에 다시 각인
 export const ENGRAVE = { gold: 60000, sw: 3, block: { p: .12, cut: .5 }, elf: { mv: 1.08, as: 1.06 }, mage: { mp: 1.4, cdM: .9 }, lord: { cry: 5, atk: .04 } };

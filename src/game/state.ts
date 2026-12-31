@@ -3,6 +3,7 @@ import { josa } from '../data/josa'; import { isSex, type Sex } from '../data/lo
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일
 import { burstOf } from '../render3d/enchtier';   // three 없는 단계표(194 강화 연출의 색)
+import { fixQuest, type QuestAt } from '../data/questfix.ts';
 import { QUESTS, SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, drawK, SHOT_LEAD, armMove, wepLook, canShape, shapeName, shotKind, SHAPES, type Shape, type ShotOf } from '../data/heft';
 import { TRAIT, traitOf, type TraitId } from '../data/trait';
@@ -78,7 +79,7 @@ export const P = {
   wep: { id: 'dagger', e: 0, g: 0 } as Gear | null, arm: null as Gear | null, ring: null as Gear | null, neck: null as Gear | null,
   inv: { red: 5, blue: 2, ret: 1 } as Record<string, number>, gear: [] as Gear[], boss: 0,
   col: [] as string[],                                     // 컬렉션 등록 "컬렉션번호:요구번호"
-  q: { i: 0, c: 0 },                                       // 메인 퀘스트 진행
+  q: { i: 0, c: 0, v: 2 } as QuestAt,                                       // 메인 퀘스트 진행
   daily: { date: '', prog: {} as Record<string, number>, got: {} as Record<string, boolean> },
   att: { day: 0, date: '' }, ts: 0, rest: 0, kills: 0,   // rest: 아직 받지 않은 휴식 시간(분, 191)
   opt: { hp: .5, ret: true, lowFx: false, haste: false, refill: true, /** 221 자동 사냥 때 방장 따라가기 */ fol: true, /** 222 투구를 벗은 모습(기사·군주, 보이는 것만) */ bare: false, /** 242 아우라: 2 켜기 · 1 약하게 · 0 끄기 */ aura: 2 },                           // 자동 물약 기준(체력 비율), 물약이 떨어지면 귀환
@@ -105,6 +106,7 @@ export const P = {
   trd: newRec(),   // 217 가족 교환: 맡긴 물건과 끝난 교환 기록(가방과 한 번에 저장되어야 함)
   band: newBand(),   // 179 용병단: 등급·동행·인장·깃발
   soul: newSoul(),   // 178 스피릿 스톤: 깃든 돌·단계·이어진 실패
+  end9: 0,   // 253 7부 엔딩: 0 아직 · 1 마지막 퀘스트를 마침(엔딩 창 대기) · 2 엔딩 봄
   end8: 0,   // 122 6부 엔딩: 0 아직 · 1 아르벤 처치(엔딩 창 대기) · 2 엔딩 봄
   end6: 0,   // 76 4부 2막 엔딩: 0 아직 · 1 카이렌 처치(엔딩 창 대기) · 2 엔딩 봄
   end5: 0,   // 60 4부 1막 엔딩: 0 아직 · 1 노에라 처치(엔딩 창 대기) · 2 엔딩 봄
@@ -120,7 +122,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['duel', 'steed', 'rush', 'trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'end9', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -198,6 +200,7 @@ export const feel = { stop: 0 };   // 타격 정지(초)
 export const hooks = {
   msg: (_t: string, _c?: string) => { }, zone: (_z: number) => { }, shop: () => { }, dirty: () => { },
   event: (_k: string, _key?: string) => { }, sfx: (_k: string, _v?: number, _mk?: string, _at?: { x: number; y: number }) => { }, plan: (): Plan | null => null, fell: () => { }, short: (_lv: number) => { },
+  /** 253 이야기 한 토막 */ tale: (_s: [string, string][]) => { },
 };
 export const input = { kx: 0, ky: 0, hold: null as { x: number; y: number } | null, holdT: 0 };
 let uid = 1;
@@ -1344,7 +1347,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; P.rush = fixRush(P.rush); P.q = fixQuest({ v: 1, ...(s.q ?? { i: 0, c: 0 }) }, QUESTS); for (const e of wrongEnds(P, QUESTS)) P[e] = 0; P.steed = fixSteed(P.steed); P.duel = fixDuel(P.duel); RIDE.on = false; RIDE.k = 1; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }
