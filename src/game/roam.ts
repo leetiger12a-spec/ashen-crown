@@ -20,7 +20,7 @@ export function roamCome(k: RoamKind, p = spot()): boolean {
   if (!p || RS.k) return false; Object.assign(RS, { k, x: p.x, y: p.y, t: 0, m: null, goods: [], go: false }); P.roam.m = 0; P.roam.i++;
   if (k === 'gob') { const m = RS.m = addInst(MIMIC, mimicDef(P.lv, atk()), p.x, p.y); Object.assign(m, { st: 'chase', br: 1, sum: 0, wt: RO.gob.run, tx: null, ty: null, rage: false }); RS.left = RO.gob.stay; fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('보물 상자가… 달아난다! 골드 미믹을 잡아라!', '#ffd23c'); hooks.sfx('coin'); hooks.sfx('legend', 1); }
   else if (k === 'star') { RS.left = RO.star.stay + RO.star.fall; fx.push({ k: 'starfall', x: p.x, y: p.y, t: RO.star.fall }); hooks.msg('하늘에서 별 하나가 떨어진다! 식기 전에 주우라.', '#ffe6a0'); later(RO.star.fall, () => { if (RS.k === 'star') hooks.sfx('quake'); }); }
-  else { RS.left = RO.mer.stay; RS.goods = rollGoods(P.lv, () => levelGear(P.lv)); fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('딸랑, 등불이 흔들린다. 떠돌이 페들러가 짐을 풀었다. 눌러서 물건을 보라.', '#ffc860'); hooks.sfx('talk'); }
+  else { RS.left = RO.mer.stay; RS.goods = rollGoods(P.lv, () => levelGear(P.lv)); fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('떠돌이 페들러가 짐을 풀었다. 눌러서 물건을 보라.', '#ffc860'); hooks.sfx('talk'); }
   hooks.dirty(); return true;
 }
 function gone(say = '') { if (RS.k && RS.k !== 'star') fx.push({ k: 'warp', x: RS.x, y: RS.y }); const m = RS.m; if (m && !m.dead) { m.dead = true; m.die = 9; m.resp = 1e9; if (P.tgt === m) P.tgt = null; } RS.k = null; RS.m = null; RS.go = false; if (say) hooks.msg(say, '#a99fae'); hooks.dirty(); }

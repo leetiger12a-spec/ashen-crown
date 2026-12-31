@@ -9,7 +9,7 @@ import { CODED, mobModel } from '../../src/render3d/models3d.ts';
 import { hiStamp } from '../../tools/art/k3d/hiforms.ts';
 // 208 고레벨 사냥터 몬스터 여섯·보스 셋의 몸
 const ids = Object.keys(HI_FLESH) as HiFlesh[], file = (id: string, l: boolean) => `src/assets/hi/${id}_${l ? 'l' : 'h'}.bin`;
-const steeds = ids.filter(i => i.startsWith('horse')), pets = PETS.map(p => p.body as HiFlesh).filter(i => ids.includes(i)), mobs = ids.filter(i => !steeds.includes(i) && !pets.includes(i));   // 248 탈것 넷과 255 동료 셋은 몬스터가 아님
+const steeds = ids.filter(i => i.startsWith('horse')), pets = PETS.map(p => p.body as HiFlesh).filter(i => ids.includes(i)), roam = ['lootmimic', 'peddler', 'fallstar'] as HiFlesh[], mobs = ids.filter(i => !steeds.includes(i) && !pets.includes(i) && !roam.includes(i));   // 248 탈것 넷, 255 동료 셋, 258 들판의 셋은 사냥터 몬스터가 아님
 for (const id of ids) for (const l of [true, false]) fleshPut(id, l, readFileSync(file(id, l)));
 test('몸 코드를 고쳤으면 다시 구웠음(node tools/art/k3d/hiforms.ts)', () => assert.equal(readFileSync('src/assets/hi/stamp.txt', 'utf8').trim(), hiStamp()));
 test('고레벨 몬스터 열일곱(208 아홉, 243 넷, 256 넷)은 저마다 새 몸(다른 종의 몸을 빌리지 않음)', () => {
