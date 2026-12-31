@@ -27,7 +27,7 @@ export async function startServer() {
 export function stopServer() { server?.kill(); server = null; }
 
 // WebGL 은 소프트웨어 렌더링(GPU 없는 환경)
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+export const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 export const launch = () => chromium.launch({ args: ARGS });
 /** 235 보통 창(프로필이 있는 브라우저). launch 의 새 화면은 모두 비밀 창인데, 크롬 153 은 비밀 창에서 IndexedDB 에 둔 파일 표를 꺼내면 브라우저째 꺼짐(게임 없이 빈 화면에서도). 플레이는 보통 창에서 하므로 파일 시험은 이쪽으로. 화면을 닫으면 브라우저도 닫힘(시험이 중간에 떨어지면 closeProfiles 가 닫음) */
 const live = new Set<{ close(): Promise<void> }>(); export const closeProfiles = async () => { for (const c of live) await c.close().catch(() => { }); };
