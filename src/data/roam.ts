@@ -5,9 +5,9 @@ import { IT } from './defs.ts';
 export type RoamKind = 'gob' | 'star' | 'mer';
 export const ROAM_N: Record<RoamKind, string> = { gob: '골드 미믹', star: '떨어진 별', mer: '떠돌이 페들러' };
 export const RO = {
-  /** 이 레벨부터 */ lv: 20, /** 내 레벨보다 이만큼 낮은 몬스터까지 셈 */ under: 10, /** 이만큼 잡으면 하나 */ need: 120,
+  /** 이 레벨부터 */ lv: 20, /** 내 레벨보다 이만큼 낮은 몬스터까지 셈 */ under: 10, /** 이만큼 잡으면 하나 */ need: 70,
   /** 골드 미믹: 내 공격력 몇 번어치 체력, 머무는 초, 달리는 빠르기(내 걸음의 배), 달리고 쉬는 초, 보상(사냥 몇 분어치 골드·경험치), 맞을 때 흘리는 몫, 장비·스크롤 확률 */
-  gob: { hits: 24, stay: 40, spd: 1.12, run: 1.7, rest: 1.1, gold: 2.6, xp: 1, spill: .5, gear: .12, scroll: .15 },
+  gob: { hits: 24, /** Lv 80 위로 이만큼 오를 때마다 체력 한 배 더(스킬이 늘어 빨리 잡으므로) */ grow: 700, stay: 40, spd: 1.12, run: 1.7, rest: 1.1, gold: 4, xp: 1, spill: .5, gear: .12, scroll: .15 },
   /** 떨어진 별: 내려오는 초, 머무는 초, 줍는 거리, 기운(초·사냥 경험치 배), 곧바로 받는 경험치(분) */
   star: { fall: 1.5, stay: 70, r: 1.3, dur: 180, xp: 1.4, now: 1 },
   /** 떠돌이 페들러: 머무는 초, 말을 걸 거리 */

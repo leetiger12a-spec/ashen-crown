@@ -1,6 +1,7 @@
 // 258 들판에서 만나는 일의 진행: 언제 나타나고 떠나는지, 미믹의 도망, 별 줍기, 상인의 물건
 import { RO, ROAM_ORDER, rollGoods, roamGold, type Good, type RoamKind } from '../data/roam.ts';
-import { IT, GRADE, type MonDef } from '../data/defs.ts';
+import { IT, type MonDef } from '../data/defs.ts';
+import { GRADE } from '../data/content.ts';
 import { bountyReward } from '../data/balance.ts';
 import { solidAt, zoneOf, worldOf } from '../world/map.ts';
 import { P, addGear, addInst, atk, clickMon, fx, gainXp, gn, hooks, later, levelGear, loots, mvToward, nextUid, save, setPath, speedOfMe, type Mon } from './state.ts';
@@ -10,14 +11,14 @@ import { LS, busy, spot } from './legend.ts';
 export const RS = { k: null as RoamKind | null, x: 0, y: 0, t: 0, left: 0, m: null as Mon | null, goods: [] as Good[], /** 상인에게 가는 중 */ go: false };
 export const MIMIC = 'gmimic';
 const TAU = Math.PI * 2;
-export const mimicDef = (lv: number, a: number): MonDef => { const g = roamGold(lv) * (1 - RO.gob.spill); return { n: '골드 미믹', lv, hp: Math.max(20, Math.round(a * RO.gob.hits)), atk: 0, def: 0, xp: bountyReward(lv, RO.gob.xp).xp, gd: [Math.round(g * .9), Math.round(g * 1.1)], spd: 3, sz: 26, col: '#ffd23c', agg: false, z: 0, sh: 'box' } as MonDef; };
+export const mimicDef = (lv: number, a: number): MonDef => { const g = roamGold(lv) * (1 - RO.gob.spill); return { n: '골드 미믹', lv, hp: Math.max(20, Math.round(a * RO.gob.hits * (1 + Math.max(0, lv - 80) / RO.gob.grow))), atk: 0, def: 0, xp: bountyReward(lv, RO.gob.xp).xp, gd: [Math.round(g * .9), Math.round(g * 1.1)], spd: 3, sz: 26, col: '#ffd23c', agg: false, z: 0, sh: 'box' } as MonDef; };
 /** 사냥터 몬스터 하나를 잡을 때마다 */
 export function roamCount(m: Mon) { if (RS.k || m.inst || m.tmp || m.d.boss || m.d.lv < P.lv - RO.under || P.lv < RO.lv) return; P.roam.m = Math.min(RO.need, P.roam.m + 1); }
 export const roamNear = () => P.roam.m / RO.need;
 /** 바로 나타나게(시험·촬영에서도 씀) */
 export function roamCome(k: RoamKind, p = spot()): boolean {
   if (!p || RS.k) return false; Object.assign(RS, { k, x: p.x, y: p.y, t: 0, m: null, goods: [], go: false }); P.roam.m = 0; P.roam.i++;
-  if (k === 'gob') { const m = RS.m = addInst(MIMIC, mimicDef(P.lv, atk()), p.x, p.y); Object.assign(m, { st: 'idle', sum: 0, wt: RO.gob.run, tx: null, ty: null, rage: false }); RS.left = RO.gob.stay; fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('보물 상자가… 달아난다! 골드 미믹을 잡아라!', '#ffd23c'); hooks.sfx('coin'); hooks.sfx('legend', 1); }
+  if (k === 'gob') { const m = RS.m = addInst(MIMIC, mimicDef(P.lv, atk()), p.x, p.y); Object.assign(m, { st: 'chase', br: 1, sum: 0, wt: RO.gob.run, tx: null, ty: null, rage: false }); RS.left = RO.gob.stay; fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('보물 상자가… 달아난다! 골드 미믹을 잡아라!', '#ffd23c'); hooks.sfx('coin'); hooks.sfx('legend', 1); }
   else if (k === 'star') { RS.left = RO.star.stay + RO.star.fall; fx.push({ k: 'starfall', x: p.x, y: p.y, t: RO.star.fall }); hooks.msg('하늘에서 별 하나가 떨어진다! 식기 전에 주우라.', '#ffe6a0'); later(RO.star.fall, () => { if (RS.k === 'star') hooks.sfx('quake'); }); }
   else { RS.left = RO.mer.stay; RS.goods = rollGoods(P.lv, () => levelGear(P.lv)); fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('딸랑, 등불이 흔들린다. 떠돌이 페들러가 짐을 풀었다. 눌러서 물건을 보라.', '#ffc860'); hooks.sfx('talk'); }
   hooks.dirty(); return true;
@@ -43,8 +44,9 @@ const worldOk = () => zoneOf(P.x, P.y) > 0 && worldOf(P.y) === worldOf(RS.y);
 /* ---------- 골드 미믹 ---------- */
 /** 달아나다 잠깐 멈춰 혀를 내밂. 나에게서 멀고 막히지 않은 쪽으로 */
 export function mimicTick(m: Mon, dt: number) {
-  if ((m.wt -= dt) <= 0) { const run = m.st !== 'chase'; m.st = run ? 'chase' : 'idle'; m.wt = run ? RO.gob.run : RO.gob.rest; m.tx = m.ty = null; if (!run && Math.random() < .6) hooks.sfx('coin'); }
-  if (m.st !== 'chase') { if (Math.hypot(m.x - P.x, m.y - P.y) < 1.2 && m.wt < RO.gob.rest * .45) m.wt = 0; return; }
+  if ((m.wt -= dt) <= 0) { const run = !m.br; m.br = run ? 1 : 0; m.wt = run ? RO.gob.run : RO.gob.rest; m.tx = m.ty = null; if (!run && Math.random() < .6) hooks.sfx('coin'); }
+  m.st = m.br ? 'chase' : 'idle';
+  if (!m.br) { m.tx = null; if (Math.hypot(m.x - P.x, m.y - P.y) < 1.2 && m.wt < RO.gob.rest * .45) m.wt = 0; return; }
   if (m.tx === null || m.ty === null || Math.hypot(m.x - m.tx, m.y - m.ty) < .3) {
     let b = -1e9; const z = zoneOf(m.x, m.y); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, c = Math.cos(a), s = Math.sin(a); let d = 0; while (d < 4 && !solidAt(m.x + c * (d + .5), m.y + s * (d + .5)) && zoneOf(m.x + c * (d + .5), m.y + s * (d + .5)) === z) d += .5; if (d < 1) continue; const x = m.x + c * d, y = m.y + s * d, v = Math.hypot(x - P.x, y - P.y) * 1.3 - Math.hypot(x - m.sx, y - m.sy) * .55 + d * .4 + Math.random() * 1.6; if (v > b) { b = v; m.tx = x; m.ty = y; } }
   }

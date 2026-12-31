@@ -21,7 +21,7 @@ export interface Emit { n?: number; c: number; spd?: number; up?: number; life?:
 const hex = (s: string) => new THREE.Color(s).getHex();
 
 /** 2D handleFx 와 같은 종류 목록(시험에서 빠짐없이 다루는지 확인) */
-export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait', 'fskill', 'trial', 'pet', 'ride'] as const;
+export const FX_KINDS = ['field', 'ail', 'num', 'flash', 'hit', 'boom', 'die', 'lvl', 'enchant', 'slash', 'spin', 'heal', 'quest', 'zap', 'area', 'warn', 'warp', 'form', 'skill', 'crumble', 'kindle', 'gate', 'chest', 'burst', 'soul', 'merc', 'vargos', 'siege', 'trait', 'fskill', 'trial', 'pet', 'ride', 'starfall'] as const;
 
 const VS = `
 attribute float sz; attribute float al; attribute float sp; varying vec3 vC; varying float vA; varying float vS; uniform float scale;
@@ -164,6 +164,9 @@ export class Fx3D {
       case 'ride': { const c = hex(f.c); S.disk(f.on ? 'ring' : 'shock', x, y, c, .3, f.on ? 1.7 : 1.3, .45, .8, 0, .1); S.spray('smoke', x, .15, y, this.low ? 5 : 11, 0x9a8c78, { v: 1.9, up: .5, life: .7, size: .42, a: .5 }); if (f.on) S.spray('spark', x, .9, y, this.low ? 6 : 14, c, { v: 1.8, up: 1.6, g: 2, life: .6, size: .024 }); break; }   // 248 스티드를 부르고 돌려보냄
       case 'pet': petOut(S, f.id, x, y, f.tx, f.ty); break;   // 255
       case 'trial': chainTo(S, f.fx, f.fy, x, y); break;   // 246 크루서블의 번개
+      case 'starfall': { const T = f.t, C = 0xffe6a0, W = 0xfffbe8; S.disk('warn', x, y, 0xffd880, 0, 1.6, T, .7);   // 258 밤하늘을 가르며 떨어지는 별: 꼬리 → 부딪힘
+        for (let j = 0; j < 26; j++) { const u = j / 26, q = 1 - u; S.shoot('fire', [x - 7 * q, .3 + 15 * q, y - 5 * q], [0, .5, 0], .7, j % 3 ? C : W, 1.05 - .3 * q, 0, u * T); if (j % 2) S.shoot('spark', [x - 7 * q, .3 + 15 * q, y - 5 * q], [Math.cos(j * 2.4) * 1.4, 1, Math.sin(j * 2.4) * 1.4], .9, W, .06, 1, u * T); }
+        S.disk('shock', x, y, W, .2, 3.4, .6, 1, .07, T); S.disk('shock', x, y, C, .1, 2.2, .8, 1, .08, T + .1); S.pillar(x, y, C, 1.1, 9, .9, 1, T); S.spray('rock', x, .1, y, 14, 0x3a3444, { v: 3.6, up: 5.6, g: 10, life: 1, size: .16, wait: T }); S.spray('spark', x, .4, y, 26, C, { v: 5, up: 5, g: 7, life: 1, size: .06, wait: T }); S.disk('scorch', x, y, 0xffb040, 0, 1.7, 3, 1, .03, T); break; }
       case 'warp': S.pillar(x, y, 0x9fd0ff, .7, 3.6, 1); S.disk('rune', x, y, 0xbfe4ff, 0, 1.5, 1.1, 1); for (let i = 0; i < 3; i++) S.arc(x, .4 + i * .6, y, .85 - i * .12, i * 2, .1, 5.6, .6, 0xbfe4ff, .7, .3, i * .08); S.spray('spark', x, .2, y, 22, 0xdff0ff, { v: .8, up: 4.2, g: 1, life: .9, size: .02, sp: .6 }); break;
     }
   }

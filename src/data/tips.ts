@@ -1,4 +1,5 @@
 // 202 설명 글은 모두 여기에. 창에는 이름·숫자·단추만 두고, 작은 ? 를 누르거나 도움말을 열 때만 보임(docs/design/202-less-text.md)
+import { RO } from './roam.ts';
 import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH, OFFLINE } from './balance.ts';
 import { LG } from './legend.ts';
 import { SOUL } from './soul.ts';
@@ -41,6 +42,7 @@ export const TIPS: Record<string, Tip> = {
   col: { n: '컬렉션', at: '컬렉션', d: '조건에 맞는 장비를 등록하면 영구 능력치를 얻는다. 강화하지 않은 보관 장비만 등록할 수 있고, 등록한 장비는 사라진다.' },
   dex: { n: '몬스터 도감', at: '컬렉션 → 도감', d: '종마다 처치 수를 채우면 보상이 나온다(일반 50·300·1500, 보스 1·5·20). 소환수와 도전 전장에서 잡은 것은 세지 않는다.' },
   dexch: { n: '구간 완성', at: '컬렉션 → 도감', d: '한 구간의 모든 종을 보스까지 ★1로 채우면 1단계, 모두 ★3으로 채우면 2단계 보상을 받는다.' },
+  roam: { n: '들판에서 만나는 일', lv: RO.lv, d: `사냥터에서 내 레벨에 맞는 몬스터를 ${RO.need}마리쯤 잡을 때마다 셋이 차례로 나타난다. 골드 미믹은 달아나는 보물 상자로, 맞을 때마다 금화를 흘린다. 떨어진 별을 주우면 ${RO.star.dur / 60}분 동안 사냥 경험치 +${Math.round((RO.star.xp - 1) * 100)}%. 떠돌이 페들러는 귀한 물건 셋을 골드로 판다. 자동 사냥은 미믹과 별을 스스로 챙긴다.` },
   lgd: { n: '레전드', lv: 15, at: '컬렉션 → 도감 → 레전드', d: `사냥터에서 내 레벨에 맞는 몬스터를 잡다 보면 기척이 차고, 가득 차면 레전드가 나타난다. 세기는 내 레벨을 따르고, ${LG.stay / 60}분이 지나거나 멀리 가면 떠난다. 쓰러뜨리면 사냥 ${LG.min}분어치, 처음이면 ${LG.first}분어치 골드와 블레스드 스크롤을 더 준다.` },
   fdx: { n: '변신 도감', lv: 15, at: '컬렉션 → 도감 → 변신', d: '변신 21종을 돌려 보고 모은다. 내 직업의 모습은 한 번 변신하면, 다른 직업의 모습은 그 힘의 옛 주인인 레전드를 이기면 등록된다. 한 직업의 모습을 모두 모으면 능력치가 영구히 오른다.' },
   ach: { n: '업적 · 칭호', at: '미션 → 업적', d: '업적을 모을수록 칭호가 바뀌고 공격·방어·체력이 조금씩 오른다.' },
@@ -96,4 +98,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'ach', 'set', 'engr', 'craft', 'acc'];

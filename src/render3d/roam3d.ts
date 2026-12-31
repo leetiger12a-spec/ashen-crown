@@ -6,7 +6,7 @@ import { Sculpt } from './sculpt3d.ts';
 import { clip, type Pose } from './beast3d.ts';
 import type { MobAct } from './mob3d.ts';
 import { hash } from './cloth3d.ts';
-import { DARK, LIGHT, LR, PI, T2, V, bell, horn, jOf, plate, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
+import { DARK, LIGHT, LR, PI, T2, V, bell, horn, jOf, reg, sg, sm, type Bn, type Body, type P3 } from './formkit3d.ts';
 import { S1, crystal, gait, ik, on, ring, rot, toRoot, tuft, wt } from './formlimb3d.ts';
 
 type Clips = Record<MobAct, THREE.AnimationClip>;

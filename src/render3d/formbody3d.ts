@@ -30,6 +30,7 @@ import { BAZELAS, ORDION, ZARVETH } from './hiboss3d.ts';
 import { STEED_BODY } from './steed3d.ts';
 import { PET3_BODY } from './pets3d.ts';
 import { BONE_BODY } from './boneyard3d.ts';
+import { ROAM_BODY } from './roam3d.ts';
 import { CHRONARCH, COLOSSUS, HOURGLASS, SCARAB } from './chrono3d.ts';
 
 /** 변신(FORMS 의 mon) → 사람 몸(235). 여자는 sexBody 가 뒤에 f 를 붙인 몸으로 바꿈 */
@@ -50,7 +51,7 @@ const MF: Body['face'] = ['mage', 1, 0, -.012], AF: Body['face'] = ['archer', 1,
 const HUMAN = { ...Object.fromEntries(SW.flatMap(([k, b]) => [[k, b], [k + '2', b]])), ...STICKS, ...Object.fromEntries(men.map(e => womanOf(e, AF))) } as Record<Hum, Body>;
 export const isHuman = (id?: string): id is Hum => !!id && id in HUMAN;
 /** 몸 이름 → 뼈대·빛깔·동작. 뒤 아홉은 208 고레벨 사냥터의 몬스터(models3d BODY 가 이름을 이어 줌) */
-export const BODIES: Record<OwnFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI, countb: COUNT, valkyr: VALKYR, reaper: REAPER, shogun: SHOGUN, sovereign: SOVEREIGN, phoenix: PHOENIX, cosmic: COSMIC, ...HUMAN, mantid: MANTID, monolith: MONOLITH, prispider: PRISPIDER, prismedusa: PRISMEDUSA, centaur: CENTAUR, observer: OBSERVER, tyrant: ZARVETH, hydra: BAZELAS, emperor: ORDION, scarab: SCARAB, hourglass: HOURGLASS, colossus: COLOSSUS, chronarch: CHRONARCH, ...BONE_BODY as Record<'raptor' | 'viper' | 'dragontooth' | 'dracolich', Body>, ...STEED_BODY as Record<'horsea' | 'horseb' | 'horsec' | 'horsed', Body>, ...PET3_BODY };
+export const BODIES: Record<OwnFlesh, Body> = { lupin: LUPIN, drakon: DRAKON, jotun: JOTUN, astral: ASTRAL, infern: INFERN, ophan: OPHAN, terra: TERRA, cervus: CERVUS, flora: FLORA, falcon: FALCON, tidal: TIDAL, raijin: RAIJIN, angel: SERAPH, kyubi: KYUBI, countb: COUNT, valkyr: VALKYR, reaper: REAPER, shogun: SHOGUN, sovereign: SOVEREIGN, phoenix: PHOENIX, cosmic: COSMIC, ...HUMAN, mantid: MANTID, monolith: MONOLITH, prispider: PRISPIDER, prismedusa: PRISMEDUSA, centaur: CENTAUR, observer: OBSERVER, tyrant: ZARVETH, hydra: BAZELAS, emperor: ORDION, scarab: SCARAB, hourglass: HOURGLASS, colossus: COLOSSUS, chronarch: CHRONARCH, ...ROAM_BODY, ...BONE_BODY as Record<'raptor' | 'viper' | 'dragontooth' | 'dracolich', Body>, ...STEED_BODY as Record<'horsea' | 'horseb' | 'horsec' | 'horsed', Body>, ...PET3_BODY };
 export const bodyGeo = (id: OwnFlesh, lite = false) => flesh(isHuman(id) ? baseOf(id) as OwnFlesh : id, lite), bodyBase = (id: OwnFlesh) => rigOf(bodyGeo(id, true), id, BODIES[id].B);
 export const isBody = (mid?: string): mid is OwnFlesh => !!mid && mid in BODIES;
 /** wep: 낀 무기. 사람 변신은 두 손 무기를 끼면 두 손 자세의 몸 */

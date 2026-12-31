@@ -2,6 +2,7 @@
 // 1단계: 땅(지도 타일 색)·나무·바위·벽 덩어리, 주인공 기사(3D 모델), 모든 몬스터는 흑기사 대역(종류별 색만 살짝), 상인, 전리품, 피해 숫자, 클릭 이동·공격.
 // 2단계: 효과·투사체(fx3d), 체력바·이름·말풍선(hud3d), 낮밤·불빛(light3d), 집·분수·화로·가로등·횃불·포털·마을 사람(props3d).
 // 3단계에서 몬스터별 3D 모델로 바꿈(docs/design 의 실시간 3D 계획).
+import { RS, starDown } from '../game/roam'; import { ROAM_N } from '../data/roam';
 import { SoulStone } from './soul3d.ts'; import { Loot3D } from './loot3d.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -145,7 +146,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 218, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 219, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -716,7 +717,7 @@ export class Scene3D {
     const t = P.tgt && !P.tgt.dead ? P.tgt : null; this.ring.visible = !!t; if (t) { this.ring.position.x = t.x * TS; this.ring.position.z = t.y * TS; const big = t.d.sz > 60; this.ring.geometry = big ? BIGR : this.ringG; this.ring.scale.setScalar((big ? 4.6 : Math.max(.8, t.d.sz / 18) * (t.d.boss ? 1.4 : 1)) * (1 + Math.sin(this.time * 6) * .05)); }
     const h = this.hover && !this.hover.dead && this.hover !== t ? this.hover : null; this.hring.visible = !!h; if (h) { this.hring.position.x = h.x * TS; this.hring.position.z = h.y * TS; this.hring.scale.setScalar(Math.min(1.8, Math.max(.8, h.d.sz / 18))); }
     { const L = P.path[P.path.length - 1]; this.dring.visible = !!L && !P.tgt; if (L) { this.dring.position.x = L.x * TS; this.dring.position.z = L.y * TS; this.dring.scale.setScalar(1 + Math.sin(this.time * 6) * .12); } }
-    lowTick(); this.updPet(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); this.updSteed(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
+    lowTick(); this.updPet(dt); this.updRoam(dt); this.updBand(dt); this.updMates(dt); this.updDoll(); this.updForm(dt); this.updSteed(dt); (this.foot ??= new FootShade(this.sc)).update(!this.sun.castShadow, () => this.feet());
     this.updLoot(dt);
     // 낮밤·지역 빛깔·불빛(지하는 늘 어둡게), 마을 소품, 효과
     this.light.update(dt, this.time, P.zone, P.x, P.y); this.terr.tick(this.time, 1 - this.light.nightK);
@@ -950,6 +951,15 @@ export class Scene3D {
     u.mx.update(dt); u.o.updateMatrixWorld(true); rider.yaw = u.yaw; rider.o.rotation.y = u.yaw; sitOn(rider.o, u.o.getObjectByName('sad')!, h.w); return h.w;
   }
   private updSteed(dt: number) { const r = [this.formU, this.formP, this.me].find(u => u?.o.visible); this.rideW = r ? this.mountOf(0, RIDE.on && !P.dead ? STEED_BY[P.steed.cur]?.body ?? '' : '', r, P.x, P.y, dt) : 0; }
+  /** 258 떠돌이 페들러·떨어진 별: 하나만 세움. 나타날 때 커지고, 떠나면 숨김 */
+  private roamU?: Unit; private roamT = 0;
+  private updRoam(dt: number) {
+    const want = RS.k === 'mer' ? 'peddler' : starDown() ? 'fallstar' : '', u0 = this.roamU; if (u0 && u0.mid !== want) { this.formOff(u0); this.roamU = undefined; } if (!want) return;
+    if (!this.roamU) { const M = this.model(want); if (!M) return; const n = this.roamU = this.make(M, 1, null, ''); n.mid = want; n.cur = ''; this.dress(n, { key: want, d: MD.wolf } as unknown as Mon); this.roamT = 0; n.yaw = Math.atan2(P.x - RS.x, P.y - RS.y); n.o.rotation.y = n.yaw; }
+    const u = this.roamU, k = Math.min(1, (this.roamT += dt) / .35), s = want === 'fallstar' ? 1.1 : 1; u.o.visible = true; u.o.position.set(RS.x * TS, 0, RS.y * TS); u.o.scale.setScalar(s * (.4 + .6 * (1 - (1 - k) ** 3)));
+    if (want === 'peddler') { if (Math.hypot(P.x - RS.x, P.y - RS.y) < 7) this.face(u, P.x - RS.x, P.y - RS.y, dt * .5); } else if (Math.random() < dt * 14) this.fx.emit(RS.x, RS.y, .5 + Math.random() * .6, { c: Math.random() < .5 ? 0xffe6a0 : 0xffffff, spd: 14, up: 26, life: 1, size: .1, spark: true, spread: 14 });
+    this.play(u, 'idle'); u.mx.update(dt);
+  }
   private updPet(dt: number) {
     const D = petDef(), wolf = D.id === 'wolf', on = petOn() && PT.shown; if (this.petU && this.petU.mid !== D.body) { this.formOff(this.petU); this.petU = undefined; this.petKey = ''; } if (on && !this.petU) { const M = this.model(D.body); if (M) { const p = this.make(M, wolf ? PET_LOOK.k : 1, null, ''); p.mid = D.body; if (!wolf) { p.cur = ''; this.petM = { key: D.body, d: MD.wolf } as unknown as Mon; this.dress(p, this.petM); } this.petU = p; } }   // 늑대 몸(wolf3d, v79)
     const u = this.petU; this.pet.visible = on && !u; if (u) u.o.visible = on; this.petSrc.a = on ? STYLE.petLight[2] : 0; if (!on) return;
@@ -1093,7 +1103,7 @@ export class Scene3D {
   private *feet(): Generator<Foot> {
     for (const h of this.horse.values()) yield { x: h.u.o.position.x, z: h.u.o.position.z, ry: h.u.o.rotation.y, k: h.u.o.scale.x, mid: h.mid, a: 1 };
     const at = (o: THREE.Object3D, mid?: string, a = 1): Foot => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y, k: o.scale.x, mid, a });
-    if (!this.rideW) { if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); } if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o);
+    if (!this.rideW) { if (this.me.o.visible) yield at(this.me.o); for (const u of [this.formU, this.formP]) if (u?.o.visible) yield at(u.o, u.mid); } if (this.petU?.o.visible) yield at(this.petU.o, this.petU.mid); if (this.roamU?.o.visible) yield at(this.roamU.o, this.roamU.mid); for (const u of this.bandU.values()) yield at(u.o); for (const v of this.mateU.values()) if (v.u.o.visible) yield at(v.u.o);
     for (const [m, u] of this.mu) if (u.o.visible) yield at(u.o, u.mid, m.dead ? Math.max(0, 1 - m.die * .5) : 1);
   }
   private updHud(dt: number, tg: Mon | null) {
@@ -1103,6 +1113,7 @@ export class Scene3D {
     for (const f of this.props.folk) { const d = folk[f.i]; if (Math.abs(d.x - P.x) < 12 && Math.abs(d.y - P.y) < 12) L.push({ x: d.x, y: d.y, h: 2.2, text: d.n, color: '#cfd8e0' }); }
     for (const po of portals) if (!AR.mode && Math.abs(po.x - P.x) < 14 && Math.abs(po.y - P.y) < 14) L.push({ x: po.x, y: po.y, h: 2.6, text: po.lv ? `${po.n} (Lv ${po.lv})` : po.n, color: '#d8c0ff' });
     for (const m of MT.list) L.push(...this.mateLabel(m));
+    if (RS.k === 'mer' || starDown()) L.push({ x: RS.x, y: RS.y, h: RS.k === 'mer' ? 2.75 : 1.75, text: `${ROAM_N[RS.k!]} ${Math.floor(RS.left / 60)}:${String(Math.floor(RS.left % 60)).padStart(2, '0')}`, color: '#ffd880' });
     this.hud.update(dt, ms, tg, P.lv, L);
   }
 
@@ -1227,6 +1238,7 @@ export class Scene3D {
     const np = this.toScreen(NPC.x, .9, NPC.y), npc = Math.hypot(np.x - sx, np.y - sy) < (touch ? 46 : 30);
     let fi = -1, fd = 1e9;
     for (const f of this.props.folk) { const d = folk[f.i], p = this.toScreen(d.x, .9, d.y), dd = Math.hypot(p.x - sx, p.y - sy); if (dd < (touch ? 40 : 26) && dd < fd) { fd = dd; fi = f.i; } }
-    return { mon: best, npc, folk: fi, tile };
+    let roam = false; if (RS.k === 'mer' || starDown()) { const q = this.toScreen(RS.x, 1, RS.y); roam = Math.hypot(q.x - sx, q.y - sy) < (touch ? 60 : 40); }
+    return { mon: best, npc, folk: fi, tile, roam };
   }
 }
