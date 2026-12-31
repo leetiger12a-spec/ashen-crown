@@ -70,8 +70,8 @@ export const legendNeed = () => LG.need * P.lgd.w;
 export const legendNear = () => Math.min(1, P.lgd.m / legendNeed());
 /** 사냥터 몬스터 하나를 잡을 때마다 */
 export function legendCount(m: Mon) { if (P.lgd.off || LS.m || m.inst || m.tmp || m.d.boss || m.d.lv < P.lv - LG.under || P.lv < LEGENDS[0].lv) return; P.lgd.m = Math.min(legendNeed(), P.lgd.m + 1); }
-const busy = () => P.dead > 0 || !wander() || zoneOf(P.x, P.y) <= 0 || !!P.tgt?.d.boss && !P.tgt.dead || mons.some(m => !m.dead && m.d.boss && worldOf(m.y) === worldOf(P.y) && Math.hypot(m.x - P.x, m.y - P.y) < 15);
-function spot(): { x: number; y: number } | null {
+export const busy = () => P.dead > 0 || !wander() || zoneOf(P.x, P.y) <= 0 || !!P.tgt?.d.boss && !P.tgt.dead || mons.some(m => !m.dead && m.d.boss && worldOf(m.y) === worldOf(P.y) && Math.hypot(m.x - P.x, m.y - P.y) < 15);
+export function spot(): { x: number; y: number } | null {
   const z = zoneOf(P.x, P.y); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, r = 5 + Math.random() * 2.5, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (zoneOf(x, y) !== z || solidAt(x, y) || solidAt(x + .8, y) || solidAt(x - .8, y) || solidAt(x, y + .8) || solidAt(x, y - .8)) continue; const p = findPath(Math.floor(P.x), Math.floor(P.y), Math.floor(x), Math.floor(y)); if (p && p.length < 14) return { x, y }; }
   return null;
 }
