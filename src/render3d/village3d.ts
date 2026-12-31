@@ -90,7 +90,7 @@ export class Worker {
       if (!h0) { this.put(0, rest[0]); this.put(1, rest[1]); this.fist(''); return false; } const r = smithPose(this.po, fr, this.u, this.w, IRON_AT, JAW_AT, rest); this.put(0, r.ham); this.put(1, r.ton); this.fist(r.grip ? 'LR' : ''); const p0 = this.p0; this.p0 = was; return this.w >= 1 && p0 < HAMMER.hit && was >= HAMMER.hit;
     }
     if (v.stop.act === 'plant' && !v.walk || !this.soil) this.soil = v.stop.act === 'plant' && !v.walk ? fr : frame(TC.x + v.day[0].x, TC.y + v.day[0].y, Math.PI, k);
-    const S = this.soil, soil = V(S.x, .13, S.z).addScaledVector(S.f, .6).addScaledVector(S.r, .16), rest = trowelAt(S, soil, .31), t = trowelAt(S, soil, (this.u + .31) % 1), h = sm(0, .5, this.w), a: At = { p: rest.p.lerp(t.p, h), q: rest.q.slerp(t.q, h) };
+    const S = this.soil, soil = V(S.x, .13, S.z).addScaledVector(S.f, .7).addScaledVector(S.r, .14), rest = trowelAt(S, soil, .31), t = trowelAt(S, soil, (this.u + .31) % 1), h = sm(0, .5, this.w), a: At = { p: rest.p.lerp(t.p, h), q: rest.q.slerp(t.q, h) };
     this.put(0, a); this.fist(h > .8 ? 'R' : ''); if (h > 0) { this.po.hold('R', a.p, V(0, 1, 0).applyQuaternion(a.q), h, undefined, fr.r.clone().multiplyScalar(.8).add(V(0, .5, 0)).addScaledVector(fr.f, -.5)); // 왼손은 이랑 가의 흙을 짚음
       this.po.hold('L', LEAN(fr), fr.r, h, fr.f, fr.r.clone().multiplyScalar(-.9).add(V(0, .4, 0)).addScaledVector(fr.f, -.4)); } return false;
   }

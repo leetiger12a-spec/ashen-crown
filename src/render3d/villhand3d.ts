@@ -49,7 +49,7 @@ const on = (o: Fr, r: number, y: number, f: number) => V(o.x, y, o.z).addScaledV
 /* ---------- 대장장이 ---------- */
 export const HAMMER = { len: .34, face: .118, T: 1.3, hit: .7 };
 /** 망치질 한 번(u 0~1): 천천히 들었다가 HIT 에서 쇠 위에 닿고 살짝 튐. 돌려주는 값 = 든 만큼(0 닿음, 1 다 듦) */
-export const lift = (u: number) => u < .5 ? sm(-.06, .5, u) : u < HAMMER.hit ? 1 - ((u - .5) / (HAMMER.hit - .5)) ** 2.2 : .1 * Math.sin(Math.min(1, (u - HAMMER.hit) / .16) * Math.PI) + .0 + sm(.94, 1.5, u) * .0;
+export const lift = (u: number) => u < .5 ? sm(-.06, .5, u) : u < HAMMER.hit ? 1 - ((u - .5) / (HAMMER.hit - .5)) ** 2.2 : .1 * Math.sin(Math.min(1, Math.max(0, u - HAMMER.hit - .035) / .17) * Math.PI);
 /** 든 만큼에 따른 망치 자리. iron = 달군 쇠 윗면 가운데 */
 export function hammerAt(o: Fr, iron: P3, q: number): At {
   const D0 = dir(o, -.2, .03, 1), F0 = V(0, -1, 0), a: At = { p: iron.clone().addScaledVector(D0, -HAMMER.len).add(V(0, HAMMER.face + .004, 0)), q: aim(D0, F0) }, b: At = { p: on(o, .4, 1.47 * o.k, .27), q: aim(dir(o, .12, .86, -.42), dir(o, 0, .45, .85)) }, c = on(o, .32, 1.36 * o.k, .56);
@@ -80,5 +80,5 @@ export const TROWEL = { len: .3, T: 2.6 };
 /** 흙을 파는 한 번(u): 찌르고, 젖히고, 들어 옮김. soil = 파는 자리의 흙 겉 */
 export function trowelAt(o: Fr, soil: P3, u: number): At {
   const dig = sm(.12, .3, u) * (1 - sm(.56, .74, u)), pry = sm(.32, .54, u) * (1 - sm(.62, .86, u)), side = sm(.6, .82, u) * (1 - sm(.88, 1, u)), D = dir(o, -.1 * side, -.86 + .5 * pry + .2 * (1 - dig), .5 + .35 * pry);
-  const tip = soil.clone().add(V(0, .12 - .19 * dig + .05 * pry, 0)).addScaledVector(o.r, .12 * side); return { p: tip.addScaledVector(D, -TROWEL.len), q: aim(D, dir(o, 0, .5, .86)) };
+  const tip = soil.clone().add(V(0, .12 - .2 * dig + .035 * pry, 0)).addScaledVector(o.r, .12 * side); return { p: tip.addScaledVector(D, -TROWEL.len), q: aim(D, dir(o, 0, .5, .86)) };
 }
