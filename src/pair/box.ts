@@ -26,24 +26,26 @@ export class Box {
   /** 상대의 쪽지(잠금이 풀린 것만). 같은 것이 여러 곳에서 오므로 때가 앞선 것은 거름 */ on: (n: Note) => void = () => { }; onNet: (n: number) => void = () => { };
   private k: Keys; private me: Side; private now: () => number; private urls: string[]; private ws = new Map<string, WebSocket>(); private ok = new Set<string>(); private wait = new Map<string, number>(); private tm = new Set<ReturnType<typeof setTimeout>>(); private off = false; private last = 0; private seen = 0; private mine: string | null = null; private peer: string; private q: Promise<unknown> = Promise.resolve();
   /** 진짜 시각을 아는지. 모를 때 올리면 틀린 날짜의 쪽지가 우편함에 박혀 뒤의 바른 쪽지가 밀려남 → 알 때까지 들고 있음 */ sure: () => boolean = () => true; private held: { v: unknown } | null = null;
-  constructor(k: Keys, me: Side, now: () => number, urls = RELAYS) { this.k = k; this.me = me; this.now = now; this.urls = urls; this.peer = pubOf(unb64(me === 'o' ? k.c : k.o)); }
+  constructor(k: Keys, me: Side, now: () => number, urls = RELAYS) { this.k = k; this.me = me; this.now = now; this.urls = urls; this.peer = pubOf(unb64(me === 'o' ? k.c : k.o)); this.pk = pubOf(unb64(me === 'o' ? k.o : k.c)); }
   get net() { return this.ok.size; }
   open() { this.off = false; for (const u of this.urls) if (!this.ws.has(u)) this.dial(u); }
   close() { this.off = true; for (const t of this.tm) clearTimeout(t); this.tm.clear(); for (const w of this.ws.values()) { w.onclose = null; try { w.close(); } catch { /* 이미 닫힘 */ } } this.ws.clear(); this.ok.clear(); }
   /** 화면이 다시 켜졌을 때: 죽은 줄을 바로 다시 이음 */
   wake() { if (this.off) return; for (const [u, w] of this.ws) if (w.readyState > 1) this.ws.delete(u); this.wait.clear(); this.open(); }
   private dial(u: string) {
-    let w: WebSocket; try { w = new WebSocket(u); } catch { return; } this.ws.set(u, w); const late = setTimeout(() => { if (w.readyState === 0) w.close(); }, 10000);
-    w.onopen = () => { clearTimeout(late); this.wait.delete(u); this.ok.add(u); this.onNet(this.ok.size); w.send(JSON.stringify(['REQ', 'a', { authors: [this.peer], kinds: [KIND], '#d': [this.d(this.me === 'o' ? 'c' : 'o')], limit: 2 }])); if (this.mine) w.send(this.mine); };
-    w.onmessage = e => { let j: unknown; try { j = JSON.parse(String(e.data)); } catch { return; } if (Array.isArray(j) && j[0] === 'EVENT') void this.take(j[2]); };
+    let w: WebSocket; try { w = new WebSocket(u); } catch { return; } this.ws.set(u, w); let old = true; const late = setTimeout(() => { if (w.readyState === 0) w.close(); }, 10000);
+    w.onopen = () => { clearTimeout(late); this.wait.delete(u); this.ok.add(u); this.onNet(this.ok.size); w.send(JSON.stringify(['REQ', 'a', { authors: [this.peer, this.pk], kinds: [KIND], '#d': [this.d(this.me === 'o' ? 'c' : 'o')], limit: 4 }])); if (this.mine) w.send(this.mine); };
+    w.onmessage = e => { let j: unknown; try { j = JSON.parse(String(e.data)); } catch { return; } if (!Array.isArray(j)) return; if (j[0] === 'EOSE') old = false; else if (j[0] === 'EVENT') { if (j[2]?.pubkey === this.pk) this.own(j[2], old); else void this.take(j[2]); } };
     w.onclose = () => { clearTimeout(late); if (this.ws.get(u) === w) this.ws.delete(u); if (this.ok.delete(u)) this.onNet(this.ok.size); if (this.off) return; const s = Math.min(120e3, (this.wait.get(u) ?? 2000) * 2); this.wait.set(u, s); const t = setTimeout(() => { this.tm.delete(t); if (!this.off && !this.ws.has(u)) this.dial(u); }, s); this.tm.add(t); }; w.onerror = () => { try { w.close(); } catch { /* 무시 */ } };
   }
   /** 자리 이름: 올린이마다 한 장이라 아무 뜻 없는 한 글자 */ private d(_s: Side) { return 'x'; }
+  /** 우편함에 남아 있던 내 앞 쪽지: 켤 때마다 시계가 몇 초씩 달라, 그보다 앞선 때로 올리면 버려짐 → 그 뒤로 이어 셈. 이미 올렸으면 한 번 다시(막 이었을 때만: 두 화면이 서로 갈지 않게) */
+  private own(e: { created_at?: number; id?: string }, old: boolean) { const at = e.created_at; if (typeof at !== 'number' || at <= this.last || at > this.now() / 1000 + 7 * 86400) return; const had = this.last; this.last = at; if (old && had && this.v !== undefined) void this.put(this.v); }
   private async take(x: unknown) { const e = x as { pubkey?: string; created_at?: number; content?: string }; if (e?.pubkey !== this.peer || typeof e.content !== 'string' || typeof e.created_at !== 'number' || e.created_at <= this.seen) return; try { const v = await unseal(this.k, this.me === 'o' ? 'c' : 'o', e.content); if (e.created_at <= this.seen || !v || typeof v !== 'object') return; this.seen = e.created_at; this.on({ t: e.created_at * 1000, v: v as Record<string, unknown> }); } catch { /* 남이 끼워 넣은 것 */ } }
   /** 내 마지막 쪽지를 갈음. 끊겨 있으면 이어질 때 올라감 */
-  put(v: unknown): Promise<unknown> { if (!this.sure()) { this.held = { v }; return Promise.resolve(); } this.held = null; return this.q = this.q.then(async () => { const at = this.last = Math.max(this.last + 1, Math.floor(this.now() / 1000)), sk = unb64(this.me === 'o' ? this.k.o : this.k.c), pubkey = this.pk ??= pubOf(sk), tags = [['d', this.d(this.me)], ['expiration', String(at + LIVE)]], content = await seal(this.k, this.me, v), id = await sha(te.encode(JSON.stringify([0, pubkey, at, KIND, tags, content]))); this.mine = JSON.stringify(['EVENT', { id: hex(id), pubkey, created_at: at, kind: KIND, tags, content, sig: await sign(id, sk) }]); for (const [u, w] of this.ws) if (this.ok.has(u) && w.readyState === 1) w.send(this.mine); }).catch(() => { }); }
+  put(v: unknown): Promise<unknown> { if (!this.sure()) { this.held = { v }; return Promise.resolve(); } this.held = null; this.v = v; return this.q = this.q.then(async () => { const at = this.last = Math.max(this.last + 1, Math.floor(this.now() / 1000)), sk = unb64(this.me === 'o' ? this.k.o : this.k.c), pubkey = this.pk, tags = [['d', this.d(this.me)], ['expiration', String(at + LIVE)]], content = await seal(this.k, this.me, v), id = await sha(te.encode(JSON.stringify([0, pubkey, at, KIND, tags, content]))); this.mine = JSON.stringify(['EVENT', { id: hex(id), pubkey, created_at: at, kind: KIND, tags, content, sig: await sign(id, sk) }]); for (const [u, w] of this.ws) if (this.ok.has(u) && w.readyState === 1) w.send(this.mine); }).catch(() => { }); }
   /** 시각을 알게 됨: 들고 있던 것을 올림 */ ready() { if (this.held && this.sure()) void this.put(this.held.v); }
-  private pk: string | undefined;
+  private pk: string; private v: unknown;
 }
 /* ---------- 운영자 비밀번호 ---------- */
 export interface Pw { s: string; h: string }

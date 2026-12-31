@@ -63,7 +63,7 @@ export class Kid {
   /** 우편 받기: '받음'과 물건이 같은 순간에 이 폰에 적힘(사이에 끊길 틈이 없음) */
   claim(id: string): string { const i = this.rec.mails.findIndex(x => x.id === id); if (i < 0 || this.rec.got.some(x => x[0] === id)) return '이미 받은 우편이다.'; if (!this.host || this.halted) return '게임을 하는 중에 받을 수 있다.'; const [x] = this.rec.mails.splice(i, 1); this.rec.got.push([id, Math.floor(this.clock.now())]); this.rec.got = this.rec.got.slice(-300); this.keep(); this.host.give(x.gift); this.host.save(); this.host.dirty(); this.tell(); return ''; }
   async free(pw: string): Promise<boolean> { if (!await pwOk(pw, this.rec.pw)) return false; this.unpair(); return true; }
-  private unpair() { void this.box.put({ a: this.rec.v, g: this.rec.got.slice(-60), d: this.rec.days, u: 1 }); this.gone = true; try { this.ls.removeItem(KID); } catch { /* 무시 */ } OPB.x = OPB.g = 1; if (this.halted) { this.halted = null; this.view.clear(); this.open1?.(); } setTimeout(() => this.box.close(), 4000); this.host?.msg('운영자와의 짝짓기가 풀렸다.', '#a99fae'); this.host?.dirty(); this.onGone(); }
+  private unpair() { void this.box.put({ a: this.rec.v, g: this.rec.got.slice(-60), d: this.rec.days, u: 1 }).then(() => setTimeout(() => this.box.close(), this.box.net ? 6000 : 60000)); this.gone = true; try { this.ls.removeItem(KID); } catch { /* 무시 */ } OPB.x = OPB.g = 1; if (this.halted) { this.halted = null; this.view.clear(); this.open1?.(); } this.host?.msg('운영자와의 짝짓기가 풀렸다.', '#a99fae'); this.host?.dirty(); this.onGone(); }
   onGone: () => void = () => { }; get off() { return this.gone; }
 }
 /** 번호를 넣어 운영자의 첫 쪽지를 기다림 */
