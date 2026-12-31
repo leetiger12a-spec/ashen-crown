@@ -129,7 +129,8 @@ const out: Record<string, string> = await page.evaluate((SK: { id: string; col: 
   for (const s of SK) { if (!D[s.id]) throw new Error('그림 없음 ' + s.id); run(s.id, () => D[s.id](s.col), false, s.col); } for (const k in U) run(k, U[k], true);
   return out;
 }, SK.map(s => ({ id: s.id, col: s.col })));
+// 사자는 3D 모양을 찍은 그림(tools/art/lion_icon.mjs)
 for (const d of ['skill', 'ui']) mkdirSync('src/assets/' + d, { recursive: true });
-for (const [k, u] of Object.entries(out)) writeFileSync(`src/assets/${k}.webp`, Buffer.from(u.split(',')[1], 'base64'));
+for (const [k, u] of Object.entries(out)) if (k !== 'skill/lionheart') writeFileSync(`src/assets/${k}.webp`, Buffer.from(u.split(',')[1], 'base64'));
 if (process.argv[2]) { await page.setViewportSize({ width: 9 * 150, height: 9 * 150 }); await page.setContent(`<body style="margin:0;background:#2a2630;display:flex;flex-wrap:wrap">${Object.values(out).map(u => `<img src="${u}" width=142 style="margin:4px">`).join('')}`); await page.screenshot({ path: process.argv[2] }); }
 await b.close(); console.log(Object.keys(out).length);

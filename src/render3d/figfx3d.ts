@@ -1,6 +1,6 @@
 // 252 새 스킬의 입체 모양: 칼·얼음 송곳·매·금빛 병사·사자 머리·사슬 고리·검은 별. 빛줄기(fxshape3d 의 bolt)로는 흰 막대처럼 보여 따로 둠.
 // 종류마다 인스턴스 한 묶음(그리기 1번), 처음 쓸 때 만듦. 같은 key 로 다시 부르면 새로 만들지 않고 수명과 자리만 이어 감(장판이 도는 동안 끊기지 않음).
-import * as THREE from 'three';
+import * as THREE from 'three'; import { carveLion, LION_VS, LION_FS } from './lion3d.ts';
 export type FigKind = 'sword' | 'ice' | 'hawk' | 'guard' | 'lion' | 'link' | 'orb';
 /** 자리(가운데에서), 도는 각(yaw)·기울기(pitch)·구름(roll), 크기 */
 export interface Pose3 { x?: number; h: number; y?: number; yaw?: number; pitch?: number; roll?: number; /** 제 긴 축(+y) 둘레로 돌린 각 */ tw?: number; s?: number }
@@ -23,9 +23,8 @@ export const FIG: Record<FigKind, () => THREE.BufferGeometry> = {
   // 앞이 +z, 키 1.9
   guard: () => { const m = new Mix(); for (const s of [1, -1]) m.add(M(cyl(.095, .07, .78, 8), 0, 0, 0, s * .12, .42, 0), 0xb87418, 0xf0b840).add(ball(s * .12, .06, .05, .085, .06, .14, 8), 0x8a5410).add(ball(s * .28, 1.4, 0, .15, .13, .15, 10), 0xffe08a).add(M(cyl(.06, .055, .5, 7), -.55, 0, s * .12, s * .32, 1.18, .12), 0xe0a030); m.add(cyl(.24, .17, .56, 10).scale(1, 1, .72).translate(0, 1.13, 0), 0xc88420, 0xffd870).add(cyl(.2, .27, .3, 10).scale(1, 1, .8).translate(0, .78, 0), 0xa86a14, 0xe8ac38).add(ball(0, 1.68, 0, .145, .17, .16), 0xf4c050).add(new THREE.BoxGeometry(.2, .03, .06).translate(0, 1.69, .14), 0x301800).add(new THREE.BoxGeometry(.03, .16, .06).translate(0, 1.62, .145), 0x301800); for (let i = 0; i < 6; i++) { const a = -.9 + i * .42; m.add(M(cone(.045, .2, 5), -a, 0, 0, 0, 1.76 + Math.cos(a) * .13, Math.sin(-a) * .15), 0xd83a20, 0xff8a50); }
     m.add(cyl(.3, .3, .05, 6).scale(.82, 1, 1.15).rotateX(PI / 2).translate(-.3, 1.05, .34), 0xd89a30).add(cyl(.24, .24, .06, 6).scale(.82, 1, 1.15).rotateX(PI / 2).translate(-.3, 1.05, .345), 0xa02818).add(ball(-.3, 1.05, .38, .07, .07, .04, 8), 0xffe8a0).add(M(cyl(.024, .024, 2, 6), PI / 2 - .1, 0, 0, .34, 1.08, .5), 0x8a5a28).add(M(cone(.07, .34, 4), PI / 2 - .1, 0, 0, .34, 1.2, 1.66), 0xffffff); return m.done(); },
-  // 앞이 +z, 지름 2 쯤
-  lion: () => { const m = new Mix(); for (const [n, r, l, z, w, a, b] of [[20, .56, .62, -.16, .17, 0xa84408, 0xffa02c], [17, .5, .46, -.02, .15, 0xd06a10, 0xffcc50], [14, .44, .3, .1, .12, 0xf09a28, 0xffe8a0]] as const) for (let i = 0; i < n; i++) { const q = (i + (n % 2) * .5) / n * PI * 2, k = 1 + .14 * Math.sin(i * 2.4); m.add(M(cone(w, l * k, 4).scale(1, 1, .4), .22, 0, -q, Math.sin(q) * (r + l * .32), Math.cos(q) * (r + l * .32), z), a, b); }
-    m.add(ball(0, .02, .06, .44, .47, .34, 18), 0xe89a34, 0xffd070).add(ball(0, -.2, .3, .24, .17, .22, 14), 0xffe8b8).add(ball(0, -.1, .5, .085, .055, .06, 8), 0x3a1408).add(ball(0, -.4, .26, .17, .13, .16, 12), 0xf0c070).add(ball(0, -.31, .36, .135, .07, .1, 10), 0x501008); for (const s of [1, -1]) { m.add(ball(s * .17, .1, .32, .075, .05, .05, 10), 0xfff8d0).add(ball(s * .165, .1, .365, .03, .04, .03, 8), 0x301000).add(M(new THREE.BoxGeometry(.24, .055, .1), .2, 0, s * .32, s * .18, .2, .33), 0x9a4a10).add(M(cone(.075, .5, 5).scale(1, 1, .7), .5, 0, 0, s * .055, .08, .36), 0xffdc90).add(ball(s * .36, .42, .02, .13, .14, .07, 10), 0xd88a28).add(ball(s * .36, .42, .06, .075, .085, .05, 8), 0x7a3010); for (const [x, y, l] of [[.085, -.27, .17], [.075, -.4, -.12]]) m.add(M(cone(.026, Math.abs(l), 5), l > 0 ? PI : 0, 0, 0, s * x, y - l * .3, .44), 0xffffff); } return m.done(); },
+  // 앞이 +z, 지름 2 쯤. 깎는 법과 셈은 lion3d.ts
+  lion: () => carveLion(),
   link: () => new Mix().add(new THREE.TorusGeometry(.1, .034, 7, 14).scale(1, 1.55, 1), 0xd89020, 0xffe088).done(),
   orb: () => new Mix().add(new THREE.IcosahedronGeometry(1, 4), 0x05020c).done(),
 };
@@ -40,9 +39,11 @@ export class Figs {
   t = 0; private P = new Map<FigKind, { m: THREE.InstancedMesh; a: THREE.InstancedBufferAttribute; L: Live[]; u: { value: number } }>(); private o = new THREE.Object3D(); private sc: THREE.Scene;
   constructor(sc: THREE.Scene) { this.sc = sc; this.o.rotation.order = 'YXZ'; }
   private pool(k: FigKind) {
-    let p = this.P.get(k); if (p) return p; const g = FIG[k](), a = new THREE.InstancedBufferAttribute(new Float32Array(CAP[k]), 1), u = { value: 0 }; g.setAttribute('aA', a); const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ vertexShader: `#define FLAP ${k === 'hawk' ? '1.' : '0.'}\n` + VS, fragmentShader: FS, uniforms: { uT: u, uR: { value: new THREE.Color(RIM[k][0]) }, uG: { value: RIM[k][1] } } }), CAP[k]);
+    let p = this.P.get(k); if (p) return p; const g = FIG[k](), a = new THREE.InstancedBufferAttribute(new Float32Array(CAP[k]), 1), u = { value: 0 }; g.setAttribute('aA', a); const m = new THREE.InstancedMesh(g, k === 'lion' ? new THREE.ShaderMaterial({ vertexShader: LION_VS, fragmentShader: LION_FS, uniforms: { uT: u }, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide }) : new THREE.ShaderMaterial({ vertexShader: `#define FLAP ${k === 'hawk' ? '1.' : '0.'}\n` + VS, fragmentShader: FS, uniforms: { uT: u, uR: { value: new THREE.Color(RIM[k][0]) }, uG: { value: RIM[k][1] } } }), CAP[k]);
     m.frustumCulled = false; m.count = 0; m.visible = false; this.sc.add(m); p = { m, a, L: [], u }; this.P.set(k, p); return p;
   }
+  /** 깎는 데 시간이 드는 모양을 처음 쓰기 전에 미리(295) */
+  warm(k: FigKind) { this.pool(k); }
   put(k: FigKind, o: FigOpt) { const p = this.pool(k), was = o.key && p.L.find(q => q.key === o.key && q.end > this.t); if (was) { was.x = o.x; was.y = o.y; was.end = Math.max(was.end, this.t + o.life); return; } if (p.L.length >= CAP[k]) p.L.shift(); p.L.push({ ...o, t0: this.t + (o.wait ?? 0), end: this.t + (o.wait ?? 0) + o.life, cx: o.x, cy: o.y }); }
   update(dt: number) {
     this.t += dt; for (const p of this.P.values()) { if (!p.L.length && !p.m.visible) continue; p.L = p.L.filter(q => q.end > this.t); let n = 0; p.u.value = this.t;
