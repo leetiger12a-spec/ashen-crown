@@ -1,5 +1,5 @@
 // 고레벨 사냥터(208) 촬영: 세 땅과 보스 광장, 몬스터 여섯, 보스 셋(서기·포효·공격), Lv 300~600 장비 일곱 단계를 입은 네 직업, 휴대폰 가로 화면. 게임 고리를 세우고 한 장씩 그려 찍음.
-// 실행: npm run build && node tools/shots/high.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=high, mode=land,mobs,boss,gear,phone (비우면 모두)
+// 실행: npm run build && node tools/shots/high.ts [출력 폴더]   ·  GitHub: Screenshots → Run workflow, set=high, mode=land,mobs,boss,gear,phone (비우면 모두, new 를 더하면 243 크로노 루인스만)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 
@@ -7,10 +7,10 @@ const [out = 'shots', only = process.env.MODE || 'land,mobs,boss,gear,phone'] = 
 mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' };
 const save = (name: string, url: string) => writeFileSync(`${out}/${name}.webp`, Buffer.from(url.split(',')[1], 'base64')), flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
-const TIER = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm'], BOSS = ['zarveth', 'bazelas', 'ordion'], MOBS = ['eclman', 'eclmon', 'prispi', 'prijel', 'stecen', 'steobs'];
+const TIER = ['crm', 'gla', 'pht', 'drd', 'drc', 'phx', 'csm'], NEW = on('new'), BOSS = NEW ? ['chronov'] : ['zarveth', 'bazelas', 'ordion', 'chronov'], MOBS = NEW ? ['chrscb', 'chrgls', 'chrcol'] : ['eclman', 'eclmon', 'prispi', 'prijel', 'stecen', 'steobs', 'chrscb', 'chrgls', 'chrcol'];   // new: 243 크로노 루인스만
 await startServer(); const b = await launch();
 async function ready(cls: string, size: { width: number; height: number } | null, phone = false) {
-  const { page, errs } = await open(b, saveOf({ lv: 496, cls, inv: { red: 999, blue: 999, poly: 9 }, gold: 1234567890, wep: { id: 'drdb', e: 7, g: 3 }, arm: { id: 'drda', e: 7, g: 3 } }), phone, '?3d'); if (size) await page.setViewportSize(size); page.on('console', m => { const t = m.text(); if (/shader|WebGL|GLSL|ERROR: 0/i.test(t)) ((log as any).gl ??= []).push(t.slice(0, 900)); });
+  const { page, errs } = await open(b, saveOf({ lv: 620, cls, inv: { red: 999, blue: 999, poly: 9 }, gold: 1234567890, wep: { id: 'drdb', e: 7, g: 3 }, arm: { id: 'drda', e: 7, g: 3 } }), phone, '?3d'); if (size) await page.setViewportSize(size); page.on('console', m => { const t = m.text(); if (/shader|WebGL|GLSL|ERROR: 0/i.test(t)) ((log as any).gl ??= []).push(t.slice(0, 900)); });
   await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 }); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.evaluate(() => {
       const w = window as any, { S, scene: s } = w.__game, P = S.P; w.draw0 = s.app.ticker.draw; s.app.ticker.draw = () => { }; s.setQuality(0, true); setInterval(() => { P.hp = S.maxHp(); P.dead = 0; }, 30);
@@ -25,7 +25,7 @@ async function ready(cls: string, size: { width: number; height: number } | null
   return { page, errs };
 }
 const run = async (name: string, f: () => Promise<unknown>) => { const t0 = Date.now(); try { log[name] = { ok: true, r: await f(), ms: Date.now() - t0 }; } catch (e) { log[name] = { ok: false, ms: Date.now() - t0, err: String((e as Error).message || e).slice(0, 400) }; } flush(); };
-const LAND: [string, number, number, number, number][] = [['1_eclipse', 40, 2021, 1, 0], ['2_eclipse_arena', 40.5, 2047, .8, 0], ['3_prism', 47, 2073, 1, 0], ['4_prism_arena', 40.5, 2107, .8, 0], ['5_stellar', 24, 2133, 1, 0], ['6_stellar_arena', 40.5, 2167, .8, 0], ['7_eclipse_lite', 40, 2018, 1, 3], ['8_prism_lite', 47, 2073, 1, 3], ['9_stellar_lite', 40.5, 2139, 1, 3]];
+const LAND: [string, number, number, number, number][] = [['1_eclipse', 40, 2021, 1, 0], ['2_eclipse_arena', 40.5, 2047, .8, 0], ['3_prism', 47, 2073, 1, 0], ['4_prism_arena', 40.5, 2107, .8, 0], ['5_stellar', 24, 2133, 1, 0], ['6_stellar_arena', 40.5, 2167, .8, 0], ['7_eclipse_lite', 40, 2018, 1, 3], ['8_prism_lite', 47, 2073, 1, 3], ['9_stellar_lite', 40.5, 2139, 1, 3], ['10_chrono_hub', 40.5, 2202, .8, 0], ['11_chrono_ring', 63, 2196, 1, 0], ['12_chrono_arena', 40.5, 2227, .8, 0], ['13_chrono_lite', 63, 2207, 1, 3]].filter(l => !NEW || +(l[0] as string).split('_')[0] > 9) as [string, number, number, number, number][];
 try {
   if (on('land') || on('mobs') || on('boss')) await run('knight', async () => {
     const { page, errs } = await ready('knight', { width: 960, height: 540 });
@@ -50,9 +50,9 @@ try {
     save('gear_' + cls, await page.evaluate(async L => { const cv = document.createElement('canvas'); cv.width = 300 * L.length; cv.height = 960; const g = cv.getContext('2d')!; for (const [i, u] of L.entries()) { const im = new Image(); im.src = u; await im.decode(); g.drawImage(im, i * 300, 0); } return cv.toDataURL('image/webp', .9); }, urls)); await page.context().close(); return errs;
   });
   if (on('phone')) await run('phone', async () => {
-    const { page, errs } = await ready('knight', null, true); await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, m = S.mons.find((m: any) => m.key === 'ordion'); m.dead = false; m.die = 0; m.resp = 1; m.x = m.sx; m.y = m.sy; m.hp = m.mhp; m.rd = true; m.roar = 0; s.zoom = 1; w.go(m.x - 1.2, m.y + 3.4); w.step(20); w.m = m; }); await page.waitForTimeout(9000);
-    await page.evaluate(() => { const w = window as any; w.__game.scene.app.ticker.draw = w.draw0; }); for (const i of [1, 2]) { await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; for (let f = 0; f < 150; f++) { P.hp = S.maxHp(); P.tgt = w.m; S.update(1 / 60); s.update(1 / 60); } }); await page.waitForTimeout(1500); await page.screenshot({ path: `${out}/phone_boss_${i}.png` }); }
-    for (const p of ['inv', 'mission', 'skill']) { await page.evaluate(p => document.querySelector<HTMLElement>(`[data-a="p"][data-v="${p}"]`)?.click(), p); await page.waitForTimeout(900); await page.screenshot({ path: `${out}/phone_${p}.png` }); await page.keyboard.press('Escape'); }
+    const { page, errs } = await ready('knight', null, true); await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, m = S.mons.find((m: any) => m.key === 'chronov'); m.dead = false; m.die = 0; m.resp = 1; m.x = m.sx; m.y = m.sy; m.hp = m.mhp; m.rd = true; m.roar = 0; s.zoom = 1; w.go(m.x - 1.2, m.y + 3.4); w.step(20); w.m = m; }); await page.waitForTimeout(9000);
+    await page.evaluate(() => { const w = window as any; w.__game.scene.app.ticker.draw = w.draw0; }); for (const i of [1, 2]) { await page.evaluate(() => { const w = window as any, { S, scene: s } = w.__game, P = S.P; for (let f = 0; f < 150; f++) { P.hp = S.maxHp(); P.tgt = w.m; S.update(1 / 60); s.update(1 / 60); } }); await page.waitForTimeout(1500); await page.screenshot({ path: `${out}/phone_boss_${i}.png`, timeout: 120000 }); }
+    for (const p of ['inv', 'mission', 'skill']) { await page.evaluate(p => document.querySelector<HTMLElement>(`[data-a="p"][data-v="${p}"]`)?.click(), p); await page.waitForTimeout(900); await page.screenshot({ path: `${out}/phone_${p}.png`, timeout: 120000 }); await page.keyboard.press('Escape'); }
     await page.context().close(); return errs;
   });
 } finally { await b.close(); stopServer(); flush(); }
