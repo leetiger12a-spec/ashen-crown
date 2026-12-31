@@ -1,6 +1,6 @@
 import '../sim/tshook.mjs';
 import test from 'node:test'; import assert from 'node:assert/strict';
-const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), C: any = await import('../../src/game/closet.ts'), T = await import('../../src/data/titles.ts'), { ACH, ACH_TIER } = await import('../../src/data/content.ts'), { newLook } = await import('../../src/data/look.ts'), { cleanWho } = await import('../../src/net/room.ts'), { liftLabels } = await import('../../src/render3d/hud3d.ts');
+const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), C: any = await import('../../src/game/closet.ts'), T = await import('../../src/data/titles.ts'), { ACH, ACH_TIER } = await import('../../src/data/content.ts'), { newLook } = await import('../../src/data/look.ts'), { cleanWho } = await import('../../src/net/room.ts'), { liftLabels, plateShow } = await import('../../src/render3d/hud3d.ts');
 // 294 칭호 꾸미기
 G.initProgress(); S.hooks.shop = () => { }; S.load(); const P = S.P, ids = ACH.map((a: any) => a.id);
 test('294 얻은 칭호만 달고, 다시 누르면 떼고, 능력치·전투력은 달든 떼든 같음', () => {
@@ -18,3 +18,4 @@ test('294 가족에게 보내는 값은 있는 칭호만', () => { const k = { c
 test('294 칭호가 있는 이름 둘레에서는 마을 사람 이름이 칭호 위로 비킴', () => {
   const L = [{ x: 200, y: 100, text: '기사', box: [160, 60] as [number, number] }, { x: 210, y: 70, text: '셀린', up: true }, { x: 200, y: 108, text: '빌리저 페이', up: true }, { x: 500, y: 90, text: '가드', up: true }], u = liftLabels(L); assert.equal(u[0], 0); assert.equal(u[3], 0); const y = L.map((l, i) => l.y - u[i]); assert.ok(y[1] <= 25 && y[2] <= 25, `${y}`); assert.ok(Math.abs(y[1] - y[2]) >= 15);
 });
+test('294 가까이 선 가족의 칭호가 내 칭호와 겹치면 내 것만 보임', () => { const b = (x: number, y: number) => ({ x, y, w: 200, h: 70 }); assert.deepEqual(plateShow([b(400, 100), b(320, 110), null, b(700, 100), b(720, 175)]), [true, false, false, true, true]); });

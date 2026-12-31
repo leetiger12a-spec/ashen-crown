@@ -24,6 +24,12 @@ export function liftLabels(L: { x: number; y: number; text: string; up?: boolean
   return out;
 }
 
+/** 294 칭호끼리 겹치면 앞의 것(내 것, 먼저 온 가족)만 보임. 이름은 그대로. 돌려주는 값 = 보일지 */
+export function plateShow(B: ({ x: number; y: number; w: number; h: number } | null)[]): boolean[] {
+  const on: { x: number; y: number; w: number; h: number }[] = [];
+  return B.map(b => { if (!b || on.some(q => Math.abs(q.x - b.x) < (q.w + b.w) / 2 && b.y - b.h < q.y && q.y - q.h < b.y)) return false; on.push(b); return true; });
+}
+
 export class Hud3D {
   private nums: { e: HTMLDivElement; x: number; y: number; t: number }[] = [];
   private bars: { o: HTMLDivElement; i: HTMLDivElement }[] = [];
@@ -87,11 +93,12 @@ export class Hud3D {
     } else this.tgt.style.display = 'none';
     // 늘 보이는 이름
     const ps = labels.map(l => this.scr(l.x, l.h, l.y)), seen = labels.map((l, i) => ({ l, i, p: ps[i] })).filter(q => q.p.z < 1);
-    const up = liftLabels(seen.map(q => ({ x: q.p.x, y: q.p.y, text: q.l.text, up: q.l.up, box: q.l.ttl ? this.plate(q.i, q.l.ttl) : undefined }))), to: number[] = []; seen.forEach((q, k) => { to[q.i] = up[k]; });
+    const box = seen.map(q => q.l.ttl ? this.plate(q.i, q.l.ttl) : undefined), vis = plateShow(seen.map((q, k) => box[k] ? { x: q.p.x, y: q.p.y - 15, w: box[k]![0], h: box[k]![1] } : null)), show = new Set(seen.filter((_, k) => vis[k]).map(q => q.i));
+    const up = liftLabels(seen.map((q, k) => ({ x: q.p.x, y: q.p.y, text: q.l.text, up: q.l.up, box: vis[k] ? box[k] : undefined }))), to: number[] = []; seen.forEach((q, k) => { to[q.i] = up[k]; });
     labels.forEach((l, i) => {
       const e = this.labels[i] ?? (this.labels[i] = this.over.appendChild(css(document.createElement('div'), NAME) as HTMLDivElement));
       const p = ps[i], on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < p.w + 60 && p.y < p.h + 40;
-      e.style.display = on ? '' : 'none'; const T = this.ttls[i]; if (T) T.e.style.display = on && l.ttl ? '' : 'none'; if (!on) return;
+      e.style.display = on ? '' : 'none'; const T = this.ttls[i]; if (T) T.e.style.display = on && l.ttl && show.has(i) ? '' : 'none'; if (!on) return;
       if (e.textContent !== l.text) e.textContent = l.text; e.style.color = l.color;
       const f = this.lift[i] ??= { t: '', v: 0 }, go = to[i] ?? 0; if (f.t !== l.text) { f.t = l.text; f.v = go; } f.v += (go - f.v) * Math.min(1, dt * 9); place(e, p.x, p.y - f.v); if (l.ttl && T) { place(T.e, p.x, p.y - f.v - 15); const k = `ttw${this.calm ? ' calm' : ''}${l.dim ? ' dim' : ''}`; if (T.e.className !== k) T.e.className = k; }
     });

@@ -297,7 +297,7 @@ function lookPanel() {
 /** 294 칭호 꾸미기: 얻은 칭호를 골라 머리 위에. 아직 못 얻은 것은 흐리게, 필요한 업적 수와 함께 */
 function titlePart() {
   const n = P.ach.length, on = CL.titleOn();
-  return `${hd('ttl', `칭호 <small>${ACH_TIER.filter(t => n >= t.c).length} / ${ACH_TIER.length}</small>`)}<div class="tts">${ACH_TIER.map(t => { const ok = n >= t.c; return `<button data-a="ttl" data-v="${t.c}" class="${on === t.c ? 'on' : ''}" ${ok ? '' : 'disabled'}>${titlePlate(t.c).svg}<small>${on === t.c ? '달고 있음 · 누르면 뗌' : ok ? '달기' : `업적 ${n} / ${t.c}`}</small></button>`; }).join('')}</div>`;
+  return `${hd('ttl', `칭호 <small>${ACH_TIER.filter(t => n >= t.c).length} / ${ACH_TIER.length}</small>`)}<div class="tts">${[...ACH_TIER.filter(t => n >= t.c).reverse(), ...ACH_TIER.filter(t => n < t.c)].map(t => { const ok = n >= t.c; return `<button data-a="ttl" data-v="${t.c}" class="${on === t.c ? 'on' : ''}" ${ok ? '' : 'disabled'}>${titlePlate(t.c).svg}<small>${on === t.c ? '달고 있음 · 누르면 뗌' : ok ? '달기' : `업적 ${n} / ${t.c}`}</small></button>`; }).join('')}</div>`;
 }
 const invTabs = () => `<div class="tabs"><button data-a="tab" data-v="" class="${tab === 'soul' || tab === 'look' ? '' : 'on'}">가방</button><button data-a="tab" data-v="look" class="${tab === 'look' ? 'on' : ''}">옷장</button><button data-a="tab" data-v="soul" class="${tab === 'soul' ? 'on' : ''}">스피릿 스톤 ${SOUL_KS.some(SO.canGrow) ? '<em>!</em>' : ''}</button></div>`;
 let bandSel: MercId = 'dorgan';
@@ -861,7 +861,7 @@ function act(a: string, v?: string) {
   else if (a === 'photo') { void photoOpen(); return; }
   else if (a === 'sdgo') { if (SDE.sideStart(sideWho)) A.sfx('ui'); } else if (a === 'sdtake') SDE.sideTake(sideWho); else if (a === 'sderr') { const s = SDE.errandDone(sideWho); if (s) sideWho = s.who; sideView(); } else if (a === 'sdhunt') { S.setHunt(+v!); closePanel(); return; } else if (a === 'sdsee') { sideWho = v!; openPanel('side'); return; }
   else if (a === 'fish') { FU.startFish(nightAt(scene.time).night > .5); return; } else if (a === 'bank') { if (FU.goBank()) closePanel(); } else if (a === 'fset') fishSet(v as 'ice');
-  else if (a === 'ttl') { if (CL.titlePick(+v!)) A.sfx('equip'); } else if (a === 'ttgo') { openPanel('inv'); tab = 'look'; renderPanel(); return; }
+  else if (a === 'ttl') { if (CL.titlePick(+v!)) A.sfx('equip'); } else if (a === 'ttgo') { openPanel('inv'); tab = 'look'; renderPanel(); { const q = panel.querySelector<HTMLElement>('.tts'); if (q) panel.scrollTop = Math.max(0, q.offsetTop - 34); } moreHint(); return; }
   else if (a === 'look') CL.closetPick(v!); else if (a === 'lookoff') CL.closetOff(v as 'wep');
   else if (a === 'engr') S.engrave();
   else if (a === 'engr2') S.engrave2();
