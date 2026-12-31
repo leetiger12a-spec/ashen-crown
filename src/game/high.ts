@@ -1,10 +1,11 @@
 // 208 고레벨 보스 셋의 공격. 셋 다 바닥 경고(hazard)를 쓰되 피하는 법이 서로 다름:
 //  243 크로노바스 = 도는 바늘 따라 돌기 · 되감기는 발자국에서 벗어나기 · 홀짝 시각 번갈아 서기 · 모래시계(밖으로 나갔다 안으로)
+//  256 모르디락스 = 따라 뿜는 숨결을 옆으로 걸어 흘리기 · 조여 오는 뼈 울타리의 뚫린 쪽 · 지나가는 그림자 줄 사이 · 빨아들이는 소용돌이에서 걸어 나오기
 //  자르베스 = 안으로 붙기·갈라지는 틈 비켜서기·따라오는 검은 해 끌고 다니기 / 바젤라스 = 부채꼴 숨결을 거슬러 달리기·돌아가는 빛줄기 / 오르디온 = 좁혀 오는 칼 고리의 틈·순간 이동 베기·바둑판
 import { solidAt } from '../world/map.ts';
 import { P, fx, hazard, hooks, later, type Mon } from './state.ts';
 
-export const HI_SAY: Record<string, string> = { zarveth: '둠 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.', chronov: '에온 키퍼 크로노바스의 바늘이 멈췄다! 폐허의 시간이 다시 흐른다.' };
+export const HI_SAY: Record<string, string> = { zarveth: '둠 타이런트 자르베스가 무너졌다! 가려졌던 해가 드러난다.', bazelas: '프리즘 하이드라 바젤라스가 산산이 부서졌다! 협곡에 일곱 빛깔이 흩어진다.', ordion: '스텔라 엠퍼러 오르디온이 별빛으로 흩어졌다! 시타델의 별자리가 다시 돈다.', chronov: '에온 키퍼 크로노바스의 바늘이 멈췄다! 폐허의 시간이 다시 흐른다.', mordrx: '드라코리치 모르디락스의 혼불이 꺼졌다! 골짜기의 뼈들이 다시 잠든다.' };
 /** 바닥 공격 피해 배율 */
 const K = 1.35;
 const TAU = Math.PI * 2, put = (m: Mon, x: number, y: number, r: number, t: number, k: number) => { if (!solidAt(x, y) || r > 1.5) hazard(m, x, y, r, t, k * K); };
@@ -32,6 +33,24 @@ function ordion(m: Mon, n: number, a0: number, rg: number) {
   if (n % 3 === 1) { const g = Math.random() * TAU, x = P.x, y = P.y; for (let k = 0; k < 3; k++) { const d = 3.9 - k * 1.45, c = [14, 9, 1][k]; for (let i = 0; i < c; i++) { const a = g + i / c * TAU; if (k < 2 && i < 2) continue; put(m, x + Math.cos(a) * (k < 2 ? d : 0), y + Math.sin(a) * (k < 2 ? d : 0), k < 2 ? .85 : 1.5, 1.2 + k * .5, 1.15); } } return; }   // 칼 고리: 바깥에서 안으로 좁혀 옴. 한쪽 틈으로 빠져나감
   const x = P.x, y = P.y; for (let k = 0; k < 2 + rg; k++) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if ((i + j + k & 1) === 0) put(m, x + i * 1.55, y + j * 1.55, .74, 1.15 + k * .95, 1.1);   // 별자리 바둑판: 흰 칸과 검은 칸이 번갈아 터짐
 }
+function mordrx(m: Mon, n: number, a0: number, rg: number) {
+  const q = n % 4;
+  if (q === 0) {   // 혼불 숨결: 그때그때 내가 선 쪽으로 세 번(화가 나면 네 번) 뿜음 → 멈추지 말고 옆으로
+    hooks.msg('모르디락스가 혼불을 들이켠다! 옆으로 계속 걸어라', m.d.col);
+    for (let k = 0; k < 3 + rg; k++) later(.02 + k * .9, alive(m, () => { const a = Math.atan2(P.y - m.y, P.x - m.x); hooks.sfx('breath'); for (const [d, w] of [[1.8, 1], [3.3, 2], [5, 3], [6.8, 3]]) for (let i = 0; i < w; i++) at(m, a + (i - (w - 1) / 2) * .26, d, .72 + .07 * d, .95, 1.2); })); return;
+  }
+  if (q === 1) {   // 뼈 울타리: 나를 둘러 세 겹으로 조여 옴. 한쪽만 뚫려 있음
+    const x = P.x, y = P.y, g = Math.random() * TAU; hooks.msg('뼈 울타리가 조여 온다! 뚫린 쪽으로 나가라', m.d.col);
+    for (const [k, d] of [[0, 4.1], [1, 2.7], [2, 1.3]]) { const c = [15, 10, 6][k]; for (let i = 0; i < c; i++) { const u = i / c * TAU; if (Math.min(u, TAU - u) < .62) continue; put(m, x + Math.cos(g + u) * d, y + Math.sin(g + u) * d, .86, 1.35 + k * (.62 - .1 * rg), 1.2); } } put(m, x, y, 1.1, 1.35 + 2.3 * (.62 - .1 * rg), 1.5); return;
+  }
+  if (q === 2) {   // 내리꽂는 그림자: 줄 셋이 번갈아 지나감. 바깥 둘 → 가운데 → (화가 나면) 바깥 둘
+    const a = a0 + (Math.random() - .5), ux = Math.cos(a), uy = Math.sin(a); hooks.msg('날개 그림자가 지나간다! 줄 사이로 비켜 서라', m.d.col); hooks.sfx('roar', 0, m.key, m);
+    for (let k = 0; k < 2 + rg; k++) for (const o of k % 2 ? [0] : [-3.6, 3.6]) for (let i = -4; i <= 4; i++) put(m, m.x + ux * i * 1.75 - uy * o, m.y + uy * i * 1.75 + ux * o, 1.5, 1.25 + k * 1 + (i + 4) * .045, 1.35); return;
+  }
+  hooks.msg('혼불이 빨아들인다! 멀리 걸어 나가라', m.d.col); hooks.sfx('roar', 0, m.key, m); put(m, m.x, m.y, 4.3, 2.3 - .2 * rg, 2);   // 혼불 소용돌이: 조금씩 끌려가다 한가운데가 터짐
+  for (let i = 0; i < 38; i++) later(.05 * i, alive(m, () => { const dx = m.x - P.x, dy = m.y - P.y, d = Math.hypot(dx, dy); if (d < .9 || d > 8) return; const s = .05 * (1.05 + .25 * rg), x = P.x + dx / d * s, y = P.y + dy / d * s; if (!solidAt(x, y)) { P.x = x; P.y = y; } }));
+  if (rg) for (let i = 0; i < 8; i++) at(m, a0 + (i + .5) / 8 * TAU, 6.6, .95, 2.9, 1.1);
+}
 function chronov(m: Mon, n: number, a0: number, rg: number) {
   const q = n % 4;
   if (q === 0) {   // 시곗바늘: 긴 바늘이 내 뒤쪽에서 출발해 한 바퀴 가까이 돌고(함께 걸어 돌면 안 맞음), 화가 나면 짧은 바늘이 거꾸로 돎
@@ -49,5 +68,5 @@ function chronov(m: Mon, n: number, a0: number, rg: number) {
 /** 고레벨 보스의 한 번 공격 */
 export function hiSpecial(m: Mon) {
   const n = m.sl = (m.sl || 0) + 1, a0 = Math.atan2(P.y - m.y, P.x - m.x), rg = m.rage ? 1 : 0;
-  ({ zarveth, bazelas, ordion, chronov } as Record<string, typeof zarveth>)[m.key](m, n, a0, rg);
+  ({ zarveth, bazelas, ordion, chronov, mordrx } as Record<string, typeof zarveth>)[m.key](m, n, a0, rg);
 }

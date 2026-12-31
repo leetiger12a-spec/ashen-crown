@@ -476,6 +476,12 @@ export const QUESTS: QuestDef[] = [
   { n: '세 시', k: 'kill', t: 'chrcol', c: 45, d: '크로노 루인스의 브론즈 콜로서스 처치', r: { min: 6, items: { sw: 6 } }, add: true, say: [['랜턴 키퍼 이벤', '세 번 다 셌어. 이제 시계 바늘을 놓아주기만 하면 돼. 무섭지 않아. 등불이 있으니까.']] },
   { n: '동트기 바로 앞', k: 'level', c: 680, d: '하늘 끝이 아주 조금 밝아진다. 가장 어두운 때다. 레벨 680 달성', r: { items: { red: 500, blue: 480 } }, add: true },
   { n: '첫 아침', k: 'kill', t: 'chronov', c: 1, d: '에온 키퍼 크로노바스 처치', r: { min: 10, items: { bsw: 6, bsa: 6 } }, add: true, end: 'end9' },
+  // ---- 256 8부 1막: 깨어난 뼈 (드래곤 본야드, Lv 700 부터)
+  { n: '아침이 비춘 골짜기', k: 'level', c: 700, d: '해가 뜨자 동쪽 끝에 하얀 산줄기가 드러났다. 레벨 700 달성', r: { min: 6, items: { bsw: 6, bsa: 6 } }, say: [['랜턴 키퍼 이벤', '산인 줄 알았어. 그런데 가까이 가니까 갈비뼈였어. 한 마리의.'], ['랜턴 키퍼 이벤', '아침이 오면 다 끝나는 줄 알았는데… 빛이 닿은 뼈들이 일어나고 있어.']], add: true },
+  { n: '뼈의 발소리', k: 'kill', t: 'drkrap', c: 25, d: '드래곤 본야드의 본 랩터 처치', r: { min: 6, items: { sw: 7 } }, add: true },
+  { n: '혼을 삼킨 뱀', k: 'kill', t: 'drkvip', c: 25, d: '드래곤 본야드의 소울 바이퍼 처치', r: { min: 6, items: { sa: 7 } }, add: true },
+  { n: '이빨을 심은 자리', k: 'kill', t: 'drktth', c: 25, d: '용의 이빨이 떨어진 자리마다 기사가 하나씩 섰다. 드래곤투스 나이트 처치', r: { min: 6, items: { bsw: 6, bsa: 6 } }, say: [['랜턴 키퍼 이벤', '저 기사들, 무덤을 지키는 게 아니야. 누가 못 나오게 지키는 거야.']], add: true },
+  { n: '숨 없는 왕', k: 'kill', t: 'mordrx', c: 1, d: '드라코리치 모르디락스 처치', r: { min: 10, gear: { id: 'aeor', g: 2 } }, say: [['드라코리치 모르디락스', '누가 나를 깨웠나. 밤이 끝나지 않는 한 나는 잠들어 있기로 했다.'], ['드라코리치 모르디락스', '왕관을 처음 쓴 것은 사람이 아니다. 그대는 그것을 모르고 있었구나.']], add: true },
 ];
 
 export interface MissionDef { id: string; n: string; c: number; r: Reward; lv?: number; ev?: string }   // lv: 28 이 레벨부터 보임. ev: 121 다른 미션과 같은 사건을 셈(없으면 id)

@@ -1,11 +1,11 @@
 // 253 7부 「밤」: 끼워 넣은 퀘스트, 옛 저장의 번호 옮기기, 이야기와 엔딩
 import { test } from 'node:test'; import assert from 'node:assert/strict'; import '../sim/tshook.mjs';
 import { QUESTS } from '../../src/data/content.ts'; import { fixQuest, questN, skipOld, type QuestAt } from '../../src/data/questfix.ts'; import { MD } from '../../src/data/defs.ts'; import { hiOpen } from '../../src/data/high.ts';
-const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), P = S.P, A = QUESTS.findIndex(q => q.add), OLD = QUESTS.filter(q => !q.add), N7 = QUESTS.slice(A);
+const S: any = await import('../../src/game/state.ts'), G: any = await import('../../src/game/progress.ts'), P = S.P, A = QUESTS.findIndex(q => q.add), OLD = QUESTS.filter(q => !q.add), N7 = QUESTS.slice(A), E9 = QUESTS.findIndex(q => q.end === 'end9');   // 256 이 뒤에 8부가 이어짐
 /** 끝날 때까지 한 일(번호) */
 const walk = (q: QuestAt) => { const L: number[] = []; skipOld(q, QUESTS); while (q.i < QUESTS.length) { L.push(q.i); q.i++; q.c = 0; skipOld(q, QUESTS); } return L; };
 test('253 7부는 2막부터 서른여섯 개가 넘고, 이름이 겹치지 않으며, 레벨 문은 갈수록 높고 간격은 60 아래', () => {
-  assert.equal(OLD.length, 177); assert.ok(N7.length >= 36, String(N7.length)); assert.equal(new Set(N7.map(q => q.n)).size, N7.length); const lv = N7.filter(q => q.k === 'level').map(q => q.c); for (let i = 1; i < lv.length; i++) assert.ok(lv[i] > lv[i - 1] && lv[i] - lv[i - 1] <= 60, `${lv[i - 1]}→${lv[i]}`); assert.equal(QUESTS.at(-1)!.end, 'end9');
+  assert.equal(OLD.length, 177); assert.ok(N7.length >= 36, String(N7.length)); assert.equal(new Set(N7.map(q => q.n)).size, N7.length); const lv = N7.filter(q => q.k === 'level').map(q => q.c); for (let i = 1; i < lv.length; i++) assert.ok(lv[i] > lv[i - 1] && lv[i] - lv[i - 1] <= 60, `${lv[i - 1]}→${lv[i]}`); assert.ok(E9 >= A + 35 && QUESTS[E9].k === 'kill');
   let gate = 250; for (const q of N7) { if (q.k === 'level') gate = q.c; else if (q.k === 'kill' && MD[q.t!].z >= 60) assert.ok(hiOpen(MD[q.t!].z) <= gate, `${q.n}: 갈 수 없는 땅`); }
   const say = N7.flatMap(q => q.say ?? []); assert.ok(say.length >= 28); for (const [w, t] of say) assert.ok(w && t.length >= 12 && t.length <= 75, `${t.length} ${t}`); });
 test('253 옛 저장: 마친 것은 다시 안 하고 새것은 모두 차례로, 아직 안 온 곳이면 그대로', () => {
@@ -14,4 +14,4 @@ test('253 옛 저장: 마친 것은 다시 안 하고 새것은 모두 차례로
 test('253 마지막 퀘스트를 마치면 이야기와 엔딩이 한 번, 다시 보기에 남음', () => {
   G.initProgress(); const T: any[] = []; S.hooks.shop = () => { }; S.hooks.tale = (s: any) => T.push(...s); S.load(); Object.assign(P, { lv: 690, q: { i: A, c: 0, v: 2 }, gold: 0, end9: 0 }); S.applyClass(); P.inv.bsw = 0; const run = () => { for (let i = 0; i < 40; i++) S.update(.05); };
   S.hooks.event('talk'); run(); assert.equal(QUESTS[P.q.i].n, QUESTS[A + 1].n); assert.equal(T.length, QUESTS[A].say!.length); assert.equal(G.tales().length, 1);
-  P.q = { i: QUESTS.length - 1, c: 0, v: 2 }; const xp0 = P.xp, l0 = P.lv; S.hooks.event('kill', 'chronov'); run(); assert.equal(P.q.i, QUESTS.length); assert.equal(P.end9, 1); assert.ok(P.gold >= 12000000 && P.inv.bsw >= 14 && (P.lv > l0 || P.xp > xp0)); const g = P.gold; P.q = { i: QUESTS.length - 1, c: 0, v: 2 }; P.end9 = 2; S.hooks.event('kill', 'chronov'); run(); assert.equal(P.end9, 2); assert.equal(P.gold, g); assert.equal(G.tales().length, N7.filter(q => q.say).length); });
+  P.q = { i: E9, c: 0, v: 2 }; const xp0 = P.xp, l0 = P.lv; S.hooks.event('kill', 'chronov'); run(); assert.equal(P.q.i, E9 + 1); assert.equal(P.end9, 1); assert.ok(P.gold >= 12000000 && P.inv.bsw >= 14 && (P.lv > l0 || P.xp > xp0)); const g = P.gold; P.q = { i: E9, c: 0, v: 2 }; P.end9 = 2; S.hooks.event('kill', 'chronov'); run(); assert.equal(P.end9, 2); assert.equal(P.gold, g); assert.equal(G.tales().length, QUESTS.slice(A, E9 + 1).filter(q => q.say).length); });
