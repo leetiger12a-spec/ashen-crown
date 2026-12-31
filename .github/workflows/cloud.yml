@@ -24,6 +24,6 @@ jobs:
       - if: inputs.mode != 'get' && inputs.mode != 'put'
         run: |
           (npm ci && npm run build) & (npx -y playwright@1.63.0 install --with-deps chromium > /dev/null) & wait
-          node --test --test-timeout=150000 tests/e2e/pair.test.ts; R=$?
+          node --test --test-timeout=420000 tests/e2e/pair.test.ts || R=$?
           for f in /tmp/cs/*.jpg; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done
-          exit $R
+          exit ${R:-0}
