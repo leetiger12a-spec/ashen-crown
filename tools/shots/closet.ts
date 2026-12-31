@@ -1,6 +1,7 @@
 // 282 옷장 촬영: 네 직업이 센 장비를 낀 채 다른 모습으로(낀 그대로·모습 셋), 옷장 창(폰)
 // 실행: npm run build && node tools/shots/closet.ts [출력 폴더]   ·  GitHub: Screenshots → set=closet, mode=knight,archer,mage,lord,panel (비우면 모두)
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { still } from './still.ts';
 import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
 const [out = 'shots', only = process.env.MODE || 'knight,archer,mage,lord,panel'] = process.argv.slice(2), on = (k: string) => only.split(',').includes(k); mkdirSync(out, { recursive: true });
 const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
@@ -12,5 +13,5 @@ try {
     for (const [i, [a, d]] of sets.entries()) { P.look.wep = P.look.arm = ''; if (a) CL.closetPick(a); if (d) CL.closetPick(d); S.hooks.dirty(); const t = Date.now(); for (;;) { await new Promise(r => setTimeout(r, 200)); if (Date.now() - t > 6000 && !s.dressing()) break; if (Date.now() - t > 60000) throw new Error('갈아입기 ' + a); }
       const url = s.shot(400, 620, false), im = new Image(); im.src = url; await im.decode(); g.drawImage(im, i * 400, 0, 400, 620); names.push(`${CL.LK.wep.id}/${CL.LK.arm.id} ${S.power()}`); }
     return { u: cv.toDataURL('image/webp', .9), names }; }, sets); writeFileSync(`${out}/${c}.webp`, Buffer.from(u.u.split(',')[1], 'base64')); return u.names; });
-  if (on('panel')) await one('mage', 'portrait', async page => { await page.evaluate(() => { const w = window as any, { CL } = w.__game; CL.closetPick('csmb~h'); CL.closetPick('plate'); }); await page.waitForTimeout(5000); await page.evaluate(() => { (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement)?.click(); }); await page.waitForTimeout(500); await page.click('[data-a="tab"][data-v="look"]'); await page.waitForTimeout(2500); await page.screenshot({ path: `${out}/panel.png` }); return await page.evaluate(() => { const p = document.querySelector('.panel') as HTMLElement; return [p.scrollWidth, p.clientWidth]; }); });
+  if (on('panel')) await one('mage', 'portrait', async page => { await page.evaluate(() => { const w = window as any, { CL } = w.__game; CL.closetPick('csmb~h'); CL.closetPick('plate'); }); await page.waitForTimeout(5000); await page.evaluate(() => { (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement)?.click(); }); await page.waitForTimeout(500); await page.click('[data-a="tab"][data-v="look"]'); await page.waitForTimeout(2500); await still(page, `${out}/panel.png`); return await page.evaluate(() => { const p = document.querySelector('.panel') as HTMLElement; return [p.scrollWidth, p.clientWidth]; }); });
 } finally { await b.close(); stopServer(); flush(); }

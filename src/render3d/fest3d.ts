@@ -7,7 +7,7 @@ import type { FestId } from '../data/fest';
 import type { Emit } from './fx3d';
 
 type Fx = { emit(x: number, y: number, h: number, o: Emit): void; after(s: number, f: () => void): void };
-const leafMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide });
+const leafMat = (side: THREE.Side = THREE.DoubleSide) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side });
 /** 색: 불꽃놀이 */
 const FIRE = [0xffd060, 0xff6a5a, 0x7ad0ff, 0x9aff9a, 0xff9ae0, 0xfff0c0];
 const LIGHT: Record<FestId, number> = { star: 0xffd890, bloom: 0xffb8d8, fire: 0xff9a50, crop: 0xffa040 };
@@ -38,6 +38,6 @@ export class FestTown {
 }
 export function hatOn(o: THREE.Object3D, body: string, id: FestId | '') {
   const [bone, z, y, k, rx] = HEAD[body] ?? HEAD.wolf, hd = o.getObjectByName(bone); if (!hd) return; const old = hd.getObjectByName('festhat'); if ((old?.userData.id ?? '') === id) return; if (old) { hd.remove(old); old.traverse(m => (m as THREE.Mesh).geometry?.dispose()); } if (!id) return;
-  const g = new THREE.Group(), q = petHat(id); g.name = 'festhat'; g.userData.id = id; for (const [geo, mat] of [[q.kit, hallSkin()], [q.leaf, leafMat()]] as const) { if (!geo.index?.count) continue; const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
+  const g = new THREE.Group(), q = petHat(id); g.name = 'festhat'; g.userData.id = id; for (const [geo, mat] of [[q.kit, hallSkin()], [q.leaf, leafMat(THREE.FrontSide)]] as const) { if (!geo.index?.count) continue; const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
   hd.updateWorldMatrix(true, false); g.position.set(0, y, z); g.rotation.x = rx; g.scale.setScalar(k); hd.add(g);
 }
