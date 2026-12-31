@@ -1223,7 +1223,7 @@ export class Scene3D {
   }
   /** 드는 것(상자·망치)과 모루의 불똥 */
   private vilWork(f: (typeof this.folkU)[number], v: Village['L'][number]) {
-    const M = this.vilM, d = folk[f.i]; if (!M || !this.vilS) return; if (d.k === 'keeper' && !f.it) { f.it = new THREE.Mesh(M.crateGeo(), this.vilS.kit); f.it.position.set(0, 0, .37); f.it.castShadow = true; f.u.o.getObjectByName('chest')?.add(f.it); } if (d.k === 'smith' && !f.it) { f.it = new THREE.Mesh(M.hammerGeo(), this.vilS.kit); f.it.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), GRIP.R); f.it.position.copy(M.PALM_AT); f.it.castShadow = true; f.u.o.getObjectByName('handR')?.add(f.it); }
+    const M = this.vilM, d = folk[f.i]; if (!M || !this.vilS) return; if (d.k === 'keeper' && !f.it) { f.it = new THREE.Mesh(M.crateGeo(), this.vilS.kit); f.it.position.set(0, -.2, .37); f.it.castShadow = true; f.u.o.getObjectByName('chest')?.add(f.it); } if (d.k === 'smith' && !f.it) { f.it = new THREE.Mesh(M.hammerGeo(), this.vilS.kit); f.it.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), GRIP.R); f.it.position.copy(M.PALM_AT); f.it.castShadow = true; f.u.o.getObjectByName('handR')?.add(f.it); }
     if (!f.it) return; f.it.visible = d.k === 'keeper' ? v.walk && v.carry : v.act === 'hammer' && !v.walk && v.hold <= 0 && f.rt <= 0; if (d.k === 'keeper' && f.it.visible) for (const [n, q] of M.holdArms()) f.u.o.getObjectByName(n)?.quaternion.copy(q); if (d.k !== 'smith' || !f.it.visible) { f.hit = 0; return; }
     const p = f.loop.time / f.loop.getClip().duration, was = f.hit ?? 0; f.hit = p; if (was < .43 && p >= .43 && p < .6) this.fx.emit(TC.x + ANVIL.x, TC.y + ANVIL.y, .83, { n: 9, c: 0xffb040, spd: 46, up: 60, g: 190, life: .5, size: .07, spark: true });
   }

@@ -38,5 +38,5 @@ test('모인 사람들의 이름표가 겹치지 않고 위로 비킴', () => {
 test('짐을 들 때 두 손이 상자 옆에 닿음', async () => {
   const { holdArms, crateGeo } = await import('../../src/render3d/village3d.ts'), { J } = await import('../../src/render3d/folkbody3d.ts'), Q = Object.fromEntries(holdArms()), g = crateGeo(); g.computeBoundingBox(); const bb = g.boundingBox!;
   for (const s of ['L', 'R']) { const [a, b, c] = ['uarm', 'farm', 'hand'].map(n => J[n + s]), h = c.clone().sub(b).applyQuaternion(Q['farm' + s]).add(b).sub(a).applyQuaternion(Q['uarm' + s]).add(a);   // 손목 자리
-    const y = h.y - 1.28, z = h.z - .37 - J.chest.z; assert.ok(y > bb.min.y && y < bb.max.y, `높이 ${y}`); assert.ok(z < 0 && z > bb.min.z - .12, `앞뒤 ${z}`); assert.ok(Math.abs(h.x) > bb.max.x && Math.abs(h.x) < bb.max.x + .06, `옆 ${h.x} ${bb.max.x}`); }
+    const y = h.y - 1.28 + .2, z = h.z - .37 - J.chest.z; assert.ok(y > bb.min.y && y < bb.max.y, `높이 ${y}`); assert.ok(z < 0 && z > bb.min.z - .12, `앞뒤 ${z}`); assert.ok(Math.abs(h.x) > bb.max.x && Math.abs(h.x) < bb.max.x + .06, `옆 ${h.x} ${bb.max.x}`); }
 });
