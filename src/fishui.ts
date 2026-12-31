@@ -21,7 +21,7 @@ export function fishInit(game: HTMLElement, b: HTMLElement, open: () => void) {
 export function fishFrame() {
   if (!el) return; const on = !!FS.ph; if (el.hidden === on) { el.hidden = !on; el.parentElement!.classList.toggle('fishing', on); sig = ''; } if (!on) return;
   if (FS.ph === 'reel') { const z = zoneSize(); mark.style.bottom = FS.f * 100 + '%'; zone.style.bottom = FS.z * 100 + '%'; zone.style.height = z * 100 + '%'; zone.classList.toggle('in', FS.f >= FS.z && FS.f <= FS.z + z); bar.style.height = FS.prog * 100 + '%'; bar.style.background = FS.prog > .6 ? '#7fe08a' : FS.prog > .3 ? '#ffd060' : '#ff7a5a'; }
-  const g = `${FS.ph}|${FS.fish?.id ?? ''}|${FS.auto}|${FS.n}`; if (g === sig) return; sig = g; el.dataset.ph = FS.ph; el.querySelector('.ft')!.textContent = FS.ph === 'reel' ? FS.auto ? '저절로 끌어올리는 중' : '누르고 있으면 올라갑니다. 초록 칸 안에 물고기를 두세요' : T[FS.ph]; el.querySelector('[data-f=auto]')!.classList.toggle('on', FS.auto);
+  const g = `${FS.ph}|${FS.fish?.id ?? ''}|${FS.auto}|${FS.n}`; if (g === sig) return; sig = g; el.dataset.ph = FS.ph; el.querySelector('.ft')!.textContent = FS.ph === 'reel' ? FS.auto ? '저절로 끌어올리는 중' : '누르고 있으면 올라갑니다\n초록 칸 안에 물고기를 두세요' : T[FS.ph]; el.querySelector('[data-f=auto]')!.classList.toggle('on', FS.auto);
   const c = el.querySelector<HTMLElement>('.fcard')!, d = FS.fish; c.hidden = FS.ph !== 'show' || !d; if (!c.hidden && d) c.innerHTML = `${FS.neu ? '<u>새로운 물고기!</u>' : FS.big ? '<u>가장 큰 기록!</u>' : ''}<b style="color:${RARE_C[d.r]}">${d.n}</b><span>${FS.cm} cm</span><small>${RARE_N[d.r]}</small>`;
 }
 /** 0.1초마다: 물가 단추 */
