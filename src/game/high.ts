@@ -1,6 +1,7 @@
 // 208 고레벨 보스 셋의 공격. 셋 다 바닥 경고(hazard)를 쓰되 피하는 법이 서로 다름:
 //  243 크로노바스 = 도는 바늘 따라 돌기 · 되감기는 발자국에서 벗어나기 · 홀짝 시각 번갈아 서기 · 모래시계(밖으로 나갔다 안으로)
 //  256 모르디락스 = 따라 뿜는 숨결을 옆으로 걸어 흘리기 · 조여 오는 뼈 울타리의 뚫린 쪽 · 지나가는 그림자 줄 사이 · 빨아들이는 소용돌이에서 걸어 나오기
+//  287 다섯 모두 체력 절반에서 둘째 모습으로 바뀜(아래 WAKE)
 //  자르베스 = 안으로 붙기·갈라지는 틈 비켜서기·따라오는 검은 해 끌고 다니기 / 바젤라스 = 부채꼴 숨결을 거슬러 달리기·돌아가는 빛줄기 / 오르디온 = 좁혀 오는 칼 고리의 틈·순간 이동 베기·바둑판
 import { solidAt } from '../world/map.ts';
 import { P, fx, hazard, hooks, later, type Mon } from './state.ts';
@@ -65,8 +66,44 @@ function chronov(m: Mon, n: number, a0: number, rg: number) {
   hooks.msg('모래시계가 뒤집힌다! 밖으로 나갔다가 안으로', m.d.col); hooks.sfx('roar', 0, m.key, m); put(m, m.x, m.y, 3.5, 1.55, 1.7);   // 모래시계: 한가운데가 먼저, 이어서 바깥 고리
   for (const [d, c] of [[4.9, 15], [6.9, 19]]) for (let i = 0; i < c; i++) at(m, a0 + i / c * TAU, d, 1.2, 2.75 - .2 * rg, 1.5);
 }
+// ── 287 둘째 모습: 체력이 절반 아래로 내려가면 한 번 바뀜. 바뀌는 동안(WAKE.t초)은 서로 피해가 없고, 그 뒤로 WAKE.every 번에 한 번 새 큰 기술
+export const WAKE = { hp: .5, t: 2.6, every: 4 };
+export const WAKE_N: Record<string, string> = { zarveth: '이클립스 자르베스', bazelas: '프리즘 오버로드 바젤라스', ordion: '슈퍼노바 오르디온', chronov: '타임브레이커 크로노바스', mordrx: '소울 스톰 모르디락스' };
+export const monName = (m: Mon) => m.ph2 && WAKE_N[m.key] || m.d.n;
+export function wakeSay(m: Mon) { hooks.msg(`${m.d.n}, 둘째 모습! 「${WAKE_N[m.key]}」`, m.d.col); hooks.sfx('roar', 0, m.key, m); fx.push({ k: 'num', x: m.x, y: m.y, s: '둘째 모습', c: m.d.col, big: true }); }
+/** 둘째 모습으로 바뀌어야 하면 바꿈. 바뀌는 순간에만 true */
+export function hiWake(m: Mon): boolean {
+  if (m.ph2 || m.look || !WAKE_N[m.key] || m.hp <= 0 || m.hp >= m.mhp * WAKE.hp) return false;
+  m.ph2 = 1; m.s2 = 0; m.roar = WAKE.t; m.sp = .5; m.dot = undefined; m.stun = 0; wakeSay(m); return true;
+}
+/** 둘째 모습의 큰 기술 */
+const SECOND: Record<string, (m: Mon, a0: number, rg: number) => void> = {
+  zarveth(m, _a, rg) {   // 토털 이클립스: 사방이 어두워지고 빛 기둥 자리만 안전 → 빛으로 뛰어들기
+    const x = P.x, y = P.y, L: [number, number][] = []; for (let k = 0; k < 24 && L.length < 2; k++) { const a = Math.random() * TAU, d = 2.6 + Math.random() * 1.1, q = x + Math.cos(a) * d, w = y + Math.sin(a) * d; if (!solidAt(q, w) && Math.hypot(q - m.sx, w - m.sy) < 9 && L.every(o => Math.hypot(o[0] - q, o[1] - w) > 3.4)) L.push([q, w]); }
+    hooks.msg('토털 이클립스! 빛이 남은 자리로 들어가라', m.d.col); for (const [q, w] of L) fx.push({ k: 'heal', x: q, y: w, c: '#ffe8a0' });
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const q = x + (i + (j & 1) * .5) * 1.75, w = y + j * 1.52; if (Math.hypot(q - x, w - y) < 6.6 && L.every(o => Math.hypot(o[0] - q, o[1] - w) > 1.95)) put(m, q, w, 1.05, 2.35 - .2 * rg, 1.7); }
+  },
+  bazelas(m, a0, rg) {   // 프리즘 스톰: 일곱 빛줄기가 별처럼 뻗고, 이어서 그 사이가 뻗음 → 줄 사이에 섰다가 옆 줄 자리로
+    hooks.msg('프리즘 스톰! 빛줄기 사이로, 그다음은 빛이 지나간 자리로', m.d.col); hooks.sfx('breath');
+    for (let k = 0; k < 2 + rg; k++) for (let j = 0; j < 7; j++) for (let i = 0; i < 5; i++) at(m, a0 + (j + k % 2 * .5) / 7 * TAU, 1.5 + i * 1.4, .5 + .13 * i, 1.4 + k * 1, 1.35);
+  },
+  ordion(m, a0, rg) {   // 슈퍼노바: 별 여덟이 차례로 터지며 나를 가둔 뒤 한가운데가 크게 터짐 → 먼저 터진 별 쪽으로 빠져나가기
+    const x = P.x, y = P.y, s = Math.random() < .5 ? 1 : -1; hooks.msg('슈퍼노바! 먼저 터진 별 쪽으로 빠져나가라', m.d.col);
+    for (let i = 0; i < 8; i++) { const a = a0 + s * i / 8 * TAU; put(m, x + Math.cos(a) * 3.3, y + Math.sin(a) * 3.3, 1.25, 1 + i * .2, 1.1); } put(m, x, y, 2.9, 3 - .3 * rg, 2.2);
+  },
+  chronov(m, a0, rg) {   // 타임 스톱: 발이 무거워지고 멈춘 칼날이 나를 두름. 비어 있는 쪽 하나로 걸어 나감 → 뒤늦게 한꺼번에 터짐
+    const x = P.x, y = P.y, g = a0 + PI2 * (1 + Math.floor(Math.random() * 3)); hooks.msg('타임 스톱! 비어 있는 쪽으로 천천히 걸어 나가라', m.d.col); hooks.sfx('bladesin', 0, undefined, m); P.slowT = Math.max(P.slowT, .9);
+    put(m, x, y, 1.3, 2.9 - .25 * rg, 1.8); for (const [d, c] of [[2.2, 9], [4, 15]]) for (let i = 0; i < c; i++) { const u = (i + .5) / c * TAU; if (Math.min(u, TAU - u) < (d < 3 ? .62 : .42)) continue; put(m, x + Math.cos(g + u) * d, y + Math.sin(g + u) * d, .82, 2.9 - .25 * rg, 1.4); }
+  },
+  mordrx(m, _a, rg) {   // 소울 다이브: 날아올라 내 자리로 내리꽂힘. 세 번(화가 나면 네 번) → 그림자가 뜨면 바로 벗어나기
+    hooks.msg('소울 다이브! 그림자가 뜨면 바로 벗어나라', m.d.col); const n = 3 + rg; m.roar = Math.max(m.roar ?? 0, .4 + n * 1.5);
+    for (let i = 0; i < n; i++) later(.05 + i * 1.5, alive(m, () => { const x = P.x, y = P.y; hazard(m, x, y, 2.15, 1.4, 1.45 * K); fx.push({ k: 'warp', x: m.x, y: m.y }); later(1.25, alive(m, () => { if (!solidAt(x, y) && Math.hypot(x - m.sx, y - m.sy) < 9) { m.x = x; m.y = y; } hooks.sfx('roar', 0, m.key, m); })); }));
+  },
+};
+const PI2 = Math.PI / 2;
 /** 고레벨 보스의 한 번 공격 */
 export function hiSpecial(m: Mon) {
+  if (m.ph2) { m.s2 = (m.s2 || 0) + 1; if (m.s2 % WAKE.every === 1) { SECOND[m.key](m, Math.atan2(P.y - m.y, P.x - m.x), m.rage ? 1 : 0); return; } }
   const n = m.sl = (m.sl || 0) + 1, a0 = Math.atan2(P.y - m.y, P.x - m.x), rg = m.rage ? 1 : 0;
   ({ zarveth, bazelas, ordion, chronov, mordrx } as Record<string, typeof zarveth>)[m.key](m, n, a0, rg);
 }

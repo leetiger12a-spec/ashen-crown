@@ -11,7 +11,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ARENA, map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
-import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
+import { monName } from '../game/high'; import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
 import { WALK_T } from '../render/dir';
 import { gp, grect } from '../rot';
 import { upright } from './upright';
@@ -146,7 +146,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 226, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 227, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -171,6 +171,7 @@ interface Unit {
   o: THREE.Object3D; mx: THREE.AnimationMixer; ac: Partial<Record<Act, THREE.AnimationAction>>; cur: Act | ''; mats: THREE.MeshStandardMaterial[];
   px: number; py: number; yaw: number; atkA: number; key: string;
   base?: THREE.Color; rg?: boolean; sw?: Swing; mid?: string; bl?: THREE.Object3D; xr?: THREE.Object3D[];
+  /** 287 보스의 둘째 모습 */ wkx?: import('./wake3d').WakeFx; wk2?: boolean; wkK?: number;
   wr?: WraithU;   // 코드 망령(wraith3d)
   dg?: boolean;   // 지하던전 물건을 참(depthlook)
   fz?: boolean;   // 변신한 몸의 크기를 쟀음(199)
@@ -683,15 +684,15 @@ export class Scene3D {
       if (!u && sg) { const M = this.manModel(mid0); if (!M) continue; u = this.free.get(mid0)?.pop(); if (!u) { u = this.make(M, 1, null, ''); folkSkin(u.mats[0], this.uTime, .11); } u.mid = mid0; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.mu.set(m, u); this.play(u, 'idle', 0, true); u.yaw = 0; }
       if (!u) { const M = this.model(mid0), mid = M ? mid0 : STAND; u = this.free.get(mid)?.pop() ?? this.make(M ?? this.DK, 1, null, ''); u.mid = mid; u.o.visible = true; u.mx.stopAllAction(); u.px = m.x; u.py = m.y; u.atkA = 0; u.cur = ''; this.dressLod(u, m, false); this.mu.set(m, u); this.play(u, m.dead ? 'die' : 'idle', 0, true); }
       if (sg) { this.manU(u, m, dt); continue; }
-      const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage ? 1.25 : 1);
+      const k = Math.max(.55, Math.min(2.2, m.d.sz / 22)) * (m.inst && m.rage && !m.ph2 ? 1.25 : 1) * (m.d.hi !== undefined && m.d.boss ? this.wakeU(u, m, dt) : 1);
       const [sx, sy] = squashOf(m.hit, m.dead); u.o.scale.set(k * sx, k * sy, k * sx);   // 맞으면 눌림
-      const rg = !!(m.inst && m.rage) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
+      const rg = !!(m.inst && m.rage && !m.ph2) && !m.hit; if (rg !== !!u.rg && u.base) { u.rg = rg; const c = rg ? u.base.clone().multiply(new THREE.Color(RAGE_TINT)) : u.base; for (const mt of u.mats) mt.color.copy(c); }
       if (!m.dead) { const er = emberRate(m.key, !!m.d.boss) * (this.q >= 2 ? .5 : 1); if (er && Math.random() < dt * er) this.fx.emit(m.x + (Math.random() - .5) * k * .8, m.y + (Math.random() - .5) * k * .8, .4 + Math.random() * k, { c: Math.random() < .6 ? 0xff7a2a : 0xffc04a, spd: 10, up: 40, life: 1, size: .12, spark: true }); }
       const dx = m.x - u.px, dy = m.y - u.py; u.px = m.x; u.py = m.y;
       if (u.wr) u.wr.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .25) / 1.1) : 0;   // 망령은 쓰러지며 넋불로 사라짐
       if (u.sp) u.sp.uDie.value = m.dead ? Math.min(1, Math.max(0, m.die - .4) / 1.05) : 0;   // 정령은 빛으로 흩어짐
       u.o.position.set(m.x * TS, (m.d.fly ? (.35 + Math.sin(this.time * 3 + m.id) * .08) * (m.dead && (u.mid === 'bird' || u.mid === 'bat') ? Math.max(0, 1 - m.die / .5) : 1) : 0) - (m.dead && !u.go ? Math.max(0, m.die - 1) * .8 : 0), m.y * TS);
-      if (u.go) { const vg = m.look === 'vargos', g = m.dead ? goneK(m.die - (vg ? 2.1 : 0)) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead && !vg ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : 0; }
+      if (u.go) { const vg = m.look === 'vargos', g = m.dead ? goneK(m.die - (vg ? 2.1 : 0)) : 0; if (g > 0 !== u.go.uGone.value > 0) u.o.traverse(n => { if ((n as THREE.SkinnedMesh).isSkinnedMesh && !n.userData.xr) n.castShadow = !(g > 0); }); u.go.uGone.value = g; u.go.uCrk.value = m.dead && !vg ? crackK(m.die) : 0; u.go.uRimA.value = !m.dead && this.bc?.m === m ? auraK(this.bc.t) : m.ph2 && !m.dead ? .42 + .14 * Math.sin(this.time * 2.6) : 0; }
       if (m.look === 'vargos' && u.mid === 'vargos') { this.vargosU(u, m, dt); continue; }
       this.mobMotion(u, m); if (m.d.boss) this.mobRoar(u, m);
       if (m.dead) { if (m.d.boss && u.cur !== 'die' && m.die < .3) { bossOut(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.bo = { m, t: 0 }; this.fx.after(BOSS_FX.fall, () => { this.fx.shake = 12; }); } this.play(u, 'die', .1, false, (u.dp?.ts ?? 1) * (m.d.boss ? BOSS_FX.dieSlow : 1), u.dp?.at ?? 0); }
@@ -958,6 +959,13 @@ export class Scene3D {
   private updSteed(dt: number) { const r = [this.formU, this.formP, this.me].find(u => u?.o.visible); this.rideW = r ? this.mountOf(0, RIDE.on && !P.dead ? STEED_BY[P.steed.cur]?.body ?? '' : '', r, P.x, P.y, dt) : 0; }
   /** 258 떠돌이 페들러·떨어진 별: 하나만 세움. 나타날 때 커지고, 떠나면 숨김 */
   private roamU?: Unit; private roamT = 0;
+  /** 287 고레벨 보스의 둘째 모습: 조각을 붙이고 바뀌는 순간의 기운. 돌려주는 값은 몸 크기 배율 */
+  private wakeL = false; private wakeM?: typeof import('./wake3d');
+  private wakeU(u: Unit, m: Mon, dt: number): number {
+    if (m.look || !u.mid) return 1; if (!this.wakeM) { if (!this.wakeL) { this.wakeL = true; void import('./wake3d').then(x => { this.wakeM = x; }).catch(() => { setTimeout(() => { this.wakeL = false; }, 8000); }); } return 1; } if (!this.wakeM.wakes(u.mid)) return 1;
+    u.wkx ??= new this.wakeM.WakeFx(u.o, u.mid); const on = !!m.ph2; if (on !== !!u.wk2) { u.wk2 = on; if (on && !m.dead) { bossIn(this.fx.sh, auraKey(m), hexOf(m.d.col), m.x, m.y, bodyK(m)); this.fx.after(BOSS_FX.peak, () => { this.fx.shake = 14; }); const n = monName(m); this.bc = { m, t: 0 }; this.bcLast = this.clk; this.banner.textContent = n; this.banner.style.setProperty('--n', String([...n].length * 1.07)); } }
+    u.wkx.update(dt, this.time, on, m.dead); if (on && !m.dead) u.wkx.ground(dt, this.fx.sh, hexOf(m.d.col), m.x, m.y, 2.1 * bodyK(m)); u.wkK = (u.wkK ?? 1) + ((on ? 1.14 : 1) - (u.wkK ?? 1)) * Math.min(1, dt * 2.5); return u.wkK;
+  }
   private updRoam(dt: number) {
     const want = RS.k === 'mer' ? 'peddler' : starDown() ? 'fallstar' : '', u0 = this.roamU; if (u0 && u0.mid !== want) { this.formOff(u0); this.roamU = undefined; } if (!want) return;
     if (!this.roamU) { const M = this.model(want); if (!M) return; const n = this.roamU = this.make(M, 1, null, ''); n.mid = want; n.cur = ''; this.dress(n, { key: want, d: MD.wolf } as unknown as Mon); this.roamT = 0; n.yaw = Math.atan2(P.x - RS.x, P.y - RS.y); n.o.rotation.y = n.yaw; }
@@ -1120,20 +1128,22 @@ export class Scene3D {
   }
   /** 283 3D 도감: 몬스터·동료를 세움. 크기가 0.5~20 m 로 제각각이라 무대에 맞게 줄이고 진짜 키는 stageTall 로 알림 */
   stageTall = 0; private stgM?: { m: Mon; k: number; y: number; wait: number; act: 'idle' | 'walk' | 'atk' | 'roar' | 'die'; t: number }; private stgWant = '';
-  /** 도감 단추: 걷기(다시 누르면 멈춤)·공격·포효·쓰러짐 */ stageAct(a: string) { this.stgWant = a; }
+  /** 도감 단추: 걷기(다시 누르면 멈춤)·공격·포효·쓰러짐 */ stageAct(a: string) { if (a === 'wake') { this.stageWake = !this.stageWake; if (this.stageWake) this.stgWant = 'roar'; } else this.stgWant = a; }
+  /** 287 도감에서 둘째 모습 보기 */ stageWake = false; stageCan = false;
   /** 이 몸에 포효 동작이 있는지 */ get stageRoar() { return !!this.stgU?.ac.roar; }
   private stageMon(dt: number, L: StageLook, S: Stage3D, low: boolean) {
     const key = L.mon!, d = MD[key] ?? MD.wolf, id = `m:${L.pet}:${key}`; this.me.o.visible = false; if (this.stgU && this.stgU.tkey !== id) this.stageFormOff();
-    if (!this.stgU) { const mid = MD[key] ? mobModel(key, d, STAND) : key, M = this.model(mid); if (M) { const u = this.make(M, 1, null, ''), m = { key, d, id: 1, x: 0, y: 0, hp: 1, hit: 0, slow: 0, dead: false, die: 0, atkA: 0 } as unknown as Mon; u.mid = mid; u.cur = ''; u.tkey = id; this.dress(u, m); this.stgU = u; S.sc.add(u.o); this.play(u, 'idle', 0, true); this.stgM = { m, k: 0, y: 0, wait: .5, act: 'idle', t: 0 }; this.stageTall = 0; this.stgWant = ''; } }
+    if (!this.stgU) { const mid = MD[key] ? mobModel(key, d, STAND) : key, M = this.model(mid); if (M) { const u = this.make(M, 1, null, ''), m = { key, d, id: 1, x: 0, y: 0, hp: 1, hit: 0, slow: 0, dead: false, die: 0, atkA: 0 } as unknown as Mon; u.mid = mid; u.cur = ''; u.tkey = id; this.dress(u, m); this.stgU = u; S.sc.add(u.o); this.play(u, 'idle', 0, true); this.stgM = { m, k: 0, y: 0, wait: .5, act: 'idle', t: 0 }; this.stageWake = false; this.stageTall = 0; this.stgWant = ''; } }
     const u = this.stgU, q = this.stgM; let on = false;
     if (u && q) {
       if (u.mid === STAND && !u.dkF && dknightGeo(this.lite).userData.full) { u.dkF = true; u.key = ''; this.dress(u, q.m); } this.mobMotion(u, q.m); if (d.boss) this.mobRoar(u, q.m); if (!u.cur) this.play(u, 'idle', 0, true); on = S.ready && bodyIn(u.o); for (const x of u.xr ?? []) x.visible = false;
       if (this.stgWant) { const a = this.stgWant as typeof q.act; this.stgWant = ''; q.act = a === q.act && a === 'walk' ? 'idle' : a === 'roar' && !u.ac.roar ? 'atk' : a; q.t = 0; if (u.wr) u.wr.uDie.value = 0; if (u.sp) u.sp.uDie.value = 0; if (q.act === 'atk') this.swing(u, MON_HIT, d.boss ? 1 : 1.4, Math.max(.4, u.mr ?? 0)); else if (q.act === 'roar') this.play(u, 'roar', .2, true, u.rts ?? 1); else if (q.act === 'die') this.play(u, 'die', .1, true, u.dp?.ts ?? 1, u.dp?.at ?? 0); else if (q.act === 'walk') this.play(u, 'walk', .2, false, 1); else this.play(u, 'idle', .25); }
       q.t += dt; if (q.act === 'atk' || q.act === 'roar') { const c = u.ac[q.act]; if (!c || q.t > .2 && c.time >= this.clipLen(u, q.act) - .04 || q.t > 6) { q.act = 'idle'; this.play(u, 'idle', .25); } } else if (q.act === 'die') { if (u.wr) u.wr.uDie.value = Math.min(1, Math.max(0, q.t - .25) / 1.1); if (u.sp) u.sp.uDie.value = Math.min(1, Math.max(0, q.t - .4) / 1.05); if (q.t > 3.2) { this.stgWant = 'idle'; } }
       if (L.pet && P.fest.hat && !this.festM && !this.festL) { this.festL = true; void import('./fest3d').then(m => { this.festM = m; }).catch(() => { this.festL = false; }); } if (L.pet) this.festM?.hatOn(u.o, key, q.k ? P.fest.hat : '');
+      if (d.boss && !L.pet) { if (this.stageWake !== !!q.m.ph2) q.m.ph2 = this.stageWake ? 2 : 0; if (!this.wakeM) this.wakeU(u, q.m, dt); this.stageCan = !!this.wakeM?.wakes(u.mid ?? '') && !q.m.look; if (this.stageCan) { u.wkx ??= new this.wakeM!.WakeFx(u.o, u.mid!); u.wkx.update(dt, this.time, !!q.m.ph2, q.act === 'die'); } } else this.stageCan = false;
       this.slowTail(u); this.flash(u, 0); u.mx.update(dt);
       if (on && !q.k) { u.o.scale.setScalar(1); u.o.position.set(0, 0, 0); u.o.rotation.y = 0; u.o.updateMatrixWorld(true); if ((q.wait -= dt) <= 0) { const b = new THREE.Box3().setFromObject(u.o, true), h = Math.max(.2, b.max.y - Math.max(-.2, b.min.y)), w = Math.max(b.max.x - b.min.x, b.max.z - b.min.z), pet = !MD[key]; q.k = Math.min(1.95 / h, 3.3 / w); q.y = (d.fly || b.min.y > .3 ? .22 : 0) - Math.max(-.2, b.min.y) * q.k; S.top = h * q.k + q.y; this.stageTall = h * (pet ? 1 : Math.max(.55, Math.min(2.2, d.sz / 22))); } }
-      on &&= q.k > 0; const k = q.k || 1; u.o.scale.setScalar(k); u.o.position.set(0, q.y + (d.fly && MD[key] && q.act !== 'die' ? Math.sin(this.time * 2.4) * .04 : 0), 0); u.o.rotation.y = S.yaw; u.o.visible = on; u.o.updateMatrixWorld(true);
+      on &&= q.k > 0; const w2 = q.m.ph2 ? .74 : 1; u.wkK = (u.wkK ?? 1) + (w2 - (u.wkK ?? 1)) * Math.min(1, dt * 3); const k = (q.k || 1) * (L.pet ? 1 : u.wkK); u.o.scale.setScalar(k); u.o.position.set(0, q.y * (L.pet ? 1 : u.wkK) + (d.fly && MD[key] && q.act !== 'die' ? Math.sin(this.time * 2.4) * .04 : 0), 0); u.o.rotation.y = S.yaw; u.o.visible = on; u.o.updateMatrixWorld(true);
     }
     this.stageOn = on; this.ench.update(dt, this.time, undefined, undefined, null, false, .7, low, 0, () => { /* 끔 */ }); this.armFx.update(dt, this.time, undefined, null, .7, low, 0, 0, () => { /* 끔 */ });
   }

@@ -11,7 +11,7 @@ import { gearText, gearCompare, SLOT_NAME, type Gear } from './data/stats';
 import { FORM_SET, TOWER, TOWER_TOPS, RIFT, towerLv, towerGold, towerScroll, riftReward, riftPar, BOUNTY, bountyReward, PET, petMul, petCost, petPick, petTop, RAID, RSHOP, BEACON, beaconAt, DUSK, DEPTH, DOLLS, DOLL, dollCost, ENGRAVE, ENGRAVE_N, ENGRAVE2, ENGRAVE2_N, END2, END3, END4, END5, END6, END7, END8, END9, SALV, PASSIVE, ACC, OFFLINE } from './data/balance';
 import { TR, TR_REW } from './data/trial';
 import { TS, trialText, trialWeek } from './game/trial';
-import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
+import { WAKE_N, monName } from './game/high'; import { ST as SST, autoCard, pickCard, seasonMonth, seasonNow } from './game/season'; import * as FE3 from './game/fest'; import * as CL from './game/closet'; import * as FU from './fishui'; import { FISH_BY, setTake as fishSet, fishHold, fishReady } from './game/fish'; import { paceMin, paceTick, paceWord } from './game/pace'; import { LK } from './game/closet'; import { FE, FESTS, FE_SHOP, festDays, type FestId } from './data/fest'; import { CARDS, RULES, SE as SEA, SE_REW, monthKey, type Card } from './data/season';
 import { RU, RU_REW } from './data/rush';
 import { RIDE, STEEDS } from './data/steed';
 import * as SE from './game/steed';
@@ -725,7 +725,7 @@ ${Q3D ? '' : `
   if (pmode === 'dxv') {   // 283 몬스터·보스·동료 돌려 보기
     const L = dxList(), i = Math.max(0, L.indexOf(dxSel)), pet = dxPet ? PE.PET_BY[dxSel] : null, d = MD[dxSel], n = P.dex[dxSel] || 0, st = P.dexG[dxSel] || 0;
     h = `<div class="full fv dx"><div class="hero" style="background-image:url(${lookUrl(pet ? pet.id === 'wolf' ? 'pet_2' : 'pet_' + pet.id : 'mob_' + dxSel)})"></div><div class="fhd"><h2>${pet ? '동료' : '3D 도감'}</h2></div>${X}
-      <div class="fvi"><small>${pet ? '동료' : d.boss ? '보스' : '몬스터'} · ${i + 1}/${L.length}</small><h3>${pet ? pet.n : d.n}</h3><p>${pet ? pet.d : `Lv ${d.lv} · 체력 ${d.hp.toLocaleString()}<br>처치 ${n.toLocaleString()} <b class="ok">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</b>`}<br><span id="dxh"></span></p><div class="sx">${[['walk', '걷기'], ['atk', '공격'], ['roar', '포효'], ['die', '쓰러짐']].map(([a, t]) => `<button data-a="dxa" data-v="${a}"${a === 'roar' ? ' id="dxr" hidden' : ''}>${t}</button>`).join('')}</div></div>
+      <div class="fvi"><small>${pet ? '동료' : d.boss ? '보스' : '몬스터'} · ${i + 1}/${L.length}</small><h3 id="dxt">${pet ? pet.n : d.n}</h3><p>${pet ? pet.d : `Lv ${d.lv} · 체력 ${d.hp.toLocaleString()}<br>처치 ${n.toLocaleString()} <b class="ok">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</b>`}<br><span id="dxh"></span></p><div class="sx">${[['walk', '걷기'], ['atk', '공격'], ['roar', '포효'], ['die', '쓰러짐']].map(([a, t]) => `<button data-a="dxa" data-v="${a}"${a === 'roar' ? ' id="dxr" hidden' : ''}>${t}</button>`).join('')}<button data-a="dxa" data-v="wake" id="dxw" hidden>둘째 모습</button></div></div>
       <button class="fvp" data-a="dxn" data-v="-1" aria-label="앞">‹</button><button class="fvn" data-a="dxn" data-v="1" aria-label="다음">›</button><div class="fvb"><button data-a="dxl">목록</button></div></div>`;
   }
   if (pmode === 'offline' && off) {
@@ -751,7 +751,7 @@ const agoText = (ts: number) => { const m = Math.max(1, Math.round((Date.now() -
 /** 직업 선택 무대에서 입고 나오는 차림(직업이 가장 돋보이는 것) */
 const SHOW: Record<ClsId, [string, string]> = { knight: ['starb', 'starp'], archer: ['sunb', 'sunp'], mage: ['rimeb', 'rimep'], lord: ['kairb', 'kaira'] };
 /** 205 창이 캐릭터·직업 선택이면 3D 무대에 그 캐릭터를 세움. 모델이 오기 전(그리고 2D 화면)에는 창 안의 그림이 대신 보임 */
-type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string; mon?: string; pet?: boolean } | null) => Promise<void>; stageAct: (a: string) => void; stageTall: number; stageRoar: boolean; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
+type StageApi = { showStage?: (L: { cls: ClsId; sex: Sex; wep: Gear | null; arm: Gear | null; key: string; none?: boolean; form?: string; mon?: string; pet?: boolean } | null) => Promise<void>; stageAct: (a: string) => void; stageWake: boolean; stageCan: boolean; stageTall: number; stageRoar: boolean; stageDrew: number; stageSide: number; stageTurn: (d: number) => void; stage: unknown };
 let stgKey = '';
 function stageSync() {
   const s3 = scene as unknown as StageApi | null; if (!s3?.showStage) return; const on = !panel.hidden && (pmode === 'cls' || pmode === 'slot' || pmode === 'fdv' || pmode === 'dxv'); let key = '', L: Parameters<NonNullable<StageApi['showStage']>>[0] = null;
@@ -760,7 +760,7 @@ function stageSync() {
   else if (on && pmode === 'dxv') { key = `d:${dxPet}:${dxSel}`; L = { cls: P.cls, sex: sexOf(P.cls, P.sex), wep: null, arm: null, key, mon: dxPet ? PE.PET_BY[dxSel].body : dxSel, pet: dxPet }; s3.stageSide = 0; }
   else if (on) { const o = slotSel === S.slot && clsPicked ? P : S.slotInfo(slotSel), g = slotLook(slotSel); key = `s:${slotSel}:${o ? lookId(o.cls, o.sex) : ''}`; L = { cls: o?.cls ?? 'lord', sex: sexOf(o?.cls ?? 'lord', o?.sex), wep: g?.wep ?? null, arm: g?.arm ?? null, key, none: !o }; s3.stageSide = 0; }
   if (key !== stgKey) { stgKey = key; void s3.showStage(L); } panel.classList.toggle('stage', on && s3.stageDrew > 0); panel.classList.toggle('live', on && s3.stageDrew > 1);
-  if (on && pmode === 'dxv') { const e = document.getElementById('dxh'), t = s3.stageTall > 0 && s3.stageDrew > 1 ? tallText(s3.stageTall) : ''; if (e && e.innerHTML !== t) e.innerHTML = t; const r = document.getElementById('dxr'); if (r && r.hidden === s3.stageRoar) r.hidden = !s3.stageRoar; }
+  if (on && pmode === 'dxv') { const e = document.getElementById('dxh'), t = s3.stageTall > 0 && s3.stageDrew > 1 ? tallText(s3.stageTall) : ''; if (e && e.innerHTML !== t) e.innerHTML = t; const r = document.getElementById('dxr'); if (r && r.hidden === s3.stageRoar) r.hidden = !s3.stageRoar; const w = document.getElementById('dxw'); if (w) { if (w.hidden === s3.stageCan) w.hidden = !s3.stageCan; if (s3.stageCan && w.classList.contains('on') !== s3.stageWake) { w.classList.toggle('on', s3.stageWake); document.getElementById('dxt')!.textContent = s3.stageWake ? WAKE_N[dxSel] : MD[dxSel].n; } } }
 }
 /** 283 3D 도감: 보고 있는 것과 넘겨 볼 목록(발견한 몬스터, 또는 동료) */
 let photoOn = false;
@@ -1064,7 +1064,7 @@ function hud() {
   $('dMis').textContent = String(mis); $('dMis').classList.toggle('on', mis > 0);
   $('dCol').textContent = String(col); $('dCol').classList.toggle('on', col > 0);
   const m = P.tgt, tg = $('tgt');
-  if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${m.d.n} · Lv ${m.d.lv}`; $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
+  if (m && !m.dead) { tg.classList.add('on'); $('tgN').textContent = `${monName(m)} · Lv ${m.d.lv}`; tg.classList.toggle('wk', !!m.ph2); $('tgB').style.width = Math.max(0, m.hp) / m.mhp * 100 + '%'; } else tg.classList.remove('on');
   { const bh = $('bandHud'), k = BD.band.map(u => u.id).join(); if (bh.dataset.k !== k) { bh.dataset.k = k; bh.innerHTML = BD.band.map(u => `<span style="--sc:${u.d.c}"><i style="background-image:url(${mercUrl(u.id)})"></i><b><s></s></b></span>`).join(''); } BD.band.forEach((u, i) => { const e = bh.children[i] as HTMLElement; e.classList.toggle('down', u.down > 0); (e.querySelector('s') as HTMLElement).style.width = `${Math.round((u.down ? 1 - u.down / BAND.down : u.hp / u.mhp) * 100)}%`; }); }   // 179 용병 체력
   seasonHud(); const ab = $('arBar'), am = AR.AR.mode, dn = DP.DP.f; ab.classList.toggle('on', !!am || dn >= 0);
   if (!am && dn >= 0) $('arT').textContent = `지하 ${dn + 1}층${innerWidth < 860 ? '' : ' ' + DP.floorName(dn)} · ${P.depth.open >> dn & 1 ? '문 열림' : P.inv.dkey > 0 ? '던전 키 있음' : '던전 키 없음'}`;

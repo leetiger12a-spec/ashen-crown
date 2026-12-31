@@ -29,6 +29,7 @@
 - **284 사진 모드**: `scene3d.ts` `photo*`, 창 `src/photo.ts`. 켜져 있는 동안 `S.update` 를 부르지 않음. 사진 `set=photo`.
 - **285 레벨 시간**: Lv 30~700 이 31~46분으로 고름(`tests/sim/pace.ts`). 새 사냥터·장비를 넣으면 다시 잴 것.
 - **286 낚시**: `game/fish.ts`·`fishui.ts`·`render3d/fish3d.ts`. 물 있는 지역만(`data/fish.ts` WATERS). 사진 `set=fish`.
+- **287 둘째 모습**: Lv 300 위 보스 다섯이 체력 절반에서 바뀜. `game/high.ts` `WAKE`·`SECOND`, 조각 `render3d/wakegeo3d.ts`. 새 고레벨 보스를 넣으면 `WAKE_N`·`SECOND`·`WAKE` 셋을 채울 것. 사진 `set=second`.
 
 ## 다음 10개 (251~260, 끝)
 목록과 고른 까닭 `docs/design/00-next10-251.md`. 하나 = 설계 문서 = PR. 음악은 사용자가 12-31 "음악은 됐고" 라 뺌.

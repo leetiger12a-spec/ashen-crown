@@ -70,7 +70,7 @@ export const TIPS: Record<string, Tip> = {
   rush: { n: '챔피언 건틀릿', lv: RU.lv, at: '미션 → 도전', d: `보스가 쉬지 않고 하나씩 나온다. 처음 ${RU.start}초에서 시작해 하나 잡을 때마다 ${RU.add}초와 체력 ${Math.round(RU.heal * 100)}%를 얻는다. 뒤로 갈수록 세지고 순서는 날마다 바뀐다. 경험치와 골드는 오늘 새로 늘린 만큼만 받는다.` },
   dusk: { n: '더스크 필드', lv: 40, at: '미션 → 도전', d: `하루 ${DUSK.min}분, 나눠 써도 된다. 내 레벨의 적이 ${DUSK.alive}마리씩 계속 채워지고 경험치·골드가 ${DUSK.xp}배다. 아이템은 떨어지지 않는다. 나가면 남은 시간은 그대로 남는다.` },
   bounty: { n: '토벌 의뢰', lv: 20, at: '미션 → 도전', d: `매일 내 레벨 근처 몬스터 ${BOUNTY.c}마리 의뢰 ${BOUNTY.n}개. 보상은 사냥 ${BOUNTY.min}분어치.` },
-  bossb: { n: '보스 현상금', lv: 20, at: '미션 → 도전', d: `보스마다 하루 1번, 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치와 강화 스크롤 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없다.` },
+  bossb: { n: '보스 현상금', lv: 20, at: '미션 → 도전', d: `보스마다 하루 1번, 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치와 강화 스크롤 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없다. 이클립스 웨이스트부터 나오는 보스 다섯은 체력 절반에서 둘째 모습으로 바뀐다.` },
   hard: { n: '보스 하드 모드', lv: 27, at: '미션 → 도전', d: `한 번 잡은 보스의 강화판(레벨 +${HARD.lv}, 체력 ×${HARD.hp}, 공격 ×${HARD.atk})과 ${HARD.time}초 안에 싸운다. 보스마다 하루 1번 사냥 ${HARD.rewMin}분어치와 블레스드 스크롤, 첫 돌파는 1장 더. 받은 뒤에는 보상 없이 연습할 수 있다.` },
   beacon: { n: '봉화 보스', lv: BEACON.minLv, at: '미션 → 도전', d: `매일 ${BEACON.hours.join('·')}시에 봉화가 오르면 ${BEACON.open}분 동안, 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판(레벨 +${BEACON.lv}, 체력 ×${BEACON.hp}, 공격 ×${BEACON.atk})이 나온다. ${BEACON.time / 60}분 안에 잡으면 봉화마다 1번 사냥 ${BEACON.rewMin}분어치와 블레스드 스크롤. 꺼져 있을 때는 보상 없이 연습.` },
   raid: { n: '주간 보스 레이드', lv: 30, at: '미션 → 도전', d: `잡아 본 보스 중 고른 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치, 블레스드 스크롤, 레이드 토큰 ${RAID.tok}개. ${RAID.time * (1 - RAID.fast) / 60}분 안에 잡으면 토큰 +${RAID.tokFast}.` },
