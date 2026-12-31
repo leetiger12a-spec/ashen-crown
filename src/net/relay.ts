@@ -43,44 +43,39 @@ export function lane(tx: CryptoKey, rx: CryptoKey, out: (d: B) => void): Lane {
   };
   return l;
 }
-/** 방장: 서버마다 자리를 지키고 손님의 인사를 기다림. up: 이어진 서버 수가 바뀔 때 */
-export async function hostRelay(code: string, urls: string[], onLink: (l: Link) => void, up: (n: number) => void): Promise<() => void> {
-  const R = await roomOf(code), live = new Set<Mqtt>(), stops: (() => void)[] = []; let off = false;
-  for (const url of urls) {
-    /** 손님의 인사 하나. told: 첫 말이 와서 방에 알림(다른 길로 간 손님은 끝내 말이 없음) */
-    type Ses = { ans: B | null; l: Lane | null; told: boolean; at: number };
-    let wait = 2000, tm: ReturnType<typeof setTimeout> | undefined, m: Mqtt; const S = new Map<string, Ses>();
-    const prune = () => { for (const [i, x] of S) if (x.l?.over() || !x.told && Date.now() - x.at > 60000) { x.l?.dead(); S.delete(i); } };
-    const greet = async (sid: string, body: B) => {
-      prune(); if (S.size >= 24) return; const n: Ses = { ans: null, l: null, told: false, at: Date.now() }, my = m, to = `${R.topic}/${sid}`; S.set(sid, n);
-      try { const g = await unseal(R.key, body, te.encode(sid)), me = await pair(), h = await rawPub(me), [rk, tk] = await keys(me, g, g, h, R.salt); n.l = lane(tk, rk, c => my.pub(to, cat(U([3]), c))); n.ans = await seal(R.key, h, cat(te.encode(sid), g)); my.pub(to, cat(U([2]), n.ans)); } catch { S.delete(sid); }
-    };
-    const go = () => { m = mqtt(url, R.topic + '/h', {
-      up: () => { wait = 2000; live.add(m); up(live.size); },
-      down: () => { live.delete(m); up(live.size); for (const s of S.values()) s.l?.dead(); S.clear(); if (!off) { tm = setTimeout(go, wait); wait = Math.min(30000, wait * 2); } },
-      msg: (_t, d) => { const sid = hex(d.subarray(1, 1 + SID)), s = S.get(sid), body = U(d.slice(1 + SID)); if (d[0] === 1) { if (!s) void greet(sid, body); else if (s.ans) m.pub(`${R.topic}/${sid}`, cat(U([2]), s.ans)); } else if (d[0] === 3 && s?.l) { if (!s.told) { s.told = true; onLink(s.l); } s.l.take(body); } },
-    }); }; go(); stops.push(() => { clearTimeout(tm); for (const s of S.values()) s.l?.close(); setTimeout(() => m.close(), 300); });
-  }
-  return () => { off = true; for (const s of stops) s(); };
+/** 서버 여럿을 한 길처럼: 모두에 같은 조각을 보내고 먼저 온 것을 씀(번호로 겹침을 거름). 하나가 느리거나 끊겨도 티가 안 남. 끊긴 서버는 저절로 다시 이음 */
+function hub(urls: string[], topic: string, on: { up(n: number): void; /** 처음 한 바퀴에 아무 데도 못 닿음 */ none(): void; msg(d: Uint8Array): void }) {
+  const live = new Set<Mqtt>(), all = new Set<Mqtt>(), tms = new Set<ReturnType<typeof setTimeout>>(); let off = false, bad = 0, any = false;
+  for (const url of urls) { let wait = 2000, first = true; const go = () => { const m = mqtt(url, topic, { up: () => { any = true; first = false; wait = 2000; live.add(m); on.up(live.size); }, msg: (_t, d) => on.msg(d), down: () => { all.delete(m); if (live.delete(m)) on.up(live.size); if (off) return; if (first) { first = false; if (++bad === urls.length && !any) on.none(); } const t = setTimeout(() => { tms.delete(t); go(); }, wait); tms.add(t); wait = Math.min(30000, wait * 2); } }); all.add(m); }; go(); }
+  return { pub: (t: string, d: Uint8Array) => { for (const m of live) m.pub(t, d); }, close: () => { off = true; for (const t of tms) clearTimeout(t); for (const m of [...all]) m.close(); } };
 }
-/** 손님: 모든 서버에 인사를 보내고 먼저 대답 온 곳으로. 'server' 서버에 못 닿음, 'none' 닿았는데 방장이 없음 */
+/** 방장: 자리를 지키고 손님의 인사를 기다림. up: 이어진 서버 수가 바뀔 때 */
+export async function hostRelay(code: string, urls: string[], onLink: (l: Link) => void, up: (n: number) => void): Promise<() => void> {
+  /** 손님의 인사 하나. told: 첫 말이 와서 방에 알림(직접 길로 간 손님은 끝내 말이 없음) */
+  type Ses = { ans: B | null; l: Lane | null; told: boolean; at: number };
+  const R = await roomOf(code), S = new Map<string, Ses>(), prune = () => { for (const [i, x] of S) if (x.l?.over() || !x.told && Date.now() - x.at > 60000) { x.l?.dead(); S.delete(i); } };
+  const greet = async (sid: string, body: B) => {
+    prune(); if (S.size >= 24) return; const n: Ses = { ans: null, l: null, told: false, at: Date.now() }, to = `${R.topic}/${sid}`; S.set(sid, n);
+    try { const g = await unseal(R.key, body, te.encode(sid)), me = await pair(), h = await rawPub(me), [rk, tk] = await keys(me, g, g, h, R.salt); n.l = lane(tk, rk, c => H.pub(to, cat(U([3]), c))); n.ans = await seal(R.key, h, cat(te.encode(sid), g)); H.pub(to, cat(U([2]), n.ans)); } catch { S.delete(sid); }
+  };
+  const H = hub(urls, R.topic + '/h', { up, none: () => up(0), msg: d => { const sid = hex(d.subarray(1, 1 + SID)), s = S.get(sid), body = U(d.slice(1 + SID)); if (d[0] === 1) { if (!s) void greet(sid, body); else if (s.ans) H.pub(`${R.topic}/${sid}`, cat(U([2]), s.ans)); } else if (d[0] === 3 && s?.l) { if (!s.told) { s.told = true; onLink(s.l); } s.l.take(body); } } });
+  return () => { for (const s of S.values()) s.l?.close(); setTimeout(() => H.close(), 300); };
+}
+/** 손님: 2초마다 인사를 보내고 대답을 기다림. 'server' 서버에 못 닿음, 'none' 닿았는데 방장이 없음 */
 export function joinRelay(code: string, urls: string[], wait = 9000): { done: Promise<{ link: Link; stop: () => void }>; stop: () => void } {
-  let off = false; const all: { m: Mqtt; tm?: ReturnType<typeof setInterval> }[] = [], stop = () => { off = true; for (const a of all) { clearInterval(a.tm); a.m.close(); } };
+  let off = false, stop = () => { off = true; };
   const done = (async () => {
-    const R = await roomOf(code), me = await pair(), g = await rawPub(me); if (off || !urls.length) throw 'server' satisfies NetErr; let ups = 0, downs = 0;
+    const R = await roomOf(code), me = await pair(), g = await rawPub(me), id = rnd(SID), sid = hex(id), hi = cat(U([1]), id, await seal(R.key, g, te.encode(sid))); if (off || !urls.length) throw 'server' satisfies NetErr;
     return await new Promise<{ link: Link; stop: () => void }>((ok, no) => {
-      let won = false, none: ReturnType<typeof setTimeout> | undefined; const all9 = setTimeout(() => { if (!won) { stop(); no(ups ? 'none' : 'server'); } }, wait + 9500);
-      for (const url of urls) {
-        const id = rnd(SID), sid = hex(id); let l: Lane | null = null, busy = false; const a: (typeof all)[number] = { m: null as never };
-        a.m = mqtt(url, `${R.topic}/${sid}`, {
-          up: () => { ups++; none ??= setTimeout(() => { if (!won) { clearTimeout(all9); stop(); no('none'); } }, wait); void seal(R.key, g, te.encode(sid)).then(s => { const hi = () => { if (!l && !off) a.m.pub(R.topic + '/h', cat(U([1]), id, s)); }; hi(); a.tm = setInterval(hi, 2000); }); },
-          down: () => { clearInterval(a.tm); if (l) l.dead(); else if (++downs === urls.length && !won) { clearTimeout(all9); clearTimeout(none); stop(); no('server'); } },
-          msg: (_t, d) => { const body = U(d.slice(1)); if (d[0] === 3) { l?.take(body); return; } if (d[0] !== 2 || busy || won) return; busy = true; void (async () => {
-            try { const h = await unseal(R.key, body, cat(te.encode(sid), g)); if (h.length !== 65) throw 0; const [tk, rk] = await keys(me, h, g, h, R.salt); if (won || off) return; won = true; clearTimeout(all9); clearTimeout(none); clearInterval(a.tm); for (const o of all) if (o !== a) { clearInterval(o.tm); o.m.close(); }
-              l = lane(tk, rk, c => a.m.pub(R.topic + '/h', cat(U([3]), id, c))); const w = l; ok({ link: w, stop: () => { w.close(); setTimeout(() => a.m.close(), 300); } }); } catch { busy = false; } })(); },
-        }); all.push(a);
-      }
+      let l: Lane | null = null, busy = false, none: ReturnType<typeof setTimeout> | undefined, any = false; const fail = (k: NetErr) => { if (l || off) return; stop(); no(k); };
+      const H = hub(urls, `${R.topic}/${sid}`, {
+        up: n => { if (n && !any) { any = true; none = setTimeout(() => fail('none'), wait); } if (n && !l) H.pub(R.topic + '/h', hi); }, none: () => fail('server'),
+        msg: d => { const body = U(d.slice(1)); if (d[0] === 3) { l?.take(body); return; } if (d[0] !== 2 || busy || l) return; busy = true; void (async () => {
+          try { const h = await unseal(R.key, body, cat(te.encode(sid), g)); if (h.length !== 65) throw 0; const [tk, rk] = await keys(me, h, g, h, R.salt); if (off) return; clearTimeout(none); clearTimeout(slow); clearInterval(again);
+            const w = l = lane(tk, rk, c => H.pub(R.topic + '/h', cat(U([3]), id, c))); ok({ link: w, stop: () => { w.close(); setTimeout(() => H.close(), 300); } }); } catch { busy = false; } })(); },
+      }), again = setInterval(() => H.pub(R.topic + '/h', hi), 2000), slow = setTimeout(() => { if (!any) fail('server'); }, 10000);
+      stop = () => { off = true; clearTimeout(none); clearTimeout(slow); clearInterval(again); H.close(); };
     });
   })();
-  return { done, stop };
+  return { done, stop: () => stop() };
 }

@@ -30,6 +30,10 @@ test('252 중계: 말이 빠지거나 뒤바뀌어도 차례대로 하나씩만,
   for (let i = 0; i < 60; i++) { j.link.send({ i }); if (h) (h as Link).send({ i }); else await until(() => h); await nap(25); } await until(() => got.length === 60, 12000); assert.deepEqual(got, [...Array(60).keys()]); await until(() => back.at(-1) === 59, 12000); assert.deepEqual(back, back.map((_, i) => back[0] + i), '빠짐·겹침 없음'); assert.equal(end, false);
   let on = false; B2.lose = (t, d) => d[0] === 3 && t.endsWith('/h') && (on ||= true) && d[10] % 2 === 0; await until(() => end, 25000).finally(() => { B2.lose = () => false; }); j.stop(); stop();
 });
+test('252 중계: 서버 둘을 함께 쓰므로 하나가 말을 다 잃거나 끊겨도 바로 이어지고 겹치지 않음', async () => {
+  const got: number[] = []; let end = false; const both = [url(B), url(B2)], stop = await hostRelay('44444444', both, l => { l.onMsg = m => got.push((m as { i: number }).i); l.onClose = () => { end = true; }; }, () => { }), j = await joinRelay('44444444', both).done; await nap(200);
+  for (let i = 0; i < 30; i++) { if (i === 10) B.lose = () => true; if (i === 20) { B.lose = () => false; B2.cut(); } j.link.send({ i }); await nap(70); if (i === 15) assert.ok(got.includes(14), '한쪽이 말을 잃어도 늦지 않음'); } await until(() => got.length === 30, 4000); assert.deepEqual(got, [...Array(30).keys()]); assert.equal(end, false); j.stop(); stop();
+});
 const K = { cls: () => true, item: () => true };
 const net = (b: { port: number }): Net => ({ host: (c, f, step) => hostRelay(c, [url(b)], f, n => step({ rel: n ? 'ok' : 'no' })), join: c => joinRelay(c, [url(b)], 1500).done });
 const mk = (nick: string, b = B) => { const say: string[] = [], who = { nick, cls: 'mage', lv: 5, pow: 10, wep: null, arm: null } as Who, pos: Pos = { x: 5, y: 6, mv: false, dead: false, sw: 0, a: 0, solo: false }, r = new Room(net(b), { who: () => who, pos: () => pos }, K); r.onSay = (k, n) => { say.push(k + ':' + n); }; r.proto = 5; const t = setInterval(() => r.tick(), 30); t.unref(); return { r, pos, say, off: () => { clearInterval(t); r.leave(); } }; };
@@ -37,7 +41,7 @@ test('252 중계만으로 네 명: 수락·자리·한 사람에게 하는 말·
   const [A, B1, C, D] = ['아빠', '엄마', '아들', '딸'].map(n => mk(n)); await A.r.open(); const L = [B1, C, D]; await Promise.all(L.map(x => x.r.join(A.r.code))); await until(() => A.r.asks.length === 3); assert.ok(L.every(x => x.r.st === 'wait')); for (const a of [...A.r.asks]) A.r.answer(a.id, true);
   await until(() => [A, ...L].every(x => x.r.mates.length === 3)); C.pos.x = 77; await until(() => [A, B1, D].every(x => x.r.mates.some(m => m.who.nick === '아들' && m.pos?.x === 77))); assert.equal(A.r.via(A.r.mates[0].id), 'r');
   let heard = ''; D.r.onTo = (f, m) => { heard = `${f}:${(m as { q: number }).q}`; }; C.r.sendTo(D.r.id, { q: 9 }); await until(() => heard); assert.equal(heard, `${C.r.id}:9`);
-  const id = C.r.id; B.cut(); await until(() => L.every(x => x.r.st === 'lost')); await until(() => L.every(x => x.r.st === 'in'), 20000); assert.equal(C.r.id, id, '다시 와도 같은 번호'); assert.equal(A.r.asks.length, 0, '다시 묻지 않음'); assert.equal(A.r.mates.length, 3); C.pos.x = 88; await until(() => D.r.mates.some(m => m.pos?.x === 88));
+  const id = C.r.id; B.cut(); C.pos.x = 80; await until(() => D.r.mates.some(m => m.pos?.x === 80), 12000); assert.ok(L.every(x => x.r.st === 'in'), '서버가 잠깐 끊겨도 방은 그대로'); for (const x of L) (x.r as unknown as { link: { dead(): void } }).link.dead(); assert.ok(L.every(x => x.r.st === 'lost')); await until(() => L.every(x => x.r.st === 'in'), 20000); assert.equal(C.r.id, id, '다시 와도 같은 번호'); assert.equal(A.r.asks.length, 0, '다시 묻지 않음'); assert.equal(A.r.mates.length, 3); C.pos.x = 88; await until(() => D.r.mates.some(m => m.pos?.x === 88));
   A.off(); await until(() => L.every(x => x.r.st === 'off')); assert.match(D.r.why, /방장이 방을 닫음/); for (const x of L) x.off();
 });
 test('252 판이 달라도 규칙이 같으면 들어가고, 규칙이 다르면 어느 폰을 새로고침할지 두 폰에 보임', async () => {

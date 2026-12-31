@@ -10,3 +10,4 @@
 - **곁으로**: `S.warpTo`. 마을과 가 본 사냥터만(바로 이동과 같은 규칙), 값 없음.
 - 몬스터는 아직 각자 자기 것(3단계에서).
 - 시험: `tests/unit/room.test.ts`, `tests/e2e/room.test.ts`(이 컴퓨터의 PeerServer 로 두 브라우저를 진짜 WebRTC 연결). 실제 안내 서버와 실제 폰은 여기서 확인하지 못함.
+- **252**: 중계 길과 단계 표를 더함(`252-family-relay.md`).
