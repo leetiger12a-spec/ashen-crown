@@ -1,0 +1,17 @@
+// 282 옷장 촬영: 네 직업이 센 장비를 낀 채 다른 모습으로(낀 그대로·모습 셋), 옷장 창(폰)
+// 실행: npm run build && node tools/shots/closet.ts [출력 폴더]   ·  GitHub: Screenshots → set=closet, mode=knight,archer,mage,lord,panel (비우면 모두)
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { still } from './still.ts';
+import { startServer, stopServer, launch, open, saveOf } from '../../tests/e2e/helpers.ts';
+const [out = 'shots', only = process.env.MODE || 'knight,archer,mage,lord,panel'] = process.argv.slice(2), on = (k: string) => only.split(',').includes(k); mkdirSync(out, { recursive: true });
+const log: Record<string, unknown> = { at: new Date().toISOString(), sha: process.env.GITHUB_SHA ?? '' }, flush = () => writeFileSync(`${out}/log.json`, JSON.stringify(log, null, 1));
+await startServer(); const b = await launch();
+const sets = [['', ''], ['great', 'plate'], ['csmb', 'csma'], ['sword', 'leather']], cls = ['knight', 'archer', 'mage', 'lord'].filter(on);
+const one = async (c: string, ph: true | 'portrait', f: (p: Awaited<ReturnType<typeof open>>['page']) => Promise<unknown>) => { const { page, errs } = await open(b, saveOf({ lv: 620, cls: c, gold: 1234567, wep: { id: 'immb', e: 9, g: 4 }, arm: { id: 'imma', e: 9, g: 4 }, look: { wep: '', arm: '', got: ['great', 'plate', 'csmb', 'csma', 'sword', 'leather', 'dagger', 'chain'] } } as never), ph, '?3d'); try { await page.waitForFunction(() => { const s = (window as any).__game.scene; return s.me && !s.dressing() && !!s.MX; }, null, { timeout: 180000 }); for (let i = 0; i < 3; i++) await page.keyboard.press('Escape'); log[c + '_' + Object.keys(log).length] = { r: await f(page), errs }; } catch (e) { log['err_' + c] = String((e as Error).message || e).slice(0, 400); } finally { flush(); await page.context().close(); } };
+try {
+  for (const c of cls) await one(c, true, async page => { const u = await page.evaluate(async sets => { const w = window as any, { S, scene: s, CL } = w.__game, P = S.P, cv = document.createElement('canvas'); cv.width = 1600; cv.height = 620; const g = cv.getContext('2d')!; const names: string[] = [];
+    for (const [i, [a, d]] of sets.entries()) { P.look.wep = P.look.arm = ''; if (a) CL.closetPick(a); if (d) CL.closetPick(d); S.hooks.dirty(); const t = Date.now(); for (;;) { await new Promise(r => setTimeout(r, 200)); if (Date.now() - t > 6000 && !s.dressing()) break; if (Date.now() - t > 60000) throw new Error('갈아입기 ' + a); }
+      const url = s.shot(400, 620, false), im = new Image(); im.src = url; await im.decode(); g.drawImage(im, i * 400, 0, 400, 620); names.push(`${CL.LK.wep.id}/${CL.LK.arm.id} ${S.power()}`); }
+    return { u: cv.toDataURL('image/webp', .9), names }; }, sets); writeFileSync(`${out}/${c}.webp`, Buffer.from(u.u.split(',')[1], 'base64')); return u.names; });
+  if (on('panel')) await one('mage', 'portrait', async page => { await page.evaluate(() => { const w = window as any, { CL } = w.__game; CL.closetPick('csmb~h'); CL.closetPick('plate'); }); await page.waitForTimeout(5000); await page.evaluate(() => { (document.querySelector('[data-a="p"][data-v="inv"]') as HTMLElement)?.click(); }); await page.waitForTimeout(500); await page.click('[data-a="tab"][data-v="look"]'); await page.waitForTimeout(2500); await still(page, `${out}/panel.png`); return await page.evaluate(() => { const p = document.querySelector('.panel') as HTMLElement; return [p.scrollWidth, p.clientWidth]; }); });
+} finally { await b.close(); stopServer(); flush(); }

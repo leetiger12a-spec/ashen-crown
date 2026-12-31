@@ -1,4 +1,5 @@
 // 202 설명 글은 모두 여기에. 창에는 이름·숫자·단추만 두고, 작은 ? 를 누르거나 도움말을 열 때만 보임(docs/design/202-less-text.md)
+import { SIDE_MAX } from './side.ts';
 import { RO } from './roam.ts';
 import { TOWER, RIFT, DUSK, BOUNTY, HARD, BEACON, RAID, PET, ACC, DEPTH, OFFLINE } from './balance.ts';
 import { LG } from './legend.ts';
@@ -10,6 +11,7 @@ import { BAND } from './band.ts';
 import { TR } from './trial.ts'; import { SE } from './season.ts';
 import { RU } from './rush.ts';
 import { CO } from './scale.ts';
+import { FE } from './fest.ts';
 import { STEEDS } from './steed.ts';
 import { DL1 } from './duel.ts';
 /** n 이름, lv 열리는 레벨, at 어디서, d 설명 */
@@ -41,7 +43,7 @@ export const TIPS: Record<string, Tip> = {
   form: { n: '변신', lv: 15, at: '스킬', d: '트랜스폼 스크롤 한 장으로 30분 동안 변신한다. 모습은 직업마다 다르고, 가장 높은 모습은 내 레벨을 따라 함께 강해진다. 변신 중에 다른 모습으로 바꾸는 것은 공짜다. 스크롤은 상점에서 판다.' },
   // 수집
   col: { n: '컬렉션', at: '컬렉션', d: '조건에 맞는 장비를 등록하면 영구 능력치를 얻는다. 강화하지 않은 보관 장비만 등록할 수 있고, 등록한 장비는 사라진다.' },
-  dex: { n: '몬스터 도감', at: '컬렉션 → 도감', d: '종마다 처치 수를 채우면 보상이 나온다(일반 50·300·1500, 보스 1·5·20). 소환수와 도전 전장에서 잡은 것은 세지 않는다.' },
+  dex: { n: '몬스터 도감', at: '컬렉션 → 도감', d: '종마다 처치 수를 채우면 보상이 나온다(일반 50·300·1500, 보스 1·5·20). 「보기」를 누르면 3D 로 돌려 보며 키를 재고 움직임을 본다. 소환수와 도전 전장에서 잡은 것은 세지 않는다.' },
   dexch: { n: '구간 완성', at: '컬렉션 → 도감', d: '한 구간의 모든 종을 보스까지 ★1로 채우면 1단계, 모두 ★3으로 채우면 2단계 보상을 받는다.' },
   branch: { n: '스킬 갈래', lv: 20, at: '스킬', d: '스킬마다 두 갈래 가운데 하나를 골라 키운다. 이름 옆 「갈래」를 누르면 고를 수 있고, 언제든 공짜로 바꾼다. 고른 갈래는 그 스킬을 쓸수록(자동 사냥 포함) 숙련이 다섯 단계까지 오르며 세진다. 숙련은 갈래마다 따로 남는다.' },
   roam: { n: '들판에서 만나는 일', lv: RO.lv, d: `사냥터에서 내 레벨에 맞는 몬스터를 ${RO.need}마리쯤 잡을 때마다 셋이 차례로 나타난다. 골드 미믹은 달아나는 보물 상자로, 맞을 때마다 금화를 흘린다. 떨어진 별을 주우면 ${RO.star.dur / 60}분 동안 사냥 경험치 +${Math.round((RO.star.xp - 1) * 100)}%. 떠돌이 페들러는 귀한 물건 셋을 골드로 판다. 자동 사냥은 미믹과 별을 스스로 챙긴다.` },
@@ -60,13 +62,17 @@ export const TIPS: Record<string, Tip> = {
   again: { n: '타워 다시 오르기', lv: 15, at: '미션 → 도전', d: `타워 패스 1장으로 이미 오른 가디언 층부터 다시 오른다. 받은 층은 골드 ${pc(TOWER.recl)}%, 다시 잡은 가디언은 경험치·골드 ${pc(TOWER.again)}%. 정상 기록을 줄일 때도 쓴다.` },
   rift: { n: '엠버 리프트', lv: 15, at: '미션 → 도전', d: `${RIFT.time}초 동안 내 레벨의 적이 계속 몰려온다. 많이 잡을수록 보상이 크고, 하루 ${RIFT.perDay}번 들어간다. 처치 경험치는 따로 받는다.` },
   trial: { n: '엠버 크루서블', lv: TR.lv, at: '미션 → 도전', d: `방 셋을 ${TR.time / 60}분 안에 한 번에 넘는다. 월요일마다 적이 얻는 힘과 내가 얻는 힘이 바뀌고, ${TR.two}단계부터 적의 힘이 하나 더 붙는다. 넘으면 단계가 오르고, 실패하면 한 단계 내려간다. 단계 보상은 매주 다시 받는다.` },
+  side: { n: '마을 사람 이야기', lv: 3, at: '마을', d: `이름 옆에 !가 뜬 마을 사람을 누르면 이야기를 들려준다. 부탁을 들어주면 ?로 바뀌고, 다시 누르면 보상을 받는다. 한 사람에 세 장씩 모두 ${SIDE_MAX}장이고, 잡은 수는 이야기를 들은 뒤부터 센다. 보상은 받을 때의 내 레벨에 맞춘다.` },
+  fish: { n: '낚시', lv: 5, at: '마을 동쪽 강, 블랙 포레스트, 그 밖의 물가', d: '물가에 멈춰 서서 「낚시」를 누른다. 찌가 쑥 들어가는 순간 누르고, 누르고 떼며 초록 칸 안에 물고기를 두면 끌려 온다. 밤에만 나오는 것도 있다. 자동은 흔한 물고기만 낚는다. 하루 40마리까지 제값이고 그 뒤로는 적게 받는다.' },
+  look: { n: '옷장', lv: 0, at: '가방 → 옷장', d: '한 번이라도 가졌던 무기와 갑옷의 모습이 모인다. 고르면 낀 장비는 그대로 두고 보이는 모습만 바뀐다. 활과 지팡이는 모양도 고른다. 함께하는 가족에게도 고른 모습으로 보인다.' },
+  fest: { n: '계절 축제', lv: FE.lv, at: '미션 → 미션, 마을 광장', d: `봄·여름·가을·겨울에 한 번씩 마을 광장에서 열린다. 사냥하면 축제 조각이 가끔 나오고 하루 ${FE.cap}개까지 모은다. 하루 한 번 선물을 받고, 조각은 스크롤이나 동료 모자와 바꾼다. 모자는 축제가 끝나도 쓸 수 있다.` },
   season: { n: '시즌 타워', lv: SE.lv, at: '미션 → 도전', d: `1층부터 한 번에 오르는 타워. ${SE.t0}초로 시작해 층을 넘을 때마다 시간이 차고, ${SE.pick}층마다 카드 셋 가운데 하나를 골라 강해진다. 매달 1일에 적의 힘과 더 센 카드가 바뀌고, 경험치와 골드가 든 층 보상은 달마다 다시 받는다. 지난달 기록은 남는다.` },
   duel: { n: '가족 대전', at: '가족 방', d: `가족과 1대1로 겨룬다. 체력은 둘 다 100%에서 시작하고 레벨과 장비 차이는 거의 없앤다. ${DL1.time}초 안에 먼저 0%가 되면 진다. 초록 원에 먼저 들어가면 ${Math.round(DL1.orbHp * 100)}% 회복한다. 물건은 쓸 수 없고 잃는 것도 없다. 하루 ${DL1.daily}번까지 보상을 받는다.` },
   steed: { n: '스티드', lv: STEEDS[0].lv, at: '스킬 → 동료 아래', d: `먼 길을 가면 저절로 올라타 ${Math.round(STEEDS[0].mv * 100)}~${Math.round(STEEDS.at(-1)!.mv * 100)}% 빨라진다. 싸우거나 맞으면 내린다. 도전 전장과 던전에는 들어가지 못한다.` },
   rush: { n: '챔피언 건틀릿', lv: RU.lv, at: '미션 → 도전', d: `보스가 쉬지 않고 하나씩 나온다. 처음 ${RU.start}초에서 시작해 하나 잡을 때마다 ${RU.add}초와 체력 ${Math.round(RU.heal * 100)}%를 얻는다. 뒤로 갈수록 세지고 순서는 날마다 바뀐다. 경험치와 골드는 오늘 새로 늘린 만큼만 받는다.` },
   dusk: { n: '더스크 필드', lv: 40, at: '미션 → 도전', d: `하루 ${DUSK.min}분, 나눠 써도 된다. 내 레벨의 적이 ${DUSK.alive}마리씩 계속 채워지고 경험치·골드가 ${DUSK.xp}배다. 아이템은 떨어지지 않는다. 나가면 남은 시간은 그대로 남는다.` },
   bounty: { n: '토벌 의뢰', lv: 20, at: '미션 → 도전', d: `매일 내 레벨 근처 몬스터 ${BOUNTY.c}마리 의뢰 ${BOUNTY.n}개. 보상은 사냥 ${BOUNTY.min}분어치.` },
-  bossb: { n: '보스 현상금', lv: 20, at: '미션 → 도전', d: `보스마다 하루 1번, 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치와 강화 스크롤 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없다.` },
+  bossb: { n: '보스 현상금', lv: 20, at: '미션 → 도전', d: `보스마다 하루 1번, 처음 쓰러뜨리면 사냥 ${BOUNTY.boss}분어치와 강화 스크롤 2장. 보스보다 ${BOUNTY.gap}레벨 넘게 높으면 없다. 이클립스 웨이스트부터 나오는 보스 다섯은 체력 절반에서 둘째 모습으로 바뀐다.` },
   hard: { n: '보스 하드 모드', lv: 27, at: '미션 → 도전', d: `한 번 잡은 보스의 강화판(레벨 +${HARD.lv}, 체력 ×${HARD.hp}, 공격 ×${HARD.atk})과 ${HARD.time}초 안에 싸운다. 보스마다 하루 1번 사냥 ${HARD.rewMin}분어치와 블레스드 스크롤, 첫 돌파는 1장 더. 받은 뒤에는 보상 없이 연습할 수 있다.` },
   beacon: { n: '봉화 보스', lv: BEACON.minLv, at: '미션 → 도전', d: `매일 ${BEACON.hours.join('·')}시에 봉화가 오르면 ${BEACON.open}분 동안, 잡아 본 보스 중 내 레벨에 가장 가까운 보스의 봉화판(레벨 +${BEACON.lv}, 체력 ×${BEACON.hp}, 공격 ×${BEACON.atk})이 나온다. ${BEACON.time / 60}분 안에 잡으면 봉화마다 1번 사냥 ${BEACON.rewMin}분어치와 블레스드 스크롤. 꺼져 있을 때는 보상 없이 연습.` },
   raid: { n: '주간 보스 레이드', lv: 30, at: '미션 → 도전', d: `잡아 본 보스 중 고른 보스의 레이드판(레벨 +${RAID.lv}, 체력 ×${RAID.hp}, 공격 ×${RAID.atk})과 ${RAID.time / 60}분 안에 싸운다. 주 1번(월요일 갱신) 사냥 ${RAID.rewMin}분어치, 블레스드 스크롤, 레이드 토큰 ${RAID.tok}개. ${RAID.time * (1 - RAID.fast) / 60}분 안에 잡으면 토큰 +${RAID.tokFast}.` },
@@ -102,4 +108,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['side', 'fish', 'mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];

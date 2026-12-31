@@ -75,5 +75,5 @@ export function petTick(dt: number) {
   // 3) 주인 뒤 따라가기
   moveTo(P.x, P.y, PET.follow, ms, dt);
 }
-export { PETS };
+export { PETS, PET_BY };
 export { petCost, petMul, petPick, petTop };

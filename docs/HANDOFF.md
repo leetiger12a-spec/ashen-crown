@@ -1,4 +1,4 @@
-# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v216)
+# 인수인계 — 잿빛 왕관 (2026-12-31, 3D v228)
 
 이 저장소만 받고 작업을 이어가는 세션을 위한 문서. 먼저 `CLAUDE.md`(작업 규칙·명령)를 읽고, 그다음 이 문서를 읽는다.
 
@@ -16,10 +16,20 @@
 ## 가족 방 중계 (261, 3D v213)
 직접 길이 막히면 공개 MQTT 서버로 잠근 채 중계. 설계·잰 값 `docs/design/261-family-relay.md`. **가족 방으로 주고받는 말의 모양을 바꾸면 `main.ts` 의 `room.proto` 를 올릴 것.** 진짜 인터넷 시험은 `tests/net/far.test.ts`(방장·손님을 함께 시작), 사진 `Screenshots` `set=family`.
 
-## 멈춘 곳 (2026-12-31)
-사용자 "하던것만 마무리하고 스톱해": 251~260 까지만 올리고 멈춤. 직업 사진 다시 찍기(얼굴이 다 들어온 뒤)도 말이 있을 때까지 시작하지 않음.
-- 281~288 과 289 앞부분은 만들어 두었지만 main 에 없음. 가지 `claude/next20-3-zf2zej` 에 있고, 그 가지의 `docs/HANDOFF.md` 에 남은 일이 적혀 있음. 다시 하라는 말이 있을 때만 이어 할 것.
-- 배포가 되려면 단위 시험이 모두 통과해야 함. PR 의 `build` 가 초록인지 보고 합칠 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
+## 그다음 10개 (281~288 올림, 3D v228)
+사용자 12-31 18:31 "1번 시작해" = 만들어 둔 281~288 만 시험해서 올림. 여기서 멈춤: 289·290·직업 사진은 다시 하라는 말이 있을 때만.
+- **289 처음 한 시간**은 재기와 첫 고침까지 하고 뺐음(이 가지 기록의 커밋 `4f177fc6`, 되돌린 커밋을 다시 되돌리면 살아남. 숫자와 남은 일은 그 안의 `docs/design/289-first-hour.md`). 290 은 시작 안 함.
+- 합치기 전에 PR 의 `build` 와 `tools/fulltest.sh see` 를 끝까지 볼 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
+- 여덟 가지를 눌러 보는 시험 `tests/e2e/extras.test.ts`(옛 저장으로 시작 → 다시 켜기). 촬영은 `tools/shots/still.ts`(그리기를 멈추고 찍음). 색을 게임 그림과 섞는 층(`mix-blend-mode`)은 z-index 있는 창 안에 넣지 말 것(그림을 덮음, 사진 모드에서 고침).
+목록 `docs/design/00-next10-281.md`.
+- **281 계절 축제**: 날짜로 열림. 표 `data/fest.ts`, 진행 `game/fest.ts`, 모양 `render3d/festgeo3d.ts`, 장면 `fest3d.ts`. 사진 `set=fest`.
+- **282 옷장**: 장면은 `P.wep·P.arm` 대신 `LK`(`game/closet.ts`, 보이는 장비)를 봄. 사진 `set=closet`.
+- **283 3D 도감**: `stageMon`. 새 몬스터를 넣으면 `set=dex3d mode=sweep` 으로 모두 서는지 확인.
+- **284 사진 모드**: `scene3d.ts` `photo*`, 창 `src/photo.ts`. 켜져 있는 동안 `S.update` 를 부르지 않음. 사진 `set=photo`.
+- **285 레벨 시간**: Lv 30~700 이 31~46분으로 고름(`tests/sim/pace.ts`). 새 사냥터·장비를 넣으면 다시 잴 것.
+- **286 낚시**: `game/fish.ts`·`fishui.ts`·`render3d/fish3d.ts`. 물 있는 지역만(`data/fish.ts` WATERS). 사진 `set=fish`.
+- **287 둘째 모습**: Lv 300 위 보스 다섯이 체력 절반에서 바뀜. `game/high.ts` `WAKE`·`SECOND`, 조각 `render3d/wakegeo3d.ts`. 새 고레벨 보스를 넣으면 `WAKE_N`·`SECOND`·`WAKE` 셋을 채울 것. 사진 `set=second`.
+- **288 마을 사람 이야기**: `data/side.ts`(9명 × 3장, 뒤에 추가만), 진행 `game/side.ts`. 사진 `set=side`.
 
 ## 다음 10개 (251~260, 끝)
 목록과 고른 까닭 `docs/design/00-next10-251.md`. 하나 = 설계 문서 = PR. 음악은 사용자가 12-31 "음악은 됐고" 라 뺌.

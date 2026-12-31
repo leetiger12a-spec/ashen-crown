@@ -4,6 +4,7 @@ import { MD } from '../data/defs';
 import { CO, FAM, famOk } from '../data/scale';
 import { MON_ATK_T } from '../render/dir';
 import { P, mons, fx, proj, hazards, hooks, clockNow, def, hurtMe, killMon, later, matk, roll, stepTo, bossSpecial, addMinion, type Mon } from './state';
+import { wakeSay } from './high';
 import { BOSS } from '../data/balance';
 import { AR } from './arena';
 import { SH, raise, type Pal } from './share';
@@ -65,7 +66,7 @@ export function famTick(dt: number) {
   for (const p of proj) if (p.enemy && !sent.has(p)) { sent.add(p); all({ k: 'p', x: r2(p.x), y: r2(p.y), z: p.z, u: r2(p.vx || 0), v: r2(p.vy || 0), q: r4((p.a || 0) / a), g: p.pk }); }
   if (FR.co && !m && (sT -= dt) <= 0) { sT = .125; for (const o of coMobs()) o.rem = undefined; all({ k: 'Z', s: FR.s, t: r2(AR.t), L: coMobs().map(o => [o.co!, r2(o.x), r2(o.y), o.dead ? 0 : Math.max(1, Math.round(o.hp / o.mhp * 1000)), (o.st === 'chase' ? 1 : 0) | (o.atkA > 0 ? 4 : 0)]) }); }
   if (!m) return; if (m.dead) { if ((sT -= dt) <= 0 || !sent.has(m)) { sent.add(m); sT = .125; all({ k: 'D' }); } return; }
-  if ((sT -= dt) <= 0) { sT = .125; all({ k: 'B', x: r2(m.x), y: r2(m.y), h: Math.max(1e-4, r4(m.hp / m.mhp)), f: (m.st === 'chase' ? 1 : 0) | (m.atkA > 0 ? 2 : 0) | (m.rage ? 4 : 0), t: r2(AR.t), o: r2(m.roar || 0) }); }
+  if ((sT -= dt) <= 0) { sT = .125; all({ k: 'B', x: r2(m.x), y: r2(m.y), h: Math.max(1e-4, r4(m.hp / m.mhp)), f: (m.st === 'chase' ? 1 : 0) | (m.atkA > 0 ? 2 : 0) | (m.rage ? 4 : 0) | (m.ph2 ? 8 : 0), t: r2(AR.t), o: r2(m.roar || 0) }); }
 }
 /** 이끄는 폰: 보스가 다른 가족을 노리는 칸. true 면 여기서 끝 */
 export function famMon(m: Mon, dt: number): boolean {
@@ -106,7 +107,7 @@ export function onFam(from: number, v: Record<string, unknown>): boolean {
   const m = FR.m ?? (coOn() && (v.k === 'w' || v.k === 'p') ? mons.find(o => o.inst) : null); if (!teamOn() || !m || m.dead && !!FR.m || !FR.peers.has(from)) return true;
   if (v.k === 'H') { if (famLead()) { m.hp -= num(v.q, 0, 1) * m.mhp; m.hit = .1; if (m.hp <= 0) killMon(m); } return true; }
   if (from !== FR.head) return true; const a = FR.a, x = num(v.x, 0, 4000), y = num(v.y, 0, 4000), c = typeof v.c === 'string' && /^#[0-9a-f]{6}$/i.test(v.c) ? v.c : m.d.col, q = num(v.q, 0, 6);
-  if (v.k === 'B') { const f = num(v.f, 0, 7), hp = num(v.h, 0, 1) * m.mhp; m.rem = 2.5; m.gx = x; m.gy = y; m.st = f & 1 ? 'chase' : 'idle'; if (f & 2 && m.atkA <= 0) m.atkA = MON_ATK_T; if (f & 4 && !m.rage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); } m.roar = num(v.o, 0, 30); AR.t = num(v.t, 0, FAM.time); if (hp < m.hp || clockNow() - (m.mine ?? -9) > .6) m.hp = Math.max(1, hp); }
+  if (v.k === 'B') { const f = num(v.f, 0, 15), hp = num(v.h, 0, 1) * m.mhp; m.rem = 2.5; m.gx = x; m.gy = y; m.st = f & 1 ? 'chase' : 'idle'; if (f & 2 && m.atkA <= 0) m.atkA = MON_ATK_T; if (f & 4 && !m.rage) { m.rage = true; hooks.sfx('roar', 0, m.key, m); } m.roar = num(v.o, 0, 30); if (f & 8) { if (!m.ph2) wakeSay(m); m.ph2 = m.roar > 0 && m.ph2 !== 2 ? 1 : 2; } AR.t = num(v.t, 0, FAM.time); if (hp < m.hp || clockNow() - (m.mine ?? -9) > .6) m.hp = Math.max(1, hp); }
   else if (v.k === 'D') { m.rem = undefined; killMon(m); }
   else if (v.k === 'w') { const r = num(v.r, .3, 8), t = num(v.t, .2, 6), mk = typeof v.m === 'string' && Object.hasOwn(MD, v.m) ? v.m : m.key; if (hazards.length < 60) { hazards.push({ x, y, r, t, a: a * q, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); } }
   else if (v.k === 'p') { if (proj.length < 80) proj.push({ x, y, z: num(v.z, 0, 120), vx: num(v.u, -12, 12, 0), vy: num(v.v, -12, 12, 0), t: 0, a: a * q, enemy: true, pk: PK.has(v.g as string) ? v.g as 'bolt' : undefined }); }
