@@ -24,3 +24,6 @@ test('시간이 다 되거나 쓰러지면 끝나고 잡은 만큼은 남음. �
   ready(300); P.rush = D.newRush(); A.enterRush(); beat(1); A.AR.t = .01; S.update(.05); assert.equal(A.AR.mode, ''); assert.equal(P.rush.top, 1); ready(300); A.enterRush(); P.dead = 3; S.update(.05); assert.equal(A.AR.mode, ''); P.dead = 0;
   assert.deepEqual(D.fixRush(undefined), D.newRush()); assert.deepEqual(D.fixRush({ day: 3 as never, td: -2, top: 4.6, t10: 'x' as never, got: 2 }), { day: '', td: 0, top: 4, t10: 0, got: 2 });
 });
+test('건틀릿의 보스는 몸만 빌림: 이야기 엔딩·보스 처치 수·도감이 그대로', () => {
+  for (const k of Object.keys(MD).filter(x => MD[x].boss)) { ready(620); const E = () => JSON.stringify([P.boss, P.bossK, P.dex, ...[2, 3, 4, 5, 6, 7, 8].map(i => P['end' + i])]), e0 = E(); A.enterRush(); R.RS.list[1] = k; beat(1); assert.equal(bosses()[0].key, k); beat(1); assert.equal(E(), e0, k); assert.equal(R.RS.n, 2); A.leave(); }
+});

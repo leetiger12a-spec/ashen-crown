@@ -370,6 +370,7 @@ function kill(m: Mon) {
   if (m.look === 'vargos' || m.look === 'vpup') return;   // 180 바르고스와 새끼: 몸만 빌림
   if (m.d.boss && m.look) { depthKill(m); return; }   // 지하던전 층 보스: 몸만 빌리므로 도감·엔딩·의뢰에 세지 않음
   if (SUMMON[m.key]) for (const o of mons) if (o.tmp && !o.dead) { o.dead = true; o.die = 0; o.resp = 1e9; }
+  if (m.d.boss && m.inst && (AR.mode === 'rush' || AR.mode === 'trial')) { arenaKill(); return; }   // 246·247 몸만 빌린 보스: 이야기 엔딩·처치 수·도감·의뢰에 세지 않음
   legendCount(m);
   if (!m.tmp && !m.inst) P.dex[m.key] = (P.dex[m.key] || 0) + 1;   // 29 도감(소환수·도전 전장 제외)
   if (m.d.boss && !m.inst && !m.tmp) for (let i = soulBoss(m.key); i > 0; i--) loots.push({ ...sc(), id: 'sshard', g: 0, t: 0, uid: uid++ });   // 178 스피릿 샤드
