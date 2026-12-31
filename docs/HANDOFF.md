@@ -20,6 +20,7 @@
 사용자 12-31 18:31 "1번 시작해" = 만들어 둔 281~288 만 시험해서 올림. 여기서 멈춤: 289·290·직업 사진은 다시 하라는 말이 있을 때만.
 - **289 처음 한 시간**은 재기와 첫 고침까지 하고 뺐음(이 가지 기록의 커밋 `4f177fc6`, 되돌린 커밋을 다시 되돌리면 살아남. 숫자와 남은 일은 그 안의 `docs/design/289-first-hour.md`). 290 은 시작 안 함.
 - 합치기 전에 PR 의 `build` 와 `tools/fulltest.sh see` 를 끝까지 볼 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
+- 여덟 가지를 눌러 보는 시험 `tests/e2e/extras.test.ts`(옛 저장으로 시작 → 다시 켜기). 촬영은 `tools/shots/still.ts`(그리기를 멈추고 찍음). 색을 게임 그림과 섞는 층(`mix-blend-mode`)은 z-index 있는 창 안에 넣지 말 것(그림을 덮음, 사진 모드에서 고침).
 목록 `docs/design/00-next10-281.md`.
 - **281 계절 축제**: 날짜로 열림. 표 `data/fest.ts`, 진행 `game/fest.ts`, 모양 `render3d/festgeo3d.ts`, 장면 `fest3d.ts`. 사진 `set=fest`.
 - **282 옷장**: 장면은 `P.wep·P.arm` 대신 `LK`(`game/closet.ts`, 보이는 장비)를 봄. 사진 `set=closet`.

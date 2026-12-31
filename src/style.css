@@ -548,3 +548,4 @@ html.lite .embers, html.lite .sweep, html.lite .tl.fog, html.lite .panel .go::af
 #panel.tk { top: auto; bottom: calc(10px + var(--sb, 0px)); left: 50%; right: auto; transform: translateX(-50%); width: min(740px, 94%); max-height: 60%; background: linear-gradient(#17121ef0, #0d0a12fa) }
 #panel.tk .ph { padding-bottom: 3px; margin-bottom: 5px } #panel.tk .ph .q { margin-right: auto } #panel.tk .sd { display: grid; grid-template-columns: 1fr minmax(210px, 34%); gap: 0 20px; align-items: start } #panel.tk .sdg { margin: 0 0 6px; font-size: 14px } #panel.tk .sdr { margin: 0 0 6px } #panel.tk .sd p:last-child { margin-bottom: 0 } #panel.tk .sd p { line-height: 1.5 } #panel.tk .go { width: 100%; margin: 0 }
 .panel .sd h3::before { display: none } .panel .sd h3 { font-size: 15px } #panel.tk .sd h3 small { display: inline; margin-right: 8px }
+.lkw p, .lkw small { word-break: keep-all } .lkw small { display: block; margin: 0 0 6px }
