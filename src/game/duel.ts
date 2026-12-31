@@ -14,7 +14,7 @@ let pals: Pal[] = [], out = 0, sT = 0, hT = 0, last = 0, keep = 1; const num = (
 const say = (o: Record<string, unknown>) => SH.send(DU.foe, o), me = () => ({ c: P.cls, l: P.lv });
 const reset = () => Object.assign(DU, { ph: 'none', foe: 0, m: null, orbs: [], res: '', end: 0 });
 export const duelOn = () => AR.mode === 'duel';
-export function duelSync(l: Pal[]) { pals = l; if ((DU.ph === 'ask' || DU.ph === 'asked') && (clockNow() - DU.at > DL1.ask || !l.some(p => p.id === DU.foe))) { reset(); hooks.dirty(); } }
+export function duelSync(l: Pal[]) { pals = l; if ((DU.ph === 'ask' || DU.ph === 'asked') && (clockNow() - DU.at > DL1.ask || !l.some(p => p.id === DU.foe) && !SH.nick(DU.foe))) { reset(); hooks.dirty(); } }
 /** 겨루자고 청함 */
 export function duelAsk(id: number, nick: string): boolean { if (AR.mode || P.dead || DU.ph !== 'none') return false; Object.assign(DU, { ph: 'ask', foe: id, nick, at: clockNow(), seed: 1 + Math.floor(Math.random() * 1e6) }); say({ k: 'Da', ...me(), s: DU.seed }); hooks.msg(`${nick}에게 대전을 청했다.`, '#ffd27a'); hooks.dirty(); return true; }
 export function duelYes(): boolean { if (DU.ph !== 'asked' || AR.mode || P.dead) return false; say({ k: 'Dy', ...me() }); start(1); return true; }
@@ -49,7 +49,7 @@ export function duelEnd() { if (DU.ph === 'on' && !DU.res) { say({ k: 'De', r: '
 /** 가족이 보낸 대전 말. 내 것이면 true */
 export function onDuel(from: number, v: Record<string, unknown>): boolean {
   const k = v.k; if (typeof k !== 'string' || k.length !== 2 || k[0] !== 'D') return false; const info = () => { DU.cls = typeof v.c === 'string' && Object.hasOwn(DU_K, v.c) ? v.c : 'knight'; DU.lv = Math.round(num(v.l, 1, 999)); };
-  if (k === 'Da') { const n = pals.find(p => p.id === from)?.nick; if (!n || AR.mode || P.dead || DU.ph !== 'none') { SH.send(from, { k: 'Dn' }); return true; } Object.assign(DU, { ph: 'asked', foe: from, nick: n, at: clockNow(), seed: Math.round(num(v.s, 1, 1e6)) }); info(); hooks.msg(`${n}: 대전하자! 가족 방을 여세요`, '#ff9a6a'); hooks.sfx('quest'); hooks.dirty(); return true; }
+  if (k === 'Da') { const n = pals.find(p => p.id === from)?.nick ?? SH.nick(from); /* 방금 들어온 가족은 자리 소식이 아직 없을 수 있음(261) */ if (!n || AR.mode || P.dead || DU.ph !== 'none') { SH.send(from, { k: 'Dn' }); return true; } Object.assign(DU, { ph: 'asked', foe: from, nick: n, at: clockNow(), seed: Math.round(num(v.s, 1, 1e6)) }); info(); hooks.msg(`${n}: 대전하자! 가족 방을 여세요`, '#ff9a6a'); hooks.sfx('quest'); hooks.dirty(); return true; }
   if (from !== DU.foe) return true;
   if (k === 'Dn') { if (DU.ph === 'ask' || DU.ph === 'asked') { hooks.msg(`${DU.nick}: 지금은 어려움`, '#a99fae'); reset(); hooks.dirty(); } return true; }
   if (k === 'Dy') { if (DU.ph === 'ask') { info(); if (AR.mode || P.dead) { say({ k: 'De', r: 'W' }); reset(); } else start(0); } return true; }

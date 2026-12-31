@@ -145,7 +145,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 212, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 214, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -235,7 +235,7 @@ export class Scene3D {
     r.shadowMap.enabled = true; lowBodies(); r.shadowMap.type = THREE.PCFSoftShadowMap;
     host.prepend(this.app.canvas); this.app.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none';
     this.over.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; this.app.canvas.after(this.over);
-    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.perf = globalThis.localStorage?.getItem(PERF_KEY) === '1';   // 79 성능 표시: 끄면 판 번호만, 켜면 FPS·몬스터·그리기 수·삼각형·JS 메모리
+    { const tag = document.createElement('div'); tag.textContent = `3D 미리보기 v${V3D}`; this.build = V3D; this.perf = globalThis.localStorage?.getItem(PERF_KEY) === '1';   // 79 성능 표시: 끄면 판 번호만, 켜면 FPS·몬스터·그리기 수·삼각형·JS 메모리
       this.app.ticker.onFps = f => { if (!this.perf) { tag.textContent = `3D v${V3D}`; return; } const ri = this.r.info.render, mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory; tag.textContent = `3D 미리보기 v${V3D} · ${f} FPS · 몬스터 ${this.mu.size} · 그리기 ${ri.calls} · 삼각형 ${(ri.triangles / 1000).toFixed(0)}천${mem ? ` · 메모리 ${Math.round(mem.usedJSHeapSize / 1048576)}MB` : ''}${this.q ? ` · 화질 ${Q3D_NAMES[this.q]}` : ''}`; }; tag.className = 'perf'; this.over.append(tag); }
     // 순간이동·귀환 때 잠깐 어둡게(카메라가 지도를 가로질러 날지 않게)
     this.vign = document.createElement('div'); this.vign.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%);opacity:.55'; this.over.append(this.vign);   // 화면 가장자리 어둡게(2D 와 같게 밤엔 더 짙게)
@@ -971,7 +971,7 @@ export class Scene3D {
   /** 화질 바꾸기(설정 창에서 부름). 기기마다 따로 저장 */
   /** 용량·성능 측정(`npm run metrics`)용: 2D 의 덩어리 굽기 통계와 같은 모양. 3D 는 굽기가 없어 0, tex 는 GPU 질감 수 */
   chunkStat() { return { forced: 0, pending: 0, bakeMs: 0, tex: this.r?.info.memory.textures ?? 0, geo: this.r?.info.memory.geometries ?? 0 }; }
-  perf = false;
+  perf = false; build = 0;
   setPerf(on: boolean) { this.perf = on; globalThis.localStorage?.setItem(PERF_KEY, on ? '1' : '0'); this.app.ticker.onFps(this.app.ticker.fps); }   // 바로 글자 바꿈(다음 0.5초를 기다리지 않음)
   /** 가벼운 몸을 쓸지: 화질을 낮췄거나 휴대폰(화면이 작아 촘촘함이 안 보임) */
   private lodLo = false;

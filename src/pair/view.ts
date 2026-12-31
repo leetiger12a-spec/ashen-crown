@@ -30,7 +30,7 @@ export function stopWord(w: Halt, s: State): [string, string] {
     : w === 'net' ? ['인터넷에 한 번 이어 주세요', '새날이 되었는지 확인하면 바로 할 수 있어요.'] : ['지금은 쉬는 시간이에요', '캐릭터는 잘 저장했어요. 운영자가 풀어 주면 이어서 할 수 있어요.'];
 }
 export const view: View = {
-  stop: (c, w) => { const [t, s] = stopWord(w, c.st); layer('clStop', `<div class="card"><i class="moon"></i><h1>${t}</h1><p>${s}</p>${w === 'used' || w === 'late' ? `<p class="tiny">오늘 ${span(c.played)} 했어요.</p>` : ''}<div class="row"><button class="go" data-c="again">다시 확인</button><button data-c="rec">내 기록</button></div></div>`, (k, _v, el) => { if (k === 'rec') openMine(c, 'rec'); else { (el as HTMLButtonElement).disabled = true; el.textContent = '확인 중…'; void c.again().finally(() => setTimeout(() => { (el as HTMLButtonElement).disabled = false; el.textContent = '다시 확인'; }, 2500)); } }); },
+  stop: (c, w) => { const [t, s] = stopWord(w, c.st); layer('clStop', `<div class="card"><i class="nite"></i><h1>${t}</h1><p>${s}</p>${w === 'used' || w === 'late' ? `<p class="tiny">오늘 ${span(c.played)} 했어요.</p>` : ''}<div class="row"><button class="go" data-c="again">다시 확인</button><button data-c="rec">내 기록</button></div></div>`, (k, _v, el) => { if (k === 'rec') openMine(c, 'rec'); else { (el as HTMLButtonElement).disabled = true; el.textContent = '확인 중…'; void c.again().finally(() => setTimeout(() => { (el as HTMLButtonElement).disabled = false; el.textContent = '다시 확인'; }, 2500)); } }); },
   clear: () => drop('clStop'),
 };
 /** 날마다 한 시간 막대와 켜고 끈 때. 운영자와 아이가 같은 것을 봄 */
