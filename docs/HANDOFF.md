@@ -16,7 +16,12 @@
 ## 가족 방 중계 (261, 3D v213)
 직접 길이 막히면 공개 MQTT 서버로 잠근 채 중계. 설계·잰 값 `docs/design/261-family-relay.md`. **가족 방으로 주고받는 말의 모양을 바꾸면 `main.ts` 의 `room.proto` 를 올릴 것.** 진짜 인터넷 시험은 `tests/net/far.test.ts`(방장·손님을 함께 시작), 사진 `Screenshots` `set=family`.
 
-## 다음 10개 (251~260, 하는 중)
+## 멈춘 곳 (2026-12-31)
+사용자 "하던것만 마무리하고 스톱해": 251~260 까지만 올리고 멈춤. 직업 사진 다시 찍기(얼굴이 다 들어온 뒤)도 말이 있을 때까지 시작하지 않음.
+- 281~288 과 289 앞부분은 만들어 두었지만 main 에 없음. 가지 `claude/next20-3-zf2zej` 에 있고, 그 가지의 `docs/HANDOFF.md` 에 남은 일이 적혀 있음. 다시 하라는 말이 있을 때만 이어 할 것.
+- 배포가 되려면 단위 시험이 모두 통과해야 함. PR 의 `build` 가 초록인지 보고 합칠 것(256~259 를 빨간 채 합쳐 배포가 밀린 일이 있었음).
+
+## 다음 10개 (251~260, 끝)
 목록과 고른 까닭 `docs/design/00-next10-251.md`. 하나 = 설계 문서 = PR. 음악은 사용자가 12-31 "음악은 됐고" 라 뺌.
 - **251 첫 화면 가볍게**: `main.ts` 가 2D 엔진을 바로 묶지 않음. `render/scene`·`art`·`hero` 를 첫 화면 쪽에서 `import` 하지 말 것(`firstload.test.ts`).
 - **252 직업 새 스킬 12개**: Lv 200·400·600. 표 `content.ts` `SK`(새 칸 own·follow·chase·pull 등), 재기 `node tests/sim/skill.ts`, 사진 `Screenshots` `set=skills`(`mode=icons` 는 그림 굽기).
