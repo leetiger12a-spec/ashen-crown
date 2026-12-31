@@ -28,7 +28,7 @@ test('261 중계: 말이 빠지거나 뒤바뀌어도 차례대로 하나씩만,
   let h: Link | null = null, end = false; const got: number[] = [], back: number[] = [], stop = await hostRelay('33333333', [url(B2)], l => { h = l; l.onMsg = m => got.push((m as { i: number }).i); l.onClose = () => { end = true; }; }, () => { }), j = await joinRelay('33333333', [url(B2)]).done; j.link.onMsg = m => back.push((m as { i: number }).i);
   let c = 0; const late: [string, Uint8Array][] = []; B2.lose = (t, d) => { if (d[0] !== 3) return false; c++; if (c % 7 === 0) return true; if (c % 5 === 0) { late.push([t, d]); setTimeout(() => B2.inject(...late.shift()!), 130); return true; } return false; };
   for (let i = 0; i < 60; i++) { j.link.send({ i }); if (h) (h as Link).send({ i }); else await until(() => h); await nap(25); } await until(() => got.length === 60, 12000); assert.deepEqual(got, [...Array(60).keys()]); await until(() => back.at(-1) === 59, 12000); assert.deepEqual(back, back.map((_, i) => back[0] + i), '빠짐·겹침 없음'); assert.equal(end, false);
-  let on = false; B2.lose = (t, d) => d[0] === 3 && t.endsWith('/h') && (on ||= true) && d[10] % 2 === 0; await until(() => end, 25000).finally(() => { B2.lose = () => false; }); j.stop(); stop();
+  let on = false; B2.lose = (t, d) => d[0] === 3 && t.endsWith('/h') && (on ||= true) && d[10] % 2 === 0; await until(() => end, 35000).finally(() => { B2.lose = () => false; }); j.stop(); stop();
 });
 test('261 중계: 서버 둘을 함께 쓰므로 하나가 말을 다 잃거나 끊겨도 바로 이어지고 겹치지 않음', async () => {
   const got: number[] = []; let end = false; const both = [url(B), url(B2)], stop = await hostRelay('44444444', both, l => { l.onMsg = m => got.push((m as { i: number }).i); l.onClose = () => { end = true; }; }, () => { }), j = await joinRelay('44444444', both).done; await nap(200);

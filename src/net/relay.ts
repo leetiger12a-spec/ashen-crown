@@ -1,6 +1,6 @@
 // 261 중계 길: 폰끼리 직접 못 이을 때 가입 없는 공개 MQTT 서버를 거쳐 주고받음. 서버와 남은 알아볼 수 없게 폰에서 폰까지 잠금.
 // 잠그는 법: 방 번호로 만든 열쇠(PBKDF2)로 인사를 감싸 서로의 일회용 공개 열쇠(ECDH P-256)를 주고받고, 거기서 나온 열쇠(HKDF → AES-GCM)로 모든 말을 잠금.
-// 순서: 말마다 번호가 하나씩 오름. 빠지거나 뒤바뀌면 뒤의 말을 잠시 두고 빠진 번호를 다시 달라고 함. 6초 안에 못 채우면 길을 닫고 다시 이음(교환이 어긋나지 않게).
+// 순서: 말마다 번호가 하나씩 오름. 빠지거나 뒤바뀌면 뒤의 말을 잠시 두고 빠진 번호를 다시 달라고 함. 10초 안에 못 채우면 길을 닫고 다시 이음(교환이 어긋나지 않게).
 import type { Link, NetErr } from './room.ts';
 import { mqtt, type Mqtt } from './mqtt.ts';
 export const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -17,7 +17,7 @@ const pair = () => sub().generateKey({ name: 'ECDH', namedCurve: 'P-256' }, fals
 /** 두 방향의 열쇠: [손님→방장, 방장→손님] */
 async function keys(mine: CryptoKeyPair, theirs: B, g: B, h: B, salt: B) { const pk = await sub().importKey('raw', theirs, { name: 'ECDH', namedCurve: 'P-256' }, false, []), z = await sub().importKey('raw', await sub().deriveBits({ name: 'ECDH', public: pk }, mine.privateKey, 256), 'HKDF', false, ['deriveBits']), b = U(await sub().deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info: cat(g, h) }, z, 512)); return [await aes(b.slice(0, 32)), await aes(b.slice(32))] as const; }
 const ivOf = (n: number) => { const v = U(12); new DataView(v.buffer).setUint32(8, n); return v; };
-const FLUSH = 60, BEAT = 2000, MISS = 6, SID = 6, KEEP = 400, GAP = 6000;
+const FLUSH = 60, BEAT = 2000, MISS = 10, SID = 6, KEEP = 400, GAP = 10000;
 export type Lane = Link & { take(d: B): void; dead(): void; over(): boolean };
 /** 잠근 길 하나. out: 잠근 조각을 내보냄. 받은 조각은 take 로 */
 export function lane(tx: CryptoKey, rx: CryptoKey, out: (d: B) => void): Lane {

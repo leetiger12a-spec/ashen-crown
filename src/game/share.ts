@@ -9,7 +9,7 @@ import { FR, famSync, onFam } from './fam';
 import { duelSync, onDuel } from './duel';
 
 export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean; /** 261 몬스터 번호표가 같은 판(아니면 함께 사냥만 쉼) */ same?: boolean };
-export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], /** 방장(내가 방장이거나 안 보이면 null) */ host: null as Pal | null, send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ } };
+export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], /** 방장(내가 방장이거나 안 보이면 null) */ host: null as Pal | null, send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ }, /** 방에 있는 가족의 별명(자리 소식보다 먼저 알 수 있음, 261). main 이 채움 */ nick: (_id: number): string | undefined => undefined };
 const plain = (m: Mon) => !m.inst && !m.tmp && !m.look && !m.d.boss;
 let byId: Map<number, Mon> | null = null; const at = (id: unknown) => { byId ??= new Map(mons.filter(plain).map(m => [m.id, m])); return typeof id === 'number' ? byId.get(id) : undefined; };
 let zl: Mon[] = [], sT = 0, fT = 0, hT = 0, up = 0, upId = 0, lost = 0, inT = -9, said = -99; const seen = new Map<number, [number, number]>();
