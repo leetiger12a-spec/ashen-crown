@@ -1,0 +1,3 @@
+import '../sim/tshook.mjs'; const S:any=await import('../../src/game/state.ts'),C:any=await import('../../src/data/content.ts'),G:any=await import('../../src/game/progress.ts'),B:any=await import('../../src/data/balance.ts'); const P=S.P;
+G.initProgress(); S.hooks.shop=()=>{}; S.load(); const A=C.QUESTS.findIndex((q:any)=>q.n==='검은 태양의 폭군'); Object.assign(P,{lv:262,xp:0,cls:'knight',q:{i:A,c:0,v:2}}); S.applyClass(); const tot=()=>{let t=P.xp;for(let l=262;l<P.lv;l++)t+=B.need(l);return t};
+S.hooks.event('kill','zarveth'); console.log(P.lv,tot()/1e6); for(let i=0;i<60;i++){S.update(.05)} console.log(P.lv,tot()/1e6,P.q); 
