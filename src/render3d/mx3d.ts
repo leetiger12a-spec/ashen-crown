@@ -65,7 +65,7 @@ export const SKILL_ACT: Record<string, SkillAct> = {
   pierce: { c: 'mx_bow_atk', lead: .1 }, volley: { c: 'mx_bow_shoot', lead: .06, ts: 1.6 }, gust: { c: 'mx_bow_shoot', lead: .1, ts: 1 }, skyshot: { c: 'mx_bow_atk', lead: .22, ts: 1.1, hold: .6 },
   rain: { c: 'mx_bow_shoot_up', lead: .1 }, starrain: { c: 'mx_bow_atk_up', lead: .2, hold: .6 }, wind: { c: 'mx_mag_cast1', hit: .95, lead: .3, hold: .6 }, evade: { c: 'mx_adv_roll', hit: 0, lead: 0, ts: 1.6, hold: .85 },
   trap: { c: 'mx_farm_plant', hit: 2, lead: .35, hold: .6 }, venom: { c: 'mx_bow_draw', lead: .1, ts: 1.2 }, prey: { c: 'mx_npc_yell', hit: 1, lead: .3, hold: .5 }, focus: { c: 'mx_bow_equip', lead: .3, ts: 1, hold: .5 },   // 186
-  split: { c: 'mx_bow_shoot', lead: .06, ts: 1.4 }, hawk: { c: 'mx_bow_shoot_up', lead: .2, hold: .6 }, starpierce: { c: 'mx_bow_atk', lead: .24, ts: 1, hold: .8 },   // 252
+  split: { c: 'mx_bow_shoot', lead: .06, ts: 1.4 }, hawk: { c: 'mx_bow_shoot_up', lead: .13, hold: .6 }, starpierce: { c: 'mx_bow_atk', lead: .24, ts: 1, hold: .8 },   // 252
 };
 /** 스킬 동작 시간표: 원본의 시작 자리(초)·배속·보이는 시간(초) */
 export function skillPlan(a: SkillAct, dur: number, contact = .45) { const ts = a.ts ?? CAST_TS, lead = a.lead ?? CAST_LEAD, hit = a.hit ?? contact * dur; return { at: Math.max(0, hit - lead * ts), ts, hold: lead + (a.hold ?? .4), hit: hit / dur }; }
