@@ -1,0 +1,11 @@
+// 270 우편함 재기: 공개 nostr 중계가 게임 주소에서 온 잠긴 쪽지를 받아 주는지, 얼마나 들고 있는지. node 로 바로 돎(브라우저의 Origin 을 흉내 내지 않음 → 브라우저 확인은 따로). 쓰는 법: node tests/pair/probe.ts put|get <씨앗>
+import { hex, keyOf, pubOf, sha, sign } from '../../src/pair/sign.ts';
+const [, , mode, seed] = process.argv, te = new TextEncoder(), sk = keyOf(await sha(te.encode('probe' + seed))), pk = pubOf(sk), R = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://offchain.pub', 'wss://relay.nostr.band', 'wss://nostr.wine', 'wss://relay.snort.social'];
+const ev = async (content: string, at: number) => { const tags = [['d', 'x'], ['expiration', String(at + 30 * 86400)]], id = await sha(te.encode(JSON.stringify([0, pk, at, 30078, tags, content]))); return { id: hex(id), pubkey: pk, created_at: at, kind: 30078, tags, content, sig: await sign(id, sk) }; };
+await Promise.all(R.map(async u => { const out: unknown[] = [], t0 = Date.now();
+  try { const n = await (await fetch(u.replace('wss', 'https'), { headers: { Accept: 'application/nostr+json' }, signal: AbortSignal.timeout(8000) })).json() as any; if (mode === 'put') out.push({ soft: n.software?.split('/').pop(), lim: n.limitation, ret: n.retention, pol: n.posting_policy, terms: n.terms_of_service }); } catch (e) { out.push('info ' + e); }
+  await new Promise<void>(ok => { const w = new WebSocket(u), end = () => { try { w.close(); } catch { /* */ } ok(); }, late = setTimeout(end, 15000); let k = 0; w.onerror = () => out.push('err');
+    w.onopen = async () => { out.push('open ' + (Date.now() - t0)); if (mode === 'put') w.send(JSON.stringify(['EVENT', await ev('A' + 'x'.repeat(5000), Math.floor(Date.now() / 1000) - 5)])); else w.send(JSON.stringify(['REQ', 'q', { authors: [pk], kinds: [30078] }])); };
+    w.onmessage = async e => { const j = JSON.parse(String(e.data)); if (j[0] === 'OK') { out.push([j[2], j[3]]); if (++k === 1) w.send(JSON.stringify(['EVENT', await ev('B' + 'y'.repeat(5000), Math.floor(Date.now() / 1000))])); else w.send(JSON.stringify(['REQ', 'q', { authors: [pk], kinds: [30078] }])); } else if (j[0] === 'EVENT') out.push(['got', j[2].content[0], j[2].content.length, Math.round(Date.now() / 1000 - j[2].created_at) + 's']); else if (j[0] === 'EOSE') { clearTimeout(late); end(); } else out.push(j); }; });
+  console.log('NO', u, JSON.stringify(out)); }));
+process.exit(0);

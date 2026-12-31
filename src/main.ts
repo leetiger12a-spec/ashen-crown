@@ -55,6 +55,8 @@ import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY, AUTO_KEY } from './render
 import { Awake, awakeWord, browserEnv } from './game/awake';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
 import { stallSum, stallWord } from './game/stall';
+import { isKid, isOp } from './pair/on.ts';
+import type { Kid } from './pair/kid.ts';
 const classicNow = () => { try { return localStorage.getItem(CLASSIC_KEY) === '1'; } catch { return false; } };
 const { P } = S;
 
@@ -62,15 +64,19 @@ const $ = (id: string) => document.getElementById(id)!;
 const game = $('game'), panel = $('panel'), logEl = $('log');
 rotScroll(panel);
 // 기본은 실시간 3D(사용자 12-11 "바꿔이제"). ?2d 면 예전 2D. 3D 는 따로 묶음이라 2D 에서는 받지 않음
-const Q3D = !new URLSearchParams(location.search).has('2d');
+const Q3D = !new URLSearchParams(location.search).has('2d'), OPS = new URLSearchParams(location.search).has('op') && isOp();   // ?op: 게임 없이 운영자 화면만(270)
 let scene = null as unknown as Scene;   // 251 그림 엔진은 쓰는 것만 받음: 3D 는 저장을 읽는 동안 미리, 2D 는 켰을 때만
-const load3D = Q3D ? import('./render3d/scene3d') : null, new2D = async () => new (await import('./render/scene')).Scene(); load3D?.catch(() => { /* 아래에서 2D 로 염 */ });
+const load3D = Q3D && !OPS ? import('./render3d/scene3d') : null, new2D = async () => new (await import('./render/scene')).Scene(); load3D?.catch(() => { /* 아래에서 2D 로 염 */ });
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
 function fit() { const g = gsize(), u = Math.max(.72, Math.min(1.3, g.h / 440, g.w / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
 fit(); addEventListener('resize', () => { fit(); trimLog(); });
 /** 209 글자 폭(글자 크기의 배수): 한글 1, 나머지 .6 + 자간. 좁은 칸에서 글자 크기를 정하는 css --n */
 const fitN = (el: HTMLElement, t: string, gap = .08) => el.style.setProperty('--n', [...t].reduce((a, c) => a + (c > '\u2e80' ? 1 : .6) + gap, 0).toFixed(2));
+
+/* ---------- 270 폰 짝짓기: 짝지었거나 운영자일 때만 나머지를 받음 ---------- */
+let kid: Kid | null = null; const pairUi = () => import('./pair/boot.ts');
+const pairRow = () => `<li><div><b>${kid ? '내 게임 시간' : '가족 운영자'}</b>${kid?.mails.length ? `<small>우편 ${kid.mails.length}통</small>` : ''}</div><button class="hl" data-a="pair">열기</button></li>`;
 
 /* ---------- 알림 ---------- */
 function msg(t: string, c = '#e9e3da') {
@@ -628,7 +634,7 @@ function renderPanel() {
     const sl = (k: 'bgm' | 'sfx' | 'amb', n: string) => `<li><div><b>${n}</b><input type="range" min="0" max="100" value="${Math.round(A.vol[k] * 100)}" data-vol="${k}"></div><span class="vv">${Math.round(A.vol[k] * 100)}</span></li>`;
     const hp = Math.round(P.opt.hp * 100), opt = (k: string, n: string, a: string, on: boolean, sm = '') => `<li><div><b>${n}</b>${qm(k)}${sm}</div><button data-a="${a}" class="${on ? 'hl' : ''}">${on ? '켜짐' : '꺼짐'}</button></li>${tl(k)}`;
     h = `<div class="ph"><h2>설정</h2>${X}</div>
-      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '번호로 만나기'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}${Q3D && canSex(P.cls) ? `<li><div><b>모습</b><small>${SEX_N[sexOf(P.cls, P.sex)]}</small></div><button data-a="xset">${SEX_N[sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm']}로 바꾸기</button></li>` : ''}
+      <h3>가족</h3><ul><li><div><b>가족 방</b>${qm('room')}<small>${room.on ? `${room.mates.length + 1}명이 함께 있음` : '번호로 만나기'}</small></div><button class="hl" data-a="p" data-v="room">열기</button></li>${tl('room')}${pairRow()}</ul>${appRow()}<h3>캐릭터</h3><ul><li><div><b>슬롯 ${S.slot + 1} · ${CLS[P.cls].n} Lv ${P.lv}</b>${qm('save')}</div><button data-a="p" data-v="slot">캐릭터 선택</button></li>${tl('save')}${Q3D && canSex(P.cls) ? `<li><div><b>모습</b><small>${SEX_N[sexOf(P.cls, P.sex)]}</small></div><button data-a="xset">${SEX_N[sexOf(P.cls, P.sex) === 'm' ? 'f' : 'm']}로 바꾸기</button></li>` : ''}
       <li><div><b>저장 옮기기</b>${qm('mvsave')}</div><button data-a="p" data-v="xfer">열기</button></li>${tl('mvsave')}<li><div><b>폰 파일 자동 저장</b>${qm('pfile')}<small id="pfw">${pfWord()}</small></div>${pf.st === 'no' ? '' : `<button data-a="p" data-v="pfile" class="${pf.st === 'on' ? 'hl' : ''}">${pf.st === 'on' ? '켜짐' : '열기'}</button>`}</li>${tl('pfile')}${(() => { const bk = S.backupInfo(); return `<li><div><b>자동 백업</b>${qm('bak')}<small>${bk ? `${CLS[bk.cls].n} Lv ${bk.lv} · ${new Date(bk.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 없음'}</small></div><button data-a="bak" ${bk ? '' : 'disabled'} class="${bakArm ? 'hl' : ''}">${bakArm ? '한 번 더' : '되돌리기'}</button></li>${tl('bak')}`; })()}</ul>
       <h3>플레이 기록</h3><ul><li><div><b>이번 판 별점</b>${qm('rate')}</div></li>${tl('rate')}<li class="rate">${[1, 2, 3, 4, 5].map(n => `<button data-a="rate" data-v="${n}" class="${lastRate() === n ? 'hl' : ''}">${n}</button>`).join('')}</li>
       <li><div><b>기록 보내기</b>${qm('playrec')}</div><button data-a="p" data-v="plog">열기</button></li>${tl('playrec')}</ul><button class="reset" data-a="reset">${resetArm ? '한 번 더 누르면 모든 진행이 초기화됩니다' : '처음부터 다시 시작'}</button>
@@ -739,6 +745,7 @@ function act(a: string, v?: string) {
   plogFeat(a === 'p' && v ? `p:${v}` : a);
   if (pmode === 'cls' && !clsPicked && a !== 'cls' && a !== 'csel' && a !== 'xsel' && a !== 'cfile') return;
   if (pmode === 'slot' && !slotPicked && a !== 'slot' && a !== 'sdel' && a !== 'ssel') return;
+  if (a === 'pair') { const k = kid; void pairUi().then(u => k ? u.openMine(k) : isOp() ? u.ops(() => { dirty = true; }) : u.start(() => ({ lv: P.lv, cls: P.cls }))).catch(() => msg('인터넷을 확인하고 다시 눌러 주세요.', '#ff8a7a')); return; }
   if (a === 'use') S.useItem(v!);
   else if (a === 'sk') { if (v) S.useSkill(v); }
   else if (a === 'fsk') S.useFormSkill();
@@ -959,7 +966,7 @@ function dollTick() {
   $('hPor').style.backgroundImage = `url(${b})`; dollUrl = s3.shot(190, 250, false) ?? ''; if (pmode === 'inv' || pmode === 'slot') dirty = true;
 }
 /** 215 5분마다 크게 떴다가 위로 올라가며 사라짐. 누르기를 막지 않음 */
-const playPop = (t: string) => { document.querySelector('.ptpop')?.remove(); const d = document.createElement('div'); d.className = 'ptpop'; d.innerHTML = `<small>게임한 시간</small><b>${t}</b>`; d.onanimationend = e => { if (e.target === d) d.remove(); }; game.append(d); A.sfx('quest'); };
+const playPop = (t: string, k = '게임한 시간') => { document.querySelector('.ptpop')?.remove(); const d = document.createElement('div'); d.className = 'ptpop'; d.innerHTML = `<small>${k}</small><b>${t}</b>`; d.onanimationend = e => { if (e.target === d) d.remove(); }; game.append(d); A.sfx('quest'); };
 /** 215 게임 경과 시간 */ const play = new PlayTime(Date.now(), (() => { try { return localStorage; } catch { return undefined; } })());
 function hud() {
   if (play.tick(Date.now())) playPop(playWord(play.ms));
@@ -967,7 +974,7 @@ function hud() {
   $('hLv').textContent = String(P.lv); $('hCls').textContent = S.cls().n; $('hGold').textContent = `${P.gold.toLocaleString()} G`; $('hPow').textContent = S.power().toLocaleString();
   $('bHp').style.width = P.hp / mh * 100 + '%'; $('tHp').textContent = `${Math.ceil(P.hp)} / ${mh}`;
   $('bMp').style.width = P.mp / mp * 100 + '%'; $('tMp').textContent = `${Math.floor(P.mp)} / ${mp}`;
-  $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%  ·  플레이 ${playWord(play.ms)}`;
+  $('bXp').style.width = P.xp / nx * 100 + '%'; $('tXp').textContent = `Lv ${P.lv}  ·  ${(P.xp / nx * 100).toFixed(2)}%  ·  플레이 ${playWord(play.ms)}${kid && kid.st.left < Infinity ? `  ·  ${Math.max(0, Math.ceil(kid.st.left / 60))}분 남음` : ''}`; $('mailB').hidden = !kid?.mails.length;
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
@@ -1120,6 +1127,8 @@ watchInstall(() => { dirty = true; });
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* 지원 안 함 */ }));
 (async () => {
   try { await Promise.all([document.fonts.load('20px "Black Han Sans"'), document.fonts.load('15px "Gowun Dodum"'), document.fonts.load('700 20px "Noto Serif KR"'), document.fonts.load('500 15px "Noto Sans KR"')]); } catch { /* 글꼴 없이 진행 */ }
+  if (OPS) { $('loading').remove(); await (await pairUi()).ops(() => { location.href = location.pathname; }); return; }
+  if (isKid()) kid = await (await pairUi()).gate(() => { const s = S.slotInfo(S.slot); return { lv: s?.lv ?? 0, cls: s?.cls ?? '', z: 0 }; });   // 270 짝지은 아이 폰: 지금 해도 되는 때인지 먼저 봄
   if (!BENCH) S.claimLive();   // 저장을 읽기 전에(190): 읽은 뒤 알리면, 불러오는 동안 먼저 연 창이 얻은 것을 이 창이 덮어 버림
   const was = S.storedSave(), had = S.load();
   off = had ? G.offline() : null;
@@ -1155,15 +1164,18 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   document.addEventListener('click', () => { if (pfAsked || pf.st !== 'ask' || !navigator.userActivation?.isActive) return; pfAsked = true; pf.resume(); });
   setInterval(() => { S.save(); plogSave(); }, 8000); addEventListener('visibilitychange', () => { plogPause(); if (document.hidden) { S.save(); plogQuit(P.zone ?? 0, P.lv); } });
   addEventListener('pagehide', () => { room.leave(); S.save(); plogQuit(P.zone ?? 0, P.lv); });
-  let acc = 0, liveT = 1500;
+  if (kid) { kid.onGone = () => { kid = null; dirty = true; }; kid.start({ msg, save: S.save, look: () => ({ lv: P.lv, cls: P.cls, z: Math.max(0, Math.floor(P.zone ?? 0)) }), dirty: () => { dirty = true; }, warn: m => { playPop(`${m}분`, '남은 게임 시간'); msg(`게임 시간이 ${m}분 남았다. 끝나면 저장하고 멈춘다.`, '#ffd27a'); A.sfx('quest'); },
+    busy: () => !!AR.AR.mode || S.mons.some(m => !m.dead && m.d.boss && m.st === 'chase'), give: g => { S.tradeBag.give({ gold: g.gold, items: g.items.filter(([k]) => Object.hasOwn(IT, k)), gear: g.gear.filter(x => Object.hasOwn(IT, x.id)) } as Offer, true); A.sfx('quest'); } }); }
+  else if (isOp()) setTimeout(() => void pairUi().then(u => u.sync()).catch(() => { /* 다음에 */ }), 20000);
+  let acc = 0, liveT = 1500, wasHalt = false;
   scene.app.ticker.add(t => {
     if ((liveT -= t.deltaMS) < 0) { liveT = 1500; if (!BENCH && !S.isLive()) again('다른 창에서 게임을 열었습니다. 저장이 겹치지 않게 이 창은 멈췄습니다.', '여기서 이어 하기'); }
-    if ($('again')) return;
+    if (!!kid?.halted !== wasHalt) A.pause(wasHalt = !wasHalt); if ($('again') || wasHalt) return;
     restBack(G.wake()); const dt = Math.min(.05, t.deltaMS / 1000);
     shareTick(dt, room.id, (room.on ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m)) : []).map(m => ({ id: m.id, nick: m.who.nick, x: m.pos!.x, y: m.pos!.y, dead: m.pos!.dead, same: sameMon(m.who) }))); S.update(dt); roomTick(); scene.update(dt); stageSync(); show(dt); streakHud(dt); plogTick(dt, P.zone ?? 0); plogFrame(performance.now(), P.zone ?? 0, { fight: P.cT > 0, panel: !panel.hidden });
     acc += dt; if (acc > .1) { acc = 0; hud(); drawMini(); }
   });
   if (BENCH) startBench(scene.app.ticker);
   hud();
-  (window as unknown as { __game: unknown }).__game = { S, G, SE, DUE, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
+  (window as unknown as { __game: unknown }).__game = { kid, S, G, SE, DUE, LG: LGG, LG_BY, A, AR, PE, BD, VS: VV, SI, TO, DL, SH, ST, streakHud, show, hud, banner, scene, awake, DP, room, MT, trade, SHR, FR, M: { map, W, Tl, portals, decos, lamps, torches } };
 })();
