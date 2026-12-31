@@ -3,7 +3,7 @@ import { buildSiege } from './siege.ts';
 import { buildTomb, TOMB, tat } from './tomb.ts';
 export { shut } from './depths.ts';
 import { buildDepths, shut, peril, DEPTHS, DEPTH_ROWS, DEPTH_ZONE, hole } from './depths.ts';
-export const W = 80, H = 2240, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400, G25 = 1820, G26 = 1880, G27 = 1940, G28 = 2000, G29 = 2060, G30 = 2120, G31 = 2180;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
+export const W = 80, H = 2300, GH = 80, G2 = 120, G3 = 180, G4 = 200, G5 = 260, G6 = 320, G7 = 380, G8 = 440, G9 = 500, G10 = 560, G11 = 620, G12 = 680, G13 = 740, G14 = 800, G15 = 860, G16 = 920, G17 = 980, G18 = 1040, G19 = 1100, G20 = 1160, G21 = 1220, G22 = 1280, G23 = 1340, G24 = 1400, G25 = 1820, G26 = 1880, G27 = 1940, G28 = 2000, G29 = 2060, G30 = 2120, G31 = 2180, G32 = 2240;   // GH: 지상 높이. G2: 2장 시작 행. G3: 도전 전장(04, 순간이동으로만). G4: 3장(12). G5: 4장(16). G6: 5장(17). G7: 6장(20). G8: 7장(21). G9: 8장(23). G10: 9장(35). G11: 10장(36)
 export const TC = { x: 15, y: 40 }; // 마을 중심(분수)
 
 export const hash = (x: number, y: number, s = 0) => {
@@ -24,7 +24,7 @@ const BLK = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 0, 1];
 
 export const map = new Uint8Array(W * H);
 export const zoneAt = (x: number, y: number) => {
-  if (y >= G28) return y >= G31 ? 63 : y >= G30 ? 62 : y >= G29 ? 61 : 60;   // 208 고레벨 사냥터 셋: 이클립스 웨이스트 · 프리즘 캐니언 · 스텔라 시타델(칸 하나가 통째로 한 구역)
+  if (y >= G28) return y >= G32 ? 64 : y >= G31 ? 63 : y >= G30 ? 62 : y >= G29 ? 61 : 60;   // 208 고레벨 사냥터 셋: 이클립스 웨이스트 · 프리즘 캐니언 · 스텔라 시타델(칸 하나가 통째로 한 구역)
   if (y >= G27) return y < 1975 ? 58 : 59;   // 23장(198): 노을 갈대 벌판 · 첫 노을의 회랑. 앞 구역 번호·자리를 안 옮기려고 지도 맨 뒤에 붙임
   if (y >= G24) return DEPTH_ZONE + Math.floor((y - G24) / DEPTH_ROWS);   // 175 지하던전 「가라앉은 왕들의 길」: 층마다 한 구역
   if (y >= G23) return y < 1375 ? 47 : 48;   // 22장: 맑은 하늘 들판 · 첫 하늘의 왕좌
@@ -107,11 +107,16 @@ export const URVA_BOSS = { x: 40.5, y: 1330.5 };   // 21장 보스 첫 천둥의
 export const ARVEN_BOSS = { x: 40.5, y: 1390.5 };   // 22장 보스 첫 하늘의 숨 아르벤(122)
 /** 243 크로노 루인스: 가로로 늘인 거대한 시계판 [가운데 x, y, 가로 늘임]. 가운데 원판·안 고리·바깥 고리(중심에서의 거리)와 열두 바큇살. 바닥 그림(hiland3d)도 같은 식으로 그림 */
 export const CHR = { x: 40.5, y: 2201.5, k: 1.9, hub: 5.6, rings: [[8.4, 12], [14.6, 18.2]], spoke: 1.35 };
+/** 256 드래곤 본야드: 누운 용의 뼈대 [가운데 x, y, 둘레 타원의 반지름 a·b]. rail 둘레 · spine 등뼈 · rib 갈비의 반너비, gap 갈비 사이, bend 갈비가 꼬리 쪽으로 휜 정도. 바닥 그림(hiland3d)도 같은 식 */
+export const BYD = { x: 40.5, y: 2260, a: 34, b: 15.5, rail: 2.2, spine: 2.9, rib: 1.45, gap: 7.2, bend: .022 };
+export const bydSpine = (X: number) => BYD.y + 2.6 * Math.sin((X - BYD.x) / 8.5);
+/** 뼈 위면 0 보다 큼(가장자리까지의 거리 어림) */
+export const bydSol = (X: number, Y: number) => { const dx = X - BYD.x, dy = Y - BYD.y, e = Math.hypot(dx / BYD.a, dy / BYD.b) || 1e-6, g = Math.hypot(dx / BYD.a ** 2, dy / BYD.b ** 2) / e || 1e-6; let s = BYD.rail - Math.abs(e - 1) / g; if (e < 1.03) { s = Math.max(s, BYD.spine - Math.abs(Y - bydSpine(X)) / Math.hypot(1, 2.6 / 8.5 * Math.cos(dx / 8.5))); const u = dx + BYD.bend * dy * dy, i = Math.max(-4, Math.min(4, Math.round(u / BYD.gap))); s = Math.max(s, BYD.rib - Math.abs(u - i * BYD.gap) / Math.hypot(1, 2 * BYD.bend * dy)); } return s; };
 /** 시계판 위면 0 보다 큼(가장자리까지의 거리 어림) */
 export const chrSol = (X: number, Y: number) => { const dx = X - CHR.x, dy = Y - CHR.y, e = Math.hypot(dx / CHR.k, dy) || 1e-6, g = Math.max(.2, Math.hypot(dx / CHR.k / CHR.k, dy) / e); let s = CHR.hub - e; for (const [a, b] of CHR.rings) s = Math.max(s, Math.min(e - a, b - e)); s /= g; const h = Math.round(Math.atan2(dx / CHR.k, -dy) / (Math.PI / 6)) * Math.PI / 6, ux = CHR.k * Math.sin(h), uy = -Math.cos(h), l = Math.hypot(ux, uy); return e < CHR.rings[1][1] - .5 ? Math.max(s, CHR.spoke - Math.abs(dx * uy - dy * ux) / l) : s; };
 /** 스텔라 시타델의 뜬 광장 [가운데 x, y, 반지름](보스 광장은 따로) */
 export const HI_DISC = [[40.5, 2125.5, 7.5], [19.5, 2132.5, 10], [61.5, 2132.5, 10], [40.5, 2141.5, 10.5], [16.5, 2152.5, 8.5], [64.5, 2152.5, 8.5]];
-export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 }, chronov: { x: 40.5, y: 2226.5 } };   // 208 고레벨 보스 자리
+export const HI_SPOT: Record<string, { x: number; y: number }> = { zarveth: { x: 40.5, y: 2046.5 }, bazelas: { x: 40.5, y: 2106.5 }, ordion: { x: 40.5, y: 2166.5 }, chronov: { x: 40.5, y: 2226.5 }, mordrx: { x: 40.5, y: 2286.5 } };   // 208 고레벨 보스 자리
 export const HESRIN_BOSS = { x: 40.5, y: 1990.5 };   // 23장 보스 첫 노을의 등불 헤스린(198)
 /** 도전 전장(04): 첨탑·균열 공용 방. 입장 지점은 남쪽 끝, 몬스터는 방 안 무작위 */
 export const ARENA = { x: 40.5, y: 189.5, rx: 8.5, ry: 6.5 };
@@ -812,16 +817,22 @@ function regionHi() {
     const seg = (ax: number, ay: number, bx: number, by: number, w: number) => { const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((X - ax) * vx + (Y - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(X - ax - vx * t, Y - ay - vy * t) < w; };
     return seg(40.5, 2125.5, 40.5, 2166.5, 2.6) || seg(40.5, 2125.5, 19.5, 2132.5, 2.2) || seg(40.5, 2125.5, 61.5, 2132.5, 2.2) || seg(19.5, 2132.5, 16.5, 2152.5, 2.2) || seg(61.5, 2132.5, 64.5, 2152.5, 2.2) || seg(19.5, 2132.5, 40.5, 2141.5, 2.2) || seg(61.5, 2132.5, 40.5, 2141.5, 2.2) || seg(16.5, 2152.5, 40.5, 2141.5, 2.2) || seg(64.5, 2152.5, 40.5, 2141.5, 2.2) ? Tl.ST : Tl.VD; });
   // 243 크로노 루인스: 거대한 시계판(고리 둘과 바큇살 열둘), 열두 시마다 부서진 시계탑·톱니·모래시계
-  walk(G31, H, (x, y) => {
+  walk(G31, G32, (x, y) => {
     const X = x + .5, Y = y + .5, d = arena('chronov', x, y); if (d < 11.5) return Tl.AS; const s = chrSol(X, Y); if (s <= 0) return Tl.VD;
     const dx = (X - CHR.x) / CHR.k, dy = Y - CHR.y, e = Math.hypot(dx, dy), q = Math.atan2(dx, -dy) / (Math.PI / 6), f = q - Math.floor(q);
     if (d > 14 && Math.abs(X - 40.5) > 5 && Math.abs(f - .5) < (e > 14 ? .06 : .09) && (e > 16.9 && e < 17.9 || e > 8.5 && e < 9.4)) return Tl.DW;
     return e < 2.4 || Math.abs(e - 16.3) < .7 || Math.abs(e - 10.6) < .6 ? Tl.ST : Tl.AS; });
+  // 256 드래곤 본야드: 누운 용 한 마리의 뼈 위. 등뼈 하나, 갈비 아홉 쌍, 갈비 끝을 잇는 둘레
+  walk(G32, H, (x, y) => {
+    const X = x + .5, Y = y + .5, d = arena('mordrx', x, y); if (d < 11.5) return Tl.AS; const s = bydSol(X, Y); if (s <= 0) return Tl.VD;
+    const e = Math.hypot((X - BYD.x) / BYD.a, (Y - BYD.y) / BYD.b), q = Math.atan2((X - BYD.x) / BYD.a, -(Y - BYD.y) / BYD.b) / (Math.PI / 8), f = q - Math.floor(q);
+    if (d > 14 && Math.abs(X - 40.5) > 6 && e > 1 && s < 1.15 && Math.abs(f - .5) < .11) return Tl.DW;
+    return Math.abs(Y - bydSpine(X)) < .9 && e < 1 ? Tl.ST : Tl.AS; });
   // 이어진 문: 헤스린의 회랑 → 이클립스 → 프리즘 → 스텔라
-  const L: [{ x: number; y: number }, { x: number; y: number }, string, string][] = [[{ x: HESRIN_BOSS.x + 5, y: HESRIN_BOSS.y + 2 }, { x: 40.5, y: G28 + 2.5 }, '이클립스 웨이스트로', '랜턴 홀로'], [{ x: HI_SPOT.zarveth.x + 5, y: HI_SPOT.zarveth.y + 5 }, { x: 40.5, y: G29 + 2.5 }, '프리즘 캐니언으로', '이클립스 웨이스트로 돌아가기'], [{ x: HI_SPOT.bazelas.x + 5, y: HI_SPOT.bazelas.y + 5 }, { x: 40.5, y: G30 + 3.5 }, '스텔라 시타델로', '프리즘 캐니언으로 돌아가기'], [{ x: HI_SPOT.ordion.x + 5, y: HI_SPOT.ordion.y + 5 }, { x: 40.5, y: G31 + 4.5 }, '크로노 루인스로', '스텔라 시타델로 돌아가기']];
+  const L: [{ x: number; y: number }, { x: number; y: number }, string, string][] = [[{ x: HESRIN_BOSS.x + 5, y: HESRIN_BOSS.y + 2 }, { x: 40.5, y: G28 + 2.5 }, '이클립스 웨이스트로', '랜턴 홀로'], [{ x: HI_SPOT.zarveth.x + 5, y: HI_SPOT.zarveth.y + 5 }, { x: 40.5, y: G29 + 2.5 }, '프리즘 캐니언으로', '이클립스 웨이스트로 돌아가기'], [{ x: HI_SPOT.bazelas.x + 5, y: HI_SPOT.bazelas.y + 5 }, { x: 40.5, y: G30 + 3.5 }, '스텔라 시타델로', '프리즘 캐니언으로 돌아가기'], [{ x: HI_SPOT.ordion.x + 5, y: HI_SPOT.ordion.y + 5 }, { x: 40.5, y: G31 + 4.5 }, '크로노 루인스로', '스텔라 시타델로 돌아가기'], [{ x: HI_SPOT.chronov.x + 5, y: HI_SPOT.chronov.y + 5 }, { x: 40.5, y: G32 + 4.5 }, '드래곤 본야드로', '크로노 루인스로 돌아가기']];
   for (const [a, b, n, back] of L) {
-    for (let dy = -2; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) { const i = Math.floor(b.y + dy) * W + Math.floor(b.x + dx); if (b.y + dy > (b.y < G29 ? G28 : b.y < G30 ? G29 : b.y < G31 ? G30 : G31) + 1 && map[i] !== Tl.ST) map[i] = Tl.AS; }
-    portals.push({ x: a.x, y: a.y, to: { x: b.x + 1.6, y: b.y + 1.6 }, n, lv: b.y > G31 ? 600 : 250, say: `${n.slice(0, -1)}에 들어섰다.` }); portals.push({ x: b.x, y: b.y, to: { x: a.x - 1.6, y: a.y - 1.6 }, n: back, lv: 0, say: `${back.replace(/로.*$/, '')}에 들어섰다.` });
+    for (let dy = -2; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) { const i = Math.floor(b.y + dy) * W + Math.floor(b.x + dx); if (b.y + dy > (b.y < G29 ? G28 : b.y < G30 ? G29 : b.y < G31 ? G30 : b.y < G32 ? G31 : G32) + 1 && map[i] !== Tl.ST) map[i] = Tl.AS; }
+    portals.push({ x: a.x, y: a.y, to: { x: b.x + 1.6, y: b.y + 1.6 }, n, lv: b.y > G32 ? 700 : b.y > G31 ? 600 : 250, say: `${n.slice(0, -1)}에 들어섰다.` }); portals.push({ x: b.x, y: b.y, to: { x: a.x - 1.6, y: a.y - 1.6 }, n: back, lv: 0, say: `${back.replace(/로.*$/, '')}에 들어섰다.` });
     map[Math.floor(b.y) * W + Math.floor(b.x)] = Tl.ST; if (a.y > G28) map[Math.floor(a.y) * W + Math.floor(a.x)] = Tl.ST;
   }
 }

@@ -21,6 +21,7 @@
 - **251 첫 화면 가볍게**: `main.ts` 가 2D 엔진을 바로 묶지 않음. `render/scene`·`art`·`hero` 를 첫 화면 쪽에서 `import` 하지 말 것(`firstload.test.ts`).
 - **252 직업 새 스킬 12개**: Lv 200·400·600. 표 `content.ts` `SK`(새 칸 own·follow·chase·pull 등), 재기 `node tests/sim/skill.ts`, 사진 `Screenshots` `set=skills`(`mode=icons` 는 그림 굽기).
 - **255 새 동료 셋**: 값 `src/data/pets.ts`, 몸 `src/render3d/pets3d.ts`(고치면 `hiforms.ts` 다시 굽기), 그림 `look/pet_<id>.webp`(사진 `set=pets`, `mode=pic` 을 받아 512 webp 로). 저장 `P.pet.own/cur`.
+- **256 드래곤 본야드**: Lv 700 사냥터(구역 64·보스 모르디락스). 정의 `defs.ts` `hiLo: 700`, 땅 모양 `map.ts` `BYD`, 몸 `boneyard3d.ts`(고치면 다시 굽기), 공격 `game/high.ts`. 사진 `set=high mode=new,…`.
 - **253 7부 끝까지**: 메인 퀘스트를 중간에 끼울 때는 `add: true` 와 `src/data/questfix.ts`(옛 저장 번호 옮기기). 말 `say`, 엔딩 `P.end9`. 사진 `set=story`.
 
 ## 새 일 20개 묶음 (236~249, 6~19번 끝. 20번 직업 사진은 얼굴이 다 들어온 뒤)

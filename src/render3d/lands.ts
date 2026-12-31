@@ -30,6 +30,7 @@ export const LAND: Record<number, Land> = {
   // 208 고레벨 사냥터: 바닥과 기념물은 hiland3d 가 그림(여기서는 햇빛과 하늘만)
   60: { grass: [.3, .2, .5], tree: [.7, .5, 1.6], pine: 0, sun: 0xd8c4ff, k: .72, mon: 'spire', c: 0xa060ff, rock: 0x4a4260, air: { fog: 0x1a0f30, sky: 0x9a86d8, nk: .5 } },
   61: { grass: [.4, .6, .8], tree: [1.2, 1.7, 2.2], pine: 0, sun: 0xf2f6ff, k: .95, mon: 'spire', c: 0x8cf0ff, rock: 0x8cb4d0, air: { fog: 0x6c9cc8, sky: 0xc8e4ff, nk: .05 } },
+  64: { grass: [.52, .8, .66], tree: [.7, 1.5, 1.15], pine: 0, sun: 0xeaf6e4, k: .9, mon: 'drum', c: 0x54f0b0, rock: 0x7c8470, air: { fog: 0x0c2c26, sky: 0xa8ecd2, nk: .3 } },
   63: { grass: [.9, .66, .34], tree: [1.6, 1.1, .5], pine: 0, sun: 0xffdca4, k: .92, mon: 'drum', c: 0xffc060, rock: 0xa08050, air: { fog: 0x4c3214, sky: 0xffd8a0, nk: .24 } },
   62: { grass: [.4, .4, .7], tree: [.9, .9, 2.4], pine: 0, sun: 0xf4ecff, k: .85, mon: 'drum', c: 0xa0c4ff, rock: 0x8c90b0, air: { fog: 0x0a1030, sky: 0x9cb0ff, nk: .42 } },
 };
