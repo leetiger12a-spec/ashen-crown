@@ -8,7 +8,7 @@ import { fixQuest, type QuestAt } from '../data/questfix.ts';
 import { QUESTS, SK, type SkillDef, GRADE, COLS, CLS, achTier, bossWepName, bossArmName, WEP_IDS, ARM_IDS, rollGrade, type ClsId, type ProjKind } from '../data/content';
 import { wepTempo, drawK, SHOT_LEAD, armMove, wepLook, canShape, shapeName, shotKind, SHAPES, type Shape, type ShotOf } from '../data/heft';
 import { TRAIT, traitOf, type TraitId } from '../data/trait';
-import { earlyK, DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
+import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll, dollBonus, formOf, formsFor, FORM, SALV, BAL_VER, needOf, MOVE, HASTE, SLOW, CHASE, MAX_E, MSHIELD, GUARD, BLOCK, HI_SK, ENGRAVE, ENGRAVE2, END2, END3, END4, END5, END6, END7, END8, ACC, REFILL } from '../data/balance';
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
@@ -391,7 +391,7 @@ export const auraKey = (m: Mon) => m.look === 'sg:lord' ? 'sgl' : m.look === 'tb
 /** 바닥에 알리고 t 초 뒤 터지는 공격 */
 export function hazard(m: Mon, x: number, y: number, r: number, t: number, mul: number) { const c = m.d.col, mk = auraKey(m); hazards.push({ x, y, r, t, a: matk(m) * mul, c, mk }); fx.push({ k: 'warn', x, y, r, t, c, mk }); }
 /** 221 이 몬스터에서 내가 받을 경험치: 함께 잡은 사람 수로 나눔 */
-export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1) * OPB.x * earlyK(P.lv)));
+export const xpOf = (m: Mon) => Math.max(1, Math.round(m.d.xp / (m.xn || 1) * OPB.x));
 function kill(m: Mon) {
   if (isLegend(m.key) && legendRise(m)) return;   // 236 피닉스는 한 번 되살아남
   if (!sharedKill(m)) return;   // 218 함께 사냥: 가족이 혼자 잡은 몬스터

@@ -145,9 +145,6 @@ export const riftReward = (lv: number, kills: number) => {
 
 /** 16 이야기 뒤 반복 콘텐츠: 토벌 의뢰(하루 n개, 내 레벨 근처 일반 몬스터 c마리, 사냥 min분어치) · 보스 현상금(보스마다 하루 1번, 사냥 boss분어치, 보스보다 gap 넘게 높으면 없음) */
 export const BOUNTY = { n: 3, c: 20, min: 8, boss: 12, gap: 10, range: 12 };
-/** 289 새 모험가 응원: Lv 6~39 동안 잡아서 얻는 경험치의 배율(레벨 → 배, 사이는 곧게 이음). 재기: tests/sim/first.ts */
-export const EARLY: [number, number][] = [[5, 1], [8, 2], [10, 2.7], [15, 3.5], [20, 3.5], [25, 2.9], [30, 2.1], [35, 1.4], [40, 1]];
-export const earlyK = (lv: number): number => { const i = EARLY.findIndex(e => lv <= e[0]); if (i <= 0) return 1; const [a, x] = EARLY[i - 1], [b, y] = EARLY[i]; return x + (y - x) * (lv - a) / (b - a); };
 export const bountyReward = (lv: number, min: number) => ({ xp: Math.round(huntXpMin(lv) * min), gold: Math.round(huntGoldMin(lv) * min) });
 
 /** 05 동료(잿불 새끼늑대): 무적, 주인 따라가기·공격 보조·줍기. docs/design/05-companion.md 3장 */
