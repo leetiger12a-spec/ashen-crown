@@ -123,7 +123,7 @@ const DYN: Record<string, (v: string) => string> = {
 };
 const tipText = (k: string) => { const [a, v = ''] = k.split(':'); return DYN[a] ? DYN[a](v) : TIPS[k].d; };
 /* ---------- 216 가족 방 ---------- */
-const peer = async () => { try { return (await import('./net/peer.ts')).peerNet; } catch { throw navigator.onLine ? 'stale' : 'server'; } },   // 오래 켜 둔 폰은 새 판이 올라오면 옛 파일이 사라져 못 받음(251)
+const peer = async () => { try { return (await import('./net/peer.ts')).peerNet; } catch { throw navigator.onLine ? 'stale' : 'server'; } },   // 오래 켜 둔 폰은 새 판이 올라오면 옛 파일이 사라져 못 받음(252)
   net: Net = { host: async (...a) => (await peer()).host(...a), join: async (...a) => (await peer()).join(...a) };
 let nick = (() => { try { return cleanNick(localStorage.getItem('ac.nick')); } catch { return '가족'; } })(), rcode = '', swN = 0, swP = 0;
 const setNick = (v: string) => { nick = cleanNick(v); try { localStorage.setItem('ac.nick', nick); } catch { /* 무시 */ } };
@@ -142,7 +142,7 @@ let mateSig = ''; const mateSigOf = () => room.on ? room.mates.map(m => `${m.id}
 const roomTick = () => { const ms = mateSigOf(); if (ms !== mateSig) { mateSig = ms; dirty = true; } if (P.swing > swP + 1e-4) swN = swN + 1 & 255; swP = P.swing; room.tick(); trade.tick(); if (invOn !== (!!famInv() && !AR.AR.mode)) { invOn = !invOn; room.onChange(); } if (duS !== DU.ph) { duS = DU.ph; if (duS === 'on' && !panel.hidden) closePanel(); /* 신청한 폰도 상대가 받으면 창을 닫고 싸움터를 보여 줌 */ room.onChange(); } MT.list = room.on && (!AR.AR.mode || AR.AR.mode === 'fam' || AR.AR.mode === 'duel') ? room.mates.filter(m => m.pos && !m.pos.solo && !room.away(m) && (AR.AR.mode !== 'fam' || FR.peers.has(m.id)) && (AR.AR.mode !== 'duel' || m.id === DU.foe)) : []; };
 const inRaid = (m: { pos: { x: number; y: number } | null }) => !!m.pos && zoneOf(m.pos.x, m.pos.y) === 8;
 const raidRow = () => { const v = famInv(), k = v?.b ?? AR.famBoss(), busy = !!AR.AR.mode; return `<h3 class="hq"><span>함께 보스 레이드</span>${qm('famraid')}</h3>${tip('famraid')}<button class="go${v ? ' hl' : ''}" data-a="rraid" style="min-height:44px" ${busy || !v && !room.mates.length ? 'disabled' : ''}>${busy ? '도전 중' : v ? `${v.n}의 레이드 함께하기` : '레이드 열기'} · ${MD[k].n} Lv ${AR.raidDef(k).lv}</button>`; };
-/** 251 이음 단계 표: 이 화면 사진 한 장으로 어디서 막혔는지 알 수 있게 */
+/** 252 이음 단계 표: 이 화면 사진 한 장으로 어디서 막혔는지 알 수 있게 */
 const sameMon = (w: { ms?: string }) => !w.ms || w.ms === MONSIG;
 const wayHtml = () => { const d = room.diag, W: [string, Go][] = [['안내 서버', d.srv], ['방 찾기', d.room], ['직접 연결', d.dir], ['중계 연결', d.rel], ['방장 수락', d.ok], ['게임 판', d.ver]], L = W.filter(w => w[1]); return L.length ? `<p class="rway">${L.map(([n, g]) => `<span class="${g}">${g === 'ok' ? '✓' : g === 'no' ? '✗' : '…'} ${n}</span>`).join('')}<small>${[buildNo() ? 'v' + buildNo() : '', d.ice].filter(Boolean).join(' · ')}</small></p>` : ''; };
 const roomHtml = () => {
@@ -163,7 +163,7 @@ const roomHtml = () => {
 };
 let kickArm = 0;
 /* 217 교환·선물 */
-const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.ver = `5-${S.mons.length}`; room.proto = 5; room.build = buildNo;   /* 251 주고받는 말의 모양을 바꾸면 proto 를 올림(옛 폰은 새로고침 안내) */ SHR.send = (to, m) => room.sendTo(to, { sh: 1, ...m }); room.onTo = (f, m) => { if (m && typeof m === 'object' && (m as { sh?: number }).sh === 1) onShare(f, m as Record<string, unknown>); else trade.on(f, m); }; trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
+const trade = new Trade((to, m) => room.sendTo(to, m), S.tradeBag); let trArm = false; room.ver = `5-${S.mons.length}`; room.proto = 5; room.build = buildNo;   /* 252 주고받는 말의 모양을 바꾸면 proto 를 올림(옛 폰은 새로고침 안내) */ SHR.send = (to, m) => room.sendTo(to, { sh: 1, ...m }); room.onTo = (f, m) => { if (m && typeof m === 'object' && (m as { sh?: number }).sh === 1) onShare(f, m as Record<string, unknown>); else trade.on(f, m); }; trade.nameOf = i => room.mates.find(m => m.id === i)?.who.nick ?? '가족'; trade.ids = () => room.linked();
 trade.onChange = () => { trArm = false; dirty = true; if (trade.ph === 'none' && !panel.hidden && pmode === 'trade') openPanel('room'); room.onChange(); };
 const offTxt = (o: Offer) => [...o.gear.map(x => S.gn(x as Gear)), ...o.items.map(([i, n]) => `${IT[i].n} ${n}`), ...(o.gold ? [`${o.gold.toLocaleString()} 골드`] : [])];
 trade.onSay = (k, n, o) => {

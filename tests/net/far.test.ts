@@ -1,4 +1,4 @@
-// 251 서로 다른 두 컴퓨터를 진짜 인터넷으로 이음(남의 서버를 쓰므로 병합 시험에는 안 넣음). 같은 커밋으로 둘을 함께 시작:
+// 252 서로 다른 두 컴퓨터를 진짜 인터넷으로 이음(남의 서버를 쓰므로 병합 시험에는 안 넣음). 같은 커밋으로 둘을 함께 시작:
 // tools/fulltest.sh run '^방장' ../net/far.test.ts && tools/fulltest.sh run '^손님' ../net/far.test.ts
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

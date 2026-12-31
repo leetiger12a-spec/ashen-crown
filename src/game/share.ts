@@ -8,7 +8,7 @@ import { AR } from './arena';
 import { FR, famSync, onFam } from './fam';
 import { duelSync, onDuel } from './duel';
 
-export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean; /** 251 몬스터 번호표가 같은 판(아니면 함께 사냥만 쉼) */ same?: boolean };
+export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean; /** 252 몬스터 번호표가 같은 판(아니면 함께 사냥만 쉼) */ same?: boolean };
 export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], /** 방장(내가 방장이거나 안 보이면 null) */ host: null as Pal | null, send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ } };
 const plain = (m: Mon) => !m.inst && !m.tmp && !m.look && !m.d.boss;
 let byId: Map<number, Mon> | null = null; const at = (id: unknown) => { byId ??= new Map(mons.filter(plain).map(m => [m.id, m])); return typeof id === 'number' ? byId.get(id) : undefined; };

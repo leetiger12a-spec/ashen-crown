@@ -1,4 +1,4 @@
-// 251 시험용 작은 중계 서버: MQTT 3.1.1 가운데 게임이 쓰는 만큼만, 웹소켓으로. 라이브러리 없음
+// 252 시험용 작은 중계 서버: MQTT 3.1.1 가운데 게임이 쓰는 만큼만, 웹소켓으로. 라이브러리 없음
 import { createServer, type Server } from 'node:http';
 import { createHash } from 'node:crypto';
 import type { Duplex } from 'node:stream';

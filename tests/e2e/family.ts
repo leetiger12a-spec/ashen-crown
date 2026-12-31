@@ -1,4 +1,4 @@
-// 가족 방 시험의 이어 주는 서버: 안내(PeerJS)와 251 중계(작은 MQTT)를 이 컴퓨터에 띄움. AC_PATH=relay 면 직접 길을 끄고 중계만으로
+// 가족 방 시험의 이어 주는 서버: 안내(PeerJS)와 252 중계(작은 MQTT)를 이 컴퓨터에 띄움. AC_PATH=relay 면 직접 길을 끄고 중계만으로
 import { PeerServer } from 'peer';
 import type { Page } from 'playwright';
 import { broker, type Broker } from '../fixtures/broker.ts';

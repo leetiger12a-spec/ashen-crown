@@ -1,4 +1,4 @@
-// 251 중계 길의 바닥: 공개 MQTT 서버와 웹소켓으로 말하는 데 필요한 만큼만(3.1.1, QoS 1). 라이브러리 없이 3KB
+// 252 중계 길의 바닥: 공개 MQTT 서버와 웹소켓으로 말하는 데 필요한 만큼만(3.1.1, QoS 1). 라이브러리 없이 3KB
 const enc = new TextEncoder(), dec = new TextDecoder();
 const str = (s: string) => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
 export function packet(head: number, body: ArrayLike<number>): Uint8Array<ArrayBuffer> { const len: number[] = []; let n = body.length; do { len.push(n % 128 | (n > 127 ? 128 : 0)); n = Math.floor(n / 128); } while (n); const o = new Uint8Array(1 + len.length + body.length); o[0] = head; o.set(len, 1); o.set(body, 1 + len.length); return o; }
