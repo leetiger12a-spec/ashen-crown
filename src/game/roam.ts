@@ -15,8 +15,11 @@ export const mimicDef = (lv: number, a: number): MonDef => { const g = roamGold(
 /** 사냥터 몬스터 하나를 잡을 때마다 */
 export function roamCount(m: Mon) { if (RS.k || m.inst || m.tmp || m.d.boss || m.d.lv < P.lv - RO.under || P.lv < RO.lv) return; P.roam.m = Math.min(RO.need, P.roam.m + 1); }
 export const roamNear = () => P.roam.m / RO.need;
+/** 나무나 바위에 가리지 않는 자리: 여덟 번 골라 둘레(화면에서 앞이 되는 쪽은 더 멀리)가 가장 트인 곳 */
+export const hid = (x: number, y: number) => { let n = 0; for (let i = -1; i <= 3; i++) for (let j = -1; j <= 3; j++) if (Math.abs(i - j) < 3 && solidAt(x + i, y + j)) n += i + j > 0 ? 2 : 1; return n; };
+function openSpot() { let b: ReturnType<typeof spot> = null, bn = 1e9; for (let i = 0; i < 8 && bn; i++) { const p = spot(); if (!p) continue; const n = hid(p.x, p.y); if (n < bn) { b = p; bn = n; } } return b; }
 /** 바로 나타나게(시험·촬영에서도 씀) */
-export function roamCome(k: RoamKind, p = spot()): boolean {
+export function roamCome(k: RoamKind, p = openSpot()): boolean {
   if (!p || RS.k) return false; Object.assign(RS, { k, x: p.x, y: p.y, t: 0, m: null, goods: [], go: false }); P.roam.m = 0; P.roam.i++;
   if (k === 'gob') { const m = RS.m = addInst(MIMIC, mimicDef(P.lv, atk()), p.x, p.y); Object.assign(m, { st: 'chase', br: 1, sum: 0, wt: RO.gob.run, tx: null, ty: null, rage: false }); RS.left = RO.gob.stay; fx.push({ k: 'warp', x: p.x, y: p.y }); hooks.msg('보물 상자가… 달아난다! 골드 미믹을 잡아라!', '#ffd23c'); hooks.sfx('coin'); hooks.sfx('legend', 1); }
   else if (k === 'star') { RS.left = RO.star.stay + RO.star.fall; fx.push({ k: 'starfall', x: p.x, y: p.y, t: RO.star.fall }); hooks.msg('하늘에서 별 하나가 떨어진다! 식기 전에 주우라.', '#ffe6a0'); later(RO.star.fall, () => { if (RS.k === 'star') hooks.sfx('quake'); }); }
