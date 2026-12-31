@@ -36,7 +36,7 @@ function land() {
 }
 /** 물가 하나를 다 모았는지·받을 수 있는지 */
 export const setDone = (w: Water) => FISH.every(x => x.w !== w || P.fish.n[x.id]), setCan = (w: Water) => setDone(w) && !P.fish.set.includes(w), fishReady = () => (Object.keys(WATERS) as Water[]).filter(setCan).length;
-export function setTake(w: Water): boolean { if (!setCan(w)) return false; P.fish.set.push(w); for (const k of ['bsw', 'bsa']) P.inv[k] = (P.inv[k] || 0) + FI.set; hooks.msg(`${josa(WATERS[w].n, '을')} 모두 모았다! 축복 주문서 각 ${FI.set}장`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty(); return true; }
+export function setTake(w: Water): boolean { if (!setCan(w)) return false; P.fish.set.push(w); for (const k of ['bsw', 'bsa']) P.inv[k] = (P.inv[k] || 0) + FI.set; hooks.msg(`${josa(WATERS[w].n, '을')} 모두 모았다! 블레스드 스크롤 각 ${FI.set}장`, '#ffd27a'); hooks.sfx('quest'); save(); hooks.dirty(); return true; }
 export function fishTick(dt: number) {
   const S = FS; if (!S.ph) return; if (P.dead || P.mv || P.hitT > 0 || P.auto || P.qAuto || AR.mode || input.kx || input.ky || Math.hypot(P.x - S.px, P.y - S.py) > .3) { if (P.hitT > 0) hooks.msg('몬스터가 와서 낚싯대를 거뒀다.', '#ff9a8a'); stopFish(); return; }
   S.t -= dt; const rnd = Math.random;

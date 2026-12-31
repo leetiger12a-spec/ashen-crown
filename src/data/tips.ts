@@ -106,4 +106,4 @@ export const TIPS: Record<string, Tip> = {
 };
 /** 도움말 탭에 보일 차례 */
 export const HELP_BASIC = ['move', 'skill', 'grade', 'ench', 'offline', 'save', 'keys'];
-export const HELP_CONT = ['mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];
+export const HELP_CONT = ['fish', 'mis', 'pet', 'form', 'tower', 'rift', 'dungeon', 'soul', 'doll', 'bounty', 'bossb', 'depth', 'relic', 'hard', 'raid', 'rshop', 'tomb', 'beacon', 'steed', 'duel', 'dusk', 'fest', 'season', 'trial', 'rush', 'band', 'vargos', 'siege', 'hunt', 'col', 'dex', 'lgd', 'roam', 'branch', 'ach', 'set', 'engr', 'craft', 'acc'];

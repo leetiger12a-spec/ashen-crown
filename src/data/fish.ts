@@ -12,7 +12,7 @@ export const FISH: FishDef[] = [
   f('wisp', '보이드 테일', 'void', 0, 15, 40, .3), f('ray', '스타더스트 레이', 'void', 2, 60, 170, .6), f('moon', '이클립스 문피쉬', 'void', 3, 110, 260, .7), f('levia', '리프트 서펀트', 'void', 4, 260, 520, .9),
   f('tang', '코랄 탱', 'sea', 0, 12, 30, .25), f('snapper', '선라이즈 스내퍼', 'sea', 1, 35, 90, .45), f('flyer', '윈드 플라이어', 'sea', 1, 20, 45, .5, -1), f('sail', '스톰 세일핀', 'sea', 2, 150, 320, .7), f('shark', '블레이드 샤크', 'sea', 3, 180, 420, .8), f('dragon', '오리진 드래곤피쉬', 'sea', 4, 200, 460, .92)];
 export const FISH_BY = Object.fromEntries(FISH.map(x => [x.id, x])) as Record<string, FishDef>;
-/** p 귀함마다 나올 무게, min 사냥 몇 분어치, first 처음 낚은 종의 스피릿 샤드, full 하루 제값 마리 수(그 뒤 rest 배), set 물가 하나를 다 모은 보상(축복 주문서 각) */
+/** p 귀함마다 나올 무게, min 사냥 몇 분어치, first 처음 낚은 종의 스피릿 샤드, full 하루 제값 마리 수(그 뒤 rest 배), set 물가 하나를 다 모은 보상(무기·갑옷 블레스드 스크롤 각) */
 export const FI = { lv: 5, near: 2.6, p: [55, 28, 12, 4, 1], min: [.11, .22, .7, 2, 5], first: [1, 2, 4, 8, 20], full: 40, rest: .25, set: 2,
   cast: .9, wait: [2.5, 7] as [number, number], bite: 1.15, /** 끌어올리기: 손 놓으면 떨어지는 힘, 당기면 오르는 힘, 초록 칸 크기, 차는 속도·빠지는 속도 */ g: 1.5, up: 2.1, zone: .34, fill: .17, drain: .15, start: .35 };
 export const RARE_N = ['흔함', '가끔', '귀함', '아주 귀함', '전설'] as const, RARE_C = ['#c8c0b0', '#7fd08a', '#6fb4ff', '#c98aff', '#ffc84a'] as const;
