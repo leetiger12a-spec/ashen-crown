@@ -1,5 +1,5 @@
 // 게임 규칙과 상태: 플레이어, 몬스터, 전투, 스킬, 아이템(등급), 자동 사냥, 저장
-import { OPB } from '../cloud/on';
+import { OPB } from '../pair/on';
 import { josa } from '../data/josa'; import { isSex, type Sex } from '../data/looks';
 import { IT, MD, DROP, COUNTS, CPOT, type MonDef } from '../data/defs';
 import { CAST_T, ATK, WALK_T, MON_ATK_T } from '../render/dir';   // pixi 없는 순수 계산 파일

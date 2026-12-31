@@ -1,23 +1,29 @@
-# 270 두 폰 사이 우편함 재기: 넣기(put) 뒤 몇 시간·며칠 지나 꺼내기(get)로 얼마나 남아 있는지 봄. 병합과 따로
+# 270 폰 짝짓기 시험만 따로. 화면 사진은 결과물 내려받기가 막힌 작업 환경에서도 보게 로그에 글자로 남김(tools/cloudpics.py 가 되돌림)
 name: Cloud test
 on:
   workflow_dispatch:
     inputs:
-      mode: { default: get }
+      mode: { description: 'e2e 시험, get 우편함에 아직 남아 있는지, put 새로 넣기', default: e2e }
       seed: { default: a1 }
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/cloud.yml']
+    paths: ['src/pair/**', 'tests/e2e/pair.test.ts', '.github/workflows/cloud.yml']
 permissions:
   contents: read
 jobs:
   cloud:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - env: { MODE: "${{ inputs.mode || 'get' }}", SEED: "${{ inputs.seed || 'a1' }}" }
+        with: { node-version: 22, cache: npm }
+      - if: inputs.mode == 'get' || inputs.mode == 'put'
+        env: { MODE: "${{ inputs.mode }}", SEED: "${{ inputs.seed }}" }
         run: node tests/pair/probe.ts "$MODE" "$SEED"
-      - run: for u in nos.lol/terms.txt nostr.mom/terms.txt primal.net/terms offchain.pub; do echo "TERMS $u"; curl -sSL -m 10 "https://$u" | sed "s/<[^>]*>//g" | tr -s "\n " | head -c 5000 | sed "s/^/T /"; echo; done
+      - if: inputs.mode != 'get' && inputs.mode != 'put'
+        run: |
+          npm ci && npm run build && npx playwright install --with-deps chromium
+          node --test tests/e2e/pair.test.ts; R=$?
+          for f in /tmp/cs/*.jpg; do [ -f "$f" ] && echo "PIC $(basename "$f") $(base64 -w0 "$f")"; done
+          exit $R
