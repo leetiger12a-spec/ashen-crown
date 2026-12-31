@@ -113,7 +113,7 @@ export class Flock {
     const g = fowlGeo(hen, hen ? HEN : DOVE), { m, d } = fowlSkin(g); this.mesh = new THREE.InstancedMesh(g, m, this.B.length); this.mesh.customDepthMaterial = d; this.st = new THREE.InstancedBufferAttribute(new Float32Array(this.B.length * 4), 4); g.setAttribute('aSt', this.st); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = hen ? 'hens' : 'doves';
     if (hen) this.B.forEach((_, i) => this.mesh.setColorAt(i, new THREE.Color([0xffffff, 0xffe8c8, 0x8a7468, 0xfff4e4, 0xd8b090][i % 5]).multiplyScalar(i % 5 === 3 ? 1.5 : 1))); else this.B.forEach((_, i) => this.mesh.setColorAt(i, new THREE.Color(i % 4 === 3 ? 0xffffff : 0xd8dce8).multiplyScalar(i % 4 === 3 ? 1.6 : .8 + .1 * (i % 3)))); sc.add(this.mesh);
   }
-  private bird(x: number, y: number, home: number, i: number): Bird { return { x, y, h: 0, yaw: i * 2, tx: x, ty: y, t: 1 + i * .7, peck: 0, ph: i, fl: 0, fp: i, sc: (this.hen ? 1.05 : .95) * (.92 + .16 * rnd(i, 9)), vx: 0, vy: 0, home, show: true }; }
+  private bird(x: number, y: number, home: number, i: number): Bird { const a = this.hen ? HENS[home] : DOVES; for (let k = 0; solidAt(x, y) && k < 40; k++) { x = TC.x + a.x + (rnd(i + k, home + 3) - .5) * 1.6; y = TC.y + a.y + (rnd(i + k, home + 8) - .5) * 1.2; } return { x, y, h: 0, yaw: i * 2, tx: x, ty: y, t: 1 + i * .7, peck: 0, ph: i, fl: 0, fp: i, sc: (this.hen ? 1.05 : .95) * (.92 + .16 * rnd(i, 9)), vx: 0, vy: 0, home, show: true }; }
   /** who: 피할 사람들(주인공·아이·걷는 마을 사람) */
   update(dt: number, t: number, night: number, who: Pt[]) {
     if (this.hen) this.hens(dt, t, night, who); else this.doves(dt, t, night, who);
