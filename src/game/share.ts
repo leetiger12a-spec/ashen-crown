@@ -8,7 +8,7 @@ import { AR } from './arena';
 import { FR, famSync, onFam } from './fam';
 import { duelSync, onDuel } from './duel';
 
-export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean };
+export type Pal = { id: number; nick: string; x: number; y: number; dead: boolean; /** 251 몬스터 번호표가 같은 판(아니면 함께 사냥만 쉼) */ same?: boolean };
 export const SH = { on: false, lead: false, z: 0, id: 0, head: 0, pals: [] as Pal[], /** 방장(내가 방장이거나 안 보이면 null) */ host: null as Pal | null, send: (_to: number, _m: Record<string, unknown>) => { /* main 이 채움 */ } };
 const plain = (m: Mon) => !m.inst && !m.tmp && !m.look && !m.d.boss;
 let byId: Map<number, Mon> | null = null; const at = (id: unknown) => { byId ??= new Map(mons.filter(plain).map(m => [m.id, m])); return typeof id === 'number' ? byId.get(id) : undefined; };
@@ -25,7 +25,7 @@ function set(on: boolean, z: number) {
 export function shareTick(dt: number, id: number, pals: Pal[]) {
   duelSync(pals);
   const now = clockNow(), here = zoneOf(P.x, P.y); if (here === SH.z) inT = now; const z = SH.on && here !== SH.z && now - inT < 3 ? SH.z : here;   // 경계를 잠깐 넘는 동안(3초)은 그대로: 풀렸다 붙으면 죽은 몬스터가 일찍 살아남
-  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = AR.mode === 'fam' ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; SH.host = id === 1 ? null : pals.find(p => p.id === 1) ?? null; famSync(id, pals);
+  for (const p of pals) if (zoneOf(p.x, p.y) === z) seen.set(p.id, [z, now]); const g = AR.mode || z <= 0 ? [] : pals.filter(p => { const s = p.same === false ? undefined : seen.get(p.id); return !!s && s[0] === z && now - s[1] < 3; }), on = g.length > 0 && (SH.on && SH.z === z || mons.some(m => plain(m) && m.d.z === z)); SH.pals = AR.mode === 'fam' ? pals.filter(p => FR.peers.has(p.id)) : on ? g : []; SH.id = id; SH.host = id === 1 ? null : pals.find(p => p.id === 1) ?? null; famSync(id, pals);
   if (on !== SH.on || on && z !== SH.z) { const was = SH.on; set(on, z); if (on && !was && now - said > 60) { said = now; hooks.msg(`${g.map(p => p.nick).join('·')}: 함께 사냥 시작!`, '#8fe0ff'); } }
   if (!on) { SH.lead = false; SH.head = 0; return; }
   SH.head = Math.min(id, ...g.map(p => p.id)); const lead = SH.head === id; if (lead && !SH.lead) for (const m of zl) { m.rem = undefined; m.sn = ''; } SH.lead = lead;

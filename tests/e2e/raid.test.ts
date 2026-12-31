@@ -2,15 +2,15 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, type Browser, type Page } from 'playwright';
-import { PeerServer } from 'peer';
+import { startNet, stopNet, T, useNet } from './family.ts';
 import { startServer, stopServer, open, saveOf, PORT } from './helpers.ts';
-const PP = PORT + 700; let b: Browser, srv: { close(): void } | null = null;
-before(async () => { await startServer(); PeerServer({ host: '127.0.0.1', port: PP, path: '/' }, s => { srv = s as unknown as { close(): void }; }); b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }); });
-after(async () => { await b?.close(); srv?.close(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
+const PP = PORT + 700; let b: Browser;
+before(async () => { await startServer(); await startNet(PP); b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }); });
+after(async () => { await b?.close(); stopNet(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
 const until = (p: Page, f: string, ms = 20000) => p.waitForFunction(f, null, { timeout: ms, polling: 50 });
-test('219 가족 보스 레이드: 초대 → 함께하기, 같은 자리·체력, 경고 원이 똑같이, 함께 이기면 각자 보상, 연 사람이 나가면 이어받음', async () => {
+test(T + '219 가족 보스 레이드: 초대 → 함께하기, 같은 자리·체력, 경고 원이 똑같이, 함께 이기면 각자 보상, 연 사람이 나가면 이어받음', async () => {
   // 그리기를 끄고 게임 시간을 실제 시간에 맞춤(이 환경은 초당 몇 장이라 느림)
-  const mk = async (o: object) => { const { page, errs } = await open(b, saveOf(o), true); await page.evaluate(v => { localStorage.setItem('ac.peer', v); const g = (window as any).__game, S = g.S, t = g.scene.app.ticker; S.P.auto = S.P.qAuto = false; g.scene.update = () => {}; g.scene.app.renderer.render = () => {}; let l = performance.now(); setInterval(() => { const n = performance.now(); for (; l < n - 16; l += 50) t.update(t.lastTime + 50); }, 25); (window as any).zs = []; const push = S.hazards.push.bind(S.hazards); S.hazards.push = (...h: any[]) => { (window as any).zs.push(...h.map(x => [x.x, x.y, x.r, x.a / g.FR.m.d.atk])); return push(...h); }; }, String(PP)); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape'); return { page, errs }; };
+  const mk = async (o: object) => { const { page, errs } = await open(b, saveOf(o), true); await useNet(page); await page.evaluate(() => { const g = (window as any).__game, S = g.S, t = g.scene.app.ticker; S.P.auto = S.P.qAuto = false; g.scene.update = () => {}; g.scene.app.renderer.render = () => {}; let l = performance.now(); setInterval(() => { const n = performance.now(); for (; l < n - 16; l += 50) t.update(t.lastTime + 50); }, 25); (window as any).zs = []; const push = S.hazards.push.bind(S.hazards); S.hazards.push = (...h: any[]) => { (window as any).zs.push(...h.map(x => [x.x, x.y, x.r, x.a / g.FR.m.d.atk])); return push(...h); }; }); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape'); return { page, errs }; };
   const [A, B] = await Promise.all([mk({ lv: 60, cls: 'knight' }), mk({ lv: 8, cls: 'knight' })]);
   await A.page.evaluate(() => { void (window as any).__game.room.open(); }); await until(A.page, '__game.room.st === "host"'); const code = await A.page.evaluate(() => (window as any).__game.room.code); await B.page.evaluate(c => { void (window as any).__game.room.join(c); }, code);
   await until(A.page, '__game.room.asks.length === 1'); await A.page.evaluate(() => { const r = (window as any).__game.room; r.answer(r.asks[0].id, true); }); await until(B.page, '__game.room.st === "in" && !!__game.room.mates[0]?.pos'); await until(A.page, '!!__game.room.mates[0]?.pos');

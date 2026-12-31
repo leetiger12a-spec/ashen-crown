@@ -2,17 +2,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, type Browser, type Page } from 'playwright';
-import { PeerServer } from 'peer';
+import { startNet, stopNet, T, useNet } from './family.ts';
 import { startServer, stopServer, open, saveOf, PORT } from './helpers.ts';
-const PP = PORT + 700; let b: Browser, srv: { close(): void } | null = null;
-before(async () => { await startServer(); PeerServer({ host: '127.0.0.1', port: PP, path: '/' }, s => { srv = s as unknown as { close(): void }; }); b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }); });
-after(async () => { await b?.close(); srv?.close(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
+const PP = PORT + 700; let b: Browser;
+before(async () => { await startServer(); await startNet(PP); b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] }); });
+after(async () => { await b?.close(); stopNet(); stopServer(); setTimeout(() => process.exit(), 500).unref(); });
 const until = (p: Page, f: string, ms = 20000) => p.waitForFunction(f, null, { timeout: ms, polling: 50 });
-const mk = async (o: object) => { const { page, errs } = await open(b, saveOf(o), true); await page.evaluate(v => { localStorage.setItem('ac.peer', v); const S = (window as any).__game.S; S.P.auto = S.P.qAuto = false; const g = (window as any).__game, t = g.scene.app.ticker; g.scene.update = () => {}; g.scene.app.renderer.render = () => {}; let l = performance.now(); setInterval(() => { const n = performance.now(); for (; l < n - 16; l += 50) t.update(t.lastTime + 50); }, 25); /* 그리기를 끄고 게임 시간을 실제 시간에 맞춤 */ }, String(PP)); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape'); return { page, errs }; };
+const mk = async (o: object) => { const { page, errs } = await open(b, saveOf(o), true); await useNet(page); await page.evaluate(() => { const S = (window as any).__game.S; S.P.auto = S.P.qAuto = false; const g = (window as any).__game, t = g.scene.app.ticker; g.scene.update = () => {}; g.scene.app.renderer.render = () => {}; let l = performance.now(); setInterval(() => { const n = performance.now(); for (; l < n - 16; l += 50) t.update(t.lastTime + 50); }, 25); /* 그리기를 끄고 게임 시간을 실제 시간에 맞춤 */ }); for (let i = 0; i < 4; i++) await page.keyboard.press('Escape'); return { page, errs }; };
 /** 아빠가 방을 열고 아들이 들어옴 */
 const pair = async (A: Page, B: Page) => { await A.evaluate(() => { void (window as any).__game.room.open(); }); await until(A, '__game.room.st === "host"'); const code = await A.evaluate(() => (window as any).__game.room.code); await B.evaluate(c => { void (window as any).__game.room.join(c); }, code);
   await until(A, '__game.room.asks.length === 1'); await A.evaluate(() => { const r = (window as any).__game.room; r.answer(r.asks[0].id, true); }); await until(B, '__game.room.st === "in"'); };
-test('218 함께 사냥: 같은 몬스터·같은 체력 비율, 몬스터 힘은 그대로, 경험치는 나눔, 일으키기, 나가면 원래대로', async () => {
+test(T + '218 함께 사냥: 같은 몬스터·같은 체력 비율, 몬스터 힘은 그대로, 경험치는 나눔, 일으키기, 나가면 원래대로', async () => {
   const [A, B] = await Promise.all([40, 8].map(lv => mk({ lv, cls: 'knight', wep: { id: 'dagger', e: 0, g: 0 } })));   // 238 장검은 맞으면 저절로 되베어 '안 때린 사람'이 못 됨: 단검으로
   await pair(A.page, B.page);
   // 둘을 같은 사냥터(4)로
@@ -33,7 +33,7 @@ test('218 함께 사냥: 같은 몬스터·같은 체력 비율, 몬스터 힘�
   // 나가면 원래 몬스터로
   await A.page.evaluate(() => (window as any).__game.room.leave()); await until(B.page, '!__game.SHR.on', 60000); assert.equal(await B.page.evaluate(() => (window as any).__game.S.mons.filter((m: any) => m.rem).length), 0); assert.deepEqual([...A.errs, ...B.errs], []);
 });
-test('221 파티 자동 사냥: 자동을 켜면 방장 곁을 따라다니며 방장이 치는 몬스터를 함께 치고, 끄면 따로 사냥', async () => {
+test(T + '221 파티 자동 사냥: 자동을 켜면 방장 곁을 따라다니며 방장이 치는 몬스터를 함께 치고, 끄면 따로 사냥', async () => {
   const { page, errs } = await open(b, saveOf({ lv: 30, cls: 'knight' }), true); const r = await page.evaluate(() => {
     const { S, SHR, scene } = (window as any).__game, P = S.P; scene.app.ticker.stop(); P.qAuto = false; P.hz = 0; const wy = S.mons.filter((m: any) => m.d.boss), Z = S.mons.filter((m: any) => m.d.z === 4 && !m.d.boss && !m.dead), L = Z.filter((m: any) => wy.every((w: any) => Math.hypot(m.x - w.x, m.y - w.y) > 18) && Z.some((q: any) => q !== m && Math.hypot(m.x - q.x, m.y - q.y) < 7)) /* 구역 보스 곁에서 시작하면 보스와 먼저 싸우느라 함께 치기를 못 봄 */, a = L[0], far = [...L].sort((p: any, q: any) => Math.hypot(q.x - a.x, q.y - a.y) - Math.hypot(p.x - a.x, p.y - a.y))[0]; const host = { id: 1, nick: '아빠', x: a.x, y: a.y, dead: false }; P.x = far.x; P.y = far.y; const d0 = Math.hypot(P.x - host.x, P.y - host.y);
     const run = (sec: number, f?: () => void) => { for (let i = 0; i < sec * 20; i++) { P.hp = S.maxHp(); P.auto = true; SHR.host = host; S.update(.05); f?.(); } }; run(Math.max(15, d0 * .5)); /* 자리가 무작위라 50칸 떨어진 채 시작하기도 함: 걸을 시간을 거리에 맞춤 */ const d1 = Math.hypot(P.x - host.x, P.y - host.y);
@@ -41,7 +41,7 @@ test('221 파티 자동 사냥: 자동을 켜면 방장 곁을 따라다니며 �
     let max = 0, n = 0; run(40, () => { n++; if (n > 100) max = Math.max(max, Math.hypot(P.x - host.x, P.y - host.y)); }); host.x = L[1].sx; host.y = L[1].sy; run(Math.max(15, Math.hypot(P.x - host.x, P.y - host.y) * .5)); const d2 = Math.hypot(P.x - host.x, P.y - host.y); P.opt.fol = false; P.x = far.sx; P.y = far.sy; P.path = []; P.tgt = null; const k = P.kills; run(30); return { d0, d1, hit, max, d2, alone: P.kills - k }; });
   assert.ok(r.d0 > 12, JSON.stringify(r)); assert.ok(r.d1 < 11, '방장 곁으로 옴 ' + r.d1); assert.ok(r.hit, '맞고 있는 몬스터를 침'); assert.ok(r.max < 14, '멀리 안 감 ' + r.max); assert.ok(r.d2 < 11, '방장이 옮기면 따라감 ' + r.d2); assert.ok(r.alone > 0, '끄면 따로 사냥'); assert.deepEqual(errs, []);
 });
-test('249 가족 대전: 신청·받기를 누르면 두 폰의 창이 닫히고 3초 뒤 시작, 때린 만큼 상대 폰의 체력이 줄고, 결과가 서로 맞으며 마을로 돌아옴', async () => {
+test(T + '249 가족 대전: 신청·받기를 누르면 두 폰의 창이 닫히고 3초 뒤 시작, 때린 만큼 상대 폰의 체력이 줄고, 결과가 서로 맞으며 마을로 돌아옴', async () => {
   const [A, B] = await Promise.all([[60, 'knight'], [12, 'archer']].map(([lv, cls]) => mk({ lv, cls }))); await pair(A.page, B.page); for (const x of [A, B]) await until(x.page, '__game.room.mates[0]?.pos'); const room = (p: Page) => p.evaluate(() => { const b = document.getElementById('famB')!, n = document.getElementById('panel')!; b.click(); if (n.hidden) b.click(); /* 누를 때마다 열고 닫음 */ }), D = (p: Page) => p.evaluate(() => { const g = (window as any).__game, d = g.DUE.DU; return { mode: g.AR.AR.mode, ph: d.ph, res: d.res, hp: d.hp, eh: d.eh, open: !document.getElementById('panel')!.hidden, zone: g.S.P.zone, rec: { ...g.S.P.duel } }; });
   await room(A.page); await A.page.locator('#panel [data-a=dask]').first().click(); await until(B.page, '__game.DUE.DU.ph === "asked"').catch(async e => { const st = (p: Page) => p.evaluate(() => { const g = (window as any).__game, { m: _, ...d } = g.DUE.DU; return JSON.stringify([d, g.room.st, g.room.mates.map((x: any) => [x.id, x.pos, x.seen]), g.SHR.pals, document.getElementById('panel')!.innerText.slice(0, 200)]); }); throw new Error(`신청이 안 감 ${await st(A.page)} ${await st(B.page)} ${e}`); }); await room(B.page); await B.page.locator('#panel [data-a=dyes]').first().click(); for (const x of [A, B]) await until(x.page, '__game.AR.AR.mode === "duel" && document.getElementById("panel").hidden');
   for (const x of [A, B]) await until(x.page, '__game.DUE.DU.wait <= 0'); await A.page.evaluate(() => { (window as any).__game.S.P.auto = true; }); await until(B.page, '__game.DUE.DU.hp < .9', 30000); await until(A.page, '__game.DUE.DU.eh < .9', 10000); const m = await D(A.page); assert.ok(m.hp > .97, `안 맞은 쪽은 그대로 ${JSON.stringify(m)}`);
