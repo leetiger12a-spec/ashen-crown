@@ -65,3 +65,9 @@ export function tileAt(key: string): { base: string; d0: number; c0: number } {
   const m = /^(.*)-r(\d+)c(\d+)$/.exec(key);
   return m ? { base: m[1], d0: +m[2] * TILE.rows, c0: +m[3] * TILE.cols } : { base: key, d0: 0, c0: 0 };
 }
+/** 마을 사람·주인공 그림에서 발 자리와 배율. 2D 엔진(pixi) 없이 읽도록 여기 둠(251) */
+export const HERO = { ax: .5, ay: .7837, scale: .84 };
+/** 설정의 예전 2D 화면 */
+export const CLASSIC_KEY = 'ashen-classic';
+/** 하루(240초) 가운데 어디(0~1)와 밤 정도(0~1). 색까지는 render3d/daynight */
+export const nightAt = (time: number) => { const ph = (time / 240) % 1; return { ph, night: ph > .55 && ph < .96 ? Math.min(1, (ph - .55) / .08, (.96 - ph) / .08) : 0 }; };

@@ -2,7 +2,8 @@ import { askInstall, chromeUrl, how, watchInstall } from './install.ts';
 import { AURA } from './data/aura';
 import { weatherText } from './data/weather';
 import { BENCH, startBench } from './bench';
-import { Scene, CLASSIC_KEY } from './render/scene';
+import type { Scene } from './render/scene';
+import { CLASSIC_KEY, nightAt } from './render/dir';
 import { IT, SHOP, ZN, ZC, MD } from './data/defs';
 import { kindName, wepLook, baseId, canShape, shotKind, wepTempo, SHAPES, type ShotOf } from './data/heft'; import { TRAIT, traitOf } from './data/trait';
 import { SK, GRADE, COLS, COL_TABS, colCh, type ColTab, ATTEND, CLS, ACH, ACH_CATS, achCat, type AchCat, achTier, SETS, type ClsId, type Reward } from './data/content';
@@ -23,9 +24,8 @@ import { FORM_SK } from './data/formskill';
 import * as FDG from './game/formdex'; import { FD_LIST, FD_SET, FD_STEP, fdCount, fdHas } from './data/formdex';
 import * as LGG from './game/legend'; import { LEGENDS, LG_BY, LG_STEP, legendWon } from './data/legend';
 import { FLAMES, flameOf, ST, STREAK, streakKill, streakTick } from './game/streak';
-import { portrait } from './render/chars';
 import * as SO from './game/soul'; import { SOUL, SOUL_KS, soulP, soulStage, soulText, type SoulK } from './data/soul';
-import { lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
+import { portrait, lookUrl, mercUrl, iconUrl, preloadIcons, skillUrl, uiUrl, heroArt } from './render/icons';
 import { gp, grect, gsize, rotScroll } from './rot';
 import { map, zoneOf, W, H, GH, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12, G13, G14, G15, G16, G17, G18, G19, G20, G21, G22, G23, G24, G25, G26, G27, G28, G29, G30, G31, Tl, portals, decos, lamps, torches, worldOf } from './world/map';
 import * as S from './game/state';
@@ -51,7 +51,6 @@ import { BAND, MERCS, EMBLEMS, DYES, mercOf, type MercId } from './data/band';
 import * as DP from './game/depths';
 import * as G from './game/progress';
 import * as A from './audio/sound';
-import { dayPhase } from './render3d/daynight';
 import { Q3D_KEY, Q3D_NAMES, readQ, isAutoQ, PERF_KEY, AUTO_KEY } from './render3d/parity3d';
 import { Awake, awakeWord, browserEnv } from './game/awake';
 import { plogTick, plogFeat, plogQuit, plogRate, plogSave, plogCode, lastRate, plog, plogFrame, plogPause, stallAvg, stallClear } from './game/playlog';
@@ -64,7 +63,8 @@ const game = $('game'), panel = $('panel'), logEl = $('log');
 rotScroll(panel);
 // 기본은 실시간 3D(사용자 12-11 "바꿔이제"). ?2d 면 예전 2D. 3D 는 따로 묶음이라 2D 에서는 받지 않음
 const Q3D = !new URLSearchParams(location.search).has('2d');
-let scene: Scene = Q3D ? (null as unknown as Scene) : new Scene();
+let scene = null as unknown as Scene;   // 251 그림 엔진은 쓰는 것만 받음: 3D 는 저장을 읽는 동안 미리, 2D 는 켰을 때만
+const load3D = Q3D ? import('./render3d/scene3d') : null, new2D = async () => new (await import('./render/scene')).Scene(); load3D?.catch(() => { /* 아래에서 2D 로 염 */ });
 
 /* ---------- 화면 배율: 가로 화면 높이 기준 ---------- */
 function fit() { const g = gsize(), u = Math.max(.72, Math.min(1.3, g.h / 440, g.w / 820)); document.documentElement.style.setProperty('--u', u.toFixed(3)); }
@@ -944,7 +944,7 @@ function hud() {
   $('cRed').textContent = String(P.inv.red || 0); $('cBlue').textContent = String(P.inv.blue || 0); $('cRet').textContent = String(P.inv.ret || 0);
   const bufTxt = Object.entries(BUF_N).filter(([k]) => (P.bufs[k] || 0) > 0).map(([k, [n, c]]) => `<span style="color:${c}">${n} ${Math.floor(P.bufs[k] / 60)}:${String(Math.floor(P.bufs[k] % 60)).padStart(2, '0')}</span>`).join('') + slowTxt();
   if (bufTxt !== lastBuf) { const n = $('hBuf').children.length; lastBuf = bufTxt; $('hBuf').innerHTML = bufTxt; if ($('hBuf').children.length > n) trimLog(); }
-  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); if (P.lv >= 15) A.nearForm((S.formList().find(f => f.id === P.form && P.lv >= f.lv) ?? S.formList().filter(f => P.lv >= f.lv).at(-1))?.mon ?? ''); A.setNight(dayPhase(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
+  $('bAuto').classList.toggle('on', P.auto); A.setBattle(P.cT > 0); if (P.lv >= 15) A.nearForm((S.formList().find(f => f.id === P.form && P.lv >= f.lv) ?? S.formList().filter(f => P.lv >= f.lv).at(-1))?.mon ?? ''); A.setNight(nightAt(scene.time).night); A.near(S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 16).map(m => m.key));
   dollTick();
   const bar = S.bar(), my = S.mySkills();
   skBtn.forEach((b, i) => { const s = my.find(x => x.id === bar[i]); b.hidden = !s; if (!s) return;
@@ -1099,9 +1099,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   G.initProgress();
   const prog = (p: number, m: string) => { $('ldBar').style.width = p * 100 + '%'; $('ldMsg').textContent = m; };
   if (Q3D) {
-    try { const s3 = new (await import('./render3d/scene3d')).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
-    catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = new Scene(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
-  } else await scene.init(game, prog);
+    try { const s3 = new (await load3D!).Scene3D(); await s3.init(game, prog); scene = s3 as unknown as Scene; }
+    catch (e) { console.error(e); game.querySelector('canvas')?.remove(); scene = await new2D(); await scene.init(game, prog); msg('3D 화면을 켜지 못해 2D 로 열었다: ' + ((e as Error).message || e), '#ff8a7a'); }
+  } else { scene = await new2D(); await scene.init(game, prog); }
   bindCanvas(scene.app.canvas);
   const again = (t: string, b: string) => { if ($('again')) return; const d = document.createElement('div'); d.id = 'again'; d.innerHTML = `<p>${t}</p><button>${b}</button>`; d.querySelector('button')!.onclick = () => location.reload(); document.body.append(d); };   // 저장하지 않고 다시 읽음: 다른 창에서 더 나아간 저장을 덮지 않게
   // 189 그래픽 장치가 끊기면(메모리 부족 등) 화면이 하얘진 채 남던 문제: 저장하고 가벼운 화질로 다시 엶. 5분에 세 번 넘으면 2D 로
