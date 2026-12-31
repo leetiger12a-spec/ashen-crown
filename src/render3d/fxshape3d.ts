@@ -1,6 +1,7 @@
 // 전투 효과의 모양들(3D v127): 검기 궤적, 땅에 퍼지는 충격파·마법진·그을음, 빛기둥, 불꽃·연기·섬광·불티, 얼음·돌 조각.
 // 낳을 때 한 번만 자료를 넣고 움직임은 모두 그래픽 장치가 시간으로 계산(매 프레임 올리는 자료 없음). 종류마다 그리기 1번, 살아 있는 것이 없으면 안 그림.
 import * as THREE from 'three';
+import { Figs } from './figfx3d.ts';
 
 const NZ = `
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -85,8 +86,9 @@ function chunk() { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attribut
 const SOLID: Record<string, 1> = { ice: 1, rock: 1, hot: 1, plate: 1, leaf: 1 };
 export class Shapes {
   t = 0; private c = new THREE.Color(); private disc: Pool; private arcs: Pool; private pil: Pool; private puf: Pool; private shd: Pool; /** 화질을 낮추면 조각 수를 줄임(0~1) */ k = 1;
+  /** 252 입체 모양(칼·매·병사…) */ readonly fig: Figs;
   constructor(sc: THREE.Scene) {
-    const cyl = new THREE.CylinderGeometry(1, 1, 1, 32, 1, true);
+    this.fig = new Figs(sc); const cyl = new THREE.CylinderGeometry(1, 1, 1, 32, 1, true);
     this.disc = new Pool(sc, new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), 40, DISC_V, DISC_F, 8); this.arcs = new Pool(sc, plane(48), 24, ARC_V, ARC_F, 12); this.pil = new Pool(sc, cyl, 12, PIL_V, PIL_F, 9); this.puf = new Pool(sc, plane(), 420, PUF_V, PUF_F, 11); this.shd = new Pool(sc, chunk(), 120, SHD_V, SHD_F, 7, true);
   }
   private col(c: number) { return this.c.setHex(c); }
@@ -108,6 +110,6 @@ export class Shapes {
   shoot(kind: 'spark' | 'hot' | 'fire' | 'smoke' | 'flash' | 'ice' | 'rock' | 'plate' | 'leaf', p: number[], v: number[], life: number, c: number, size: number, g = 0, wait = 0, a = 1) { const s = kind in SOLID; (s ? this.shd : this.puf).put([p[0], p[1], p[2], this.t + wait], [v[0], v[1], v[2], life], this.col(c), a, [size, { spark: 3, hot: 2, fire: 0, smoke: 1, flash: 2, ice: 0, rock: 1, plate: 3, leaf: 4 }[kind], Math.random(), g]); }
   /** 번개 한 토막(가만히 있다 깜빡이며 사라짐): p 에서 q 까지 */
   bolt(p: number[], q: number[], life: number, c: number, size: number, wait = 0, a = 1) { this.puf.put([p[0], p[1], p[2], this.t + wait], [q[0] - p[0], q[1] - p[1], q[2] - p[2], life], this.col(c), a, [size, 4, 0, 0]); }
-  update(dt: number) { this.t += dt; for (const p of [this.disc, this.arcs, this.pil, this.puf, this.shd]) p.tick(this.t); }
-  live() { return [this.disc, this.arcs, this.pil, this.puf, this.shd].reduce((n, p) => n + p.live(this.t), 0); }
+  update(dt: number) { this.t += dt; for (const p of [this.disc, this.arcs, this.pil, this.puf, this.shd]) p.tick(this.t); this.fig.update(dt); }
+  live() { return [this.disc, this.arcs, this.pil, this.puf, this.shd].reduce((n, p) => n + p.live(this.t), 0) + this.fig.live(); }
 }
