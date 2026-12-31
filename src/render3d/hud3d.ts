@@ -7,12 +7,26 @@ const css = (e: HTMLElement, s: string) => (e.style.cssText = s, e);
 const place = (e: HTMLElement, x: number, y: number, extra = '') => { e.style.transform = `translate(${x | 0}px,${y | 0}px) translate(-50%,-100%)${extra}`; };
 const NAME = 'position:absolute;left:0;top:0;font:700 13px "Noto Serif KR",serif;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000;will-change:transform';
 
-export interface Label { x: number; y: number; h: number; text: string; color: string }
+export interface Label { x: number; y: number; h: number; text: string; color: string; /** 마을 사람 이름: 겹치면 위로 비킴(290) */ up?: boolean }
+
+/** 이름 글자 너비 어림(13px 굵은 바탕체) */
+const wide = (t: string) => { let w = 0; for (const c of t) w += c === ' ' || c === '!' || c === '?' ? 5 : 13; return w; };
+/** 겹친 이름 비키기: 화면 아래(가까운) 이름은 제자리, 뒤쪽 이름이 한 줄씩 위로. 돌려주는 값 = 올릴 높이(px) */
+export function liftLabels(L: { x: number; y: number; text: string; up?: boolean }[]): number[] {
+  const out = L.map(() => 0), put: { x: number; y: number; w: number }[] = [];
+  const ord = L.map((_, i) => i).sort((a, b) => +!!L[a].up - +!!L[b].up || L[b].y - L[a].y);
+  for (const i of ord) {
+    const l = L[i], w = wide(l.text); let y = l.y;
+    if (l.up) for (let n = 0; n < 9; n++) { const c = put.find(q => Math.abs(q.x - l.x) < (q.w + w) / 2 + 4 && Math.abs(q.y - y) < 15); if (!c) break; y = c.y - 15.01; }
+    put.push({ x: l.x, y, w }); out[i] = l.y - y;
+  }
+  return out;
+}
 
 export class Hud3D {
   private nums: { e: HTMLDivElement; x: number; y: number; t: number }[] = [];
   private bars: { o: HTMLDivElement; i: HTMLDivElement }[] = [];
-  private labels: HTMLDivElement[] = [];
+  private labels: HTMLDivElement[] = []; private lift: { t: string; v: number }[] = [];
   private tgt: HTMLDivElement;
   private says: { e: HTMLDivElement; x: number; y: number; h: number; t: number }[] = [];
 
@@ -66,11 +80,14 @@ export class Hud3D {
       this.tgt.style.display = ''; place(this.tgt, p.x, p.y - 10);
     } else this.tgt.style.display = 'none';
     // 늘 보이는 이름
+    const ps = labels.map(l => this.scr(l.x, l.h, l.y)), seen = labels.map((l, i) => ({ l, i, p: ps[i] })).filter(q => q.p.z < 1);
+    const up = liftLabels(seen.map(q => ({ x: q.p.x, y: q.p.y, text: q.l.text, up: q.l.up }))), to: number[] = []; seen.forEach((q, k) => { to[q.i] = up[k]; });
     labels.forEach((l, i) => {
       const e = this.labels[i] ?? (this.labels[i] = this.over.appendChild(css(document.createElement('div'), NAME) as HTMLDivElement));
-      const p = this.scr(l.x, l.h, l.y), on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < p.w + 60 && p.y < p.h + 40;
+      const p = ps[i], on = p.z < 1 && p.x > -60 && p.y > -20 && p.x < p.w + 60 && p.y < p.h + 40;
       e.style.display = on ? '' : 'none'; if (!on) return;
-      if (e.textContent !== l.text) e.textContent = l.text; e.style.color = l.color; place(e, p.x, p.y);
+      if (e.textContent !== l.text) e.textContent = l.text; e.style.color = l.color;
+      const f = this.lift[i] ??= { t: '', v: 0 }, go = to[i] ?? 0; if (f.t !== l.text) { f.t = l.text; f.v = go; } f.v += (go - f.v) * Math.min(1, dt * 9); place(e, p.x, p.y - f.v);
     });
     for (let i = labels.length; i < this.labels.length; i++) this.labels[i].style.display = 'none';
     for (let i = this.says.length - 1; i >= 0; i--) {

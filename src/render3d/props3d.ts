@@ -17,7 +17,7 @@ import { slot, at, STILL, mergeStatic } from './assets3d';
 
 const NPCS = import.meta.glob('../assets/npc/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
-export interface Folk3 { s: THREE.Sprite; i: number }
+export interface Folk3 { s: THREE.Sprite; i: number; /** 발밑 그늘 */ sh?: THREE.Object3D }
 
 /** 재질 하나로 여러 색을 한 덩어리로 그리려고 꼭짓점에 색을 넣음(t = 밝기) */
 const paint = (g: THREE.BufferGeometry, c: number, t = 1) => {
@@ -107,7 +107,7 @@ export class Props3D {
       const mat = new THREE.SpriteMaterial({ transparent: true, alphaTest: .3 }); const s = new THREE.Sprite(mat);
       s.center.set(HERO.ax, 1 - HERO.ay); s.scale.setScalar(128 * HERO.scale * PX * 1.15); s.position.set(f.x, 0, f.y); this.sc.add(s); this.folk.push({ s, i });
       tl.loadAsync(u).then(t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; }).catch(() => {});
-      const sh = add(new THREE.CircleGeometry(.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }), f.x, .02, f.y, 0, false); sh.receiveShadow = false;
+      const f3 = this.folk[this.folk.length - 1], sh = f3.sh = add(new THREE.CircleGeometry(.4, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }), f.x, .02, f.y, 0, false); sh.receiveShadow = false;
     });
   }
 
