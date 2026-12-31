@@ -5,12 +5,12 @@ import { Kit } from './hallgeo3d.ts';
 import { hallSkin } from './hall3d.ts';
 import { Mold } from './decogeo3d.ts';
 import { seeThru, chain, NOISE } from './see3d.ts';
-import { Forge, PALM } from './knight3d.ts';
-import { Body, J, cl, lock, short, W1, type Folk } from './folkbody3d.ts';
-import { ANVIL, BENCH, CRATES, PLOT } from '../world/village.ts';
+import { Forge } from './knight3d.ts';
+import { Body, GRAB, folkGrab, cl, lock, short, W1, type Folk } from './folkbody3d.ts';
+import { FOLK_K } from './folk3d.ts';
+import { CRATE, HAMMER, Poser, TONGS, TROWEL, aim, cratePose, frame, smithPose, trowelAt, type At, type Fr } from './villhand3d.ts';
+import { ANVIL, BENCH, BOXES, CRATES, PLOT, boxAt, type Vil } from '../world/village.ts';
 import { TC, houses, solidAt } from '../world/map.ts';
-import { ik, eul } from './formlimb3d.ts';
-import type { Pose } from './beast3d';
 import type { Emit } from './fx3d';
 
 type Fx = { emit(x: number, y: number, h: number, o: Emit): void }; type P3 = THREE.Vector3; type Pt = { x: number; y: number };
@@ -22,16 +22,19 @@ export const SEAT = .52;
 /** 한 묶음으로 굽는 세간: 자리는 마을 가운데(TC) 기준 */
 export function villageKit(): { kit: THREE.BufferGeometry; leaf: THREE.BufferGeometry } {
   const p = new Mold(), L: THREE.BufferGeometry[] = [];
-  const at = (o: { x: number; y: number; ry?: number }, f: (k: Kit) => void) => { const k = new Kit(); k.id = 900 + L.length * 60; f(k); L.push(k.done().applyMatrix4(new THREE.Matrix4().makeRotationY(o.ry ?? 0).setPosition(o.x, 0, o.y))); };
+  const at = (o: { x: number; y: number; ry?: number; s?: number }, f: (k: Kit) => void) => { const k = new Kit(); k.id = 900 + L.length * 60; f(k); L.push(k.done().applyMatrix4(new THREE.Matrix4().makeRotationY(o.ry ?? 0).scale(V(o.s ?? 1, o.s ?? 1, o.s ?? 1)).setPosition(o.x, 0, o.y))); };
   const OAK = (i: number, k = 1) => C(0x7a5634, k * (.75 + .4 * rnd(i, 5))), IR = (k = 1) => C(0x4a4a50, k);
   // 모루: 쇠테 두른 통나무 받침, 뿔과 판이 있는 모루, 물통과 집게
-  at(ANVIL, k => {
+  at({ ...ANVIL, s: ANV }, k => {
     k.lathe(WOOD, V(0, 0, 0), [[.27, 0], [.255, .06], [.245, .3], [.25, .5], [.235, .52], [0, .525]], 22, () => OAK(3)); for (const y of [.1, .4]) k.lathe(METAL, V(0, y, 0), [[.262, 0], [.27, .012], [.27, .05], [.258, .06]], 22, () => IR(.9));
     k.box(METAL, 0, V(0, .56, 0), V(.2, .035, .13), IR(), .012); k.box(METAL, 0, V(0, .63, 0), V(.105, .05, .075), IR(.9), .02); k.box(METAL, 0, V(.02, .73, 0), V(.23, .055, .1), IR(1.25), .012); k.pipe(METAL, [V(-.2, .745, 0), V(-.33, .75, 0), V(-.46, .775, 0)], u => .072 * (1 - u * .86), IR(1.15), 10, 12); k.box(METAL, 0, V(.3, .748, 0), V(.07, .036, .08), IR(1.1), .01);
     k.box(METAL, 0, V(.02, .8, .01), V(.16, .012, .02), C(0xd8602a, 1.1), .004);   // 달군 쇠막대
     k.lathe(WOOD, V(.62, 0, .16), [[.17, 0], [.2, .16], [.21, .34], [.2, .355], [.185, .34], [.17, .27], [0, .27]], 20, i => i > 4 ? C(0x24343a) : OAK(9)); for (const y of [.07, .27]) k.lathe(METAL, V(.62, y, .16), [[.196 + y * .06, 0], [.203 + y * .06, .012], [.2 + y * .06, .04]], 20, () => IR());
     for (const s of [-1, 1]) k.pipe(METAL, [V(.62 + s * .03, .2, .16), V(.6 - s * .01, .5, .12), V(.58 + s * .05, .72, .08)], .009, IR(1.2), 8, 6);
   });
+  // 망치를 얹어 두는 통나무, 가판대 앞 상자 받침
+  at(LOG, k => k.lathe(WOOD, V(0, 0, 0), [[.15, 0], [.135, .05], [.128, .4], [.135, LOG.h - .01], [.125, LOG.h], [0, LOG.h + .002]], 18, i => OAK(5, i > 3 ? 1.35 : .9)));
+  at({ x: BOXES[1].x, y: BOXES[1].y, ry: Math.atan2(BOXES[1].x - BOXES[1].sx, BOXES[1].y - BOXES[1].sy) }, k => crateInto(k, V(0, 0, 0), .25, 0));
   // 긴 의자: 다리 넷, 널 셋, 등받이 널 둘
   for (const b of BENCH) at(b, k => { for (const x of [-.58, .58]) { k.box(WOOD, 1, V(x, SEAT * .46, .13), V(.04, SEAT * .46, .04), OAK(1)); k.box(WOOD, 1, V(x, .5, -.17), V(.04, .5, .035), OAK(2)); k.box(WOOD, 2, V(x, SEAT * .55, -.02), V(.025, .035, .15), OAK(4, .85)); }
     for (let i = 0; i < 3; i++) k.box(WOOD, 0, V(0, SEAT - .025 + rnd(i, 8) * .006, -.12 + i * .125), V(.74, .022, .056), OAK(i + 10, 1.1), .01); for (let i = 0; i < 2; i++) k.box(WOOD, 0, V(0, .74 + i * .17, -.2 - i * .012), V(.74, .062, .018), OAK(i + 20, 1.05), .01, 0); });
@@ -48,15 +51,51 @@ export function villageKit(): { kit: THREE.BufferGeometry; leaf: THREE.BufferGeo
 }
 function crateInto(k: Kit, c: P3, h: number, s: number) { const W = C(0x8a643c, .8 + .3 * rnd(s, 2)), D = C(0x6a4828, .9); k.box(WOOD, 0, c.clone().add(V(0, h, 0)), V(h * .94, h * .94, h * .94), W, .01, .12 * s); const R = new THREE.Matrix4().makeRotationY(.12 * s); for (const y of [.1, 1.9]) for (const [x, z, a, b] of [[0, 1, 1, 0], [0, -1, 1, 0], [1, 0, 0, 1], [-1, 0, 0, 1]] as const) k.box(WOOD, a ? 0 : 2, c.clone().add(V(x * h * .96, h * y, z * h * .96).applyMatrix4(R)), V(a ? h : .02, h * .1, b ? h : .02), D, .006, .12 * s); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(WOOD, 1, c.clone().add(V(x * h * .93, h, z * h * .93).applyMatrix4(R)), V(.03, h * .98, .03), D, .006, .12 * s); }
 function mergeAll(L: THREE.BufferGeometry[]) { const g = new THREE.BufferGeometry(), N: Record<string, number> = { position: 3, normal: 3, color: 3, aK: 2 }, I: number[] = []; let o = 0; for (const [n, k] of Object.entries(N)) { const a = new Float32Array(L.reduce((s, q) => s + q.attributes[n].array.length, 0)); let i = 0; for (const q of L) { a.set(q.attributes[n].array as Float32Array, i); i += q.attributes[n].array.length; } g.setAttribute(n, new THREE.BufferAttribute(a, k)); } for (const q of L) { for (const i of q.index!.array) I.push(i + o); o += q.attributes.position.count; q.dispose(); } g.setIndex(I); return g; }
-/** 들고 다니는 상자, 대장장이 망치(손 뼈에 붙임: 자루가 +y) */
-/** 상자를 두 손으로 옆에서 받쳐 든 팔(가슴 뼈 기준, 한 번만 셈) */
-let HOLD: [string, THREE.Quaternion][] | undefined;
-export const holdArms = () => HOLD ??= (() => { const P: Pose = {}; for (const s of ['L', 'R']) { const k = s === 'L' ? 1 : -1; ik(P, J, ['uarm' + s, 'farm' + s, 'hand' + s], V(k * .225, 1.0, .19), V(k * .5, -.4, -1), eul(-1.4, 0, 0)); } return Object.entries(P).map(([n, v]) => [n, v.q!] as [string, THREE.Quaternion]); })();
-export const crateGeo = () => { const k = new Kit(); crateInto(k, V(0, -.2, 0), .2, 0); return k.done(); };
-export const hammerGeo = () => { const k = new Kit(); k.pipe(WOOD, [V(0, -.1, 0), V(0, .12, 0), V(0, .3, 0)], u => .015 + .004 * Math.sin(u * 6), C(0x7a5634), 8, 8); k.box(METAL, 0, V(0, .31, 0), V(.045, .045, .085), C(0x5a5a62), .01); k.box(METAL, 0, V(0, .31, .09), V(.036, .036, .012), C(0x8a8a92), .006); return k.done(); };
+/** 드는 물건(세상 크기). 손잡이 가운데가 원점: 망치·집게·모종삽은 손잡이가 +y, 앞면이 +z. 손잡이 굵기는 쥔 손(GRAB.r)에 맞춤 */
+const GR = GRAB.r * FOLK_K;
+export const crateGeo = () => { const k = new Kit(), h = CRATE.h, z = CRATE.back; crateInto(k, V(0, -h, 0), h, 0); for (const s of [1, -1]) { k.pipe(WOOD, [V(s * CRATE.bar, .02, z - .115), V(s * CRATE.bar, .02, z), V(s * CRATE.bar, .02, z + .115)], GR, C(0x9a7446), 6, 10); for (const e of [-.105, .105]) k.box(WOOD, 1, V(s * (h + CRATE.bar + .012) / 2, .02, z + e), V((CRATE.bar + .012 - h) / 2 + .012, .03, .018), C(0x5c3e24), .005); } return k.done(); };
+export const hammerGeo = () => { const k = new Kit(), L = HAMMER.len; k.pipe(WOOD, [V(0, -.11, 0), V(0, .1, 0), V(0, L, 0)], u => GR * 1.02 + .002 * Math.cos(u * 9), C(0x8a6038), 9, 10); k.box(METAL, 0, V(0, L, 0), V(.045, .045, .098), C(0x5a5a62), .012); for (const s of [1, -1]) k.box(METAL, 0, V(0, L, s * (HAMMER.face - .014)), V(.038, .038, .014), C(0x9a9aa2), .006); return k.done(); };
+export const tongsGeo = () => { const k = new Kit(), L = TONGS.len; for (const s of [1, -1]) k.pipe(METAL, [[-.13, .02], [-.06, .012], [.05, .011], [.17, .014], [.27, 0], [.32, -.022], [.37, -.024], [L, -.01]].map(([y, x]) => V(s * x, y, s * .004)), u => .0105 - .002 * u, C(0x62626c), 22, 8); k.box(METAL, 0, V(0, .27, 0), V(.016, .016, .014), C(0x8a8a92), .005); return k.done(); };
+export const trowelGeo = () => { const k = new Kit(), L = TROWEL.len; k.pipe(WOOD, [V(0, -.075, 0), V(0, 0, 0), V(0, .07, 0)], u => GR * (1 + .08 * Math.sin(u * 7)), C(0x9c6a3a), 7, 10); k.pipe(METAL, [V(0, .06, 0), V(0, .11, -.008), V(0, .16, 0)], .008, C(0x7c7c86), 6, 8); for (const s of [1, -1]) k.as(METAL, 0, () => k.skin((a, v) => { const w = .042 * Math.sin(Math.PI * Math.min(1, .24 + v * .74)) ** .7, x = Math.cos(a) * w; return V(x, .14 + (L - .14) * v, .012 - 9 * x * x + Math.sin(a) * .003 + s * .0005); }, 14, 10, () => C(0x9a9aa4), METAL)); return k.done(); };
 
-/** 손 뼈에서 손바닥 가운데 */
-export const PALM_AT = J.handR.clone().sub(J.farmR).normalize().multiplyScalar(PALM);
+/** 모루·상자 받침의 세상 자리 */
+const ANV = 1.16, anv = (x: number, y: number, z: number) => V(x * ANV, y * ANV, z * ANV).applyAxisAngle(V(0, 1, 0), ANVIL.ry).add(V(TC.x + ANVIL.x, 0, TC.y + ANVIL.y));
+export const IRON_AT = anv(.0, .824, .01), JAW_AT = anv(.165, .815, .01), LOG = { x: 5.08, y: -.9, h: .8 };
+const crateRest = (i: 0 | 1): At => { const b = BOXES[i]; return { p: V(TC.x + b.x, CRATE.base + CRATE.h, TC.y + b.y), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(b.x - b.sx, b.y - b.sy)) }; };
+/** 농부 아내가 왼손으로 짚는 자리(손바닥이 땅에 닿게 손잡이 반지름만큼 아래) */
+export const LEAN = (o: Fr) => V(o.x, .035 - GR, o.z).addScaledVector(o.f, .5).addScaledVector(o.r, -.2);
+export { CRATE } from './villhand3d.ts';
+export const WORKERS = ['smith', 'keeper', 'woman2'];
+/** 일하는 손 한 사람(291): 동작을 돌리기 전에 undo, 돌린 뒤에 step. 돌려주는 값 = 망치가 막 닿음 */
+export class Worker {
+  po: Poser; k: string; M: THREE.Mesh[]; w = 0; u = 0; l = 0; spot: 0 | 1 = 0; private skin?: THREE.SkinnedMesh; private g = ''; private soil?: Fr;
+  constructor(k: string, root: THREE.Object3D, set: VillageSet) {
+    this.k = k; this.po = new Poser(root, k === 'woman2'); root.traverse(o => { if (!this.skin && (o as THREE.SkinnedMesh).isSkinnedMesh) this.skin = o as THREE.SkinnedMesh; });
+    this.M = (k === 'smith' ? [hammerGeo(), tongsGeo()] : k === 'keeper' ? [crateGeo()] : [trowelGeo()]).map(g => { const m = new THREE.Mesh(g, set.kit); m.castShadow = true; m.receiveShadow = true; set.g.add(m); return m; });
+  }
+  private put(i: number, a: At) { this.M[i].position.copy(a.p); this.M[i].quaternion.copy(a.q); }
+  private fist(s: string) { if (s !== this.g && this.skin) { this.g = s; this.skin.geometry = folkGrab(this.k, s); } }
+  /** free: 말을 듣거나 손을 흔드는 중이 아님 */
+  step(dt: number, v: Vil, ph: number, free: boolean): boolean {
+    const o = this.po.o, k = o.scale.y, ready = !v.walk && free && v.hold <= 0 && !v.leave, jump = v.jump; v.jump = false; o.updateMatrixWorld(true);
+    if (this.k === 'keeper') {
+      const go = v.walk && v.carry; if (jump) { this.l = go ? 1.3 : 0; this.spot = boxAt(v.day, ph); }
+      if (go) { this.l = 1.3; v.busy = false; } else if (v.stop.box === undefined) { this.l = 0; v.busy = false; } else if (v.leave && v.next.carry) { this.l = Math.min(1, Math.max(0, this.l) + dt / 2.2); v.busy = this.l < 1; } else if (this.l > 0) { this.spot = v.stop.box; this.l = Math.max(0, this.l - dt / 2.2); v.busy = true; } else v.busy = !v.leave;
+      const c = cratePose(this.po, frame(o.position.x, o.position.z, o.rotation.y, k), Math.min(1, this.l), crateRest(this.spot)); this.put(0, c); this.fist(this.l > .3 ? 'LR' : ''); return false;
+    }
+    const act = this.k === 'smith' ? 'hammer' : 'plant', on = v.act === act && v.stop.act === act && ready; if (jump) this.w = on ? 1 : 0; else this.w = Math.min(1, Math.max(0, this.w + (on ? 1 : -1) * dt / .9)); if (v.stop.act !== act) this.w = 0; v.busy = this.w > 0 && !v.walk;
+    if (this.w >= 1 && on) this.u += dt / (this.k === 'smith' ? HAMMER.T : TROWEL.T); else if (this.w < .45) this.u = 0; const was = this.u; this.u %= 1; const fr = frame(o.position.x, o.position.z, v.yaw, k);
+    if (this.k === 'smith') {
+      const F = frame(TC.x + 5.5, TC.y - 1.2, 0, 1), rest: [At, At] = [{ p: V(TC.x + LOG.x, LOG.h + .047, TC.y + LOG.y - .1), q: aim(F.f, F.r) }, { p: anv(.2, .797, -.062), q: aim(anv(-1, 0, -.02).sub(anv(0, 0, 0)), V(0, 1, 0)) }], h0 = this.w > 0;
+      if (!h0) { this.put(0, rest[0]); this.put(1, rest[1]); this.fist(''); return false; } const r = smithPose(this.po, fr, this.u, this.w, IRON_AT, JAW_AT, rest); this.put(0, r.ham); this.put(1, r.ton); this.fist(r.grip ? 'LR' : ''); const p0 = this.p0; this.p0 = was; return this.w >= 1 && p0 < HAMMER.hit && was >= HAMMER.hit;
+    }
+    if (v.stop.act === 'plant' && !v.walk || !this.soil) this.soil = v.stop.act === 'plant' && !v.walk ? fr : frame(TC.x + v.day[0].x, TC.y + v.day[0].y, Math.PI, k);
+    const S = this.soil, soil = V(S.x, .13, S.z).addScaledVector(S.f, .6).addScaledVector(S.r, .16), rest = trowelAt(S, soil, .31), t = trowelAt(S, soil, (this.u + .31) % 1), h = sm(0, .5, this.w), a: At = { p: rest.p.lerp(t.p, h), q: rest.q.slerp(t.q, h) };
+    this.put(0, a); this.fist(h > .8 ? 'R' : ''); if (h > 0) { this.po.hold('R', a.p, V(0, 1, 0).applyQuaternion(a.q), h, undefined, fr.r.clone().multiplyScalar(.8).add(V(0, .5, 0)).addScaledVector(fr.f, -.5)); // 왼손은 이랑 가의 흙을 짚음
+      this.po.hold('L', LEAN(fr), fr.r, h, fr.f, fr.r.clone().multiplyScalar(-.9).add(V(0, .4, 0)).addScaledVector(fr.f, -.4)); } return false;
+  }
+  private p0 = 0;
+}
 
 /** 아이 옷차림: 어른 몸을 줄이고 머리를 키움 */
 export const KID = { sc: .6, head: 1.36 };

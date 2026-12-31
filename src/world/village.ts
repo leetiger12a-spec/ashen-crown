@@ -3,15 +3,18 @@
 import { TC, W, H, blocked, findPath, folk } from './map.ts';
 
 export type Act = 'home' | 'talk' | 'look' | 'think' | 'sit' | 'chat' | 'hammer' | 'pick' | 'plant' | 'warm' | 'nod' | 'box' | 'idle';
-/** at 이 시각부터 · x·y 마을 가운데에서의 자리 · to 바라보는 곳 · carry 여기까지 상자를 들고 감 */
-export interface Stop { at: number; x: number; y: number; to: [number, number]; act: Act; carry?: true }
+/** at 이 시각부터 · x·y 마을 가운데에서의 자리 · to 바라보는 곳 · carry 여기까지 상자를 들고 감 · box 그 상자를 내려놓는 받침(0 짐 더미, 1 가판대 앞) */
+export interface Stop { at: number; x: number; y: number; to: [number, number]; act: Act; carry?: true; box?: 0 | 1 }
 /** 새로 놓인 것(가운데에서): 모루, 긴 의자 둘, 텃밭 */
 export const ANVIL = { x: 5.5, y: -.45, ry: .15 }, CRATES = { x: -7.35, y: 1.55 }, BENCH = [{ x: 3.6, y: -1.3, ry: Math.atan2(-3.1, 1.8) }, { x: -1.3, y: 3.3, ry: Math.atan2(1.8, -2.8) }] as const, PLOT = { x: -7.6, y: -5.6, w: 2.4, h: 1.5 };
+/** 상자 받침 둘(가운데에서)과 그 앞에 서는 자리. 받침 윗면 높이 .5 */
+export const BOXES = [{ x: -6.73, y: 1.63, sx: -6.15, sy: 1.63 }, { x: -3.49, y: -.65, sx: -3.2, sy: -.15 }] as const;
+const box = (at: number, i: 0 | 1, carry?: true): Stop => ({ at, x: BOXES[i].sx, y: BOXES[i].sy, to: [BOXES[i].x, BOXES[i].y], act: 'box', box: i, carry });
 /** 밤에 불 쬐는 화로(townProps) */
 const FN = [-1.6, 5.5] as const, FE = [3.6, 5.5] as const, FW = [-1.6, -5] as const;
 export const DAY: Record<string, Stop[]> = {
   '블랙스미스 브론': [{ at: .93, x: 5.5, y: -1.2, to: [5.5, -.45], act: 'hammer' }, { at: .3, x: 4.6, y: .45, to: [3.5, 1.2], act: 'chat' }, { at: .4, x: 5.5, y: -1.2, to: [5.5, -.45], act: 'hammer' }, { at: .6, x: 2.65, y: 5.7, to: [...FE], act: 'warm' }],
-  '스토어키퍼 오스윈': [{ at: .93, x: -5.5, y: .5, to: [0, .5], act: 'home' }, { at: .08, x: -6.4, y: 1.3, to: [-7.4, 1.3], act: 'box' }, { at: .14, x: -3.2, y: -.15, to: [-3.7, -1], act: 'box', carry: true }, { at: .22, x: -6.4, y: 1.3, to: [-7.4, 1.3], act: 'box' }, { at: .28, x: -3.2, y: -.15, to: [-3.7, -1], act: 'box', carry: true }, { at: .36, x: -2.9, y: .2, to: [-2, -1], act: 'chat' }, { at: .48, x: -5.5, y: .5, to: [0, .5], act: 'home' }, { at: .62, x: -.7, y: 4.8, to: [...FN], act: 'warm' }],
+  '스토어키퍼 오스윈': [{ at: .93, x: -5.5, y: .5, to: [0, .5], act: 'home' }, box(.03, 1), box(.08, 0, true), box(.16, 1, true), box(.23, 0, true), box(.3, 1, true), { at: .38, x: -2.9, y: .2, to: [-2, -1], act: 'chat' }, { at: .48, x: -5.5, y: .5, to: [0, .5], act: 'home' }, { at: .62, x: -.7, y: 4.8, to: [...FN], act: 'warm' }],
   '가드 카일': [{ at: .9, x: -1, y: 9, to: [-1, 14], act: 'home' }, { at: .1, x: .4, y: 4.6, to: [0, 0], act: 'look' }, { at: .16, x: -1.6, y: 2.6, to: [0, 0], act: 'look' }, { at: .22, x: .9, y: -5.6, to: [1, -9], act: 'look' }, { at: .3, x: 2.6, y: 2.6, to: [1, 4], act: 'look' }, { at: .36, x: -1, y: 9, to: [-1, 14], act: 'home' }],
   '가드 도윈': [{ at: .88, x: 2.5, y: 9, to: [2.5, 14], act: 'home' }, { at: .56, x: 1.4, y: 4.4, to: [1, 0], act: 'look' }, { at: .64, x: 6.4, y: .9, to: [10, .9], act: 'look' }, { at: .72, x: .9, y: -5.6, to: [1, -9], act: 'look' }, { at: .8, x: -5.8, y: 1.4, to: [-10, 1], act: 'look' }],
   '드워프 둠릭': [{ at: .92, x: 3.5, y: 1.5, to: [.5, .5], act: 'home' }, { at: .12, x: 4.5, y: -.3, to: [5.5, -.45], act: 'look' }, { at: .3, x: 3.7, y: 1.2, to: [4.6, .45], act: 'chat' }, { at: .4, x: 2.6, y: 3.6, to: [.5, .5], act: 'think' }, { at: .6, x: 2.15, y: 5.0, to: [...FE], act: 'warm' }],
@@ -26,7 +29,7 @@ export function stopAt(L: Stop[], ph: number): Stop { let b: Stop | null = null,
 let av: Uint8Array | null = null;
 export function avoidMap(): Uint8Array {
   if (av) return av; av = new Uint8Array(W * H); const put = (x: number, y: number) => { av![(TC.y + y) * W + TC.x + x] = 1; };
-  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) put(x, y); for (const [x, y] of [[-5, -2], [-4, -2], [-3, -2], [4, 2], [5, 2], [5, -1], [3, -2], [-2, 3], [-1, -4], [-2, -4], [-8, 1], [-9, -6], [-8, -6], [-7, -6], [-9, -7], [-8, -7], [-7, -7], [-2, 5], [3, 5], [-2, -5], [3, -5]]) put(x, y); return av;
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) put(x, y); for (const [x, y] of [[-5, -2], [-4, -2], [-3, -2], [4, 2], [5, 2], [5, -1], [3, -2], [-2, 3], [-1, -4], [-2, -4], [-8, 1], [-9, -6], [-8, -6], [-7, -6], [-4, -1], [-9, -7], [-8, -7], [-7, -7], [-2, 5], [3, 5], [-2, -5], [3, -5]]) put(x, y); return av;
 }
 type Pt = { x: number; y: number };
 const clear = (a: Pt, b: Pt) => { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / .2), A = avoidMap(); for (let i = 1; i < n; i++) for (const [ox, oy] of [[-.24, -.24], [.24, -.24], [-.24, .24], [.24, .24]]) { const x = Math.floor(a.x + (b.x - a.x) * i / n + ox), y = Math.floor(a.y + (b.y - a.y) * i / n + oy); if (blocked(x, y) || A[y * W + x]) return false; } return true; };
@@ -36,15 +39,17 @@ export function walkPath(a: Pt, b: Pt): Pt[] | null {
   const L = findPath(Math.floor(a.x), Math.floor(a.y), Math.floor(b.x), Math.floor(b.y), avoidMap()); if (!L) return null; L[L.length ? L.length - 1 : 0] = { ...b }; const out: Pt[] = []; let c = a, i = 0;
   while (i < L.length) { let j = L.length - 1; while (j > i && !clear(c, L[j])) j--; out.push(L[j]); c = L[j]; i = j + 1; } return out;
 }
+/** 시각에 상자가 놓여 있는 받침 */
+export const boxAt = (L: Stop[], ph: number) => { const B = L.filter(s => s.box !== undefined); return B.length ? stopAt(B, ph).box! : 0; };
 export const V_WALK = 1.75, V_HOLD = { r: 1.7, t: 7, say: 9 };
 /** 한 사람의 지금 */
-export interface Vil { i: number; n: string; day: Stop[]; stop: Stop; path: Pt[]; yaw: number; walk: boolean; act: Act; carry: boolean; /** 멈춰 주인공을 보는 초, 지나쳐 다시 셀 때까지 */ hold: number; tired: number }
+export interface Vil { i: number; n: string; day: Stop[]; stop: Stop; path: Pt[]; yaw: number; walk: boolean; act: Act; carry: boolean; /** 멈춰 주인공을 보는 초, 지나쳐 다시 셀 때까지 */ hold: number; tired: number; /** 손에 든 것을 내려놓는 중이라 못 떠남 · 떠날 때가 됨 · 다음 자리 · 자리를 건너뜀(그림이 새로 맞춤) */ busy: boolean; leave: boolean; next: Stop; jump: boolean }
 export class Village {
   L: Vil[] = []; private last = -1;
-  private pin(v: Vil, s: Stop) { const d = folk[v.i]; v.stop = s; v.path = []; v.walk = false; v.act = s.act; v.carry = false; d.x = TC.x + s.x; d.y = TC.y + s.y; v.yaw = this.look(d, s); }
+  private pin(v: Vil, s: Stop) { const d = folk[v.i]; v.stop = s; v.path = []; v.walk = false; v.act = s.act; v.carry = false; v.busy = v.leave = false; v.next = s; v.jump = true; d.x = TC.x + s.x; d.y = TC.y + s.y; v.yaw = this.look(d, s); }
   private look(d: Pt, s: Stop) { return Math.atan2(TC.x + s.to[0] - d.x, TC.y + s.to[1] - d.y); }
   /** 처음이거나 오래 안 봤으면(마을 밖에 있었음) 그 시각의 자리에 바로 있음 */
-  reset(ph: number) { if (!this.L.length) folk.forEach((f, i) => { const day = DAY[f.n]; if (day) this.L.push({ i, n: f.n, day, stop: day[0], path: [], yaw: 0, walk: false, act: 'home', carry: false, hold: 0, tired: 0 }); }); for (const v of this.L) this.pin(v, stopAt(v.day, ph)); }
+  reset(ph: number) { if (!this.L.length) folk.forEach((f, i) => { const day = DAY[f.n]; if (day) this.L.push({ i, n: f.n, day, stop: day[0], path: [], yaw: 0, walk: false, act: 'home', carry: false, hold: 0, tired: 0, busy: false, leave: false, next: day[0], jump: true }); }); for (const v of this.L) this.pin(v, stopAt(v.day, ph)); }
   /** say 지금 말하고 있는(창이 열린) 사람 이름 */
   step(dt: number, t: number, ph: number, p: Pt, say = '') {
     if (this.last < 0 || Math.abs(t - this.last) > 6) this.reset(ph); this.last = t;
@@ -53,7 +58,7 @@ export class Village {
       // 가던 길에 주인공이 곁에 있으면 잠깐 멈춰 보고, 그래도 있으면 제 갈 길을 감
       if (v.walk && near && v.tired <= 0) { v.hold = Math.max(v.hold, .4); if ((v.tired -= dt) < -V_HOLD.t) v.tired = 12; } else if (v.tired > 0) v.tired -= dt; else if (!near) v.tired = 0;
       if (v.hold > 0) { v.hold -= dt; continue; }
-      const s = stopAt(v.day, ph); if (s !== v.stop) { const q = walkPath(d, { x: TC.x + s.x, y: TC.y + s.y }); v.carry = !!s.carry; v.stop = s; if (!q) { this.pin(v, s); continue; } v.path = q; v.walk = q.length > 0; if (!v.walk) v.act = s.act; }
+      const s = stopAt(v.day, ph); if (s !== v.stop && v.busy) { v.leave = true; v.next = s; v.yaw = this.look(d, v.stop); continue; } v.leave = false; if (s !== v.stop) { const q = walkPath(d, { x: TC.x + s.x, y: TC.y + s.y }); v.carry = !!s.carry; v.stop = s; if (!q) { this.pin(v, s); continue; } v.path = q; v.walk = q.length > 0; if (!v.walk) v.act = s.act; }
       if (!v.walk) { v.act = v.stop.act; v.yaw = this.look(d, v.stop); continue; }
       let go = V_WALK * (v.carry ? .8 : 1) * dt; while (go > 0 && v.path.length) { const q = v.path[0], dx = q.x - d.x, dy = q.y - d.y, r = Math.hypot(dx, dy); if (r > .01) v.yaw = Math.atan2(dx, dy); if (r <= go) { d.x = q.x; d.y = q.y; go -= r; v.path.shift(); } else { d.x += dx / r * go; d.y += dy / r * go; go = 0; } }
       if (!v.path.length) { v.walk = false; v.carry = false; v.act = v.stop.act; }

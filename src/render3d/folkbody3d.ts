@@ -79,7 +79,7 @@ export class Body {
       F.tube(pts, u => (.044 + .02 * bell(u, .28, .16) + .006 * sm(.3, .75, u) + .0035 * Math.sin(u * 58) * sm(.35, .6, u)) * ak + (f && !roll ? .012 * sm(.7, 1, u) : 0), C, aw, 34, 18);
       if (roll) { const c = fa.clone().addScaledVector(fd, .012); F.turn(c, c.clone().add(fd), [[-.022, .04 * ak], [-.018, .054 * ak], [.006, .057 * ak], [.02, .052 * ak], [.022, .038 * ak]], C, aw, { seg: 22 }); this.tint(0, () => .15); F.tube([fa.clone(), fa.clone().addScaledVector(fd, .07), fa.clone().addScaledVector(fd, .15), ha.clone()], u => (.041 + .009 * bell(u, .3, .22) - .014 * sm(.4, 1, u)) * ak, SK, [['farm' + q, 1]], 16, 18); }
       else F.turn(end, end.clone().add(fd), [[-.03, .043 * ak + (f ? .012 : 0)], [-.026, .05 * ak + (f ? .013 : 0)], [.004, .051 * ak + (f ? .015 : 0)], [.008, .038 * ak]], C, [['farm' + q, 1]], { seg: 22 }), this.tint(0, () => .2);
-      this.hand(k, SK);
+      { const a = F.L.length; this.hand(k, SK); if (this.alt.includes(q)) { const b = F.L.length; this.grab(k, SK); this.parts[q] = [a, b, F.L.length]; } }
       // 다리: 바지(치마를 입으면 종아리만), 신
       const th = J['thigh' + q], sh = J['shin' + q], ft = J['foot' + q], lw: W = p => p.y > .84 ? (t => [['hips', t], ['thigh' + q, 1 - t]] as [string, number][])(.6 * sm(.84, .97, p.y)) : p.y < .16 ? (t => [['foot' + q, 1 - t], ['shin' + q, t]] as [string, number][])(sm(.08, .16, p.y)) : (t => [['shin' + q, 1 - t], ['thigh' + q, t]] as [string, number][])(sm(.47, .59, p.y));
       const L: Mt = cl(s.leg), lk = s.skirt ? .8 : w, rk = (u: number) => s.robe ? .12 + .4 * sm(.62, .8, u) : 1; F.tube([th.clone().add(V(-k * .012, .02, 0)), th.clone().lerp(sh, .4).add(V(k * .012, 0, .004)), sh.clone().add(V(0, .02, 0)), sh.clone().lerp(ft, .35).add(V(k * .004, 0, -.02)), ft.clone().add(V(0, .06, -.006))], u => (.1 - .031 * sm(.05, .5, u) - .008 * bell(u, .52, .08) + .006 * bell(u, .68, .1) - .008 * sm(.75, 1, u) + .0025 * Math.sin(u * 60)) * lk * rk(u), L, lw, 30, 20);
@@ -87,8 +87,9 @@ export class Body {
       this.shoe(k, lw);
     }
     if (s.skirt) this.skirt(s.skirt[0], s.skirt[1], 1.09, .075, .008);
-    s.head(this); s.extra(this); const g = F.done(), P = g.attributes.position, I = g.attributes.skinIndex, X = g.attributes.skinWeight;
+    s.head(this); s.extra(this); const off = [0]; for (const q of F.L) off.push(off[off.length - 1] + q.index!.count); const g = F.done(), P = g.attributes.position, I = g.attributes.skinIndex, X = g.attributes.skinWeight;
     for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 0; j < 4; j++) if (I.getComponent(i, j) === 3) k += X.getComponent(i, j); if (k) P.setXYZ(i, P.getX(i) * (1 + .17 * k), P.getY(i) + k * (.045 * (P.getY(i) - 1.53) - .042), P.getZ(i) * (1 + .11 * k)); }   // 머리는 조금 넓고 크게, 목은 짧게(머리 뼈 3번에 묶인 만큼)
+    if (this.alt) { g.userData.hands = Object.fromEntries(Object.entries(this.parts).map(([q, r]) => [q, r.map(i => off[i])])); return handView(g, ''); }
     return g;
   }
   /** 손: 손바닥, 네 손가락, 엄지. 경비병 오른손은 칼을 쥠 */
@@ -104,6 +105,16 @@ export class Body {
     F.tube([P(-.004, .012, .024 * g), P(-.012, .042 * g, .046 * g), P(-.019, .07 * g, .054 * g), P(-.025, .092 * g, .052 * g)], u => .0125 * g * (1 - .3 * u) * (u > .93 ? .75 : 1), M, W0, 12, 10);
   }
   fist = '';
+  /** 물건을 쥔 손(291): 손잡이(반지름 GRAB.r)를 네 손가락이 돌려 감고 엄지가 그 위를 덮음. 편 손과 바꿔 보임(alt) */
+  alt = ''; private parts: Record<string, [number, number, number]> = {};
+  grab(k: number, M: Mt) {
+    const { F } = this, q = k > 0 ? 'L' : 'R', g = this.s.fem ? .86 : 1.02, H0 = gripAt(q, !!this.s.fem), { x, fd, z } = handAxes(q), ha = J['hand' + q], W0 = W1('hand' + q), P = (a: number, b: number, c: number) => ha.clone().addScaledVector(x, a).addScaledVector(fd, b).addScaledVector(z, c);
+    const R = GRAB.r + .0098 * g, at = (deg: number, rad: number, t: number) => { const a = deg * PI / 180; return H0.c.clone().addScaledVector(H0.x, Math.cos(a) * rad).addScaledVector(H0.e, Math.sin(a) * rad).addScaledVector(H0.d, t); };
+    F.grid((u, v) => { const a = u * PI * 2, t = v; return P(Math.cos(a) * (.021 - .004 * bell(t, .8, .3)) * g * Math.sin(PI * Math.min(.96, .22 + t * .62)) ** .5, (-.02 + t * .112) * g, Math.sin(a) * (.024 + .018 * sm(0, .5, t)) * g * Math.sin(PI * Math.min(.94, .24 + t * .58)) ** .5); }, 18, 12, true, M, W0);
+    for (let i = 0; i < 4; i++) { const t = (1.5 - i) * .0196 * g, l = [.96, 1, .98, .9][i]; F.tube([P(.004, .066 * g, t * .96), at(42, R + .017, t), at(86, R + .0045, t), at(135, R, t), at(185, R, t), at(232, R, t), at(232 + 38 * l, R - .001, t)], u => .0108 * g * (1 - .2 * u) * (u > .93 ? .78 : 1), M, W0, 22, 11); }
+    F.ball([P(-.012 * g, .03 * g, .02 * g)].flatMap(p => [p.x, p.y, p.z]) as V3, [.018 * g, .03 * g, .018 * g], M, W0, { seg: 16 });
+    F.tube([P(-.006, .01, .024 * g), P(-.014, .036 * g, .044 * g), at(236, R + .008, .05 * g), at(196, R + .016, .043 * g), at(160, R + .0185, .03 * g), at(136, R + .018, .018 * g)], u => .0128 * g * (1 - .26 * u) * (u > .93 ? .78 : 1), M, W0, 18, 11);
+  }
   shoe(k: number, lw: W) {
     const { F, s } = this, q = k > 0 ? 'L' : 'R', sh = J['shin' + q], ft = J['foot' + q], fw: W = [['foot' + q, 1]], M = le(s.boot), g = s.fem ? .86 : 1.03;
     if (!s.skirt) { F.tube([sh.clone().lerp(ft, .3).add(V(k * .003, 0, -.018)), sh.clone().lerp(ft, .65).add(V(k * .003, 0, -.013)), ft.clone().add(V(0, .03, -.004)), ft.clone().add(V(0, -.04, 0))], u => (.079 - .019 * sm(.2, .75, u) + .003 * Math.sin(u * 26) * bell(u, .65, .2)) * Math.min(1.12, this.w), M, lw, 20, 20); const c = sh.clone().lerp(ft, .3).add(V(k * .003, 0, -.018)), d = ft.clone().sub(sh).normalize(); F.turn(c, c.clone().add(d), [[-.008, .062], [-.012, .081], [.0, .087], [.03, .084], [.034, .066]].map(([a, b]) => [a, b * Math.min(1.12, this.w)] as [number, number]), M, lw, { seg: 24 }); this.tint(0, () => .3); }
@@ -130,6 +141,21 @@ export class Body {
 }
 
 export const W1 = (n: string): W => [[n, 1]];
+/** 쥔 손의 손잡이 반지름(몸 크기 1.8 기준) */
+export const GRAB = { r: .0165 };
+/** 손의 세 축: x 손등 쪽, fd 손가락 쪽, z 엄지 쪽 */
+export function handAxes(q: 'L' | 'R') { const k = q === 'L' ? 1 : -1, fd = J['hand' + q].clone().sub(J['farm' + q]).normalize(); return { fd, z: V(0, 0, 1).addScaledVector(fd, -fd.z).normalize(), x: V(k, 0, 0).addScaledVector(fd, -fd.x * k).normalize() }; }
+/** 쥔 손의 손잡이: c 가운데, d 방향(엄지 쪽), x 손등 쪽, e 손가락이 나가는 쪽. 뼈가 쉬는 자세의 몸 좌표 */
+export function gripAt(q: 'L' | 'R', fem = false) {
+  const g = fem ? .86 : 1.02, { fd, z, x: x0 } = handAxes(q), d = z.clone().multiplyScalar(Math.cos(.24)).addScaledVector(fd, Math.sin(.24)).normalize(), x = x0.clone().addScaledVector(d, -x0.dot(d)).normalize(), e = fd.clone().addScaledVector(d, -fd.dot(d)).addScaledVector(x, -fd.dot(x)).normalize();
+  return { c: J['hand' + q].clone().addScaledVector(fd, .072 * g).addScaledVector(x, -(.0185 * g + GRAB.r)), d, x, e };
+}
+/** 편 손·쥔 손을 골라 보이는 같은 몸(정점은 함께 쓰고 면 차례만 다름). grab 에 든 손은 쥔 손 */
+export function handView(g: THREE.BufferGeometry, grab: string): THREE.BufferGeometry {
+  const full = (g.userData.full as THREE.BufferAttribute | undefined) ?? g.index!, H1 = g.userData.hands as Record<string, [number, number, number]>, o = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) o.setAttribute(n, a);
+  const cut = Object.entries(H1).map(([q, [a, b, c]]) => grab.includes(q) ? [a, b] : [b, c]).sort((a, b) => a[0] - b[0]), src = full.array, out = new (src.constructor as typeof Uint32Array)(src.length - cut.reduce((n, [a, b]) => n + b - a, 0)); let i = 0, p = 0;
+  for (const [a, b] of [...cut, [src.length, src.length]]) { out.set((src as Uint32Array).subarray(p, a), i); i += a - p; p = b; } o.setIndex(new THREE.BufferAttribute(out, 1)); o.userData = { hands: H1, full }; return o;
+}
 export const beltBag = (B: Body, a: number, c: number, y = 1.0) => { const p = B.tor(a, y, .045); B.F.ball([p.x, y - .03, p.z], [.042, .052, .04], le(c), HP, { seg: 20 }); B.F.ball([p.x * 1.03, y - .004, p.z * 1.03], [.044, .024, .043], le(c), HP, { seg: 18 }); B.tint(0, () => .3); const q = p.clone().multiplyScalar(1.24); B.F.ball([q.x, y - .02, q.z], [.007, .007, .007], BRASS, HP, { seg: 10 }); };
 export const short = (f = .92, s = 1.42, b = 2.12) => (a: number) => { const x = Math.abs(a); return f + (s - f) * sm(.55, 1.15, x) + (b - s) * sm(1.45, 2.3, x) - .22 * bell(x, 1.62, .16); };
 /** 긴 가닥 하나(폭 w) */
@@ -196,7 +222,11 @@ export const FOLKS: Record<string, Folk> = {
       B.belt(1.03, le(0x5c2c1c), .042, .026); B.buckle(1.03, BRASS, .038); const p = B.tor(.85, 1.0, .055); B.F.ball([p.x, .955, p.z], [.043, .05, .042], le(0x8c5c34), HP, { seg: 22, f: d => 1 - .25 * sm(.4, 1, d.y) }); B.F.tube([V(p.x - .03, 1.0, p.z), V(p.x, .998, p.z + .028), V(p.x + .03, 1.0, p.z), V(p.x, 1.002, p.z - .028)], () => .0065, BRASS, HP, 20, 8, true); for (const [i, a] of [[0, -.25], [1, 0], [2, .25]]) { const q = B.tor(a, 1.33 - .05 * Math.cos(a * 4), .012); B.F.ball([q.x, q.y, q.z], [.013, .013, .006], i === 1 ? [0xb02838, .1, .15, 7] : BRASS, B.tw, { seg: 14 }); } B.F.tube([B.tor(-.33, 1.44, .012), B.tor(-.25, 1.31, .012), B.tor(0, 1.285, .012), B.tor(.25, 1.31, .012), B.tor(.33, 1.44, .012)], () => .0048, BRASS, B.tw, 26, 7); } },
 };
 const G = new Map<string, THREE.BufferGeometry>();
-export function folkGeo(k: string) { let g = G.get(k); if (!g) { const B = new Body(FOLKS[k]); if (k === 'guard') B.fist = 'R'; g = B.build(); G.set(k, g); } return g; }
+/** 일하며 물건을 쥐는 사람과 쥐는 손(291) */
+export const HOLDERS: Record<string, string> = { smith: 'LR', keeper: 'LR', woman2: 'R' };
+const GH = new Map<string, THREE.BufferGeometry>();
+export function folkGrab(k: string, hands: string) { const id = k + hands; let g = GH.get(id); if (!g) { g = hands ? handView(folkGeo(k), hands) : folkGeo(k); GH.set(id, g); } return g; }
+export function folkGeo(k: string) { let g = G.get(k); if (!g) { const B = new Body(FOLKS[k]); if (k === 'guard') B.fist = 'R'; B.alt = HOLDERS[k] ?? ''; g = B.build(); G.set(k, g); } return g; }
 export const folkBase = (k: string) => rigOf(folkGeo(k), 'folk', FBONES);
 /** 재질: 살갗(매끈하고 붉은 기), 천 짜임, 가죽, 쇠, 머리결, 사슬 고리, 젖은 눈, 털 */
 /** lift: 어두운 전장에서도 형체가 보이게 제 색을 조금 띄움(용병) */
