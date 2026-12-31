@@ -53,6 +53,11 @@ function cue(k: string, v: number, mk: string) {
   switch (k) {
     case 'hit': impact(mk, v, 1); break;
     case 'crit': impact(mk, v, 1); smp('hit_c', .85); break;
+    // 241 변신 전용 스킬: v 는 닿기까지(초)
+    case 'fs_stomp': smp('v_knight', .7, .85); smp('b_rock', .9, .85, v); smp('bfall', .8, .8, v); break; case 'fs_dragon': smp('v_dragon', .8, 1); smp('b_fire', .95, .85, v); smp('boom', .8, .8, v); break;
+    case 'fs_tempest': smp('sk_swift', .9, .8); smp('b_wind', .95, 1, v * .5); break; case 'fs_valkyrie': smp('sk_aegis', .8, 1); smp('b_holy', .95, 1, v); smp('rain', .6, 1.2, v * .4); break;
+    case 'fs_harvest': smp('v_wail', .5, .8); smp('b_void', .9, 1.1, v); break; case 'fs_cosmic': smp('bgather', .8, 1.1); smp('b_star', .95, .9, v); smp('b_void', .5, .9, v); break;
+    case 'fs_judgment': smp('sk_awe', .7, 1); smp('b_storm', .95, 1, v * .6); break; case 'fs_phoenix': smp('v_bird', .7, .7); smp('b_fire', .9, 1.1, v); smp('b_holy', .5, 1.1, v); break;
     // 238 무기 특기: 기본 공격 소리 위에 작게 얹음
     case 'tr_combo': smp('hit_s', .4, 1.35, .08); smp('hit_s', .4, 1.5, .17); break; case 'tr_keen': smp('sk_focus', .3, 1.3); break; case 'tr_parry': smp('sk_block', .7, 1.15); smp('slash', .45, 1.15, .1); break; case 'tr_sweep': smp('slash', .5, .72); break;
     case 'tr_volley': smp('bow', .5, 1.2, .08); smp('bow', .45, 1.3, .17); break; case 'tr_calm': smp('sk_swift', .3, 1.2); break; case 'tr_pierce': smp('hit_a', .5, .8, .03); break; case 'tr_echo': smp('zap', .45, .8, .2); break; case 'tr_blast': smp('zap', .55, .7); break; case 'tr_flow': break;
