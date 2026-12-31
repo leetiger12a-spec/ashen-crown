@@ -3,7 +3,7 @@
 // 색 번짐이 아니라 '선으로 새긴 그림'이고 발목 아래에만 있어, 갑옷·무기 강화 빛과 헷갈리지 않고 몸을 덮지 않음
 import * as THREE from 'three';
 import { mat, OUT } from './enchant3d.ts';
-import { bake, FAR, HALF, setLook, type SetLook } from './setmark.ts';
+import { arenaLook, bake, FAR, HALF, setLook, type SetLook } from './setmark.ts';
 
 /** 단계 1~5: [문양 반지름(m), 짙기, 솟는 높이(m), 겹, 가운데서 번져 나가는 물결, 초당 알갱이] */
 export const TIER: [number, number, number, number, number, number][] = [[.86, .58, 0, 1, 0, 0], [.92, .68, 0, 1, .25, 0], [.98, .77, .1, 4, .4, 0], [1.03, .86, .17, 6, .55, 1.5], [1.08, .94, .24, 8, .75, 3.5]];
@@ -35,7 +35,7 @@ export class SetMark {
   /** 매 칸. id 는 4개를 맞춘 세트(없으면 null), show 는 주인공(변신 포함)이 보이는지. 새로 맞춘 순간이면 true(고리·불티는 부르는 쪽) */
   update(dt: number, time: number, id: string | null, show: boolean, at: MarkAt, emit: (x: number, z: number, h: number, c: number) => void): boolean {
     const U = this.U; let born = false; if (id !== this.id) { this.fresh = !!id && this.id !== undefined && !at.low; this.id = id; }   // 게임을 켤 때 이미 맞춰 둔 세트는 조용히 나타남
-    if (id && id !== this.look?.id && this.a < .02) { this.wear(setLook(id)!); this.a = 0; this.t = MARK.in; }   // 다른 세트로 갈아입으면 먼저 것이 스러진 뒤 새로 그림
+    if (id && id !== this.look?.id && this.a < .02) { this.wear(id[0] === '@' ? arenaLook(id) : setLook(id)!); this.a = 0; this.t = MARK.in; }   // 다른 세트로 갈아입으면 먼저 것이 스러진 뒤 새로 그림
     const L = this.look, on = show && !!id && id === L?.id; if (on && this.fresh) { this.fresh = false; this.t = 0; this.a = 1; born = true; }
     this.calm = at.busy ? 0 : this.calm + dt; const to = on ? (at.under ? MARK.under : this.calm < MARK.calm ? MARK.busy : 1) : 0;   // 자동 사냥은 한 마리마다 싸움이 끊기므로, 잠깐 쉬는 동안에는 그대로 두어 깜빡이지 않게
     this.a += (to - this.a) * (1 - Math.exp(-dt * (!on ? 9 : to < this.a ? 4 : this.a < MARK.under ? 5 : 1.4))); if (!L || this.a < .02 && !on) { this.mesh.visible = false; return false; }
