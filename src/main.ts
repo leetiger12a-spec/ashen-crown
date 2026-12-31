@@ -76,7 +76,7 @@ const fitN = (el: HTMLElement, t: string, gap = .08) => el.style.setProperty('--
 
 /* ---------- 270 폰 짝짓기: 짝지었거나 운영자일 때만 나머지를 받음 ---------- */
 let kid: Kid | null = null; const pairUi = () => import('./pair/boot.ts');
-const pairRow = () => `<li><div><b>${kid ? '내 게임 시간' : '가족 운영자'}</b><small>${kid ? kid.mails.length ? `우편 ${kid.mails.length}통` : '' : isOp() ? '' : '폰 짝짓기'}</small></div><button class="hl" data-a="pair">열기</button></li>`;
+const pairRow = () => `<li><div><b>${kid ? '내 게임 시간' : '가족 운영자'}</b>${kid?.mails.length ? `<small>우편 ${kid.mails.length}통</small>` : ''}</div><button class="hl" data-a="pair">열기</button></li>`;
 
 /* ---------- 알림 ---------- */
 function msg(t: string, c = '#e9e3da') {
