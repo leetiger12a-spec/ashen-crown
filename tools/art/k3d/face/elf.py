@@ -14,9 +14,11 @@ class Glb:
     def tex(s,m=0,k='baseColorTexture'): t=s.j['textures'][s.j['materials'][m]['pbrMetallicRoughness'][k]['index']]; i=t.get('source',t.get('extensions',{}).get('EXT_texture_webp',{}).get('source')); return i,Image.open(io.BytesIO(s.bv(s.j['images'][i]['bufferView']))).convert('RGB')
 def nrm(P,I): f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); n=np.zeros_like(P); [np.add.at(n,I[:,k],f) for k in range(3)]; return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
 def adj(I,n): r=np.r_[I[:,0],I[:,1],I[:,2],I[:,1],I[:,2],I[:,0]]; c=np.r_[I[:,1],I[:,2],I[:,0],I[:,0],I[:,1],I[:,2]]; A=coo_matrix((np.ones(len(r)),(r,c)),shape=(n,n)).tocsr(); A.data[:]=1; return A,np.maximum(np.asarray(A.sum(1)).ravel(),1)
-S_,TY_,TZ_=.43,1.655,-.012   # 변환 머리(±0.5) → 몸: 눈 높이 1.70, 코끝을 옛 얼굴 앞에
+S_,TY_,TZ_=.335,1.692,.02   # 변환 머리(±0.5) → 몸: 정수리~턱 0.26m(옛 엘프와 같게), 턱 1.60(깃 위로 목이 보이게), 머리 꼭대기 1.86
 # ── 1. 변환 머리: 점 합치기, 머리카락 자리(어두운 곳 + 정수리·뒤통수, 얼굴 앞과 귀는 뺌)
 h=Glb(headF); p=h.j['meshes'][0]['primitives'][0]; HP=h.acc(p['attributes']['POSITION']).astype(float); HI=h.acc(p['indices']).reshape(-1,3).astype(int); HU=h.acc(p['attributes']['TEXCOORD_0']).astype(float); _,ht=h.tex(); HT=np.asarray(ht).astype(float)
+# 귀: 0.85배로 줄이고 0.04 올림(턱 가까이 낮고 커 보이던 것). 귀뿌리(|x| 0.29~0.33)에서 부드럽게 이어짐
+ax_=np.abs(HP[:,0]); em=st(.29,.33,ax_)*st(-.22,-.14,HP[:,1])*st(.36,.30,HP[:,1]); root=np.c_[np.sign(HP[:,0])*.30,np.full(len(HP),.04),np.full(len(HP),-.10)]; HP=HP+em[:,None]*((root+(HP-root)*.85+[0,.04,0])-HP)
 hc=HT[np.clip((HU[:,1]*HT.shape[0]).astype(int),0,HT.shape[0]-1),np.clip((HU[:,0]*HT.shape[1]).astype(int),0,HT.shape[1]-1)]
 _,ix,iv=np.unique(np.round(HP*2e4).astype(int),axis=0,return_index=True,return_inverse=True); iv=iv.ravel(); W0=HP[ix]; WI=iv[HI]; WI=WI[(WI[:,0]!=WI[:,1])&(WI[:,1]!=WI[:,2])&(WI[:,0]!=WI[:,2])]
 A,dg=adj(WI,len(W0)); lum=np.zeros(len(W0)); np.add.at(lum,iv,hc.mean(1)); lum/=np.bincount(iv,minlength=len(W0))
@@ -48,10 +50,13 @@ SN=nrm(SV,SI)
 for _ in range(1): A2,d2=adj(SI,len(SV)); SN=(A2@SN)/d2[:,None]*.4+SN*.6; SN/=np.linalg.norm(SN,axis=1,keepdims=True)
 print('머리 면',len(SI))
 # 머리카락: 넘긴 금발. 결은 이마에서 뒤통수로(앞뒤 축 둘레의 각도마다 밝기)
-ph=np.arctan2(PT[...,0],PT[...,1]+.15); nz=np.zeros_like(ph)
-for fq,a_ in((9,.35),(23,.3),(57,.22),(131,.13)): nz+=a_*np.sin(ph*fq+rg.uniform(0,6.28))*(1+.3*np.sin(ph*fq*.37+PT[...,2]*3))
-base=np.array([150,124,86.]); val=np.clip(.86+.30*nz+.10*st(.0,.45,PT[...,1]),.45,1.35); hcol=base*val[...,None]
-hm=st(.25,.65,hsT)[...,None]; AT=AT*(1-hm)+hcol*hm
+ph=np.arctan2(PT[...,0],PT[...,1]+.15); NP=4096; tab=np.zeros(NP)
+for s_,a_ in((1.5,.45),(5,.35),(18,.2)): v=G(rg.standard_normal(NP),s_,mode='wrap'); tab+=a_*v/v.std()
+ln=lambda t:np.interp((t/(2*np.pi)%1)*NP,np.arange(NP+1),np.r_[tab,tab[0]]); along=np.linalg.norm(PT,axis=-1); nz=ln(ph*1.0)*.75+ln(ph*1.0+1.7+.6*along)*.25   # 가닥은 가늘고 불규칙(나뭇결처럼 고르지 않게)
+base=np.array([150,124,86.]); val=np.clip(.92+.13*nz+.10*st(.0,.45,PT[...,1]),.6,1.25); hcol=base*val[...,None]
+yh=.30-1.4*PT[...,0]**2; fw=st(-.02,.16,PT[...,2])*st(.34,.22,np.abs(PT[...,0])); lf=G(rg.standard_normal((1024,1024)),2.5); lf/=lf.std(); edge=st(-.018,.018,PT[...,1]-yh+.012*lf)
+hs2=np.where(fw>0,hsT*(1-fw)+edge*fw,hsT)   # 이마 선: 둥근 활 모양, 가장자리에 잔털
+hm=st(.3,.7,hs2)[...,None]; AT=AT*(1-hm)+hcol*hm
 # 머리카락 결 그림(꽁지머리용): 가로 가닥, 세로 뿌리→끝
 hw,hh=512,256; n1=np.zeros(hw)
 for s_,a_ in((1.2,.35),(4,.35),(14,.3)): v=G(rg.standard_normal(hw),s_,mode='wrap'); n1+=a_*v/v.std()
@@ -89,7 +94,7 @@ QW=W0*S_+[0,TY_,TZ_]; QN=nrm(QW,WI); kt=cKDTree(QW)
 c=BP[BI].mean(1); uv=BU[BI].mean(1); col=BT[np.clip((uv[:,1]*TH).astype(int),0,TH-1),np.clip((uv[:,0]*TW).astype(int),0,TW-1)]; r_,g_,b_=col.T
 skin=((r_>150)&(b_>r_*.66)&(r_>g_*1.1))|((r_>120)&(g_<r_*.72)); green=g_>r_*1.05
 d,i=kt.query(c); sd=((c-QW[i])*QN[i]).sum(1); yb=TY_-.5*S_
-kill=((c[:,1]>yb+.06)&(np.abs(c[:,0])<.2)&~green&((col.mean(1)>75)|(sd<.07)))|(skin&(c[:,1]>1.5)&(np.abs(c[:,0])<.25))|((sd<0)&(c[:,1]>yb+.02)&(d<.1))
+kill=((c[:,1]>yb+.06)&(np.abs(c[:,0])<.2)&~green&((col.mean(1)>75)|(sd<.07)))|(skin&(c[:,1]>1.5)&(np.abs(c[:,0])<.25))|((sd<0)&(c[:,1]>yb+.02)&(d<.1))|((c[:,1]>1.35)&(np.abs(c[:,0])<.25)&(c[:,2]<.05)&(r_>110)&(g_>r_*.74)&(b_<r_*.8)&(b_>r_*.35))   # 머리가 작아져 드러난 옛 꽁지·머리 가닥(금발)
 BI2=BI[~kill]; _,wl=np.unique(np.round(BP*2e4).astype(int),axis=0,return_inverse=True); wl=wl.ravel(); F_=wl[BI2]; l=CC(coo_matrix((np.ones(len(F_)*2),(np.r_[F_[:,0],F_[:,1]],np.r_[F_[:,1],F_[:,2]])),shape=(wl.max()+1,)*2))[1][F_[:,0]]; v_,k_=np.unique(l,return_counts=True); cy2=BP[BI2].mean(1)[:,1]
 BI2=BI2[~(np.isin(l,v_[k_<80])&(cy2>1.5))]; print('뗀 면',len(BI)-len(BI2),'남은 몸 면',len(BI2))
 # ── 5. 꽁지머리: 뒤통수에서 묶어 등으로(등 겉에서 띄움)
@@ -113,10 +118,10 @@ def lock(P,w,th,u0,K_=7,root=.9,tip=.15):
 def tail(dx,dz,yend,ph_,n=18):
     out=[]; ys=np.linspace(1.745,yend,n)
     for t,y_ in enumerate(ys):
-        f=t/(n-1); x_=dx*(1+.6*f)+.006*np.sin(f*5+ph_); z0=hb_+.012-.05*st(0,.25,f)+dz
+        f=t/(n-1); x_=dx*(1+.25*f)+.004*np.sin(f*5+ph_); z0=hb_+.012-.05*st(0,.25,f)+dz
         zb_=bz(x_,y_); z_=min(z0,zb_-.018) if zb_<0 else z0; out.append([x_,y_,z_])
     o=np.array(out); o[:,2]=G(o[:,2],1.2,mode='nearest'); return o
-for dx,dz,ye,w,th in((0,-.004,1.40,.022,.016),(-.012,0,1.43,.017,.013),(.012,0,1.42,.017,.013),(-.006,-.012,1.45,.016,.012),(.007,-.012,1.44,.016,.012),(0,.006,1.47,.018,.012)):
+for dx,dz,ye,w,th in((0,-.004,1.45,.020,.015),(-.010,0,1.47,.016,.012),(.010,0,1.465,.016,.012),(-.005,-.010,1.49,.015,.011),(.006,-.010,1.485,.015,.011),(0,.006,1.51,.016,.011)):
     lock(tail(dx,dz,ye,rg.uniform(0,6)),w,th,rg.uniform(0,1))
 # 묶은 끈(가죽빛): 굽힌 고리
 lc=np.array([0,1.715,hb_-.028]); an=np.linspace(0,2*np.pi,15); ring=np.c_[np.cos(an)*.02,np.zeros(15)-.0,np.sin(an)*.02]*[1,1,.8]+lc
