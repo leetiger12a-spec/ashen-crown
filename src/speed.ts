@@ -47,13 +47,13 @@ export async function runSpeed(scene: unknown, ui: Ui) {
   tk.draw = () => { const a = performance.now(); draw(); if (cur) { cur.sim.push(a - t0); cur.draw.push(performance.now() - a); const i = s.r.info.render; cur.calls = Math.max(cur.calls, i.calls); cur.tri = Math.max(cur.tri, i.triangles); } };
   const take = async (n: string, ms: number): Promise<Shot> => { const c: Shot = { n, gap: [], sim: [], draw: [], calls: 0, tri: 0, mons: S.mons.filter(m => !m.dead && Math.hypot(m.x - P.x, m.y - P.y) < 14).length }, end = performance.now() + ms; await new Promise<void>(q => requestAnimationFrame(() => q())); cur = c; while (performance.now() < end || c.gap.length < 3 && performance.now() < end + 60000) { await rest(50); if (stop) break; } cur = null; c.gap.shift(); return c; };
   word.textContent = '속도 재기 준비 중'; await rest(TIME.settle / 2);
-  // 화면이 낼 수 있는 장수: 게임을 그리지 않고 1초
-  const rdy = tk.ready; tk.ready = () => false; let hz = 0; { const a = performance.now(); let k = 0; while (performance.now() - a < 1000) { await new Promise<void>(q => requestAnimationFrame(() => q())); k++; } hz = Math.round(k * 1000 / (performance.now() - a)); } tk.ready = rdy;
   const L = places(ui, s), R: Row[] = [];
   const play = async (p: Place, i: number) => { word.textContent = `속도 재는 중 ${i + 1}/${L.length} · ${p.n}`; p.go(); tick = p.tick; await rest(TIME.settle); };
   for (let i = 0; i < L.length && !stop; i++) { let c: Shot; for (let k = 0; ; k++) { while (document.hidden) await rest(300); hid = false; await play(L[i], i); c = await take(L[i].n, TIME.run); if (!hid || k > 3 || stop) break; L[i].end?.(); } L[i].end?.(); tick = undefined; if (c.gap.length) R.push(rowOf(c)); }
   let why = '';
-  if (R.length && !stop) { const lo = slowest(R), i = L.findIndex(p => p.n === lo.n); if (grade(lo, tk.cap)) { const pr = s.r.getPixelRatio(); await play(L[i], i); word.textContent = `까닭 찾는 중 · ${lo.n}`; s.r.setPixelRatio(pr / 2); await rest(TIME.settle / 4); const h = rowOf(await take('', TIME.half)); s.r.setPixelRatio(pr); L[i].end?.(); tick = undefined; why = whyOf(lo, h.fps, tk.cap); } else why = whyOf(lo, 0, tk.cap); }
+  if (R.length && !stop) { const lo = slowest(R), i = L.findIndex(p => p.n === lo.n); if (grade(lo, tk.cap)) { const pr = s.r.getPixelRatio(); await play(L[i], i); word.textContent = `까닭 찾는 중 · ${lo.n}`; const again = rowOf(await take(lo.n, TIME.half)); s.r.setPixelRatio(pr / 2); await rest(TIME.settle / 4); const h = rowOf(await take('', TIME.half)); s.r.setPixelRatio(pr); L[i].end?.(); tick = undefined; why = whyOf(lo, h.fps, tk.cap, again); } else why = whyOf(lo, 0, tk.cap); }
+  // 화면이 낼 수 있는 장수: 다 잰 뒤 게임 계산까지 멈추고 1초(296: 처음 준비하는 때에 재면 바빠서 낮게 나와 절전 모드로 잘못 알림)
+  let hz = 0; { const rdy = tk.ready, fns = tk.fns; tk.ready = () => false; tk.fns = []; const a = performance.now(); let k = 0; while (performance.now() - a < 1000) { await new Promise<void>(q => requestAnimationFrame(() => q())); k++; } hz = Math.round(k * 1000 / (performance.now() - a)); tk.fns = fns; tk.ready = rdy; }
   const cap = tk.cap; tk.draw = () => { }; tk.ready = () => false; if (R.length > 1) await show();
   else { word.textContent = lost ? '그래픽 장치가 멈춰 재지 못했습니다' : '재지 못했습니다'; veil.querySelector('button')!.textContent = '게임으로'; }
 
