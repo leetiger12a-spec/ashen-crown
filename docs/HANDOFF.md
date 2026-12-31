@@ -20,6 +20,7 @@
 사용자 12-31 18:31 "1번 시작해" = 281~288 을 올림(v228). 19:56 "다음1개진행" = **289 처음 한 시간** 을 마무리해 올림(v229). 21:37 "다음 1개 진행" = **290 살아 움직이는 마을** 을 올림(v230). 여기서 멈춤: 직업 사진과 새 목록은 다시 하라는 말이 있을 때만.
 - **289 처음 한 시간**: 새로 시작한 캐릭터만 `P.nv` 를 가짐(직업을 고를 때 `startNove()`). 목표·배율 표 `src/data/nove.ts`, 진행 `src/game/nove.ts`, 재기 `tests/sim/first.ts`, 시험 `tests/unit/nove.test.ts`·`tests/e2e/first.test.ts`, 사진 `set=nove`. 숫자는 `docs/design/289-first-hour.md`.
 - **290 살아 움직이는 마을**: 일과 표 `src/world/village.ts` `DAY`, 그림 `src/render3d/village3d.ts`, 저장 없음. `folk[i].x/y` 가 움직이므로 마을 사람 자리는 늘 그 값을 읽을 것. 사진 `set=village`(`cam:이름+이름`), 시험 `tests/unit/village.test.ts`. 숫자는 `docs/design/290-living-village.md`.
+- **294 칭호 꾸미기**(2027-01-01, 3D v234): 가방 → 옷장에서 얻은 칭호를 머리 위에. 그림 `src/data/titles.ts`, 저장 `P.look.ttl`, 설계 `docs/design/294-titles.md`
 - **293 휴대폰 속도 재기**(2027-01-01, 3D v233): 설정 → 속도 재기. 저장을 잠근 `?speed` 로 다시 열어 열 장면을 잼, 설계 `docs/design/293-speed-check.md`. 다음: 사용자가 결과를 보내면 가장 느린 장면부터 고침(먼저 시작하지 말 것)
 - **292 농부 아내 치마**(2027-01-01, 3D v232): 파머 한나 치마·앞치마가 다리를 감싸고 따라감, 설계 `docs/design/292-farmer-skirt.md`
 - **291 마을 사람 손**(v231): 쥔 손 모양 `folkbody3d.ts` `grab`·`gripAt`, 팔 맞추기 `render3d/villhand3d.ts`(물건이 먼저 움직이고 손이 손잡이를 따라감), 사람마다의 일 `village3d.ts` `Worker`. 새 물건을 쥐게 하려면 손잡이 가운데를 원점, 방향을 +y 로 만들고 `Poser.hold` 에 넘김. 사진 `set=village` `mode=hand`(한 사람 여섯 순간), 시험 `tests/unit/village.test.ts` `291`.
