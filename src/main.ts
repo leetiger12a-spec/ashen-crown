@@ -131,7 +131,7 @@ const DYN: Record<string, (v: string) => string> = {
   hz: v => S.huntZones().find(x => x.z === +v)?.keys.map(k => MD[k].n).join(' · ') ?? '',
   merc: v => mercOf(v as MercId).skd,
   trait: () => `${kindName(wepLook(P.wep), CLS[P.cls].proj)} 「${TRAIT[S.trait()].n}」: ${TRAIT[S.trait()].d} ${TIPS.trait.d}`,
-  season: () => { const s = seasonNow(), L = seasonMonth().log; return `이달 규칙 「${RULES[s.r].n}」: ${RULES[s.r].d}. 카드 「${CARDS[s.c].n}」이 더 세게 나온다. 층 보상에는 사냥 몇 분어치의 경험치와 골드도 들어 있다. ${TIPS.season.d}${L.length ? ` 지난 기록: ${L.slice(0, 4).map(x => `${+x.m.slice(5)}월 ${x.f}층`).join(', ')}.` : ''}`; },
+  season: () => { const s = seasonNow(), L = seasonMonth().log; return `이달 규칙 「${RULES[s.r].n}」: ${RULES[s.r].d}. 카드 「${CARDS[s.c].n}」 강화. ${TIPS.season.d}${L.length ? ` 지난 기록: ${L.slice(0, 4).map(x => `${+x.m.slice(5)}월 ${x.f}층`).join(', ')}.` : ''}`; },
   engr: () => `${P.wep?.c === 1 ? `2단계: ${ENGRAVE2_N[P.cls]}. Lv ${ENGRAVE2.lv}, 무기 +${ENGRAVE2.minE}부터 새길 수 있다.` : `${ENGRAVE_N[P.cls][1]}.`} ${TIPS.engr.d}`,
   ach: () => { const n = achTier(P.ach.length).next; return `${n ? `다음 칭호는 「${n.t}」, 업적 ${n.c}개.` : ''} ${TIPS.ach.d}`; },
   hlog: () => { const h = S.HL; return `${Math.floor(h.t / 60)}분 동안 처치 ${h.kills.toLocaleString()} · 경험치 ${h.xp.toLocaleString()} · 골드 ${h.gold.toLocaleString()}`; },
