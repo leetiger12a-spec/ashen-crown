@@ -42,7 +42,7 @@ test('주인공 시트: 방향 변환·열·무기 겹', () => {
 test('해골·근위병 크기 = 주인공 기준(±3%)', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../src/render/sprites.ts', import.meta.url), 'utf8');
-  const hero = readFileSync(new URL('../../src/render/hero.ts', import.meta.url), 'utf8');
+  const hero = readFileSync(new URL('../../src/render/dir.ts', import.meta.url), 'utf8');   // 251 HERO 는 dir.ts 로 옮김
   const hs = +hero.match(/HERO = \{[^}]*scale: ([\d.]+)/)![1], heroPx = 128 / 2.9 * hs;
   for (const k of ['skel', 'dknight']) {
     const m = src.match(new RegExp(`${k}: \\{[^}]*cell: (\\d+)[^}]*scale: ([\\d.]+)(, lay)?`))!;

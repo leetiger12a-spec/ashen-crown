@@ -24,4 +24,7 @@ export const mercUrl = (id: string, full = false) => BA[`../assets/band/${id}${f
 
 /** 226 변신(form_)·마법인형(doll_)·펫(pet_1·2) 그림(tools/art/portraits_form.ts) */
 const LK = import.meta.glob('../assets/look/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const PORT = import.meta.glob('../assets/portrait/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+/** 직업 초상 주소(251: 2D 엔진 없이) */
+export const portrait = (cls: string, look = cls): string => PORT[`../assets/portrait/${look}.webp`] ?? PORT[`../assets/portrait/${cls}.webp`];
 export const lookUrl = (id: string): string => LK[`../assets/look/${id}.webp`] ?? '';
