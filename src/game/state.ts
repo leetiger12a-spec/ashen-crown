@@ -10,6 +10,7 @@ import { DEPTH, HZGO, FXSK, need, POT, BOSS, HUNT, ENCHANT_PRICE, ENCH, starRoll
 import { arenaTick, arenaKill, AR } from './arena';
 import { SOUL, newSoul, fixSoul } from '../data/soul';
 import { soulBoss } from './soul';
+import { MODS } from '../data/trial';
 import { HI, hiOpen, hiSet, isHi } from '../data/high';
 import { HI_SAY, hiSpecial } from './high';
 import { isLegend, legendCount, legendKill, legendRise, legendSpecial, legendTick } from './legend';
@@ -55,6 +56,7 @@ export type Fx =
   | { k: 'field'; id: string; x: number; y: number; r: number } | { k: 'ail'; w: 'stun' | 'weak' | 'mark' | 'dot'; x: number; y: number; c: string; h: number }
   | { k: 'skill'; id: string; x: number; y: number; tx: number; ty: number; r?: number }
   /** 241 변신 전용 스킬: t 초 뒤 닿음 */
+  | { k: 'trial'; x: number; y: number; fx: number; fy: number }   // 246 스파크: 나에게서 적에게로 뻗는 번개
   | { k: 'fskill'; id: string; x: number; y: number; r: number; t: number }
   /** 238 무기 특기: x·y 주인공, tx·ty 맞은 적, r 닿는 거리 */
   | { k: 'trait'; id: TraitId; x: number; y: number; tx: number; ty: number; r: number };
@@ -86,6 +88,7 @@ export const P = {
   end7: 0,   // 90 5부 엔딩: 0 아직 · 1 오르윈 처치(엔딩 창 대기) · 2 엔딩 봄
   depth: { best: 0, at: -1, lit: [] as number[], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 },   // 175 지하던전: 가 본 층·돌아올 횃대·불붙인 횃대·연 문·찾은 숨은 방·연 상자(층마다 한 비트)·오늘 열쇠지기 보상
   fdx: newFormDex(),   // 240 변신 도감
+  trial: { wk: '', wb: 0, top: 0, at: 1 },   // 246 크루서블: 주 번호, 이번 주 최고, 역대 최고, 다음에 들어갈 단계
   lgd: newLegend(),   // 236 레전드: 격파 수·기척·받은 단계
   tomb: newTomb(),   // 182 지하묘지: 봉인석·상인
   siege: newSiege(),   // 181 공성전: 차지한 주·승수·세금 상자
@@ -108,7 +111,7 @@ export const P = {
   walk: 0, hitT: 0, castT: 0, castId: '', skN: 0, cT: 0, rp: 0, zone: -1, npc: false, mv: false, auto: false, qAuto: false, potCd: 0, bpCd: 0, chT: 0, autoT: 0, bv: BAL_VER,
   scd: {} as Record<string, number>, queued: '' as string, kite: 0, kiteCd: 0,
 };
-const SAVE_KEYS = ['fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
+const SAVE_KEYS = ['trial', 'fdx', 'lgd', 'trd', 'bv', 'bar', 'skOff', 'bufs', 'opt', 'ach', 'bossK', 'maxE', 'bestG', 'dun', 'tower', 'rift', 'pet', 'bounty', 'hard', 'raid', 'beacon', 'dusk', 'doll', 'form', 'zs', 'hz', 'end2', 'end3', 'end4', 'end5', 'end6', 'end7', 'end8', 'depth', 'soul', 'band', 'vargos', 'siege', 'tomb', 'elog', 'dex', 'dexG', 'dexC', 'dust', 'cls', 'sex', 'lv', 'xp', 'hp', 'mp', 'gold', 'wep', 'arm', 'ring', 'neck', 'inv', 'gear', 'boss', 'col', 'q', 'daily', 'att', 'ts', 'rest', 'kills', 'x', 'y'] as const;
 
 export const colBonus = () => colBonusOf(P.col);
 export const setBonus = () => setBonusOf(P);
@@ -149,7 +152,7 @@ IT.sw.price = ENCHANT_PRICE.sw; IT.sa.price = ENCHANT_PRICE.sa;
 const CRY = SK.find(s => s.id === 'cry')!.mul;
 export const engraved = () => !!P.wep?.c;   // 24 직업 각인
 const EG = () => (P.wep?.c || 0) >= 2 ? ENGRAVE2 : ENGRAVE;   // 38 각인 2단계면 2단계 값
-export const atk = () => ((P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats().atk) * (P.cls === 'lord' && engraved() ? 1 + EG().lord.atk : 1);   // 군주 지휘의 함성·왕권 각인
+export const atk = () => ((P.bufs.cry || 0) > 0 ? stats().atk * (1 + CRY) : stats().atk) * (P.cls === 'lord' && engraved() ? 1 + EG().lord.atk : 1) * MODS.atk;   // MODS 246 크루서블 · 군주 지휘의 함성·왕권 각인
 /** 지금 속도 배율(14): 이동·공격·시전 */
 /** 14c 장비 1단 가속(질풍 반지·물결 목걸이) */
 export const gearHaste = () => SLOTS.some(k => P[k] && IT[P[k]!.id].haste);
@@ -402,6 +405,8 @@ function hurtP(r: { v: number; cr: boolean }, src = 'mob') {
 /* 218 함께 사냥(share.ts)이 쓰는 것 */
 export const clockNow = () => clock, killMon = (m: Mon) => { if (!m.dead) kill(m); }, hurtMe = (r: { v: number; cr: boolean }, by: 'mob' | 'boss' = 'mob') => hurtP(r, by), stepTo = (m: Mon, x: number, y: number, dt: number) => mvToward(m, x, y, m.d.spd * CHASE.k * dt * (m.slow > 0 ? .45 : 1)), mobRngCd = MOB_RNG_CD;
 /** 시험용: 정한 만큼 때리기 */
+/** 246 스킬이 아닌 덤 한 방(크루서블의 번개): 내 공격 k 배 */
+export const zap = (m: Mon, k: number) => { if (!m.dead) hitMon(m, scaleHit(proll(atk(), m.d.def), k)); };
 export const testHit = (m: Mon, v: number) => hitMon(m, { v, cr: false });
 /** 지하던전 함정 피해 */
 export const trapHurt = (v: number) => hurtP({ v: Math.max(1, v), cr: false }, 'trap');
@@ -425,7 +430,7 @@ export function useItem(id: string) {
   if (P.dead) return;
   if (!(P.inv[id] > 0)) { hooks.msg(`${IT[id].n}이(가) 없다.`, '#a99fae'); return; }
   if ((id === 'red' && P.potCd > 0) || (id === 'blue' && P.bpCd > 0)) return;
-  if (id === 'red') { if (P.hp >= maxHp()) return; P.potCd = POT.redCd; const v = Math.round(maxHp() * POT.redPct); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
+  if (id === 'red') { if (P.hp >= maxHp()) return; P.potCd = POT.redCd; const v = Math.round(maxHp() * POT.redPct * MODS.pot); P.hp = Math.min(maxHp(), P.hp + v); fx.push({ k: 'num', x: P.x, y: P.y, s: '+' + v, c: '#7ee08a' }); hooks.event('pot'); hooks.sfx('potion'); }
   else if (id === 'blue') { if (P.mp >= maxMp()) return; P.bpCd = POT.blueCd; P.mp = Math.min(maxMp(), P.mp + POT.blueMp); hooks.event('pot'); hooks.sfx('potion'); }
   else if (IT[id].buf) {   // 14b 가속 물약: 1단끼리는 긴 쪽 하나, 직업 물약은 자기 직업만
     const it = IT[id], b = it.buf!;
@@ -1317,7 +1322,7 @@ export function load() {
       if (!CLS[P.cls]) P.cls = 'knight'; if (!isSex(P.sex)) P.sex = ''; applyClass(); petJoin(true);
       // 밸런스 버전이 다르면 현재 레벨 진행 경험치를 같은 비율로 변환 (레벨은 유지)
       if ((s.bv || 0) < BAL_VER) { P.xp = Math.floor(Math.min(.999, P.xp / needOf(s.bv || 0, P.lv)) * need(P.lv)); P.bv = BAL_VER; }
-      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
+      P.depth = { ...{ best: 0, at: -1, lit: [], open: 0, sec: 0, box: 0, day: '', el: 0, bs: 0, bk: 0 }, ...P.depth }; depthSync(); P.soul = fixSoul(P.soul); P.band = fixBand(P.band); P.vargos = fixVargos(P.vargos); P.siege = fixSiege(P.siege); P.tomb = fixTomb(P.tomb); P.fdx = fixFormDex(P.fdx); P.trial = { ...{ wk: '', wb: 0, top: 0, at: 1 }, ...P.trial }; if (P.form) fdMark(P.form); P.lgd = fixLegend(P.lgd); if (zoneOf(P.x, P.y) === SIEGE_ZONE || zoneOf(P.x, P.y) === TOMB_ZONE) { P.x = START.x; P.y = START.y; }
       if (solidAt(P.x, P.y) || P.hp <= 0) { P.x = START.x; P.y = START.y; } if (P.hp <= 0) P.hp = maxHp();
       return true;
     }

@@ -59,6 +59,7 @@ export const M = {
   scales: () => [...rep(12, [fl([[-.1, .84], [0, 1], [.1, .84], [0, .74]])]), ...rep(12, [ln([[-.12, .62], [0, .5], [.12, .62]], .026)], PI / 12), ...rep(6, [kite(.1, .44, .06, .5)])],
   plumes: () => [...rep(4, [...[-.62, -.32, 0, .32, .62].map(a => ln(sm([[0, .22], [Math.sin(a) * .34, .22 + Math.cos(a) * .34], [Math.sin(a * 1.25) * .74, .2 + Math.cos(a * 1.25) * .76]], 6), .012, .05)), dot(0, .22, .06)])],
   galaxy: () => [...rep(2, [arm(.16, 1.02, .5, .1, .012), ...[.34, .52, .7, .86].map((r2, i) => dot(Math.sin(1.1 + i * .55) * r2, Math.cos(1.1 + i * .55) * r2, .036 - .004 * i))]), dot(0, 0, .13), ln(cir(.24), .014)],
+  clock: () => [ln(cir(.8), .03), ln(cir(.66, 0, 0, 44), .012), ...rep(12, [fl([[-.07, .82], [.07, .82], [.045, .96], [-.045, .96]])]), ...rep(12, [ln([[0, .56], [0, .63]], .02)]), ...rep(4, [fl(lens(.4, .62, .045))]), kite(-.1, .5, .06, .7), fl([[-.08, -.03], [-.36, .1], [-.02, .08]]), dot(0, 0, .07)],   // 245
 } satisfies Record<string, () => Stroke[]>;
 export type Mark = keyof typeof M;
 
@@ -67,7 +68,7 @@ const LOOK: Record<string, [Mark, number]> = {
   guard: ['shield', 0xb9c4d4], silver: ['oath', 0xd4dcec], ashen: ['ember', 0xff8a4a], tide: ['wave', 0x4fd0b8], ignis: ['horn', 0xf0483a], rime: ['frost', 0xa8dcff], storm: ['gale', 0xf2dc6a], void: ['eclipse', 0xa878ff], star: ['star', 0xdce8ff],
   origin: ['rune', 0x3fe0d0], silent: ['hush', 0xa9b6cc], flame: ['blaze', 0xff8438], dawn: ['dawn', 0xffcf8a], sun: ['sun', 0xffcf50], halo: ['halo', 0xfff0c0], noera: ['cloud', 0xc4e2ff], iser: ['gate', 0x3cc8b4], kair: ['crown', 0xf0b848],
   veyr: ['roots', 0x74dc68], orw: ['leaf', 0xb4e86c], eil: ['wind', 0x8cecc8], tes: ['vortex', 0x6aa8ff], urv: ['bolt', 0x58c4ff], arv: ['wheel', 0xffe690], hes: ['lamp', 0xff9668],
-  crm: ['rose', 0xff4458], gla: ['shardring', 0x9ceaff], pht: ['skullveil', 0x58ffb8], drd: ['talon', 0xb868ff], drc: ['scales', 0xffc040], phx: ['plumes', 0xff8c38], csm: ['galaxy', 0xd8d0ff],
+  crm: ['rose', 0xff4458], gla: ['shardring', 0x9ceaff], pht: ['skullveil', 0x58ffb8], drd: ['talon', 0xb868ff], drc: ['scales', 0xffc040], phx: ['plumes', 0xff8c38], csm: ['galaxy', 0xd8d0ff], aeo: ['clock', 0x7cffe4],
 };
 /** 갑옷 문장(armor3d) → 비슷한 문양. 표에 없는 세트가 씀 */
 const FROM: Record<string, Mark> = { lace: 'oath', wave: 'wave', stars: 'star', rune: 'rune', flame: 'blaze', sun: 'sun', filigree: 'halo', cloud: 'cloud', gate: 'gate', crown: 'crown', roots: 'roots', wind: 'wind', vine: 'leaf', storm: 'vortex', rain: 'bolt', wheel: 'wheel', ice: 'frost', lamp: 'lamp' };
@@ -105,6 +106,10 @@ export function setLook(id: string, all: SetDef[] = SETS): SetLook | null {
   else { const used = new Set<string>(Object.values(LOOK).map(q => q[0])), pick = (q: SetDef) => { const w = FROM[ARMORS[q.pieces.find(p => ARMORS[p]) ?? '']?.mark ?? '']; return w && !used.has(w) ? w : 'seal'; }; for (const q of all) { if (q.id === id) break; if (LOOK[q.id]) continue; const w = pick(q); if (w === 'seal') nth++; else used.add(w); } k = pick(s); c = bright(am?.gem ?? am?.crack ?? am?.mc ?? am?.topc ?? 0xd8c8a8); }
   const r: SetLook = { id, k, c, tier, strokes: [...(k === 'seal' ? seal(id, nth) : M[k]()), ...frame(id, tier)] }; if (all === SETS) memo.set(id, r); return r;
 }
+
+/** 246 도전 전장 바닥의 큰 문양. 크루서블은 이번 주 짐이 그림을, 은총이 색을 정함(주마다 다른 바닥). '@trial:짐:은총' · '@rush' · '@duel' */
+const AR_MARK: Record<string, Mark> = { swift: 'gale', iron: 'scales', fury: 'blaze', burst: 'bolt', rain: 'eclipse', dry: 'skullveil', split: 'shardring', mend: 'roots', rush: 'crown', duel: 'star' }, AR_COL: Record<string, number> = { chain: 0xffb040, leech: 0xff5468, spark: 0x7cc8ff, focus: 0xb488ff, might: 0xff7a30, rush: 0xffd060, duel: 0x6cb8ff };
+export function arenaLook(id: string): SetLook { const [m, b, g] = id.slice(1).split(':'), k = AR_MARK[b ?? m] ?? 'rune', c = AR_COL[g ?? m] ?? 0xffb040; return { id, k, c, tier: 4, strokes: [...M[k](), ln(cir(1.12, 0, 0, 72), .022), ln(cir(1.2, 0, 0, 72), .01), ...rep(12, [fl([[-.03, 1.12], [.03, 1.12], [0, 1.3]])])] }; }
 
 /** 판 한 변의 반(문양 반지름 1 기준), 글자처럼 또렷하게 남길 거리 범위 */
 export const HALF = 1.42, FAR = .16;

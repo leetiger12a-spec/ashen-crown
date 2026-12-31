@@ -20,6 +20,8 @@
 - **12 아우라 설정(242)**: `P.opt.aura` 2·1·0, `formaura3d.ts` `dimAura`·`dimArm`.
 - **13 크로노 루인스(243)**: Lv 600~700 사냥터(구역 63·보스 크로노바스), 정의 `src/data/high.ts`·`defs.ts`. 사진 `set=high`.
 - **14 엠버 타워 210층(244)**: 181~210층은 고레벨 사냥터 식구가 층 레벨로. 표 `src/data/tower.ts`.
+- **15 에온 장비(245)**: Lv 650 무기·갑옷·세트 `aeo`. 새 장비를 넣으면 `set=bake mode=gear-<세트>` → `hiicons.py`, 활·지팡이 모양 그림은 `set=stick mode=icons`.
+- **16 엠버 크루서블(246)**: 표 `src/data/trial.ts`(짐·은총), 진행 `src/game/trial.ts`. 재기 `node tests/sim/trial.ts`. 사진 `set=chal mode=trial`.
 
 ## 사람 같은 변신 21종과 무기 빠르기 (235, 3D v198, 끝. 얼굴 셋만 바꿔 넣으면 됨)
 사용자 12-30 "이대로 좋아", "나머지 캐릭터별 변신도 다 만들어", "성별 따라가게 해", "알아서 좀 해봐", 12-31 "한번더 점검하고 올려". 설계·이름·표는 `docs/design/235-human-forms.md`.

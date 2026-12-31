@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
+import { ARENA, map, W, H, Tl, hash, folk, zoneAt, portals, TC } from '../world/map';
 import { FOLK_LOOK, FOLK_K, FOLK_ACTS, FOLK_FACE, FOLK_FAR, FOLK_WAVE, FOLK_MIX, reactLen, type FolkLook } from './folk3d';
 import { IT, MD } from '../data/defs';
 import { P, NPC, mons, loots, proj, moving, spd, armMv, fx, feel, curForm, auraKey, type Mon, type Fx } from '../game/state';
@@ -57,7 +57,7 @@ import { tmanBase, tmanSc, TMAN_MX, ORV_MX, TPROP, propGeo, palmR } from './tomb
 import { Tomb3D } from './tomb3d';
 import { TM, inTomb } from '../game/tomb';
 import { TOMB } from '../world/tomb';
-import { SS } from '../game/siege';
+import { SS } from '../game/siege'; import { AR } from '../game/arena'; import { trialNow } from '../game/trial';
 import { SG, type LAct } from '../data/siege';
 import { CASTLE } from '../world/siege';
 import { dollGeo, DOLL_SKIN } from './doll3d';
@@ -1010,6 +1010,7 @@ export class Scene3D {
     if (P.soul.on && !this.soul) { this.soul = new SoulStone((x, y, h, c, k) => this.fx.emit(x, y, h, { c, spd: k === 'g' ? 16 : 5, up: k === 'b' ? -8 : 12, life: 1, size: .075, spark: true })); this.sc.add(this.soul.g); }   // 178 영혼석
     this.soul?.update(dt, this.time, this.me?.o, P.soul.on, P.soul.on ? P.soul.lv[P.soul.on] : 0, !!P.wep && !P.dead && !!this.me?.o.visible, low);
     this.armFx.update(dt, this.time, this.me?.o, dimArm(P.arm && !P.dead ? armGlow(P.arm.e, P.wep?.e) : null, auraMode(P.opt.aura)), this.light.nightK, low, k, this.heroId === 'mage' ? 1 : 0, (x, z, h, c, hot) => this.fx.emit(x, z, h, { c, spd: 5, up: hot ? 22 : 12, life: hot ? .8 : 1, size: .06, spark: true }));   // 갑옷 강화 빛(196)
+    { const m = AR.mode as string, id = m === 'trial' ? (t => `@trial:${t.a}:${t.g}`)(trialNow()) : m === 'rush' || m === 'duel' ? '@' + m : null; if (id || this.arenaM?.mesh.visible) { const n = this.fx.sh; (this.arenaM ??= new SetMark(this.sc)).update(dt, this.time, id, true, { x: ARENA.x * TS, z: ARENA.y * TS, k: 4.5 * TS, yaw: Math.PI / 4, night: 1, low, q: this.q, busy: true, under: n.covered(P.x, P.y) }, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 18, life: 1.3, size: .07, spark: true })); } }   // 246 도전 전장 바닥 문양
     { const W = [P.wep, P.arm, P.ring, P.neck], fu = [this.formU, this.formP].find(u => u?.o.visible)?.o, S = this.fx.sh; if (W.some((g, i) => g?.id !== this.setW[i])) { this.setW = W.map(g => g?.id); this.setId = setOn(setCounts(P)); }   // 세트 문양(201)
       if (this.setm.update(dt, this.time, this.setId, !P.dead && auraMode(P.opt.aura) > 0 && !!(this.me?.o.visible || fu), { x: P.x * TS, z: P.y * TS, k: fu ? Math.max(1, Math.min(1.3, fu.scale.x)) : 1, yaw: Math.PI / 4, night: this.light.nightK, low, q: this.q, busy: !!P.mv || !!P.tgt, under: S.covered(P.x, P.y) }, (x, z, h, c) => this.fx.emit(x, z, h, { c, spd: 3, up: 16, life: 1.1, size: .055, spark: true }))) {
         const c = this.setm.look!.c, t = this.setm.look!.tier; S.disk('shock', P.x, P.y, c, .2, 1.5 + .25 * t, .7, .8); S.spray('spark', P.x, .1, P.y, 10 + 5 * t, c, { v: .8, up: 2.6 + .4 * t, g: 1.6, life: 1.1, size: .022, sp: .9 }); if (t >= 4) S.pillar(P.x, P.y, c, .8, 2.6 + .3 * t, 1, .5); } }
@@ -1074,7 +1075,7 @@ export class Scene3D {
   }
 
   private soul?: SoulStone; private ench!: EnchFx; private armFx!: ArmFx; private fAura!: FormAura;
-  /** 세트 문양(201): 네 칸 가운데 바뀐 것이 있을 때만 다시 셈 */ private setm!: SetMark; private setW: unknown[] = []; private setId: string | null = null;
+  /** 세트 문양(201): 네 칸 가운데 바뀐 것이 있을 때만 다시 셈 */ private setm!: SetMark; private setW: unknown[] = []; private arenaM?: SetMark; private setId: string | null = null;
   private foot?: FootShade;
   /** 발밑 그늘을 그릴 몸들(가까운 것부터: 주인공·변신·동료·몬스터. 마을 사람은 제 그늘이 있음) */
   private *feet(): Generator<Foot> {

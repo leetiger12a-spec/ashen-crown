@@ -37,3 +37,7 @@ test('201 네 개를 다 맞췄을 때만: 갈아입으면 스러진 뒤 바뀌�
   run(null, 40); assert.equal(m.mesh.visible, false); assert.equal(run('hes', 40), 1, '새로 맞춘 순간은 한 번'); assert.equal(run('tide', 60), 1); assert.equal(m.look!.id, 'tide'); assert.equal(lay(), 1);
   run('tide', 40, {}, false); assert.equal(m.mesh.visible, false, '쓰러지면 꺼짐'); assert.equal(run('tide', 40), 0, '일어나면 조용히 다시'); assert.ok(m.mesh.visible); assert.equal(run('hes', 60, { low: true }), 0); assert.equal(lay(), 1); run('hes', 5, { q: 3 }); assert.equal(lay(), 1, '절약 화질');
 });
+test('246 도전 전장 문양: 짐 여덟·건틀릿·대전이 저마다 다른 그림이고 판 안에 들어감, 은총마다 색이 다름', async () => {
+  const { arenaLook, HALF } = await import('../../src/render3d/setmark.ts'), { BURDENS, BOONS } = await import('../../src/data/trial.ts'); const L = [...Object.keys(BURDENS).map(b => `@trial:${b}:chain`), '@rush', '@duel'].map(arenaLook);
+  assert.equal(new Set(L.map(l => l.k)).size, L.length); for (const l of L) for (const s of l.strokes) for (const [x, y] of s.p) assert.ok(Math.abs(x) < HALF && Math.abs(y) < HALF, l.id); assert.equal(new Set(Object.keys(BOONS).map(g => arenaLook('@trial:swift:' + g).c)).size, Object.keys(BOONS).length);
+});
