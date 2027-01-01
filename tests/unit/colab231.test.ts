@@ -15,6 +15,7 @@ const EXPECTED_TARGETS = [
 
 type NbCell = {
   cell_type: 'markdown' | 'code';
+  metadata?: { cellView?: string };
   source: string | string[];
   execution_count?: number | null;
   outputs?: unknown[];
@@ -33,21 +34,25 @@ function cellText(c: NbCell): string {
   return Array.isArray(c.source) ? c.source.join('') : c.source;
 }
 
-test('231 Colab TRELLIS.2 노트북 구조·보안·설정 점검', () => {
+test('231 Colab TRELLIS.2 1버튼 폼 노트북 구조·보안·설정 점검', () => {
   const raw = fs.readFileSync(NB_PATH, 'utf8');
   const nb = JSON.parse(raw) as Notebook;
 
   assert.equal(nb.nbformat, 4);
   assert.equal(nb.metadata.accelerator, 'GPU');
   assert.equal(nb.metadata.colab?.gpuType, 'L4');
-  assert.ok(nb.cells.length >= 6);
 
-  for (const [i, cell] of nb.cells.entries()) {
-    if (cell.cell_type === 'code') {
-      assert.equal(cell.execution_count, null, `cell ${i} execution_count must be null`);
-      assert.deepEqual(cell.outputs, [], `cell ${i} outputs must be empty`);
-    }
-  }
+  const codeCells = nb.cells.filter((c) => c.cell_type === 'code');
+  assert.equal(codeCells.length, 1, 'code cell must be a single 1-button form cell');
+  const formCell = codeCells[0];
+  assert.equal(formCell.metadata?.cellView, 'form');
+  assert.equal(formCell.execution_count, null);
+  assert.deepEqual(formCell.outputs, []);
+
+  const formSrc = cellText(formCell);
+  assert.match(formSrc, /display-mode:\s*"form"/);
+  assert.match(formSrc, /작업\s*=\s*"얼굴 4종 \(여자 기사·군주, 남자 엘프·마법사\)"/);
+  assert.match(formSrc, /끝나면_GPU_자동해제\s*=\s*True/);
 
   const allText = nb.cells.map(cellText).join('\n');
   assert.doesNotMatch(allText, /hf_[A-Za-z0-9]{16,}/);
