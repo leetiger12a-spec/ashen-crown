@@ -48,7 +48,7 @@ import { swordGeoOf, swordMid } from './sword3d';
 import { wraithBase, wraithGeo, wraithSkin, wraithOf, type WraithU } from './wraith3d';
 import { dknightBase, dknightGeo, dknightGeoOf, dkSkin, dkOf, type DkU } from './dknight3d';
 import { impBase, impGeo, impSkin, impOf, type ImpU } from './imp3d';
-import { folkBase, folkSkin, FBONES } from './folkbody3d';
+import { folkBase, folkLoad, folkSkin, FBONES } from './folkbody3d';
 import { band, flag, foeOf, type BU } from '../game/band';
 import { MT } from '../net/mates.ts'; import { faceReady, putFace } from './face3d.ts'; import { lookId, sexOf, type Sex } from '../data/looks.ts';
 import type { Mate, Who } from '../net/room.ts';
@@ -148,7 +148,7 @@ export function cullBox(o: THREE.Object3D) {
 /** 3D 판 번호: 화면 왼쪽 아래에 보여 새 판을 받았는지 알 수 있게 함(파일 주소는 a3d 가 내용으로 정함) */
 /** 얼굴이 몸 파일 안에 있는 직업(230 마법사, 250 엘프) */
 const IN_BODY = new Set(['mage', 'archer']);
-const V3D = 236, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
+const V3D = 237, BIGR = new THREE.RingGeometry(.53, .55, 128).rotateX(-Math.PI / 2);   // 큰 용의 대상 고리는 얇게
 
 const Q = (new URLSearchParams(location.search).get('3d') || 'lo') === 'mid' ? 'mid' : 'lo';
 /** 기본 주인공 몸: 코드로 만든 기사(12-23 사용자 승인). 제 모델이 아직 없는 직업(군주)도 이 몸. 예전 변환 기사는 ?3d&hero=knight 로 볼 때만 받음 */
@@ -1211,7 +1211,7 @@ export class Scene3D {
   private updVillage(dt: number) {
     const near = Math.hypot(P.x - TC.x, P.y - TC.y) < FOLK_FAR + 4 && !AR.mode; if (this.vilS) this.vilS.g.visible = near; for (const k of this.kidU) if (!near) k.u.o.visible = false; if (!near || !this.npcF) return;
     const { ph, night } = nightAt(this.time); this.vil.step(dt, this.time, ph, P, (this.talkAt as { n?: string } | null)?.n); this.kidS.step(dt, ph, P);
-    if (!this.vilM) { if (!this.vilL) { this.vilL = true; void import('./village3d').then(m => { this.vilM = m; }).catch(() => { setTimeout(() => { this.vilL = false; }, 15000); }); } return; }
+    if (!this.vilM) { if (!this.vilL) { this.vilL = true; void import('./village3d').then(async m => { await m.kidLoad(); this.vilM = m; }).catch(() => { setTimeout(() => { this.vilL = false; }, 15000); }); } return; }
     if (!this.vilS) { this.vilS = new this.vilM.VillageSet(this.sc, TS); return; }
     if (this.kidU.length < 2) { const k = this.kidU.length ? 'girl' as const : 'boy' as const, base = rigOf(this.vilM.kidGeo(k), 'folk', FBONES); base.traverse(o => { o.castShadow = true; }); const u = this.make({ base, clips: {} } as Model, this.vilM.KID.sc * FOLK_K, null, 'folk'); folkSkin(u.mats[0], this.uTime); u.o.getObjectByName('head')?.scale.setScalar(this.vilM.KID.head); this.kidU.push({ u, cur: '' }); return; }
     this.kidS.K.forEach((k, i) => {
@@ -1237,6 +1237,7 @@ export class Scene3D {
   private folkUp() {
     loadMx('lab/3d/motion/clips/', FOLK_ACTS).then(async c => {
       const R = new Map<string, THREE.AnimationClip>(), base = folkBase('villager'), clipOf = (n: string) => { if (!c[n]) return undefined; let r = R.get(n); if (!r) { r = plant(base, retarget(c[n], this.KN.base, base)); R.set(n, r); } return r; }; this.folkClip = clipOf;   // 뼈가 같아 동작은 한 번만 옮겨 같이 씀
+      const rest = (ms = 16) => new Promise<void>(r => setTimeout(r, ms));
       const put = (u: Unit, L: FolkLook, i: number, x: number, y: number, yaw: number) => {
         const clip = clipOf(L.act); if (!clip) return false;
         u.mx.stopAllAction();
@@ -1247,10 +1248,11 @@ export class Scene3D {
       };
       if (put(this.npc, FOLK_LOOK.merchant, -1, NPC.x, NPC.y, this.npc.yaw)) this.npcF = true;
       for (const [i, d] of folk.entries()) {
-        await new Promise(r => setTimeout(r));   // 한 사람씩: 화면이 한꺼번에 멈추지 않게
         const L = FOLK_LOOK[d.k]; if (!L || !c[L.act]) continue;
+        await folkLoad(d.k); for (const n of [L.act, L.re ?? FOLK_WAVE]) { clipOf(n); await rest(); } await rest();   // 몸은 별도 스레드, 동작은 하나씩: 화면이 한꺼번에 멈추지 않게(297)
         if (put(this.folkMake(d.k), L, i, d.x, d.y, Math.atan2(TC.x - d.x, TC.y - d.y))) { const sp = this.props.folk.find(p => p.i === i); if (sp) sp.s.visible = false; }
       }
+      for (const n of FOLK_ACTS) { await rest(120); clipOf(n); }   // 일과가 바뀌는 순간 멈칫하지 않게 미리
     }, e => console.warn('마을 사람 동작 못 받음(그림 판 그대로)', e));
   }
   /** 반응 동작 한 번(누를 때·상인은 다가올 때): 되풀이 동작에서 섞어 들어갔다가 끝나면 돌아옴 */

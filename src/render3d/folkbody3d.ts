@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Forge, GRIP, PALM, rigOf, sm, bell, type KBONES, type Mt, type W } from './knight3d.ts';
 import { chain, NOISE, BUMP } from './see3d.ts';
+import { ask, canWork, fill } from './geowork.ts';
 
 type V3 = [number, number, number];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), PI = Math.PI, H: W = [['head', 1]], HP: W = [['hips', 1]];
@@ -230,6 +231,9 @@ export const HOLDERS: Record<string, string> = { smith: 'LR', keeper: 'LR', woma
 const GH = new Map<string, THREE.BufferGeometry>();
 export function folkGrab(k: string, hands: string) { const id = k + hands; let g = GH.get(id); if (!g) { g = hands ? handView(folkGeo(k), hands) : folkGeo(k); GH.set(id, g); } return g; }
 export function folkGeo(k: string) { let g = G.get(k); if (!g) { const B = new Body(FOLKS[k]); if (k === 'guard') B.fist = 'LR'; B.alt = HOLDERS[k] ?? ''; g = B.build(); G.set(k, g); } return g; }
+/** 몸 하나를 별도 스레드에서 지어 받음(297: 한 몸에 수십 ms 라 켠 직후 화면이 멈추던 것). 못 쓰면 null */
+export async function folkAsk(key: string) { if (!canWork()) return null; try { const g = fill(new THREE.BufferGeometry(), await ask({ k: 'folk', key })); return g.userData.hands ? handView(g, '') : g; } catch { return null; } }
+export async function folkLoad(k: string) { if (!G.has(k)) { const g = await folkAsk(k); if (g && !G.has(k)) G.set(k, g); } }
 export const folkBase = (k: string) => rigOf(folkGeo(k), 'folk', FBONES);
 /** 재질: 살갗(매끈하고 붉은 기), 천 짜임, 가죽, 쇠, 머리결, 사슬 고리, 젖은 눈, 털 */
 /** lift: 어두운 전장에서도 형체가 보이게 제 색을 조금 띄움(용병) */

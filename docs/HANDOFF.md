@@ -14,6 +14,7 @@
 | 292 | v232 | 농부 아내(파머 한나) 치마가 다리를 감쌈 | `render3d/folkbody3d.ts` (`drape`·`wd`·`robe`) |
 | 293 | v233 | 설정 → 속도 재기 | `src/speed.ts` · `src/bench.ts` · `src/storelock.ts` · `game/speedsum.ts` · `tools/shots/speed.ts` |
 | 294 | v234 | 칭호 꾸미기(가방 → 옷장) | `data/titles.ts` · `game/closet.ts` · `render3d/hud3d.ts` · `tools/shots/titles.ts` |
+| 297 | v237 | 마을 사람·아이 몸을 별도 스레드에서, 첫 그림을 로딩 화면 뒤에서 | `render3d/folkbody3d.ts` · `kid3d.ts` · `geo.worker.ts` · `main.ts` |
 | 296 | v236 | 가벼운 화질의 면 줄이기를 별도 스레드로(A17 멈칫), 속도 재기의 까닭·절전 판정·좁은 화면 표 고침. A17 다시 재기 기다림 | `render3d/slim3d.ts` · `geo.worker.ts` · `speed.ts` |
 | 295 | v235 | 라이언 하트의 사자를 새로 깎음, 셀린·스콜라·한나 긴 치마, 밤 시험 준비 고침 | `render3d/lion3d.ts` · `skillfx3d.ts` · `folkbody3d.ts` · `tests/sim/skirt.ts` |
 

@@ -5,8 +5,7 @@ import { Kit } from './hallgeo3d.ts';
 import { hallSkin } from './hall3d.ts';
 import { Mold } from './decogeo3d.ts';
 import { seeThru, chain, NOISE } from './see3d.ts';
-import { Forge } from './knight3d.ts';
-import { Body, GRAB, folkGrab, cl, lock, short, W1, type Folk } from './folkbody3d.ts';
+import { GRAB, folkGrab } from './folkbody3d.ts';
 import { FOLK_K } from './folk3d.ts';
 import { CRATE, HAMMER, Poser, TONGS, TROWEL, aim, cratePose, frame, smithPose, trowelAt, type At, type Fr } from './villhand3d.ts';
 import { ANVIL, BENCH, BOXES, CRATES, PLOT, boxAt, type Vil } from '../world/village.ts';
@@ -97,15 +96,7 @@ export class Worker {
   private p0 = 0;
 }
 
-/** 아이 옷차림: 어른 몸을 줄이고 머리를 키움 */
-export const KID = { sc: .6, head: 1.36 };
-export const KIDS: Record<'boy' | 'girl', Folk> = {
-  boy: { skin: 0xe0a884, hair: 0x7a4420, eye: 0x3c5a78, top: 0xe0d4b8, leg: 0x54627c, boot: 0x5a3c26, wide: .96, sleeve: 'roll', head: B => { B.cap(short(.86, 1.42, 2.0), .022); for (let i = 0; i < 6; i++) { const a = -.7 + i * .28; lock(B, [[Math.sin(a) * .05, 1.785, .05 + Math.cos(a) * .02], [Math.sin(a) * .075, 1.765, .085], [Math.sin(a) * .082, 1.72, .1]], .014, W1('head'), i); } },
-    extra: B => { const M = cl(0xa8382c); B.F.grid((u, v) => B.tor(.2 + (PI * 2 - .4) * u, .98 + .49 * v, .02), 48, 16, false, M, B.tw); B.belt(1.0, cl(0x4a3020), .034, .018); } },
-  girl: { skin: 0xecbc9c, hair: 0xc8883c, eye: 0x4c7050, top: 0xf0e6d0, leg: 0x7a5848, boot: 0x6a4028, fem: true, skirt: [0xd8a030, 1.8], head: B => { B.cap(short(.86, 1.55, 2.2), .018); for (const k of [1, -1]) { lock(B, [[k * .085, 1.68, -.01], [k * .125, 1.63, -.02], [k * .13, 1.55, -.01], [k * .118, 1.47, .0]], .026, W1('head'), k); B.F.ball([k * .1, 1.675, -.015], [.022, .02, .022], cl(0xc83c50), W1('head'), { seg: 12 }); } },
-    extra: B => { B.belt(1.05, cl(0xa86a20), .036, .016); B.F.grid((u, v) => B.tor(.05 + (PI * 2 - .1) * u, 1.05 + .24 * v, .012), 44, 10, false, cl(0xd8a030), B.tw); } },
-};
-export function kidGeo(k: 'boy' | 'girl') { const B = new Body(KIDS[k]); B.F = new Forge(.36); return B.build(); }
+export { KID, kidLoad, kidGeo } from './kid3d.ts';
 
 /* ---------- 닭·비둘기: 부위 번호(aPt)로 정점에서 움직임. 한 종류가 한 번에 그려짐 ---------- */
 const PART = (g: THREE.BufferGeometry, n: number) => { g.setAttribute('aPt', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(n), 1)); return g; };

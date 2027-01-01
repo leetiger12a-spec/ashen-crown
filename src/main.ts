@@ -1251,6 +1251,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load
   if (Q3D && (scene as unknown as { lost?: boolean }).lost) (scene as unknown as { onLost: () => void }).onLost();   // 불러오는 중에 이미 끊겼으면
   { const hf = scene.handleFx.bind(scene); scene.handleFx = (f: S.Fx) => { if (f.k === 'enchant' && f.r) encAt = performance.now(); if (f.k === 'die') streakKill(); fxSound(f); hf(f); }; }
   if (gsize().h < 500) scene.zoom = 1;   // 휴대폰 가로: 조금 더 넓게
+  // 297 첫 그림 몇 장(그래픽 장치가 재질을 준비하느라 가장 오래 멈추는 때)을 로딩 화면 뒤에서 그리고 나서 엶. 게임 계산은 아직 안 돎. 오래 걸려도 8초까지만
+  if (Q3D && !document.hidden) { prog(1, '들판으로 나서는 중'); const tk = (scene as unknown as { app: { ticker: { ready: () => boolean } } }).app.ticker, t0 = performance.now(); for (let n = 0; performance.now() - t0 < 8000 && !document.hidden;) { scene.update(.016); await new Promise<void>(r => { const t = setTimeout(r, 1000); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); if (tk.ready() && ++n > 5) break; } }
   const ld = $('loading'); ld.classList.add('go'); setTimeout(() => ld.remove(), 1000);   // 205 해 속으로 빨려 들어가며 들판이 열림(css .go)
   if (import.meta.env.PROD) setTimeout(preloadIcons, 5000);   // 작은 아이콘은 JS에 넣지 않으므로(vite.config) 설치 앱 오프라인용으로 미리 받아 캐시
   msg(had ? `돌아온 것을 환영한다, Lv ${P.lv} ${CLS[P.cls].n}여.` : '로아 빌리지에서 모험이 시작된다. 왼쪽 퀘스트 카드를 눌러 보자.', '#4fd1a5');
