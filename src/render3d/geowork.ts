@@ -4,20 +4,21 @@ import * as THREE from 'three';
 import type { SlimKind } from './slim3d';
 
 export type Kind = 'treant' | 'sprite' | 'bird';
-export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string } | { k: 'loot'; key: string; low: boolean; url?: undefined } | { k: 'slim'; idx: Uint32Array; pos: Float32Array; nor: Float32Array; target: number; kind: SlimKind; url?: undefined };
-export interface Packed { at: [string, THREE.TypedArray, number, boolean][]; ix: Uint16Array | Uint32Array | null; fur?: unknown }
+export type Job = { k: 'flesh'; lite: boolean; url: string } | { k: Kind; n: number; lite: boolean; url?: string } | { k: 'loot'; key: string; low: boolean; url?: undefined } | { k: 'folk'; key: string; url?: undefined } | { k: 'slim'; idx: Uint32Array; pos: Float32Array; nor: Float32Array; target: number; kind: SlimKind; url?: undefined };
+export interface Packed { at: [string, THREE.TypedArray, number, boolean][]; ix: Uint16Array | Uint32Array | null; fur?: unknown; /** 마을 사람: 쥔 손 구간, 줄인 면 구간(뒤에 붙은 면은 평소 안 그림) */ hands?: unknown; low?: { full: number } | null }
 type Geo = THREE.BufferGeometry;
 
 /** 몸 → 스레드 사이로 넘길 꼴. keep: 원본 배열을 남겨야 하면 베껴 넘김 */
 export function dump(g: Geo): { p: Packed; move: ArrayBuffer[] } {
   const at = Object.entries(g.attributes).map(([k, a]) => [k, a.array as THREE.TypedArray, a.itemSize, a.normalized] as [string, THREE.TypedArray, number, boolean]), ix = g.index ? g.index.array as Uint16Array | Uint32Array : null;
-  return { p: { at, ix, fur: g.userData.fur }, move: [...new Set([...at.map(a => a[1].buffer), ...(ix ? [ix.buffer] : [])])] as ArrayBuffer[] };
+  return { p: { at, ix, fur: g.userData.fur, hands: g.userData.hands, low: g.userData.low }, move: [...new Set([...at.map(a => a[1].buffer), ...(ix ? [ix.buffer] : [])])] as ArrayBuffer[] };
 }
 /** 껍데기를 채움. 그래픽 장치에 올라가 있던 옛 배열은 치움 */
 export function fill(g: Geo, p: Packed) {
   g.dispose(); for (const k of Object.keys(g.attributes)) g.deleteAttribute(k);
   for (const [k, a, s, n] of p.at) g.setAttribute(k, new THREE.BufferAttribute(a, s, n));
-  g.setIndex(p.ix ? new THREE.BufferAttribute(p.ix, 1) : null); if (p.fur) g.userData.fur = p.fur; else delete g.userData.fur; return g;
+  g.setIndex(p.ix ? new THREE.BufferAttribute(p.ix, 1) : null); if (p.fur) g.userData.fur = p.fur; else delete g.userData.fur;
+  if (p.hands) g.userData.hands = p.hands; if (p.low !== undefined) { g.userData.low = p.low; if (p.low) g.setDrawRange(0, p.low.full); } return g;
 }
 
 let w: Worker | null | undefined, seq = 0; const wait = new Map<number, { ok: (p: Packed) => void; no: (e: Error) => void }>();
